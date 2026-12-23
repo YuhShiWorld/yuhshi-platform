@@ -1,0 +1,201 @@
+{
+ "version": 1,
+ "source": "Open build list B14; build split M1 (owner, 2026-12-23): on the phone first; it suggests and never decides; \"Tips from YuhAssist\" can be switched off. Decision of 2026-12-08 (tips in calls) and the YuhBlog integration brief (LOCKED, 2026-12-17: answers only from approved sources, always linked, 'not found' otherwise). Built by session M1.",
+ "where": "On the phone. The question never leaves it: answers come from the list below and from the titles and summaries of YuhShi's own posts, fetched without the question.",
+ "rules": [
+  "it suggests and never decides: it opens a screen or fills a box only when the person taps, and never sends, changes or deletes anything",
+  "it answers only from this list, Help and approved YuhBlog posts, and says so when it has no answer",
+  "it never makes up rules, prices or dates",
+  "nothing asked is kept: it is forgotten when the screen closes",
+  "never used for ads or to target anyone"
+ ],
+ "questionMaxChars": 300,
+ "safetyFirst": [
+  "safety"
+ ],
+ "facts": [
+  {
+   "id": "safety",
+   "screen": "settings.safety.help"
+  },
+  {
+   "id": "report",
+   "screen": "settings.safety.report"
+  },
+  {
+   "id": "block",
+   "screen": "settings.safety.blocked"
+  },
+  {
+   "id": "language",
+   "screen": "settings.language"
+  },
+  {
+   "id": "display",
+   "screen": "settings.display"
+  },
+  {
+   "id": "security",
+   "screen": "settings.security"
+  },
+  {
+   "id": "notifications",
+   "screen": "settings.notifications"
+  },
+  {
+   "id": "username",
+   "screen": "profile.username"
+  },
+  {
+   "id": "names",
+   "screen": "profile.names"
+  },
+  {
+   "id": "picture",
+   "screen": "profile.picture"
+  },
+  {
+   "id": "storage",
+   "screen": "settings.storage"
+  },
+  {
+   "id": "video",
+   "screen": "settings.video"
+  },
+  {
+   "id": "captions",
+   "screen": "settings.video"
+  },
+  {
+   "id": "ageCheck",
+   "screen": "settings.age-check"
+  },
+  {
+   "id": "signOut",
+   "screen": "settings.sign-out"
+  },
+  {
+   "id": "keepUp",
+   "screen": "tab.keepups"
+  },
+  {
+   "id": "editMessage",
+   "screen": "keepups.chat"
+  },
+  {
+   "id": "chat",
+   "screen": "keepups.chat"
+  },
+  {
+   "id": "yarnReplies",
+   "screen": null
+  },
+  {
+   "id": "passport",
+   "screen": "world.passport"
+  },
+  {
+   "id": "practise",
+   "screen": "world.lingo"
+  },
+  {
+   "id": "countries",
+   "screen": "world.countries"
+  },
+  {
+   "id": "wallet",
+   "screen": "profile.wallet"
+  },
+  {
+   "id": "myVideos",
+   "screen": "discover.mine"
+  },
+  {
+   "id": "rights",
+   "screen": "settings.safety.rights"
+  },
+  {
+   "id": "events",
+   "screen": "world.events"
+  },
+  {
+   "id": "spaces",
+   "screen": "world.spaces"
+  },
+  {
+   "id": "kin",
+   "screen": "discover.interests"
+  },
+  {
+   "id": "hop",
+   "screen": "world.now"
+  },
+  {
+   "id": "feedback",
+   "screen": "settings.feedback"
+  },
+  {
+   "id": "drafts",
+   "screen": null
+  },
+  {
+   "id": "about",
+   "screen": null
+  }
+ ],
+ "starters": [
+  "language",
+  "chat",
+  "keepUp",
+  "practise"
+ ],
+ "alsoMax": 2,
+ "posts": {
+  "answers": 2,
+  "news": 5,
+  "path": "/v1/public/blog"
+ },
+ "tips": {
+  "default": true,
+  "pref": "assistTips",
+  "chatStarters": {
+   "show": 3,
+   "of": [
+    "morning",
+    "food",
+    "song",
+    "weekend",
+    "place",
+    "word"
+   ],
+   "rule": "In an empty YuhChat: a tap puts the words in the box, never sends them."
+  },
+  "calls": {
+   "topics": [
+    "food",
+    "music",
+    "family",
+    "travel",
+    "work",
+    "festivals",
+    "language",
+    "sport"
+   ],
+   "lines": 2,
+   "captionsRead": 6,
+   "never": [
+    "quotes anyone",
+    "sums up the call",
+    "comments on looks",
+    "guesses age, religion or relationship status",
+    "flirts or judges"
+   ],
+   "sensitive": "silent",
+   "fallback": "the fixed cards of registers/calls.v1.json (Lite, offline captions off, a language without words here, or tips switched off)"
+  }
+ },
+ "waitsFor": {
+  "drafts": "an AI partner account: writing drafts for people",
+  "voice": "the same account"
+ }
+}

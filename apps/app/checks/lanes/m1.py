@@ -15,6 +15,11 @@ STATES = [
     ('m1-chat-undo', '/chat', True, 'm1-undo'),
     ('m1-chat-report', '/chat', True, 'm1-report'),
     ('m1-chat-ended', '/chat', True, 'm1-ended'),
+    ('m1-chat-tips', '/chat', True, 'm1-tips'),
+    ('m1-assist', '/assist', True, None),
+    ('m1-assist-answer', '/assist', True, 'm1-assist-answer'),
+    ('m1-assist-none', '/assist', True, 'm1-assist-none'),
+    ('m1-assist-news', '/assist', True, 'm1-assist-news'),
     ('m1-keepups', '/keepups', True, None),
     ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
     ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
@@ -62,6 +67,13 @@ def answer(api, method, path, req):
             {'person': KWAME, 'unread': True, 'last': last(8, False, '2026-12-23T07:12:00.000Z', 'Tomatoes and peppers. Come and see them whenever you like, the whole garden is open this week and my sister is here too.')},
             {'person': LUCIA, 'unread': False, 'last': last(9, True, '2026-12-22T18:00:00.000Z', '', 'reaction')},
         ]}
+    if path == '/v1/public/blog' and setup.startswith('m1-assist'):
+        post = lambda slug, title, summary, day: {'slug': slug, 'title': title, 'summary': summary, 'publishedAt': f'2026-12-{day}T08:00:00.000Z', 'cover': None, 'topics': ['product-news'], 'author': 'YuhShi', 'updatedAt': None, 'minutes': 3}
+        return 200, {'ok': True, 'page': 1, 'pages': 1, 'total': 2, 'topics': [], 'posts': [
+            post('yuhyarn-replies', 'Reply to YuhYarns in private', 'Replies and reactions now go to the creator alone, in YuhChat.', '22'),
+            post('floating-player', 'Keep watching while you do other things', 'Videos and calls carry on in a small player.', '21')]}
+    if setup == 'm1-tips' and path.startswith('/v1/chat/with/') and method == 'GET':
+        return 200, {**messages(), 'messages': []}
     if path.startswith('/v1/chat/with/') and method == 'GET' and '/media/' not in path:
         return 200, messages(setup != 'm1-ended')
     if path.startswith('/v1/chat/with/') and method == 'POST':
@@ -140,9 +152,21 @@ def prepare(page, setup):
         return
     if setup == 'm1-none':
         return
+    if setup.startswith('m1-assist'):
+        if setup == 'm1-assist-news':
+            page.get_by_test_id('assist-news').click()
+        else:
+            page.get_by_test_id('assist-words').click()
+            page.get_by_test_id('assist-words').fill({'m1-assist-answer': 'How do I edit a message I sent?', 'm1-assist-none': 'What will the weather be on Friday?'}[setup] if page.locator('html').get_attribute('lang') != 'ar' or setup == 'm1-assist-none' else 'كيف أريد تعديل رسالة')
+            page.get_by_test_id('assist-send').click()
+        page.locator('[data-testid^=assist-answer]').first.wait_for()
+        page.wait_for_timeout(500)
+        return
     page.get_by_test_id(f"chat-row-{KWAME['userId']}").click()
     page.get_by_test_id('chat-messages').wait_for()
     page.wait_for_timeout(500)
+    if setup == 'm1-tips':
+        page.get_by_test_id('chat-tips').wait_for()
     if setup in ('m1-typing', 'm1-undo'):
         page.get_by_test_id('chat-words').click()
         page.get_by_test_id('chat-words').fill('I will bring my sister on Saturday')
@@ -194,6 +218,14 @@ def check(page, name):
         geo = page.evaluate("""() => { const R = (t) => { const e = document.querySelector(`[data-testid=${t}]`); const r = e && e.getBoundingClientRect(); return r && [Math.round(r.top), Math.round(r.bottom)]; }; return { ask: R('yarn-ask'), bar: R('yarn-comment'), top: R('yarn-top') }; }""")
         if not geo['ask'] or geo['ask'][1] > geo['bar'][0] or geo['ask'][0] < geo['top'][1]:
             out.append(f'the Ask sticker meets the bar or the name: {geo}')
+    if name in ('m1-assist-answer', 'm1-assist-none'):
+        # The keyboard steps aside: the answer starts in sight, and where there is room its button stands above the bar.
+        a = page.locator('[data-testid^=assist-answer-]').first.bounding_box()
+        b = page.get_by_test_id('assist-open-editMessage' if name == 'm1-assist-answer' else 'assist-tell').bounding_box()
+        room = page.get_by_test_id('assist-list').bounding_box()
+        foot = page.locator('[data-testid=assist-foot] [data-part=composer]').bounding_box()
+        if a['y'] < room['y'] - 1 or a['y'] + 40 > foot['y'] or (room['height'] > 500 and b['y'] + b['height'] > foot['y'] + 1):
+            out.append(f'the answer is not in sight: {a} {b} {room} {foot}')
     if name.startswith('m1-yarn') and page.get_by_text('YuhComment').count():
         out.append('a YuhYarn still offers public YuhComments')
     return out

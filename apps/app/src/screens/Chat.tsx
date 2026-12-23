@@ -14,6 +14,8 @@ import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Banner, Button, EmptyState, IconButton, KeyboardGroup, KeyboardScroll, Row, Skeleton, Text, TextField, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
+import { ChatStarters } from '../components/AssistTips';
+import { openAssist } from '../assist';
 import { ChatBar } from '../components/ChatBar';
 import { MessageTranslationSheet, MessageView, useChatTranslations, type ChatMessage, type Shown } from '../components/ChatMessage';
 import { ReportMessage } from '../components/ChatReport';
@@ -54,6 +56,8 @@ export function Chat() {
     <Page testID="chat">
       <KeyboardGroup style={{ gap: parts.page.sectionGap }}>
       {many ? <Padded><TextField label={w.t('chat.search')} value={query} onChangeText={setQuery} testID="chat-search" /></Padded> : null}
+      {/* YuhAssist sits above your chats, like someone you can always ask. */}
+      {query.trim() ? null : <Section><Row icon="idea" title={w.t('assist.row')} detail={w.t('assist.rowHint')} onPress={() => openAssist()} testID="chat-assist" /></Section>}
       {chats === null ? (
         failed ? <Padded><Banner tone="info" icon="offline" message={w.t('chat.needsConnection')} testID="chat-offline" /></Padded> : <Section><Skeleton shape="list" rows={4} /></Section>
       ) : found && !shownRows.length && !others.length ? (
@@ -326,6 +330,10 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           ) : null}
           {data?.more ? <Button size="sm" variant="ghost" label={w.t('chat.earlier')} onPress={() => void earlier()} testID="chat-earlier" /> : null}
           {data && !all.length ? <EmptyState kind="first-use" icon="text" title={w.t('chat.emptyTitle', { name: first })} body={w.t('chat.emptyBody')} testID="chat-empty" /> : null}
+          {data?.canWrite && !all.length && !words ? <ChatStarters userId={userId} onUse={(x) => {
+            setWords(x);
+            bar.current?.focus();
+          }} onOff={() => setNote(w.t('assist.tipsAreOff'))} /> : null}
           {all.map((m, i) => (
             <View key={m.id} style={{ gap: space.md }}>
               {i === 0 || dayOf(all[i - 1]!.at) !== dayOf(m.at) ? <Text variant="meta.footnote" tone="secondary" align="center">{days(m.at)}</Text> : null}

@@ -1493,6 +1493,25 @@
    "path": "/profile/picture"
   },
   {
+   "id": "profile.assist",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhAssist"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/assist"
+  },
+  {
    "id": "profile.cover",
    "kind": "screen",
    "tab": "profile",

@@ -46,11 +46,13 @@ export interface ChatBarProps {
   maxLength?: number;
   /** An answer to an Ask sticker is words only. */
   wordsOnly?: boolean;
+  /** False where no person receives the words (YuhAssist): no Kind Words question and no emoji button. */
+  person?: boolean;
   bar?: Ref<ComposerHandle>;
   testID: string;
 }
 
-export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachment, onSend, replying, over, extra, note, country = null, quick = true, collapsible = false, onTyping, onPanel, onUp, maxLength = chat.message.maxChars, wordsOnly = false, bar, testID }: ChatBarProps) {
+export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachment, onSend, replying, over, extra, note, country = null, quick = true, collapsible = false, onTyping, onPanel, onUp, maxLength = chat.message.maxChars, wordsOnly = false, person = true, bar, testID }: ChatBarProps) {
   const { w, snap, prefs } = useApp();
   const { colors } = useTheme();
   // Only as many as the row holds beside the flag, so nothing runs off a very small screen.
@@ -80,7 +82,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
     const text = words.trim();
     if (!text && !a) return;
     // Kind Words: one gentle question before words that may land hard; it never blocks.
-    if (!anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
+    if (person && !anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
     setKindAsk(false);
     setOpen(false);
     onSend({ words: text, attachment: a });
@@ -134,7 +136,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
       tools={
         <>
           {wordsOnly ? null : <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => begin(cameraStart)} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => begin(mediaStart)} testID={`${testID}-camera`} />}
-          <IconButton
+          {person ? <IconButton
             icon={open && touch ? 'keyboard' : 'add'}
             accessibilityLabel={open && touch ? w.t('composer.backToTyping') : w.t(wordsOnly ? 'comments.emoji' : 'comments.attach')}
             selected={open && !touch}
@@ -144,7 +146,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
               if (touch) focus();
             }}
             testID={`${testID}-add`}
-          />
+          /> : null}
         </>
       }
       attached={
