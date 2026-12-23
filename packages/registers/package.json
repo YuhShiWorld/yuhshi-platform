@@ -52,6 +52,7 @@
     "./rights": "./src/rights.ts",
     "./pub": "./src/pub.ts",
     "./link-previews": "./src/link-previews.ts",
-    "./learn": "./src/learn.ts"
+    "./learn": "./src/learn.ts",
+    "./explore": "./src/explore.ts"
   }
 }

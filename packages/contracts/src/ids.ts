@@ -89,6 +89,10 @@ export const idPrefixes = {
   course: 'crs',
   /** A learner's question on a YuhLesson. */
   lessonQuestion: 'lqn',
+  /** An experience someone hosts in YuhExplore. */
+  experience: 'exp',
+  /** One time an experience happens. */
+  exploreSession: 'exs',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

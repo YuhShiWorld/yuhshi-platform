@@ -94,4 +94,54 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX learn_questions_lesson ON learn_questions (lesson_id, at) WHERE removed_at IS NULL;
     `,
   },
+  {
+    // YuhExplore (registers/explore.v1.json): what someone hosts, the times it happens, and who has a place.
+    id: 'm4_002_yuhexplore',
+    sql: `
+      CREATE TABLE explore_experiences (
+        id text PRIMARY KEY,
+        host_id text NOT NULL REFERENCES users (id),
+        title text NOT NULL,
+        about text,
+        kind text NOT NULL,
+        place text,
+        language text,
+        minutes integer NOT NULL,
+        group_size integer NOT NULL,
+        ready text[] NOT NULL DEFAULT '{}',
+        price_cents integer,
+        audience text NOT NULL,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        closed_at timestamptz
+      );
+      CREATE INDEX explore_experiences_host ON explore_experiences (host_id) WHERE closed_at IS NULL;
+      CREATE TABLE explore_sessions (
+        id text PRIMARY KEY,
+        experience_id text NOT NULL REFERENCES explore_experiences (id),
+        starts_at timestamptz NOT NULL,
+        created_at timestamptz NOT NULL,
+        started_at timestamptz,
+        ended_at timestamptz,
+        cancelled_at timestamptz
+      );
+      CREATE INDEX explore_sessions_when ON explore_sessions (starts_at) WHERE cancelled_at IS NULL;
+      CREATE INDEX explore_sessions_experience ON explore_sessions (experience_id, starts_at);
+      CREATE TABLE explore_people (
+        session_id text NOT NULL REFERENCES explore_sessions (id),
+        user_id text NOT NULL REFERENCES users (id),
+        booked_at timestamptz,
+        paid boolean NOT NULL DEFAULT false,
+        reminded text[] NOT NULL DEFAULT '{}',
+        joined_at timestamptz,
+        left_at timestamptz,
+        on_stage boolean NOT NULL DEFAULT false,
+        invited_at timestamptz,
+        hand_at timestamptz,
+        removed_at timestamptz,
+        PRIMARY KEY (session_id, user_id)
+      );
+      CREATE INDEX explore_people_user ON explore_people (user_id) WHERE booked_at IS NOT NULL;
+    `,
+  },
 ];
