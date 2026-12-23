@@ -11,7 +11,7 @@ import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Row, Skeleton, Text, useInputKind, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Choice, KeyboardScroll, Row, Skeleton, Text, useInputKind, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { categoryName, groupColor, isolate, money, problemWords, sellerName, type MarketItem } from '../market';
@@ -210,7 +210,7 @@ function Preview({ item, zoom, page, headers }: { item: MarketItem; zoom: boolea
       {!box ? null : zoom ? (
         // Zoomed in, the picture moves under the finger both ways inside its frame; the page stays still.
         <ScrollView horizontal nestedScrollEnabled accessibilityLabel={w.t('market.zoomed')} {...({ dataSet: { part: 'scroll-row' }, tabIndex: 0 } as object)}>
-          <ScrollView nestedScrollEnabled style={{ height }} {...({ dataSet: { part: 'scroll-row' } } as object)}>{image}</ScrollView>
+          <KeyboardScroll nestedScrollEnabled style={{ height }} {...({ dataSet: { part: 'scroll-row' } } as object)}>{image}</KeyboardScroll>
         </ScrollView>
       ) : (
         image

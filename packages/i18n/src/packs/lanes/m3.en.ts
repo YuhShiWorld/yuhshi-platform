@@ -164,7 +164,7 @@ export const m3En = {
   'market.checkAge': "Check my age",
   'market.rulesTitle': "Before you sell",
   'market.rule.yours': "Sell only what you made or have the rights to.",
-  'market.rule.never': "Never physical goods, crypto, gambling, adult content, homework to hand in, followers, personal data, fakes of real people or harmful software.",
+  'market.rule.never': "Never physical goods, crypto, gambling, adult content, homework to hand in, paid-for popularity, personal data, fakes of real people or harmful software.",
   'market.rule.culture': "Culture items come from people of that culture, or an advisor checks them. Sacred things only with the community’s consent.",
   'market.rule.honest': "Describe it honestly. A buyer who doesn’t get what was described gets their money back.",
   'market.rule.inside': "Everything happens in YuhShi: no contact details, outside links or outside payments.",
