@@ -71,4 +71,18 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhGlints and YuhYarns cut from a drop (open build list B8): which drop each came from and who is shown clearly in
+    // it, so Remove Me also takes down every cut that shows that person clearly.
+    id: 'm2_003_drop_cuts',
+    sql: `
+      CREATE TABLE drop_cuts (
+        video_id    text        PRIMARY KEY,
+        drop_id     text        NOT NULL REFERENCES drops (id),
+        people      text[]      NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX drop_cuts_drop ON drop_cuts (drop_id);
+    `,
+  },
 ];

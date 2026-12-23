@@ -92,6 +92,27 @@ async function recordingOf(db: Db, kind: DropKind, ref: string): Promise<Recordi
   return (await db.query<Recording>('SELECT started_at, started_by, stopped_at FROM drop_recordings WHERE kind = $1 AND call_ref = $2', [kind, ref]))[0] ?? null;
 }
 
+/**
+ * Where a cut comes from (open build list B8): only someone shown clearly in a live drop (its starter, or someone who
+ * said yes) may cut from it. The cut is labelled with the call's kind, the drop's flags and its code, and remembers who
+ * it shows clearly, so their Remove Me takes it down too.
+ */
+export async function dropSourceFor(db: Db, dropId: string, me: string): Promise<{ ok: true; source: { kind: DropKind; countries: string[]; dropCode: string }; people: string[]; dropId: string } | { ok: false; message: string }> {
+  const d = await getDrop(db, dropId);
+  if (!d || d.status !== 'live') return { ok: false, message: "This YuhDrop isn't available to cut from." };
+  const list = await listPeople(db, d.id);
+  const mine = list.find((p) => p.user_id === me);
+  if (!mine || !showsClear(mine.answer)) return { ok: false, message: 'Only people shown clearly in a YuhDrop can cut from it.' };
+  const clear = list.filter((p) => showsClear(p.answer) && p.clear_key).map((p) => p.user_id);
+  return { ok: true, source: { kind: d.kind, countries: flagsOf(list), dropCode: d.code }, people: clear, dropId: d.id };
+}
+
+/** A cut posted from a drop: its label, and who it shows clearly. */
+export async function keepCut(db: Db, videoId: string, from: { source: object; people: string[]; dropId: string }, now: Date): Promise<void> {
+  await db.query('UPDATE video_posts SET source = $2 WHERE id = $1', [videoId, JSON.stringify(from.source)]);
+  await db.query('INSERT INTO drop_cuts (video_id, drop_id, people, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT (video_id) DO NOTHING', [videoId, from.dropId, from.people, now]);
+}
+
 /** Whether a drop is out for others to watch: YuhHop only once both said yes; the others at once with the starter's files. */
 export function readyToShow(kind: DropKind, list: ReadonlyArray<Pick<Person, 'answer' | 'clear_key' | 'cover_key'>>): boolean {
   const starter = list.find((p) => p.answer === 'starter');
@@ -330,6 +351,11 @@ export function dropsModule(ctx: AppContext) {
       if (p.answer === 'starter') return fail(reply, 'conflict', 'You started this YuhDrop: withdraw it instead.');
       await db.query("UPDATE drop_people SET answer = 'removed', answered_at = $3, clear_key = NULL WHERE drop_id = $1 AND user_id = $2", [d.id, me, ctx.now()]);
       await removeFiles(ctx, p, 'clear');
+      // Every YuhGlint or YuhYarn cut from it that shows this person clearly is taken down too.
+      await db.query(
+        "UPDATE video_posts SET status = 'removed', rule = 'yuhdrop-remove-me', reason = 'Someone shown in it removed themselves from its YuhDrop.', removed_at = $3 WHERE id IN (SELECT video_id FROM drop_cuts WHERE drop_id = $1 AND $2 = ANY(people)) AND status <> 'removed'",
+        [d.id, me, ctx.now().toISOString()],
+      );
       return reply.send({ ok: true });
     });
     app.post<{ Params: { id: string } }>('/v1/drops/:id/withdraw', async (req, reply) => {
@@ -367,6 +393,16 @@ export function dropsModule(ctx: AppContext) {
     });
 
     // The door (apps/app/src/drops.ts): what a card shows. 410 when withdrawn, 404 when not for this member.
+    // A cut's "Watch the drop" knows only the drop's code: the same rules as the drop itself (withdrawn says so).
+    app.get<{ Params: { code: string } }>('/v1/drops/code/:code', async (req, reply) => {
+      const me = await who(req, reply);
+      if (!me) return reply;
+      const d = (await db.query<{ id: string }>('SELECT id FROM drops WHERE code = $1', [req.params.code]))[0];
+      if (!d) return fail(reply, 'notFound', "This YuhDrop isn't available.");
+      const got = await seeable(d.id, me, reply);
+      if (!got) return reply;
+      return reply.send({ ok: true, id: got.d.id });
+    });
     app.get<{ Params: { id: string } }>('/v1/drops/:id', async (req, reply) => {
       const me = await who(req, reply);
       if (!me) return reply;

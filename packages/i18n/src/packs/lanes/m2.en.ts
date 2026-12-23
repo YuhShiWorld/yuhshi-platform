@@ -62,4 +62,17 @@ export const m2En = {
   "drops.close": "Close",
   "drops.waitingForYou": "Waiting for your answer",
   "drops.listLabel": "YuhDrops",
+  // YuhDrop: cutting a YuhGlint or YuhYarn from a drop (open build list B8).
+  "drops.cut": "Cut",
+  "drops.cutLabel": "Cut a YuhGlint or YuhYarn from this YuhDrop",
+  "drops.cutTitle": "Cut from this YuhDrop",
+  "drops.cutLine": "It shows everyone the way the YuhDrop does: clear only if they said yes. It says where it came from, and anyone shown clearly can take it down by removing themselves.",
+  "drops.cutKind": "Kind",
+  "drops.cutLength": "Length",
+  "drops.cutFrom": "From {at}",
+  "drops.cutGo": "Make the cut",
+  "drops.cutting": "Making your cut · {percent}%",
+  "drops.cutStop": "Stop",
+  "drops.cutCant": "This browser can't make cuts. Try YuhShi in Chrome, Edge, Firefox or Safari.",
+  "drops.cutTooShort": "Too little of the YuhDrop is left from here. Move back a little.",
 } as const;

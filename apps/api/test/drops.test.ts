@@ -1,3 +1,4 @@
+import { newId } from '@yuhshi/contracts';
 /** YuhDrop (open build list B8; owner, 2026-12-23: option A): files from each phone, yes, Remove Me, withdraw. */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -105,10 +106,10 @@ const post = (t: string, url: string, payload: Record<string, unknown> = {}) => 
 const later = (minutes: number) => new Date(clock.getTime() + minutes * 60_000).toISOString();
 const tick = (minutes: number) => (clock = new Date(clock.getTime() + minutes * 60_000));
 
-function clip(size: string, sound: boolean): Uint8Array {
+function clip(size: string, sound: boolean, seconds = 4): Uint8Array {
   const dir = mkdtempSync(join(tmpdir(), 'drop-'));
   try {
-    execFileSync(process.env.YUHSHI_FFMPEG ?? 'ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=0x336699:s=${size}:r=15:d=4`, ...(sound ? ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=4', '-c:a', 'aac'] : []), '-c:v', 'mpeg4', '-shortest', '-y', join(dir, 'out.mp4')]);
+    execFileSync(process.env.YUHSHI_FFMPEG ?? 'ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', `color=c=0x336699:s=${size}:r=15:d=${seconds}`, ...(sound ? ['-f', 'lavfi', '-i', `sine=frequency=440:duration=${seconds}`, '-c:a', 'aac'] : []), '-c:v', 'mpeg4', '-shortest', '-y', join(dir, 'out.mp4')]);
     return new Uint8Array(readFileSync(join(dir, 'out.mp4')));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -269,5 +270,33 @@ describe('YuhDrop (registers/video.v1.json drops; option A)', () => {
     expect((await get(kofi.sessionToken, '/v1/drops/available?country=GH')).json().available).toBe(true);
     expect((await get(kofi.sessionToken, '/v1/drops/available?country=JP')).json().available).toBe(true);
     expect((await get(kofi.sessionToken, '/v1/drops/available?country=CN')).json().available).toBe(false);
+  });
+
+  it('only someone shown clearly may cut from a live drop; the cut is labelled, and Remove me takes down cuts that show them', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'JP');
+    const lin = await person('lin@example.com', 'lin.wei', 'CN');
+    const made = (await post(ama.sessionToken, '/v1/drops', { kind: 'yuhgo', ref: await goCall(ama, kofi), audience: 'public' })).json();
+    for (const t of [ama.sessionToken, kofi.sessionToken]) {
+      await send(t, made.id, 'clear', clip('360x640', true));
+      await send(t, made.id, 'cover', clip('120x214', false));
+    }
+    const cut = async (token: string, extra: Record<string, unknown> = {}) => {
+      const up = (await app.inject({ method: 'POST', url: '/v1/videos/uploads?format=glints&copy=main', headers: { ...auth(token), 'content-type': 'video/mp4' }, payload: Buffer.from(clip('360x640', true, 6)) })).json();
+      const id = newId('video');
+      const res = await app.inject({ method: 'POST', url: '/v1/ops', headers: auth(token), payload: { ops: [{ opId: newId('operation'), type: 'video.submitted', subject: id, occurredAt: clock.toISOString(), payload: { format: 'glints', upload: up.id, visibility: 'everyone', title: 'Cooking together', fromDrop: made.id, ...extra } }] } });
+      return { id, r: res.json().results[0] as { state: string; message?: string } };
+    };
+    // Kofi has not said yes, and Lin is not in it: neither can cut.
+    expect((await cut(kofi.sessionToken)).r).toMatchObject({ state: 'failed', message: 'Only people shown clearly in a YuhDrop can cut from it.' });
+    expect((await cut(lin.sessionToken)).r).toMatchObject({ state: 'failed', message: 'Only people shown clearly in a YuhDrop can cut from it.' });
+    await post(kofi.sessionToken, `/v1/drops/${made.id}/yes`);
+    const ok = await cut(ama.sessionToken);
+    expect(ok.r.state).toBe('delivered');
+    const row = (await db.query<{ source: { kind: string; countries: string[]; dropCode: string }; status: string }>('SELECT source, status FROM video_posts WHERE id = $1', [ok.id]))[0]!;
+    expect(row.source).toEqual({ kind: 'yuhgo', countries: ['GH', 'JP'], dropCode: made.code });
+    // Kofi changes his mind: the cut that shows him clearly is taken down.
+    await post(kofi.sessionToken, `/v1/drops/${made.id}/remove-me`);
+    expect((await db.query<{ status: string }>('SELECT status FROM video_posts WHERE id = $1', [ok.id]))[0]!.status).toBe('removed');
   });
 });

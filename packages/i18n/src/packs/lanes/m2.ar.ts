@@ -63,4 +63,17 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "drops.close": "إغلاق",
   "drops.waitingForYou": "في انتظار إجابتك",
   "drops.listLabel": "YuhDrops",
+  // YuhDrop: cutting a YuhGlint or YuhYarn from a drop (open build list B8).
+  "drops.cut": "اقتطاع",
+  "drops.cutLabel": "اقتطع YuhGlint أو YuhYarn من هذا YuhDrop",
+  "drops.cutTitle": "اقتطع من هذا YuhDrop",
+  "drops.cutLine": "يظهر الجميع كما في YuhDrop: بوضوح فقط إن وافقوا. يذكر من أين أتى، ويمكن لأي شخص يظهر بوضوح إزالته بإزالة نفسه.",
+  "drops.cutKind": "النوع",
+  "drops.cutLength": "المدة",
+  "drops.cutFrom": "من {at}",
+  "drops.cutGo": "اصنع المقطع",
+  "drops.cutting": "جارٍ صنع المقطع · {percent}٪",
+  "drops.cutStop": "إيقاف",
+  "drops.cutCant": "لا يستطيع هذا المتصفح صنع المقاطع. جرّب YuhShi في Chrome أو Edge أو Firefox أو Safari.",
+  "drops.cutTooShort": "تبقّى القليل من YuhDrop من هنا. ارجع قليلًا.",
 };

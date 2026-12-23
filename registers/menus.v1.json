@@ -610,6 +610,12 @@
    "where": "app: calls/DropHost.tsx",
    "reason": "scale",
    "note": "Everyone on YuhShi, then Keep ups only: from widest to narrowest, like every other audience choice (YuhDrop, 2026-12-23)"
+  },
+  {
+   "id": "drop-cut-length",
+   "where": "app: components/Drops.tsx",
+   "reason": "scale",
+   "note": "Cut lengths from shortest to longest (YuhDrop cuts, 2026-12-23)"
   }
  ],
  "notMenus": [

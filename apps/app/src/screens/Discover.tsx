@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { DropsSide } from '../components/Drops';
+import { openDrop } from '../drops';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useWritingBar } from '../typing';
 import { ActivityIndicator, Animated, Image, PanResponder, type GestureResponderEvent, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
@@ -2029,7 +2030,22 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               // More › More from @username (approved YuhGlint layout): a set of this person's videos that you may see.
               <Row icon="profile" title={w.t('video.moreFrom', { name: item.creator.username ? handleText(item.creator.username) : who })} onPress={() => { setSheet(null); onMoreFrom(item.creator!.userId); }} testID="video-more-from" />
             ) : null}
-            {item.source?.dropCode ? <Row icon="forward" title={w.t('video.watchDrop')} onPress={() => { setSheet(null); say(w.t('video.dropSoonShort'), { said: w.t('video.dropSoon') }); }} testID="video-watch-drop" /> : null}
+            {item.source?.dropCode ? (
+              <Row
+                icon="forward"
+                title={w.t('video.watchDrop')}
+                onPress={() => {
+                  setSheet(null);
+                  // The drop this was cut from (open build list B8); a withdrawn or hidden one says only that.
+                  const code = item.source!.dropCode!;
+                  void session.api.get<{ id: string }>(`/v1/drops/code/${encodeURIComponent(code)}`).then((r) => {
+                    if (r.ok) openDrop(r.data.id);
+                    else say(w.t(r.status === 410 ? 'drops.card.withdrawn' : r.kind === 'offline' ? 'drops.card.offline' : 'drops.card.unavailable'));
+                  });
+                }}
+                testID="video-watch-drop"
+              />
+            ) : null}
           </RowGroup>
           <RowGroup testID="video-more-less">
             <Row
@@ -3386,7 +3402,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
       'essential',
     );
     setBusy(false);

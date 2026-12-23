@@ -13,6 +13,8 @@ import { readSettings } from '../src/settings';
 import { DropHost } from '../src/calls/DropHost';
 import { allKept, coverSize, forget, keep, keyOf, offsetMs, recordTypes, sendDropFile, type Kept } from '../src/calls/drop-record';
 import { placeIn } from '../src/components/Drops';
+import { CUT_SIZE, cutLengths, cutTiles } from '../src/calls/drop-cut';
+import { peekCreateStart, requestCreate } from '../src/viewer-bus';
 import { openDrop } from '../src/drops';
 import { fakeApi, fakeDevice } from './fakes';
 
@@ -223,5 +225,47 @@ describe('watching a drop', () => {
     fireEvent.click(screen.getByTestId('drop-close'));
     openDrop('drp_6');
     expect(await screen.findByTestId('drop-gone-withdrawn')).toBeTruthy();
+  });
+
+  it('a cut is as long as its kind allows and never past the drop; everyone fits the upright picture', () => {
+    expect(cutLengths('glints', 0, 600)).toEqual([15, 30, 60, 180]);
+    expect(cutLengths('yarns', 0, 600)).toEqual([15, 30, 60, 300]);
+    expect(cutLengths('glints', 580, 600)).toEqual([15]);
+    expect(cutLengths('glints', 597, 600)).toEqual([]);
+    for (const n of [1, 2, 3, 4, 10]) {
+      for (const b of cutTiles(n)) {
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w).toBeLessThanOrEqual(CUT_SIZE.w + 0.5);
+        expect(b.y + b.h).toBeLessThanOrEqual(CUT_SIZE.h + 0.5);
+      }
+    }
+  });
+
+  it('Cut is there only for people shown clearly, and says so honestly where the browser cannot make one', async () => {
+    const people = { seconds: 90, people: [{ userId: 'usr_1', displayName: 'Ama Mensah', username: 'ama', country: 'GH', clear: true, heard: true, offsetMs: 0, seconds: 90, file: '/f1' }] };
+    await withApp(<DropHost />, (api) => {
+      api.m2 = (method, path) => {
+        if (path === '/v1/drops/asks') return [200, { drops: [] }];
+        if (path === '/v1/drops/drp_7') return [200, { ...ask, id: 'drp_7', you: { answer: 'yes', starter: false, call: 'nwc_1', clear: true, cover: true } }];
+        if (path === '/v1/drops/drp_8') return [200, { ...ask, id: 'drp_8' }];
+        if (path === '/v1/drops/drp_7/plan' || path === '/v1/drops/drp_8/plan') return [200, people];
+        return null;
+      };
+    });
+    openDrop('drp_8');
+    await screen.findByTestId('drop-tile-0');
+    expect(screen.queryByTestId('drop-cut')).toBeNull();
+    fireEvent.click(screen.getByTestId('drop-close'));
+    openDrop('drp_7');
+    fireEvent.click(await screen.findByTestId('drop-cut'));
+    expect(await screen.findByTestId('drop-cut-cant')).toBeTruthy();
+  });
+
+  it('a prepared cut opens ＋ straight on YuhStudio\'s screen', () => {
+    requestCreate('glints', null, null, { post: true });
+    expect(peekCreateStart().post).toBe(true);
+    requestCreate('glints');
+    expect(peekCreateStart().post).toBeUndefined();
   });
 });

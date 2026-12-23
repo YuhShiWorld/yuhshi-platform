@@ -15,12 +15,15 @@ import { cinemaFor, parts, space } from '@yuhshi/tokens';
 
 /** Words over a picture stay on the night glass in both themes. */
 const ON_PICTURE = cinemaFor('dark');
-import { Button, Flag, Icon, KeyboardRoom, KeyboardScroll, PassThroughPill, PassThroughTile, PassThroughTools, IconButton, ProgressSpark, Skeleton, Text, useCinema, useSpacing } from '@yuhshi/ui';
+import { Button, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, PassThroughPill, PassThroughTile, PassThroughTools, IconButton, ProgressSpark, Skeleton, Text, useCinema, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { DropCard } from './DropCard';
 import { cleanCountries, type DropKind, type DropSummary } from '../drops';
 import { tileLayout } from '../calls/GroupStage';
+import { canCut, cutLengths, makeCut } from '../calls/drop-cut';
+import { editVideo } from '../create/video/host';
+import { preparePost, requestCreate } from '../viewer-bus';
 
 type Listed = DropSummary & { live?: boolean; you?: { answer: string; starter: boolean } | null };
 export type PlanPerson = { userId: string | null; displayName: string | null; username: string | null; country: string | null; clear: boolean; heard: boolean; offsetMs: number; seconds: number | null; file: string };
@@ -130,6 +133,9 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
   const [playing, setPlaying] = useState(true);
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [confirm, setConfirm] = useState<null | 'withdraw' | 'remove'>(null);
+  // Cutting a YuhGlint or YuhYarn (open build list B8): only for people shown clearly in it.
+  const [cutting, setCutting] = useState<null | { format: 'glints' | 'yarns'; seconds: number | null; from: number; share: number | null }>(null);
+  const stopCut = useRef<AbortController | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -188,6 +194,33 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
   };
 
   const share = plan && plan.seconds > 0 ? Math.min(1, t / plan.seconds) : 0;
+  const mayCut = Boolean(you && (you.answer === 'starter' || you.answer === 'yes'));
+  const lengths = cutting && plan ? cutLengths(cutting.format, cutting.from, plan.seconds) : [];
+  const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const openCut = () => {
+    setPlaying(false);
+    setCutting({ format: 'glints', seconds: null, from: Math.floor(t), share: null });
+  };
+  const makeIt = async () => {
+    if (!cutting || !plan) return;
+    const seconds = cutting.seconds ?? lengths[0];
+    if (!seconds) return;
+    const stop = new AbortController();
+    stopCut.current = stop;
+    setCutting({ ...cutting, seconds, share: 0 });
+    const made = await makeCut({ base: platform.apiBase, people: plan.people, from: cutting.from, seconds, signal: stop.signal, onProgress: (x) => setCutting((c) => (c ? { ...c, share: x } : c)) });
+    stopCut.current = null;
+    if (!made) return setCutting((c) => (c ? { ...c, share: null } : c));
+    const format = cutting.format;
+    setCutting(null);
+    // Then YuhEdit and YuhStudio, like every video (rule "yuhstudio"), labelled with this drop.
+    const edited = await editVideo(made.blob);
+    if (!edited) return;
+    const blob = edited === 'as-chosen' ? made.blob : edited.blob;
+    preparePost({ format, parts: [blob], type: edited === 'as-chosen' ? made.type : 'video/mp4', seconds: edited === 'as-chosen' ? made.seconds : edited.seconds, caption: drop?.title ?? '', topic: null, hashtags: [], clipIds: [], draftId: null, fromDrop: id, ...(edited !== 'as-chosen' && edited.music ? { music: true } : {}) });
+    onClose();
+    requestCreate(format, null, null, { post: true });
+  };
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <KeyboardRoom style={{ flex: 1, backgroundColor: cinema.background }}>
@@ -249,6 +282,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
               <PassThroughTools testID="drop-tools">
                 <PassThroughTile icon={playing ? 'pause' : 'play'} main label={w.t(playing ? 'drops.pause' : 'drops.play')} onPress={() => (t >= plan.seconds ? (setT(0), setPlaying(true)) : setPlaying((v) => !v))} compactIcon testID="drop-play" />
                 {you && !you.starter && you.answer !== 'removed' ? <PassThroughTile icon="hide" label={w.t('drops.removeMe')} onPress={() => setConfirm('remove')} compactIcon testID="drop-player-remove-me" /> : null}
+                {mayCut ? <PassThroughTile icon="trim" label={w.t('drops.cut')} accessibilityLabel={w.t('drops.cutLabel')} onPress={openCut} compactIcon testID="drop-cut" /> : null}
                 {you?.starter ? <PassThroughTile icon="delete" label={w.t('drops.withdraw')} onPress={() => setConfirm('withdraw')} compactIcon testID="drop-withdraw" /> : null}
               </PassThroughTools>
               {you?.answer === 'asked' ? <PassThroughPill icon="time-capsule" label={w.t('drops.waitingForYou')} testID="drop-waiting-you" /> : null}
@@ -260,6 +294,41 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
             </View>
           ) : null}
         </View>
+
+        <AppSheet
+          open={cutting !== null}
+          title={w.t('drops.cutTitle')}
+          onClose={() => {
+            stopCut.current?.abort();
+            setCutting(null);
+          }}
+          testID="drop-cut-sheet"
+        >
+          {cutting ? (
+            <View style={{ gap: space.md, paddingBottom: space.sm }}>
+              <Text variant="body.secondary" tone="secondary">{w.t('drops.cutLine')}</Text>
+              {!canCut() ? (
+                <Text variant="body.secondary" testID="drop-cut-cant">{w.t('drops.cutCant')}</Text>
+              ) : cutting.share !== null ? (
+                <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
+                  <Text variant="body.primary" testID="drop-cutting">{w.t('drops.cutting', { percent: Math.round(cutting.share * 100) })}</Text>
+                  <Button variant="secondary" label={w.t('drops.cutStop')} onPress={() => stopCut.current?.abort()} testID="drop-cut-stop" />
+                </View>
+              ) : (
+                <>
+                  <Choice label={w.t('drops.cutKind')} value={cutting.format} onChange={(v: string) => setCutting({ ...cutting, format: v as 'glints' | 'yarns', seconds: null })} options={(['glints', 'yarns'] as const).map((f) => ({ value: f, label: w.t(`video.kind.${f}` as WordKey) }))} flush testID="drop-cut-kind" />
+                  <Text variant="body.secondary" testID="drop-cut-from">{w.t('drops.cutFrom', { at: clock(cutting.from) })}</Text>
+                  {lengths.length ? (
+                    <Choice order={{ fixed: 'scale' }} label={w.t('drops.cutLength')} value={String(cutting.seconds ?? lengths[0])} onChange={(v: string) => setCutting({ ...cutting, seconds: Number(v) })} options={lengths.map((n) => ({ value: String(n), label: w.t('video.length', { seconds: n }) }))} flush testID="drop-cut-length" />
+                  ) : (
+                    <Text variant="body.secondary" testID="drop-cut-short">{w.t('drops.cutTooShort')}</Text>
+                  )}
+                  <Button label={w.t('drops.cutGo')} disabled={!lengths.length} onPress={() => void makeIt()} testID="drop-cut-go" />
+                </>
+              )}
+            </View>
+          ) : null}
+        </AppSheet>
 
         <AppSheet open={confirm !== null} title={w.t(confirm === 'withdraw' ? 'drops.withdraw' : 'drops.removeMe')} onClose={() => setConfirm(null)} testID="drop-confirm">
           <View style={{ gap: space.md, paddingBottom: space.sm }}>

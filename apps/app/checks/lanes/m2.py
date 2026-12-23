@@ -18,12 +18,13 @@ STATES = [
     # YuhGo that records.
     ('m2-drops-side', '/discover', True, 'm2-drops-side'),
     ('m2-drop-player', '/discover', True, 'm2-drop-player'),
+    ('m2-drop-cut', '/discover', True, 'm2-drop-cut'),
     ('m2-drop-offer', '/discover', True, 'm2-drop-offer'),
     ('m2-drop-ask', '/discover', True, 'm2-drop-ask'),
     ('m2-call-recording', '/discover', True, 'm2-call-recording'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
-DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-offer', 'm2-drop-ask')
+DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
 _KOFI = {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}
@@ -109,7 +110,7 @@ KEEP_ONE = r"""
 
 
 def prepare(page, setup):
-    if setup in ('m2-drops-side', 'm2-drop-player'):
+    if setup in ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut'):
         # YuhVids opens on the side it remembers: these states remember Drops.
         page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, discoverSide: 'drops', autoNext: false }));")
         # Each person's picture in a drop is the file their own phone sent; here, the checks' sample clip.
@@ -125,6 +126,14 @@ def prepare(page, setup):
         page.get_by_test_id('drop-card-drp_1').click()
         page.get_by_test_id('drop-tile-1').wait_for()
         page.wait_for_timeout(800)
+        return
+    if setup == 'm2-drop-cut':
+        # Ama started this one, so she can cut from it.
+        page.get_by_test_id('drop-card-drp_3').wait_for()
+        page.get_by_test_id('drop-card-drp_3').click()
+        page.get_by_test_id('drop-cut').click()
+        page.get_by_test_id('drop-cut-sheet').wait_for()
+        page.wait_for_timeout(600)
         return
     if setup == 'm2-drop-offer':
         page.evaluate(KEEP_ONE)
