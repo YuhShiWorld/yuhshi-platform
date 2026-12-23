@@ -285,6 +285,10 @@ class FakeApi:
                 ys = [yv('Y1', ana, '2026-12-02T07:00:00.000Z', place='Recife', replyable=True), yv('Y2', ana, '2026-12-02T08:00:00.000Z'), yv('Y3', long_, '2026-12-02T09:00:00.000Z', place='Enugu')]
                 if 'user=' in (urlparse(route.request.url).query or ''):
                     ys = ys[:2]
+            one = re.search(r'one=([A-Za-z0-9_]+)', urlparse(route.request.url).query or '')
+            if one:
+                # One YuhYarn (your own, from Your videos; a link or a notice): that one, with your private total.
+                ys = [{**ys[0], 'id': one.group(1), 'own': True, 'watched': 12, 'mine': {'reaction': None, 'keepingUp': False, 'listed': False}}]
             return body(200, {'ok': True, 'yarns': ys, 'links': {}, 'paused': []})
         if path == '/v1/videos/sets':
             yarns = 'format=yarns' in (urlparse(route.request.url).query or '')
@@ -2924,8 +2928,9 @@ def run():
                     page.get_by_test_id('share-note-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'mine-watch':
+                    # Your own YuhYarn opens in the YuhYarn player too, never the YuhGlint player (rule "yarn-player").
                     page.get_by_test_id('mine-watch-vid_M2').click()
-                    page.get_by_test_id('watch-vid_M2').wait_for()
+                    page.get_by_test_id('yarn-card').wait_for()
                     page.wait_for_timeout(600)
                 if setup == 'mine-save':
                     page.get_by_test_id('mine-saveable-vid_M2').scroll_into_view_if_needed()
