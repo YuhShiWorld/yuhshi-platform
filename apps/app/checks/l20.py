@@ -937,6 +937,7 @@ STATES = [
     ('discover', '/discover', True, None),
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-guide', '/discover', True, 'video-guide'),
+    ('discover-guide-sheet', '/discover', True, 'video-guide-sheet'),
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
@@ -1540,6 +1541,21 @@ def open_details(page):
 YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-comments', 'yarn-end', 'strip-rings')
 
 
+def settled(page, test_id):
+    """Waits until something has stopped moving before it is tapped: a writing bar rises onto the keyboard's place over
+    about 200 ms (rule 35), and a tap on a slow machine could land beside it."""
+    page.get_by_test_id(test_id).first.wait_for()
+    last, still = None, 0
+    for _ in range(100):
+        box = page.get_by_test_id(test_id).first.bounding_box()
+        still = still + 1 if box and box == last else 0
+        if still >= 4:
+            return
+        last = box
+        page.wait_for_timeout(60)
+    raise AssertionError(f'{test_id} never stopped moving')
+
+
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
@@ -1977,7 +1993,18 @@ def run():
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.wait_for_timeout(400)
                 if setup == 'video-guide':
-                    page.get_by_test_id('viewer-guide').wait_for()
+                    # The gestures are taught by one short line that leaves by itself; nothing ever covers the video.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.wait_for_timeout(2600)
+                    if page.get_by_test_id('viewer-guide').count():
+                        raise AssertionError('the guide covers the video')
+                if setup == 'video-guide-sheet':
+                    page.get_by_test_id('video-more').first.click()
+                    row = page.get_by_test_id('video-how-to-watch')
+                    if row.count():
+                        row.click()
+                        page.get_by_test_id('sheet-guide').wait_for()
+                        page.wait_for_timeout(400)
                 if setup == 'video-hidden':
                     spot = page.evaluate(FREE_POINT, [0.1, 0.9])
                     if spot:
@@ -2400,11 +2427,14 @@ def run():
                             page.get_by_test_id('space-section-moderation').wait_for()
                         elif setup in marks:
                             sec, mark = marks[setup]
+                            settled(page, 'space-section-menu')
                             page.get_by_test_id('space-section-menu').click()
+                            settled(page, f'space-section-{sec}')
                             page.get_by_test_id(f'space-section-{sec}').click()
                             page.get_by_test_id(mark).wait_for()
                             if setup == 'chat-panel':
                                 # The same picker wherever people write (owner, 2026-12-17): Spaces chat opens it too.
+                                settled(page, 'space-chat-emoji')
                                 page.get_by_test_id('space-chat-emoji').click()
                                 page.get_by_test_id('space-chat-emojis-grid').wait_for()
                                 page.wait_for_timeout(400)
@@ -2633,8 +2663,8 @@ def run():
                     page.get_by_test_id('comment-cmt_1').wait_for()
                     # The tools come in once the bar is in use (YouTube's quiet bar).
                     page.get_by_test_id('comment-words-vid_V1').click()
-                    page.get_by_test_id('comment-attach-vid_V1').wait_for()
-                    page.get_by_test_id('comment-attach-vid_V1').click()
+                    settled(page, 'comment-attach-vid_V1')
+                    page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
                     # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
                     try:
                         page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
@@ -2644,9 +2674,11 @@ def run():
                         raise
                     if setup == 'comment-attach':
                         page.wait_for_timeout(300)
+                        settled(page, 'comment-picker-vid_V1-tab-attach')
                         page.get_by_test_id('comment-picker-vid_V1-tab-attach').click()
                         page.get_by_test_id('comment-picker-vid_V1-attach-sound').wait_for()
                     if setup == 'comment-emoji':
+                        settled(page, 'comment-picker-vid_V1-tab-emoji')
                         page.get_by_test_id('comment-picker-vid_V1-tab-emoji').click()
                         page.get_by_test_id('comment-picker-vid_V1-e-😀').wait_for()
                     page.wait_for_timeout(300)
@@ -2680,8 +2712,8 @@ def run():
                     # Search folds the picker and brings the keyboard; the GIF tab plays YuhShi's own GIFs (owner, 2026-12-17).
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').click()
-                    page.get_by_test_id('comment-attach-vid_V1').wait_for()
-                    page.get_by_test_id('comment-attach-vid_V1').click()
+                    settled(page, 'comment-attach-vid_V1')
+                    page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
                     # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
                     # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
