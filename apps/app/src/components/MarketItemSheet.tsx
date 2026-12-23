@@ -101,7 +101,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
   const facts: [string, string][] = item
     ? [
         [w.t('market.fact.category'), categoryName(w, item.category)],
-        [w.t('market.fact.price'), item.free ? w.t('market.free') : w.t('market.taxNote')],
+        [w.t('market.fact.price'), item.free ? w.t('market.free') : item.priceCountry ? w.t('market.priceHere', { country: w.country(item.priceCountry) }) : w.t('market.taxNote')],
         [w.t('market.fact.sold'), item.free ? w.t('market.freeKeep') : item.licence ? w.t('market.asLicence') : item.monthly ? w.t('market.asMonthly') : w.t('market.asOnce')],
         [w.t('market.fact.seller'), `${breakable(sellerName(w, item.seller))}${item.seller.country ? ` · ${w.country(item.seller.country)}` : ''}`],
         [w.t('market.fact.files'), `${item.files.types.map((t) => t.toUpperCase()).join(', ')} · ${w.size(item.files.bytes)}`],

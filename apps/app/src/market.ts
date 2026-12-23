@@ -12,7 +12,7 @@ export type MarketPicture = { id: string; width: number; height: number };
 export type MarketSeller = { userId: string; username: string | null; displayName: string | null; country: string | null };
 export type MarketCard = { id: string; code: string; category: string; title: string; from: number | null; currency: string; licence: boolean; monthly: boolean; preview: string; picture: MarketPicture | null; seller: MarketSeller };
 export type MarketItem = MarketCard & {
-  about: string; languages: string[]; offline: boolean; sample: string | null; free: boolean; onSale: boolean; sellerFull?: boolean;
+  about: string; languages: string[]; offline: boolean; sample: string | null; free: boolean; onSale: boolean; sellerFull?: boolean; priceCountry?: string | null;
   ways: { way: SaleWay; amount: number; saleId: string }[]; pictures: MarketPicture[];
   clip: { kind: 'audio' | 'video'; seconds: number; width: number | null; height: number | null } | null;
   files: { count: number; bytes: number; types: string[] }; updates: { version: number; note: string; at: string }[];

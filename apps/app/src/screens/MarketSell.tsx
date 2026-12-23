@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
-import { fileTypesFor, keptOf, market as M, marketCategory, waysFor, type Prices, type SaleWay } from '@yuhshi/registers/market';
+import { fileTypesFor, keptOf, market as M, marketCategory, plainDigits, priceIn, waysFor, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -104,10 +104,11 @@ export function MarketSelling({ nav }: { nav: Navigate }) {
 
 /** "4.99" or "4,99" as cents; null when it isn't an amount. */
 export function centsOf(text: string): number | null {
-  const m = /^\s*(\d{1,6})(?:[.,](\d{1,2}))?\s*$/.exec(text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.'));
+  const m = /^\s*(\d{1,6})(?:\.(\d{1,2}))?\s*$/.exec(plainDigits(text));
   return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || 0) : null;
 }
-const plain = (cents: number | undefined) => (cents === undefined ? '' : (cents / 100).toFixed(2));
+/** A price ready to edit, in the reader's own digits and decimal mark (geo formats). */
+const plain = (w: Words, cents: number | undefined) => (cents === undefined ? '' : w.number(cents / 100, { minimumFractionDigits: 2, useGrouping: false }));
 
 export function MarketEdit({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
@@ -143,7 +144,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
     setOffline(x.offline);
     setCulture(x.culture);
     setFree(Object.keys(x.prices).some((k) => k !== 'free') ? 'price' : 'free');
-    setAmounts(Object.fromEntries(Object.entries(x.prices).filter(([k]) => k !== 'free').map(([k, v]) => [k, plain(v as number)])));
+    setAmounts(Object.fromEntries(Object.entries(x.prices).filter(([k]) => k !== 'free').map(([k, v]) => [k, plain(w, v as number)])));
   }, []);
   useEffect(() => {
     if (!id.current) return;
@@ -156,6 +157,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
   }, [session, w, fill]);
 
   const ways = useMemo(() => (category ? waysFor(category) : []), [category]);
+  const lowest = Math.min(...ways.map((x) => centsOf(amounts[x] ?? '') || Infinity).concat(Infinity));
   const kind = category ? marketCategory(category).category.preview : null;
   const media = kind === 'audio' || kind === 'video';
   const cultural = category ? 'cultureRules' in marketCategory(category).group : false;
@@ -315,6 +317,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
                       return <TextField key={way} label={w.t('market.priceFor', { way: w.t(`market.way.${way}` as WordKey) })} hint={kept === null || !cents ? w.t(`market.wayHint.${way}` as WordKey) : w.t('market.youKeep', { amount: money(w, kept, L.price.currency) })} value={amounts[way] ?? ''} onChangeText={(t) => setAmounts((a) => ({ ...a, [way]: t }))} inputMode="decimal" maxLength={9} testID={`market-edit-price-${way}`} />;
                     })
                   : null}
+                {free === 'price' && Number.isFinite(lowest) ? <Text variant="body.secondary" tone="secondary" testID="market-edit-bands">{w.t('market.bandsNote', { amount: money(w, priceIn(lowest, 'D'), L.price.currency) })}</Text> : null}
                 {err('prices') || err('price') ? <Text variant="meta.footnote" color={colors.state.error.text} testID="market-edit-price-problem">{err('prices') ?? err('price')}</Text> : null}
               </View>
               {cultural ? (

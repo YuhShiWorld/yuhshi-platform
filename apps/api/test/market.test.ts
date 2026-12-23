@@ -4,7 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { buildServer, type AppContext } from '../src/server';
-import { market as M } from '@yuhshi/registers/market';
+import { places } from '@yuhshi/registers';
+import { market as M, priceIn } from '@yuhshi/registers/market';
 import { decode, encodePng } from '@yuhshi/scan';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -399,8 +400,8 @@ describe('YuhMarket: orders', () => {
 
   it('one payment makes one order; the seller keeps 90%; it counts as received when the review window ends', async () => {
     const { ama, kofi, id, order, buy } = await sale();
-    expect(await salePrice(db, id, 'once')).toMatchObject({ amount: 1000, currency: 'USD', sellerId: ama.userId });
-    expect(await salePrice(db, id, 'monthly')).toBeNull();
+    expect(await salePrice(db, id, 'once', kofi.userId)).toMatchObject({ amount: 1000, currency: 'USD', sellerId: ama.userId });
+    expect(await salePrice(db, id, 'monthly', kofi.userId)).toBeNull();
     expect((await buy()).id).toBe(order.id);
     expect(order.number).toMatch(/^YS-[2-9A-HJ-NP-TV-Z]{8}$/);
     const [bought] = (await get(kofi.sessionToken, '/v1/market/orders')).json().orders;
@@ -444,10 +445,10 @@ describe('YuhMarket: orders', () => {
   it('a new seller takes up to 10 open orders until 5 have been received', async () => {
     const { kofi, ama, id } = await sale();
     for (let n = 1; n < 10; n++) await fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 1000, currency: 'USD', paymentRef: `pay-more-${n}` });
-    expect(await salePrice(db, id, 'once')).toBeNull();
+    expect(await salePrice(db, id, 'once', kofi.userId)).toBeNull();
     expect((await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item.sellerFull).toBe(true);
     await db.query("UPDATE market_orders SET step = 'received' WHERE id IN (SELECT id FROM market_orders WHERE seller_id = $1 ORDER BY id LIMIT 5)", [ama.userId]);
-    expect(await salePrice(db, id, 'once')).not.toBeNull();
+    expect(await salePrice(db, id, 'once', kofi.userId)).not.toBeNull();
   });
 
   it('safety staff see reported items, find any by code or @username, take one down and pause its seller', async () => {
@@ -462,5 +463,23 @@ describe('YuhMarket: orders', () => {
     await post(one.sessionToken, `/internal/v1/market/sellers/${ama.userId}/pause`, { reason: 'Copies.' });
     expect((await get(one.sessionToken, '/internal/v1/market/items')).json().items[0]).toMatchObject({ onSale: false, takenDown: true, sellerPaused: true });
     expect((await get(kofi.sessionToken, '/v1/market/library')).json().items).toHaveLength(1);
+  });
+
+  it('shows and charges the price where the buyer lives; the seller sees their own price and keeps 90% of what was paid', async () => {
+    const { ama, kofi, one, two } = await sale();
+    const low = places.find((p) => p.priceBand === 'D')!.code;
+    const id = await listed(ama, one, { prices: { once: 1000 } });
+    await db.query('UPDATE users SET country = $2 WHERE id = ANY($1)', [[kofi.userId, ama.userId], low]);
+    const seen = (await get(two.sessionToken, `/v1/market/items/${id}`)).json().item;
+    expect([seen.from, seen.ways[0].amount]).toEqual([1000, 1000]);
+    const his = (await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item;
+    const here = priceIn(1000, 'D');
+    expect(here).toBeLessThan(300);
+    expect(his).toMatchObject({ from: here, priceCountry: low, ways: [{ way: 'once', amount: here }] });
+    expect((await get(kofi.sessionToken, '/v1/market')).json().items.find((x: { id: string }) => x.id === id).from).toBe(here);
+    expect(await salePrice(db, id, 'once', kofi.userId)).toMatchObject({ amount: here });
+    expect((await get(ama.sessionToken, `/v1/market/items/${id}`)).json().item).toMatchObject({ from: 1000, priceCountry: null });
+    await fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: here, currency: 'USD', paymentRef: 'pay-band' });
+    expect((await get(ama.sessionToken, '/v1/market/orders?as=seller')).json().orders.find((o: { listingId: string }) => o.listingId === id).sellerGets).toBe(Math.floor(here * 0.9));
   });
 });

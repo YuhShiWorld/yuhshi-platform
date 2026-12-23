@@ -54,7 +54,7 @@ CARDS = [
 
 def item(c, **more):
     ways = [] if c['from'] is None else [{'way': w, 'amount': a, 'saleId': f"{c['id']}:{w}"} for w, a in ((('personal', c['from']), ('commercial', c['from'] * 4), ('extended', c['from'] * 12)) if c['licence'] else (('monthly' if c['monthly'] else 'once', c['from']),))]
-    out = {**c, 'about': 'Twelve ways to cook jollof, from Lagos party smoke to a quiet pot for two. Every recipe has a shopping list and the story of who taught it to me.', 'languages': ['en', 'yo', 'fr'], 'offline': True, 'sample': None, 'free': c['from'] is None, 'onSale': True,
+    out = {**c, 'about': 'Twelve ways to cook jollof, from Lagos party smoke to a quiet pot for two. Every recipe has a shopping list and the story of who taught it to me.', 'languages': ['en', 'yo', 'fr'], 'offline': True, 'sample': None, 'free': c['from'] is None, 'onSale': True, 'priceCountry': None if c['from'] is None else 'NG',
            'ways': ways, 'pictures': [{'id': f"pho_{c['id']}_{n}", 'width': 900, 'height': 1200} for n in (1, 2, 3)] if c['picture'] else [], 'clip': None, 'files': {'count': 1, 'bytes': 8400000, 'types': ['epub', 'pdf']},
            'updates': [{'version': 2, 'note': 'Two new recipes from Accra.', 'at': '2026-12-10T10:00:00.000Z'}], 'mine': False, 'has': False, 'clean': c['from'] is None, 'saved': []}
     out.update(more)

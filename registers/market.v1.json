@@ -186,7 +186,8 @@
  },
  "sellersFirst": "Free items need the age check and the seller rules read. Items with a price also need the seller checks of registers/orders.v1.json before they show.",
  "keeps": { "file": "digitalFiles", "licence": "digitalFiles", "subscription": "monthlyPacks", "from": "creatorShares.market in @yuhshi/contracts" },
- "waitsFor": ["payments through the one checkout (M5's pay.ts and entitlements.ts)", "the identity and payout partners for seller checks", "a malware scanning service (every file is also checked by a person until then)", "an Android build for the screenshot block"],
+ "placePrices": "A seller sets one price in US dollars. Each buyer sees and pays it at their own place's price band (registers/places.v1.json, geo pricing, LOCKED 2026-12-10; owner, 2026-12-23), and the seller keeps the same share of what was really paid.",
+ "waitsFor": ["exchange rates from the payment partner, so prices show and are charged in the buyer's own currency (US dollars until then)", "payments through the one checkout (M5's pay.ts and entitlements.ts)", "the identity and payout partners for seller checks", "a malware scanning service (every file is also checked by a person until then)", "an Android build for the screenshot block"],
  "neverSold": [
   "physical goods",
   "nfts or crypto",

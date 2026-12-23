@@ -17,7 +17,7 @@ import { languageByCode, reportReason, safety } from '@yuhshi/registers';
 import { findMatches } from '@yuhshi/registers/find';
 import { codeLength, isCode, newCode } from '@yuhshi/registers/links';
 import { media } from '@yuhshi/registers/media';
-import { elsewhereFor, fileTypesFor, fromPrice, keptOf, market as M, marketCategories, marketCategory, orderKindOf, priceProblem, saleId, SALE_WAYS, type Prices, type SaleWay } from '@yuhshi/registers/market';
+import { bandOf, elsewhereFor, fileTypesFor, fromPrice, keptOf, market as M, marketCategories, marketCategory, orderKindOf, priceProblem, pricesIn, saleId, SALE_WAYS, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { cleanRebuild, decode, encodeWebp, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { putPath, serveStored } from '../large-files';
@@ -49,7 +49,7 @@ type Listing = {
 };
 type FileRow = { id: string; listing_id: string; name: string; ext: string; bytes: string | number; storage_key: string; role: 'item' | 'clip' };
 type Preview = { id: string; listing_id: string; kind: 'picture' | 'audio' | 'video'; status: string; reason: string | null; storage_key: string | null; sizes: string | null; type: string; width: number | null; height: number | null; seconds: number | null };
-type Member = { id: string; age_checked_at: string | Date | null };
+type Member = { id: string; age_checked_at: string | Date | null; country: string | null };
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const previewOf = (category: string) => marketCategory(category).category.preview as 'pages' | 'image' | 'sample' | 'video' | 'audio';
 /** People see an item while it is live, not paused or removed, and its seller is not paused. */
@@ -72,9 +72,10 @@ export async function hasItem(db: Db, userId: string, listingId: string, now: Da
 }
 
 /** The price and what is sold, worked out here and never taken from the app; null when it can't be bought. For the one checkout (`priceFor('listing', id)`). */
-export async function salePrice(db: Db, listingId: string, way: SaleWay): Promise<{ amount: number; currency: string; title: string; sellerId: string } | null> {
+export async function salePrice(db: Db, listingId: string, way: SaleWay, buyerId: string): Promise<{ amount: number; currency: string; title: string; sellerId: string } | null> {
   const l = (await db.query<Listing>(`SELECT l.* FROM market_listings l WHERE l.id = $1 AND ${SHOWN}`, [listingId]))[0];
-  const amount = l?.live?.prices[way];
+  const buyer = (await db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [buyerId]))[0];
+  const amount = l?.live ? pricesIn(l.live.prices, bandOf(buyer?.country))[way] : undefined;
   return l && amount !== undefined && !l.live!.prices.free && !(await sellerFull(db, l.owner_id)) ? { amount, currency: L.price.currency, title: l.live!.title, sellerId: l.owner_id } : null;
 }
 
@@ -190,13 +191,14 @@ export function marketModule(ctx: AppContext) {
     async function who(req: FastifyRequest, reply: FastifyReply): Promise<Member | null> {
       const s = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!s) return null;
-      return (await ctx.db.query<Member>('SELECT id, age_checked_at FROM users WHERE id = $1', [s.userId]))[0] ?? null;
+      return (await ctx.db.query<Member>('SELECT id, age_checked_at, country FROM users WHERE id = $1', [s.userId]))[0] ?? null;
     }
     const answer = (reply: FastifyReply, m: Moved) => (m.ok ? reply.send({ ok: true }) : fail(reply, m.code, m.message, m.field ? { field: m.field } : {}));
 
     // ---- Looking ----
     type Card = { id: string; code: string; category: string; title: string; from: number | null; currency: string; licence: boolean; monthly: boolean; preview: string; picture: { id: string; width: number; height: number } | null; seller: { userId: string; username: string | null; displayName: string | null; country: string | null } };
-    async function cards(rows: Listing[]): Promise<Card[]> {
+    async function cards(rows: Listing[], m: Member): Promise<Card[]> {
+      const band = bandOf(m.country);
       const sellers = await people(ctx.db, [...new Set(rows.map((l) => l.owner_id))], ctx.now());
       const firsts = rows.map((l) => l.live!.pictures[0]).filter((x): x is string => !!x);
       const pics = new Map((firsts.length ? await ctx.db.query<Preview>("SELECT * FROM market_previews WHERE id = ANY($1) AND status = 'shown'", [firsts]) : []).map((p) => [p.id, p]));
@@ -205,7 +207,7 @@ export function marketModule(ctx: AppContext) {
         const s = sellers.get(l.owner_id);
         const p = pics.get(v.pictures[0] ?? '');
         const ways = SALE_WAYS.filter((w) => v.prices[w] !== undefined);
-        return { id: l.id, code: l.code, category: v.category, title: v.title, from: fromPrice(v.prices), currency: L.price.currency, licence: ways.some((w) => orderKindOf(w) === 'licence'), monthly: ways.includes('monthly'), preview: previewOf(v.category), picture: p ? { id: p.id, width: p.width!, height: p.height! } : null, seller: { userId: l.owner_id, username: s?.username ?? null, displayName: s?.displayName ?? null, country: s?.country ?? null } };
+        return { id: l.id, code: l.code, category: v.category, title: v.title, from: fromPrice(l.owner_id === m.id ? v.prices : pricesIn(v.prices, band)), currency: L.price.currency, licence: ways.some((w) => orderKindOf(w) === 'licence'), monthly: ways.includes('monthly'), preview: previewOf(v.category), picture: p ? { id: p.id, width: p.width!, height: p.height! } : null, seller: { userId: l.owner_id, username: s?.username ?? null, displayName: s?.displayName ?? null, country: s?.country ?? null } };
       });
     }
     async function shownTo(userId: string): Promise<Listing[]> {
@@ -227,7 +229,7 @@ export function marketModule(ctx: AppContext) {
       }
       const from = req.query.before ? rows.findIndex((l) => l.id === req.query.before) + 1 : 0;
       const page = rows.slice(from, from + 24);
-      return reply.send({ ok: true, items: await cards(page), more: rows.length > from + 24, elsewhere: q ? elsewhereFor(q) : null });
+      return reply.send({ ok: true, items: await cards(page, m), more: rows.length > from + 24, elsewhere: q ? elsewhereFor(q) : null });
     });
 
     async function open(idOrCode: string, m: Member): Promise<Listing | null> {
@@ -253,6 +255,8 @@ export function marketModule(ctx: AppContext) {
       const files = await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE id = ANY($1)', [v.files]);
       const pics = await ctx.db.query<Preview>("SELECT * FROM market_previews WHERE id = ANY($1) AND status = 'shown'", [v.pictures]);
       const clip = await clipOf(v);
+      // Their own item shows the price they set; everyone else sees the price where they live.
+      const prices = l.owner_id === m.id ? v.prices : pricesIn(v.prices, bandOf(m.country));
       const has = await hasItem(ctx.db, m.id, l.id, ctx.now());
       const changes = await ctx.db.query<{ version: number; note: string | null; at: string | Date }>('SELECT version, note, at FROM market_changes WHERE listing_id = $1 AND note IS NOT NULL ORDER BY version DESC LIMIT 5', [l.id]);
       const lists = await ctx.db.query<{ id: string; kind: string }>('SELECT s.id, s.kind FROM market_list_items i JOIN saved_lists s ON s.id = i.list_id WHERE s.owner_id = $1 AND s.deleted_at IS NULL AND i.listing_id = $2', [m.id, l.id]);
@@ -260,9 +264,10 @@ export function marketModule(ctx: AppContext) {
       return reply.send({
         ok: true,
         item: {
-          ...(await cards([l]))[0]!,
+          ...(await cards([l], m))[0]!,
           about: v.about, languages: v.languages, offline: v.offline, sample: v.sample, free: Boolean(v.prices.free), onSale, sellerFull: !v.prices.free && (await sellerFull(ctx.db, l.owner_id)),
-          ways: SALE_WAYS.filter((w) => v.prices[w] !== undefined).map((w) => ({ way: w, amount: v.prices[w]!, saleId: saleId(l.id, w) })),
+          priceCountry: v.prices.free || l.owner_id === m.id ? null : m.country,
+          ways: SALE_WAYS.filter((w) => prices[w] !== undefined).map((w) => ({ way: w, amount: prices[w]!, saleId: saleId(l.id, w) })),
           pictures: v.pictures.map((id) => pics.find((p) => p.id === id)).filter((p): p is Preview => !!p).map((p) => ({ id: p.id, width: p.width!, height: p.height! })),
           clip: clip ? { kind: clip.kind, seconds: clip.seconds, width: clip.width, height: clip.height } : null,
           files: { count: files.length, bytes: files.reduce((n, f) => n + Number(f.bytes), 0), types: [...new Set(files.map((f) => f.ext))].sort() },
@@ -356,7 +361,7 @@ export function marketModule(ctx: AppContext) {
       if (!m) return reply;
       const rows = await ctx.db.query<{ listing_id: string }>("SELECT i.listing_id, max(i.at) AS at FROM market_list_items i JOIN saved_lists s ON s.id = i.list_id WHERE s.owner_id = $1 AND s.deleted_at IS NULL AND ($2::text IS NULL OR s.id = $2 OR s.kind = $2) GROUP BY i.listing_id ORDER BY at DESC LIMIT 200", [m.id, req.query.list ?? null]);
       const shown = new Map((await shownTo(m.id)).map((l) => [l.id, l]));
-      return reply.send({ ok: true, items: await cards(rows.map((r) => shown.get(r.listing_id)).filter((l): l is Listing => !!l)) });
+      return reply.send({ ok: true, items: await cards(rows.map((r) => shown.get(r.listing_id)).filter((l): l is Listing => !!l), m) });
     });
 
     // ---- What a person has, and their orders ----
@@ -366,7 +371,7 @@ export function marketModule(ctx: AppContext) {
       const rows = await ctx.db.query<Listing & { way: string; got: string | Date; until: string | Date | null; order_id: string | null }>(
         'SELECT DISTINCT ON (l.id) l.*, o.way, o.at AS got, o.until, o.order_id FROM market_owned o JOIN market_listings l ON l.id = o.listing_id WHERE o.user_id = $1 AND o.ended_at IS NULL AND (o.until IS NULL OR o.until > $2) AND l.live IS NOT NULL ORDER BY l.id, o.at DESC', [m.id, ctx.now().toISOString()]);
       rows.sort((a, b) => new Date(b.got).getTime() - new Date(a.got).getTime());
-      const list = await cards(rows);
+      const list = await cards(rows, m);
       const files = rows.length ? await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE listing_id = ANY($1)', [rows.map((r) => r.id)]) : [];
       const notes = rows.length ? await ctx.db.query<{ listing_id: string; note: string; at: string | Date }>('SELECT DISTINCT ON (listing_id) listing_id, note, at FROM market_changes WHERE listing_id = ANY($1) AND note IS NOT NULL ORDER BY listing_id, version DESC', [rows.map((r) => r.id)]) : [];
       return reply.send({
