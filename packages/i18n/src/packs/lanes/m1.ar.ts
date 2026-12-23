@@ -3,6 +3,7 @@ import type { m1En } from './m1.en';
 /** Arabic words of build session M1: every key of ./m1.en.ts, and the extra plural forms Arabic needs. Only session M1 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
 export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record<string, string>> = {
   "chat.name": "YuhChat",
+  "chat.one": "محادثة",
   "chat.onlyKeepUps": "YuhChat للأشخاص الذين يتابع بعضهم بعضًا. يمكنك الكتابة عندما تتابعان بعضكما.",
   "chat.noneTitle": "لا محادثات بعد",
   "chat.noneBody": "اختر شخصًا يتابعك أيضًا وقل مرحبًا. لا يقرؤها سواكما.",

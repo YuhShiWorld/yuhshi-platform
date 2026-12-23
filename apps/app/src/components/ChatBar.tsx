@@ -4,7 +4,7 @@
  * only collects; its owner decides where the message goes.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { chat } from '@yuhshi/registers/chat';
 import { mayLandHard } from '@yuhshi/registers/video';
 import { parts, space } from '@yuhshi/tokens';
@@ -53,6 +53,8 @@ export interface ChatBarProps {
 export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachment, onSend, replying, over, extra, note, country = null, quick = true, collapsible = false, onTyping, onPanel, onUp, maxLength = chat.message.maxChars, wordsOnly = false, bar, testID }: ChatBarProps) {
   const { w, snap, prefs } = useApp();
   const { colors } = useTheme();
+  // Only as many as the row holds beside the flag, so nothing runs off a very small screen.
+  const quickSize = Math.max(1, Math.min(6, Math.floor((useWindowDimensions().width - space.md * 2) / C.quick) - (country ? 1 : 0)));
   const own = useRef<ComposerHandle>(null);
   const ref = bar ?? own;
   const touch = !useInputKind().buttons;
@@ -124,7 +126,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
         ) : null}
         </>
       }
-      quick={!quick || kindAsk ? undefined : quickRow(prefs.emojiRecent ?? [], country).map((e) => (
+      quick={!quick || kindAsk ? undefined : quickRow(prefs.emojiRecent ?? [], country, quickSize).map((e) => (
         <Pressable key={e} accessibilityRole="button" accessibilityLabel={w.t('comments.addEmoji', { emoji: e })} onPress={() => onWords((x) => x + e)} style={({ pressed }) => ({ width: C.quick, height: C.quick, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })} testID={`${testID}-quick-${e}`}>
           <Text variant="body.primary" style={{ fontSize: C.quickGlyph, lineHeight: Math.round(C.quickGlyph * 1.3) }}>{e}</Text>
         </Pressable>

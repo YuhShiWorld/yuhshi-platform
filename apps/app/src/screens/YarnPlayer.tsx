@@ -53,7 +53,7 @@ import type { EndKind } from '../create/video/paint';
 import type { WordKey } from '@yuhshi/i18n';
 import { CaptionLanguageChoice, CaptionLines } from './captions';
 import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, type Item } from './Discover';
-import { AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, replyGuess, SentNote, useYarnReplies, WhoSheet } from '../components/YarnReplies';
+import { AskAnswers, AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, replyGuess, SentNote, useYarnReplies, WhoSheet, type YarnAsk } from '../components/YarnReplies';
 import { canChat, openChat } from '../chat';
 import { sendChat, takeBack, UNDO_MS, useOutgoing, type ChatBody, type ChatReaction } from '../chat-store';
 import { ControlsCircle, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
@@ -67,7 +67,7 @@ const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as c
 
 /** A YuhYarn as the player gets it: the viewer's Item with what only YuhYarns carry. */
 export type Yarn = Item & { seen: boolean; place?: string | null; replyable?: boolean; replyTo?: string | null; own?: boolean; watched?: number | null; sensitive?: boolean };
-type Sheet = 'reply' | 'answer' | 'got' | 'who' | 'ask' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions' | null;
+type Sheet = 'reply' | 'answer' | 'asked' | 'got' | 'who' | 'ask' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions' | null;
 
 /** Mounted once by the app shell; any screen opens it with `openYarns()`. */
 export function YarnHost({ nav }: { nav: Navigate }) {
@@ -337,6 +337,9 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     setFly({ key: Date.now(), reaction: r, x: from?.x ?? win.width / 2 - parts.yarnReply.fly.size / 2, y: from?.y ?? win.height * 0.6 });
     sendReply({ reaction: r, about: { kind: 'yarn', id: item.id, ...(moment === null ? {} : { at: moment }) } }, w.t(snap.connection === 'offline' ? 'yarnReply.waiting' : 'yarnReply.sent', { name: first }));
   };
+  // Where the sticker and the bar would not both fit, the question alone stands on the picture.
+  const smallAsk = compact || cardHeight < parts.yarnReply.oneRowBelow;
+  const askProps = (ask: YarnAsk) => ({ ask, name: first, own: mine, can: replies?.can === true, onAnswer: () => { setAnswer(''); openReply('answer'); }, onChoose: (o: string | null) => void choosePoll(o), onGot: () => setSheet('got') });
   const choosePoll = async (choice: string | null) => {
     if (!item || !replies?.ask) return;
     const before = replies.ask;
@@ -671,6 +674,17 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     );
   }
 
+  const nameLine = (
+    <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
+      <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, parts.rail.textShadowStrong]} testID="yarn-name">{who}</Text>
+      {item.country ? <Flag code={item.country} size={iconSize.sm} ring={neutral.white} /> : null}
+      {ago ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={w.t('yarn.postedSaid', { ago })} accessibilityHint={w.t('yarn.exactHint')} onPress={exact} hitSlop={space.sm} testID="yarn-time">
+          <Text variant="meta.footnote" color={cinema.ink} style={parts.rail.textShadowStrong}>{`· ${ago}`}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
   const ring = live[person.userId] ? 'live' : person.items.every((y) => y.seen) ? 'watched' : 'new';
   const label = w.t('yarn.segmentSaid', { n: place.at + 1, of: person.items.length, name: who });
   const tilt = turn.interpolate({ inputRange: [-1, 0, 1], outputRange: [`${-Y.turnDegrees}deg`, '0deg', `${Y.turnDegrees}deg`] });
@@ -689,7 +703,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   };
 
   return (
-    <YarnLayer onClose={onClose} reduced={reduced}>
+    <YarnLayer onClose={() => (writing ? closeReply() : onClose())} reduced={reduced}>
     <View style={[frame, desk ? { flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg } : null]} accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('discover.yarns')} testID="yarn-player" {...({ dataSet: { kind: item.card ? 'text' : item.aspect >= parts.watchPage.wideFrom ? 'wide' : 'upright', held: held ? 'true' : 'false' } } as object)}>
       {desk ? <View style={{ width: Math.round(cardWidth * Y.peekScale * 0.5), alignItems: 'center' }}>{beside(-1)}</View> : null}
       {desk && input.buttons ? <RailButton icon="back" size={iconSize.md} accessibilityLabel={w.t('yarn.previous')} onPress={() => step(-1)} testID="yarn-previous" /> : null}
@@ -708,11 +722,11 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           {/* The top keeps its own shade of the stage's night, so the segments and the name read on a bright picture. */}
           {chrome ? <View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: Y.topShade }, Platform.OS === 'web' ? ({ backgroundImage: stage.topShadeImage } as object) : { backgroundColor: stage.topShadeTint }]} testID="yarn-top-shade" /> : null}
           <View style={fill} {...responder.panHandlers} accessible={false} testID="yarn-surface" {...(Platform.OS === 'web' ? ({ style: [fill, { touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' }] } as object) : {})} />
-          {item.card ? <TextCardWords value={item.card} room={{ top: 0.18, bottom: replies?.ask ? 0.44 : 0.2 }} side={0.08} scroll testID="yarn-text" /> : null}
+          {item.card ? <TextCardWords value={item.card} room={{ top: compact ? 0.33 : 0.18, bottom: replies?.ask ? (smallAsk ? 0.3 : 0.44) : 0.2 }} side={0.08} scroll testID="yarn-text" /> : null}
 
           {/* The creator's Ask sticker, on the picture; it steps aside while a reply is written or everything is held. */}
           {replies?.ask && chrome && !circle && sheet === null && !waitsForPlay && !hiddenPicture ? (
-            <AskSticker ask={replies.ask} name={first} own={mine} can={replies.can} onText={Boolean(item.card)} onAnswer={() => { setAnswer(''); openReply('answer'); }} onChoose={(o) => void choosePoll(o)} onGot={() => setSheet('got')} />
+            <AskSticker {...askProps(replies.ask)} onText={Boolean(item.card)} onOpen={smallAsk ? () => setSheet('asked') : undefined} />
           ) : null}
 
           {/* The top: segments, who and when, Sound and More; the place under it. Hidden while held. */}
@@ -724,20 +738,14 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             )}
             <View pointerEvents={chrome ? 'box-none' : 'none'} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <YarnRing state={ring} testID="yarn-ring"><Avatar name={who} size={Y.face} hue={threadHue(person.userId)} /></YarnRing>
-              <View style={{ flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
-                <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, parts.rail.textShadowStrong]} testID="yarn-name">{who}</Text>
-                {item.country ? <Flag code={item.country} size={iconSize.sm} ring={neutral.white} /> : null}
-                {ago ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={w.t('yarn.postedSaid', { ago })} accessibilityHint={w.t('yarn.exactHint')} onPress={exact} hitSlop={space.sm} testID="yarn-time">
-                    <Text variant="meta.footnote" color={cinema.ink} style={parts.rail.textShadowStrong}>{`· ${ago}`}</Text>
-                  </Pressable>
-                ) : null}
-              </View>
+              {compact ? null : nameLine}
               <View style={{ flex: 1 }} />
               {item.card ? null : <RailButton icon={muted ? 'sound-off' : 'sound'} size={iconSize.md} accessibilityLabel={w.t(muted ? 'yarn.soundOn' : 'yarn.soundOff')} onPress={toggleSound} testID="yarn-sound" />}
               <RailButton icon="rail-more" size={iconSize.md} accessibilityLabel={w.t('video.rail.more')} onPress={() => setSheet('more')} testID="yarn-more" />
               {closeButton}
             </View>
+            {/* In very little room the name has its own line, so it never meets Sound and More. */}
+            {compact ? <View pointerEvents={chrome ? 'box-none' : 'none'}>{nameLine}</View> : null}
             {item.place ? (
               <Pressable
                 accessibilityRole="link"
@@ -833,9 +841,9 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
                 const can = mine || replies?.can === true;
                 const words = mine ? w.t('yarnReply.got') : can ? w.t('yarnReply.to', { name: first }) : w.t(replies?.why === 'off' ? 'yarnReply.off' : 'yarnReply.onlyKeepUps');
                 const press = () => (mine ? setSheet('got') : openReply('reply'));
-                return compact && can ? (
+                return compact ? (
                   <>
-                    <RailButton icon={mine ? 'rail-comments' : 'reply'} size={iconSize.md} accessibilityLabel={words} onPress={press} testID="yarn-comment" />
+                    <RailButton icon={mine ? 'rail-comments' : can ? 'reply' : 'lock'} size={iconSize.md} disabled={!can} accessibilityLabel={words} onPress={press} testID="yarn-comment" />
                     <View style={{ flex: 1 }} />
                   </>
                 ) : (
@@ -894,9 +902,15 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           }}
           onClose={closeReply}
           foot={desk ? 0 : insets.bottom}
+          width={desk ? Math.max(cardWidth, 420) : undefined}
         />
       ) : null}
       {fly ? <ReactionFly cue={fly} onDone={() => setFly(null)} /> : null}
+      {sheet === 'asked' && replies?.ask ? (
+        <BottomSheet title={replies.ask.question} onClose={() => setSheet(null)} testID="yarn-sheet-asked">
+          <View style={{ borderRadius: parts.yarnReply.ask.radius, overflow: 'hidden' }}><AskAnswers {...askProps(replies.ask)} /></View>
+        </BottomSheet>
+      ) : null}
       {sheet === 'got' ? (
         <BottomSheet title={w.t('yarnReply.gotTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-got">
           <GotSheet videoId={item.id} onChat={(id) => { setSheet(null); onClose(); openChat({ with: id }); }} />

@@ -10,13 +10,13 @@
  *   sticker.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Animated, Easing, Platform, Pressable, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { chat as C, quickReactions, type Ask, type AskKind, type YarnReplyWho } from '@yuhshi/registers/chat';
 import { findMatches } from '@yuhshi/registers/find';
 import { brand, lightTheme, neutral, onColour, parts, space, stage, touchTarget } from '@yuhshi/tokens';
 import { SvgXml } from 'react-native-svg';
-import { Avatar, Banner, Button, Check, Choice, Icon, sparkSvg, Row, Skeleton, Text, TextField, threadHue, useCloseWithKeyboard, useKeyboardOpen, useTheme, type ComposerHandle } from '@yuhshi/ui';
+import { Avatar, Banner, Button, Check, Choice, Icon, KeyboardGroup, sparkSvg, Row, Skeleton, Text, TextField, threadHue, useCloseWithKeyboard, useKeyboardOpen, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
 import { chatPeople, loadChatPeople, type ChatPerson } from '../chat';
@@ -91,9 +91,11 @@ export interface ReplyLayerProps {
   onSend: (o: { words: string; attachment: ChatAttachment | null; at: number | null }) => void;
   onClose: () => void;
   foot: number;
+  /** On a computer the bar is as wide as the YuhYarn's card, not the window. */
+  width?: number | undefined;
 }
 
-export function ReplyLayer({ creator, quick, at, answering, words, onWords, onReact, onSend, onClose, foot }: ReplyLayerProps) {
+export function ReplyLayer({ creator, quick, at, answering, words, onWords, onReact, onSend, onClose, foot, width }: ReplyLayerProps) {
   const { w } = useApp();
   const { colors } = useTheme();
   const bar = useRef<ComposerHandle>(null);
@@ -107,15 +109,9 @@ export function ReplyLayer({ creator, quick, at, answering, words, onWords, onRe
     return () => clearTimeout(t);
   }, []);
   // Closing the keyboard plays the YuhYarn on; the words stay for next time. (Not while the picker is in its place.)
+  // Escape and Android's back come to the player, which closes the reply first.
   useCloseWithKeyboard(!panel && !attachment, onClose);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !panel) onClose();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [panel, onClose]);
+  const oneRow = useSpacing().compact || useWindowDimensions().height < R.oneRowBelow;
   const showQuick = !words && !panel && !attachment && !answering;
   const moment = at === null || answering ? null : clockTime(at);
   // A tap on a reaction keeps the box focused, so the keyboard never closes (and plays on) before the tap lands.
@@ -130,16 +126,23 @@ export function ReplyLayer({ creator, quick, at, answering, words, onWords, onRe
   // In browsers the bar can float where the keyboard is expected, so the reactions hang on its top edge and go with it.
   const reactions = showQuick ? (
     <View ref={row} pointerEvents="box-none" accessibilityRole="toolbar" accessibilityLabel={w.t('yarnReply.quick')} style={[{ alignItems: 'center' }, Platform.OS === 'web' ? { position: 'absolute', bottom: '100%', left: 0, right: 0 } : null]} testID="yarn-quick">
-      <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', width: '100%', maxWidth: 420, rowGap: R.gapRow, paddingHorizontal: R.inline, paddingBottom: R.inline }}>
-        {quick.map((r) => <View key={`${r.kind}-${r.id}`} style={{ width: `${100 / R.columns}%`, alignItems: 'center' }}><Quick r={r} onPick={onReact} /></View>)}
-      </View>
+      {oneRow ? (
+        // Little room over the keyboard: the eight in one row, moved sideways.
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ width: '100%', flexGrow: 0 }} contentContainerStyle={{ gap: R.gapColumn, paddingBottom: space.xs }}>
+          {quick.map((r) => <Quick key={`${r.kind}-${r.id}`} r={r} onPick={onReact} />)}
+        </ScrollView>
+      ) : (
+        <View pointerEvents="box-none" style={{ flexDirection: 'row', flexWrap: 'wrap', width: '100%', maxWidth: 420, rowGap: R.gapRow, paddingHorizontal: R.inline, paddingBottom: R.inline }}>
+          {quick.map((r) => <View key={`${r.kind}-${r.id}`} style={{ width: `${100 / R.columns}%`, alignItems: 'center' }}><Quick r={r} onPick={onReact} /></View>)}
+        </View>
+      )}
     </View>
   ) : null;
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'flex-end' }} testID="yarn-reply" {...({ dataSet: { typing: typing ? 'true' : 'false' } } as object)}>
       <Pressable accessibilityRole="button" accessibilityLabel={w.t('yarnReply.close')} onPress={onClose} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: stage.night, opacity: R.dim }} testID="yarn-reply-close" />
       {Platform.OS === 'web' ? null : reactions}
-      <View style={{ backgroundColor: colors.background.card, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: typing || panel ? space.sm : space.sm + foot }}>
+      <View style={{ ...(width ? { width, alignSelf: 'center' as const, borderTopLeftRadius: R.ask.radius, borderTopRightRadius: R.ask.radius } : {}), backgroundColor: colors.background.card, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: typing || panel ? space.sm : space.sm + foot }}>
         <ChatBar
           to={creator.userId}
           label={answering ? w.t('yarnReply.answerField') : w.t('yarnReply.toShort', { name: first })}
@@ -204,35 +207,66 @@ export function ReactionFly({ cue, onDone }: { cue: { key: number; reaction: Cha
   );
 }
 
-/** The Ask sticker on the YuhYarn. The creator sees it as others do; a tap there shows what came in. */
-export function AskSticker({ ask, name, own, can, onText, onAnswer, onChoose, onGot }: { ask: YarnAsk; name: string; own: boolean; can: boolean; onText: boolean; onAnswer: () => void; onChoose: (o: string | null) => void; onGot: () => void }) {
+export interface AskProps {
+  ask: YarnAsk;
+  /** The creator's short name. */
+  name: string;
+  own: boolean;
+  can: boolean;
+  onAnswer: () => void;
+  onChoose: (o: string | null) => void;
+  onGot: () => void;
+}
+const askTitle = (w: ReturnType<typeof useApp>['w'], ask: YarnAsk) => ask.question || w.t('yarnReply.askWord');
+
+/** What an Ask sticker holds: the answers of a poll, or the way to write one. */
+export function AskAnswers({ ask, name, own, can, onAnswer, onChoose, onGot }: AskProps) {
   const { w } = useApp();
   const option = { minHeight: R.ask.option, borderRadius: R.ask.optionRadius, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: space.md, paddingVertical: space.sm };
-  const title = ask.kind === 'word' && !ask.question ? w.t('yarnReply.askWord') : ask.question;
   return (
-    <View style={{ position: 'absolute', left: R.ask.inline, right: R.ask.inline, top: onText ? R.ask.topOnText : R.ask.top, alignItems: 'center' }} pointerEvents="box-none">
-      <View style={{ width: '100%', maxWidth: 340, borderRadius: R.ask.radius, overflow: 'hidden', backgroundColor: neutral.white }} testID="yarn-ask">
-        <View style={{ backgroundColor: onColour.spirit.button, paddingHorizontal: space.lg, paddingVertical: space.md }}>
-          <Text variant="heading.card" color={neutral.white} align="center" accessibilityRole="header">{title}</Text>
-        </View>
-        <View style={{ padding: space.md, gap: space.sm }}>
-          {ask.kind === 'poll' ? (
-            ask.options.map((o) => {
-              const on = ask.answer === o;
-              return (
-                <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on} accessibilityLabel={on ? w.t('yarnReply.pollChosen', { option: o }) : o} disabled={!own && !can} onPress={() => (own ? onGot() : onChoose(on ? null : o))} style={({ pressed }) => ({ ...option, backgroundColor: on ? SOFT : neutral.softCanvas, borderWidth: 1.5, borderColor: on ? brand.spirit : neutral.softCanvas, opacity: pressed ? 0.8 : 1 })} testID={`yarn-ask-option-${ask.options.indexOf(o)}`}>
-                  <Text variant="label.control" color={on ? brand.spirit : INK} align="center">{o}</Text>
-                </Pressable>
-              );
-            })
-          ) : (
-            <Pressable accessibilityRole="button" disabled={!own && !can} onPress={own ? onGot : onAnswer} style={({ pressed }) => ({ ...option, backgroundColor: neutral.softCanvas, opacity: pressed ? 0.8 : 1 })} testID="yarn-ask-answer">
-              <Text variant="body.primary" color={INK_SOFT} align="center">{w.t(own ? 'yarnReply.got' : 'yarnReply.answer')}</Text>
+    <View style={{ padding: space.md, gap: space.sm, backgroundColor: neutral.white }}>
+      {ask.kind === 'poll' ? (
+        ask.options.map((o, i) => {
+          const on = ask.answer === o;
+          return (
+            <Pressable key={o} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on} accessibilityLabel={on ? w.t('yarnReply.pollChosen', { option: o }) : o} disabled={!own && !can} onPress={() => (own ? onGot() : onChoose(on ? null : o))} style={({ pressed }) => ({ ...option, backgroundColor: on ? SOFT : neutral.softCanvas, borderWidth: 1.5, borderColor: on ? brand.spirit : neutral.softCanvas, opacity: pressed ? 0.8 : 1 })} testID={`yarn-ask-option-${i}`}>
+              <Text variant="label.control" color={on ? brand.spirit : INK} align="center">{o}</Text>
             </Pressable>
-          )}
-          <Text variant="meta.footnote" color={INK_SOFT} align="center">{own ? w.t('yarnReply.gotNote') : can ? w.t('yarnReply.onlySees', { name }) : w.t('yarnReply.onlyKeepUps')}</Text>
+          );
+        })
+      ) : (
+        <Pressable accessibilityRole="button" disabled={!own && !can} onPress={own ? onGot : onAnswer} style={({ pressed }) => ({ ...option, backgroundColor: neutral.softCanvas, opacity: pressed ? 0.8 : 1 })} testID="yarn-ask-answer">
+          <Text variant="body.primary" color={INK_SOFT} align="center">{w.t(own ? 'yarnReply.got' : 'yarnReply.answer')}</Text>
+        </Pressable>
+      )}
+      <Text variant="meta.footnote" color={INK_SOFT} align="center">{own ? w.t('yarnReply.gotNote') : can ? w.t('yarnReply.onlySees', { name }) : w.t('yarnReply.onlyKeepUps')}</Text>
+    </View>
+  );
+}
+
+/**
+ * The Ask sticker on the YuhYarn: the question on Spirit, the answers under it. The creator sees it as others do; a tap
+ * there shows what came in. With little room (small phones, zoom, a phone on its side) only the question stands on the
+ * picture, and a tap opens the answers in a sheet (`onOpen`).
+ */
+export function AskSticker({ onText, onOpen, ...p }: AskProps & { onText: boolean; onOpen?: (() => void) | undefined }) {
+  const { w } = useApp();
+  const title = (
+    <View style={{ backgroundColor: onColour.spirit.button, paddingHorizontal: space.md, paddingVertical: space.md }}>
+      <Text variant={onOpen ? 'label.control' : 'heading.card'} color={neutral.white} align="center" accessibilityRole={onOpen ? undefined : 'header'}>{askTitle(w, p.ask)}</Text>
+    </View>
+  );
+  const card = { width: '100%' as const, maxWidth: 340, borderRadius: R.ask.radius, overflow: 'hidden' as const, backgroundColor: neutral.white };
+  return (
+    <View style={{ position: 'absolute', left: R.ask.inline, right: R.ask.inline, top: onText ? (onOpen ? R.ask.topOnTextSmall : R.ask.topOnText) : onOpen ? R.ask.topSmall : R.ask.top, alignItems: 'center' }} pointerEvents="box-none">
+      {onOpen ? (
+        <Pressable accessibilityRole="button" onPress={onOpen} style={({ pressed }) => ({ ...card, opacity: pressed ? 0.85 : 1 })} testID="yarn-ask">{title}</Pressable>
+      ) : (
+        <View style={card} testID="yarn-ask">
+          {title}
+          <AskAnswers {...p} />
         </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -325,11 +359,11 @@ export function WhoSheet({ videoId, setting, onSaved }: { videoId: string; setti
       />
       {who === 'chosen' ? (
         people.length ? (
-          <View style={{ gap: space.sm }}>
+          <KeyboardGroup style={{ gap: space.sm }}>
             {people.length > C.searchFrom ? <TextField label={w.t('yarnReply.whoSearch')} value={query} onChangeText={setQuery} testID="yarn-who-search" /> : null}
             {shown.map((p) => <Check key={p.userId} flush label={chatName(w, p)} checked={chosen.includes(p.userId)} onChange={(on) => setChosen((c) => (on ? [...c, p.userId] : c.filter((x) => x !== p.userId)))} testID={`yarn-who-${p.userId}`} />)}
             <Button fullWidth label={w.t('yarnReply.whoSave')} disabled={!chosen.length} loading={busy} onPress={() => void save('chosen', chosen)} testID="yarn-who-save" />
-          </View>
+          </KeyboardGroup>
         ) : <Text variant="body.secondary" tone="secondary">{w.t('yarnReply.whoEmpty')}</Text>
       ) : null}
       {problem ? <Banner tone="info" icon="offline" message={problem} testID="yarn-who-problem" /> : null}
@@ -390,7 +424,7 @@ export function AskSheet({ videoId, ask, onSaved }: { videoId: string; ask: Yarn
 export function SentNote({ words, onUndo }: { words: string; onUndo?: (() => void) | undefined }) {
   const { w } = useApp();
   return (
-    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'center', maxWidth: '88%', minHeight: R.note.minHeight, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: R.note.minHeight / 2, paddingHorizontal: space.lg, backgroundColor: neutral.deepUniverse, borderWidth: 1, borderColor: neutral.mutedSlate }} testID="yarn-sent">
+    <View accessibilityLiveRegion="polite" style={{ alignSelf: 'center', maxWidth: '88%', minHeight: R.note.minHeight, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: R.note.minHeight / 2, paddingHorizontal: space.md, backgroundColor: neutral.deepUniverse, borderWidth: 1, borderColor: neutral.mutedSlate }} testID="yarn-sent">
       <Text variant="body.secondary" color={neutral.white} style={{ flexShrink: 1 }}>{words}</Text>
       {onUndo ? (
         <Pressable accessibilityRole="button" onPress={onUndo} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="yarn-sent-undo">

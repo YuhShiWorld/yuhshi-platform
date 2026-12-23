@@ -2,6 +2,7 @@
 export const m1En = {
   // YuhChat
   "chat.name": "YuhChat",
+  "chat.one": "Chat",
   "chat.onlyKeepUps": "YuhChat is for people who keep up with each other. You can write once you both do.",
   "chat.noneTitle": "No chats yet",
   "chat.noneBody": "Choose someone who keeps up with you too and say hello. Only the two of you can read it.",

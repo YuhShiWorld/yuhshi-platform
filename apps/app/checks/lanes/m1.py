@@ -18,6 +18,7 @@ STATES = [
     ('m1-keepups', '/keepups', True, None),
     ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
     ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
+    ('m1-yarn-reply-back', '/keepups', True, 'm1-yarn-reply-back'),
     ('m1-yarn-sent', '/keepups', True, 'm1-yarn-sent'),
     ('m1-yarn-off', '/keepups', True, 'm1-yarn-off'),
     ('m1-yarn-question', '/keepups', True, 'm1-yarn-question'),
@@ -101,7 +102,7 @@ def prepare(page, setup):
         page.locator('[data-testid^=yarns-usr]').first.click()
         page.get_by_test_id('yarn-card').wait_for()
         page.wait_for_timeout(500)
-        if setup in ('m1-yarn-reply', 'm1-yarn-reply-words', 'm1-yarn-sent'):
+        if setup in ('m1-yarn-reply', 'm1-yarn-reply-words', 'm1-yarn-reply-back', 'm1-yarn-sent'):
             # A second or more in, so the reply has its moment ("At 0:01").
             page.wait_for_timeout(1400)
             page.get_by_test_id('yarn-comment').click()
@@ -109,6 +110,19 @@ def prepare(page, setup):
             page.wait_for_timeout(400)
         if setup == 'm1-yarn-reply-words':
             page.get_by_test_id('yarn-reply-words').fill('So green! What did you plant here?')
+        if setup == 'm1-yarn-reply-back':
+            # Closing the keyboard plays the YuhYarn on, and the words are still there when the bar opens again. (A
+            # computer has no keyboard to close: Escape does it.)
+            page.get_by_test_id('yarn-reply-words').click()
+            page.keyboard.type('So green! What did you')
+            page.wait_for_timeout(600)
+            if page.viewport_size['width'] >= 1024:
+                page.keyboard.press('Escape')
+            else:
+                page.evaluate('document.activeElement && document.activeElement.blur()')
+            page.get_by_test_id('yarn-reply').wait_for(state='detached', timeout=5000)
+            page.get_by_test_id('yarn-comment').click()
+            page.wait_for_timeout(600)
         if setup == 'm1-yarn-sent':
             page.get_by_test_id('yarn-quick-star-eyes').click()
             page.get_by_test_id('yarn-sent').wait_for()
@@ -145,7 +159,17 @@ def prepare(page, setup):
         if more.count():
             more.click()
         else:
-            page.get_by_test_id(f'chat-bubble-{MSG(6)}').click(delay=700)
+            # Held where it can be seen: on a very small screen a bubble can be taller than the list's own room.
+            bubble = page.get_by_test_id(f'chat-bubble-{MSG(6)}')
+            page.wait_for_timeout(1000)
+            bubble.evaluate("e => e.scrollIntoView({ block: 'center' })")
+            page.wait_for_timeout(300)
+            b, room = bubble.bounding_box(), page.get_by_test_id('chat-messages').bounding_box()
+            top, end = max(b['y'], room['y']), min(b['y'] + b['height'], room['y'] + room['height'])
+            page.mouse.move(b['x'] + b['width'] / 2, (top + end) / 2)
+            page.mouse.down()
+            page.wait_for_timeout(700)
+            page.mouse.up()
         page.get_by_test_id('chat-sheet-rows').wait_for()
     if setup == 'm1-report':
         page.get_by_test_id('chat-sheet-report').click()
@@ -163,6 +187,13 @@ def check(page, name):
             out.append(f'the newest message is under the writing bar: {geo}')
         if page.locator('[data-testid=tab-bar]:visible').count() and page.viewport_size['width'] < 768:
             out.append('the bottom bar shows under a chat; the writing bar takes its place (rule 24)')
+    if name == 'm1-yarn-reply-back' and page.get_by_test_id('yarn-reply-words').input_value() != 'So green! What did you':
+        out.append('the words of a reply are lost when the keyboard is closed')
+    if name in ('m1-yarn-poll', 'm1-yarn-question', 'm1-yarn-own'):
+        # The Ask sticker never lies over the bar or the name.
+        geo = page.evaluate("""() => { const R = (t) => { const e = document.querySelector(`[data-testid=${t}]`); const r = e && e.getBoundingClientRect(); return r && [Math.round(r.top), Math.round(r.bottom)]; }; return { ask: R('yarn-ask'), bar: R('yarn-comment'), top: R('yarn-top') }; }""")
+        if not geo['ask'] or geo['ask'][1] > geo['bar'][0] or geo['ask'][0] < geo['top'][1]:
+            out.append(f'the Ask sticker meets the bar or the name: {geo}')
     if name.startswith('m1-yarn') and page.get_by_text('YuhComment').count():
         out.append('a YuhYarn still offers public YuhComments')
     return out

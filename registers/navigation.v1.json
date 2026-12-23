@@ -719,7 +719,7 @@
    "tab": "keepups",
    "parent": "keepups.chat",
    "title": {
-    "en": "YuhChat"
+    "en": "Chat"
    },
    "back": "pop",
    "needs": [

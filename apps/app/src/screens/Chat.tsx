@@ -11,7 +11,7 @@ import { newId } from '@yuhshi/contracts';
 import { chat as C } from '@yuhshi/registers/chat';
 import { findMatches } from '@yuhshi/registers/find';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, EmptyState, IconButton, KeyboardScroll, Row, Skeleton, Text, TextField, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
+import { Banner, Button, EmptyState, IconButton, KeyboardGroup, KeyboardScroll, Row, Skeleton, Text, TextField, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { ChatBar } from '../components/ChatBar';
@@ -52,6 +52,7 @@ export function Chat() {
   const many = rows.length + people.length > C.searchFrom;
   return (
     <Page testID="chat">
+      <KeyboardGroup style={{ gap: parts.page.sectionGap }}>
       {many ? <Padded><TextField label={w.t('chat.search')} value={query} onChangeText={setQuery} testID="chat-search" /></Padded> : null}
       {chats === null ? (
         failed ? <Padded><Banner tone="info" icon="offline" message={w.t('chat.needsConnection')} testID="chat-offline" /></Padded> : <Section><Skeleton shape="list" rows={4} /></Section>
@@ -67,6 +68,7 @@ export function Chat() {
           {others.map((p) => <Row key={p.userId} leading={<Face person={p} name={chatName(w, p)} ring={rings[p.userId]} />} title={chatName(w, p)} {...(p.country ? { detail: w.country(p.country) } : {})} accessibilityHint={w.t('chat.openHint')} action onPress={() => openChat({ with: p.userId })} testID={`chat-start-${p.userId}`} />)}
         </Section>
       ) : null}
+      </KeyboardGroup>
     </Page>
   );
 }
@@ -85,7 +87,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   const { w, session, snap, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
   const rings = useRings();
-  const { edge } = useSpacing();
+  const { edge, compact } = useSpacing();
   const [data, setData] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<'offline' | 'gone' | null>(null);
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
@@ -295,7 +297,8 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           <Face person={person} name={name} ring={rings[userId]} />
           <View style={{ flex: 1 }}>
             <Text variant="body.primary" style={{ fontWeight: '700' }} accessibilityRole="header">{name}</Text>
-            {data ? <Text variant="meta.footnote" tone="secondary">{data.canWrite ? (person?.country ? w.t('chat.bothFrom', { country: w.country(person.country) }) : w.t('chat.both')) : (person?.country ? w.country(person.country) : '')}</Text> : null}
+            {/* In very little room the name is enough, so the messages keep the screen. */}
+            {data && !compact ? <Text variant="meta.footnote" tone="secondary">{data.canWrite ? (person?.country ? w.t('chat.bothFrom', { country: w.country(person.country) }) : w.t('chat.both')) : (person?.country ? w.country(person.country) : '')}</Text> : null}
           </View>
           <IconButton icon="more" accessibilityLabel={w.t('chat.person', { name })} onPress={() => setPersonSheet('more')} testID="chat-person-more" />
         </View>
@@ -309,6 +312,9 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           if (Date.now() - settling.current < 900) return;
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
           atEnd.current = contentOffset.y + layoutMeasurement.height > contentSize.height - 80;
+        }}
+        onScrollBeginDrag={() => {
+          settling.current = 0;
         }}
         onContentSizeChange={() => atEnd.current && toEnd()}
         onLayout={() => atEnd.current && toEnd()}

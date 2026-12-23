@@ -10,9 +10,9 @@ export const m1Parts = {
    * reaction flies up with its Orbit spark, the note with Undo, and the Ask sticker.
    */
   yarnReply: {
-    dim: 0.62, tile: 60, sticker: 54, flag: 46, flagRing: 2, columns: 4, gapRow: 14, gapColumn: 8, inline: 26,
+    dim: 0.62, tile: 60, sticker: 54, flag: 46, flagRing: 2, columns: 4, gapRow: 14, gapColumn: 8, inline: 26, /* screens shorter than this show them in one row */ oneRowBelow: 640,
     fly: { size: 58, rise: 420, ms: 1250, swell: 1.25, spark: 20 },
     note: { bottom: 76, minHeight: 44 },
-    ask: { inline: '11%', top: '36%', topOnText: '58%', radius: 22, option: 46, optionRadius: 14 },
+    ask: { inline: '11%', top: '36%', topOnText: '58%', topSmall: '46%', topOnTextSmall: '71%', radius: 22, option: 46, optionRadius: 14 },
   },
 } as const;

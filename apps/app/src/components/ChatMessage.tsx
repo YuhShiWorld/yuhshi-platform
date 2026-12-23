@@ -153,7 +153,7 @@ export function MessageView({ m, name, base, seen, onToggle, onRate, onMenu, onU
   };
   return (
     <View style={{ alignSelf: side, alignItems: side, maxWidth: P.bubbleShare, gap: space.xs }} testID={`chat-message-${m.id}`} {...({ dataSet: { part: 'chat-message', mine: m.mine ? 'true' : 'false' } } as object)}>
-      {lead ? <Text variant="meta.footnote" tone="secondary" align={m.mine ? 'right' : 'left'}>{lead}</Text> : null}
+      {lead ? <Text variant="meta.footnote" tone="secondary" align={m.mine === (w.dir === 'rtl') ? 'left' : 'right'}>{lead}</Text> : null}
       {m.about?.kind === 'yarn' ? <YarnPicture about={m.about} /> : null}
       <View style={{ flexDirection: m.mine ? 'row' : 'row-reverse', alignItems: 'center', gap: space.xs, maxWidth: '100%' }}>
         {/* With a mouse the same choices sit on a button; on touch they open by holding the message. */}
