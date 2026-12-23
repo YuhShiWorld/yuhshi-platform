@@ -5,10 +5,17 @@ answer(api, method, path, req): what the pretend server says, as (status, data),
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
 
-STATES = []
+STATES = [
+    ('m1-chat', '/chat', True, None),
+]
+
+
+KWAME = {'userId': 'usr_01HZZZZZZZZZZZZZZZZZZZZZ11', 'username': 'kwame.mensah', 'displayName': 'Kwame Mensah', 'country': 'GH'}
 
 
 def answer(api, method, path, req):
+    if path == '/v1/chat/people':
+        return 200, {'ok': True, 'people': [KWAME]}
     return None
 
 
