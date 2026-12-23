@@ -4,8 +4,10 @@ import type { LaneScreens } from './index';
 
 const Plans = lazy(() => import('../screens/Plans').then((m) => ({ default: m.Plans })));
 const YuhCart = lazy(() => import('../components/YuhCart').then((m) => ({ default: m.YuhCart })));
+const Receipts = lazy(() => import('../screens/Receipts').then((m) => ({ default: m.Receipts })));
 
 export const m5: LaneScreens = {
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },
+  'profile.receipts': { title: 'receipts.title', show: () => <Receipts /> },
   'profile.plans': { title: 'plans.title', show: (nav) => <Plans nav={nav} /> },
 };
