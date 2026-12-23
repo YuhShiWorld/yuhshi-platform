@@ -45,6 +45,7 @@ import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
 import { useMentionProblem } from '../../components/Mentions';
 import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode as modeOf, MODES, postsNow, promptAt, records, ringFraction, secondsOfSpace, SPEEDS, startMode, stepMode, TIMERS, type Makes, type ModeId, type RecordMode } from './logic';
+import { reportedKey } from '../../calls/keep-safety';
 
 const C = create.camera;
 type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | 'text' | null;
@@ -454,7 +455,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             if (wasGo) {
               const name = hopCall.call.other?.displayName ?? w.t('video.someone');
               return setCallNote(
-                how === 'declined' ? w.t('go.declined', { name }) : how === 'no-answer' ? w.t('go.noAnswer', { name }) : how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
+                how === 'declined' ? w.t('go.declined', { name }) : how === 'no-answer' ? w.t('go.noAnswer', { name }) : how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
               );
             }
             if (how === 'next') return;

@@ -834,3 +834,11 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | A live picture showing something it shouldn't | Everyone watching, the host | Stills come only from the host's own app while live and the camera is on; each is rebuilt from its pixels and scanned like every picture before anyone sees it (refused ones never show; held and escalated ones stay only for the safety team); only the newest shown still is kept and every one goes when the live ends; people who may not watch never get it (`maySeePub`, event audiences, blocks) |
 | A YuhEvent cover used to mislead or to share contact details | Everyone | The cover is a picture checked like every picture (contact and payment details refused); Report stays on the event; only its host can add, change or remove it |
 | Sign language or New voice used to game attention | Everyone | Sign language is the creator's own honest mark and can be reported like any wrong label; New voice is worked out by the server from posting dates only (a creator's first 5 videos, for 30 days), never a number and never bought |
+
+## Safety risk assessment (S1): reports and blocks from calls with no connection (M, 2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| A report made as the connection drops is lost, while the screen says it was sent | Anyone reporting someone in a YuhHop, YuhGo, G-YuhGo, YuhPub, YuhEvent or YuhSpace room | It is kept on the device with the last seconds of the picture and tried again every few seconds, also after YuhShi was closed; if the call is gone it goes as a report about the person. The words say it is still on the device. |
+| A block that never arrives | The same people | It joins what waits to be sent, like a block made anywhere else. |
+| A refused report looks sent | The same people | The reason shows over the button and the sheet stays open. |

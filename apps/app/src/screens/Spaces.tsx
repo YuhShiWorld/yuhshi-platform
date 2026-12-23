@@ -25,6 +25,7 @@ import { useWritingBar } from '../typing';
 import { eventWhen, hostInSpace, openEvent } from './Events';
 import { kinName, openKin, type KinGroup } from './Kin';
 import type { Navigate } from './Shell';
+import { reportedKey } from '../calls/keep-safety';
 
 const NO_KIN = '__none';
 
@@ -1595,7 +1596,7 @@ function RoomsSection({ sp, say }: Body) {
           kind="room"
           onDone={(how) => {
             setInside(null);
-            const said: Record<typeof how, WordKey | null> = { left: null, ended: 'spaces.room.closed', report: 'now.reported', block: 'now.blocked', removed: 'spaces.room.removed' };
+            const said: Record<typeof how, WordKey | null> = { left: null, ended: 'spaces.room.closed', report: reportedKey(), block: 'now.blocked', removed: 'spaces.room.removed' };
             const key = said[how];
             say(key ? w.t(key) : null);
             reload();

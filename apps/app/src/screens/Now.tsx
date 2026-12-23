@@ -32,6 +32,7 @@ import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
+import { reportedKey, sendBlock, sendReport as sendCallReport } from '../calls/keep-safety';
 
 export type CallView = HopCallView;
 type Status = HopStatus;
@@ -76,7 +77,7 @@ export function Now({ nav }: { nav: Navigate }) {
   const [notice, setNotice] = useState<string | null>(() => {
     const how = handedOver;
     handedOver = null;
-    return how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null;
+    return how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null;
   });
   const stageRef = useRef<Stage>('setup');
   stageRef.current = stage;
@@ -141,7 +142,7 @@ export function Now({ nav }: { nav: Navigate }) {
       // and then go through same cycle").
       if (how === 'next') setStage('confirm');
       else {
-        setNotice(how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null);
+        setNotice(how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null);
         setStage('setup');
       }
     },
@@ -366,6 +367,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // off: the camera was refused (blocked); none: no camera, or it could not be opened (busy in another app).
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'report' | 'phrases'>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -577,7 +579,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     if (r.ok && !PREVIEW) setView(r.data.call);
   };
   const leave = async (how: 'next' | 'end' | 'block') => {
-    await session.api.post(`/v1/now/calls/${call.id}/${how}`);
+    if (how === 'block') await sendBlock(session, `/v1/now/calls/${call.id}/block`, other?.userId ?? null);
+    else await session.api.post(`/v1/now/calls/${call.id}/${how}`);
     onDone(how);
   };
   const takeBreak = (on: boolean) => {
@@ -600,9 +603,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const report = async () => {
     if (!reason) return;
     setSending(true);
-    const r = await session.api.post(`/v1/now/calls/${call.id}/report`, { reason, alsoBlock, frames: frames.current });
+    const r = await sendCallReport(session, `/v1/now/calls/${call.id}/report`, other?.userId ?? null, { reason, alsoBlock, frames: frames.current });
     setSending(false);
-    if (r.ok || r.kind === 'offline') onDone('report');
+    if (r.ok) onDone('report');
+    else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
 
   const corner = Math.round(Math.min(width, height) * 0.28);
@@ -754,6 +758,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               flush
             />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={sending} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>

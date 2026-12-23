@@ -14,7 +14,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW } from '@yuhshi/registers/now';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
@@ -24,6 +24,7 @@ import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { SelfCameraOff, VideoTile } from '../screens/Now';
 import { tileLayout } from './GroupStage';
+import { sendBlock, sendReport as sendCallReport } from './keep-safety';
 const CAPTIONS = CALLS_REG.liveCaptions;
 
 type StagePerson = { userId: string; username: string | null; displayName: string | null; country: string | null; isHost: boolean; isYou: boolean };
@@ -72,6 +73,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const floatSince = useRef(Date.now()).current;
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
@@ -234,20 +236,23 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     setTarget(who);
     setReason(null);
     setAlsoBlock(false);
+    setNotSent(null);
     setSheet(s);
   };
   const report = async () => {
     if (!reason) return;
     setBusy(true);
-    const r = await post('report', { target, reason, alsoBlock, frames: (target && frames.current[target]) ?? [] });
+    const r = await sendCallReport(session, `${at}/report`, target, { target, reason, alsoBlock, frames: (target && frames.current[target]) ?? [] });
     setBusy(false);
-    if (r.ok || r.kind === 'offline') finish('report');
+    if (r.ok) finish('report');
+    else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
   const block = async () => {
     setBusy(true);
-    const r = await post('block', { target });
+    const r = await sendBlock(session, `${at}/block`, target, { target });
     setBusy(false);
-    if (r.ok || r.kind === 'offline') finish('block');
+    if (r.ok) finish('block');
+    else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
 
   const others = room?.stage.filter((p) => !p.isYou) ?? [];
@@ -399,6 +404,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
               </>
             ) : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target)} testID="event-person-report" />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={busy} onPress={() => void block()} testID="event-person-block" />
             <Text variant="meta.footnote" tone="secondary">{say('blockNote')}</Text>
           </View>
@@ -410,6 +416,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
             <Text variant="body.secondary" tone="secondary">{w.tn('group.evidenceNote', EVIDENCE)}</Text>
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || (!target && (others.length > 1 || Boolean(room?.youAreHost)))} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
