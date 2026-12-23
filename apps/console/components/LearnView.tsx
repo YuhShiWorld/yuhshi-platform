@@ -10,6 +10,9 @@ import { call } from '../lib/api';
 type Waiting = { id: string; title: string; about: string | null; subject: string; level: string; outcomes: string[]; priceCents: number | null; teacher: string | null; approvals: number; youApproved: boolean; lessons: Array<{ id: string; title: string | null; about: string | null; seconds: number; preview: boolean }> };
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+/** A subject or level code as words people read: 'health-and-fitness' is Health and fitness. */
+const plain = (code: string) => (code[0]!.toUpperCase() + code.slice(1)).replace(/-/g, ' ');
+
 export function LearnView({ announce }: { announce: (words: string) => void }) {
   const [items, setItems] = useState<Waiting[] | null>(null);
   const [needed, setNeeded] = useState(2);
@@ -58,14 +61,14 @@ export function LearnView({ announce }: { announce: (words: string) => void }) {
             <li key={c.id} data-part="card" className="card review stack">
               <h2 dir="auto">{c.title}</h2>
               <p className="muted">
-                {c.teacher ? <span dir="ltr">@{c.teacher.replace(/([._])/g, '$1\u200b')} · </span> : null}
-                {c.subject} · {c.level} · US${((c.priceCents ?? 0) / 100).toFixed(2)} · {c.approvals} of {needed} approvals
+                {c.teacher ? <><bdi dir="ltr">@{c.teacher.replace(/([._])/g, '$1\u200b')}</bdi> · </> : null}
+                {plain(c.subject)} · {c.level === 'any' ? 'Any level' : plain(c.level)} · US${((c.priceCents ?? 0) / 100).toFixed(2)} · {c.approvals} of {needed} approvals
               </p>
               {c.about ? <p dir="auto">{c.about}</p> : null}
-              {c.outcomes.length ? <ul>{c.outcomes.map((o, k) => <li key={k} dir="auto">{o}</li>)}</ul> : null}
+              {c.outcomes.length ? <ul>{c.outcomes.map((o, k) => <li key={k}><bdi>{o}</bdi></li>)}</ul> : null}
               {c.lessons.map((l) => (
                 <details key={l.id}>
-                  <summary><span dir="auto">{l.title ?? 'Untitled'}</span> · {clock(l.seconds)}{l.preview ? ' · free preview' : ''}</summary>
+                  <summary style={{ marginBottom: 'var(--yh-space-sm)' }}><bdi>{l.title ?? 'Untitled'}</bdi> · {clock(l.seconds)}{l.preview ? ' · free preview' : ''}</summary>
                   <video className="review-video" src={`/internal/v1/learn/lessons/${l.id}/file`} controls muted preload="none" aria-label={`Video: ${l.title ?? 'untitled'}`} />
                   {l.about ? <p className="muted" dir="auto">{l.about}</p> : null}
                 </details>
