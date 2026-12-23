@@ -57,6 +57,43 @@ export function floatSnap(drop: { left: number; top: number }, box: FloatBox, sc
   return { side: onLeft !== rtl ? 'start' : 'end', down: Math.max(0, Math.min(1, (drop.top - safe.top - F.margin) / free)) };
 }
 
+/**
+ * Safe places (rule "floating-player"): a settled window never covers Send, Report, a payment button or anything
+ * else marked `floatClear`. It moves aside by itself: to the other side at the same height, or else up or down to
+ * the nearest free place; it comes back when the way is clear. With nowhere free it stays where the person put it.
+ */
+export function floatAside(place: FloatPlace, box: FloatBox, screen: FloatBox, safe: FloatSafe, rtl: boolean, keepClear: readonly { left: number; top: number; width: number; height: number }[]): FloatPlace {
+  if (keepClear.length === 0) return place;
+  const free = (p: FloatPlace) => {
+    const at = floatSpot(p, box, screen, safe, rtl);
+    return !keepClear.some((k) => at.left < k.left + k.width && k.left < at.left + box.width && at.top < k.top + k.height && k.top < at.top + box.height);
+  };
+  if (free(place)) return place;
+  const other: FloatSide = place.side === 'start' ? 'end' : 'start';
+  const tries: FloatPlace[] = [{ side: other, down: place.down }];
+  for (let step = 1; step <= 10; step += 1) {
+    for (const down of [place.down - step / 10, place.down + step / 10]) {
+      if (down < 0 || down > 1) continue;
+      tries.push({ side: place.side, down }, { side: other, down });
+    }
+  }
+  return tries.find(free) ?? place;
+}
+/** Marks a control a floating window keeps clear of: spread on its pressable (the shared buttons do it by their icon). */
+export const floatClear = Platform.OS === 'web' ? ({ dataSet: { floatClear: 'yes' } } as object) : {};
+export const floatClearFor = (icon: string | undefined | null): object => (icon && (F.clearIcons as readonly string[]).includes(icon) ? floatClear : {});
+/** The marked controls on screen now (the web; the phone apps mark theirs with their device builds). */
+function keepClearNow(skip: Element | null): { left: number; top: number; width: number; height: number }[] {
+  if (typeof document === 'undefined') return [];
+  const out: { left: number; top: number; width: number; height: number }[] = [];
+  document.querySelectorAll('[data-float-clear]').forEach((e) => {
+    if (skip && skip.contains(e)) return;
+    const r = e.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth) out.push({ left: r.left, top: r.top, width: r.width, height: r.height });
+  });
+  return out;
+}
+
 /** Swiped off its own side: the one gesture setting decides (a flick, or a drag far enough), never towards the middle. */
 export function floatClosed(dx: number, vx: number, place: FloatPlace, box: FloatBox, rtl: boolean): boolean {
   const onLeft = (place.side === 'start') !== rtl;
@@ -92,7 +129,24 @@ export function FloatingPlayer({
   const shape = floatShape(aspect);
   const lim = floatLimits(shape, screen);
   const box = floatSize(width ?? lim.start, aspect, screen, safe);
-  const rest = floatSpot(place, box, screen, safe, rtl);
+  // Moved aside for a marked control, until the way is clear again; the place the person chose is kept.
+  const [aside, setAside] = useState<FloatPlace | null>(null);
+  const frame = useRef<unknown>(null);
+  const settled = useRef({ place, box, screen, safe, rtl });
+  settled.current = { place, box, screen, safe, rtl };
+  useEffect(() => {
+    if (Platform.OS !== 'web') return undefined;
+    const look = () => {
+      const c = settled.current;
+      const next = floatAside(c.place, c.box, c.screen, c.safe, c.rtl, keepClearNow(frame.current as unknown as Element | null));
+      const moved = next.side !== c.place.side || next.down !== c.place.down;
+      setAside((was) => (moved ? (was && was.side === next.side && was.down === next.down ? was : next) : null));
+    };
+    look();
+    const t = setInterval(look, F.asideMs);
+    return () => clearInterval(t);
+  }, []);
+  const rest = floatSpot(aside ?? place, box, screen, safe, rtl);
   const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
   const [sizing, setSizing] = useState<number | null>(null);
   const live = useRef({ box, rest, place, screen, safe, rtl, aspect, onChange, onClose, onTap, lim });
@@ -117,7 +171,7 @@ export function FloatingPlayer({
     [],
   );
   // The handle sits on the side away from the screen's edge: pulling it away from that edge makes the window bigger.
-  const onLeft = (place.side === 'start') !== rtl;
+  const onLeft = ((aside ?? place).side === 'start') !== rtl;
   const sizer = useMemo(
     () =>
       PanResponder.create({
@@ -152,6 +206,7 @@ export function FloatingPlayer({
 
   return (
     <View
+      ref={frame as never}
       accessibilityRole="toolbar"
       accessibilityLabel={label}
       style={[
@@ -160,7 +215,7 @@ export function FloatingPlayer({
         settle,
       ]}
       testID={testID}
-      {...({ dataSet: { shape, side: place.side, buttons: shown ? 'shown' : 'hidden' } } as object)}
+      {...({ dataSet: { shape, side: (aside ?? place).side, aside: aside ? 'yes' : 'no', buttons: shown ? 'shown' : 'hidden' } } as object)}
     >
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>{children}</View>
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} {...mover.panHandlers} testID={`${testID}-surface`} />

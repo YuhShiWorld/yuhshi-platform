@@ -12,7 +12,7 @@ import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { onHardToFind } from '../hard-to-find';
-import { floatsOver, setMini, useMini } from '../mini-player';
+import { floatsOver, setFloatFoot, setFloatPictureOk, setMini, useMini } from '../mini-player';
 import { openYarns } from '../yarns';
 import { MyPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
@@ -357,6 +357,7 @@ export function Shell() {
   });
   const [jumping, setJumping] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
+  const [plainBarHeight, setPlainBarHeight] = useState(0);
   // How many wide-video pages are showing under Discover (each asks for the plain bar while it shows).
   const [plainPages, setPlainPages] = useState(0);
   const plainBar = plainPages > 0;
@@ -607,11 +608,19 @@ export function Shell() {
   const overVideo = !wide && !plainBar && videoStages > 0 && viewerOn;
   // On YuhHome the tiles float over the page, which runs behind and between them (HOME).
   const floating = !wide && homeOn && !editing && !starting;
+  // A call's floating window is drawn over the whole app, so it is told what sits at the foot now: whichever
+  // bottom bar shows (none while typing, editing or starting, and never the side rail).
+  const barGone = editing || starting || ((typing || writing) && !wide);
+  const plainBarOn = !(barGone || overVideo || floating || (plainBar && !wide && viewerOn));
+  const footNow = wide || barGone ? 0 : plainBarOn ? plainBarHeight : overVideo || floating ? barHeight : 0;
+  useEffect(() => setFloatFoot(footNow), [footNow]);
+  const pictureOk = floatsOver(state.stacks[state.tab][state.stacks[state.tab].length - 1] ?? '');
+  useEffect(() => setFloatPictureOk(pictureOk), [pictureOk]);
   return (
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: viewerOn ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || ((typing || writing) && !wide) || overVideo || floating || (plainBar && !wide && viewerOn) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
+      {editing || starting || ((typing || writing) && !wide) || overVideo || floating || (plainBar && !wide && viewerOn) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} onHeight={setPlainBarHeight} />}
       {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
       <BarPlain.Provider value={setPlainBar}>
       <BarVideo.Provider value={setVideoOn}>

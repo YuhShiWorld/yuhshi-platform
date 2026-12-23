@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { floatClearFor } from './FloatingPlayer';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { borderWidth, iconSize, radius, space, touchTarget, parts } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -79,6 +80,7 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
   if (!onPress) return <View testID={testID} style={style}>{body}</View>;
   return (
     <Pressable
+      {...floatClearFor(typeof icon === 'string' ? icon : null)}
       accessibilityRole={ticking ? 'checkbox' : action ? 'button' : 'link'}
       {...(ticking ? { accessibilityState: { checked }, 'aria-checked': checked } : {})}
       accessibilityLabel={accessibilityLabel ?? (detail ? `${title}. ${detail}` : title)}

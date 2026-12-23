@@ -1263,6 +1263,10 @@ STATES = [
     ('pub-host', '/keepups', True, 'pub-host'),
     ('pub-people', '/keepups', True, 'pub-people'),
     ('now-call-ready', '/now', True, 'now-call-ready'),
+    # The floating player (owner, 2026-12-23): a call keeps going in the window, with Mute, Leave and the time.
+    ('float-call', '/now', True, 'now-call-ready'),
+    # A Live in the window: a viewer has the time and Leave, and no Mute (they send no sound).
+    ('float-live', '/keepups', True, 'pub-viewer'),
     # Live captions (registers/calls.v1.json liveCaptions): their words over the call, above the tools.
     ('now-call-captions', '/now', True, 'now-call-captions'),
     ('now-report', '/now', True, 'now-report'),
@@ -2191,6 +2195,10 @@ def run():
                 if setup in ('now-call', 'now-call-ready', 'now-report', 'now-phrases'):
                     page.get_by_test_id('now-tools').wait_for()
                     page.wait_for_timeout(600)
+                    if name == 'float-call':
+                        page.get_by_test_id('now-small').click()
+                        page.get_by_test_id('now-window').wait_for()
+                        page.wait_for_timeout(500)
                 if setup == 'pub-replay-open':
                     page.get_by_test_id('pub-replay-pub_r1').click()
                     page.get_by_test_id('pub-replay-sheet').wait_for()
@@ -2204,6 +2212,10 @@ def run():
                         page.get_by_test_id('pub-people').click()
                         page.get_by_test_id('pub-people-sheet').wait_for()
                     page.wait_for_timeout(600)
+                    if name == 'float-live':
+                        page.get_by_test_id('pub-small').click()
+                        page.get_by_test_id('pub-window').wait_for()
+                        page.wait_for_timeout(500)
                 if setup == 'now-call-captions':
                     page.get_by_test_id('now-tools').wait_for()
                     page.get_by_test_id('call-captions-lines').wait_for(timeout=10000)
@@ -3066,6 +3078,95 @@ def run():
                         over = 'tiles'
                     if over is not None and over != want:
                         problems.append(f'bottom bar over {over} where it should be over {want}')
+                if name == 'float-upright':
+                    # Safe places: a marked control under the settled window (a Report button, say) and it moves aside by
+                    # itself; with the control gone it comes back.
+                    moved = page.evaluate("""async () => {
+                      const w = document.querySelector('[data-testid=mini-player]'); if (!w) return null;
+                      const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+                      const home = w.getBoundingClientRect();
+                      const k = document.createElement('div'); k.dataset.floatClear = 'yes';
+                      k.style.cssText = `position:fixed;left:${home.left + 20}px;top:${home.top + 40}px;width:60px;height:44px;pointer-events:none`;
+                      document.body.appendChild(k);
+                      await new Promise((r) => setTimeout(r, 1200));
+                      const covered = hit(w.getBoundingClientRect(), k.getBoundingClientRect());
+                      const inside = w.getBoundingClientRect().left >= 0 && w.getBoundingClientRect().right <= innerWidth + 0.5;
+                      k.remove();
+                      await new Promise((r) => setTimeout(r, 1200));
+                      const back = Math.abs(w.getBoundingClientRect().left - home.left) < 1 && Math.abs(w.getBoundingClientRect().top - home.top) < 1;
+                      return { covered, inside, back, room: innerWidth >= 2 * home.width + 36 };
+                    }""")
+                    if not moved:
+                        problems.append('no floating window to check the safe places with')
+                    else:
+                        # Where the screen has no free place at all (very small with very large text) it stays put.
+                        if moved['covered'] and moved['room']:
+                            problems.append('the floating window stayed over a control it must keep clear of')
+                        if not moved['inside']:
+                            problems.append('the floating window left the screen when it moved aside')
+                        if not moved['back']:
+                            problems.append('the floating window did not come back when the way was clear')
+                if name == 'float-live':
+                    if page.get_by_test_id('pub-window-open').count() == 0:
+                        page.get_by_test_id('pub-window-picture').click(position={'x': 20, 'y': 60}, force=True)
+                        page.wait_for_timeout(300)
+                    v = page.evaluate("""() => {
+                      const e = document.querySelector('[data-testid=pub-window]'); if (!e) return null;
+                      const q = e.getBoundingClientRect(); const has = (t) => { const b = document.querySelector(`[data-testid=${t}]`); if (!b) return false; const r = b.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5 && r.left >= q.left - 1 && r.right <= q.right + 1 && r.bottom <= q.bottom + 1; };
+                      const bar = document.querySelector('[data-testid=tab-bar]'); const br = bar ? bar.getBoundingClientRect() : null; const barTop = br && br.height && br.width > br.height ? br.top : innerHeight;
+                      return { inside: q.left >= 0 && q.top >= 0 && q.right <= innerWidth + 0.5 && q.bottom <= Math.min(innerHeight, barTop) + 0.5, leave: has('pub-window-leave'), back: has('pub-window-open'), mic: !!document.querySelector('[data-testid=pub-window-mic]'), time: !!document.querySelector('[data-testid=pub-window-time]'), stage: !!document.querySelector('[data-testid=pub-room]') };
+                    }""")
+                    if not v:
+                        problems.append('the Live did not go to the floating player')
+                    else:
+                        if not v['inside']:
+                            problems.append('the Live window runs off the screen or covers the bottom bar')
+                        if not (v['leave'] and v['back'] and v['time']):
+                            problems.append(f'the Live window needs Leave, Back to YuhShi and the time: {v}')
+                        if v['mic']:
+                            problems.append('a viewer sends no sound, so the Live window has no Mute')
+                        if v['stage']:
+                            problems.append('the Live stage stayed open under its window')
+                if name == 'float-call':
+                    # Mute and Back to YuhShi come with a tap on the window; Leave and the time never hide.
+                    if page.get_by_test_id('now-window-open').count() == 0:
+                        page.get_by_test_id('now-window-picture').click(position={'x': 20, 'y': 60}, force=True)
+                        page.wait_for_timeout(300)
+                    c = page.evaluate("""() => {
+                      const e = document.querySelector('[data-testid=now-window]'); if (!e) return null;
+                      const q = e.getBoundingClientRect(); const has = (t) => { const b = document.querySelector(`[data-testid=${t}]`); if (!b) return false; const r = b.getBoundingClientRect(); return r.width >= 43.5 && r.height >= 43.5 && r.left >= q.left - 1 && r.right <= q.right + 1 && r.bottom <= q.bottom + 1; };
+                      const bar = document.querySelector('[data-testid=tab-bar]'); const br = bar ? bar.getBoundingClientRect() : null; const barTop = br && br.height && br.width > br.height ? br.top : innerHeight;
+                      return { inside: q.left >= 0 && q.top >= 0 && q.right <= innerWidth + 0.5 && q.bottom <= Math.min(innerHeight, barTop) + 0.5, said: !!document.querySelector('[data-testid=now-call-on]'), leave: has('now-window-leave'), mic: has('now-window-mic'), back: has('now-window-open'), time: /^\\d+:\\d\\d$/.test((document.querySelector('[data-testid=now-window-time]') || {}).textContent || ''), stage: !!document.querySelector('[data-testid=now-tools]') };
+                    }""")
+                    if not c:
+                        problems.append('the call did not go to the floating player')
+                    else:
+                        if not c['inside']:
+                            problems.append('the call window runs off the screen')
+                        if not (c['leave'] and c['mic'] and c['back'] and c['time']):
+                            problems.append(f'the call window needs Leave, Mute, Back to YuhShi and the time, whole in the window: {c}')
+                        if c['stage']:
+                            problems.append('the call stage stayed open under its window')
+                        if not c['said']:
+                            problems.append('the YuhHop screen does not say a call is on in the small player')
+                        page.get_by_test_id('now-window-open').click()
+                        page.get_by_test_id('now-tools').wait_for()
+                        # The call outlives its screen: in the window, another tab and back, and it is still on.
+                        page.get_by_test_id('now-small').click()
+                        page.get_by_test_id('now-window').wait_for()
+                        page.get_by_test_id('tab-profile').click()
+                        page.wait_for_timeout(500)
+                        if page.get_by_test_id('now-window').count() == 0 or page.get_by_test_id('now-window-leave').count() == 0:
+                            problems.append('the call ended, or lost Leave, when its screen was left')
+                        page.go_back()
+                        page.get_by_test_id('now-call-on').wait_for()
+                        page.get_by_test_id('now-window-picture').click(position={'x': 20, 'y': 60}, force=True)
+                        page.get_by_test_id('now-window-open').click()
+                        page.get_by_test_id('now-tools').wait_for()
+                        # Back in the window for the picture and the checks that follow.
+                        page.get_by_test_id('now-small').click()
+                        page.get_by_test_id('now-window').wait_for()
+                        page.wait_for_timeout(400)
                 if setup == 'float-desktop':
                     own = page.evaluate("""() => {
                       const w = window.documentPictureInPicture && window.documentPictureInPicture.window; if (!w) return null;
@@ -3249,7 +3350,7 @@ def run():
                       if (mid && area && hit(mid, area)) out.push('group: the middle covers the pictures');
                       return [...new Set(out)];
                     }""", setup != 'group-overlay')
-                if (setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'go-wrap', 'go-weak-soon', 'go-weak-on', 'go-weak-them', 'now-call', 'now-call-ready', 'create-live-now-call'):
+                if name != 'float-call' and ((setup or '').startswith('now-yuhcheck') or setup in ('go-call', 'go-ringing', 'go-break', 'go-they-break', 'go-video-used', 'go-wrap', 'go-weak-soon', 'go-weak-on', 'go-weak-them', 'now-call', 'now-call-ready', 'create-live-now-call')):
                     # YuhCheck is never a safety tool (MVP2 6.6): nothing in the middle of a call covers Leave, Report,
                     # Block, Mic, Camera, Sound or Next, and they are all there.
                     problems += page.evaluate("""() => {
@@ -3280,7 +3381,7 @@ def run():
                       }
                       return out;
                     }""")
-                if setup in ('now-call', 'now-call-ready', 'create-live-now-call'):
+                if setup in ('now-call', 'now-call-ready', 'create-live-now-call') and name != 'float-call':
                     # Pass-through standard (owner, 2026-12-11): the call's menus are white on dark glass in both themes,
                     # straight on the picture, with the same pill as Add sound and glass tiles; no light circles.
                     problems += page.evaluate("""() => {

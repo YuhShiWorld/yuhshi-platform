@@ -245,7 +245,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     <View
       style={[{ gap: C.gap }, floating ? { position: 'absolute', left: -space.md, right: -space.md, bottom: lift, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.background.card, borderTopWidth: 1, borderTopColor: colors.border.subtle } : null]}
       testID={`${testID}-bar`}
-      {...({ dataSet: { part: 'composer', ...(floating ? { floating: 'true' } : {}) } } as object)}
+      {...({ dataSet: { part: 'composer', floatClear: 'yes', ...(floating ? { floating: 'true' } : {}) } } as object)}
     >
       {above}
       {link && !panelSearch ? <View style={{ paddingBottom: parts.linkPreview.writingGap }}>{link}</View> : null}

@@ -6,8 +6,9 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import { HeldRoom } from '../calls/held';
 import { LinkPreviewFor, linkWhileWriting, RowLink } from '../components/LinkPreview';
-import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -27,7 +28,6 @@ import type { Navigate } from './Shell';
 
 const NO_KIN = '__none';
 
-const EventStage = lazy(() => import('../calls/EventStage').then((m) => ({ default: m.EventStage })));
 
 type Person = {
   userId: string;
@@ -1587,21 +1587,20 @@ function RoomsSection({ sp, say }: Body) {
         </View>
       </AppSheet>
       {inside ? (
-        <Suspense fallback={null}>
-          <EventStage
-            eventId={inside.id}
-            title={inside.title}
-            base={`/v1/spaces/${sp.id}/rooms/${inside.id}`}
-            kind="room"
-            onDone={(how) => {
-              setInside(null);
-              const said: Record<typeof how, WordKey | null> = { left: null, ended: 'spaces.room.closed', report: 'now.reported', block: 'now.blocked', removed: 'spaces.room.removed' };
-              const key = said[how];
-              say(key ? w.t(key) : null);
-              reload();
-            }}
-          />
-        </Suspense>
+        // The app holds the room (rule "floating-player"), so it keeps going in the small player on any screen.
+        <HeldRoom
+          eventId={inside.id}
+          title={inside.title}
+          base={`/v1/spaces/${sp.id}/rooms/${inside.id}`}
+          kind="room"
+          onDone={(how) => {
+            setInside(null);
+            const said: Record<typeof how, WordKey | null> = { left: null, ended: 'spaces.room.closed', report: 'now.reported', block: 'now.blocked', removed: 'spaces.room.removed' };
+            const key = said[how];
+            say(key ? w.t(key) : null);
+            reload();
+          }}
+        />
       ) : null}
     </>
   );

@@ -6,6 +6,7 @@
  * standard (rule 28): Leave at the top, glass tiles at the bottom; Report and Block always on screen and taking you
  * out at once.
  */
+import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -66,6 +67,9 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
+  // In the floating player (owner, 2026-12-23): the room keeps going here while only its picture shows in the window.
+  const [floated, setFloated] = useState(false);
+  const floatSince = useRef(Date.now()).current;
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block'>(null);
@@ -285,6 +289,13 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     );
   };
 
+  if (floated) {
+    // Whoever on stage is speaking shows, with their name; otherwise the first person on stage.
+    const talkingP = others.find((p) => speaking.has(p.userId)) ?? null;
+    const shownP = talkingP ?? others[0] ?? null;
+    return <CallWindow title={title} stream={shownP ? (streams[shownP.userId] ?? null) : local} src={shownP ? sampleSrc : undefined} mirror={!shownP} soundOn={soundOn} {...(onStage ? { micOn, onMic: () => setMicOn((v) => !v) } : {})} onLeave={() => void leave()} onOpen={() => setFloated(false)} since={floatSince} speaking={talkingP ? nameOf(talkingP) : null} testID="event-window" />;
+  }
+
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave()} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="event-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={title}>
@@ -348,6 +359,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                   <PassThroughTile icon="friends" label={w.t(room.yourHand ? 'events.handDown' : 'events.handUp')} accessibilityLabel={w.t(room.yourHand ? 'events.handDownLabel' : 'events.handUpLabel')} onPress={() => void post('hand', { up: !room.yourHand }).then(apply)} compactIcon testID="event-hand" />
                 ) : null}
                 {room?.youAreHost ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
+                <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="event-small" />
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('events.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text Captions joins the tools, so no new row takes room from the stage. */}
                 {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}

@@ -7,6 +7,8 @@
  * Wi-Fi in Plus and above. Gender-based matching is a Plus choice that both sides must agree to (women-only is free for
  * women), off in every country until counsel clears it there.
  */
+import { holdHop, useHeldHop } from '../calls/held';
+import { CallWindow } from '../calls/CallWindow';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,7 +33,7 @@ import { isolate } from '../text-breaks';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
 
-type CallView = HopCallView;
+export type CallView = HopCallView;
 type Status = HopStatus;
 type Signal = { kind: 'offer' | 'answer' | 'candidate'; body: unknown };
 type Stage = 'setup' | 'confirm' | 'finding' | 'ad' | 'call' | 'ended';
@@ -146,6 +148,30 @@ export function Now({ nav }: { nav: Navigate }) {
     [w],
   );
 
+  // The app holds the call, not this screen (rule "floating-player"): in the floating player it keeps going while
+  // the person uses the rest of YuhShi. This screen only hears how it ended, while it is still open.
+  const heldNow = useHeldHop();
+  const afterRef = useRef(after);
+  afterRef.current = after;
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const plusNow = status?.plus ?? false;
+  useEffect(() => {
+    if (call) holdHop({ call, plus: plusNow, onDone: (how) => { if (here.current) afterRef.current(how); } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [call?.id]);
+
+  // A call that is on (in the small player, or one this screen was left and opened again during) is said here, so
+  // a second one is never started over it.
+  if (heldNow) {
+    return (
+      <Page testID="now">
+        <Padded>
+          <Banner tone="info" icon="picture-in-picture" message={w.t('float.callOn')} testID="now-call-on" />
+        </Padded>
+      </Page>
+    );
+  }
   if (failed) {
     return (
       <Page testID="now">
@@ -243,7 +269,6 @@ export function Now({ nav }: { nav: Navigate }) {
         </>
       )}
 
-      {call ? <CallStage call={call} plus={status.plus} onDone={after} /> : null}
     </Page>
   );
 }
@@ -363,6 +388,9 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const ringing = Boolean(view.ringing);
   // Always one tap away (MVP2 10.3): your microphone, your camera and the call's sound, plus a short break.
   const [micOn, setMicOn] = useState(true);
+  // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
+  const [floated, setFloated] = useState(false);
+  const floatSince = useRef(Date.now()).current;
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [onBreak, setOnBreak] = useState(false);
@@ -607,6 +635,9 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   });
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
+  if (floated) {
+    return <CallWindow title={w.t('now.theirPicture', { name })} stream={remote} src={sampleSrc} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leave('end')} onOpen={() => setFloated(false)} since={floatSince} testID="now-window" />;
+  }
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave('end')} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="now-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={go ? w.t('go.callWith', { name }) : w.t('now.callWith', { name })}>
@@ -701,6 +732,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               <PassThroughTools testID="now-tools">
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
+                <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
                 {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}

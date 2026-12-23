@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { video } from '@yuhshi/registers/video';
 import { parts } from '@yuhshi/tokens';
-import { floatClosed, floatLimits, floatShape, floatSize, floatSnap, floatSpot } from '@yuhshi/ui';
+import { floatAside, floatClosed, floatLimits, floatShape, floatSize, floatSnap, floatSpot } from '@yuhshi/ui';
 import { currentMini, floatsOver, setMini, stepMini, updateMini, type MiniItem } from '../src/mini-player';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', 'src', f), 'utf8');
@@ -101,6 +101,80 @@ describe('the floating player', () => {
  * Rule "control-conflicts" (owner, 2026-12-23: "do not allow any controls conflict with already existing controls"):
  * no key means two things on the video screen, and the floating player adds no gesture to it.
  */
+describe('calls and Live in the floating player', () => {
+  const stages = ['screens/Now.tsx', 'calls/GroupStage.tsx', 'calls/PubStage.tsx', 'calls/EventStage.tsx'];
+  it('lets every call and Live stage go to the one call window, from a Small player tile only', () => {
+    for (const f of stages) {
+      const s = src(f);
+      expect(s, f).toContain('<CallWindow ');
+      expect(s, f).toMatch(/<PassThroughTile icon="picture-in-picture" label=\{w\.t\('float\.small'\)\} onPress=\{\(\) => setFloated\(true\)\}/);
+      // The stage stays mounted (its connection lives in its own hooks): the window is returned before the full screen.
+      expect(s.indexOf('if (floated) {'), f).toBeGreaterThan(0);
+      expect(s.indexOf('if (floated) {'), f).toBeLessThan(s.lastIndexOf('<Modal visible'));
+    }
+  });
+  it('keeps Leave and the time on the window always, with Mute and who is speaking', () => {
+    const s = src('calls/CallWindow.tsx');
+    expect(s).toContain('<FloatingPlayer');
+    // Leave and the time are outside the part that hides.
+    const leave = s.indexOf("testID={`${testID}-leave`}");
+    const hides = s.indexOf('{shown ? (');
+    const hidesEnd = s.indexOf(') : null}', hides);
+    expect(leave).toBeGreaterThan(hidesEnd);
+    expect(s.indexOf("testID={`${testID}-time`}")).toBeLessThan(hides);
+    expect(s).toContain("testID={`${testID}-mic`}");
+    expect(s).toContain("testID={`${testID}-speaking`}");
+    // A stray swipe never ends a call.
+    expect(s).toContain('onClose={show}');
+    expect(src('calls/GroupStage.tsx')).toMatch(/speaking=\{say\(talking\)\}/);
+  });
+  it('holds the call at the app\'s level, so it outlives the screen it started on', () => {
+    expect(src('screens/Now.tsx')).toContain('holdHop({ call,');
+    expect(src('screens/Now.tsx')).not.toMatch(/\{call \? <CallStage/);
+    expect(src('screens/Events.tsx')).toContain('<HeldRoom');
+    expect(src('screens/Spaces.tsx')).toContain('<HeldRoom');
+    const host = src('calls/Incoming.tsx');
+    expect(host).toContain('onDone={endHeldHop}');
+    expect(host).toContain('onDone={endHeldRoom}');
+    expect(src('screens/Shell.tsx')).toContain('<IncomingCalls />');
+    // A second call is never started over one that is on.
+    expect(src('screens/Now.tsx')).toContain('testID="now-call-on"');
+  });
+  it('shows no picture over sign-in, money, PIN or security screens, and keeps clear of the bottom bar', () => {
+    const s = src('calls/CallWindow.tsx');
+    expect(s).toContain('useFloatPictureOk()');
+    expect(s).toContain('useFloatFoot()');
+    expect(src('screens/Shell.tsx')).toContain('setFloatPictureOk(pictureOk)');
+    expect(video.floating.stillToBuild.join(' ')).not.toMatch(/calls and Live/i);
+  });
+});
+
+describe('safe places', () => {
+  it('moves a settled window aside for a marked control and leaves it alone otherwise', () => {
+    const box = { width: 150, height: 267 };
+    const place = { side: 'end' as const, down: 1 };
+    const at = floatSpot(place, box, phone, safe, false);
+    expect(floatAside(place, box, phone, safe, false, [])).toEqual(place);
+    expect(floatAside(place, box, phone, safe, false, [{ left: 10, top: 100, width: 60, height: 44 }])).toEqual(place);
+    // A Report button under it: the other side at the same height.
+    const moved = floatAside(place, box, phone, safe, false, [{ left: at.left + 20, top: at.top + 20, width: 60, height: 44 }]);
+    expect(moved).toEqual({ side: 'start', down: 1 });
+    // A full-width writing bar under it: up, clear of the bar.
+    const bar = { left: 0, top: at.top + box.height - 60, width: phone.width, height: 60 };
+    const up = floatAside(place, box, phone, safe, false, [bar]);
+    const upAt = floatSpot(up, box, phone, safe, false);
+    expect(upAt.top + box.height).toBeLessThanOrEqual(bar.top);
+    // Nowhere free: it stays where the person put it.
+    expect(floatAside(place, box, phone, safe, false, [{ left: 0, top: 0, width: phone.width, height: phone.height }])).toEqual(place);
+  });
+  it('marks Send, Report, payment controls and the writing bar in the shared parts, by one list', () => {
+    expect(parts.floating.clearIcons).toEqual(['report', 'send', 'wallet']);
+    const ui = (f: string) => readFileSync(join(__dirname, '..', '..', '..', 'packages', 'ui', 'src', 'components', f), 'utf8');
+    for (const f of ['Button.tsx', 'IconButton.tsx', 'Row.tsx', 'PassThrough.tsx', 'RailButton.tsx']) expect(ui(f), f).toContain('{...floatClearFor(');
+    expect(ui('Composer.tsx')).toContain("floatClear: 'yes'");
+  });
+});
+
 describe('control conflicts', () => {
   it('gives every key on the video screen one meaning', () => {
     const d = src('screens/Discover.tsx');

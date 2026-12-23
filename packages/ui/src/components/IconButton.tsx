@@ -1,4 +1,5 @@
 import { Pressable } from 'react-native';
+import { floatClearFor } from './FloatingPlayer';
 import { radius, touchTarget } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -23,6 +24,7 @@ export function IconButton({ icon, accessibilityLabel, onPress, onLongPress, lon
   const reduced = useReducedMotion();
   return (
     <Pressable
+      {...floatClearFor(icon)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected }}

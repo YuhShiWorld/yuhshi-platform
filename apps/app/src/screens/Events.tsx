@@ -4,7 +4,8 @@
  * minutes before, and an event room. Upcoming, Going and Hosting; one page per event; a host form. No public numbers:
  * only the host sees how many are going and how many came.
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { HeldRoom } from '../calls/held';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -24,7 +25,6 @@ import { languageOptions, placeOptions } from '../lists';
 import { languageName } from '../components/HopChoices';
 import type { Navigate } from './Shell';
 
-const EventStage = lazy(() => import('../calls/EventStage').then((m) => ({ default: m.EventStage })));
 
 export type EventView = {
   id: string;
@@ -344,19 +344,18 @@ export function EventPage({ nav }: { nav: Navigate }) {
         </View>
       </AppSheet>
       {inRoom ? (
-        <Suspense fallback={null}>
-          <EventStage
-            eventId={ev.id}
-            title={ev.title}
-            onDone={(how) => {
-              setInRoom(false);
-              const said: Record<typeof how, WordKey | null> = { left: null, ended: 'events.endedNow', report: 'now.reported', block: 'now.blocked', removed: 'events.removed' };
-              const key = said[how];
-              setProblem(key ? w.t(key) : null);
-              load();
-            }}
-          />
-        </Suspense>
+        // The app holds the room (rule "floating-player"), so it keeps going in the small player on any screen.
+        <HeldRoom
+          eventId={ev.id}
+          title={ev.title}
+          onDone={(how) => {
+            setInRoom(false);
+            const said: Record<typeof how, WordKey | null> = { left: null, ended: 'events.endedNow', report: 'now.reported', block: 'now.blocked', removed: 'events.removed' };
+            const key = said[how];
+            setProblem(key ? w.t(key) : null);
+            load();
+          }}
+        />
       ) : null}
     </Page>
   );

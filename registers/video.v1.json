@@ -2143,7 +2143,9 @@
    "YuhGlints",
    "YuhSagas and wide videos",
    "YuhLessons",
-   "YuhYarns (with their progress segments)"
+   "YuhYarns (with their progress segments)",
+   "calls: YuhHop, YuhGo and G-YuhGo (the call keeps going; the window has the time, Mute and Leave, and in rooms who is speaking)",
+   "Live: YuhPub, YuhEvents and YuhSpace rooms (keeps playing; Mute only for people who send sound)"
   ],
   "setPlaysOn": "the set keeps playing in the window with previous and next; sets still end",
   "autoFloat": {
@@ -2169,6 +2171,25 @@
    "payment buttons",
    "a call's Leave"
   ],
+  "safePlacesHow": "The window settles clear of the top, the bottom bar and the keyboard. A settled window that would cover a marked control (the writing bar, Send, Report, a payment control: `parts.floating.clearIcons`, `floatClear`) moves aside by itself, to the other side or up or down, and comes back when the way is clear (`floatAside`; in browsers now, in the phone apps with their device builds). A call's Leave and its time are on the call's window itself and never hide.",
+  "calls": {
+   "entry": "a Small player tile in the call's or Live's own tools; no new gesture or key",
+   "window": [
+    "the time",
+    "who is speaking (rooms)",
+    "Back to YuhShi",
+    "Mute (when you send sound)",
+    "Leave",
+    "resize handle"
+   ],
+   "alwaysShown": [
+    "Leave",
+    "the time"
+   ],
+   "closeBySwipe": false,
+   "heldByApp": "the call is held at the app's level (`apps/app/src/calls/held.ts`, `IncomingCalls`, `PubHost`), so it goes on while the person uses any screen",
+   "overNeverScreens": "over sign-in, money, PIN and security screens the call's picture is covered; the time, Mute and Leave stay, because a call that is on is never hidden"
+  },
   "never": [
    "during sign-in or sign-up",
    "Wallet",
@@ -2179,7 +2200,7 @@
   "close": "closing stops the video and keeps where you stopped",
   "decided": "owner, 2026-12-23 (decisions A to C; \"do not allow any controls conflict with already existing controls\")",
   "stillToBuild": [
-   "calls and Live in the window (their stages are rebuilt round one app-level call)"
+   "YuhMarket video previews and YuhBlog videos float once those players are built"
   ],
   "waitsFor": [
    "device builds for picture-in-picture and background sound on phones"

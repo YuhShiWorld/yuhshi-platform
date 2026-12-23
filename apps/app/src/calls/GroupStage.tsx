@@ -6,6 +6,7 @@
  * picture the same size (equal presence), a ring round whoever is speaking, and YuhCheck above the pictures, never over
  * Leave, Mic, Camera, Sound, Report or Block. Grid or Overlay is each person's own choice for their own screen.
  */
+import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -111,6 +112,9 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
+  // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
+  const [floated, setFloated] = useState(false);
+  const floatSince = useRef(Date.now()).current;
   // Live captions (registers/calls.v1.json liveCaptions): words only, through the room, never kept.
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
@@ -468,6 +472,13 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           : w.t('group.giftNobody');
   const giftTarget = namedTo ? nameOf(namedTo) : hostOther && speakerHeld ? w.t('group.giftAnd', { a: nameOf(hostOther), b: nameOf(speakerHeld) }) : hostOther ? nameOf(hostOther) : speakerHeld ? nameOf(speakerHeld) : null;
 
+  if (floated) {
+    // Whoever is speaking shows, with their name; otherwise the first person in the room.
+    const shown = others.find((p) => speaking.has(p.userId)) ?? others[0] ?? null;
+    const talking = others.find((p) => speaking.has(p.userId)) ?? null;
+    const say = (p: (typeof others)[number] | null) => (p ? (p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'))) : null);
+    return <CallWindow title={w.t('float.callWith', { name: say(shown) ?? 'G-YuhGo' })} stream={shown ? (streams[shown.userId] ?? null) : local} src={shown ? sampleSrc : undefined} mirror={!shown} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leaveRoom()} onOpen={() => setFloated(false)} since={floatSince} speaking={say(talking)} testID="group-window" />;
+  }
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leaveRoom()} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="group-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('group.title')}>
@@ -526,6 +537,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
               </View>
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
+                <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 <PassThroughTile
                   icon={layout === 'grid' ? 'picture-in-picture' : 'split'}
