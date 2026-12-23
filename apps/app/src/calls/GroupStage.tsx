@@ -22,7 +22,7 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
-import { CallCheck } from './CallCheck';
+import { CallCheck, sendWhenBack } from './CallCheck';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
@@ -126,6 +126,15 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [focus, setFocus] = useState<string | null>(null);
   const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // Wrap up chosen with no connection: kept and sent when it comes back, while you are still in the room.
+  const [wrapWaiting, setWrapWaiting] = useState(false);
+  const inRoom = useRef(true);
+  useEffect(
+    () => () => {
+      inRoom.current = false;
+    },
+    [],
+  );
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -328,10 +337,12 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
     if (c === 'pass-host-leave') return openSheet('host', null);
     if (c === 'wrap-up') {
       setView((v) => ({ ...v, wrapUntil: new Date(Date.now() + CALLS.yuhcheck.wrapUp.minutes * 60_000).toISOString() }));
-      void post('wrap').then((r) => r.ok && r.data.room && setView(r.data.room));
+      void sendWhenBack(() => post('wrap'), { waiting: setWrapWaiting, alive: () => inRoom.current, done: (d) => d.room && setView(d.room) });
       return;
     }
     if (c === 'leave') return void leaveRoom();
+    // No always offers Report where the person is looking: the same sheet as the Report tile.
+    if (c === 'report') return openSheet('report', others.length === 1 ? others[0]!.userId : null);
   };
   const openGift = (to: string) => {
     setGiftTo(to);
@@ -512,7 +523,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 {/* Ringing: one line; each picture still being rung says so itself. */}
                 {alone && !onBreak ? <PassThroughPill icon="video" label={w.tn('group.calling', ringingPeople.length)} accessibilityLabel={`${w.tn('group.calling', ringingPeople.length)} ${w.t('go.callingLine')}`} testID="group-ringing" /> : null}
                 {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
-                {view.wrapUntil ? <WrapNote until={view.wrapUntil} /> : null}
+                {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
               </KeyboardScroll>
             ) : (

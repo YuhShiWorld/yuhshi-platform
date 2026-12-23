@@ -7,4 +7,14 @@ export const m2En = {
   "drops.card.unavailable": "This YuhDrop isn't available",
   "drops.card.problem": "Couldn't load · try again",
   "drops.card.offline": "You're offline · try again",
+  // YuhCheck improvements (owner, 2026-12-23).
+  'yuhcheck.checkIn': 'Check-in',
+  'yuhcheck.stage.time-up': 'Planned time reached',
+  'yuhcheck.choice.end-live': 'End YuhPub',
+  'yuhcheck.choice.end-everyone': 'End for everyone',
+  'yuhcheck.choice.block': 'Block',
+  'yuhcheck.choice.report': 'Report',
+  'yuhcheck.waiting': 'Waiting for connection',
+  'yuhcheck.wrapRead': 'Wrapping up: 1 minute left.',
+  'yuhcheck.wrapEnded': 'Wrap-up time is over. Nothing ends by itself.',
 } as const;

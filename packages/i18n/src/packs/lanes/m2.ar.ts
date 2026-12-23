@@ -9,4 +9,13 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "drops.card.unavailable": "YuhDrop هذا غير متاح",
   "drops.card.problem": "تعذّر التحميل · أعد المحاولة",
   "drops.card.offline": "أنت غير متصل · أعد المحاولة",
+  'yuhcheck.checkIn': 'اطمئنان',
+  'yuhcheck.stage.time-up': 'انتهى الوقت المخطط',
+  'yuhcheck.choice.end-live': 'إنهاء YuhPub',
+  'yuhcheck.choice.end-everyone': 'إنهاء للجميع',
+  'yuhcheck.choice.block': 'حظر',
+  'yuhcheck.choice.report': 'إبلاغ',
+  'yuhcheck.waiting': 'في انتظار الاتصال',
+  'yuhcheck.wrapRead': 'الاختتام: بقيت دقيقة واحدة.',
+  'yuhcheck.wrapEnded': 'انتهى وقت الاختتام. لا شيء ينتهي من تلقاء نفسه.',
 };
