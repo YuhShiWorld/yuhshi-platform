@@ -237,6 +237,8 @@ export const parts = {
    * `sidewaysFrom` times as wide: full screen on its side, phones held sideways) the words, More like this and the
    * reactions share one row under the line, fading `sidewaysFadeMs` into play and back with a tap.
    */
+  /** A video's kind on a page (under a wide video, on cards' pages): a small outlined badge in Spirit, never the title's look. */
+  kindBadge: { padX: space.sm, padY: space.xxs, spacing: 0.4 },
   videoZones: { gap: space.xs, railGap: 0, rowGap: space.sm, captionLines: 2, infoShare: 0.38, infoShareShort: 0.3, scrimPad: space.xl, sidewaysFrom: 1.3, sidewaysBelow: 600, sidewaysTagFrom: 900, sidewaysSimilarFrom: 600, sidewaysWordsMin: 200, similarFromTall: 300, sidewaysFadeMs: 3000 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {

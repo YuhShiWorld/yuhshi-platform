@@ -138,3 +138,22 @@ describe('minimal zones and sideways full screen (NEW UPDATE, owner 2026-12-22)'
   });
 });
 
+describe('scrubbing and fading (owner, 2026-12-23)', () => {
+  it('reads a finger along the line as drawn, and down it where the video is turned on its side', async () => {
+    const { scrubShare } = await import('../src/screens/Discover');
+    expect(scrubShare({ left: 20, top: 300, width: 200, height: 32 }, 120, 310)).toBeCloseTo(0.5);
+    expect(scrubShare({ left: 100, top: 40, width: 32, height: 400 }, 110, 340)).toBeCloseTo(0.75);
+    expect(scrubShare({ left: 20, top: 300, width: 200, height: 32 }, 900, 310)).toBe(1);
+    expect(scrubShare({ left: 20, top: 300, width: 200, height: 32 }, -5, 310)).toBe(0);
+  });
+  it('keeps one drag through the clock\'s redraws, fades sideways details on the web too and folds faded rows away', async () => {
+    const src = readFileSync(join(__dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
+    const progress = src.slice(src.indexOf('function Progress('));
+    expect(progress).toMatch(/PanResponder\.create\([\s\S]*?\n    \[\],\n/);
+    expect(src).toContain("const sideTools = !sideways || toolsShown || (reader && Platform.OS !== 'web');");
+    expect(src).toContain('fadeStyle(pageTools), pageTools ? null : away]');
+    expect(src).toContain('fadeStyle(sideTools), sideTools ? null : away]');
+    expect(src).toContain('if (toolsAway.current) {');
+  });
+});
+

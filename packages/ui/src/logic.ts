@@ -43,7 +43,8 @@ export const buttonReach: Record<ButtonSize, number> = { md: 0, sm: control.touc
  * to keep up, it should change").
  */
 export function selectedColors(c: ColorTheme): ButtonColors {
-  return { background: c.background.secondary, text: c.text.primary, border: c.background.secondary };
+  // A grey that shows on the page and on cards in both themes, with a fine edge (owner, 2026-12-23: "almost white and not visible").
+  return { background: c.border.subtle, text: c.text.primary, border: c.border.default };
 }
 
 /** Contrast of a button's text against what is actually behind it. */
