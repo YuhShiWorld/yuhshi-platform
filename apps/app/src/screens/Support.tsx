@@ -3,18 +3,18 @@
  * a connection; then a person from YuhShi, now if somebody is there and later if not, always said plainly.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, View, type ScrollView } from 'react-native';
+import { View, type ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { languageInfo } from '@yuhshi/i18n';
 import { chat as C } from '@yuhshi/registers/chat';
 import { edits } from '@yuhshi/registers/edits';
 import { helpFind, helpGroups, support as S, type CaseState } from '@yuhshi/registers/support';
 import { assistFind, type AssistFact } from '@yuhshi/registers/assist';
-import { borderWidth, parts, space } from '@yuhshi/tokens';
-import { Banner, Bridge, Button, Check, Choice, KeyboardGroup, KeyboardScroll, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
+import { borderWidth, brand, parts, space } from '@yuhshi/tokens';
+import { Banner, Bridge, Button, Check, Choice, DoingNow, KeyboardGroup, KeyboardScroll, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ChatBar } from '../components/ChatBar';
-import { SheetRows } from '../components/ChatRows';
+import { SupportFace } from '../components/SupportFace';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PhotoButton, TurnPhoto } from '../components/TurnMedia';
 import { lookingNow, onLook, signWords } from '../chat-signs';
@@ -76,6 +76,7 @@ export function Support({ nav }: { nav: Navigate }) {
                 return (
                   <Row
                     key={c.id}
+                    leading={<SupportFace />}
                     title={topicWord(w, c.topic)}
                     detail={`${w.t(`support.state.${c.state}` as WordKey)} · ${last.length > C.lastWordsMax ? `${last.slice(0, C.lastWordsMax).trimEnd()}…` : last}`}
                     accessibilityLabel={[w.t('support.rowSpoken', { topic: topicWord(w, c.topic), number: c.number }), c.unread ? w.t('support.new') : null, w.t(`support.state.${c.state}` as WordKey), last, ago.spoken].filter(Boolean).join('. ')}
@@ -286,9 +287,16 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
       <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: edge, paddingVertical: space.md }} testID="support-messages">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center', gap: space.md }}>
           {data ? (
-            <View style={{ gap: space.xxs }}>
-              <Text variant="heading.card" accessibilityRole="header">{topicWord(w, data.topic)}</Text>
-              <Text variant="meta.footnote" tone="secondary">{`${data.number} · ${w.t(`support.state.${data.state}` as WordKey)}`}</Text>
+            <View style={{ gap: space.sm }}>
+              {/* Very large text: the name goes under the picture rather than being cut. */}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+                <SupportFace size={48} />
+                <View style={{ flexShrink: 1 }}>
+                  <Text variant="heading.card" accessibilityRole="header">{w.t('support.name')}</Text>
+                  <Text variant="meta.footnote" tone="secondary">{w.t('support.fromTeam')}</Text>
+                </View>
+              </View>
+              <Text variant="meta.footnote" tone="secondary">{`${topicWord(w, data.topic)} · ${data.number} · ${w.t(`support.state.${data.state}` as WordKey)}`}</Text>
               <Text variant="meta.footnote" tone="secondary">{w.t('support.never')}</Text>
             </View>
           ) : null}
@@ -297,12 +305,17 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
           {data?.messages.map((m) => (
             <View key={m.id} style={{ gap: space.xxs, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
               {m.id === newFrom.current ? <View style={{ alignSelf: 'stretch' }}><NewLine label={w.t('support.new')} testID="support-new-line" /></View> : null}
-              {m.words ? <View accessible accessibilityLabel={`${w.t(m.mine ? 'support.you' : 'support.team', { words: m.words })}. ${w.ago(m.at).spoken}`} style={bubble(m.mine)} {...({ dataSet: { part: 'support-message' } } as object)}><Text variant="body.primary">{m.words}</Text></View> : null}
+              {m.words ? (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, width: '100%', justifyContent: m.mine ? 'flex-end' : 'flex-start' }}>
+                  {m.mine ? null : <SupportFace size={32} />}
+                  <View accessible accessibilityLabel={`${w.t(m.mine ? 'support.you' : 'support.team', { words: m.words })}. ${w.ago(m.at).spoken}`} style={{ ...bubble(m.mine), flexShrink: 1 }} {...({ dataSet: { part: 'support-message' } } as object)}><Text variant="body.primary">{m.words}</Text></View>
+                </View>
+              ) : null}
               {m.photo ? <View style={{ width: P.mediaMax, maxWidth: '100%' }}><TurnPhoto exchangeId="support" base={`/v1/me/support/${id}`} photo={{ id: m.photo, status: m.checking ? 'checking' : 'shown' }} own checkingOwn={w.t('support.photoChecking')} /></View> : null}
-              {m.mine ? (m.id === newestMine && m.sign ? <Bridge state={m.sign} label={signWords(w, m.sign as never)} testID="support-sign" /> : null) : <Text variant="meta.footnote" tone="secondary">{[w.t('support.fromTeam'), m.translated ? w.t('support.translated') : null, w.ago(m.at).short].filter(Boolean).join(' · ')}</Text>}
+              {m.mine ? (m.id === newestMine && m.sign ? <Bridge state={m.sign} label={signWords(w, m.sign as never)} testID="support-sign" /> : null) : <Text variant="meta.footnote" tone="secondary">{[w.t('support.name'), m.translated ? w.t('support.translated') : null, w.ago(m.at).short].filter(Boolean).join(' · ')}</Text>}
             </View>
           ))}
-          {data?.writing ? <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID="support-writing">{w.t('support.writing')}</Text> : null}
+          {data?.writing ? <DoingNow words={w.t('support.writing')} hue={brand.spirit} testID="support-writing"><SupportFace size={32} /></DoingNow> : null}
           {danger ? <Banner icon="safety" tone="error" message={w.t('support.urgent')} action={{ label: w.t('support.dangerOpen'), onPress: () => nav.open('settings.safety.help') }} testID="support-case-urgent" /> : null}
           {data && data.state === 'open' && !data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-away">{w.t('support.liveAway')}</Text> : null}
           {data && data.state === 'open' && data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-here">{w.t('support.liveHere')}</Text> : null}

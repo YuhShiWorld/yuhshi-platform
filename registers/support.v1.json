@@ -3,7 +3,8 @@
  "source": "Names register (YuhSupport: Help; YuhFAQ: Help centre, answers even offline; YuhLive Support: chat with a person when you still need help); YuhFeedback brief (LOCKED, 2026-12-17: something not working goes to support; each case is rated when it closes, staff only); message signs brief (2026-12-23: support shows the bridge and writing); M's list of 2026-12-23 (staff see a cart only inside a case the person opened, and each look is logged). Built by session M1.",
  "topics": ["accessibility", "account", "calls", "cart", "learning", "market", "payments", "privacy", "videos", "other"],
  "words": { "maxChars": 2000 },
- "limits": { "openCases": 5, "messagesPerHour": 40 },
+ "limits": { "openCases": 5, "messagesPerHour": 40, "signedOutPerHour": 100 },
+ "signedOut": "Someone who can't sign in writes on yuhshi.com/support. They get a private link to come back with; an email is optional. Staff are told that nobody has checked who they are, and never change an account on their word.",
  "live": { "rule": "Live help is open only while a person from YuhShi has switched it on in the Console and is there. YuhShi never says a person is here when nobody is, and never promises an answer time.", "beatSeconds": 30, "awaySeconds": 90, "doingSeconds": 8, "lookEverySeconds": 3 },
  "unreadEmailMinutes": 10,
  "closesAfterDays": 7,
@@ -14,7 +15,7 @@
   "a person always answers; nothing written by a machine is sent as a person",
   "words that may be about danger show Get help now first, and the case goes to the top",
   "YuhShi support never asks for a password, a code or a card number, and says so in every case",
-  "the person sees YuhShi, never a staff member's name",
+  "the person sees YuhSupport with the YuhShi emblem, never a staff member's name or picture (owner, 2026-12-24)",
   "ratings of a case are seen only by staff"
  ],
  "helpCentre": {
@@ -28,5 +29,5 @@
   ],
   "notHere": ["drafts", "about", "support"]
  },
- "waitsFor": { "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: the email partner", "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback" }
+ "waitsFor": { "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: an email account (apps/api/src/smtp.ts is ready for any)", "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback" }
 }

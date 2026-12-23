@@ -93,6 +93,32 @@
     }
    }
   },
+  "yuhsupport": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhSupport: get help from a person",
+     "description": "Find an answer, or write to a person from YuhShi. You can write even when you can’t sign in, and come back with a private link."
+    }
+   }
+  },
+  "yuhfaq": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Help centre: answers about YuhShi",
+     "description": "Short answers about your account, safety, messages, videos and settings on YuhShi, the same ones the app gives without a connection."
+    }
+   }
+  },
   "yuhletter": {
    "index": true,
    "structuredData": [

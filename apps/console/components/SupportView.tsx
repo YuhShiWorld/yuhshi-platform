@@ -9,10 +9,10 @@ import { call } from '../lib/api';
  * conversation at a time, and "I'm here", which opens live help only while this page is open. Every opening is logged.
  */
 type State = 'open' | 'answered' | 'closed';
-type Listed = { id: string; number: string; topic: string; lang: string; urgent: boolean; at: string };
+type Listed = { id: string; number: string; topic: string; lang: string; urgent: boolean; signedIn: boolean; at: string };
 type Desk = { here: boolean; totals: Partial<Record<State, number>>; rating: { cases: number; mean: number } | null; cases: Listed[] };
 type Msg = { id: string; staff: boolean; you: boolean; words: string; translated: string | null; photo: string | null; at: string; sign?: 'sent' | 'received' | 'read' };
-type Open = { id: string; number: string; topic: string; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; writing: boolean; translates: boolean; cart: boolean; messages: Msg[] };
+type Open = { id: string; number: string; topic: string; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; messages: Msg[] };
 const STATES: Record<State, string> = { open: 'Waiting', answered: 'Answered', closed: 'Closed' };
 const TOPICS: Record<string, string> = { accessibility: 'Accessibility', account: 'Account and signing in', calls: 'Calls and lives', cart: 'YuhCart', learning: 'Lessons and learning', market: 'YuhMarket', payments: 'Plans and payments', privacy: 'Privacy and their data', videos: 'Videos and YuhYarns', other: 'Something else' };
 const SIGNS = { sent: 'Sent', received: 'Received', read: 'Read' };
@@ -50,7 +50,7 @@ export function SupportView({ announce }: { announce: (words: string) => void })
     <div className="stack">
       <div className="intro">
         <h1 className="name-title">YuhSupport</h1>
-        <p className="muted">People who wrote to YuhShi. They see “YuhShi”, never your name. Opening a case is logged. Never ask for a password, a code or a card number.</p>
+        <p className="muted">People who wrote to YuhShi. They see “YuhSupport” and the YuhShi emblem, never your name or picture. Opening a case is logged. Never ask for a password, a code or a card number.</p>
       </div>
       <div className="card review stack-sm" data-part="card">
         <p><strong>Live help is {here ? 'open' : 'closed'}</strong></p>
@@ -76,7 +76,7 @@ export function SupportView({ announce }: { announce: (words: string) => void })
                 <li key={c.id} className="card review stack-sm" data-part="card">
                   <p><strong>{TOPICS[c.topic]}</strong></p>
                   {c.urgent ? <p><span className="state attention">Someone may be in danger</span></p> : null}
-                  <p className="muted">{c.number} · {language(c.lang)} · {when(c.at)}</p>
+                  <p className="muted">{c.number} · {language(c.lang)} · {when(c.at)}{c.signedIn ? '' : ' · not signed in'}</p>
                   <div><button type="button" className="button secondary" onClick={() => setOpenId(c.id)} aria-label={`Open ${c.number}`}>Open</button></div>
                 </li>
               ))}
@@ -127,6 +127,7 @@ function CaseCard({ id, announce, onBack }: { id: string; announce: (words: stri
           {Object.keys(c.details).length ? <p className="muted">{Object.entries(c.details).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p> : null}
         </div>
         {c.urgent ? <p className="message attention"><strong>Someone may be in danger.</strong> They were shown Get help now. If a person is being hurt or threatened, tell the safety team at once.</p> : null}
+        {c.signedIn ? null : <p className="message attention"><strong>Not signed in.</strong> Nobody has checked who this is. Never change an account, or say whether one exists, on their word.</p>}
         <ul className="stack-sm" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Messages">
           {c.messages.map((m) => (
             <li key={m.id} className={`message${m.staff ? ' good' : ''}`}>

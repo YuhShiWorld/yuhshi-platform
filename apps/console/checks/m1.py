@@ -14,7 +14,7 @@ BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m1'
 os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(HERE, '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
-CASE = {'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'lang': 'fr', 'urgent': True, 'at': '2026-12-23T07:20:00.000Z'}
+CASE = {'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'lang': 'fr', 'urgent': True, 'signedIn': False, 'at': '2026-12-23T07:20:00.000Z'}
 OPEN = {**CASE, 'state': 'answered', 'stars': None, 'details': {'device': 'web', 'language': 'fr', 'country': 'CM'}, 'username': 'amara.ngozi.okafor', 'writing': True, 'translates': False, 'cart': True, 'messages': [
     {'id': 'a', 'staff': False, 'you': False, 'words': 'Mon panier est vide depuis ce matin et quelqu’un me menace.', 'translated': 'My cart is empty since this morning and someone is threatening me.', 'photo': None, 'at': '2026-12-23T07:00:00.000Z'},
     {'id': 'b', 'staff': True, 'you': True, 'words': 'Thank you for telling us. I am looking at it now.', 'translated': None, 'photo': None, 'at': '2026-12-23T07:20:00.000Z', 'sign': 'read'}]}

@@ -187,6 +187,40 @@ describe('a conversation with YuhShi', () => {
   });
 });
 
+describe('someone who can’t sign in', () => {
+  it('gives the Help centre’s answers to the website, with every word filled in', async () => {
+    for (const lang of ['en', 'ar', 'xx']) {
+      const h = (await app.inject({ method: 'GET', url: `/v1/public/help?lang=${lang}` })).json();
+      expect(h.topics.length).toBeGreaterThan(5);
+      expect(h.groups.flatMap((g: { answers: unknown[] }) => g.answers).length).toBeGreaterThan(20);
+      expect(JSON.stringify(h)).not.toMatch(/\{\w+\}|assist\.|support\.(topic|group)/);
+    }
+  });
+  it('writes, comes back with a private link, and is marked as nobody checked', async () => {
+    const desk = await staff('desk@example.com');
+    const start = await post('/v1/public/support', { topic: 'account', words: 'I lost my phone and can’t sign in', lang: 'en', email: 'Lost@Example.com' });
+    expect(start.statusCode).toBe(201);
+    const { key, number } = start.json();
+    const list = await get('/internal/v1/support', desk);
+    expect(list.cases[0]).toMatchObject({ number, signedIn: false });
+    const id = list.cases[0].id;
+    const seen = await get(`/internal/v1/support/${id}`, desk);
+    expect(seen).toMatchObject({ signedIn: false, username: null, cart: false });
+    expect(JSON.stringify(seen)).not.toContain(key);
+    await post(`/internal/v1/support/${id}/messages`, { words: 'Use Can’t sign in? on the sign-in page.' }, desk);
+    const ctx = { db, now: () => clock, siteOrigin: 'https://yuhshi.com', providers: { email: mail }, files } as unknown as AppContext;
+    later(11);
+    expect((await sweepSupport(ctx)).mailed).toBe(1);
+    expect(mail.last()!.to).toBe('lost@example.com');
+    expect(mail.last()!.text).toContain(`https://yuhshi.com/en/support/case?key=${key}`);
+    const back = (await post('/v1/public/support/open', { key })).json();
+    expect(back.messages.map((m: { mine: boolean }) => m.mine)).toEqual([true, false]);
+    expect((await post('/v1/public/support/messages', { key, words: 'Thank you' })).statusCode).toBe(201);
+    expect((await post('/v1/public/support/open', { key: 'x'.repeat(43) })).statusCode).toBe(404);
+    expect((await post('/v1/public/support', { topic: 'account', words: 'hi', email: 'nope' })).statusCode).toBe(422);
+  });
+});
+
 describe('the Help centre', () => {
   it('has every answer of YuhAssist once, except those about YuhAssist itself', () => {
     const shown = helpGroups.flatMap((g) => g.facts.map((f) => f.id));

@@ -188,6 +188,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     if (!(await tx.query('UPDATE account_leaving SET gone_at = $2 WHERE user_id = $1 AND gone_at IS NULL RETURNING user_id', [me, now.toISOString()])).length) return false;
     const files = new Set<string>([...pieces, ...(u.pronunciation_key ? [u.pronunciation_key] : [])]);
     await letterForget(tx, me);
+    // Conversations with support they started while signed out, with the same address.
+    if (u.email) await remove(tx, 'support_cases', 'user_id IS NULL AND email = $1', [u.email.toLowerCase()], files);
     // A ban outlives the account: only fingerprints of the addresses are kept.
     if ((await tx.query("SELECT 1 FROM decisions WHERE target_id = $1 AND outcome IN ('suspension', 'removal') AND reversed_at IS NULL AND (until IS NULL OR until > $2) LIMIT 1", [me, now.toISOString()])).length) {
       const until = new Date(now);

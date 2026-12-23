@@ -207,7 +207,10 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE support_cases (
         id text PRIMARY KEY,
         number text NOT NULL UNIQUE,
-        user_id text NOT NULL REFERENCES users (id),
+        -- Empty for someone who can't sign in: they come back with the private link (open_key), and may leave an email.
+        user_id text REFERENCES users (id),
+        open_key text UNIQUE,
+        email text,
         topic text NOT NULL,
         lang text NOT NULL,
         details jsonb NOT NULL,
@@ -217,7 +220,8 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
         updated_at timestamptz NOT NULL,
         closed_at timestamptz,
         stars int CHECK (stars BETWEEN 1 AND 5),
-        mailed_at timestamptz
+        mailed_at timestamptz,
+        CHECK ((user_id IS NULL) = (open_key IS NOT NULL))
       );
       CREATE INDEX support_cases_user ON support_cases (user_id, updated_at DESC);
       CREATE INDEX support_cases_state ON support_cases (state, updated_at);

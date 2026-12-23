@@ -3,10 +3,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import { words as wordsIn } from '@yuhshi/i18n';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
+import { siteLanguages } from '@yuhshi/registers';
 import { assistFind } from '@yuhshi/registers/assist';
-import { isTopic, support as S, type CaseState } from '@yuhshi/registers/support';
+import { edits } from '@yuhshi/registers/edits';
+import { helpGroups, isTopic, support as S, type CaseState } from '@yuhshi/registers/support';
 import { labelsForText, sizeFor } from '@yuhshi/scan';
-import { appOrigin, requireUser } from '../auth';
+import { appOrigin, randomToken, requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { notify } from './notifications';
@@ -16,7 +18,7 @@ import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
  * YuhSupport and live help (registers/support.v1.json; build session M1): a case is a conversation with a person from
  * YuhShi. Live help is only that person being there now, switched on in the Console; nobody there is said plainly.
  */
-type Case = { id: string; number: string; user_id: string; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null };
+type Case = { id: string; number: string; user_id: string | null; open_key: string | null; email: string | null; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null };
 type Message = { id: string; case_id: string; staff_id: string | null; words: string; translated: string | null; photo_id: string | null; at: string | Date; received_at: string | Date | null; read_at: string | Date | null };
 const DAY = 86_400_000;
 const ROLE = 'feedback'; // "support" once the Console has that role (waitsFor.role).
@@ -84,6 +86,54 @@ export function supportModule(ctx: AppContext) {
   const setDoing = (caseId: string, from: 'you' | 'staff', on: boolean) => (on ? writing.set(`${caseId}:${from}`, ctx.now().getTime() + S.live.doingSeconds * 1000) : writing.delete(`${caseId}:${from}`));
 
   return async (app: FastifyInstance) => {
+    // ---------- yuhshi.com/support: someone who can't sign in, with the private link they were given ----------
+    // The Help centre on the web: the same answers as in the app, in the reader's language.
+    app.get<{ Querystring: { lang?: string } }>('/v1/public/help', async (req, reply) => {
+      const w = wordsIn(siteLanguages.includes(req.query.lang ?? '') ? req.query.lang! : 'en');
+      const t = (k: string) => w.t(k as never, { minutes: edits.words.editMinutes, times: edits.words.maxEdits, hours: edits.deleting.forEveryoneHours } as never);
+      return reply.send({ ok: true, topics: S.topics.map((id) => ({ id, name: t(`support.topic.${id}`) })), groups: helpGroups.map((g) => ({ id: g.id, title: t(`support.group.${g.id}`), answers: g.facts.map((f) => ({ id: f.id, question: t(`assist.q.${f.id}`), answer: t(`assist.a.${f.id}`), screen: f.screen ? t(`assist.screen.${f.id}`) : null })) })) });
+    });
+    const byKey = async (key: unknown, reply: FastifyReply) => {
+      const c = typeof key === 'string' && key.length >= 20 && key.length <= 200 ? (await db.query<Case>('SELECT * FROM support_cases WHERE open_key = $1', [key]))[0] : undefined;
+      return c ?? (missing(reply), null);
+    };
+    app.post<{ Body: { topic?: unknown; words?: unknown; lang?: unknown; email?: unknown } }>('/v1/public/support', async (req, reply) => {
+      const b = req.body ?? {};
+      if (!isTopic(b.topic)) return fail(reply, 'invalid', 'Choose what it is about.', { field: 'topic' });
+      const m = await checked(reply, null, { words: b.words });
+      if (!m) return reply;
+      const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+      if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return fail(reply, 'invalid', 'Check the email address, or leave it empty.', { field: 'email' });
+      const now = ctx.now();
+      const recent = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM support_cases WHERE user_id IS NULL AND created_at > $1', [new Date(now.getTime() - 3_600_000).toISOString()]))[0]!.n;
+      if (recent >= S.limits.signedOutPerHour) return fail(reply, 'rateLimited', 'Many people are writing right now. Try again in a little while.');
+      const lang = typeof b.lang === 'string' && /^[a-z]{2,3}$/.test(b.lang) ? b.lang : 'en';
+      const urgent = looksUrgent(m.words, lang);
+      const key = randomToken();
+      const c = { id: newId('supportCase', now.getTime()), number: caseNumber(), lang };
+      await db.query("INSERT INTO support_cases (id, number, open_key, email, topic, lang, details, urgent, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, '{}', $7, 'open', $8, $8)", [c.id, c.number, key, email || null, b.topic, lang, urgent, now.toISOString()]);
+      await add(c, { staff: null, ...m });
+      return reply.status(201).send({ ok: true, key, number: c.number, urgent });
+    });
+    app.post<{ Body: { key?: unknown } }>('/v1/public/support/open', async (req, reply) => {
+      const c = await byKey(req.body?.key, reply);
+      if (!c) return reply;
+      const list = await thread(c.id);
+      await db.query('UPDATE support_messages SET received_at = COALESCE(received_at, $2), read_at = $2 WHERE case_id = $1 AND staff_id IS NOT NULL AND read_at IS NULL', [c.id, ctx.now().toISOString()]);
+      return reply.send({ ok: true, number: c.number, topic: c.topic, state: c.state, urgent: c.urgent, here: someoneHere(ctx.now().getTime()), messages: list.map((m) => ({ mine: !m.staff_id, words: m.staff_id ? (m.translated ?? m.words) : m.words, at: iso(m.at), read: Boolean(m.read_at) })) });
+    });
+    app.post<{ Body: { key?: unknown; words?: unknown } }>('/v1/public/support/messages', async (req, reply) => {
+      const c = await byKey(req.body?.key, reply);
+      if (!c) return reply;
+      const m = await checked(reply, null, { words: req.body?.words });
+      if (!m) return reply;
+      const n = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM support_messages WHERE case_id = $1 AND staff_id IS NULL AND at > $2', [c.id, new Date(ctx.now().getTime() - 3_600_000).toISOString()]))[0]!.n;
+      if (n >= S.limits.messagesPerHour) return fail(reply, 'rateLimited', 'That is a lot of messages in a short time. Try again in a little while.');
+      await add(c, { staff: null, ...m });
+      await db.query("UPDATE support_cases SET state = 'open', closed_at = NULL, updated_at = $2, urgent = urgent OR $3 WHERE id = $1", [c.id, ctx.now().toISOString(), looksUrgent(m.words, c.lang)]);
+      return reply.status(201).send({ ok: true });
+    });
+
     const mine = async (req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return null;
@@ -197,7 +247,7 @@ export function supportModule(ctx: AppContext) {
       const totals = Object.fromEntries((await db.query<{ state: string; n: number }>('SELECT state, count(*)::int AS n FROM support_cases GROUP BY state')).map((r) => [r.state, r.n]));
       const stars = (await db.query<{ n: number; mean: number | null }>('SELECT count(stars)::int AS n, avg(stars)::float AS mean FROM support_cases'))[0]!;
       // The list holds no words: opening a case is what is logged.
-      return reply.send({ ok: true, here: (here.get(staff) ?? 0) > ctx.now().getTime(), totals, rating: stars.n >= 5 ? { cases: stars.n, mean: stars.mean } : null, cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, lang: c.lang, urgent: c.urgent, at: iso(c.updated_at) })) });
+      return reply.send({ ok: true, here: (here.get(staff) ?? 0) > ctx.now().getTime(), totals, rating: stars.n >= 5 ? { cases: stars.n, mean: stars.mean } : null, cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, lang: c.lang, urgent: c.urgent, signedIn: c.user_id !== null, at: iso(c.updated_at) })) });
     });
     // "I'm here": repeated while the desk is open; it ends by itself when the desk is closed.
     app.post<{ Body: { on?: unknown } }>('/internal/v1/support/here', async (req, reply) => {
@@ -213,9 +263,9 @@ export function supportModule(ctx: AppContext) {
       await looked(p.staff, p.c, 'case');
       const list = await thread(p.c.id);
       await db.query('UPDATE support_messages SET received_at = COALESCE(received_at, $2), read_at = $2 WHERE case_id = $1 AND staff_id IS NULL AND read_at IS NULL', [p.c.id, ctx.now().toISOString()]);
-      const username = (await db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [p.c.user_id]))[0]?.name ?? null;
+      const username = !p.c.user_id ? null : (await db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [p.c.user_id]))[0]?.name ?? null;
       return reply.send({
-        ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, lang: p.c.lang, urgent: p.c.urgent, state: p.c.state, stars: p.c.stars, details: p.c.details, username, writing: doing(p.c.id, 'you'), translates: Boolean(T()), cart: p.c.topic === 'cart',
+        ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, lang: p.c.lang, urgent: p.c.urgent, state: p.c.state, stars: p.c.stars, details: p.c.details, username, signedIn: p.c.user_id !== null, writing: doing(p.c.id, 'you'), translates: Boolean(T()), cart: p.c.topic === 'cart' && p.c.user_id !== null,
         messages: list.map((m) => ({ id: m.id, staff: Boolean(m.staff_id), you: m.staff_id === p.staff, words: m.words, translated: m.translated, photo: m.photo_id, at: iso(m.at), ...(m.staff_id ? { sign: m.read_at ? 'read' : m.received_at ? 'received' : 'sent' } : {}) })),
       });
     });
@@ -227,7 +277,7 @@ export function supportModule(ctx: AppContext) {
     app.get<{ Params: { id: string } }>('/internal/v1/support/:id/cart', async (req, reply) => {
       const p = await desk(req, reply);
       if (!p) return reply;
-      if (p.c.topic !== 'cart' || p.c.state === 'closed') return fail(reply, 'forbidden', 'A YuhCart can be seen only in an open case about YuhCart.');
+      if (!p.c.user_id || p.c.topic !== 'cart' || p.c.state === 'closed') return fail(reply, 'forbidden', 'A YuhCart can be seen only in an open case about YuhCart.');
       await looked(p.staff, p.c, 'cart');
       return reply.send({ ok: true, items: (await db.query<{ kind: string; title: string | null; qty: number; state: string }>("SELECT kind, title, qty, state FROM pay_cart_items WHERE user_id = $1 AND state <> 'gone' ORDER BY added_at", [p.c.user_id])).map((i) => ({ kind: i.kind, title: i.title, qty: i.qty, later: i.state !== 'in' })) });
     });
@@ -241,8 +291,10 @@ export function supportModule(ctx: AppContext) {
       const now = ctx.now();
       await db.query("UPDATE support_cases SET state = 'answered', closed_at = NULL, updated_at = $2, mailed_at = NULL WHERE id = $1", [p.c.id, now.toISOString()]);
       // One waiting notice for each case; with the case open in front of them it is read at once.
-      await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'support' AND subject = $2 AND read_at IS NULL", [p.c.user_id, p.c.id]);
-      await notify(db, { userId: p.c.user_id, kind: 'support', subject: p.c.id, link: { supportId: p.c.id }, now });
+      if (p.c.user_id) {
+        await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'support' AND subject = $2 AND read_at IS NULL", [p.c.user_id, p.c.id]);
+        await notify(db, { userId: p.c.user_id, kind: 'support', subject: p.c.id, link: { supportId: p.c.id }, now });
+      }
       return reply.status(201).send({ ok: true, id });
     });
     app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/internal/v1/support/:id/writing', async (req, reply) => {
@@ -267,13 +319,13 @@ export async function sweepSupport(ctx: AppContext): Promise<{ mailed: number; c
   const now = ctx.now();
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   let mailed = 0;
-  for (const c of await db.query<{ id: string; number: string; lang: string; email: string | null }>(
-    `SELECT c.id, c.number, c.lang, u.email FROM support_cases c JOIN users u ON u.id = c.user_id
+  for (const c of await db.query<{ id: string; number: string; lang: string; email: string | null; open_key: string | null }>(
+    `SELECT c.id, c.number, c.lang, c.open_key, COALESCE(c.email, u.email) AS email FROM support_cases c LEFT JOIN users u ON u.id = c.user_id
       WHERE c.state = 'answered' AND c.mailed_at IS NULL AND EXISTS (SELECT 1 FROM support_messages m WHERE m.case_id = c.id AND m.staff_id IS NOT NULL AND m.read_at IS NULL AND m.at < $1) LIMIT 200`, [ago(S.unreadEmailMinutes * 60_000)])) {
     if (c.email) {
       const w = wordsIn(c.lang);
       // The answer itself is never in the email: it may be private.
-      const sent = await ctx.providers.email.send({ from: 'no-reply', to: c.email, subject: w.t('support.mail.subject', { number: c.number }), text: w.t('support.mail', { number: c.number, url: `${appOrigin(ctx.siteOrigin)}/support` }) }).then(() => true, () => false);
+      const sent = await ctx.providers.email.send({ from: 'no-reply', to: c.email, subject: w.t('support.mail.subject', { number: c.number }), text: w.t('support.mail', { number: c.number, url: c.open_key ? `${ctx.siteOrigin}/${siteLanguages.includes(c.lang) ? c.lang : 'en'}/support/case?key=${c.open_key}` : `${appOrigin(ctx.siteOrigin)}/support` }) }).then(() => true, () => false);
       if (!sent) continue;
       mailed++;
     }

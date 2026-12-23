@@ -399,20 +399,20 @@
   },
   {
    "id": "yuhsupport",
-   "path": "/help",
-   "status": "planned",
+   "path": "/support",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhlive-support",
-   "path": "/live-support",
+   "path": "/support/live",
    "status": "planned",
    "indexable": true
   },
   {
    "id": "yuhfaq",
-   "path": "/faq",
-   "status": "planned",
+   "path": "/help",
+   "status": "live",
    "indexable": true
   },
   {
@@ -483,6 +483,16 @@
   }
  ],
  "redirects": [
+  {
+   "from": "/faq",
+   "to": "/help",
+   "since": "2026-12-24"
+  },
+  {
+   "from": "/live-support",
+   "to": "/support",
+   "since": "2026-12-24"
+  },
   {
    "from": "/plans/solo",
    "to": "/plans/pass",
