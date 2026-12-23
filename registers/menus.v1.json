@@ -49,6 +49,16 @@
  ],
  "fixed": [
   {
+   "id": "letter-day",
+   "where": "app: screens/Letter.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "letter-hour",
+   "where": "app: screens/Letter.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "now-report-reason",
    "where": "app: calls/EventStage.tsx",
    "reason": "scale"

@@ -135,6 +135,10 @@
    "screen": "settings.feedback"
   },
   {
+   "id": "letter",
+   "screen": "profile.letter"
+  },
+  {
    "id": "drafts",
    "screen": null
   },

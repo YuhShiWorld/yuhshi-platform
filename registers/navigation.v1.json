@@ -900,6 +900,22 @@
    "status": "live"
   },
   {
+   "id": "yuhletter",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "YuhLetter"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
    "id": "blog",
    "kind": "public-page",
    "tab": null,
@@ -1510,6 +1526,25 @@
    "offline": "device",
    "status": "live",
    "path": "/assist"
+  },
+  {
+   "id": "profile.letter",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhLetter"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/letter-settings"
   },
   {
    "id": "profile.cover",

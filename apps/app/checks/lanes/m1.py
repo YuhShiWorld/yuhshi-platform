@@ -20,6 +20,9 @@ STATES = [
     ('m1-assist-answer', '/assist', True, 'm1-assist-answer'),
     ('m1-assist-none', '/assist', True, 'm1-assist-none'),
     ('m1-assist-news', '/assist', True, 'm1-assist-news'),
+    ('m1-letter', '/letter-settings', True, None),
+    ('m1-letter-on', '/letter-settings', True, 'm1-letter-on'),
+    ('m1-letter-none', '/letter-settings', True, 'm1-letter-none'),
     ('m1-keepups', '/keepups', True, None),
     ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
     ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
@@ -59,6 +62,12 @@ def messages(can=True):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path == '/v1/me/letter':
+        on = setup == 'm1-letter-on'
+        if method == 'PUT':
+            return 200, {'ok': True, 'state': 'on' if on else 'waiting'}
+        names = [('company', 'Company'), ('creators', 'Creators'), ('culture', 'Culture'), ('learning', 'Learning'), ('product-news', 'Product news'), ('release-notes', 'Release notes'), ('safety', 'Safety')]
+        return 200, {'ok': True, 'email': None if setup == 'm1-letter-none' else 'amara.ngozi.adaeze.okafor@example.com', 'state': 'on' if on else 'off', 'topics': ['safety', 'culture', 'product-news'], 'day': 'monday', 'hour': 8, 'known': [{'id': i, 'name': n} for i, n in names]}
     if path == '/v1/chat/people':
         return 200, {'ok': True, 'people': [] if setup == 'm1-none' else [KWAME, ADAEZE, LUCIA, {**KWAME, 'userId': KOFI_YARNS, 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}]}
     if path == '/v1/chat/list':
@@ -151,6 +160,11 @@ def prepare(page, setup):
         page.wait_for_timeout(400)
         return
     if setup == 'm1-none':
+        return
+    if setup.startswith('m1-letter'):
+        if setup == 'm1-letter-on':
+            page.get_by_test_id('letter-send').click()
+            page.get_by_test_id('letter-note').wait_for()
         return
     if setup.startswith('m1-assist'):
         if setup == 'm1-assist-news':

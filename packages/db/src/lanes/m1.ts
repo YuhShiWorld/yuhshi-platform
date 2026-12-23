@@ -88,4 +88,52 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhLetter (registers/letter.v1.json): only addresses that asked, sent to only once confirmed, deleted when they leave.
+    id: 'm1_002_yuhletter',
+    sql: `
+      CREATE TABLE letter_subscribers (
+        id text PRIMARY KEY,
+        email text NOT NULL UNIQUE,
+        user_id text REFERENCES users(id),
+        topics text[] NOT NULL DEFAULT '{}',
+        lang text NOT NULL,
+        time_zone text NOT NULL,
+        day text NOT NULL,
+        hour int NOT NULL,
+        -- Null until the person confirms; nothing but the confirming email goes out before that.
+        confirmed_at timestamptz,
+        confirm_hash text,
+        confirm_until timestamptz,
+        asked_at timestamptz NOT NULL,
+        -- In every email's links: change topics or unsubscribe without signing in.
+        manage_key text NOT NULL UNIQUE
+      );
+      CREATE INDEX letter_subscribers_user ON letter_subscribers (user_id);
+      CREATE TABLE letter_issues (
+        id text PRIMARY KEY,
+        status text NOT NULL CHECK (status IN ('draft', 'review', 'approved')),
+        note text NOT NULL DEFAULT '',
+        notes jsonb NOT NULL DEFAULT '{}',
+        post_ids text[] NOT NULL,
+        made_by text NOT NULL,
+        submitted_by text,
+        approved_by text,
+        approved_at timestamptz,
+        returned text,
+        created_at timestamptz NOT NULL,
+        -- Totals only, never who.
+        sent int NOT NULL DEFAULT 0,
+        opened int NOT NULL DEFAULT 0,
+        unsubscribed int NOT NULL DEFAULT 0
+      );
+      -- Who has had an issue, so nobody gets it twice; removed with the address.
+      CREATE TABLE letter_sends (
+        issue_id text NOT NULL REFERENCES letter_issues(id),
+        subscriber_id text NOT NULL REFERENCES letter_subscribers(id) ON DELETE CASCADE,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (issue_id, subscriber_id)
+      );
+    `,
+  },
 ];
