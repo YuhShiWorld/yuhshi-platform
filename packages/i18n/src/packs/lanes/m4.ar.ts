@@ -304,6 +304,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "market.way.place": "مكان واحد",
   "learn.public": "أظهره على yuhshi.com",
   "learn.publicHint": "يجده أي شخص في القوائم العامة هناك وفي محركات البحث. ويعمل الرابط في الحالتين.",
+  "places.day.home": "يوم التبادل العالمي",
   "day.title": "YuhShi Day",
   "day.in": "إنه YuhShi Day في {country}",
   "day.inPlain": "إنه YuhShi Day",

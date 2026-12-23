@@ -290,6 +290,7 @@ export const m4En = {
   "market.way.place": "One place",
   "learn.public": "Show it on yuhshi.com",
   "learn.publicHint": "Anyone can find it in the public lists there and in search engines. Its link works either way.",
+  "places.day.home": "World Exchange Day",
   "day.title": "YuhShi Day",
   "day.in": "It is YuhShi Day in {country}",
   "day.inPlain": "It is YuhShi Day",

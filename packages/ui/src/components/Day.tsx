@@ -35,7 +35,7 @@ function useAmbient(on: boolean, ms: number): Animated.Value {
 }
 
 // Where the twinkles sit, in hundredths of the sky, always the same.
-const SKY = Array.from({ length: 27 }, (_, i) => ({ x: (i * 37.7 + 6) % 100, y: (i * 61.8 + 3) % 100, r: 1 + ((i * 7) % 10) / 6.5, colour: D.twinkles[i % D.twinkles.length]!, group: i % 3 }));
+const SKY = Array.from({ length: 27 }, (_, i) => ({ x: (i * 75.488 + 6) % 97, y: (i * 56.984 + 3) % 97, r: 1 + ((i * 7) % 10) / 6.5, colour: D.twinkles[i % D.twinkles.length]!, group: i % 3 }));
 
 // Wide enough that the rays reach past the edges of any screen.
 const RAYS = 3200;
