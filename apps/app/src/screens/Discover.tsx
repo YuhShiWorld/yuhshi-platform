@@ -414,7 +414,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
       onPerson={(p) => {
         // A live person's picture opens their Live (the coral ring); everyone else's opens the YuhYarn player.
         if (p.live) watchPub(p.live);
-        else openYarns({ user: p.userId });
+        else openYarns({ from: p.userId });
       }}
       compact={overlay && item !== null && !ended}
       playing={item !== null && !ended}
