@@ -1,0 +1,113 @@
+/**
+ * Every table YuhShi has and what happens to a person's rows in it when their account is deleted, and whether they are
+ * in "Download my data" (registers/leave.v1.json; owner approved, 2026-12-23; build session M1). The test refuses a
+ * table, or a column holding a person's id, that is not here: whoever adds a table says here what it is.
+ *
+ * - `delete`: the rows go, and everything hanging on them.
+ * - `shared`: other people are part of it. The row stays; the person it points at is only "Deleted account".
+ * - `money`: kept as long as the law asks for payment records, then deleted.
+ * - `safety`: kept while a serious report or a ban needs it, then deleted.
+ * - `special`: has its own step in delete.ts, named in `why`.
+ * - `none`: holds nothing about a person.
+ */
+export type What = 'delete' | 'shared' | 'money' | 'safety' | 'special' | 'none';
+export interface Plan {
+  what: What;
+  /** Columns that hold the person's own id. */
+  who?: string[];
+  /** Other columns that hold somebody's id (staff who decided, the person on the other side): not theirs to take or delete. */
+  others?: string[];
+  /** Columns holding file keys (text, text[] or json) that go with the row. */
+  files?: string[];
+  /** When the row was made, for rows that are kept for a time. */
+  at?: string;
+  /** Left out of the download, and why. */
+  notGiven?: string;
+  why?: string;
+}
+const del = (who: string | string[], more: Partial<Plan> = {}): Plan => ({ what: 'delete', who: [who].flat(), ...more });
+const shared = (who: string | string[], more: Partial<Plan> = {}): Plan => ({ what: 'shared', who: [who].flat(), ...more });
+const money = (who: string | string[], at: string, more: Partial<Plan> = {}): Plan => ({ what: 'money', who: [who].flat(), at, ...more });
+const safety = (who: string | string[], at: string, more: Partial<Plan> = {}): Plan => ({ what: 'safety', who: [who].flat(), at, ...more });
+const special = (who: string | string[], why: string, more: Partial<Plan> = {}): Plan => ({ what: 'special', who: [who].flat(), why, ...more });
+const none = (why: string, others?: string[]): Plan => ({ what: 'none', why, ...(others ? { others } : {}) });
+const SECRET = 'It only helps you sign in; giving it out would weaken your account.';
+
+export const plans: Record<string, Plan> = {
+  // The account and its ways in
+  users: special('id', 'Emptied: only the id stays, so what other people keep still reads "Deleted account".'),
+  usernames: special('owner_id', 'Nobody finds the person by it; the name is held for the safety time, then free.'),
+  sessions: del('user_id'), passkeys: del('user_id'), outside_accounts: del('user_id'),
+  trusted_devices: del('user_id', { notGiven: SECRET }), two_step_tickets: del('user_id', { notGiven: SECRET }), recovery_codes: del('user_id', { notGiven: SECRET }),
+  recovery_friends: del(['user_id', 'friend_id']), recovery_requests: del('user_id'), sign_in_codes: del('user_id', { notGiven: SECRET }), sign_in_flows: del('user_id', { notGiven: SECRET }),
+  device_approvals: del('user_id', { others: ['approved_by'], notGiven: SECRET }), webauthn_challenges: del('user_id', { notGiven: SECRET }), lock_keys: del('user_id', { notGiven: SECRET }), name_prefills: del('user_id', { notGiven: SECRET }),
+  age_checks: del('user_id'), applied_ops: del('user_id', { notGiven: 'A technical list that stops the same change being made twice.' }),
+  email_links: none('Hashed sign-in links, gone within the hour.'), outside_pending: none('Hashed sign-in tickets, gone within the hour.'), sign_in_waits: none('Counts wrong tries by a hashed key.'),
+  events: special('actor_id', 'Kept: a chain that can’t be changed. It holds ids and times, never words, names or addresses.', { notGiven: 'YuhShi’s tamper-proof record: ids and times only.' }),
+  staff: special('user_id', 'A staff account leaves the staff list first.'),
+  account_leaving: special('user_id', 'This request itself.', { notGiven: 'The request itself.' }), account_kept: special('user_id', 'What the law needs beside payment records, sealed.', { notGiven: 'Made only after the account is deleted.' }),
+  account_bars: none('Hashed addresses of banned accounts; no id.'), account_keep_up: del(['user_id', 'creator_id'], { notGiven: 'Only while an account waits to be deleted.' }), account_reasons: none('Totals for a month; nobody’s name.'), account_files: none('File names waiting to be removed.'), account_downloads: del('user_id', { files: ['parts'], notGiven: 'The download itself.' }),
+
+  // Pictures, videos and sounds
+  profile_photos: special('user_id', 'Deleted with their files, except one the other person keeps in a YuhChat or a YuhShi, or one held as evidence.', { files: ['file_key'] }),
+  profile_pictures: del('user_id'), photo_settings: del('user_id'),
+  media_items: special('owner_id', 'As photos.', { files: ['storage_key'] }),
+  sound_checks: del('owner_id', { notGiven: 'What the check heard, second by second.' }),
+  video_posts: special('owner_id', 'Deleted with their files, except lessons in a YuhCourse someone has paid for, and one held as evidence.', { files: ['copies', 'cover_key'] }),
+  video_uploads: del('owner_id', { files: ['storage_key'] }), video_upload_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }),
+  video_comments: del('user_id', { others: ['reply_to'] }), comment_reactions: del('user_id'), comment_pins: none('Which YuhComment was pinned when.'), comment_translations: none('Goes with its YuhComment.'),
+  video_reactions: del('user_id'), video_saves: del('user_id'), video_views: del('user_id'), video_hidden: del('user_id'), video_engagement: none('Goes with its video.'), video_translations: none('Goes with its video.'),
+  spotlight: none('Goes with its video.', ['chosen_by']), word_versions: del('owner_id'), picture_fingerprints: none('Fingerprints of known harmful pictures.'),
+  saved_lists: del('owner_id'), saved_list_items: none('Goes with its list.'), saved_phrases: del('user_id'), hidden_items: del('user_id'),
+  yarn_asks: none('Goes with its YuhYarn.'), yarn_poll_answers: del('user_id'), yarn_reply_settings: none('Goes with its YuhYarn.'), yarn_pauses: del(['user_id', 'creator_id']), yarn_collections: del('owner_id'), yarn_collection_items: none('Goes with its collection.'),
+  drops: special('starter_id', 'Withdrawn everywhere, with every file.'), drop_people: special('user_id', 'Removed from YuhDrops other people started, as with Remove Me.', { files: ['clear_key', 'cover_key'] }),
+  rights_songs: safety('sent_by', 'created_at', { others: ['decided_by'] }),
+
+  // People
+  blocks: del(['blocker_id', 'blocked_id'], { others: [] }), keep_up: del(['user_id', 'creator_id']), keep_up_settings: del(['user_id', 'target_id']), keep_in_touch: del(['user_id', 'other_id']),
+  notifications: del(['user_id', 'actor_id']), blog_follows: del('user_id'), letter_subscribers: del('user_id'), letter_sends: none('Goes with the address.'),
+  chats: shared(['a_id', 'b_id']), chat_messages: shared('sender_id', { why: 'The other person keeps the conversation.' }), chat_sign_settings: del('user_id'),
+  chat_translations: none('Goes with its message.'), chat_versions: none('Earlier words of a message, deleted by themselves.'), chat_staff_looks: none('Which reported message staff looked at.', ['staff_id']),
+  exchanges: shared(['asker_id', 'partner_id', 'asked_to'], { others: ['ended_by'] }), exchange_turns: shared('user_id'), exchange_feedback: del(['user_id', 'about_id'], { notGiven: 'Feedback about a person is private to its writer; yours is in your YuhShis.' }), passport_stamps: del('user_id'),
+  now_queue: del('user_id'), now_calls: shared(['a_id', 'b_id'], { others: ['ended_by'], notGiven: 'Only that a call was held; no sound or picture is kept.' }), now_signals: del('to_id', { notGiven: 'Technical messages of a call that has ended.' }), now_evidence: none('Kept with a report, deleted by its own date.'),
+  go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
+  pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'),
+  kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: del('author_id', { others: ['hidden_by'] }),
+  yuh_events: del('host_id'), yuh_event_people: del('user_id'),
+  yuh_spaces: special('founder_id', 'Passes to the person who has helped run it longest, or closes when nobody else is in it.'),
+  yuh_space_members: del('user_id'), yuh_space_asks: del(['user_id', 'by_id']), yuh_space_bans: safety('user_id', 'at', { others: ['by_id'] }), yuh_space_channel_seen: del('user_id'), yuh_space_channels: shared('created_by'), yuh_space_contacts: del('from_id'),
+  yuh_space_discussions: special('author_id', 'With replies from others only its first words go; without, all of it.', { others: ['hidden_by'] }),
+  yuh_space_replies: del('author_id', { others: ['hidden_by'] }), yuh_space_posts: del('author_id', { others: ['hidden_by'] }), yuh_space_messages: del('author_id', { others: ['hidden_by'] }), yuh_space_library: del('added_by'), yuh_space_rooms: shared('opened_by'), yuh_space_room_people: del('user_id'),
+
+  // Learning, exploring, market
+  learn_courses: special('teacher_id', 'Closed; stays only for people who have it.', {}), learn_course_lessons: none('Goes with its YuhCourse.'), learn_enrolments: del('user_id'), learn_lessons: none('Goes with its video.'), learn_progress: del('user_id'), learn_questions: del('user_id'), learn_ratings: del('user_id', { others: ['target_id'] }),
+  explore_experiences: special('host_id', 'Closed and unnamed where someone took part; otherwise deleted.'), explore_sessions: none('Goes with its YuhExplore.'), explore_people: del('user_id'),
+  market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
+  market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),
+
+  // Money
+  market_orders: money(['buyer_id', 'seller_id'], 'created_at', { others: ['decided_by'] }), market_order_steps: none('Goes with its order.', ['by_who']),
+  pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),
+  gifts_given: money(['giver_id', 'recipient_id'], 'created_at'), gift_reviews: safety(['giver_id', 'recipient_id'], 'created_at', { others: ['reviewer_id'], notGiven: 'How YuhShi looks for misuse of YuhGifts.' }), giving_settings: del('user_id'),
+  points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
+
+  // Safety
+  reports: safety(['reporter_id', 'target_id'], 'created_at'), decisions: safety('target_id', 'decided_at', { others: ['reviewer_id'] }), appeals: safety('appellant_id', 'created_at', { others: ['reviewer_id'] }),
+  cases: safety(['subject_user_id', 'filed_by'], 'created_at', { others: ['decided_by'], why: 'Each has its own delete date too.' }), name_holds: none('Names held by a rights case.'),
+
+  // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
+  support_cases: del('user_id'), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']),
+
+  // Feedback and wording
+  feedback_items: del('user_id'), feedback_prompts: del('user_id'), feedback_ratings: del('user_id'), feedback_views: none('Which staff member opened what.', ['staff_id']),
+  translation_ratings: del('user_id'), translation_urgent: none('Words waiting for a better translation.'),
+
+  // YuhShi's own
+  blog_posts: none('YuhShi’s own posts, by staff.', ['author_id', 'submitted_by', 'approved_by']), blog_helpful: none('Answers without a name.'), blog_letter_queue: none('Posts waiting for YuhLetter.'), blog_previews: none('Staff previews.', ['made_by']), blog_steps: none('Staff steps.', ['by_id']), blog_topics: none('Topics.', ['created_by']), blog_translations: none('Translations.'), blog_versions: none('Staff versions.', ['by_id']),
+  letter_issues: none('YuhLetter’s issues; totals only.', ['made_by', 'submitted_by', 'approved_by']), connections: none('Partner connections.', ['updated_by']), connection_approvals: none('Partner connections.', ['requested_by', 'decided_by']),
+  gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'), sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
+};
+
+/** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */
+export const NEVER_GIVEN = /(_hash|_seal|_sealed|_key|_keys)$|^(sealed|seal|secret|nonce|code_verifier|public_key|counter|print|signals|scanned_by|scan_attempts|rule|provider_ref|partner_ref|payment_ref|client_key|next_url|manage_key|copies|parts|hidden_for|kept_by|scanned|poll|weak_kept|a_weak_from|b_weak_from|totp_last_step|except_ids)$/;
+export const isPersonColumn = (c: string) => /(^|_)(user|owner|author|creator|actor|sender|reporter|member|friend|viewer|giver|recipient|buyer|seller|host|starter|teacher|founder|filed|target|other|partner|asker|appellant|reviewer|blocker|blocked|staff)_id$|^(made|created|updated|approved|submitted|decided|hidden|requested|sent|opened|proposed|chosen|added|filed|culture_checked|first)_by$/.test(c);

@@ -14,7 +14,7 @@ type Desk = { here: boolean; totals: Partial<Record<State, number>>; rating: { c
 type Msg = { id: string; staff: boolean; you: boolean; words: string; translated: string | null; photo: string | null; at: string; sign?: 'sent' | 'received' | 'read' };
 type Open = { id: string; number: string; topic: string; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; writing: boolean; translates: boolean; cart: boolean; messages: Msg[] };
 const STATES: Record<State, string> = { open: 'Waiting', answered: 'Answered', closed: 'Closed' };
-const TOPICS: Record<string, string> = { accessibility: 'Accessibility', account: 'Account and signing in', calls: 'Calls and Lives', cart: 'YuhCart', learning: 'Lessons and learning', market: 'YuhMarket', payments: 'Plans and payments', privacy: 'Privacy and their data', videos: 'Videos and YuhYarns', other: 'Something else' };
+const TOPICS: Record<string, string> = { accessibility: 'Accessibility', account: 'Account and signing in', calls: 'Calls and lives', cart: 'YuhCart', learning: 'Lessons and learning', market: 'YuhMarket', payments: 'Plans and payments', privacy: 'Privacy and their data', videos: 'Videos and YuhYarns', other: 'Something else' };
 const SIGNS = { sent: 'Sent', received: 'Received', read: 'Read' };
 const when = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 const language = (code: string) => new Intl.DisplayNames('en', { type: 'language' }).of(code) ?? code;

@@ -160,7 +160,48 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
-    // YuhSupport and live help (registers/support.v1.json). m1_005 is on the branch m1/account-leave.
+    // Delete my account and Download my data (registers/leave.v1.json; owner approved, 2026-12-23).
+    id: 'm1_005_leaving',
+    sql: `
+      CREATE TABLE account_leaving (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        asked_at timestamptz NOT NULL,
+        delete_at timestamptz NOT NULL,
+        gone_at timestamptz,
+        lang text NOT NULL,
+        -- What was hidden, to be put back if the person returns; only the names are left once they are gone.
+        parked jsonb NOT NULL
+      );
+      CREATE INDEX account_leaving_due ON account_leaving (delete_at) WHERE gone_at IS NULL;
+      -- Who they kept up with, and who kept up with them, until they are back or gone: nobody lists an account that is leaving.
+      CREATE TABLE account_keep_up (leaver text NOT NULL, user_id text NOT NULL, creator_id text NOT NULL, at timestamptz NOT NULL, PRIMARY KEY (user_id, creator_id));
+      CREATE INDEX account_keep_up_leaver ON account_keep_up (leaver);
+      -- Beside payment records, for as long as the law asks: name, email and country, sealed.
+      CREATE TABLE account_kept (user_id text PRIMARY KEY REFERENCES users (id), sealed text NOT NULL, gone_at timestamptz NOT NULL);
+      -- Fingerprints of a banned person's email and phone; never the address itself.
+      CREATE TABLE account_bars (hash text PRIMARY KEY, until timestamptz NOT NULL);
+      CREATE TABLE account_files (key text PRIMARY KEY);
+      -- Why people leave, only as a total for each month: never who.
+      CREATE TABLE account_reasons (month text NOT NULL, reason text NOT NULL, people int NOT NULL, PRIMARY KEY (month, reason));
+      CREATE TABLE account_downloads (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        status text NOT NULL CHECK (status IN ('waiting', 'making', 'ready')),
+        lang text NOT NULL,
+        asked_at timestamptz NOT NULL,
+        taken_at timestamptz,
+        ready_at timestamptz,
+        until timestamptz,
+        parts jsonb NOT NULL,
+        link_hash text,
+        link_part int,
+        link_until timestamptz
+      );
+      CREATE INDEX account_downloads_user ON account_downloads (user_id, asked_at);
+    `,
+  },
+  {
+    // YuhSupport and live help (registers/support.v1.json).
     id: 'm1_006_support',
     sql: `
       CREATE TABLE support_cases (
@@ -193,7 +234,7 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
         read_at timestamptz
       );
       CREATE INDEX support_messages_case ON support_messages (case_id, at);
-      CREATE TABLE support_looks (staff_id text NOT NULL REFERENCES users (id), case_id text NOT NULL, what text NOT NULL CHECK (what IN ('case', 'cart')), at timestamptz NOT NULL);
+      CREATE TABLE support_looks (staff_id text NOT NULL REFERENCES users (id), case_id text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE, what text NOT NULL CHECK (what IN ('case', 'cart')), at timestamptz NOT NULL);
       CREATE INDEX support_looks_case ON support_looks (case_id, at);
     `,
   },

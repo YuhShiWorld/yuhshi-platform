@@ -15,6 +15,7 @@ export const idPrefixes = {
   chat: 'cht',
   letterSubscriber: 'lsb',
   letterIssue: 'lti',
+  accountDownload: 'adl',
   supportCase: 'sup',
   supportMessage: 'spm',
   phrase: 'phr',
