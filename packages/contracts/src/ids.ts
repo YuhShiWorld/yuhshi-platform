@@ -97,6 +97,8 @@ export const idPrefixes = {
   experience: 'exp',
   /** One time an experience happens. */
   exploreSession: 'exs',
+  // M2 (YuhDrop): a whole call kept as a drop.
+  drop: 'drp',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;
