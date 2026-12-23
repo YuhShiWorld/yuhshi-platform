@@ -182,7 +182,7 @@ export function MessageView({ m, name, base, seen, onToggle, onRate, onMenu, onU
         </Pressable>
       </View>
       {m.words ? <LinkPreviewFor words={m.words} testID={`chat-link-${m.id}`} /> : null}
-      {m.attachment ? <View style={{ width: P.mediaMax, maxWidth: '100%', alignItems: side }}><AttachmentView videoId={m.id} base={base} a={m.attachment} /></View> : null}
+      {m.attachment ? <View style={{ ...(m.attachment.kind === 'sticker' ? {} : { width: P.mediaMax }), maxWidth: '100%', alignItems: side }}><AttachmentView videoId={m.id} base={base} a={m.attachment} /></View> : null}
       {m.out?.body.attachment ? <Text variant="body.secondary" tone="secondary">{pendingLabel(w, m.out.body.attachment)}</Text> : null}
       {t && m.lang ? (
         <>
