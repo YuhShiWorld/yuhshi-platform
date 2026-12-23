@@ -1,4 +1,5 @@
 import type { ComponentRef, ReactNode } from 'react';
+import { floatClearFor } from './FloatingPlayer';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { control, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -47,6 +48,7 @@ export function Button({
   return (
     <Pressable
       ref={keep}
+      {...floatClearFor(icon)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}

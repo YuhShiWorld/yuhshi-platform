@@ -6,6 +6,7 @@
  * the bottom, Report and Block always one tap away. Built now (rule 47): it works the moment YuhShi's room server is on,
  * and says so honestly until then.
  */
+import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
@@ -62,6 +63,9 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
+  // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
+  const [floated, setFloated] = useState(false);
+  const floatSince = useRef(Date.now()).current;
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
@@ -328,6 +332,13 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const shownLines = lines.slice(compact ? -2 : -4);
   const captionsTile = <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />;
 
+  if (floated) {
+    // The Live keeps playing: the host's picture, or whoever on screen is speaking.
+    const shownP = tiles.find((p) => p.userId !== myId && speaking.has(p.userId)) ?? tiles.find((p) => p.userId !== myId) ?? tiles[0] ?? null;
+    const mineShown = shownP?.userId === myId;
+    const nameP = shownP ? (shownP.displayName ?? (shownP.username ? `@${shownP.username}` : w.t('video.someone'))) : 'YuhPub';
+    return <CallWindow title={pub?.title ?? w.t('float.callWith', { name: nameP })} stream={shownP ? (mineShown ? local : (streams[shownP.userId] ?? null)) : null} src={mineShown ? undefined : sampleSrc} mirror={mineShown} soundOn={soundOn} {...(sends ? { micOn, onMic: () => setMicOn((v) => !v) } : {})} onLeave={() => void leave()} onOpen={() => setFloated(false)} since={floatSince} speaking={tiles.length > 1 && shownP && speaking.has(shownP.userId) ? nameP : null} testID="pub-window" />;
+  }
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave()} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="pub-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={pub?.title ?? 'YuhPub'}>
@@ -414,7 +425,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     {sends && !compact ? null : captionsTile}
                     {pub?.youAreHost ? <PassThroughTile icon="friends" label={w.t('pub.people')} accessibilityLabel={w.t('pub.peopleLabel')} onPress={() => openSheet('people', null)} compactIcon testID="pub-people" /> : null}
                     {pub?.youOnScreen && !pub.youAreHost ? <PassThroughTile icon="hide" label={w.t('pub.offScreen')} accessibilityLabel={w.t('pub.offScreenLabel')} onPress={() => void post('off').then(() => setPub((v) => (v ? { ...v, youOnScreen: false } : v)))} compactIcon testID="pub-off" /> : null}
-                    <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('pub.reportLabel')} onPress={() => openSheet('report', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-report" />
+                    <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="pub-small" />
+                <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('pub.reportLabel')} onPress={() => openSheet('report', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-report" />
                     <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('pub.blockLabel')} onPress={() => openSheet('block', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-block" />
                   </PassThroughTools>
                 </View>

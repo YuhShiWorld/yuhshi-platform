@@ -1,6 +1,6 @@
 {
  "lang": "ar",
- "words": 5694,
+ "words": 5702,
  "passed": false,
  "checks": [
   {
@@ -31,12 +31,12 @@
   {
    "id": 6,
    "name": "Back-translation keeps the meaning",
-   "failures": 3771
+   "failures": 3779
   },
   {
    "id": 7,
    "name": "Two independent passes agree",
-   "failures": 3771
+   "failures": 3779
   },
   {
    "id": 8,
@@ -7828,6 +7828,22 @@
   "7 float.hint: no record of two passes for this text",
   "6 float.switch: no back-translation record for this text",
   "7 float.switch: no record of two passes for this text",
+  "6 float.callTime: no back-translation record for this text",
+  "7 float.callTime: no record of two passes for this text",
+  "6 float.speaking: no back-translation record for this text",
+  "7 float.speaking: no record of two passes for this text",
+  "6 float.leave: no back-translation record for this text",
+  "7 float.leave: no record of two passes for this text",
+  "6 float.callWith: no back-translation record for this text",
+  "7 float.callWith: no record of two passes for this text",
+  "6 float.callOn: no back-translation record for this text",
+  "7 float.callOn: no record of two passes for this text",
+  "6 float.pictureHidden: no back-translation record for this text",
+  "7 float.pictureHidden: no record of two passes for this text",
+  "6 group.moreLabel: no back-translation record for this text",
+  "7 group.moreLabel: no record of two passes for this text",
+  "6 float.smallCall: no back-translation record for this text",
+  "7 float.smallCall: no record of two passes for this text",
   "3 emoji.1f600: missing",
   "3 emoji.1f603: missing",
   "3 emoji.1f604: missing",

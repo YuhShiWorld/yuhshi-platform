@@ -4,6 +4,7 @@
  * they can. The person answers or declines in one sheet; Answer opens the call. A call you started yourself is shown
  * where you started it.
  */
+import { endHeldHop, endHeldRoom, useHeldHop, useHeldRoom } from './held';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { calls as CALLS } from '@yuhshi/registers/calls';
@@ -16,6 +17,7 @@ import type { RoomView } from './GroupStage';
 // The call screen loads only when a call is answered, never with the app's first screen.
 const CallStage = lazy(() => import('../screens/Now').then((m) => ({ default: m.CallStage })));
 const GroupStage = lazy(() => import('./GroupStage').then((m) => ({ default: m.GroupStage })));
+const EventStage = lazy(() => import('./EventStage').then((m) => ({ default: m.EventStage })));
 
 /** A group call ringing for you: who is calling and how many others are in it. */
 type Invite = { roomId: string; host: { userId: string; username: string | null; displayName: string | null; country: string | null } | null; others: number };
@@ -29,6 +31,8 @@ export function IncomingCalls() {
   const [call, setCall] = useState<HopCallView | null>(null);
   const [room, setRoom] = useState<RoomView | null>(null);
   const [busy, setBusy] = useState<'answer' | 'decline' | null>(null);
+  const hop = useHeldHop();
+  const heldRoom = useHeldRoom();
   const inCall = useRef(false);
   inCall.current = call !== null || room !== null;
 
@@ -88,6 +92,18 @@ export function IncomingCalls() {
       {call ? (
         <Suspense fallback={null}>
           <CallStage call={call} plus={false} onDone={() => setCall(null)} />
+        </Suspense>
+      ) : null}
+      {/* The YuhEvent or YuhSpace room on now, held here the same way. */}
+      {heldRoom ? (
+        <Suspense fallback={null}>
+          <EventStage key={`${heldRoom.base ?? ''}${heldRoom.eventId}`} eventId={heldRoom.eventId} title={heldRoom.title} {...(heldRoom.base ? { base: heldRoom.base } : {})} {...(heldRoom.kind ? { kind: heldRoom.kind } : {})} onDone={endHeldRoom} />
+        </Suspense>
+      ) : null}
+      {/* The YuhHop on now, held here so it outlives its screen (rule "floating-player"). */}
+      {hop ? (
+        <Suspense fallback={null}>
+          <CallStage key={hop.call.id} call={hop.call} plus={hop.plus} onDone={endHeldHop} />
         </Suspense>
       ) : null}
       {room ? (

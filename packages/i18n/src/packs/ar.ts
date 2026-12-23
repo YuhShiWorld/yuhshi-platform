@@ -3996,4 +3996,12 @@ export const ar: Pack = {
   "float.title": "المشغّل الصغير",
   "float.hint": "الفيديو الذي تشاهده يستمر في نافذة صغيرة عندما تغادر YuhShi، مع صوته. يمكنك تحريكها وتكبيرها.",
   "float.switch": "التعويم عند مغادرة YuhShi",
+  "float.callTime": "مدة المكالمة {time}",
+  "float.speaking": "{name} يتحدث",
+  "float.leave": "مغادرة",
+  "float.callWith": "مكالمة مع {name}",
+  "float.callOn": "مكالمتك مستمرة في المشغّل الصغير. اضغط عليه للعودة إلى المكالمة.",
+  "float.pictureHidden": "الصورة مخفية في هذه الشاشة. المكالمة ما زالت مستمرة.",
+  "group.moreLabel": "المزيد: التخطيط والمشغّل الصغير",
+  "float.smallCall": "تستمر المكالمة في نافذة صغيرة أثناء استخدامك YuhShi.",
 };

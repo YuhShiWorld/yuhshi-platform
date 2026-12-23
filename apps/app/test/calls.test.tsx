@@ -277,7 +277,9 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     (api.room!.people as { userId: string; state: string }[])[1]!.state = 'in';
     await waitFor(() => expect(screen.queryByTestId('group-ringing')).toBeNull(), { timeout: 4000 });
     expect(screen.getByTestId('group-who').getAttribute('aria-label')).toBe('G-YuhGo, 2 in the call');
-    fireEvent.click(screen.getByTestId('group-layout'));
+    // On small screens and large text Layout sits in More, with Small player (rule 63).
+    if (!screen.queryByTestId('group-layout')) fireEvent.click(screen.getByTestId('group-more'));
+    fireEvent.click(await screen.findByTestId('group-layout'));
     expect(await screen.findByTestId('group-strip')).toBeTruthy();
   });
 

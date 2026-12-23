@@ -411,7 +411,7 @@ export const parts = {
    * keeps the video's shape. Widths per shape on phones, larger from `largeFrom` (tablets and computers); it snaps to
    * the nearest side `margin` clear of the edges and of the safe places; its buttons hide after `buttonsMs`; a swipe off its side closes it (the one gesture setting). The corner handle is `handle` wide with a 44-point touch area.
    */
-  floating: { upright: { min: 120, max: 270, start: 150 }, wide: { min: 200, max: 366, start: 240 }, largeFrom: 768, largeScale: 1.5, margin: 12, radius: 14, buttonsMs: 3500, handle: 22, line: 3, step: 40, smallBelow: 200 },
+  floating: { upright: { min: 120, max: 270, start: 150 }, wide: { min: 200, max: 366, start: 240 }, largeFrom: 768, largeScale: 1.5, margin: 12, radius: 14, buttonsMs: 3500, handle: 22, line: 3, step: 40, smallBelow: 200, /* safe places: controls a settled window moves aside for, looked for this often */ clearIcons: ['report', 'send', 'wallet'], asideMs: 400 },
   miniPlayer: { width: 112, floatingWidth: 400, narrowWidth: 64, wrapBelow: 320 },
   scrub: { line: 3, lineDragging: 6, knob: 12, knobDragging: 18, preview: 104, previewEveryMs: 120 },
   /**

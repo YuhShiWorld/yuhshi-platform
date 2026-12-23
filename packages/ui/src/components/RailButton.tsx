@@ -1,4 +1,5 @@
 import { Platform, Pressable, View } from 'react-native';
+import { floatClearFor } from './FloatingPlayer';
 import { Text } from './Text';
 import { parts, touchTarget } from '@yuhshi/tokens';
 import { Icon, type IconName } from './Icon';
@@ -35,6 +36,7 @@ export function RailButton({ icon, accessibilityLabel, onPress, onLongPress, lon
   const shadow = shadows.icon;
   return (
     <Pressable
+      {...floatClearFor(icon)}
       accessibilityRole="button"
       accessibilityLabel={count ? `${accessibilityLabel}, ${count}` : accessibilityLabel}
       accessibilityState={{ selected, disabled, busy: ring?.phase === 'saving' }}

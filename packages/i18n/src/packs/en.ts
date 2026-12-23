@@ -3796,6 +3796,14 @@ export const en = {
   "float.title": "Small player",
   "float.hint": "A video you are watching carries on in a small window when you leave YuhShi, with its sound. You can move it and make it bigger.",
   "float.switch": "Float when I leave YuhShi",
+  "float.callTime": "Call time {time}",
+  "float.speaking": "{name} is speaking",
+  "float.leave": "Leave",
+  "float.callWith": "Call with {name}",
+  "float.callOn": "Your call is on in the small player. Tap it to come back to the call.",
+  "float.pictureHidden": "The picture is hidden on this screen. The call is still on.",
+  "group.moreLabel": "More: layout and small player",
+  "float.smallCall": "The call keeps going in a small window while you use YuhShi.",
 } as const;
 
 export type WordKey = keyof typeof en;

@@ -13,6 +13,7 @@
  *
  * Values only from `parts.passThrough` (one styling rule).
  */
+import { floatClearFor } from './FloatingPlayer';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { iconSize, parts, space, touchTarget, typography } from '@yuhshi/tokens';
@@ -125,6 +126,7 @@ export function PassThroughTile({ icon, label, onPress, main = false, accessibil
   const word = main ? MAIN_WORD : 'meta.footnote';
   return (
     <Pressable
+      {...floatClearFor(icon)}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}

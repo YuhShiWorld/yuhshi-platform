@@ -6,6 +6,7 @@
  * picture the same size (equal presence), a ring round whoever is speaking, and YuhCheck above the pictures, never over
  * Leave, Mic, Camera, Sound, Report or Block. Grid or Overlay is each person's own choice for their own screen.
  */
+import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +15,7 @@ import { safety } from '@yuhshi/registers';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
+import { Button, Check, Choice, Flag, Icon, KeyboardRoom, Row, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
 import { gift as giftById, type Gift } from '@yuhshi/registers/gifts';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import { useApp } from '../context';
@@ -55,7 +56,7 @@ export type RoomView = {
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -111,6 +112,9 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [micOn, setMicOn] = useState(true);
+  // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
+  const [floated, setFloated] = useState(false);
+  const floatSince = useRef(Date.now()).current;
   // Live captions (registers/calls.v1.json liveCaptions): words only, through the room, never kept.
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
@@ -468,6 +472,13 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           : w.t('group.giftNobody');
   const giftTarget = namedTo ? nameOf(namedTo) : hostOther && speakerHeld ? w.t('group.giftAnd', { a: nameOf(hostOther), b: nameOf(speakerHeld) }) : hostOther ? nameOf(hostOther) : speakerHeld ? nameOf(speakerHeld) : null;
 
+  if (floated) {
+    // Whoever is speaking shows, with their name; otherwise the first person in the room.
+    const shown = others.find((p) => speaking.has(p.userId)) ?? others[0] ?? null;
+    const talking = others.find((p) => speaking.has(p.userId)) ?? null;
+    const say = (p: (typeof others)[number] | null) => (p ? (p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'))) : null);
+    return <CallWindow title={w.t('float.callWith', { name: say(shown) ?? 'G-YuhGo' })} stream={shown ? (streams[shown.userId] ?? null) : local} src={shown ? sampleSrc : undefined} mirror={!shown} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leaveRoom()} onOpen={() => setFloated(false)} since={floatSince} speaking={say(talking)} testID="group-window" />;
+  }
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leaveRoom()} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="group-call" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('group.title')}>
@@ -526,15 +537,23 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
               </View>
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
+                {compact ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
-                <PassThroughTile
-                  icon={layout === 'grid' ? 'picture-in-picture' : 'split'}
-                  label={w.t('group.layout')}
-                  accessibilityLabel={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })}
-                  onPress={() => setLayout((l) => (l === 'grid' ? 'overlay' : 'grid'))}
-                  compactIcon
-                  testID="group-layout"
-                />
+                {/* On small screens and large text the two view choices (Layout, Small player) fold into More, so no row is
+                    added and the pictures keep their room; the safety tools stay as tiles. */}
+                {compact ? (
+                  <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('group.moreLabel')} onPress={() => setSheet('more')} compactIcon testID="group-more" />
+                ) : (
+                  <PassThroughTile
+                    // One icon, one meaning: picture-in-picture is the small player everywhere, so Layout keeps its own.
+                    icon="split"
+                    label={w.t('group.layout')}
+                    accessibilityLabel={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })}
+                    onPress={() => setLayout((l) => (l === 'grid' ? 'overlay' : 'grid'))}
+                    compactIcon
+                    testID="group-layout"
+                  />
+                )}
                 {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('group.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
                 {view.youAreHost ? <PassThroughTile icon="close" label={w.t('group.endAll')} accessibilityLabel={w.t('group.endAllLabel')} onPress={() => void endForAll()} compactIcon testID="group-end-all" /> : null}
@@ -607,6 +626,13 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           </View>
         </AppSheet>
 
+        <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="group-more-sheet">
+          {/* A to Z (rule 42). */}
+          <View>
+            <Row icon="split" title={w.t('group.layout')} detail={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })} onPress={() => { setSheet(null); setLayout((l) => (l === 'grid' ? 'overlay' : 'grid')); }} testID="group-layout" />
+            <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="group-small" />
+          </View>
+        </AppSheet>
         <AppSheet open={sheet === 'host'} title={w.t('group.passTitle')} onClose={() => setSheet(null)} testID="group-host-sheet">
           <View style={{ gap: space.md }}>
             <Choice layout="list" label={w.t('group.passWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-host-who" flush />

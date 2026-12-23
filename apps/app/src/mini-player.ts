@@ -59,3 +59,29 @@ export function floatsOver(screenId: string): boolean {
   const last = screenId.split('.').slice(-2).join('.');
   return !NEVER.some((r) => r.test(screenId) || r.test(last) || screenId.split('.').some((p) => r.test(p)));
 }
+
+/** What sits at the foot of the screen now (the bottom bar; 0 on wide screens), so every floating window, a call's too, keeps clear of it. */
+let foot = 0;
+const footSubs = new Set<() => void>();
+export function setFloatFoot(n: number): void {
+  if (n === foot) return;
+  foot = n;
+  footSubs.forEach((f) => f());
+}
+const footNow = () => foot;
+export function useFloatFoot(): number {
+  return useSyncExternalStore((f) => { footSubs.add(f); return () => void footSubs.delete(f); }, footNow, footNow);
+}
+
+/** Whether the screen in front may have a picture floating over it (never sign-in, money, PIN or security; `floatsOver`). A call can't hide there, so its window shows only the time and Leave, with no picture. */
+let pictureOk = true;
+const okSubs = new Set<() => void>();
+export function setFloatPictureOk(ok: boolean): void {
+  if (ok === pictureOk) return;
+  pictureOk = ok;
+  okSubs.forEach((f) => f());
+}
+const okNow = () => pictureOk;
+export function useFloatPictureOk(): boolean {
+  return useSyncExternalStore((f) => { okSubs.add(f); return () => void okSubs.delete(f); }, okNow, okNow);
+}
