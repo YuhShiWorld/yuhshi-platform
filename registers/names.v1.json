@@ -376,7 +376,7 @@
    "name": "YuhGlints",
    "kind": "service",
    "plainWord": "Short videos",
-   "description": "Quick videos up to 90 seconds, watched in sets that end.",
+   "description": "Quick videos up to 90 seconds, watched in sets.",
    "spoken": {
     "respelling": "You-Glints",
     "ipa": "/ˈjuː.ɡlɪnts/"
