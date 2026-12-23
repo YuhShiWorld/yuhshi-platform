@@ -34,7 +34,7 @@ import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
 import { SheetHandleBar } from './Sheet';
-import { keyboardHeight, keyboardJustPutAway, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
+import { keyboardHeight, keyboardJustPutAway, markBarField, useBarLift, useInKeyboardScroll, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 import { move } from '../motion';
 
@@ -153,6 +153,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const reveal = useFieldReveal();
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
+  // Where the keyboard is only expected (a page never told about it), the bar floats on that place and its section
+  // keeps its whole room under it, so nothing is left empty when the keyboard goes unseen (owner, 2026-12-23).
+  // Only a bar docked at the foot of its section floats; one inside a scrolling page is brought into view like any field.
+  const docked = !useInKeyboardScroll();
+  if (docked) markBarField(box);
+  const liftTop = useBarLift(box);
+  const slot = useRef<ComponentRef<typeof View>>(null);
+  const [slotBottom, setSlotBottom] = useState<number | null>(null);
+  const measureSlot = () => (slot.current as unknown as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null)?.measureInWindow?.((_x, y, _w, h) => Number.isFinite(y) && setSlotBottom(Math.round(y + h)));
+  const floating = liftTop !== null && slotBottom !== null;
+  const lift = floating ? Math.max(0, slotBottom - (liftTop - parts.keyboard.dock)) : 0;
   const [focused, setFocused] = useState(false);
   // The tools stay a moment after the box is left, so a tap on one of them (which takes the focus) still lands.
   const [lingering, setLingering] = useState(false);
@@ -229,7 +240,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
   const mirrorText = value.endsWith('\n') ? `${value}​` : value;
   return (
-    <View style={{ gap: C.gap }} testID={`${testID}-bar`} {...({ dataSet: { part: 'composer' } } as object)}>
+    // The bar's place in its section: no height while the bar floats, so the section reaches its own foot.
+    <View ref={slot} onLayout={measureSlot} style={floating ? { height: 0, zIndex: 1 } : undefined} testID={`${testID}-slot`}>
+    <View
+      style={[{ gap: C.gap }, floating ? { position: 'absolute', left: -space.md, right: -space.md, bottom: lift, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.background.card, borderTopWidth: 1, borderTopColor: colors.border.subtle } : null]}
+      testID={`${testID}-bar`}
+      {...({ dataSet: { part: 'composer', ...(floating ? { floating: 'true' } : {}) } } as object)}
+    >
       {above}
       {link && !panelSearch ? <View style={{ paddingBottom: parts.linkPreview.writingGap }}>{link}</View> : null}
       {replying && !panelSearch ? (
@@ -336,6 +353,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           {panel}
         </ComposerPanel>
       ) : null}
+    </View>
     </View>
   );
 });

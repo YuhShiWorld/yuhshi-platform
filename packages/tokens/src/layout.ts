@@ -359,7 +359,7 @@ export const parts = {
    * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
   // putAwayTouchMs: a field left with nothing touched this long before (ms) means the keyboard was put away (NEW UPDATE).
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm, putAwayTouchMs: 400 },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm, putAwayTouchMs: 400, outerCheckMs: 250 },
   /**
    * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
    * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write
