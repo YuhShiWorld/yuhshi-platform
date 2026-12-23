@@ -17,13 +17,15 @@
  * Esc. With a screen reader it never moves on by itself. It ends with "You're up to date" and never plays on into
  * anything else.
  */
+import { buzz } from '../haptics';
+import { holdZone, startHoldSeek } from '../hold-seek';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, PanResponder, PixelRatio, Platform, Pressable, Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
 import { cinemaFor, iconSize, motion, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
-import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPrompt, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
+import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
 import { CardFill, TextCardWords } from '../components/TextCard';
@@ -48,7 +50,7 @@ import type { EndKind } from '../create/video/paint';
 import type { WordKey } from '@yuhshi/i18n';
 import { CaptionLanguageChoice, CaptionLines } from './captions';
 import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, TalkSheet, type Item } from './Discover';
-import { Timed, usePlayerState, type Handle } from './watch-tools';
+import { ControlsCircle, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
 import { firstUnwatched, onYarnRequest, openYarns, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
@@ -146,6 +148,17 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const [blocked, setBlocked] = useState(false);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
+  // Seeking and the play gestures (owner, 2026-12-23): the finger on the segments, a hold's symbol, the controls circle.
+  const [scrubbing, setScrubbing] = useState(false);
+  const [pill, setPill] = useState<PlayPillValue>(null);
+  const [circle, setCircle] = useState(false);
+  const circleRef = useRef(false);
+  circleRef.current = circle;
+  const aimRef = useRef<CircleAim | null>(null);
+  // A YuhYarn that ended while the circle was open moves on when it closes (nothing moves on under an open circle).
+  const endPending = useRef(false);
+  // Where to start a YuhYarn chosen by a tap on its segment (0 to 1), until its player is here.
+  const seekTo = useRef<number | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [shown, setShown] = useState(false);
   const [go, setGo] = useState(false);
@@ -157,11 +170,15 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   // YuhShi Lite and Data Saver show the still with Play and the size first (registers/video.v1.json yarns, "Light on data").
   const waitsForPlay = Boolean(plan && (lite || plan.tapFirst) && !go);
   const hiddenPicture = Boolean(item?.sensitive) && !shown;
-  const waiting = sheet !== null || held || stopped || waitsForPlay || hiddenPicture;
+  const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture;
 
   useEffect(() => {
-    setHandle(null);
+    // The player hands itself over (and takes itself away) by its own effect, which runs before this one: clearing
+    // the handle here left the screen without its player, so the spark stood still and a hold paused nothing
+    // (owner, 2026-12-23: "playing but the progress knob not moving").
     setShown(false);
+    setCircle(false);
+    endPending.current = false;
     setGo(false);
     setStopped(false);
     setReaction(item?.mine?.reaction ?? null);
@@ -219,18 +236,40 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     const sub = handle.player.addListener?.('playToEnd', () => {
       if (endedOnce.current === item.id) return;
       endedOnce.current = item.id;
+      if (circleRef.current) {
+        endPending.current = true;
+        return;
+      }
       if (!reader) step(1);
     });
     return () => sub?.remove();
   }, [handle, item, reader, step]);
+  const closeCircle = useCallback(() => {
+    setCircle(false);
+    if (endPending.current) {
+      endPending.current = false;
+      if (!reader) step(1);
+    }
+  }, [reader, step]);
+  // A YuhYarn opened by a tap on its segment starts at the moment tapped.
+  useEffect(() => {
+    if (!handle || !item || item.card || seekTo.current === null) return;
+    const to = seekTo.current;
+    seekTo.current = null;
+    handle.player.currentTime = to * (handle.player.duration || item.seconds || 0);
+  }, [handle, item]);
 
   // A text YuhYarn stays for its reading time (longer for long text, large text and slower-reading languages).
   const [textShare, setTextShare] = useState(0);
   const textLength = item?.card ? textSeconds(item.card.words ?? '', item.language ?? w.lang, PixelRatio.getFontScale()) : 0;
   const textAt = useRef(0);
   useEffect(() => {
-    textAt.current = 0;
-    setTextShare(0);
+    // A text YuhYarn opened by a tap on its segment starts at the moment tapped.
+    const from = item?.card && seekTo.current !== null ? seekTo.current : 0;
+    if (item?.card) seekTo.current = null;
+    textAt.current = from * textLength;
+    setTextShare(from);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id]);
   useEffect(() => {
     if (!item?.card || waiting || ended) return;
@@ -251,6 +290,42 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     setSeal(null);
     setPrompt({ key: Date.now(), text, ...more });
   }, []);
+
+  // Seeking, YuhShi's own (owner, 2026-12-23): a tap or a drag along the segments goes to that YuhYarn and that moment.
+  const seek = (k: number, share: number) => {
+    if (!person || !item) return;
+    setEnded(false);
+    if (k !== place.at) {
+      seekTo.current = share;
+      return setPlace({ person: place.person, at: Math.max(0, Math.min(person.items.length - 1, k)) });
+    }
+    endedOnce.current = null;
+    if (item.card) {
+      textAt.current = share * textLength;
+      return setTextShare(share);
+    }
+    if (handle) handle.player.currentTime = share * (handle.player.duration || item.seconds || 0);
+  };
+  const nudge = (way: 1 | -1) => {
+    if (!item) return;
+    if (item.card) {
+      textAt.current = Math.max(0, Math.min(textLength, textAt.current + way * YARN_RULES.seek.nudgeSeconds));
+      return setTextShare(textLength ? textAt.current / textLength : 0);
+    }
+    handle?.player.seekBy(way * YARN_RULES.seek.nudgeSeconds);
+  };
+  // The small player, from More and from the controls circle: the YuhYarns shrink into the floating player with
+  // their progress segments; a tap there comes back here.
+  const floatYarns = () => {
+    if (!person || !item || item.card) return;
+    const vids = person.items.filter((y) => !y.card);
+    const items = vids.map((y) => ({ id: y.id, copy: playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy, small: Boolean(y.copies.small), title: y.title ?? '', by: who, aspect: y.aspect, seconds: y.seconds, captions: y.captions ?? null }));
+    const index = Math.max(0, vids.findIndex((y) => y.id === item.id));
+    setMini({ ...items[index]!, at: handle?.player.currentTime ?? 0, playing: true, items, index, kind: 'yarns' });
+    setSheet(null);
+    setCircle(false);
+    onClose();
+  };
 
   // Sound: on from the start; "Tap for sound" where the browser blocks it; it stays as you set it (prefs.videoMuted).
   const muted = prefs.videoMuted === true || blocked;
@@ -360,24 +435,57 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     setEnded(false);
   };
 
-  // Gestures, from the one gesture setting: a hold pauses and hides everything; a tap moves; swipes change person or close.
-  const g = useRef<{ hold: ReturnType<typeof setTimeout> | null; held: boolean }>({ hold: null, held: false });
-  const latest = useRef({ step, onClose, rtl, width: cardWidth, height: cardHeight, left: 0 });
-  latest.current = { step, onClose, rtl, width: cardWidth, height: cardHeight, left: desk ? (win.width - cardWidth) / 2 : 0 };
+  // Gestures, from the one gesture setting: a tap moves; swipes change person or close; and the play screen's own
+  // holds (owner, 2026-12-23: "all the play screen gestures should be applicable like fast forward, rewind"): the
+  // end side plays at twice the speed, the start side steps back, the middle opens the controls circle
+  // (`hold-seek.ts`, the one hold rule of every player). A text YuhYarn has no player: a hold pauses it and hides
+  // everything, as before.
+  const g = useRef<{ hold: ReturnType<typeof setTimeout> | null; held: boolean; x0: number; y0: number; lx: number; ly: number; kind: null | 'rw' | 'ff' | 'circle'; endSeek: null | (() => void) }>({ hold: null, held: false, x0: 0, y0: 0, lx: 0, ly: 0, kind: null, endSeek: null });
+  const latest = useRef({ step, onClose, rtl, width: cardWidth, height: cardHeight, left: 0, handle, card: Boolean(item?.card), stopped, resume: () => setStopped(false) });
+  latest.current = { step, onClose, rtl, width: cardWidth, height: cardHeight, left: desk ? (win.width - cardWidth) / 2 : 0, handle, card: Boolean(item?.card), stopped, resume: () => setStopped(false) };
+  const endHold = () => {
+    const s = g.current;
+    if (s.hold) clearTimeout(s.hold);
+    s.hold = null;
+    s.endSeek?.();
+    s.endSeek = null;
+    if (s.kind === 'rw' || s.kind === 'ff') setPill(null);
+  };
   const responder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => {
-          g.current.held = false;
-          g.current.hold = setTimeout(() => {
-            g.current.held = true;
-            setHeld(true);
+        onPanResponderGrant: (e) => {
+          const s = g.current;
+          s.held = false;
+          s.kind = null;
+          s.x0 = e.nativeEvent.pageX;
+          s.lx = e.nativeEvent.locationX;
+          s.ly = e.nativeEvent.locationY;
+          s.hold = setTimeout(() => {
+            const L = latest.current;
+            s.hold = null;
+            if (L.card || !L.handle) {
+              s.held = true;
+              return setHeld(true);
+            }
+            const zone = holdZone(L.width ? (s.x0 - L.left) / L.width : 0.5);
+            s.kind = zone;
+            buzz(8);
+            if (zone === 'circle') return setCircle(true);
+            s.endSeek = startHoldSeek(L.handle.player, zone);
+            setPill(zone === 'ff' ? { icon: 'speed', text: `${parts.scrub.holdRate}×` } : { icon: 'skip-back' });
+            announcePlayback(w.t(zone === 'ff' ? 'video.announce.ff' : 'video.announce.rw'));
           }, YARN_RULES.gestures.holdMs);
         },
         onPanResponderMove: (_e, gs) => {
+          // Still holding after the circle opened: slide to a control (it grows) and let go to use it.
+          if (g.current.kind === 'circle') {
+            if (Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.aim(g.current.lx + gs.dx, g.current.ly + gs.dy);
+            return;
+          }
           // A finger that has started to swipe is not holding.
           if (!g.current.held && g.current.hold && Math.max(Math.abs(gs.dx), Math.abs(gs.dy)) > parts.gesture.start) {
             clearTimeout(g.current.hold);
@@ -385,22 +493,28 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           }
         },
         onPanResponderRelease: (e, gs) => {
-          if (g.current.hold) clearTimeout(g.current.hold);
-          g.current.hold = null;
+          const kind = g.current.kind;
+          endHold();
+          g.current.kind = null;
+          // Letting go of the circle on a control uses it; without moving, the circle stays open.
+          if (kind === 'circle' && Math.hypot(gs.dx, gs.dy) > parts.controlsCircle.aimFrom) aimRef.current?.fire(g.current.lx + gs.dx, g.current.ly + gs.dy);
+          if (kind) return;
           if (g.current.held) {
             g.current.held = false;
             return setHeld(false);
           }
           const L = latest.current;
           const moved = Math.max(Math.abs(gs.dx), Math.abs(gs.dy)) > parts.gesture.start;
+          // Paused from the controls circle or Space: a tap plays on, as on every player; it never skips a paused YuhYarn.
+          if (!moved && L.stopped) return L.resume();
           if (!moved) return L.step(tapZone(e.nativeEvent.pageX - L.left, L.width, L.rtl) === 'next' ? 1 : -1);
           if (Math.abs(gs.dx) > Math.abs(gs.dy)) {
             if (gestureEnd({ delta: Math.abs(gs.dx), velocity: Math.sign(gs.dx) * gs.vx, size: L.width }) === 'complete') L.step((L.rtl ? gs.dx > 0 : gs.dx < 0) ? 1 : -1, true);
           } else if (gs.dy > 0 && gestureEnd({ delta: gs.dy, velocity: gs.vy, size: L.height }) === 'complete') L.onClose();
         },
         onPanResponderTerminate: () => {
-          if (g.current.hold) clearTimeout(g.current.hold);
-          g.current.hold = null;
+          endHold();
+          g.current.kind = null;
           g.current.held = false;
           setHeld(false);
         },
@@ -409,8 +523,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   );
 
   // Keys (computers and TVs): ← → move, Space pause, M sound, Esc close.
-  const keys = useRef({ step, toggleSound, onClose, sheet });
-  keys.current = { step, toggleSound, onClose, sheet };
+  const keys = useRef({ step, toggleSound, onClose, sheet, nudge });
+  keys.current = { step, toggleSound, onClose, sheet, nudge };
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const on = (e: KeyboardEvent) => {
@@ -421,6 +535,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       if (e.key === 'ArrowRight') k.step(rtl ? -1 : 1);
       else if (e.key === 'ArrowLeft') k.step(rtl ? 1 : -1);
       else if (e.key === ' ') setStopped((s) => !s);
+      else if (e.key === 'j' || e.key === 'J') k.nudge(-1);
+      else if (e.key === 'l' || e.key === 'L') k.nudge(1);
       else if (e.key === 'm' || e.key === 'M') k.toggleSound();
       else if (e.key === 'Escape') k.onClose();
       else return;
@@ -533,9 +649,9 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           {/* The top: segments, who and when, Sound and More; the place under it. Hidden while held. */}
           <View pointerEvents="box-none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: (desk ? 0 : insets.top) + Y.edge, paddingHorizontal: edge, gap: space.xs }, chrome ? null : { opacity: 0 }]} testID="yarn-top">
             {item.card ? (
-              <YarnProgress count={person.items.length} at={place.at} share={textShare} paused={waiting} label={label} />
+              <YarnProgress count={person.items.length} at={place.at} share={textShare} paused={waiting} label={label} onSeek={seek} onNudge={nudge} onScrub={setScrubbing} />
             ) : (
-              <Timed handle={handle}>{(t) => <YarnProgress count={person.items.length} at={place.at} share={t.length > 0 ? t.time / t.length : 0} paused={waiting || !playing.playing} label={label} />}</Timed>
+              <Timed handle={handle}>{(t) => <YarnProgress count={person.items.length} at={place.at} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} paused={waiting || !playing.playing} label={label} onSeek={seek} onNudge={nudge} onScrub={setScrubbing} />}</Timed>
             )}
             <View pointerEvents={chrome ? 'box-none' : 'none'} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <YarnRing state={ring} testID="yarn-ring"><Avatar name={who} size={Y.face} hue={threadHue(person.userId)} /></YarnRing>
@@ -598,6 +714,29 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             <View pointerEvents="box-none" style={[fill, { alignItems: 'center', justifyContent: 'center' }]}>
               <Button size="sm" icon="play" label={w.t('video.play', { size: w.size(plan!.bytes) })} onPress={() => setGo(true)} testID="yarn-play" />
             </View>
+          ) : null}
+
+          {/* The play screen's own feedback, symbols only (rule 18): the hold's pill, the resting Play, the controls circle. */}
+          <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: Math.round(cardHeight * 0.22), height: space.xl * 3 }}><PlayPill value={pill} /></View>
+          <PlayResting on={Boolean(handle) && stopped && !circle && sheet === null} />
+          {circle && handle && !item.card ? (
+            <ControlsCircle
+              handle={handle}
+              solid={lite || prefs.videoQuality === 'data-saver'}
+              onClose={closeCircle}
+              captions={item.captions?.tracks.length ? 'one' : 'none'}
+              onSmall={floatYarns}
+              aimRef={aimRef}
+              firstTime={!prefs.circleHintSeen}
+              onHintSeen={() => setPrefs({ circleHintSeen: true })}
+              onAct={(what) => {
+                buzz(8);
+                // Pause and Play from the circle are the person's own: the YuhYarn stays paused until they play it.
+                if (what === 'pause') setStopped(true);
+                else if (what === 'play') setStopped(false);
+                if (what === 'play' || what === 'pause') announcePlayback(w.t(what === 'pause' ? 'video.announce.paused' : 'video.announce.playing'));
+              }}
+            />
           ) : null}
 
           {/* Captions in the reader's language, straight above the bar. */}
@@ -681,15 +820,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             {!mine && item.creator ? <Row icon="pause" title={w.t(paused.includes(item.creator.userId) ? 'yarn.resume' : 'yarn.pause', { name: first })} detail={w.t('yarn.pauseHint')} onPress={() => void pausePerson()} testID="yarn-row-pause" /> : null}
             {!mine ? <Row icon="reply" title={w.t('yarn.replyPrivately')} detail={w.t('yarn.replyPrivatelySoon')} onPress={() => { setSheet(null); say(w.t('yarn.replyPrivatelySoonShort'), { said: w.t('yarn.replyPrivatelySoon') }); }} testID="yarn-row-private" /> : null}
             {!mine && item.replyable ? <Row icon="camera" title={w.t('yarn.replyWithYarn')} detail={w.t('yarn.replyWithYarnHint')} onPress={() => { setSheet(null); onClose(); requestCreate('yarns', null, null, { replyTo: item.id }); }} testID="yarn-row-reply-yarn" /> : null}
-            {item.card ? null : <Row icon="picture-in-picture" title={w.t('float.small')} onPress={() => {
-              // The YuhYarns shrink into the floating player with their progress segments; a tap there comes back here.
-              const vids = person.items.filter((y) => !y.card);
-              const items = vids.map((y) => ({ id: y.id, copy: playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy, small: Boolean(y.copies.small), title: y.title ?? '', by: who, aspect: y.aspect, seconds: y.seconds, captions: y.captions ?? null }));
-              const index = Math.max(0, vids.findIndex((y) => y.id === item.id));
-              setMini({ ...items[index]!, at: handle?.player.currentTime ?? 0, playing: true, items, index, kind: 'yarns' });
-              setSheet(null);
-              onClose();
-            }} testID="yarn-row-small" />}
+            {item.card ? null : <Row icon="picture-in-picture" title={w.t('float.small')} onPress={floatYarns} testID="yarn-row-small" />}
             <Row icon="download" title={w.t('lists.toPhone')} detail={!item.saveable && !mine ? w.t('lists.toPhoneOff') : w.t('lists.toPhoneHint')} onPress={() => void save()} testID="yarn-row-phone" />
             <Row icon="rail-save" title={w.t('video.rail.save')} onPress={() => setSheet('save')} testID="yarn-row-save" />
             {!mine && item.creator ? <Row icon="block" danger title={w.t('yarn.block', { name: first })} onPress={() => void block()} testID="yarn-row-block" /> : null}

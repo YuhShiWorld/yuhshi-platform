@@ -5,7 +5,8 @@ import { Banner } from './Banner';
 import { Button } from './Button';
 import { Check } from './Check';
 import { Choice } from './Choice';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+import { Row } from './Row';
 import { Text } from './Text';
 import { useTheme } from '../theme';
 
@@ -132,4 +133,31 @@ export function KeepUpSettings({ value, onChange, words, onPause, onResume, live
  */
 export function KeepUpStop({ label, onPress, testID = 'keepup-stop' }: { label: string; onPress: () => void; testID?: string }) {
   return <Button fullWidth variant="destructive" label={label} onPress={onPress} testID={testID} />;
+}
+
+/**
+ * Alerts (owner, 2026-12-23: "when you click Keep up, you should choose your alert options for that person, example
+ * All, None etc ... make them unique to YuhShi. Minimalistic design"): one short list, each choice on one row with its
+ * icon and a tick on the one that is set; a tap chooses. "My choice" opens every detail (`KeepUpSettings`), and Stop
+ * keeping up is the last row. Opened right after Keep up and from Keeping up, for anything people keep up with.
+ */
+export type KeepUpAlert = 'everything' | 'essentials' | 'videos' | 'yarns' | 'live-only' | 'daily' | 'weekly' | 'quiet' | 'nothing' | 'choice';
+export const KEEP_UP_ALERT_ICONS: Record<KeepUpAlert, IconName> = { everything: 'notifications', essentials: 'fusion', videos: 'video', yarns: 'time-capsule', 'live-only': 'live', daily: 'sunrise', weekly: 'events', quiet: 'sound-off', nothing: 'hide', choice: 'settings' };
+
+export function KeepUpAlerts({ choices, value, onChoose, words, onStop, testID = 'keepup-alerts' }: {
+  choices: readonly KeepUpAlert[];
+  value: KeepUpAlert;
+  onChoose: (a: KeepUpAlert) => void;
+  words: { label: string; names: Record<KeepUpAlert, string>; hints: Record<KeepUpAlert, string>; stop: string };
+  onStop: () => void;
+  testID?: string;
+}) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={words.label} testID={testID} {...({ dataSet: { menu: 'keepup-alerts', order: 'scale' } } as object)}>
+      {choices.map((a) => (
+        <Row key={a} icon={KEEP_UP_ALERT_ICONS[a]} title={words.names[a]} detail={words.hints[a]} chosen={a === value} onPress={() => onChoose(a)} testID={`${testID}-${a}`} />
+      ))}
+      <Row icon="leave" danger action title={words.stop} onPress={onStop} testID={`${testID}-stop`} />
+    </View>
+  );
 }

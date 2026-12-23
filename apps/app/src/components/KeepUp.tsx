@@ -4,12 +4,12 @@
  * or users during YuhHop, YuhPub, YuhGo, G-YuhGo call"). Keeping up is private, works offline (queued) and never tells
  * the other person; a block ends it.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
-import { kindsFor, newKeepUp, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
+import { applyPreset, keepUp, kindsFor, newKeepUp, presetOf, presetsFor, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { space } from '@yuhshi/tokens';
-import { Button, Check, KeepUpSettings, KeepUpStop, PassThroughPill, Text, useTheme, type KeepUpValue } from '@yuhshi/ui';
+import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -20,13 +20,15 @@ import { UndoBar, useUndo } from './Undo';
  * from "Keeping up" anywhere. Kept through the outbox (works offline), private both ways.
  */
 /** `hide` shows it stopped at once; `restore` puts it back on Undo. The stop is sent only once Undo has passed. */
-type Open = { target: KeepUpTarget; targetId: string; name: string; hide: () => void; restore: () => void; /** Where the place has its own Undo line (in a sheet), it stops there. */ stop?: () => void };
+type Open = { target: KeepUpTarget; targetId: string; name: string; /** Just kept up: the starting setting is the one ticked until the server answers. */ fresh?: boolean; hide: () => void; restore: () => void; /** Where the place has its own Undo line (in a sheet), it stops there. */ stop?: () => void };
 let host: ((o: Open | null) => void) | null = null;
 const known = new Map<string, KeepUpSetting>();
 export function openKeepUpSettings(o: Open) {
   host?.(o);
 }
 
+
+const ALERTS = keepUp.presets.order as readonly KeepUpAlert[];
 
 /** Mounted once in the shell: the sheet, and the one quiet line after a new Keep up. */
 export function KeepUpSettingsHost() {
@@ -35,6 +37,8 @@ export function KeepUpSettingsHost() {
   const [open, setOpen] = useState<Open | null>(null);
   const [line, setLine] = useState<Open | null>(null);
   const [value, setValue] = useState<KeepUpSetting | null>(null);
+  // Alerts first (owner, 2026-12-23): the short list of choices; My choice opens every detail.
+  const [view, setView] = useState<'alerts' | 'details'>('alerts');
   const me = snap.me?.userId ?? '';
   const undo = useUndo(edits.deleting.undoSeconds);
   // Stopping is quiet, like Facebook's unfollow (owner, 2026-12-22: "without the white background shading ... No noise"):
@@ -56,16 +60,22 @@ export function KeepUpSettingsHost() {
   }, [line]);
   useEffect(() => {
     if (!open) return;
+    setView('alerts');
     const key = `${open.target}:${open.targetId}`;
+    if (open.fresh) known.set(key, newKeepUp(open.target));
     setValue(known.get(key) ?? newKeepUp(open.target));
     void session.api.get<{ settings: { target: string; targetId: string; setting: KeepUpSetting }[] }>('/v1/me/keep-up-settings').then((r) => {
       if (!r.ok) return;
       for (const x of r.data.settings) known.set(`${x.target}:${x.targetId}`, x.setting);
       const mine = known.get(key);
-      if (mine) setValue(mine);
+      // A choice made while the answer was on its way stands.
+      if (mine) setValue((now) => (chosen.current ? now : mine));
     });
   }, [open, session]);
+  const chosen = useRef(false);
+  useEffect(() => { chosen.current = false; }, [open]);
   const save = (o: Open, s: KeepUpSetting) => {
+    chosen.current = true;
     known.set(`${o.target}:${o.targetId}`, s);
     setValue(s);
     void session.queue('keep_up.settings_set', me, { target: o.target, targetId: o.targetId, setting: s }, 'essential');
@@ -103,13 +113,34 @@ export function KeepUpSettingsHost() {
       {/* Mounted only while open, so it lands above a sheet that is already open (details, a person's card). */}
       {open ? <AppSheet
         open
-        title={w.t('keepUpSettings.title', { name: open.name })}
+        title={w.t(view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
         onClose={() => setOpen(null)}
-        // Stop keeping up is always whole on the screen, a full-width danger button in the footer (owner, 2026-12-22).
-        footer={value ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : undefined}
+        // In the details, Stop keeping up is always whole on the screen, a full-width danger button in the footer
+        // (owner, 2026-12-22); in the short list it is the last row.
+        footer={value && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : undefined}
         testID="keepup-sheet"
       >
-        {value ? (
+        {value && view === 'alerts' ? (
+          <KeepUpAlerts
+            choices={presetsFor(open.target) as KeepUpAlert[]}
+            value={presetOf(open.target, value) as KeepUpAlert}
+            onChoose={(a) => {
+              save(open, applyPreset(open.target, a, value));
+              // One tap chooses and closes, like YouTube's; My choice opens every detail instead.
+              if (a === 'choice') setView('details');
+              else setOpen(null);
+            }}
+            words={{
+              label: w.t('keepUpAlerts.title', { name: open.name }),
+              names: Object.fromEntries(ALERTS.map((a) => [a, w.t(`keepUpAlerts.${a}` as WordKey)])) as Record<KeepUpAlert, string>,
+              hints: Object.fromEntries(ALERTS.map((a) => [a, w.t(`keepUpAlerts.hint.${a}` as WordKey)])) as Record<KeepUpAlert, string>,
+              stop: w.t('keepUpSettings.stop'),
+            }}
+            onStop={stop}
+          />
+        ) : null}
+        {value && view === 'details' ? <Row icon="back" title={w.t('keepUpAlerts.back')} onPress={() => setView('alerts')} testID="keepup-back" /> : null}
+        {value && view === 'details' ? (
           <KeepUpSettings
             value={value as KeepUpValue}
             onChange={(v) => save(open, v as KeepUpSetting)}
@@ -120,7 +151,7 @@ export function KeepUpSettingsHost() {
           />
         ) : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
-        {value && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
+        {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
       </AppSheet> : null}
       <UndoBar state={undo} testID="keepup-stop-undo" />
     </>
@@ -160,10 +191,11 @@ export function useKeepUpToggle() {
       if (on) {
         set(true);
         void session.queue('keep_up.started', me, { creator }, 'essential');
-        // The starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily. Keep up is quiet
-        // (owner, 2026-12-22: "No noise"): no card is shown; the setting is one tap away on Keeping up.
+        // The starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily.
         void session.queue('keep_up.settings_set', me, { target: 'person', targetId: creator, setting: newKeepUp('person') }, 'essential');
-        return;
+        // Keep up applies at once, and Alerts opens so the person chooses what to hear (owner, 2026-12-23: "when you
+        // click Keep up, you should choose your alert options for that person"). Closing it keeps the starting setting.
+        return openKeepUpSettings({ target: 'person', targetId: creator, name, fresh: true, hide, restore, stop });
       }
       // "Keeping up" opens Keep up settings; Stop keeping up is inside, with Undo.
       setLine(null);
@@ -208,6 +240,8 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
     onChange?.(true);
     void session.queue('keep_up.started', me, { creator: userId }, 'essential');
     void session.queue('keep_up.settings_set', me, { target: 'person', targetId: userId, setting: newKeepUp('person') }, 'essential');
+    // Alerts opens over the video too (owner, 2026-12-23).
+    openKeepUpSettings({ target: 'person', targetId: userId, name, fresh: true, hide: () => { setOwn(false); onChange?.(false); }, restore: () => { setOwn(true); onChange?.(true); } });
   };
   // The same pill as Add sound on the ＋ camera (owner, 2026-12-11), so every pass-through screen has one pill.
   return (

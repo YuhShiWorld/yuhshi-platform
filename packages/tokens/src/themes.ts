@@ -42,6 +42,12 @@ export interface ColorTheme {
     warning: Fill;
     info: Fill;
   };
+  /**
+   * A main button that is switched on (Keep up to Keeping up): a soft wash of Spirit with Spirit words and a Spirit
+   * edge, so it reads as the same button, on, on the page and on cards in both themes (owner, 2026-12-23: "almost
+   * white and not proper").
+   */
+  selected: { fill: string; text: string; edge: string };
   fusion: readonly [string, string, string];
 }
 
@@ -65,6 +71,7 @@ export const lightTheme: ColorTheme = {
     warning: { fill: C.warning.button, cardFill: C.warning.card, bright: state.warning, onFill: WHITE, text: textSafe.light.warning },
     info: { fill: C.info.button, cardFill: C.info.card, bright: state.info, onFill: WHITE, text: textSafe.light.info },
   },
+  selected: { fill: '#E4E0FA', text: brand.spirit, edge: brand.spirit },
   fusion: [fusion.indigo, fusion.violet, fusion.teal],
 };
 
@@ -85,6 +92,7 @@ export const darkTheme: ColorTheme = {
     warning: { fill: C.warning.button, cardFill: C.warning.card, bright: state.warning, onFill: WHITE, text: textSafe.dark.warning },
     info: { fill: C.info.button, cardFill: C.info.card, bright: state.info, onFill: WHITE, text: textSafe.dark.info },
   },
+  selected: { fill: '#2E2A5C', text: '#C9C2FF', edge: text.dark.link },
   fusion: [fusion.indigo, fusion.violet, fusion.teal],
 };
 

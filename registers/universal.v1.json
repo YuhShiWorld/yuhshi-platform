@@ -377,6 +377,18 @@
   {
    "id": "control-conflicts",
    "rule": "Control conflicts (owner, 2026-12-23: \"do not allow any controls conflict with already existing controls\"): no gesture or key means two things on one screen. A new control takes a key or gesture only if it is free there (the small player took I; Space, the arrows, H, M, + and − kept their meanings), and a part that floats over a screen keeps its gestures to itself. `apps/app/test/mini-player.test.ts` (\"control conflicts\") reads the video screen's keys and refuses a key with two meanings."
+  },
+  {
+   "id": "playhead",
+   "rule": "One playhead, seeking and holds on every player (owner, 2026-12-23): the Orbit spark (`ProgressSpark`, `parts.scrub`) is the playhead of the video line, every YuhBit, every YuhYarn segment and the computer's floating window; no player draws its own knob. In the YuhYarn player a tap or a drag along the segments seeks to that YuhYarn and that moment, and the player keeps its handle. One hold rule (`hold-seek.ts`): the end side plays at 2x, the start side steps back, the middle opens the controls circle. Rule 64 in CLAUDE.md."
+  },
+  {
+   "id": "view-back",
+   "rule": "The view comes back after the keyboard (owner, 2026-12-23): every `KeyboardScroll` stands where it stood when typing began once typing ends, unless the person scrolled it themselves meanwhile. Rule 64 in CLAUDE.md; test `packages/ui/test/keyboard.test.tsx`."
+  },
+  {
+   "id": "keep-up-alerts",
+   "rule": "Keep up alerts (owner, 2026-12-23): Keep up applies at once and opens Alerts through the shared `KeepUpAlerts`; Keeping up opens the same list; the choices and their order live in `registers/notifications.v1.json` `keepUp.presets` and are only quick ways to set the Keep up setting (`applyPreset`, `presetOf`). Keeping up is a soft wash of Spirit with a Spirit edge, never almost white. Rule 64 in CLAUDE.md; tests `packages/registers/test/rating.test.ts`, `apps/app/test/rating.test.tsx`."
   }
  ]
 }

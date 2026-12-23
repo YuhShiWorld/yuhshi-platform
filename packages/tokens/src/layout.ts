@@ -246,7 +246,7 @@ export const parts = {
    * `ringGap` inside); the place chip `chip` high; the comment pill and the two actions `pill` high. On computers the
    * YuhYarn sits at `ratio` with a peek of the people before and after, `peekAlpha` dim and `peekScale` small.
    */
-  yarn: { segment: 3, segmentGap: 4, trackAlpha: 0.3, spark: 11, face: 36, ring: 2, ringGap: 2, chip: 28, pill: 46, edge: 10, ratio: 9 / 16, peekAlpha: 0.35, peekScale: 0.84, deskFrom: 768, turnDegrees: 14, sparkGlow: 5, sparkSwell: 1.25, twinkleMs: 1400, wideRadius: 14, closeDrag: 0.2, topShade: 148 },
+  yarn: { segment: 3, segmentGap: 4, trackAlpha: 0.3, face: 36, ring: 2, ringGap: 2, chip: 28, pill: 46, edge: 10, ratio: 9 / 16, peekAlpha: 0.35, peekScale: 0.84, deskFrom: 768, turnDegrees: 14, wideRadius: 14, closeDrag: 0.2, topShade: 148 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {
     button: 52,
@@ -368,7 +368,7 @@ export const parts = {
    * "should be same as that of the Comment ... through out the entire YuhShi ecosystem").
    */
   // putAwayTouchMs: a field left with nothing touched this long before (ms) means the keyboard was put away (NEW UPDATE).
-  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm, putAwayTouchMs: 400, outerCheckMs: 250 },
+  keyboard: { gap: space.lg, minInset: 80, expectedShare: 0.412, expectedShareWide: 0.6, expectedMax: 440, actionReach: 120, dock: space.sm, putAwayTouchMs: 400, outerCheckMs: 250, /* the view is put back once more when the room has grown back after the keyboard */ viewBackMs: 260 },
   /**
    * The docked writing bar (owner, 2026-12-11: comments "same style like that of Facebook ... the text field
    * automatically position itself above the keyboard ... across the entire YuhShi ecosystem"): wherever people write
@@ -413,7 +413,7 @@ export const parts = {
    */
   floating: { upright: { min: 120, max: 270, start: 150 }, wide: { min: 200, max: 366, start: 240 }, largeFrom: 768, largeScale: 1.5, margin: 12, radius: 14, buttonsMs: 3500, handle: 22, line: 3, step: 40, smallBelow: 200, /* safe places: controls a settled window moves aside for, looked for this often */ clearIcons: ['report', 'send', 'wallet'], asideMs: 400 },
   miniPlayer: { width: 112, floatingWidth: 400, narrowWidth: 64, wrapBelow: 320 },
-  scrub: { line: 3, lineDragging: 6, knob: 12, knobDragging: 18, preview: 104, previewEveryMs: 120 },
+  scrub: { line: 3, lineDragging: 6, /* the playhead's Orbit spark, one for every player (`ProgressSpark`) */ knob: 14, knobDragging: 22, sparkGlow: 5, sparkSwell: 1.25, twinkleMs: 1400, /* a hold on a side seeks: back this many seconds each step, forward at this speed */ holdBackSeconds: 0.5, holdBackEveryMs: 250, holdRate: 2, holdSide: 0.3, preview: 104, previewEveryMs: 120 },
   /**
    * A wide video on an upright screen opens as a page (owner, 2026-12-17: "Vertical videos show up just like in YouTube
    * with all the rest details and other videos ... with option for full screen that automatically turns around"): from

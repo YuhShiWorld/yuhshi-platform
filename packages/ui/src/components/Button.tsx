@@ -66,7 +66,9 @@ export function Button({
         paddingHorizontal: size === 'md' ? control.buttonPaddingInline : control.buttonPaddingInlineSmall,
         // The one control shape: same corners and edge as every text box beside it.
         borderRadius: control.radius,
-        borderWidth: variant === 'secondary' ? control.borderWidth : 0,
+        // A button that switches on (Keep up to Keeping up) keeps one edge in both states, so nothing shifts when it
+        // changes: the fill's own colour while off, Spirit round the soft wash while on.
+        borderWidth: variant === 'secondary' || (variant === 'primary' && selected !== undefined) ? control.borderWidth : 0,
         borderColor: c.border,
         backgroundColor: c.background,
         alignSelf: fullWidth ? 'stretch' : 'flex-start',

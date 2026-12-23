@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { holdZone, startHoldSeek } from '../hold-seek';
 import { useWritingBar } from '../typing';
 import { ActivityIndicator, Animated, Image, PanResponder, type GestureResponderEvent, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +13,7 @@ import { countries } from '@yuhshi/registers';
 import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
 import { borderWidth, brand, cinemaDark, control, gradients, iconSize, motion, neutral, parts, promptMs, radius, space, toCssGradient, touchTarget, typeScale } from '@yuhshi/tokens';
-import { announcePlayback, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
+import { announcePlayback, ProgressSpark, useScreenReader, useOnVideoShadow, BrightPicture, IconButton, Avatar, threadHue, EngagementWord, engagementTint, Mineral, gestureEnd, useInputKind, Banner, Button, Card, Check, Choice, Flag, GlassButton, handleText, Icon, OnVideo, PersonName, PlayPill, PlayPrompt, PlayPulse, PlayResting, PlayWaiting, type PromptCue, RailButton, ReactionSeal, type SealCue, Row, Skeleton, Text, TextField, useCinema, useSpacing, useTheme, Waiting, type CinemaColors, type IconName, type PlayCue, type PlayPillValue, type SearchChip, SearchChips, KeyboardScroll, keyboardHeight, move, moveCss, MenuGroup } from '@yuhshi/ui';
 import { useStage } from '../stage';
 import { NextUp as NextIn, StillWatching, useAutoNext } from '../components/AutoNext';
 import { stillHere } from '../auto-next';
@@ -1238,16 +1239,13 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const kindBadge = <KindLabel item={item} onVideo onKind={onKind ? () => onKind(item) : undefined} onFlags={(names) => say(names)} />;
 
   // The gesture surface: one responder under the controls, which keep their own taps.
-  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, rw: null as ReturnType<typeof setInterval> | null, rate0: 1, wasPlaying: true, lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, tapPaused: false, tapUnmuted: false, turnedShare: 0.5 });
+  const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, endSeek: null as null | (() => void), lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, tapPaused: false, tapUnmuted: false, turnedShare: 0.5 });
   const endHold = () => {
     const s = g.current;
     if (s.timer) clearTimeout(s.timer);
     s.timer = null;
-    if (s.rw) clearInterval(s.rw);
-    s.rw = null;
-    if (!handle) return;
-    if (s.hold === 'ff') handle.player.playbackRate = s.rate0;
-    if (s.hold === 'rw' && s.wasPlaying) handle.player.play();
+    s.endSeek?.();
+    s.endSeek = null;
     if (s.hold === 'ff' || s.hold === 'rw') setPill(null);
   };
   const sheetRef = useRef(sheet);
@@ -1297,18 +1295,17 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             // A hold answers at once: the Data Saver tip makes way for the symbol it shows.
             setTip(false);
             const share = turned ? s.turnedShare : size.width ? s.x0 / size.width : 0.5;
-            if (share > 0.7) {
+            // The one hold rule of every player (`hold-seek.ts`).
+            const zone = holdZone(share);
+            if (zone === 'ff') {
               s.hold = 'ff';
-              s.rate0 = handle.player.playbackRate;
-              handle.player.playbackRate = 2;
-              showPill({ icon: 'speed', text: '2×' }, null);
+              s.endSeek = startHoldSeek(handle.player, 'ff');
+              showPill({ icon: 'speed', text: `${parts.scrub.holdRate}×` }, null);
               buzz(8);
               announcePlayback(w.t('video.announce.ff'));
-            } else if (share < 0.3) {
+            } else if (zone === 'rw') {
               s.hold = 'rw';
-              s.wasPlaying = handle.player.playing;
-              handle.player.pause();
-              s.rw = setInterval(() => handle.player.seekBy(-0.5), 250);
+              s.endSeek = startHoldSeek(handle.player, 'rw');
               showPill({ icon: 'skip-back' }, null);
               buzz(8);
               announcePlayback(w.t('video.announce.rw'));
@@ -2176,8 +2173,8 @@ function Progress({ handle, time, length, share, bits, preview = null, bare = fa
             );
           })}
         </View>
-        {/* The round knob where the video is now, like YouTube's (owner, 2026-12-18: "The circle nob is supposed to be
-            there"): always on the line, larger while the finger holds it. */}
+        {/* The knob where the video is now (owner, 2026-12-18: "The circle nob is supposed to be there"; 2026-12-23: the
+            same on every player, the YuhYarn player's Orbit spark): always on the line, larger while the finger holds it. */}
         {width > 0 ? (() => {
           const now = drag !== null ? shown : time;
           const gap = space.xs;
@@ -2194,15 +2191,8 @@ function Progress({ handle, time, length, share, bits, preview = null, bare = fa
             }
             x += seg + gap;
           }
-          const knob = drag !== null ? parts.scrub.knobDragging : parts.scrub.knob;
-          return (
-            <View
-              pointerEvents="none"
-              aria-hidden
-              testID="video-progress-knob"
-              style={[{ position: 'absolute', left: Math.max(0, Math.min(width, x)) - knob / 2, top: '50%', marginTop: -knob / 2, width: knob, height: knob, borderRadius: knob / 2, backgroundColor: cinema.ink, borderWidth: 1, borderColor: cinema.glassStrong }]}
-            />
-          );
+          // The one playhead of every player: YuhShi's Orbit spark (`ProgressSpark`), larger under the finger.
+          return <ProgressSpark dragging={drag !== null} moving={Boolean(handle?.player.playing)} style={{ left: Math.max(0, Math.min(width, x)) }} testID="video-progress-knob" />;
         })() : null}
       </View>
       {bits.length > 1 && !bare ? <Text variant="meta.footnote" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]} testID="video-bit-label">{w.t('video.bitOf', { n: at + 1, of: bits.length })}</Text> : null}

@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { yarnSpot } from '@yuhshi/ui';
+import { holdZone } from '../src/hold-seek';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { video } from '@yuhshi/registers/video';
@@ -70,7 +72,8 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
 
   it('never moves on by itself while a screen reader is on, and offers Next as a button', () => {
     const player = src('screens', 'YarnPlayer.tsx');
-    expect(player.match(/if \(!reader\) step\(1\);/g)?.length).toBe(2);
+    // When a video ends, when the controls circle closes on one that ended, and when a text card's time is up.
+    expect(player.match(/if \(!reader\) step\(1\);/g)?.length).toBe(3);
     expect(player).toContain('testID="yarn-next"');
     expect(player).toContain("w.t('yarn.segmentSaid'");
   });
@@ -90,7 +93,7 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
     const player = src('screens', 'YarnPlayer.tsx');
     expect(player).toContain('return watchPub(live[next.userId]!);');
     expect(src('screens', 'Discover.tsx')).toContain('if (p.live) watchPub(p.live);');
-    expect(player).toContain('const waiting = sheet !== null || held || stopped || waitsForPlay || hiddenPicture;');
+    expect(player).toContain('const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture;');
     expect(video.yarns.gestures.holdMs).toBe(220);
   });
 
@@ -148,5 +151,44 @@ describe('YuhYarns ready offline (registers/video.v1.json yarns.offline)', () =>
     expect(src('components', 'KeepUp.tsx')).toContain('testID="keepup-yarn-pause"');
     // A YuhYarn in any set (a list, a notice, one video) still opens in the YuhYarn player.
     expect(post).toContain('openYarns({ one: yarnHere });');
+  });
+
+  it('keeps its player, so the spark follows the YuhYarn and a hold really pauses (owner, 2026-12-23: "the progress knob not moving")', () => {
+    const player = readFileSync(join(__dirname, '..', 'src', 'screens', 'YarnPlayer.tsx'), 'utf8');
+    // The player hands itself over by its own effect; the screen never clears it afterwards.
+    expect(player).not.toContain('setHandle(null)');
+    expect(player).toMatch(/onHandle=\{setHandle\}/);
+  });
+
+  it('seeks by a tap or a drag along the segments, to that YuhYarn and that moment (YuhShi\'s own)', () => {
+    const player = readFileSync(join(__dirname, '..', 'src', 'screens', 'YarnPlayer.tsx'), 'utf8');
+    expect(player.match(/onSeek=\{seek\} onNudge=\{nudge\} onScrub=\{setScrubbing\}/g)?.length).toBe(2);
+    expect(yarnSpot(0, 328, 2)).toEqual({ k: 0, share: 0 });
+    expect(yarnSpot(81, 328, 2).k).toBe(0);
+    expect(yarnSpot(81, 328, 2).share).toBeCloseTo(0.5, 1);
+    expect(yarnSpot(328, 328, 2)).toEqual({ k: 1, share: 1 });
+    expect(yarnSpot(-20, 328, 2)).toEqual({ k: 0, share: 0 });
+    expect(video.yarns.seek.nudgeSeconds).toBe(5);
+  });
+
+  it('uses the play screen\'s own holds and the one playhead of every player', () => {
+    const player = readFileSync(join(__dirname, '..', 'src', 'screens', 'YarnPlayer.tsx'), 'utf8');
+    const stage = readFileSync(join(__dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
+    for (const f of [player, stage]) {
+      expect(f).toContain("from '../hold-seek'");
+      expect(f).toContain('startHoldSeek(');
+      expect(f).toContain('holdZone(');
+    }
+    expect(holdZone(0.1)).toBe('rw');
+    expect(holdZone(0.5)).toBe('circle');
+    expect(holdZone(0.9)).toBe('ff');
+    // No player draws its own knob or sets its own hold numbers.
+    expect(stage).toContain('<ProgressSpark ');
+    expect(stage).not.toMatch(/borderRadius: knob \/ 2/);
+    expect(stage).not.toMatch(/playbackRate = 2\b|seekBy\(-0\.5\)/);
+    expect(player).toContain('<ControlsCircle');
+    expect(player).not.toContain('onLock=');
+    expect(readFileSync(join(__dirname, '..', 'src', 'float-window.ts'), 'utf8')).toContain('sparkSvg(');
+    expect(video.playback.playhead.what).toContain('Orbit spark');
   });
 });

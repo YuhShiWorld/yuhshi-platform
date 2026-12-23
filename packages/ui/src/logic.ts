@@ -43,8 +43,9 @@ export const buttonReach: Record<ButtonSize, number> = { md: 0, sm: control.touc
  * to keep up, it should change").
  */
 export function selectedColors(c: ColorTheme): ButtonColors {
-  // A grey that shows on the page and on cards in both themes, with a fine edge (owner, 2026-12-23: "almost white and not visible").
-  return { background: c.border.subtle, text: c.text.primary, border: c.border.default };
+  // A soft wash of Spirit with Spirit words and a Spirit edge: plainly the same button, switched on, on the page and
+  // on cards in both themes (owner, 2026-12-23: "the color is almost white and not proper").
+  return { background: c.selected.fill, text: c.selected.text, border: c.selected.edge };
 }
 
 /** Contrast of a button's text against what is actually behind it. */

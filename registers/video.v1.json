@@ -407,6 +407,20 @@
     "more"
    ],
    "rule": "The video rail, top to bottom, on every player: YuhLike, YuhComments, YuhShare, YuhSave, YuhGifts (only on another person's video), More (owner, 2026-12-17: YuhGifts moved to where YuhSave was, YuhShare and YuhSave moved up; the buttons are called by their official names)."
+  },
+  "playhead": {
+   "what": "one mark of where a video is, on every player: YuhShi's four-point Orbit spark (ProgressSpark in @yuhshi/ui, parts.scrub): the video line, every YuhBit, every YuhYarn segment and the computer's floating window",
+   "twinkles": "gently while playing; still while paused, under the finger and with reduced motion",
+   "grows": "while dragged",
+   "decided": "owner, 2026-12-23: the same knob on all players"
+  },
+  "holds": {
+   "what": "the one hold rule of every player (hold-seek.ts, parts.scrub)",
+   "side": 0.3,
+   "forwardRate": 2,
+   "backSeconds": 0.5,
+   "backEveryMs": 250,
+   "middle": "the controls circle"
   }
  },
  "quality": {
@@ -2015,7 +2029,16 @@
    "swipePerson": "left or right changes person",
    "swipeDown": "closes back to where it was opened",
    "numbers": "parts.gesture",
-   "sheetsPause": true
+   "sheetsPause": true,
+   "hold": "the play screen's own holds, by the one hold rule of every player (parts.scrub, hold-seek.ts): the end side plays at 2x, the start side steps back, the middle opens the controls circle (no Lock); a text YuhYarn has no player, so a hold pauses it and hides everything",
+   "tapWhenPaused": "a tap plays on a YuhYarn paused from the controls circle or Space; it never skips it"
+  },
+  "seek": {
+   "what": "YuhShi's own: a tap or a drag along the progress segments goes to that YuhYarn and that moment in it; the spark grows under the finger and the YuhYarn waits while it is dragged",
+   "nudgeSeconds": 5,
+   "keys": "J back and L on, on computers",
+   "screenReader": "the segments are adjustable: back and on by nudgeSeconds",
+   "textCards": "a text YuhYarn seeks through its reading time"
   },
   "keys": {
    "ArrowLeft": "back",

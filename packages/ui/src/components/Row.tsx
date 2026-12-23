@@ -23,6 +23,8 @@ export interface RowProps {
   accessibilityLabel?: string;
   /** A row you tick (choosing several): read as a checkbox, with a tick in place of the arrow. */
   checked?: boolean;
+  /** One of several choices (Keep up alerts): a plain tick at the end of the one that is set, like a radio. */
+  chosen?: boolean;
   /** A risky action (Report): title and icon in the error colour, always last in its group. */
   danger?: boolean;
   /** Leaving (Sign out, Leave): sits last in its menu group with the risky rows (rule "menu-order"); looks like any row. */
@@ -35,7 +37,7 @@ export interface RowProps {
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, danger = false, action = false, match, testID }: RowProps) {
+export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, chosen, danger = false, action = false, match, testID }: RowProps) {
   const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
@@ -57,6 +59,8 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
           <View style={{ width: iconSize.md, height: iconSize.md, borderRadius: radius.sm, borderWidth: borderWidth.control, borderColor: checked ? colors.brand.fill : colors.border.control, backgroundColor: checked ? colors.brand.fill : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
             {checked ? <Icon name="check" size={iconSize.sm} color={colors.brand.onFill} /> : null}
           </View>
+        ) : chosen !== undefined ? (
+          chosen ? <Icon name="check" size={iconSize.md} color={colors.brand.text} /> : <View style={{ width: iconSize.md }} />
         ) : onPress && !trailing && !action ? (
           <Icon name="forward" size={iconSize.sm} color={colors.text.muted} />
         ) : null}
@@ -81,8 +85,8 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
   return (
     <Pressable
       {...floatClearFor(typeof icon === 'string' ? icon : null)}
-      accessibilityRole={ticking ? 'checkbox' : action ? 'button' : 'link'}
-      {...(ticking ? { accessibilityState: { checked }, 'aria-checked': checked } : {})}
+      accessibilityRole={chosen !== undefined ? 'radio' : ticking ? 'checkbox' : action ? 'button' : 'link'}
+      {...(chosen !== undefined ? { accessibilityState: { checked: chosen }, 'aria-checked': chosen } : ticking ? { accessibilityState: { checked }, 'aria-checked': checked } : {})}
       accessibilityLabel={accessibilityLabel ?? (detail ? `${title}. ${detail}` : title)}
       accessibilityHint={accessibilityHint}
       onPress={onPress}
