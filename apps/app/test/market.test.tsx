@@ -62,16 +62,36 @@ describe('YuhMarket', () => {
     expect(api.calls.some((c) => c.method === 'POST' && c.path === '/v1/market/items/lst_1/get')).toBe(true);
   }, 15000);
 
-  it('a priced item shows every licence and says honestly that buying isn’t open; there is no Buy button', async () => {
-    await open('/market', {
+  it('a priced item is bought in the one checkout with the licence chosen, or waits in YuhCart', async () => {
+    const { api } = await open('/market', {
       'GET /v1/market': { items: [card({ from: 299, licence: true })], more: false, elsewhere: null },
       'GET /v1/market/items/lst_1': { item: item({ free: false, clean: false, from: 299, licence: true, ways: [{ way: 'personal', amount: 299, saleId: 'lst_1:personal' }, { way: 'commercial', amount: 1199, saleId: 'lst_1:commercial' }] }) },
     });
     fireEvent.click(await screen.findByTestId('market-item-lst_1', {}, slow));
-    expect((await screen.findByTestId('market-way-commercial', {}, slow)).textContent).toContain('$11.99');
-    expect(screen.getByTestId('market-buying-soon').textContent).toContain('Buying opens when');
-    expect(screen.queryByRole('button', { name: /^Buy/ })).toBeNull();
+    expect((await screen.findByTestId('market-way', {}, slow)).textContent).toContain('$11.99');
+    expect(screen.getByTestId('market-buy').textContent).toContain('$2.99');
+    fireEvent.click(screen.getByRole('radio', { name: /11\.99/ }));
+    expect(screen.getByTestId('market-buy').textContent).toContain('$11.99');
+    fireEvent.click(screen.getByTestId('market-cart'));
+    await waitFor(() => expect(screen.getByTestId('market-cart').textContent).toContain('In YuhCart'));
+    fireEvent.click(screen.getByTestId('market-buy'));
+    await waitFor(() => expect(api.calls.some((c) => c.path.startsWith('/v1/pay/price?kind=listing&id=lst_1%3Acommercial'))).toBe(true), slow);
     expect(screen.getByTestId('market-status-line').textContent).toContain('kofi.');
+  }, 15000);
+
+  it('a monthly pack is bought on its own, and a seller at their limit can’t be bought from', async () => {
+    const monthly = item({ free: false, clean: false, from: 300, monthly: true, ways: [{ way: 'monthly', amount: 300, saleId: 'lst_1:monthly' }] });
+    const answers: Record<string, unknown> = { 'GET /v1/market': { items: [card({ from: 300, monthly: true })], more: false, elsewhere: null }, 'GET /v1/market/items/lst_1': { item: monthly } };
+    await open('/market', answers);
+    fireEvent.click(await screen.findByTestId('market-item-lst_1', {}, slow));
+    expect((await screen.findByTestId('market-buy', {}, slow)).textContent).toContain('a month');
+    expect(screen.queryByTestId('market-cart')).toBeNull();
+    answers['GET /v1/market/items/lst_1'] = { item: { ...monthly, sellerFull: true } };
+    cleanup();
+    await open('/market', answers);
+    fireEvent.click(await screen.findByTestId('market-item-lst_1', {}, slow));
+    expect(await screen.findByTestId('market-cant-buy', {}, slow)).toBeTruthy();
+    expect(screen.queryByTestId('market-buy')).toBeNull();
   }, 15000);
 
   it('a problem is told with a kind and words, and the seller’s own order never speaks to the buyer', async () => {

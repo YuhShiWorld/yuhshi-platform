@@ -19,6 +19,9 @@ STATES = [
     ('m3-item-licence', '/market', True, 'm3-item-licence'),
     ('m3-item-sound', '/market', True, 'm3-item-sound'),
     ('m3-item-save', '/market', True, 'm3-item-save'),
+    ('m3-item-pay', '/market', True, 'm3-item-pay'),
+    ('m3-item-month', '/market', True, 'm3-item-month'),
+    ('m3-lists', '/profile', True, 'm3-lists'),
     ('m3-library', '/market/library', True, 'm3'),
     ('m3-library-empty', '/market/library', True, 'm3-empty'),
     ('m3-orders', '/market/library', True, 'm3-orders'),
@@ -153,6 +156,14 @@ def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
     if path.startswith('/v1/store') and api.signed_in:
         return store(setup, method, path, parse_qs(urlparse(req.url).query))
+    if setup == 'm3-item-pay' and path == '/v1/pay/price':
+        return 200, {'ok': True, 'owned': False, 'kind': 'listing', 'id': 'lst_4:personal', 'title': 'Sahel Display', 'amountMinor': 1499, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
+    if setup == 'm3-lists' and re.match(r'^/v1/(me|people/[^/]+)/lists', path):
+        own = {'id': 'svl_1', 'kind': 'own', 'name': 'Recipes for the family weekend', 'visibility': 'public', 'count': 0, 'cover': None, 'sort': 'newest', 'things': 3}
+        lists = [{'id': k, 'kind': k, 'name': None, 'visibility': 'private', 'count': n, 'cover': None, 'sort': 'newest', 'things': t} for k, n, t in (('later', 2, 1), ('favourites', 4, 0))] + [own]
+        if path.endswith('/lists'):
+            return 200, {'ok': True, 'lists': lists, 'holding': []}
+        return 200, {'ok': True, 'list': {'link': 'https://yuhshi.com/@adaeze.makes/lists/k7m2p9q4', 'sort': 'newest'}, 'items': [], 'unavailable': [], 'things': [{'id': c['id'], 'title': c['title'], 'category': c['category'], 'seller': c['seller']} for c in CARDS[:3]]}
     if not path.startswith('/v1/market') or not api.signed_in:
         return None
     q = parse_qs(urlparse(req.url).query)
@@ -275,13 +286,19 @@ def prepare(page, setup):
         page.get_by_test_id('market-query').fill('the night' if setup == 'm3-search' else 'tickets')
         page.get_by_test_id('market-items' if setup == 'm3-search' else 'market-elsewhere').wait_for()
         page.wait_for_timeout(400)
+    elif setup == 'm3-lists':
+        tap('profile-lists-settings-2')
+        page.get_by_test_id('list-things').wait_for()
     elif setup.startswith('m3-item'):
-        which = {'m3-item-licence': 'lst_4', 'm3-item-sound': 'lst_2', 'm3-item-zoom': 'lst_3'}.get(setup, 'lst_1')
+        which = {'m3-item-pay': 'lst_4', 'm3-item-month': 'lst_6', 'm3-item-licence': 'lst_4', 'm3-item-sound': 'lst_2', 'm3-item-zoom': 'lst_3'}.get(setup, 'lst_1')
         tap(f'market-item-{which}')
         page.get_by_test_id('market-facts').wait_for()
         if setup == 'm3-item-zoom':
             tap('market-zoom')
             page.get_by_test_id('market-view-zoomed').wait_for(state='attached')
+        if setup == 'm3-item-pay':
+            tap('market-buy')
+            page.get_by_test_id('pay-price').wait_for()
         if setup == 'm3-item-save':
             tap('market-save')
             page.wait_for_timeout(300)

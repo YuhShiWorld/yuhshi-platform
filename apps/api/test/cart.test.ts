@@ -1,5 +1,5 @@
 /** YuhCart and one payment for several things (owner, 2026-12-23; registers/billing.v1.json cart). */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
@@ -15,6 +15,8 @@ let pay: TestPaymentsProvider;
 let clock: Date;
 const ctx = () => ({ db, now: () => clock, providers: { payments: pay }, environment: 'test' }) as unknown as AppContext;
 
+// YuhMarket's own prices stay out of this file, so the stand-ins below can take their place.
+vi.mock('../src/market/money', () => ({ marketMoneyModule: () => async () => undefined }));
 // Stand-ins for M3's listings, M4's courses and paid tickets.
 let cents = 1000;
 let forSale = true;
