@@ -20,7 +20,7 @@ import { askRefund, placePaidOrder, type Order } from '../market/orders';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { framePage } from '../store/frame';
+import { framePage, holdsFrame } from '../store/frame';
 import { pausedForReview } from './exchanges';
 import { notify } from './notifications';
 import { decidePhoto } from './photos';
@@ -375,8 +375,8 @@ export function storeModule(ctx: AppContext) {
         // Also when its address is opened by itself: a page of nowhere, with no cookies, no network and no way out.
         .header('content-security-policy', `sandbox allow-scripts; ${S.miniApp.policy}; frame-ancestors 'self'`)
         .header('permissions-policy', 'camera=(), microphone=(), geolocation=(), display-capture=(), clipboard-read=(), payment=(), usb=()')
-        .header('x-content-type-options', 'nosniff').header('referrer-policy', 'no-referrer').header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex')
-        .send(framePage(Buffer.from(file.bytes).toString('utf8'), S.miniApp.policy));
+        .header('x-content-type-options', 'nosniff').header('referrer-policy', 'no-referrer').header('cache-control', 'private, no-store').header('x-robots-tag', 'noindex').header('x-dns-prefetch-control', 'off')
+        .send(framePage(Buffer.from(file.bytes).toString('utf8'), S.miniApp.policy, S.miniApp.inner));
     }
     app.post<{ Params: { id: string } }>('/v1/store/apps/:id/opened', async (req, reply) => {
       const m = await who(req, reply);
@@ -600,6 +600,7 @@ export function storeModule(ctx: AppContext) {
       const bytes = Buffer.byteLength(page);
       if (bytes > S.miniApp.maxBytes) return fail(reply, 'invalid', `The file can be up to ${S.miniApp.maxBytes / 1_048_576} MB.`, { field: 'code' });
       if (bytes < 20 || !/<(!doctype|html|body|script|div|main)/i.test(page) || page.includes('\u0000')) return fail(reply, 'invalid', 'Choose one HTML file with everything inside it.', { field: 'code' });
+      if (holdsFrame(page)) return fail(reply, 'invalid', 'A mini app can’t hold a frame with its own page (srcdoc).', { field: 'code' });
       // A new file never touches the one people are running: that changes only when a person approves it.
       const key = `store/${x.a.id}/${newId('file')}`;
       await ctx.files.put(key, new Uint8Array(Buffer.from(page)), 'text/plain');

@@ -1,0 +1,28 @@
+# YuhStore: written safety risk assessment (S1, as built)
+
+Session M3, 2026-12-23. The plan for S1 is in `README.md`; this file says what was built and how each risk is met. The
+rules are in `registers/store.v1.json` and `yuhstoreRules` (`@yuhshi/contracts`), the server in
+`src/modules/store.ts`, `src/store/frame.ts` and `src/store/connect.ts`.
+
+| Risk | What stops it | Tested in |
+|---|---|---|
+| An app reads more than it was allowed | One door (`useFor`): it answers only for a use the app was approved for and the member switched on, while the app is in YuhStore and theirs to use. What is never reachable has no name to ask by | `test/store.test.ts` |
+| A mini app sends details out | Two sealed layers with no address, cookies, storage or network. The outer page decides where the inner one may go: nowhere. Frames with their own page (srcdoc) are refused by the server and by Trusted Types in the page, because they would get WebRTC back | `apps/app/checks/m3_frame.py`, in a real browser: 20 ways out, and a listener for direct connections |
+| A mini app pretends to be YuhShi | YuhShi's own bar with the app's name and "What it can use" always stands above it; no camera, microphone, location or pop-ups | screen checks |
+| A changed app slips through | People run only the version a person approved. A new file, new words or a new use waits for all four checks; a new use is asked of everyone again and one that was dropped is taken away at once | `test/store.test.ts` |
+| A connected app is imitated or its keys are copied | Return addresses are checked whole against the approved list; PKCE and the app's secret, always both; codes work once for 5 minutes; a renewal used twice ends every key; keys are kept only as fingerprints; a wrong address is never sent to | `test/store.test.ts` |
+| Forgotten access | A warning at 83 days unused and the end at 90; only the person opening it counts as use | `test/store.test.ts` |
+| Scams and hidden costs | Payments only through YuhShi's one checkout; free trials never charge by themselves and are told of 3 days before the end; money back for 14 days without a reason; the price is the one where the buyer lives | `test/store.test.ts` |
+| Bought or fake reviews and rank | Only people who opened the app at least a day earlier; one review each; the developer can't review their own; stars from 10; no way to pay for a place; picks are chosen by people, at most 3, always labelled | `test/store.test.ts` |
+| Harm found later | Safety staff switch an app off for everyone at once: it can't run, keys end, held payments go back and everyone who has it reads why | `test/store.test.ts` |
+| Staff deciding for themselves | Nobody checks, picks or switches off their own app | `test/store.test.ts` |
+| Harmful pictures | YuhShi's own scan on every icon and picture; anything about a child stops the account and is kept only as the law requires | same path as YuhMarket |
+| Minors | Getting, making and connecting apps need the age check | `test/store.test.ts` |
+
+**What remains.** A browser without Trusted Types (older than about 2025 to 2026, by engine) relies on the server's
+refusal and the staff check alone against a hidden WebRTC frame; the most such an app could send is what the member
+switched on for it. A connected app's own site is outside YuhShi: once a member lets it know their name, YuhShi can end its
+access but can't take the name back, which the privacy label and the four checks are there for.
+
+**Accessibility.** Every switch has its own name and hint, the warning before access ends is in words, the running app's
+frame has a title, and "works with a screen reader, a keyboard and large text" is one of the four checks on every app.

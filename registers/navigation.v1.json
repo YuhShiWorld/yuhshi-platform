@@ -253,6 +253,120 @@
    "path": "/market/selling/item"
   },
   {
+   "id": "discover.store-app",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "App"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/app"
+  },
+  {
+   "id": "discover.store-run",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.store-app",
+   "title": {
+    "en": "App"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/app/run"
+  },
+  {
+   "id": "discover.store-making",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Your apps in YuhStore"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/apps/making"
+  },
+  {
+   "id": "discover.store-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.store-making",
+   "title": {
+    "en": "App details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/apps/making/app"
+  },
+  {
+   "id": "discover.store-allow",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Sign in with YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/apps/allow"
+  },
+  {
+   "id": "settings.apps",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Connected apps"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/apps"
+  },
+  {
    "id": "discover.exchanges",
    "kind": "screen",
    "tab": "world",

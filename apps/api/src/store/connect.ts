@@ -45,7 +45,7 @@ export function connectModule(ctx: AppContext) {
       if (typeof x === 'string') return fail(reply, 'invalid', x);
       if ((await blockedWith(ctx.db, s.userId)).has(x.a.owner_id)) return fail(reply, 'invalid', 'This app isn’t in YuhStore.');
       const i = await installOf(ctx.db, s.userId, x.a.id);
-      return reply.send({ ok: true, app: { id: x.a.id, name: x.a.live!.name, line: x.a.live!.line, keeps: x.a.live!.keeps, icon: x.a.live!.icon }, want: x.want, allowed: i?.allowed ?? [], has: Boolean(i && mayUse(x.a, i, ctx.now())), free: Boolean(x.a.live!.price.free), site: new URL(x.back).hostname });
+      return reply.send({ ok: true, app: { id: x.a.id, name: x.a.live!.name, line: x.a.live!.line, keeps: x.a.live!.keeps, icon: x.a.live!.icon, category: x.a.live!.category }, want: x.want, allowed: i?.allowed ?? [], has: Boolean(i && mayUse(x.a, i, ctx.now())), free: Boolean(x.a.live!.price.free), site: new URL(x.back).hostname });
     });
     app.post<{ Body: Ask & { allow?: unknown } }>('/v1/store/allow', async (req, reply) => {
       const s = await requireSession(ctx.db, ctx.now(), req, reply);

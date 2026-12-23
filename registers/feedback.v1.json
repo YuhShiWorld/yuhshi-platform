@@ -34,6 +34,7 @@
  "services": [
   { "id": "discover", "name": "YuhVids", "screens": ["tab.home", "tab.discover", "home.live", "home.save", "home.lessons", "discover.post", "discover.mine"] },
   { "id": "yuhmarket", "name": "YuhMarket", "screens": ["discover.market", "discover.market-library", "discover.market-order", "discover.market-selling", "discover.market-edit"] },
+  { "id": "yuhstore", "name": "YuhStore", "screens": ["discover.store-app", "discover.store-run", "discover.store-making", "discover.store-edit", "discover.store-allow", "settings.apps"] },
   { "id": "exchanges", "name": "Exchanges", "screens": ["discover.exchanges", "discover.exchange", "discover.invites"] },
   { "id": "yuhmeet", "name": "YuhMeet", "screens": ["discover.connect", "discover.meet", "discover.meet-profile", "discover.interests"] },
   { "id": "yuhkin", "name": "YuhKin", "screens": ["discover.kin", "discover.kin-propose"] },

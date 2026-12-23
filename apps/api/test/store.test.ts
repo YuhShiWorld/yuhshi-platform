@@ -170,6 +170,11 @@ describe('YuhStore: what an app can use', () => {
     expect(csp).toContain("default-src 'none'");
     expect(page.headers['permissions-policy']).toContain('camera=()');
     // The rules come before the first line of the developer's own page.
+    // The page is in two layers: the outer one lets the inner one go nowhere, and the inner one can't make frames of its own.
+    expect(page.body.match(/<iframe/g)).toHaveLength(1);
+    expect(page.body).toContain('sandbox="allow-scripts"');
+    expect(page.body).toContain("require-trusted-types-for 'script'");
+    expect((await send(d, `/v1/store/making/apps/${id}/code`, { page: PAGE.replace('Play', '<iframe SrcDoc="x"></iframe>') })).json().field).toBe('code');
     expect(page.body.indexOf('Content-Security-Policy')).toBeLessThan(page.body.indexOf('Phrase game'));
     expect(page.body.indexOf('window.YuhShi=')).toBeLessThan(page.body.indexOf('Phrase game'));
     expect(page.body).not.toContain(kofi.sessionToken);
