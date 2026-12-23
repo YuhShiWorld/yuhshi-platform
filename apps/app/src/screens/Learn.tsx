@@ -22,6 +22,7 @@ import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
 import { chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
+import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
 /** YuhLessons can be posted once the video register opens the format (registers/video.v1.json posting.formatsOpen). */
