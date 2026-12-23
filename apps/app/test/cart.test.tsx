@@ -18,11 +18,14 @@ const PRICES: Record<string, { title: string; unit: number; max?: number; proble
 let rows: Map<string, { kind: string; id: string; qty: number; state: string }>;
 let sent: Array<Record<string, unknown>[]>;
 let lost: boolean;
+let back: boolean;
+let more: Record<string, unknown>;
+let was: Record<string, number>;
 let posted: Record<string, unknown>[];
 const items = () =>
   [...rows.values()].filter((r) => r.state !== 'gone').map((r) => {
     const p = PRICES[r.id]!;
-    return { ...r, title: p.title, ...(p.problem ? { problem: p.problem } : { unitMinor: p.unit, amountMinor: p.unit * r.qty, maxQty: p.max ?? 1, seller: { username: 'kofi.b', displayName: 'Kofi Boateng' } }) };
+    return { ...r, title: p.title, ...(p.problem ? { problem: p.problem } : { unitMinor: p.unit, amountMinor: p.unit * r.qty, maxQty: p.max ?? 1, ...(was[r.id] ? { wasMinor: was[r.id] } : {}), seller: { username: 'kofi.b', displayName: 'Kofi Boateng' } }) };
   });
 const total = (list: ReturnType<typeof items>) => list.reduce((n, i) => n + (i.state === 'in' && 'amountMinor' in i ? (i.amountMinor as number) : 0), 0);
 beforeEach(() => {
@@ -30,6 +33,9 @@ beforeEach(() => {
   sent = [];
   posted = [];
   lost = false;
+  back = false;
+  more = {};
+  was = {};
 });
 afterEach(() => {
   cleanup();
@@ -51,19 +57,19 @@ async function open(path = '/profile/cart') {
     }
     if (p === '/v1/pay/price') {
       const list = (body.items as Array<{ kind: string; id: string; qty: number }>).map((i) => ({ ...i, state: 'in' }));
-      const was = rows;
+      const held = rows;
       rows = new Map(list.map((i) => [i.id, i]));
       const priced = items();
-      rows = was;
+      rows = held;
       return json(200, { ok: true, items: priced, totalMinor: total(priced), currency: 'USD', open: true, test: false, missing: [] });
     }
     if (p === '/v1/pay/orders') {
       posted.push(body);
-      const each = (body.items as Array<{ kind: string; id: string; qty: number }>).map((i, n) => ({ orderId: `ord_${n}`, ...i, title: PRICES[i.id]!.title, amountMinor: PRICES[i.id]!.unit * i.qty, currency: 'USD', status: n ? 'refunded' : 'paid', ...(n ? { note: 'The last ticket has just been sold.' } : {}), next: null, test: false }));
+      const each = (body.items as Array<{ kind: string; id: string; qty: number }>).map((i, n) => ({ orderId: `ord_${n}`, ...i, title: PRICES[i.id]!.title, amountMinor: PRICES[i.id]!.unit * i.qty, currency: 'USD', status: n ? (back ? 'refunded' : 'released') : 'paid', ...(n ? { note: 'The last ticket has just been sold.' } : {}), next: null, test: false }));
       rows.clear();
       return json(200, { ok: true, orderId: 'pay_1', title: null, amountMinor: body.seenMinor, currency: 'USD', status: 'paid', next: null, test: false, paidAt: '2026-12-23T10:00:00.000Z', items: each });
     }
-    return json(200, { ok: true, items: items(), totalMinor: total(items()), currency: 'USD', open: true, test: false, missing: [], refused: [] });
+    return json(200, { ok: true, items: items(), totalMinor: total(items()), currency: 'USD', open: true, test: false, missing: [], refused: [], ...more });
   };
   const device = fakeDevice(api, { path, prefs: { yuh_lang: 'en', yuh_country: 'US' } });
   render(<App platform={device} />);
@@ -82,7 +88,7 @@ describe('YuhCart', () => {
     await screen.findByTestId('cart-item-listing-a');
     expect(plain('cart-total')).toBe('$20.00');
     expect(screen.getByTestId('cart-item-listing-a').textContent).toContain('Kofi Boateng');
-    expect(plain('cart-item-listing-c-problem')).toBe('This can’t be bought from this seller.');
+    expect(plain('cart-item-listing-c-problem')).toBe('This seller isn’t available to you.');
     expect(plain('cart-left-out')).toBe('1 thing can’t be bought now. It isn’t in the total.');
     expect(cartCount()).toBe(3);
     // Another ticket: the total follows at once, and YuhShi is told.
@@ -168,9 +174,87 @@ describe('YuhCart', () => {
     expect(posted).toMatchObject([{ items: [{ kind: 'listing', id: 'a', qty: 1 }, { kind: 'ticket', id: 'b', qty: 2 }], seenMinor: 2000 }]);
     await screen.findByTestId('pay-paid');
     expect(plain('pay-item-listing-a')).toContain('Yours');
-    expect(plain('pay-item-ticket-b')).toContain('The last ticket has just been sold. You got $10.00 back.');
+    expect(plain('pay-item-ticket-b')).toContain('The last ticket has just been sold. You’re not charged for it.');
     await act(async () => void fireEvent.click(screen.getByTestId('pay-close')));
     await screen.findByTestId('cart-empty');
+  });
+
+  it('says what came back where the partner couldn’t hold the money', async () => {
+    back = true;
+    put('listing', 'a');
+    put('ticket', 'b', 2);
+    await open();
+    await screen.findByTestId('cart-item-listing-a');
+    await act(async () => void fireEvent.click(screen.getByTestId('cart-pay')));
+    await act(async () => void fireEvent.click(await screen.findByTestId('pay-go')));
+    await screen.findByTestId('pay-paid');
+    expect(plain('pay-item-ticket-b')).toContain('You got $10.00 back.');
+  });
+
+  it('shows a changed price beside the old one, and keeps it in sight while it is open', async () => {
+    was = { a: 800 };
+    put('listing', 'a');
+    await open();
+    await waitFor(() => expect(plain('cart-item-listing-a-changed')).toBe('$8.00 before, now $10.00'));
+    was = {};
+    await act(async () => void addToCart({ kind: 'ticket', id: 'b' }));
+    await screen.findByTestId('cart-item-ticket-b');
+    expect(plain('cart-item-listing-a-changed')).toBe('$8.00 before, now $10.00');
+  });
+
+  it('takes everything out after asking once, with Undo for a few seconds', async () => {
+    put('listing', 'a');
+    put('ticket', 'b', 1, 'later');
+    await open();
+    await screen.findByTestId('cart-item-listing-a');
+    fireEvent.click(screen.getByTestId('cart-all'));
+    fireEvent.click(screen.getByTestId('cart-all-no'));
+    expect(cartCount()).toBe(1);
+    fireEvent.click(screen.getByTestId('cart-all'));
+    await act(async () => void fireEvent.click(screen.getByTestId('cart-all-yes')));
+    await screen.findByTestId('cart-empty');
+    await act(async () => void fireEvent.click(screen.getByTestId('cart-undo')));
+    expect(cartCount()).toBe(1);
+    expect(screen.getByTestId('cart-later').textContent).toContain('Drum night');
+  });
+
+  it('switched off by staff: each thing is bought on its own', async () => {
+    more = { together: false };
+    put('listing', 'a');
+    await open();
+    await screen.findByTestId('cart-apart');
+    expect(screen.queryByTestId('cart-pay')).toBeNull();
+    expect(screen.getByTestId('cart-item-listing-a-buy')).toBeTruthy();
+  });
+
+  it('a total too small for any partner can’t be paid yet, and says why', async () => {
+    more = { small: true };
+    put('listing', 'a');
+    await open();
+    expect((await screen.findByTestId('cart-small')).textContent).toContain('$0.50');
+    expect(screen.getByTestId('cart-pay').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('opens beside the page on a computer, and closes there', async () => {
+    const width = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 1280 });
+    window.dispatchEvent(new Event('resize'));
+    try {
+      put('listing', 'a');
+      await open('/profile/wallet');
+      await act(async () => openCart());
+      const panel = await screen.findByTestId('cart-panel');
+      await waitFor(() => expect(panel.textContent).toContain('Cloth patterns'));
+      expect(screen.getByTestId('wallet-balance')).toBeTruthy();
+      expect(screen.getByTestId('cart-pay')).toBeTruthy();
+      await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' }));
+      await waitFor(() => expect(screen.queryByTestId('cart-panel')).toBeNull());
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      Reflect.deleteProperty(document.documentElement, 'clientWidth');
+      window.dispatchEvent(new Event('resize'));
+    }
   });
 
   it('opens from YuhWallet and from any screen', async () => {

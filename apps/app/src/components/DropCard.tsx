@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { PixelRatio, Pressable, View } from 'react-native';
-import { borderWidth, iconSize, neutral, parts, space } from '@yuhshi/tokens';
+import { borderWidth, cinemaFor, iconSize, neutral, parts, space } from '@yuhshi/tokens';
 import { Flag, Icon, OnVideo, PassThroughScrims, Skeleton, Text, pressStyle, useOnVideoShadow, useReducedMotion, useTheme } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
@@ -23,6 +23,9 @@ function countryName(lang: string): (code: string) => string {
   }
   return (code) => names?.of(code) ?? code;
 }
+
+/** With no picture yet, the card is the night stage, so its white words always read (in both themes). */
+const NIGHT = cinemaFor('dark').background;
 
 export function DropCard({ id }: { id: string }) {
   const { w, session } = useApp();
@@ -88,7 +91,7 @@ export function DropCard({ id }: { id: string }) {
   const label = dropLabel(d, from, countryName(w.lang), w.t('video.someone'));
   const flagSize = big ? parts.home.labelBig : parts.home.label;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={w.t('drops.card.open')} onPress={() => openDrop(d.id)} style={({ pressed }) => [box, { backgroundColor: colors.background.secondary }, pressStyle(pressed, reduced)]} testID={`drop-card-${id}`}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={w.t('drops.card.open')} onPress={() => openDrop(d.id)} style={({ pressed }) => [box, { backgroundColor: d.still ? colors.background.secondary : NIGHT }, pressStyle(pressed, reduced)]} testID={`drop-card-${id}`}>
       {d.still ? <StillImage id={d.still} cover /> : null}
       <OnVideo>
         <PassThroughScrims />
@@ -100,7 +103,7 @@ export function DropCard({ id }: { id: string }) {
             <Flag key={c} code={c} size={flagSize} />
           ))}
         </View>
-        <Text variant="label.control" color={neutral.white} numberOfLines={2} style={[shadow.text, { fontWeight: '800' }]}>{who}</Text>
+        <Text variant="label.control" color={neutral.white} style={[shadow.text, { fontWeight: '800' }]}>{who}</Text>
       </View>
       {edge}
     </Pressable>

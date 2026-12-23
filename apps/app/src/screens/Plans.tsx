@@ -14,7 +14,6 @@ import { points as POINTS } from '@yuhshi/registers/points';
 import { iconSize, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Icon, Row, Segmented, Skeleton, Text, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
-import { CheckoutHost } from '../components/Checkout';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { buy, type PayOrder } from '../pay';
@@ -189,7 +188,6 @@ export function Plans({ nav }: { nav: Navigate }) {
       >
         <Text variant="body.primary">{sure ? w.t(SURE[sure.kind].body, { name: sureName }) : ''}</Text>
       </AppSheet>
-      <CheckoutHost nav={nav} />
     </Page>
   );
 }
