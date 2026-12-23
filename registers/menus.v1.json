@@ -614,6 +614,11 @@
    "id": "store-edit-trial",
    "where": "app: screens/StoreMake.tsx",
    "reason": "amounts"
+  },
+  {
+   "id": "market-way",
+   "where": "app: components/MarketItemSheet.tsx",
+   "reason": "scale"
   }
  ],
  "notMenus": [
