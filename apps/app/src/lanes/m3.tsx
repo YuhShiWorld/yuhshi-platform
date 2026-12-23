@@ -15,6 +15,14 @@ const StoreAllow = lazy(() => import('../screens/StoreApp').then((m) => ({ defau
 const StoreRun = lazy(() => import('../screens/StoreRun').then((m) => ({ default: m.StoreRun })));
 const StoreMaking = lazy(() => import('../screens/StoreMake').then((m) => ({ default: m.StoreMaking })));
 const StoreEdit = lazy(() => import('../screens/StoreMake').then((m) => ({ default: m.StoreEdit })));
+const WorkHome = lazy(() => import('../screens/WorkHome').then((m) => ({ default: m.WorkHome })));
+const WorkServicePage = lazy(() => import('../screens/WorkService').then((m) => ({ default: m.WorkServicePage })));
+const WorkAsk = lazy(() => import('../screens/WorkAsk').then((m) => ({ default: m.WorkAsk })));
+const WorkMine = lazy(() => import('../screens/WorkMine').then((m) => ({ default: m.WorkMine })));
+const WorkJobPage = lazy(() => import('../screens/WorkJob').then((m) => ({ default: m.WorkJobPage })));
+const WorkQuote = lazy(() => import('../screens/WorkQuote').then((m) => ({ default: m.WorkQuote })));
+const WorkOffers = lazy(() => import('../screens/WorkOffer').then((m) => ({ default: m.WorkOffers })));
+const WorkEdit = lazy(() => import('../screens/WorkOffer').then((m) => ({ default: m.WorkEdit })));
 
 export const m3: LaneScreens = {
   'discover.market': { title: 'discover.market', show: (nav) => <MarketHome nav={nav} /> },
@@ -29,4 +37,12 @@ export const m3: LaneScreens = {
   'discover.store-edit': { title: 'store.editTitle', show: (nav) => <StoreEdit nav={nav} /> },
   'discover.store-allow': { title: 'store.allowTitle', show: (nav) => <StoreAllow nav={nav} /> },
   'settings.apps': { title: 'store.connected', show: (nav) => <ConnectedApps nav={nav} /> },
+  'discover.work': { title: 'work.title', show: (nav) => <WorkHome nav={nav} /> },
+  'discover.work-service': { title: 'work.serviceTitle', show: (nav) => <WorkServicePage nav={nav} /> },
+  'discover.work-ask': { title: 'work.askTitle', show: (nav) => <WorkAsk nav={nav} /> },
+  'discover.work-mine': { title: 'work.yours', show: (nav) => <WorkMine nav={nav} /> },
+  'discover.work-job': { title: 'work.jobTitle', show: (nav) => <WorkJobPage nav={nav} /> },
+  'discover.work-quote': { title: 'work.quoteTitle', show: (nav) => <WorkQuote nav={nav} /> },
+  'discover.work-offers': { title: 'work.offers', show: (nav) => <WorkOffers nav={nav} /> },
+  'discover.work-edit': { title: 'work.editTitle', show: (nav) => <WorkEdit nav={nav} /> },
 };
