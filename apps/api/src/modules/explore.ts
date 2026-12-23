@@ -334,7 +334,6 @@ export function exploreModule(ctx: AppContext) {
       await ctx.db.query('UPDATE explore_sessions SET cancelled_at = $2, ended_at = CASE WHEN started_at IS NOT NULL THEN coalesce(ended_at, $2::timestamptz) END WHERE id = $1', [s.id, now]);
       await tellGuests(ctx, 'explore-changed', x, s);
       if (s.started_at) await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(s.id) });
-      await pruneLive(ctx, s.id, true);
     }
     // Stop offering it: every time still ahead is cancelled and the people who booked are told.
     app.delete('/v1/explore/experiences/:id', async (req, reply) => {
@@ -539,15 +538,8 @@ export function exploreModule(ctx: AppContext) {
       await ctx.db.query('UPDATE explore_sessions SET ended_at = coalesce(ended_at, $2) WHERE id = $1', [r.s.id, now]);
       await ctx.db.query('UPDATE explore_people SET left_at = coalesce(left_at, $2), invited_at = NULL, hand_at = NULL WHERE session_id = $1 AND joined_at IS NOT NULL', [r.s.id, now]);
       await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(r.s.id) });
-      await pruneLive(ctx, r.s.id, true);
       return reply.send({ ok: true });
     });
-    // The live still the host's app sends in a YuhEvent room is not used here: a small group is nobody else's to look into.
-    app.post<{ Params: { id: string } }>('/v1/explore/sessions/:id/picture', { bodyLimit: 400 * 1024 }, async (req, reply) => {
-      const r = await on(req, reply, true);
-      return r ? reply.send({ ok: true, status: 'refused', reason: 'other' }) : reply;
-    });
-
     /** Report the host or someone on stage; in the room, you leave it at once. */
     async function report(r: { m: Member; x: Experience; s: Session | null }, body: { target?: unknown; reason?: unknown; note?: unknown; alsoBlock?: unknown; frames?: unknown } | undefined, reply: FastifyReply) {
       const target = typeof body?.target === 'string' && body.target ? body.target : r.x.host_id;

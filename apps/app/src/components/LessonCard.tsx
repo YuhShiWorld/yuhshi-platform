@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { PixelRatio, Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { brand, cinemaDark, iconSize, neutral, parts, radius, space } from '@yuhshi/tokens';
-import { Flag, Icon, pressStyle, Skeleton, Text, useReducedMotion, useTheme } from '@yuhshi/ui';
+import { Flag, Icon, pressStyle, Skeleton, Text, useReducedMotion, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import { languageName } from './HopChoices';
@@ -21,6 +21,15 @@ export const facts = (list: ReadonlyArray<string | null | undefined | false>) =>
 
 export const teacherName = (w: { t: (k: WordKey) => string }, t: Teacher | null) => t?.displayName ?? (t?.username ? `@${t.username}` : w.t('video.someone'));
 
+/** A price as the person who teaches or hosts set it, in US dollars. The payment door shows the buyer's own money. */
+export function useDollars() {
+  const { w } = useApp();
+  return (cents: number) => w.number(cents / 100, { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 });
+}
+
+/** A YuhLesson's picture. */
+export const stillPath = (id: string) => `/v1/learn/lessons/${id}/still`;
+
 /** The average as words and a star, only once the server gives one (5 people have rated). */
 export function Stars({ average, testID }: { average: number | null; testID?: string }) {
   const { w } = useApp();
@@ -29,8 +38,8 @@ export function Stars({ average, testID }: { average: number | null; testID?: st
   return <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('learn.starsSaid', { n })} testID={testID}>{`★ ${n}`}</Text>;
 }
 
-/** The shape a lesson and a course share in a list: a 16:9 picture beside the words, stacked where room is short. */
-export function LearnCard({ picture, tint, corner, progress, title, by, details, rating, note, locked = false, label, onPress, testID }: { picture: string | null; tint?: string | null; corner: string; progress: number; title: string; by: Teacher | null; details: string; rating: number | null; note?: ReactNode; locked?: boolean; label: string; onPress?: () => void; testID?: string }) {
+/** The shape a lesson, a course and an experience share in a list: a 16:9 picture beside the words, stacked where room is short. */
+export function LearnCard({ picture, icon = 'learn', tint, corner, progress, title, by, details, rating, note, locked = false, label, onPress, testID }: { /** The picture's address on YuhShi's server. */ picture: string | null; /** Drawn while there is no picture. */ icon?: IconName; tint?: string | null; corner: string; progress: number; title: string; by: Teacher | null; details: string; rating: number | null; note?: ReactNode; locked?: boolean; label: string; onPress?: () => void; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -47,7 +56,7 @@ export function LearnCard({ picture, tint, corner, progress, title, by, details,
       testID={testID}
     >
       <View style={{ width: stacked ? '100%' : parts.learn.thumb, aspectRatio: 16 / 9, alignSelf: 'flex-start', borderRadius: parts.learn.thumbRadius, overflow: 'hidden', backgroundColor: tint ?? colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}>
-        {picture ? <PictureImage path={`/v1/learn/lessons/${picture}/still`} /> : <Icon name="learn" size={iconSize.lg} color={colors.text.secondary} />}
+        {picture ? <PictureImage path={picture} /> : <Icon name={icon} size={iconSize.lg} color={colors.text.secondary} />}
         {locked ? <View style={{ padding: space.xs, borderRadius: radius.full, backgroundColor: cinemaDark.glassSolid }}><Icon name="lock" size={iconSize.sm} color={neutral.white} /></View> : null}
         <View style={{ position: 'absolute', end: space.xs, bottom: space.xs + (progress > 0 ? parts.learn.progress : 0), borderRadius: radius.sm, paddingHorizontal: space.xs, backgroundColor: cinemaDark.glassSolid }}>
           <Text variant="meta.footnote" color={neutral.white}>{corner}</Text>
@@ -96,7 +105,7 @@ export function LessonCard({ id, nav, lesson: given, preview = false, locked = f
   const note = l.status ? w.t(l.status === 'removed' ? 'learn.removed' : 'learn.checking') : locked ? w.t('learn.inCourseOnly') : preview ? w.t('learn.freePreview') : state === 'finished' ? w.t('learn.finished') : null;
   return (
     <LearnCard
-      picture={l.still ? l.id : null}
+      picture={l.still ? stillPath(l.id) : null}
       tint={l.tint}
       corner={clock(l.seconds)}
       progress={state === 'finished' ? 1 : state ? l.progress!.at / Math.max(1, l.seconds) : 0}

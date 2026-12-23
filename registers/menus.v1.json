@@ -267,6 +267,76 @@
    "first": "[NONE]"
   },
   {
+   "id": "explore-kind",
+   "where": "app: screens/Explore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "explore-view",
+   "where": "app: screens/Explore.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "explore-place",
+   "where": "app: screens/Explore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "explore-language",
+   "where": "app: screens/Explore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "offer-place",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "offer-language",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "offer-minutes",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "offer-group",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "offer-audience",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "offer-paid",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "when-day",
+   "where": "app: components/WhenFields.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "when-time",
+   "where": "app: components/WhenFields.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "explore-report-reason",
+   "where": "app: screens/Explore.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "kin-item-reason",
    "where": "app: screens/Kin.tsx",
    "reason": "scale"

@@ -9,6 +9,8 @@ import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEARN = '/home/lessons'
+EXPLORE = '/world/explore'
+EXPLORE_EDIT = '/world/explore/details'
 
 STATES = [
     ('m4-learn-home', LEARN, True, 'm4-learn-home'),
@@ -29,7 +31,8 @@ STATES = [
     ('m4-course-paid', LEARN, True, 'm4-course-paid'),
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
-]
+] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'paid', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -71,11 +74,46 @@ QUESTIONS = [
 ]
 
 
+def time(i, day, **more):
+    return {'id': f'exs_{i}', 'startsAt': f'2027-01-{day:02d}T18:00:00.000Z', 'live': False, 'canOpen': False, 'cancelled': False, 'ended': False, 'booked': False, 'removed': False, 'full': False, 'guests': None, **more}
+
+
+def experience(i=1, **more):
+    return {'id': f'exp_{i}', 'title': 'Jollof rice from my kitchen in Accra, start to finish', 'about': 'Cook along with me. I show every step from the market bag to the plate, and we eat together at the end.', 'kind': 'cook-along', 'place': 'GH', 'language': 'en', 'minutes': 90, 'groupSize': 6,
+            'ready': ['2 cups of long-grain rice', '4 tomatoes and 1 red pepper', 'A pot with a lid'], 'priceCents': None, 'audience': 'public', 'host': {**KOFI, 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}, 'youHost': False, 'closed': False, 'cover': True, 'reminds': False,
+            'sessions': [time(1, 9), time(2, 10, full=True), time(3, 16)], **more}
+
+
+def experiences(st):
+    if st == 'm4-explore-hosting' or st in HOSTED:
+        guests = [{**AMARA}, {'userId': 'usr_a', 'username': 'ana.souza', 'displayName': 'Ana Souza', 'country': 'BR'}]
+        return [experience(youHost=True, sessions=[time(1, 9, guests=guests, live=True), time(2, 10, guests=[]), time(3, 16, guests=guests)])]
+    if st in ('m4-explore-booked', 'm4-explore-booked-page', 'm4-explore-place', 'm4-explore-move'):
+        return [experience(sessions=[time(1, 9, booked=True), time(2, 10, full=True), time(3, 16)])]
+    if st == 'm4-explore-paid':
+        return [experience(priceCents=1200)]
+    if st == 'm4-explore-cancelled':
+        return [experience(closed=True, sessions=[time(1, 9, booked=True, cancelled=True)])]
+    return [experience(), experience(2, title='A walk through the old town of Oaxaca at sunset', kind='virtual-tour', place='MX', language='es', minutes=45, host={'userId': 'usr_s', 'username': 'sofia.ramirez', 'displayName': 'Sofía Ramírez', 'country': 'MX'}, sessions=[time(4, 11, live=True)]),
+            experience(3, title='Learn three songs on the mbira', kind='workshop', place='ZW', priceCents=1500, cover=False, host={'userId': 'usr_t', 'username': 'tendai.moyo', 'displayName': 'Tendai Moyo', 'country': 'ZW'}, sessions=[time(5, 12)])]
+
+
+HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
+
+
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
     if st.startswith('m4-') and st != 'm4-learn-teaching':
         api.age = 'done'
+    if path.startswith('/v1/explore/'):
+        if st == 'm4-explore-error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
+        if path.endswith('/cover'):
+            return 200, {}
+        if path == '/v1/explore/experiences' and method == 'GET':
+            return 200, {'ok': True, 'experiences': [] if st == 'm4-explore-empty' else experiences(st)}
+        return 200, {'ok': True, 'experience': experiences(st)[0]}
     if path.startswith('/v1/learn/'):
         if st == 'm4-learn-error':
             return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
@@ -114,7 +152,54 @@ def pictures(page):
         return route.fulfill(status=206, content_type='video/webm', headers={'Accept-Ranges': 'bytes', 'Content-Range': f'bytes {first}-{last}/{len(data)}'}, body=data[first:last + 1])
 
     page.route('**/v1/learn/lessons/*/file*', file)
+    page.route('**/v1/explore/experiences/*/cover*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
     page.route('**/v1/learn/lessons/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
+
+
+def explore(page, tid, state):
+    if state in ('offer', 'offer-paid'):
+        tid('offer-title').wait_for()
+        if state == 'offer-paid':
+            tid('offer-paid-paid').click()
+            tid('offer-price').scroll_into_view_if_needed()
+        return
+    tid('explore-view').first.wait_for()
+    if state == 'empty':
+        return tid('explore-none').wait_for()
+    if state == 'error':
+        return tid('explore-problem').wait_for()
+    if state == 'filter':
+        tid('explore-filter').click()
+        return tid('explore-kind-menu').wait_for()
+    if state in ('booked', 'hosting'):
+        tid(f'explore-view-{state}').click()
+        return tid('experience-exp_1').wait_for()
+    tid('experience-exp_1').wait_for()
+    if state == 'home':
+        return
+    tid('experience-exp_1').click()
+    tid('experience-title').wait_for()
+    page.wait_for_timeout(300)
+    if state == 'page-lower':
+        tid('experience-report').scroll_into_view_if_needed()
+    elif state in ('place', 'move'):
+        tid('time-exs_1').click()
+        tid('place-move').wait_for()
+        if state == 'move':
+            tid('place-move').click()
+            tid('move-exs_3').wait_for()
+    elif state in ('hosted-sheet', 'cancel'):
+        tid('time-exs_3').click()
+        tid('hosted-cancel').wait_for()
+        if state == 'cancel':
+            tid('hosted-cancel').click()
+            tid('cancel-yes').wait_for()
+    elif state == 'time':
+        tid('time-add').click()
+        tid('time-save').wait_for()
+    elif state == 'report':
+        tid('experience-report').click()
+        tid('explore-report-send').wait_for()
 
 
 def prepare(page, setup):
@@ -123,6 +208,9 @@ def prepare(page, setup):
     pictures(page)
     page.reload()
     tid = page.get_by_test_id
+    if setup.startswith('m4-explore-'):
+        explore(page, tid, setup[len('m4-explore-'):])
+        return page.wait_for_timeout(300)
     tid('learn-view').first.wait_for()
 
     def lesson_page():
@@ -195,6 +283,8 @@ def check(page, name):
         n = page.locator('[data-testid^=lesson-line-]:not([data-testid=lesson-line-spark])').count()
         if n != 2:
             out.append(f'the line has {n} segments for 2 YuhSteps')
+    if name.startswith('m4-explore-') and not any(x in name for x in ('host', 'time', 'cancel')) and re.search(r'\d+ booked|\d+ places? left', page.evaluate("() => document.querySelector('#root').innerText")):
+        out.append('a guest sees how many booked')
     # No public counts anywhere in YuhLearn (rule 31).
     words = page.evaluate("() => document.querySelector('#root').innerText")
     if name not in ('m4-lesson-details',) and re.search(r'\d+ (learners|views|people have finished)', words):

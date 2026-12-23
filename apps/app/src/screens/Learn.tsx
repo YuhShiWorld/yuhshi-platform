@@ -15,7 +15,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
 import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
-import { facts, LearnCard, LessonCard, Stars, teacherName } from '../components/LessonCard';
+import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, useDollars } from '../components/LessonCard';
 import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { SaveToSheet } from '../components/Lists';
@@ -34,12 +34,6 @@ const NO_FILTER: Filters = { subject: ANY, level: 'any', language: ANY };
 // Kept while YuhShi is open, so Back from a lesson returns to the same list.
 let kept: { view: View4; filters: Filters } = { view: 'lessons', filters: NO_FILTER };
 
-/** A course's price as its teacher set it, in US dollars. The payment door shows the learner's own money. */
-export function useDollars() {
-  const { w } = useApp();
-  return (cents: number) => w.number(cents / 100, { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 });
-}
-
 function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
   const { w } = useApp();
   const dollars = useDollars();
@@ -47,7 +41,7 @@ function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
   const note = c.youTeach ? w.t(`learn.status.${c.status}` as WordKey) : c.finished ? w.t('learn.finished') : c.joined ? w.t('learn.joined') : c.priceCents ? dollars(c.priceCents) : w.t('learn.free');
   return (
     <LearnCard
-      picture={c.still}
+      picture={c.still ? stillPath(c.still) : null}
       corner={w.t('learn.minutes', { n: w.number(Math.round(c.seconds / 60)) })}
       progress={c.joined ? c.share : 0}
       title={c.title}

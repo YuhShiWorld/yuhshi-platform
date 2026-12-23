@@ -750,6 +750,63 @@
    "path": "/world/events/new"
   },
   {
+   "id": "explore.home",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhExplore"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore"
+  },
+  {
+   "id": "explore.experience",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.home",
+   "title": {
+    "en": "Experience"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/experience"
+  },
+  {
+   "id": "explore.edit",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.home",
+   "title": {
+    "en": "Experience details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/details"
+  },
+  {
    "id": "tab.keepups",
    "kind": "tab-home",
    "tab": "keepups",

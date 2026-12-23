@@ -43,6 +43,7 @@
   { "id": "passport", "name": "Passport", "screens": ["world.passport"] },
   { "id": "yuhspace", "name": "YuhSpace", "screens": ["world.spaces", "world.space", "world.space-new", "world.space-thread"] },
   { "id": "yuhlearn", "name": "YuhLearn", "screens": ["learn.lesson", "learn.lesson-edit", "learn.course", "learn.course-edit"] },
+  { "id": "yuhexplore", "name": "YuhExplore", "screens": ["explore.home", "explore.experience", "explore.edit"] },
   { "id": "yuhevents", "name": "YuhEvents", "screens": ["world.events", "world.event", "world.event-new"] },
   { "id": "calls", "name": "YuhHop, YuhPub, YuhGo and G-YuhGo", "screens": ["world.now"] },
   { "id": "yuhshi-turns", "name": "YuhShi", "screens": ["world.yuhshi"] },
