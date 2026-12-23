@@ -2173,7 +2173,7 @@
   ],
   "safePlacesHow": "The window settles clear of the top, the bottom bar and the keyboard. A settled window that would cover a marked control (the writing bar, Send, Report, a payment control: `parts.floating.clearIcons`, `floatClear`) moves aside by itself, to the other side or up or down, and comes back when the way is clear (`floatAside`; in browsers now, in the phone apps with their device builds). A call's Leave and its time are on the call's window itself and never hide.",
   "calls": {
-   "entry": "a Small player tile in the call's or Live's own tools; no new gesture or key",
+   "entry": "a Small player tile in the call's or Live's own tools (in G-YuhGo on small screens and large text, a row in More with Layout); no new gesture or key",
    "window": [
     "the time",
     "who is speaking (rooms)",

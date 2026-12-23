@@ -3802,6 +3802,8 @@ export const en = {
   "float.callWith": "Call with {name}",
   "float.callOn": "Your call is on in the small player. Tap it to come back to the call.",
   "float.pictureHidden": "The picture is hidden on this screen. The call is still on.",
+  "group.moreLabel": "More: layout and small player",
+  "float.smallCall": "The call keeps going in a small window while you use YuhShi.",
 } as const;
 
 export type WordKey = keyof typeof en;

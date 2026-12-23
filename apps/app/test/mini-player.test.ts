@@ -108,6 +108,8 @@ describe('calls and Live in the floating player', () => {
       const s = src(f);
       expect(s, f).toContain('<CallWindow ');
       expect(s, f).toMatch(/<PassThroughTile icon="picture-in-picture" label=\{w\.t\('float\.small'\)\} onPress=\{\(\) => setFloated\(true\)\}/);
+      // No tile shares its icon with the small player's (one icon, one meaning).
+      expect(s.match(/<PassThroughTile[^>]*icon=\{?["'][^>]*picture-in-picture/g)?.length ?? 0, f).toBeLessThanOrEqual(1);
       // The stage stays mounted (its connection lives in its own hooks): the window is returned before the full screen.
       expect(s.indexOf('if (floated) {'), f).toBeGreaterThan(0);
       expect(s.indexOf('if (floated) {'), f).toBeLessThan(s.lastIndexOf('<Modal visible'));
@@ -127,6 +129,10 @@ describe('calls and Live in the floating player', () => {
     // A stray swipe never ends a call.
     expect(s).toContain('onClose={show}');
     expect(src('calls/GroupStage.tsx')).toMatch(/speaking=\{say\(talking\)\}/);
+    // G-YuhGo on small screens and large text: Layout and Small player fold into More, so no row of tools is added.
+    const g = src('calls/GroupStage.tsx');
+    expect(g).toContain('testID="group-more"');
+    expect(g).toMatch(/<Row icon="picture-in-picture" title=\{w\.t\('float\.small'\)\}[^\n]*setFloated\(true\)/);
   });
   it('holds the call at the app\'s level, so it outlives the screen it started on', () => {
     expect(src('screens/Now.tsx')).toContain('holdHop({ call,');

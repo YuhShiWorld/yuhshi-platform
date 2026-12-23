@@ -2283,6 +2283,10 @@ def run():
                         page.get_by_test_id('group-call').wait_for()
                         page.get_by_test_id('group-ringing' if setup == 'group-ringing' else 'group-tile-usr_go1' if setup != 'group-ten' else 'group-tile-usr_g8').wait_for(timeout=8000)
                         if setup == 'group-overlay':
+                            # On small screens and large text Layout sits in More.
+                            if page.get_by_test_id('group-layout').count() == 0:
+                                page.get_by_test_id('group-more').click()
+                                page.get_by_test_id('group-more-sheet').wait_for()
                             page.get_by_test_id('group-layout').click()
                             page.get_by_test_id('group-strip').wait_for()
                         if setup == 'group-person':
