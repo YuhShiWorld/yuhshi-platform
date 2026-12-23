@@ -645,7 +645,7 @@ export function Shell() {
     // Two moods (owner, 2026-12-08): Discover is immersive (the stage colour), every other tab is clean (the canvas).
     // The change between them is eased over 280 ms, instant with reduced motion.
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: viewerOn ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
-      {editing || starting || ((typing || writing) && !wide) || overVideo || floating || (plainBar && !wide && viewerOn) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} onHeight={setPlainBarHeight} />}
+      {editing || starting || ((typing || writing) && !wide) || overVideo || floating || (plainBar && !wide && viewerOn) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onAll={() => setJumping(true)} onCreate={() => setStarting(true)} dots={dots} onHeight={setPlainBarHeight} />}
       {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
       <BarPlain.Provider value={setPlainBar}>
       <BarVideo.Provider value={setVideoOn}>
@@ -699,8 +699,8 @@ export function Shell() {
           />
         ) : null}
       </View>
-      {editing || starting || ((typing || writing) && !wide) || !overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} overVideo onHeight={setBarHeight} />}
-      {floating && !((typing || writing) && !wide) ? <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} floating away={barAway} onHeight={setBarHeight} /> : null}
+      {editing || starting || ((typing || writing) && !wide) || !overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onAll={() => setJumping(true)} onCreate={() => setStarting(true)} dots={dots} overVideo onHeight={setBarHeight} />}
+      {floating && !((typing || writing) && !wide) ? <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onAll={() => setJumping(true)} onCreate={() => setStarting(true)} dots={dots} floating away={barAway} onHeight={setBarHeight} /> : null}
       </HomeBar.Provider>
       </BarOverVideo.Provider>
       </BarVideo.Provider>

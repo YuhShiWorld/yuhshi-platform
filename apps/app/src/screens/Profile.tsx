@@ -20,6 +20,9 @@ export function Profile({ nav }: { nav: Navigate }) {
       </Padded>
       <SafeReminder where="card" onOpen={() => nav.open('settings.security')} />
       <Section>
+        <Row icon="discover" title="All of YuhShi" detail="Every place, one tap away" onPress={() => nav.search()} testID="open-all" />
+      </Section>
+      <Section>
         <MenuGroup>
         <Row icon="photo" title={w.t('picture.row')} detail={w.t('picture.hint')} onPress={() => nav.open('profile.picture')} testID="open-picture" />
         <Row icon="sunrise" title={w.t('cover.row')} detail={w.t('cover.hint')} onPress={() => nav.open('profile.cover')} testID="open-cover" />
@@ -38,7 +41,6 @@ export function Profile({ nav }: { nav: Navigate }) {
       </Section>
       <Section title="Create, earn and more">
         <MenuGroup>
-        <Row icon="discover" title="All of YuhShi" detail="Every place, one tap away" onPress={() => nav.open('full.all')} testID="open-all" />
         <Row icon="studio" title="YuhStudio" detail="Everything you make" onPress={() => nav.open('full.studio')} testID="open-studio" />
         <Row icon="stamp" title="YuhPass" detail="Your plan" onPress={() => nav.open('full.pass')} testID="open-pass" />
         <Row icon="storage" title="YuhBusiness" detail="Orders, ads and campaigns" onPress={() => nav.open('full.business')} testID="open-business" />

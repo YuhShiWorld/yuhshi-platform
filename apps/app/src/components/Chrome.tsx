@@ -253,7 +253,7 @@ export const BarPlain = createContext<(plain: boolean) => void>(() => {});
  */
 export const BarVideo = createContext<(on: boolean) => void>(() => {});
 
-export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, floating = false, away = false, onHeight }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; floating?: boolean; away?: boolean; onHeight?: (h: number) => void }) {
+export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, floating = false, away = false, onHeight, onAll }: { onAll?: () => void; tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; floating?: boolean; away?: boolean; onHeight?: (h: number) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
@@ -266,7 +266,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   const videoShadow = useOnVideoShadow();
   const slots = tabs.length + 1;
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
-  const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
+  const compact = !wide && (width / slots < space.giant || width < 340 || PixelRatio.getFontScale() > 1.6);
   // Pinterest's tiles on phones and tablets (HOME, owner 2026-12-19): each tab its own rounded tile, icon over word,
   // with the page showing between them; over a video the bar stays see-through (rule 37), on wide screens a side rail.
   const tiles = !wide && !overVideo;
@@ -416,6 +416,12 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
         </View>
       ) : null}
       {order}
+      {wide && onAll ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="All of YuhShi" onPress={onAll} testID="rail-all" style={({ pressed }) => ({ minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', gap: space.xxs, paddingHorizontal: space.xxs, backgroundColor: pressed ? colors.background.secondary : 'transparent' })}>
+          <Icon name="discover" size={iconSize.md} color={colors.text.secondary} />
+          <Text variant="meta.footnote" align="center" tone="secondary">All of YuhShi</Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }

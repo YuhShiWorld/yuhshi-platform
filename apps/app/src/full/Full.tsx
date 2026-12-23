@@ -1,8 +1,8 @@
 /** Preview only (branch full-preview, never merged): the places M1 to M5 build, drawn with YuhShi's own parts. */
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { PixelRatio, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { gradients, iconSize, neutral, parts, radius, space, toCssGradient, touchTarget, borderWidth } from '@yuhshi/tokens';
-import { Avatar, Button, Card, Composer, Flag, Icon, IconButton, pressStyle, Segmented, Text, TextField, threadHue, useReducedMotion, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { Avatar, Button, Card, Composer, Flag, Icon, IconButton, pressStyle, Segmented, Text, threadHue, useReducedMotion, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Page, Section } from '../components/Chrome';
@@ -260,29 +260,23 @@ function Item({ nav }: { nav: Navigate }) {
   );
 }
 
-/** All of YuhShi: every place, one tap away, with a search on top. */
-function All({ nav }: { nav: Navigate }) {
+/** All of YuhShi: every place, one tap away. It shows in Search until someone types (owner agreed, 2026-12-23). */
+export function AllPlaces({ onGo }: { onGo: (id: string) => void }) {
   const { edge } = useSpacing();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
-  const [q, setQ] = useState('');
-  const flat = GROUPS.flatMap((g) => g.items);
-  const words = q.trim().toLowerCase();
-  const hit = (i: (typeof flat)[number]) => `${i.name.replace(/^Yuh/, '')} ${i.name} ${i.about}`.toLowerCase().split(/[\s,]+/).some((x) => x.startsWith(words));
-  const groups = words ? [{ title: 'Found', items: flat.filter(hit) }] : GROUPS;
-  const across = width >= 768 ? 5 : width < 330 ? 2 : 3;
+  const across = width >= 768 ? 5 : width < 330 || PixelRatio.getFontScale() > 1.4 ? 2 : 3;
   const room = Math.min(width >= 768 ? 720 : width, 720) - edge * 2;
   const size = Math.floor((room - space.sm * (across - 1)) / across);
   const go = (id: string) => {
-    nav.open(id);
+    onGo(id);
   };
   return (
-    <Page testID="full-all">
-      <View style={{ paddingHorizontal: edge }}><TextField label="Find anything" value={q} onChangeText={setQ} testID="full-find" /></View>
-      {groups.map((g) => (
+    <View testID="full-all" style={{ gap: parts.page.sectionGap }}>
+      {GROUPS.map((g) => (
         <View key={g.title} style={{ gap: space.sm, paddingHorizontal: edge }}>
-          <Text variant="heading.card" accessibilityRole="header">{g.items.length ? g.title : 'Nothing by that name'}</Text>
+          <Text variant="heading.card" accessibilityRole="header">{g.title}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {g.items.map((i) => (
               <Pressable key={i.name} accessibilityRole="link" accessibilityLabel={`${i.name}. ${i.about}`} onPress={() => go(i.go)} style={({ pressed }) => [{ width: size, minHeight: 128, borderRadius: parts.card.radius, padding: space.sm, alignItems: 'center', justifyContent: 'center', gap: space.xs, backgroundColor: colors.background.card, borderWidth: borderWidth.hairline, borderColor: colors.border.subtle }, pressStyle(pressed, reduced)]} testID={`all-${i.name}`}>
@@ -296,7 +290,7 @@ function All({ nav }: { nav: Navigate }) {
         </View>
       ))}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: edge }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.pulse.bright }} /><Text variant="meta.footnote" tone="secondary">Preview design, still to be built</Text></View>
-    </Page>
+    </View>
   );
 }
 
@@ -426,12 +420,22 @@ function Pass() {
 export function LearnCards({ nav }: { nav: Navigate }) {
   return <>{HUBS.find((h) => h.id === 'learn')!.shelves[1]!.items.map((x) => <Tile key={x.id} thing={x} shape="wide" nav={nav} />)}</>;
 }
+let marketHidden = false;
 export function MarketRow({ nav }: { nav: Navigate }) {
-  return <ShelfView shelf={{ title: 'YuhMarket', hint: 'Things people make, from everywhere', shape: 'tall', items: HUBS[0]!.shelves[0]!.items }} nav={nav} />;
-}
-export function AllDoor({ nav }: { nav: Navigate }) {
   const { edge } = useSpacing();
-  return <View style={{ paddingHorizontal: edge }}><Button fullWidth variant="secondary" icon="discover" label="All of YuhShi" onPress={() => nav.open('full.all')} testID="home-all" /></View>;
+  const [hidden, setHidden] = useState(marketHidden);
+  const [ask, setAsk] = useState(false);
+  if (hidden) return null;
+  return (
+    <View testID="home-market">
+      <ShelfView shelf={{ title: 'YuhMarket', hint: 'From people you keep up with', shape: 'tall', items: HUBS[0]!.shelves[0]!.items }} nav={nav} />
+      <View style={{ position: 'absolute', top: 0, end: edge - space.sm }}><IconButton icon="more" accessibilityLabel="More about this row" onPress={() => setAsk(true)} testID="home-market-more" /></View>
+      <AppSheet open={ask} title="YuhMarket" onClose={() => setAsk(false)}>
+        <Text variant="body.secondary" tone="secondary">You see this because people you keep up with made something new.</Text>
+        <Button fullWidth variant="secondary" icon="hide" label="Hide this row" onPress={() => { marketHidden = true; setAsk(false); setHidden(true); }} testID="home-market-hide" />
+      </AppSheet>
+    </View>
+  );
 }
 
 const QUICK = ['tears-of-joy', 'star-eyes', 'wow', 'crying', 'celebrate', 'hug', 'thank-you', 'hello'];
@@ -453,7 +457,7 @@ export function YarnReply({ name, flag, onClose, onSent }: { name: string; flag:
 }
 
 export const FULL: Record<string, (nav: Navigate) => ReactNode> = {
-  'full.all': (nav) => <All nav={nav} />,
+  'full.all': (nav) => <Page><AllPlaces onGo={nav.open} /></Page>,
   'full.item': (nav) => <Item key={chosen.id} nav={nav} />,
   'full.chat': (nav) => <ChatList nav={nav} />,
   'full.thread': () => <Thread />,

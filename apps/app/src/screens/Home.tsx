@@ -6,7 +6,7 @@
  * end, never an endless feed. Only real things are shown: a row with nothing in it is left out, a row that fails says
  * so in place, and offline puts what is on the phone first.
  */
-import { AllDoor, LearnCards, MarketRow } from '../full/Full';
+import { LearnCards, MarketRow } from '../full/Full';
 import { openYarns } from '../yarns';
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, RefreshControl, ScrollView, View, PixelRatio } from 'react-native';
@@ -328,7 +328,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
       case 'end':
         return (
           <View key={b} style={{ alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingVertical: space.xxl }} testID="home-end">
-            <View style={{ alignSelf: 'stretch', marginHorizontal: -edge, marginBottom: space.xl, gap: space.xl }}><MarketRow nav={nav} /><AllDoor nav={nav} /></View>
+            <View style={{ alignSelf: 'stretch', marginHorizontal: -edge, marginBottom: space.xl, gap: space.xl }}><MarketRow nav={nav} /></View>
             <View style={{ width: touchTarget.comfortable, height: touchTarget.comfortable, borderRadius: radius.full, backgroundColor: colors.connection.fill, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="check" size={iconSize.md} color={neutral.white} />
             </View>
