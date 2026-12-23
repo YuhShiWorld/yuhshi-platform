@@ -158,6 +158,28 @@
         "image/webp"
       ]
     },
+    "listing-preview": {
+      "who": "seller, for the preview pictures of a YuhMarket item, a YuhStore app or a YuhWork service (whole pictures and first pages, never cropped)",
+      "shape": "any, as the work is",
+      "aspect": "1:4",
+      "maxWideAspect": 4,
+      "minSidePx": 240,
+      "maxSidePx": 1280,
+      "maxSidePxLite": 640,
+      "maxBytes": 409600,
+      "kept": [
+        320,
+        640,
+        1280
+      ],
+      "count": 10,
+      "placeholder": "the category's own colour and icon until YuhShi's own scan decides",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
+    },
     "link": {
       "who": "YuhShi's server, for the picture of a pasted link's preview (registers/link-previews.v1.json)",
       "shape": "any, as the page gives it",

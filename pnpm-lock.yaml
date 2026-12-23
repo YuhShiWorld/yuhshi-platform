@@ -194,6 +194,9 @@ importers:
       '@simplewebauthn/server':
         specifier: 14.2.1
         version: 14.2.1
+      '@yuhshi/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@yuhshi/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

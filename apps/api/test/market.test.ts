@@ -1,0 +1,443 @@
+/** YuhMarket on the server (Master Blueprint 24, L18; registers/market.v1.json and orders.v1.json). */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { migrate, pgliteDb, type Db } from '@yuhshi/db';
+import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { buildServer, type AppContext } from '../src/server';
+import { market as M } from '@yuhshi/registers/market';
+import { decode, encodePng } from '@yuhshi/scan';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { onOrderMoney, sweepOrders } from '../src/market/orders';
+import { fulfilSale, salePrice, sellerCheckPassed, sweepMarket } from '../src/modules/market';
+import { MemoryFileStore } from '@yuhshi/providers';
+import type { WebAuthn } from '../src/webauthn';
+
+const fakeWebAuthn: WebAuthn = {
+  async registrationOptions() {
+    const challenge = `reg-${Math.random().toString(36).slice(2)}`;
+    return { challenge, options: { challenge } };
+  },
+  async verifyRegistration({ response, expectedChallenge }) {
+    const r = response as { id?: string; challenge?: string };
+    return r?.challenge === expectedChallenge && r.id ? { id: r.id, publicKey: 'pk', counter: 0, transports: ['internal'] } : null;
+  },
+  async authenticationOptions() {
+    const challenge = `auth-${Math.random().toString(36).slice(2)}`;
+    return { challenge, options: { challenge } };
+  },
+  async verifyAuthentication({ response, expectedChallenge, passkey }) {
+    const r = response as { id?: string; challenge?: string; counter?: number };
+    return r?.challenge === expectedChallenge && r.id === passkey.id ? { newCounter: r.counter ?? passkey.counter + 1 } : null;
+  },
+};
+
+let db: Db;
+let app: FastifyInstance;
+let mail: TestEmailProvider;
+let age: TestAgeCheckProvider;
+let images: TestImageScanner;
+let files: MemoryFileStore;
+let clock = new Date('2026-12-01T10:00:00.000Z');
+
+beforeEach(async () => {
+  clock = new Date('2026-12-01T10:00:00.000Z');
+  db = await pgliteDb();
+  await migrate(db);
+  mail = new TestEmailProvider();
+  age = new TestAgeCheckProvider();
+  images = new TestImageScanner();
+  files = new MemoryFileStore();
+  app = await buildServer({
+    db,
+    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images },
+    siteOrigin: 'https://yuhshi.com',
+    now: () => clock,
+    webauthn: fakeWebAuthn,
+    files,
+  });
+});
+afterEach(async () => {
+  await app.close();
+  await db.close();
+});
+
+const auth = (t: string) => ({ authorization: `Bearer ${t}` });
+async function signIn(email: string) {
+  await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email } });
+  const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+  return (await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token } })).json() as { userId: string; sessionToken: string };
+}
+async function member(email: string, username: string) {
+  const who = await signIn(email);
+  await app.inject({ method: 'POST', url: '/v1/me/names', headers: auth(who.sessionToken), payload: { realName: `${username} Real`, displayName: username } });
+  await app.inject({ method: 'POST', url: '/v1/usernames', headers: auth(who.sessionToken), payload: { username } });
+  const { checkId } = (await app.inject({ method: 'POST', url: '/v1/age-check', headers: auth(who.sessionToken), payload: { method: 'mobile-network' } })).json();
+  age.set(age.lastRef(), 'adult');
+  await app.inject({ method: 'POST', url: `/v1/age-check/${checkId}/finish`, headers: auth(who.sessionToken) });
+  return who;
+}
+/** A staff member with the content role, signed in with a passkey (L21). */
+async function staffer(email: string, roles = '{content,safety}') {
+  const first = await signIn(email);
+  const id = `cred-${email}`;
+  const reg = (await app.inject({ method: 'POST', url: '/v1/passkeys/register/options', headers: auth(first.sessionToken) })).json();
+  await app.inject({ method: 'POST', url: '/v1/passkeys/register/verify', headers: auth(first.sessionToken), payload: { challengeId: reg.challengeId, response: { id, challenge: reg.options.challenge }, name: 'Laptop' } });
+  const opts = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/options' })).json();
+  const done = (await app.inject({ method: 'POST', url: '/v1/auth/passkey/finish', payload: { challengeId: opts.challengeId, response: { id, challenge: opts.options.challenge }, deviceName: 'Laptop' } })).json();
+  await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, $2, now())", [first.userId, roles]);
+  return { userId: first.userId, sessionToken: done.sessionToken as string };
+}
+const get = (t: string, url: string) => app.inject({ method: 'GET', url, headers: auth(t) });
+const post = (t: string, url: string, payload: Record<string, unknown> = {}) => app.inject({ method: 'POST', url, headers: auth(t), payload });
+
+
+const ctx = () => ({ db, now: () => clock, files, providers: { imageScan: images } }) as unknown as AppContext;
+type T = { userId: string; sessionToken: string };
+const bin = (t: string, url: string, payload: Buffer) => app.inject({ method: 'POST', url, headers: { ...auth(t), 'content-type': 'application/x-yuhshi-piece' }, payload });
+const del = (t: string, url: string) => app.inject({ method: 'DELETE', url, headers: auth(t) });
+const put = (t: string, url: string, payload: Record<string, unknown>) => app.inject({ method: 'PUT', url, headers: auth(t), payload });
+async function png(w = 900, h = 700): Promise<string> {
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([30, 140, 126, 255], i);
+  return Buffer.from(await encodePng({ data, width: w, height: h })).toString('base64');
+}
+const PDF = Buffer.from('%PDF-1.7\n1 0 obj <<>> endobj\n%%EOF');
+let sets = 0;
+async function addFile(who: T, id: string, bytes: Buffer, name: string, more: Record<string, unknown> = {}) {
+  const set = `set-test-${++sets}`;
+  await bin(who.sessionToken, `/v1/market/listings/${id}/pieces?set=${set}&n=0`, bytes);
+  return post(who.sessionToken, `/v1/market/listings/${id}/files`, { set, count: 1, name, ...more });
+}
+/** A zip holding empty files with these names, optionally marked as locked. */
+function zip(names: string[], locked = false): Buffer {
+  const parts: Buffer[] = [];
+  const dir: Buffer[] = [];
+  let at = 0;
+  for (const n of names) {
+    const name = Buffer.from(n);
+    const head = Buffer.alloc(30);
+    head.writeUInt32LE(0x04034b50, 0);
+    head.writeUInt16LE(name.length, 26);
+    const c = Buffer.alloc(46);
+    c.writeUInt32LE(0x02014b50, 0);
+    c.writeUInt16LE(locked ? 1 : 0, 8);
+    c.writeUInt16LE(name.length, 28);
+    c.writeUInt32LE(at, 42);
+    parts.push(head, name);
+    dir.push(c, name);
+    at += 30 + name.length;
+  }
+  const list = Buffer.concat(dir);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(names.length, 8);
+  end.writeUInt16LE(names.length, 10);
+  end.writeUInt32LE(list.length, 12);
+  end.writeUInt32LE(at, 16);
+  return Buffer.concat([...parts, list, end]);
+}
+async function seller(name: string): Promise<T> {
+  const s = await member(`${name}@example.com`, name);
+  await post(s.sessionToken, '/v1/market/selling/rules');
+  return s;
+}
+/** An ebook ready to send: words, a price or free, its file and a first page. */
+async function ebook(who: T, over: Record<string, unknown> = {}): Promise<string> {
+  const made = await post(who.sessionToken, '/v1/market/listings', { category: 'ebooks', title: 'Lagos nights', about: 'A novella about one night market and three friends.', languages: ['en'], prices: { free: true }, ...over });
+  const id = made.json().listing.id as string;
+  expect((await addFile(who, id, PDF, 'Lagos nights.pdf')).json()).toMatchObject({ ok: true });
+  expect((await post(who.sessionToken, `/v1/market/listings/${id}/pictures`, { data: await png() })).json()).toMatchObject({ ok: true });
+  return id;
+}
+async function listed(who: T, staff: T, over: Record<string, unknown> = {}): Promise<string> {
+  const id = await ebook(who, over);
+  const sent = await post(who.sessionToken, `/v1/market/listings/${id}/send`);
+  expect(sent.json().listing.state).toBe('waiting');
+  expect((await post(staff.sessionToken, `/internal/v1/market/listings/${id}`, { approve: true })).statusCode).toBe(200);
+  return id;
+}
+async function checked(who: T, one: T, two: T) {
+  await post(who.sessionToken, '/v1/market/selling/checks');
+  await sellerCheckPassed(db, who.userId, 'identity', clock);
+  await sellerCheckPassed(db, who.userId, 'payout', clock);
+  await post(one.sessionToken, `/internal/v1/market/sellers/${who.userId}/approve`);
+  await post(two.sessionToken, `/internal/v1/market/sellers/${who.userId}/approve`);
+}
+const kinds = async (who: T) => (await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1 ORDER BY at, id', [who.userId])).map((n) => n.kind);
+
+describe('YuhMarket: selling', () => {
+  it('needs the age check and the seller rules, then a complete item, then a person’s approval, before anyone sees it', async () => {
+    const young = await signIn('young@example.com');
+    expect((await post(young.sessionToken, '/v1/market/selling/rules')).statusCode).toBe(403);
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const staff = await staffer('staff@example.com');
+    expect((await post(ama.sessionToken, '/v1/market/listings', { category: 'ebooks' })).json().field).toBe('rules');
+    await post(ama.sessionToken, '/v1/market/selling/rules');
+    const made = (await post(ama.sessionToken, '/v1/market/listings', { category: 'ebooks', title: 'Lagos nights' })).json().listing;
+    expect(made.missing).toEqual(['about', 'price', 'files', 'preview']);
+    expect((await post(ama.sessionToken, `/v1/market/listings/${made.id}/send`)).json().field).toBe('about');
+    const id = await ebook(ama);
+    expect((await get(kofi.sessionToken, '/v1/market')).json().items).toEqual([]);
+    await post(ama.sessionToken, `/v1/market/listings/${id}/send`);
+    expect((await get(kofi.sessionToken, `/v1/market/items/${id}`)).statusCode).toBe(404);
+    expect((await get(ama.sessionToken, '/internal/v1/market/listings')).statusCode).toBe(404);
+    expect((await post(staff.sessionToken, `/internal/v1/market/listings/${id}`, {})).json().field).toBe('reason');
+    await post(staff.sessionToken, `/internal/v1/market/listings/${id}`, { reason: 'The first page is blank.' });
+    expect((await get(ama.sessionToken, '/v1/market/selling')).json().listings.find((l: { id: string }) => l.id === id)).toMatchObject({ state: 'declined', reason: 'The first page is blank.' });
+    await post(ama.sessionToken, `/v1/market/listings/${id}/send`);
+    await post(staff.sessionToken, `/internal/v1/market/listings/${id}`, { approve: true });
+    const [item] = (await get(kofi.sessionToken, '/v1/market')).json().items;
+    expect(item).toMatchObject({ id, title: 'Lagos nights', from: null, seller: { username: 'ama.mensah' } });
+    expect(await kinds(ama)).toEqual(['market-answered', 'market-answered']);
+    expect(JSON.stringify(item)).not.toMatch(/"count"|sold|rating|views/);
+  });
+
+  it('refuses programs, locked zips, contact details, wrong ways to sell and prices outside the limits', async () => {
+    const ama = await seller('ama.mensah');
+    const t = ama.sessionToken;
+    const id = await ebook(ama);
+    expect((await addFile(ama, id, Buffer.concat([Buffer.from('MZ'), Buffer.alloc(80)]), 'book.pdf')).json().message).toMatch(/Programs/);
+    expect((await addFile(ama, id, zip(['read me.txt', 'setup.exe']), 'book.zip')).json().message).toMatch(/Programs/);
+    expect((await addFile(ama, id, zip(['word/document.xml', 'word/vbaProject.bin']), 'book.docx')).json().message).toMatch(/Programs/);
+    expect((await addFile(ama, id, zip(['a.pdf'], true), 'book.zip')).json().message).toMatch(/locked/);
+    expect((await addFile(ama, id, Buffer.from('fLaC and then some more'), 'song.flac')).json().message).toMatch(/can’t be sold here/);
+    const epub = (await addFile(ama, id, zip(['mimetype', 'META-INF/container.xml']), '../../Lagos: nights?.zip')).json().listing.files.at(-1);
+    expect(epub).toMatchObject({ ext: 'epub', name: 'Lagos nights.epub' });
+    expect((await put(t, `/v1/market/listings/${id}`, { about: 'WhatsApp me on +234 803 123 4567 for more' })).json().field).toBe('about');
+    expect((await put(t, `/v1/market/listings/${id}`, { prices: { once: 50 } })).json().message).toMatch(/lowest price is \$0\.99/);
+    expect((await put(t, `/v1/market/listings/${id}`, { prices: { once: 60000 } })).json().field).toBe('prices');
+    expect((await put(t, `/v1/market/listings/${id}`, { prices: { commercial: 900 } })).json().message).toMatch(/isn’t sold that way/);
+    expect((await put(t, `/v1/market/listings/${id}`, { prices: { free: true, once: 900 } })).json().field).toBe('prices');
+    expect((await post(t, '/v1/market/listings', { category: 'courses', title: 'x' })).json().message).toMatch(/YuhLearn/);
+    images.set(['nudity']);
+    expect((await post(t, `/v1/market/listings/${id}/pictures`, { data: await png() })).statusCode).toBe(422);
+    expect(files.keys().filter((k) => k.startsWith('market-pieces/'))).toEqual([]);
+  });
+
+  it('keeps what is on sale while an edit waits, changes only a price at once, and gives new versions free with what changed', async () => {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    await checked(ama, one, two);
+    const id = await listed(ama, one, { prices: { once: 499 } });
+    await fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 499, currency: 'USD', paymentRef: 'pay-1' });
+    await put(ama.sessionToken, `/v1/market/listings/${id}`, { prices: { once: 699 } });
+    expect((await post(ama.sessionToken, `/v1/market/listings/${id}/send`)).json().listing.state).toBe('listed');
+    expect((await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item.from).toBe(699);
+    await put(ama.sessionToken, `/v1/market/listings/${id}`, { title: 'Lagos nights, second edition', whatsNew: 'A new last chapter.' });
+    await addFile(ama, id, PDF, 'Last chapter.pdf');
+    await post(ama.sessionToken, `/v1/market/listings/${id}/send`);
+    expect((await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item).toMatchObject({ title: 'Lagos nights', files: { count: 1 } });
+    clock = new Date(clock.getTime() + 60_000);
+    await post(one.sessionToken, `/internal/v1/market/listings/${id}`, { approve: true });
+    const lib = (await get(kofi.sessionToken, '/v1/market/library')).json().items[0];
+    expect(lib).toMatchObject({ title: 'Lagos nights, second edition', whatsNew: { note: 'A new last chapter.' } });
+    expect(lib.files).toHaveLength(2);
+    expect(await kinds(kofi)).toContain('market-update');
+  });
+
+  it('sells for money only after the partner’s checks and two different staff members', async () => {
+    const ama = await seller('ama.mensah');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    const id = await ebook(ama, { prices: { once: 499 } });
+    expect((await post(ama.sessionToken, `/v1/market/listings/${id}/send`)).json().field).toBe('checks');
+    await post(ama.sessionToken, '/v1/market/selling/checks');
+    const approve = (s: T) => post(s.sessionToken, `/internal/v1/market/sellers/${ama.userId}/approve`);
+    expect((await approve(one)).statusCode).toBe(409);
+    await sellerCheckPassed(db, ama.userId, 'identity', clock);
+    await sellerCheckPassed(db, ama.userId, 'payout', clock);
+    expect((await approve(one)).json().approved).toBe(false);
+    expect((await approve(one)).statusCode).toBe(403);
+    expect((await approve(two)).json().approved).toBe(true);
+    expect((await post(ama.sessionToken, `/v1/market/listings/${id}/send`)).json().listing.state).toBe('waiting');
+    await post(one.sessionToken, `/internal/v1/market/listings/${id}`, { approve: true });
+    await post(one.sessionToken, `/internal/v1/market/sellers/${ama.userId}/pause`, { reason: 'Two serious reports.' });
+    expect((await get(two.sessionToken, '/v1/market')).json().items).toEqual([]);
+    expect((await get(ama.sessionToken, '/v1/market/selling')).json().seller.paused).toBe('Two serious reports.');
+  });
+
+  it('asks who a culture item comes from, and an advisor’s check when it isn’t the seller’s own', async () => {
+    const ama = await seller('ama.mensah');
+    const staff = await staffer('staff@example.com');
+    const id = await ebook(ama, { category: 'festival-guides' });
+    expect((await post(ama.sessionToken, `/v1/market/listings/${id}/send`)).json().field).toBe('culture');
+    await put(ama.sessionToken, `/v1/market/listings/${id}`, { culture: 'advisor' });
+    await post(ama.sessionToken, `/v1/market/listings/${id}/send`);
+    expect((await post(staff.sessionToken, `/internal/v1/market/listings/${id}`, { approve: true })).json().field).toBe('cultureChecked');
+    expect((await post(staff.sessionToken, `/internal/v1/market/listings/${id}`, { approve: true, cultureChecked: true })).statusCode).toBe(200);
+  });
+});
+
+describe('YuhMarket: looking and getting', () => {
+  it('shows previews clean at normal size and marked on zoom and download until the item is theirs', async () => {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    await checked(ama, one, two);
+    const id = await listed(ama, one, { prices: { once: 499 } });
+    const item = (await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item;
+    const url = `/v1/market/items/${id}/pictures/${item.pictures[0].id}`;
+    const seen = async (who: T, q: string) => decode(new Uint8Array((await get(who.sessionToken, url + q)).rawPayload), 'image/webp');
+    const spread = (p: { data: Uint8Array }) => {
+      let [lo, hi] = [255, 0];
+      for (let i = 1; i < p.data.length; i += 4) [lo, hi] = [Math.min(lo, p.data[i]!), Math.max(hi, p.data[i]!)];
+      return hi - lo;
+    };
+    const normal = await seen(kofi, '');
+    expect(normal.width).toBe(640);
+    expect(spread(normal)).toBeLessThan(12);
+    expect(spread(await seen(kofi, '?use=zoom'))).toBeGreaterThan(20);
+    // Asking for a wider "normal" one never gets the larger clean copy.
+    expect((await seen(kofi, '?w=1280')).width).toBe(640);
+    const saved = await get(kofi.sessionToken, `${url}?use=download`);
+    expect(saved.headers['content-disposition']).toMatch(/attachment/);
+    await fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 499, currency: 'USD', paymentRef: 'pay-1' });
+    const zoomed = await seen(kofi, '?use=zoom');
+    expect(zoomed.width).toBe(900);
+    expect(spread(zoomed)).toBeLessThan(12);
+  });
+
+  it('gives the original only to people who have it; free items go to the library in one tap', async () => {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const esi = await member('esi@example.com', 'esi.owusu');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    await checked(ama, one, two);
+    const free = await listed(ama, one);
+    const paid = await listed(ama, one, { prices: { once: 499 } });
+    expect((await post(kofi.sessionToken, `/v1/market/items/${paid}/get`)).statusCode).toBe(403);
+    expect((await post(kofi.sessionToken, `/v1/market/items/${free}/get`)).statusCode).toBe(200);
+    const [mine] = (await get(kofi.sessionToken, '/v1/market/library')).json().items;
+    const url = `/v1/market/library/${free}/files/${mine.files[0].id}`;
+    const got = await get(kofi.sessionToken, url);
+    expect(got.rawPayload.equals(PDF)).toBe(true);
+    expect(got.headers['content-disposition']).toMatch(/attachment/);
+    expect(got.headers['x-content-type-options']).toBe('nosniff');
+    expect((await get(esi.sessionToken, url)).statusCode).toBe(404);
+    // Taken off YuhMarket: nobody new sees it, and whoever has it keeps it.
+    expect((await del(ama.sessionToken, `/v1/market/listings/${free}`)).json().kept).toBe(true);
+    expect((await get(esi.sessionToken, `/v1/market/items/${free}`)).statusCode).toBe(404);
+    expect((await get(kofi.sessionToken, url)).statusCode).toBe(200);
+    // Nobody has the other one, so its files go too.
+    await del(ama.sessionToken, `/v1/market/listings/${paid}`);
+    expect(files.keys().filter((k) => k.startsWith(`market/${paid}/`))).toEqual([]);
+  });
+
+  it('finds by the start of words, sends services and tickets to where they live, saves to the same lists, and hides across a block', async () => {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const staff = await staffer('staff@example.com');
+    const id = await listed(ama, staff);
+    const find = async (q: string) => (await get(kofi.sessionToken, `/v1/market?q=${encodeURIComponent(q)}`)).json();
+    expect((await find('nig')).items).toHaveLength(1);
+    expect((await find('@ama')).items).toHaveLength(1);
+    expect((await find('ights')).items).toHaveLength(0);
+    expect((await find('Tickets')).elsewhere).toBe('YuhEvents');
+    expect((await get(kofi.sessionToken, '/v1/market?group=software')).json().items).toEqual([]);
+    await post(kofi.sessionToken, `/v1/market/items/${id}/save`, {});
+    expect((await get(kofi.sessionToken, '/v1/market/saved?list=later')).json().items).toHaveLength(1);
+    expect((await get(kofi.sessionToken, `/v1/market/items/${id}`)).json().item.saved).toEqual(['later']);
+    expect((await get(kofi.sessionToken, '/v1/me/lists')).json().lists.map((l: { id: string }) => l.id)).toContain('later');
+    expect((await post(kofi.sessionToken, `/v1/market/items/${id}/report`, { reason: 'spam' })).statusCode).toBe(200);
+    await post(staff.sessionToken, `/internal/v1/market/listings/${id}/take-down`, { reason: 'Copied from another writer.' });
+    await post(ama.sessionToken, `/v1/market/listings/${id}/pause`, { on: false });
+    expect((await get(kofi.sessionToken, '/v1/market')).json().items).toEqual([]);
+    const other = await listed(ama, staff);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, kofi.userId, clock.toISOString()]);
+    expect((await get(kofi.sessionToken, '/v1/market')).json().items).toEqual([]);
+    expect((await get(kofi.sessionToken, `/v1/market/items/${other}`)).statusCode).toBe(404);
+  });
+
+  it('plays a sound’s 30-second clip with the spoken tag for people who don’t have it, and clean once they do', async () => {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    await checked(ama, one, two);
+    const made = (await post(ama.sessionToken, '/v1/market/listings', { category: 'beats', title: 'Amapiano beat pack', about: 'Six log-drum beats at 112.', prices: { personal: 299, commercial: 999 } })).json().listing;
+    const song = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=220:duration=40', '-ac', '1', '-ar', '22050', '-f', 'wav', 'pipe:1'], { maxBuffer: 64e6 });
+    expect((await addFile(ama, made.id, song, 'Beat one.wav')).json().listing.missing).toEqual([]);
+    await post(ama.sessionToken, `/v1/market/listings/${made.id}/send`);
+    await post(one.sessionToken, `/internal/v1/market/listings/${made.id}`, { approve: true });
+    const item = (await get(kofi.sessionToken, `/v1/market/items/${made.id}`)).json().item;
+    expect(item.clip.kind).toBe('audio');
+    expect(Math.round(item.clip.seconds)).toBe(M.previews.byKind.audio.maxSeconds);
+    expect(item.ways.map((w: { way: string }) => w.way)).toEqual(['personal', 'commercial']);
+    const clip = async () => (await get(kofi.sessionToken, `/v1/market/items/${made.id}/clip`)).rawPayload;
+    const marked = await clip();
+    await fulfilSale(ctx(), { userId: kofi.userId, listingId: made.id, way: 'commercial', amount: 999, currency: 'USD', paymentRef: 'pay-9' });
+    const clean = await clip();
+    expect(marked.length).toBeGreaterThan(1000);
+    expect(clean.equals(marked)).toBe(false);
+    expect((await get(kofi.sessionToken, '/v1/market/orders')).json().orders[0].terms).toMatch(/paid for or sell/);
+  }, 60_000);
+
+  it('scans again what the scan service missed, and never shows it before', async () => {
+    const ama = await seller('ama.mensah');
+    const id = await ebook(ama);
+    images.set('down');
+    const waiting = (await post(ama.sessionToken, `/v1/market/listings/${id}/pictures`, { data: await png() })).json().listing.pictures.at(-1);
+    expect(waiting.status).toBe('checking');
+    expect((await sweepMarket(ctx())).scanned).toBe(1);
+    expect((await get(ama.sessionToken, '/v1/market/selling')).json().listings[0].pictures.at(-1).status).toBe('shown');
+  });
+});
+
+describe('YuhMarket: orders', () => {
+  async function sale() {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    await checked(ama, one, two);
+    const id = await listed(ama, one, { prices: { once: 1000 } });
+    const buy = () => fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 1000, currency: 'USD', paymentRef: 'pay-1' });
+    return { ama, kofi, one, two, id, order: await buy(), buy };
+  }
+  afterEach(() => onOrderMoney(null));
+  const day = 86_400_000;
+
+  it('one payment makes one order; the seller keeps 90%; it counts as received when the review window ends', async () => {
+    const { ama, kofi, id, order, buy } = await sale();
+    expect(await salePrice(db, id, 'once')).toMatchObject({ amount: 1000, currency: 'USD', sellerId: ama.userId });
+    expect(await salePrice(db, id, 'monthly')).toBeNull();
+    expect((await buy()).id).toBe(order.id);
+    expect(order.number).toMatch(/^YS-[2-9A-HJ-NP-TV-Z]{8}$/);
+    const [bought] = (await get(kofi.sessionToken, '/v1/market/orders')).json().orders;
+    expect(bought).toMatchObject({ role: 'buyer', step: 'delivered', money: 'held' });
+    expect(bought).not.toHaveProperty('sellerGets');
+    expect((await get(ama.sessionToken, '/v1/market/orders?as=seller')).json().orders[0].sellerGets).toBe(900);
+    const paid: string[] = [];
+    onOrderMoney({ release: async (_c, o) => paid.push(`release ${o.seller_gets}`) > 0, refund: async () => true });
+    clock = new Date(clock.getTime() + 3 * day - 1000);
+    expect(await sweepOrders(ctx())).toEqual({ received: 0, moved: 0 });
+    clock = new Date(clock.getTime() + 2000);
+    expect(await sweepOrders(ctx())).toEqual({ received: 1, moved: 1 });
+    expect(await sweepOrders(ctx())).toEqual({ received: 0, moved: 0 });
+    expect(paid).toEqual(['release 900']);
+    expect((await get(kofi.sessionToken, `/v1/market/orders/${order.id}`)).json().order.steps.map((s: { step: string }) => s.step)).toEqual(expect.arrayContaining(['placed', 'paid', 'delivered', 'received', 'paid-out']));
+    expect((await db.query<{ type: string }>("SELECT type FROM events WHERE stream = $1 ORDER BY seq", [`order:${order.id}`])).map((e) => e.type)).toEqual(['order.placed', 'order.delivered', 'order.received']);
+  });
+
+  it('a problem holds the money; the seller answers, a reviewer decides, and an appeal goes to someone else', async () => {
+    const { ama, kofi, one, two, order } = await sale();
+    const url = `/v1/market/orders/${order.id}`;
+    expect((await post(kofi.sessionToken, `${url}/problem`, { kind: 'not-as-described' })).json().field).toBe('note');
+    await post(kofi.sessionToken, `${url}/problem`, { kind: 'not-as-described', note: 'Half the pages are missing.' });
+    expect((await get(one.sessionToken, '/internal/v1/market/problems')).json().items).toEqual([]);
+    clock = new Date(clock.getTime() + 4 * day);
+    expect(await sweepOrders(ctx())).toEqual({ received: 0, moved: 0 });
+    await post(ama.sessionToken, `${url}/answer`, { note: 'The file has all 80 pages.' });
+    expect((await get(one.sessionToken, '/internal/v1/market/problems')).json().items).toHaveLength(1);
+    await post(one.sessionToken, `/internal/v1/market/problems/${order.id}`, { side: 'seller', note: 'All 80 pages are in the file.' });
+    expect((await get(kofi.sessionToken, url)).json().order).toMatchObject({ money: 'release', problem: { decision: 'seller', canAppeal: true } });
+    await post(kofi.sessionToken, `${url}/appeal`, { note: 'Pages 40 to 80 are blank.' });
+    expect((await post(one.sessionToken, `/internal/v1/market/problems/${order.id}`, { side: 'buyer', note: 'They are blank.' })).statusCode).toBe(409);
+    await post(two.sessionToken, `/internal/v1/market/problems/${order.id}`, { side: 'buyer', note: 'They are blank, sorry.' });
+    onOrderMoney({ release: async () => true, refund: async () => true });
+    await sweepOrders(ctx());
+    expect((await get(kofi.sessionToken, url)).json().order).toMatchObject({ step: 'refunded', money: 'refunded' });
+    expect((await get(kofi.sessionToken, '/v1/market/library')).json().items).toEqual([]);
+    expect((await get(one.sessionToken, url)).statusCode).toBe(404);
+  });
+});

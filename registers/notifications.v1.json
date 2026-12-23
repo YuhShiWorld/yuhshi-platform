@@ -98,6 +98,21 @@
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
   },
   {
+   "id": "market-answered",
+   "default": true,
+   "what": "YuhShi checked your YuhMarket item or your seller checks: it is on sale, or what to put right"
+  },
+  {
+   "id": "market-update",
+   "default": true,
+   "what": "Something you have from YuhMarket has a new version, free for you, with what changed"
+  },
+  {
+   "id": "order-moved",
+   "default": true,
+   "what": "An order of yours moved on (sold, received, a problem raised, answered or decided)"
+  },
+  {
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
