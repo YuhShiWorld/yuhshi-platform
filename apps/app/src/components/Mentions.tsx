@@ -3,6 +3,7 @@
  * person; anyone who no longer exists or has blocked you stays plain words. An old handle from a recent rename opens
  * the right person. Words are isolated so a mention in another direction never jumps across them.
  */
+import { openYarns } from '../yarns';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { linksIn } from '@yuhshi/registers/link-previews';
@@ -190,7 +191,7 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
                 icon="video"
                 label={w.t('mentions.videos')}
                 onPress={() => {
-                  requestWatch({ kind: 'yarns', userId: p.userId });
+                  openYarns({ user: p.userId });
                   onClose();
                 }}
                 testID="person-videos"

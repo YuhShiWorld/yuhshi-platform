@@ -4,6 +4,7 @@
  */
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
+import { YarnHost } from './YarnPlayer';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
 import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -637,6 +638,8 @@ export function Shell() {
         {/* A YuhGo coming in: asked about while the app is open, answered or declined in one sheet. */}
         <IncomingCalls />
         <PubHost />
+        {/* Every YuhYarn plays in its own story player, over the app (rule "yarn-player"). */}
+        <YarnHost nav={nav} />
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}

@@ -20,9 +20,11 @@ describe('what YuhHome decides', () => {
     expect(greetingIn(g, ['en', 'xx'], 'en', 'evening')).toBeNull();
     expect(greetingIn(g, ['yo-NG'], 'en', 'morning')).toEqual({ lang: 'yo', words: 'Ẹ káàárọ̀' });
   });
-  it('shows one YuhYarns card per person with one up now, newest first, on their newest (owner, 2026-12-19)', () => {
+  it('shows one YuhYarns card per person with one up now, on their newest, in time order only (owner, 2026-12-23)', () => {
     const y = (id: string, who: string, at: string) => ({ id, creator: { userId: who }, postedAt: at });
     expect(yarnPeople([y('a1', 'ana', '2026-12-19T08:00'), y('k1', 'kofi', '2026-12-19T09:00'), y('a2', 'ana', '2026-12-19T10:00'), { id: 'x', creator: null, postedAt: null }]).map((v) => v.id)).toEqual(['a2', 'k1']);
+    // Unwatched first by their oldest unwatched YuhYarn, oldest to newest: never ranked.
+    expect(yarnPeople([y('k1', 'kofi', '2026-12-19T09:00'), y('z1', 'zed', '2026-12-19T07:00')]).map((v) => v.id)).toEqual(['z1', 'k1']);
     // Someone whose YuhYarns you have all watched comes after those with a new one, with a grey ring.
     const seen = yarnPeople([{ ...y('a3', 'ana', '2026-12-19T11:00'), seen: true }, y('k2', 'kofi', '2026-12-19T09:00')]);
     expect(seen.map((v) => [v.id, v.seen])).toEqual([['k2', false], ['a3', true]]);

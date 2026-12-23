@@ -4,6 +4,7 @@
  * of their new YuhGlints), and how many keep up with you, shown only to you and only from 5. The list is private: only
  * you see it. Calls and messages say what will appear until they are built (Placeholder Framework, never invented).
  */
+import { openYarns } from '../yarns';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -105,7 +106,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
                       label={w.t('keepups.yarns', { name: nameOf(c) })}
                       disabled={offline}
                       onPress={() => {
-                        requestWatch({ kind: 'yarns', userId: c.userId });
+                        openYarns({ user: c.userId });
                         nav.switchTo('discover');
                       }}
                       testID={`yarns-${c.userId}`}

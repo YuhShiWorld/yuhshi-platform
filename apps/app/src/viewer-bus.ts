@@ -86,10 +86,11 @@ export function onCreateRequest(l: ((m: CreateMode) => void) | null): void {
  * (Call back from a missed call). Read without taking it, so a first render that is thrown away never loses it; the
  * camera lets go of it once it is on screen.
  */
-type CreateStart = { topic: string | null; people: 'go' | null };
+/** `replyTo`: a YuhYarn being answered with a YuhYarn; it shows as a small card in the new one. */
+type CreateStart = { topic: string | null; people: 'go' | null; replyTo?: string | null };
 let createStart: CreateStart = { topic: null, people: null };
-export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null): void {
-  createStart = { topic, people };
+export function requestCreate(m: CreateMode, topic: string | null = null, people: 'go' | null = null, more: { replyTo?: string } = {}): void {
+  createStart = { topic, people, replyTo: more.replyTo ?? null };
   createListener?.(m);
 }
 export function peekCreateStart(): CreateStart {
