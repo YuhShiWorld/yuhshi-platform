@@ -26,6 +26,7 @@ import { editPhoto } from '../create/host';
 import { chosenExperience, editExperience, openExperience, placeAsked, type ExperienceView, type SessionView } from '../explore-bus';
 import { languageOptions, placeOptions } from '../lists';
 import { watchChooser } from '../pick-file';
+import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
 const ANY = '__any';
@@ -223,6 +224,8 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
   const enter = (q: SessionView) => void act(`enter-${q.id}`, () => session.api.post(`/v1/explore/sessions/${q.id}/${own ? 'start' : 'enter'}`)).then((ok) => ok && setInRoom(q.id));
   const ahead = x.sessions.filter((q) => !q.cancelled && !q.ended);
   const mine = ahead.find((q) => q.booked);
+  // A room that is open, or that the host can open now: the one main thing to do, above everything else.
+  const now = ahead.find((q) => !q.removed && (own ? q.live || q.canOpen : q.live && q.booked));
   const chooseCover = async () => {
     setProblem(null);
     const stop = Platform.OS === 'web' ? watchChooser(() => setProblem(w.t('comments.filesBlocked'))) : () => {};
@@ -265,12 +268,11 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
     setWhenError(undefined);
     setSheet('time');
   };
-  const stateOf = (q: SessionView) => (q.cancelled ? w.t('explore.cancelled') : q.ended ? w.t('explore.finished') : q.removed ? w.t('explore.removed') : q.live ? w.t('events.liveNow') : own ? w.tn('explore.bookedCount', q.guests?.length ?? 0) : q.booked ? w.t('explore.booked') : q.full ? w.t('explore.full') : w.t('explore.group', { count: w.number(x.groupSize) }));
+  const stateOf = (q: SessionView) => (q.cancelled ? w.t('explore.cancelled') : q.ended ? w.t('explore.finished') : q.removed ? w.t('explore.removed') : q.live ? w.t('events.liveNow') : own ? w.tn('explore.bookedCount', q.guests?.length ?? 0) : q.booked ? w.t('explore.booked') : q.full ? w.t('explore.full') : w.t('explore.hasRoom'));
   /** The one thing to do about a time, small beside it; the rest is a tap away. */
   const doing = (q: SessionView) => {
     if (q.cancelled || q.ended || q.removed) return null;
-    if (own) return q.live || q.canOpen ? <Button size="sm" icon="live" label={w.t(q.live ? 'explore.backIn' : 'explore.openRoom')} loading={busy === `enter-${q.id}`} onPress={() => enter(q)} testID={`time-open-${q.id}`} /> : null;
-    if (q.booked) return q.live ? <Button size="sm" icon="live" label={w.t('explore.join')} loading={busy === `enter-${q.id}`} onPress={() => enter(q)} testID={`time-join-${q.id}`} /> : null;
+    if (own || q.booked) return null;
     if (q.full || q.live || x.priceCents || x.closed) return null;
     return <Button size="sm" variant={mine ? 'secondary' : 'primary'} label={w.t('explore.book')} accessibilityLabel={w.t('explore.bookSaid', { when: whenSaid(w, q.startsAt) })} loading={busy === `book-${q.id}`} onPress={() => void act(`book-${q.id}`, () => session.api.post(`/v1/explore/sessions/${q.id}/book`), w.t('explore.bookedNote'))} testID={`time-book-${q.id}`} />;
   };
@@ -289,13 +291,14 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="body.primary" style={{ fontWeight: '600' }} testID="experience-host">{name}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
-              {x.place ? <><Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1 }}>{w.country(x.place)}</Text><Flag code={x.place} size={iconSize.xs} /></> : x.host?.username ? <Text variant="meta.footnote" tone="secondary">{`@${x.host.username}`}</Text> : null}
+              {x.place ? <><Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1 }}>{w.country(x.place)}</Text><Flag code={x.place} size={iconSize.xs} /></> : x.host?.username ? <Text variant="meta.footnote" tone="secondary">{isolate(`@${x.host.username}`)}</Text> : null}
             </View>
           </View>
         </View>
         {note ? <Banner tone="success" icon="check" message={note} testID="experience-note" /> : null}
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="experience-problem" /> : null}
         {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Banner tone="info" icon="wallet" message={w.t(own ? 'explore.payingSoonHost' : 'explore.payingSoon')} testID="experience-paying" /> : null}
+        {now ? <Button fullWidth icon="live" label={w.t(!own ? 'explore.join' : now.live ? 'explore.backIn' : 'explore.openRoom')} loading={busy === `enter-${now.id}`} onPress={() => enter(now)} testID={`time-${own ? 'open' : 'join'}-${now.id}`} /> : null}
         {own && !x.closed ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             <Button size="sm" variant="secondary" icon="edit" label={w.t('explore.edit')} onPress={() => editExperience(nav, x)} testID="experience-edit" />
@@ -307,7 +310,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
       <Section title={w.t('explore.times')} hint={w.t('explore.timesZone', { zone: zoneName() })}>
         {x.sessions.map((q) => {
           const more = own ? !q.cancelled && !q.ended : q.booked && !q.cancelled && !q.ended;
-          return <Row key={q.id} icon={q.live ? 'live' : q.booked ? 'check' : 'events'} title={whenSaid(w, q.startsAt)} detail={stateOf(q)} trailing={doing(q) ?? undefined} {...(more ? { onPress: () => open(q, own ? 'hosted' : 'place') } : {})} testID={`time-${q.id}`} />;
+          return <Row key={q.id} icon={q.cancelled || q.removed ? 'close' : q.live ? 'live' : q.booked ? 'check' : 'events'} title={whenSaid(w, q.startsAt)} detail={stateOf(q)} trailing={doing(q) ?? undefined} {...(more ? { onPress: () => open(q, own ? 'hosted' : 'place') } : {})} testID={`time-${q.id}`} />;
         })}
         {!x.sessions.length ? <Row icon="events" title={w.t('explore.noTimes')} testID="time-none" /> : null}
         {own && !x.closed ? <Row icon="add" title={w.t('explore.addTime')} onPress={() => askTime(null)} action testID="time-add" /> : null}
@@ -362,7 +365,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
               <Text variant="heading.card" accessibilityRole="header">{w.t('explore.whoBooked')}</Text>
               <Text variant="meta.footnote" tone="secondary">{w.t(s.guests?.length ? 'explore.onlyYou' : 'explore.nobody')}</Text>
             </View>
-            {s.guests?.map((g) => <Row key={g.userId} leading={<Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} />} title={teacherName(w, g)} detail={g.username ? `@${g.username}` : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
+            {s.guests?.map((g) => <Row key={g.userId} leading={<Avatar name={teacherName(w, g)} size={parts.thread.avatar} hue={threadHue(g.userId)} />} title={teacherName(w, g)} detail={g.username ? isolate(`@${g.username}`) : undefined} trailing={g.country ? <Flag code={g.country} size={20} /> : undefined} testID={`guest-${g.userId}`} />)}
             {s.live ? null : (
               <>
                 <Button fullWidth variant="secondary" icon="events" label={w.t('explore.changeTime')} onPress={() => askTime(s)} testID="hosted-change" />

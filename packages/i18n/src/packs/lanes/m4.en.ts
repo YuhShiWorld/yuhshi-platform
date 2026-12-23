@@ -203,6 +203,7 @@ export const m4En = {
   "explore.booked": "You have a place",
   "explore.bookedNote": "You have a place. The host sees that you booked.",
   "explore.reminds": "We’ll remind you a day before and 10 minutes before.",
+  "explore.hasRoom": "Places free",
   "explore.full": "Full",
   "explore.cancelled": "Cancelled by the host",
   "explore.finished": "Finished",

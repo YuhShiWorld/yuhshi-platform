@@ -55,7 +55,7 @@ export function LearnCard({ picture, icon = 'learn', tint, corner, progress, tit
       style={({ pressed }) => [{ flexDirection: stacked ? 'column' : 'row', gap: space.md, paddingVertical: space.sm }, pressStyle(pressed, reduced)]}
       testID={testID}
     >
-      <View style={{ width: stacked ? '100%' : parts.learn.thumb, aspectRatio: 16 / 9, alignSelf: 'flex-start', borderRadius: parts.learn.thumbRadius, overflow: 'hidden', backgroundColor: tint ?? colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: stacked ? '100%' : parts.learn.thumb, aspectRatio: 16 / 9, alignSelf: 'flex-start', borderRadius: parts.learn.thumbRadius, overflow: 'hidden', backgroundColor: tint ?? colors.background.card, ...(picture ? {} : { borderWidth: parts.card.border, borderColor: colors.border.subtle }), alignItems: 'center', justifyContent: 'center' }}>
         {picture ? <PictureImage path={picture} /> : <Icon name={icon} size={iconSize.lg} color={colors.text.secondary} />}
         {locked ? <View style={{ padding: space.xs, borderRadius: radius.full, backgroundColor: cinemaDark.glassSolid }}><Icon name="lock" size={iconSize.sm} color={neutral.white} /></View> : null}
         <View style={{ position: 'absolute', end: space.xs, bottom: space.xs + (progress > 0 ? parts.learn.progress : 0), borderRadius: radius.sm, paddingHorizontal: space.xs, backgroundColor: cinemaDark.glassSolid }}>

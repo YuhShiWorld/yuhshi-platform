@@ -32,7 +32,7 @@ STATES = [
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
-    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'paid', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -90,6 +90,8 @@ def experiences(st):
         return [experience(youHost=True, sessions=[time(1, 9, guests=guests, live=True), time(2, 10, guests=[]), time(3, 16, guests=guests)])]
     if st in ('m4-explore-booked', 'm4-explore-booked-page', 'm4-explore-place', 'm4-explore-move'):
         return [experience(sessions=[time(1, 9, booked=True), time(2, 10, full=True), time(3, 16)])]
+    if st == 'm4-explore-join':
+        return [experience(sessions=[time(1, 9, booked=True, live=True), time(3, 16)])]
     if st == 'm4-explore-paid':
         return [experience(priceCents=1200)]
     if st == 'm4-explore-cancelled':

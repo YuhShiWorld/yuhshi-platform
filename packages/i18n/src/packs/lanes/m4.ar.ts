@@ -205,6 +205,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "explore.booked": "لديك مكان",
   "explore.bookedNote": "لديك مكان. يرى المضيف أنك حجزت.",
   "explore.reminds": "سنذكّرك قبل يوم وقبل 10 دقائق.",
+  "explore.hasRoom": "أماكن متاحة",
   "explore.full": "مكتمل",
   "explore.cancelled": "ألغاه المضيف",
   "explore.finished": "انتهى",
