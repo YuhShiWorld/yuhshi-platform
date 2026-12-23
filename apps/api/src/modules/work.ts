@@ -621,6 +621,14 @@ export function workModule(ctx: AppContext) {
       await ctx.db.query('INSERT INTO work_sellers (user_id, rules_at) VALUES ($1, $2) ON CONFLICT DO NOTHING', [m.id, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });
+    /** The same checks as for YuhMarket: the partner's identity and payout checks, then two people at YuhShi. */
+    app.post('/v1/work/offers/checks', async (req, reply) => {
+      const m = await offering(req, reply);
+      if (!m) return reply;
+      const now = ctx.now().toISOString();
+      await ctx.db.query('INSERT INTO market_sellers (user_id, asked_at) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET asked_at = coalesce(market_sellers.asked_at, EXCLUDED.asked_at)', [m.id, now]);
+      return reply.send({ ok: true });
+    });
     function read(b: Record<string, unknown>, isNew: boolean): { set: Record<string, unknown> } | { field: string; message: string } {
       const set: Record<string, unknown> = {};
       if (isNew || b.category !== undefined) {

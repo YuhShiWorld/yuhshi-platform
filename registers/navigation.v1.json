@@ -443,6 +443,158 @@
    "path": "/apps/allow"
   },
   {
+   "id": "discover.work",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhWork"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work"
+  },
+  {
+   "id": "discover.work-service",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Service"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/service"
+  },
+  {
+   "id": "discover.work-ask",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-service",
+   "title": {
+    "en": "Ask for a quote"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/service/ask"
+  },
+  {
+   "id": "discover.work-mine",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Your work"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/mine"
+  },
+  {
+   "id": "discover.work-job",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-mine",
+   "title": {
+    "en": "Work"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/mine/work"
+  },
+  {
+   "id": "discover.work-quote",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-job",
+   "title": {
+    "en": "Your quote"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/mine/work/quote"
+  },
+  {
+   "id": "discover.work-offers",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Your services"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/services"
+  },
+  {
+   "id": "discover.work-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-offers",
+   "title": {
+    "en": "Service details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/services/service"
+  },
+  {
    "id": "settings.apps",
    "kind": "screen",
    "tab": "profile",

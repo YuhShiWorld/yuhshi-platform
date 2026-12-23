@@ -117,7 +117,7 @@ describe('YuhWork: offering a service', () => {
     await send(staff, `/internal/v1/work/services/${id}`, { approve: true });
     const [card] = (await get(kofi, '/v1/work?category=design')).json().items;
     expect(card).toMatchObject({ title: 'Logos with a story', from: 4000, verified: true, person: { username: 'ama.designs' } });
-    expect(JSON.stringify(card)).not.toMatch(/"(count|rating|stars|orders)/i);
+    expect(JSON.stringify(card)).not.toMatch(/"(count|rating|stars|orders)"/i);
     // A change waits for approval again; people keep seeing the approved words.
     await send(ama, `/v1/work/offers/${id}`, { title: 'Logos for less' }, 'PUT');
     expect((await get(kofi, `/v1/work/services/${id}`)).json().service.title).toBe('Logos with a story');

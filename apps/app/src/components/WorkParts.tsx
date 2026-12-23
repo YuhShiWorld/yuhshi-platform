@@ -1,0 +1,85 @@
+/** YuhWork's own parts: a service as a card (approved layout, 2026-12-08), a file that opens on the phone, and a message. */
+import { View } from 'react-native';
+import type { WordKey } from '@yuhshi/i18n';
+import { borderWidth, parts, space } from '@yuhshi/tokens';
+import { Avatar, Button, Card, Icon, IconButton, Text, threadHue, useTheme } from '@yuhshi/ui';
+import { useApp } from '../context';
+import { isolate } from '../market';
+import { saveFile } from '../save/save-file';
+import { personName, underName, type WorkCard, type WorkFile, type WorkNote, type WorkPerson } from '../work';
+import { useMediaHeaders } from './MarketItemSheet';
+
+export function PersonLine({ person, detail, size = parts.work.avatar }: { person: WorkPerson | null; detail: string; size?: number }) {
+  const { w } = useApp();
+  const name = personName(w, person);
+  return (
+    <View accessible style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <Avatar name={person?.displayName ?? person?.username ?? '?'} size={size as never} hue={threadHue(person?.userId)} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="body.primary" style={{ fontWeight: '700' }}>{name}</Text>
+        <Text variant="body.secondary" tone="secondary">{detail}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function WorkCardView({ card, width, onAsk, onView }: { card: WorkCard; width?: number; onAsk: () => void; onView: () => void }) {
+  const { w } = useApp();
+  const name = personName(w, card.person);
+  return (
+    <View style={width ? { width } : { alignSelf: 'stretch' }} testID={`work-card-${card.id}`}>
+      <Card style={{ flexGrow: 1 }}>
+        <View style={{ gap: space.md, flexGrow: 1 }}>
+          <PersonLine person={card.person} detail={underName(w, card)} />
+          <Text variant="body.primary" numberOfLines={2} style={{ flexGrow: 1 }} {...({ dir: 'auto' } as object)}>{`${isolate(card.title)}. ${isolate(card.line)}`}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {card.mine ? null : <Button size="sm" label={w.t('work.askQuote')} accessibilityLabel={w.t('work.askQuoteFrom', { name })} onPress={onAsk} testID={`work-ask-${card.id}`} />}
+            <Button size="sm" variant="secondary" label={w.t('work.view')} accessibilityLabel={w.t('work.viewName', { title: isolate(card.title), name })} onPress={onView} testID={`work-view-${card.id}`} />
+          </View>
+        </View>
+      </Card>
+    </View>
+  );
+}
+
+/** A file inside the work: its name and size, and Download; the one who added it can take it out before it is handed over. */
+export function FileLine({ jobId, file, onRemove, onProblem }: { jobId: string; file: WorkFile; onRemove?: () => void; onProblem: (words: string) => void }) {
+  const { w, platform } = useApp();
+  const { colors } = useTheme();
+  const headers = useMediaHeaders();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID={`work-file-${file.id}`}>
+      <Icon name="text" color={colors.text.secondary} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(file.name)}</Text>
+        <Text variant="meta.footnote" tone="secondary">{w.size(file.bytes)}</Text>
+      </View>
+      <IconButton icon="download" accessibilityLabel={w.t('work.download', { name: file.name })} onPress={() => void saveFile({ url: `${platform.apiBase}/v1/work/jobs/${jobId}/files/${file.id}`, name: file.name, ...(headers ? { headers } : {}) }).then((r) => r === 'failed' && onProblem(w.t('work.downloadFailed')))} testID={`work-file-get-${file.id}`} />
+      {onRemove ? <IconButton icon="delete" accessibilityLabel={w.t('work.takeOut', { name: file.name })} onPress={onRemove} testID={`work-file-remove-${file.id}`} /> : null}
+    </View>
+  );
+}
+
+/** One message, or one thing that happened, in the work's own line of time. */
+export function NoteView({ note, other }: { note: WorkNote; other: WorkPerson | null }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const who = note.by === null ? null : note.mine ? w.t('work.you') : personName(w, other);
+  const when = w.ago(note.at).short;
+  if (note.event) {
+    const said = w.t(`work.event.${note.event}` as WordKey);
+    return (
+      <Text variant="meta.footnote" tone="secondary" align="center" testID={`work-event-${note.event}`}>
+        {[who, said, note.words ? isolate(note.words) : null, when].filter(Boolean).join(' · ')}
+      </Text>
+    );
+  }
+  return (
+    <View accessible accessibilityLabel={`${who}. ${note.words}. ${w.ago(note.at).spoken}`} style={{ alignItems: note.mine ? 'flex-end' : 'flex-start', gap: space.xxs }} testID={`work-message-${note.id}`}>
+      <View style={{ maxWidth: `${parts.work.message * 100}%` as `${number}%`, borderRadius: parts.chat.bubbleRadius, paddingHorizontal: parts.chat.bubbleInline, paddingVertical: parts.chat.bubbleBlock, backgroundColor: note.mine ? colors.selected.fill : colors.background.card, ...(note.mine ? {} : { borderWidth: borderWidth.hairline, borderColor: colors.border.subtle }) }}>
+        <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(note.words)}</Text>
+      </View>
+      <Text variant="meta.footnote" tone="secondary">{`${who} · ${when}`}</Text>
+    </View>
+  );
+}
