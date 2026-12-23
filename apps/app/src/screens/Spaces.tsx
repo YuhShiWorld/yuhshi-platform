@@ -14,8 +14,9 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { canGive, spaces as S, type SpaceAccess, type SpaceAction, type SpaceRole, type SpaceType } from '@yuhshi/registers/spaces';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Composer, Flag, IconButton, Row, Skeleton, Text, TextField, useInputKind, MenuGroup } from '@yuhshi/ui';
+import { Banner, Bridge, Button, Check, Choice, Composer, Flag, IconButton, Row, Skeleton, Text, TextField, useInputKind, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { signWords, type SignState } from '../chat-signs';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -1350,12 +1351,38 @@ function ModerationSection({ sp, say }: Body) {
 type Channel = { id: string; name: string; general: boolean };
 type ChatMessage = { id: string; author: Person; body: string; at: string; hidden: boolean; yours: boolean };
 const chatChanged = new Set<() => void>();
+type ReadBy = { message: string; name: string | null; others: boolean };
+/** Messages on their way (signs: Waiting) or not sent, for this visit; the bar is free for the next one at once. */
+type Going = { key: number; space: string; channel: string; body: string; state: 'waiting' | 'failed' };
+let going: Going[] = [];
+let goingKey = 0;
+const goingChanged = new Set<() => void>();
+const setGoing = (next: Going[]) => {
+  going = next;
+  goingChanged.forEach((f) => f());
+};
+/** Sends one; a refusal by the rules gives the words back to the bar with the reason, no connection leaves it Not sent. */
+async function sendToSpace(session: ReturnType<typeof useApp>['session'], g: Going): Promise<{ ok: false; kind?: string; message?: string | null } | null> {
+  setGoing([...going.filter((x) => x.key !== g.key), { ...g, state: 'waiting' }]);
+  const r = await session.api.post(`/v1/spaces/${g.space}/channels/${g.channel}/messages`, { body: g.body });
+  if (r.ok || r.kind !== 'offline') setGoing(going.filter((x) => x.key !== g.key));
+  else setGoing(going.map((x) => (x.key === g.key ? { ...x, state: 'failed' } : x)));
+  if (r.ok) chatChanged.forEach((f) => f());
+  return r.ok || r.kind === 'offline' ? null : r;
+}
 
 /** One channel at a time, newest at the bottom; new messages arrive every few seconds while the section is open. */
 function ChatSection({ sp, say, channel, setChannel }: Body) {
   const { w, session } = useApp();
   const [channels, setChannels] = useState<{ list: Channel[]; canWrite: boolean; canManage: boolean } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [readBy, setReadBy] = useState<ReadBy | null>(null);
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const f = () => redraw((n) => n + 1);
+    goingChanged.add(f);
+    return () => void goingChanged.delete(f);
+  }, []);
   const [problem, setProblem] = useState<string | null>(null);
   const [item, setItem] = useState<ChatMessage | null>(null);
   const [managing, setManaging] = useState(false);
@@ -1378,11 +1405,12 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     setMessages(null);
     const pull = async () => {
-      const r = await session.api.get<{ messages: ChatMessage[]; last: string | null }>(`/v1/spaces/${sp.id}/channels/${channel}/messages${last ? `?after=${last}` : ''}`);
+      const r = await session.api.get<{ messages: ChatMessage[]; last: string | null; readBy?: ReadBy | null }>(`/v1/spaces/${sp.id}/channels/${channel}/messages${last ? `?after=${last}` : ''}`);
       if (!live) return;
       if (r.ok) {
         setProblem(null);
         const fresh = r.data.messages;
+        setReadBy(r.data.readBy ?? null);
         setMessages((was) => (last && was ? [...was, ...fresh.filter((x) => !was.some((y) => y.id === x.id))] : fresh));
         last = r.data.last ?? last;
       } else {
@@ -1421,6 +1449,8 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
     loadChannels();
   };
   if (!channels) return <Loading problem={problem} />;
+  const waiting = going.filter((g) => g.space === sp.id && g.channel === channel);
+  const newestMine = messages?.filter((x) => x.yours).at(-1)?.id;
   // Messages show in the order written and in each writer's own direction; times are how long ago on this device.
   return (
     <>
@@ -1448,7 +1478,7 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
         <Padded>
           <Skeleton shape="list" rows={4} />
         </Padded>
-      ) : messages.length ? (
+      ) : messages.length || waiting.length ? (
         <Section>
           {messages.map((x) => (
             <Fragment key={x.id}>
@@ -1460,6 +1490,14 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
               testID={`space-message-${x.id}`}
             />
             <RowLink words={x.body} testID={`space-message-link-${x.id}`} />
+            {/* Your newest message says how far it has come: Sent, or Read by one name, never how many (rule "signs"). */}
+            {x.id === newestMine && !waiting.length ? <SpaceSign state={readBy?.message === x.id ? 'read' : 'sent'} words={readBy?.message === x.id ? w.t(readBy.others ? 'spaces.chat.readByOthers' : 'spaces.chat.readBy', { name: readBy.name ?? w.t('video.someone') }) : signWords(w, 'sent')} /> : null}
+            </Fragment>
+          ))}
+          {waiting.map((g) => (
+            <Fragment key={g.key}>
+              <Row title={isolate(g.body)} {...(g.state === 'failed' ? { detail: w.t('spaces.chat.tryAgain'), onPress: () => void sendToSpace(session, g) } : {})} testID={`space-going-${g.state}`} />
+              <SpaceSign state={g.state} words={signWords(w, g.state)} />
             </Fragment>
           ))}
         </Section>
@@ -1486,6 +1524,16 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
   );
 }
 
+/** The sign under your newest message in a Space. */
+function SpaceSign({ state, words }: { state: SignState; words: string }) {
+  return (
+    <View accessible accessibilityLabel={words} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm }} testID="space-sign">
+      <Bridge state={state} />
+      <Text variant="meta.footnote" tone="secondary">{words}</Text>
+    </View>
+  );
+}
+
 /** The docked bar for the chosen channel (rule 24). */
 function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
   const { w, session, snap } = useApp();
@@ -1497,12 +1545,15 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const send = async () => {
     setEmoji(false);
-    const r = await session.api.post(`/v1/spaces/${sp.id}/channels/${channel}/messages`, { body: words });
-    setNote(problemOf(w, r));
-    if (r.ok) {
-      setWords('');
-      chatChanged.forEach((f) => f());
-    }
+    const body = words.trim();
+    if (!body) return;
+    setWords('');
+    setNote(null);
+    const refused = await sendToSpace(session, { key: (goingKey += 1), space: sp.id, channel, body, state: 'waiting' });
+    if (!refused) return;
+    // Refused by the rules: the words come back to be changed.
+    setWords((now) => now || body);
+    setNote(problemOf(w, refused));
   };
   return (
     <Composer

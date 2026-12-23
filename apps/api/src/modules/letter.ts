@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { words, type WordKey } from '@yuhshi/i18n';
+import { languageInfo, words, type WordKey } from '@yuhshi/i18n';
+import { darkTheme, lightTheme } from '@yuhshi/tokens';
 import { blog, isPublic } from '@yuhshi/registers/blog';
 import { cleanEmail, isDue, knownTimeZone, letter as L, postsFor } from '@yuhshi/registers/letter';
 import { hashToken, randomToken, requireUser } from '../auth';
@@ -22,7 +23,7 @@ interface Issue {
   id: string; status: 'draft' | 'review' | 'approved'; note: string; notes: Record<string, string>; post_ids: string[]; made_by: string; submitted_by: string | null;
   approved_by: string | null; approved_at: string | Date | null; returned: string | null; created_at: string | Date; sent: number; opened: number; unsubscribed: number;
 }
-type Post = { id: string; slug: string; title: string; summary: string; inShort: string[]; topics: string[]; translated: boolean };
+type Post = { cover: { id: string; alt: string } | null; id: string; slug: string; title: string; summary: string; inShort: string[]; topics: string[]; translated: boolean };
 
 const HOUR = 3_600_000;
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
@@ -40,7 +41,7 @@ const page = (ctx: AppContext, lang: string, path: string) => `${ctx.siteOrigin}
 
 /** The issue's posts as they are now, in one language: a correction shows corrected, an unpublished post is gone. */
 async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: string): Promise<Post[]> {
-  const rows = await ctx.db.query<{ id: string; slug: string; status: string; live_title: string | null; live_summary: string | null; live_in_short: string[] | null; live_topics: string[] | null; publish_at: string | Date | null; embargo_until: string | Date | null; t_title: string | null; t_summary: string | null; t_in_short: string[] | null }>(
+  const rows = await ctx.db.query<{ id: string; slug: string; status: string; live_title: string | null; live_summary: string | null; live_in_short: string[] | null; live_topics: string[] | null; live_cover_id: string | null; live_cover_alt: string | null; publish_at: string | Date | null; embargo_until: string | Date | null; t_title: string | null; t_summary: string | null; t_in_short: string[] | null }>(
     `SELECT p.*, t.title AS t_title, t.summary AS t_summary, t.in_short AS t_in_short
        FROM blog_posts p LEFT JOIN blog_translations t ON t.post_id = p.id AND t.lang = $2 AND t.passed
       WHERE p.id = ANY($1)`,
@@ -50,7 +51,7 @@ async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: st
   return issue.post_ids.flatMap((id) => {
     const r = by.get(id);
     if (!r || r.live_title === null || r.status === 'unpublished' || !isPublic({ status: 'published', publishAt: iso(r.publish_at), embargoUntil: iso(r.embargo_until) }, ctx.now())) return [];
-    return [{ id: r.id, slug: r.slug, title: r.t_title ?? r.live_title, summary: r.t_summary ?? r.live_summary ?? '', inShort: r.t_title ? (r.t_in_short ?? []) : (r.live_in_short ?? []), topics: r.live_topics ?? [], translated: lang === 'en' || r.t_title !== null }];
+    return [{ cover: r.live_cover_id ? { id: r.live_cover_id, alt: r.live_cover_alt ?? '' } : null, id: r.id, slug: r.slug, title: r.t_title ?? r.live_title, summary: r.t_summary ?? r.live_summary ?? '', inShort: r.t_title ? (r.t_in_short ?? []) : (r.live_in_short ?? []), topics: r.live_topics ?? [], translated: lang === 'en' || r.t_title !== null }];
   });
 }
 
@@ -70,6 +71,31 @@ export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
   };
 }
 
+const safe = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/**
+ * The same issue laid out: the posts' pictures, large words and one clear link each. Everything reads with pictures off
+ * (each has its words), nothing is loaded that could tell anyone the email was opened (the pictures have the same
+ * address for everybody), and no part needs a script. Colours are the tokens' own, light and dark.
+ */
+export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[]): string {
+  const w = words(s.lang);
+  const c = lightTheme;
+  const d = darkTheme;
+  const note = issue.notes[s.lang] ?? issue.note;
+  const dir = languageInfo(s.lang).dir;
+  const link = (url: string, label: string) => `<a class="a" href="${safe(url)}" style="color:${c.brand.text}">${safe(label)}</a>`;
+  /** A line of the plain version whose address becomes the link itself. */
+  const line = (text: string, url: string) => link(url, text.replace(url, '').replace(/[\s:：]+$/u, '').trim());
+  const post = (p: Post) => {
+    const url = `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}`;
+    return `<tr><td class="card"${p.translated ? '' : ' lang="en"'} style="background:${c.background.card};border-radius:20px;padding:20px">${p.cover ? `<img src="${safe(`${ctx.siteOrigin}/api/blog/pictures/${p.cover.id}?w=800`)}" alt="${safe(p.cover.alt)}" width="520" class="t" style="color:${c.text.primary};font-size:16px;display:block;width:100%;height:auto;border-radius:14px;margin:0 0 16px">` : ''}<h2 dir="auto" class="t" style="margin:0 0 8px;font-size:20px;line-height:1.3;color:${c.text.primary}">${safe(p.title)}</h2>${p.translated ? '' : `<p class="s" style="margin:0 0 8px;font-size:14px;color:${c.text.secondary}">${safe(w.t('letter.english'))}</p>`}${p.inShort.length ? `<ul class="t" style="margin:0 0 12px;padding-inline-start:20px;font-size:16px;line-height:1.5;color:${c.text.primary}">${p.inShort.map((x) => `<li dir="auto">${safe(x)}</li>`).join('')}</ul>` : `<p dir="auto" class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(p.summary)}</p>`}<p style="margin:0;font-size:16px;font-weight:700">${line(w.t('letter.read', { url }), url)}</p></td></tr><tr><td style="height:12px"></td></tr>`;
+  };
+  const web = page(ctx, s.lang, `/issues/${issue.id.toLowerCase()}`);
+  const change = page(ctx, s.lang, `/settings?key=${s.manage_key}`);
+  const stop = page(ctx, s.lang, `/settings?key=${s.manage_key}&stop=1`);
+  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1></td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${posts.map(post).join('')}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
+}
+
 /** Leaves at once: the address and what it chose are deleted; only the issue's total remains. */
 async function leave(db: Db, id: string): Promise<void> {
   await db.transaction(async (tx) => {
@@ -82,6 +108,11 @@ async function leave(db: Db, id: string): Promise<void> {
 export async function letterBounced(db: Db, email: string): Promise<void> {
   const s = (await db.query<{ id: string }>('SELECT id FROM letter_subscribers WHERE email = $1', [email.toLowerCase()]))[0];
   if (s) await leave(db, s.id);
+}
+
+/** An account that is deleted takes its YuhLetter address with it (call it before the user row goes). */
+export async function letterForget(db: Db, userId: string): Promise<void> {
+  for (const s of await db.query<{ id: string }>('SELECT id FROM letter_subscribers WHERE user_id = $1', [userId])) await leave(db, s.id);
 }
 
 /**
@@ -108,7 +139,7 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
       const first = await ctx.db.query('INSERT INTO letter_sends (issue_id, subscriber_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING issue_id', [issue.id, s.id, now.toISOString()]);
       if (!first.length || !posts.length) continue;
       try {
-        await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts) });
+        await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts), html: letterHtml(ctx, issue, s, posts), unsubscribeUrl: `${ctx.siteOrigin}/api/letter/stop?key=${s.manage_key}` });
         await ctx.db.query('UPDATE letter_issues SET sent = sent + 1 WHERE id = $1', [issue.id]);
         sent++;
       } catch {
@@ -124,6 +155,19 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
 export function letterModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     const db = ctx.db;
+    // The email partner's signed notices: an address that no longer works, or a person who called an email junk. The
+    // signature is over the exact words, so this one route keeps its body as it came.
+    await app.register(async (own) => {
+      own.removeAllContentTypeParsers();
+      own.addContentTypeParser('*', { parseAs: 'string', bodyLimit: 256 * 1024 }, (_req, body, done) => done(null, body));
+      own.post<{ Body: string }>('/internal/v1/email/notices', async (req, reply) => {
+        const partner = ctx.providers.email;
+        const notices = partner.readNotices?.({ headers: req.headers as Record<string, string | undefined>, body: String(req.body ?? '') }) ?? null;
+        if (!notices) return fail(reply, 'forbidden', 'Not allowed.');
+        for (const n of notices) await letterBounced(db, n.email);
+        return reply.send({ ok: true });
+      });
+    });
     /** What a person chose, checked. Missing choices keep what they had. */
     const choicesOf = async (b: Record<string, unknown>, was: { topics: string[]; lang: string; time_zone: string; day: string; hour: number }) => {
       const known = await topicIds(db);

@@ -9,6 +9,7 @@ import { useEvenVolume, type Level } from '../even-volume';
 import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
+import type { YarnReplyWho } from '@yuhshi/registers/chat';
 import { countries } from '@yuhshi/registers';
 import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
 import { wordStrength, type Levels } from '@yuhshi/registers/engagement';
@@ -43,6 +44,7 @@ import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
+import { AskSheet, WhoSheet, type YarnAsk } from '../components/YarnReplies';
 import { ReportForm } from '../components/Report';
 import { BarPlain, BarVideo, Bell, Padded, Page, Section, useBarOverVideo } from '../components/Chrome';
 import { useUnread } from '../dots';
@@ -3211,7 +3213,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   // A YuhYarn's own choices (owner, 2026-12-23): the place it shows as "From …", and whether people may answer with a YuhYarn.
   const [yarnPlace, setYarnPlace] = useState('');
   const [yarnReply, setYarnReply] = useState(false);
-  const yarnExtra = () => ({ ...(yarnPlace.trim() ? { place: yarnPlace.trim() } : {}), ...(yarnReply ? { replyYarn: true } : {}), ...(prepared?.replyTo ? { replyTo: prepared.replyTo } : {}) });
+  const [yarnWho, setYarnWho] = useState<{ who: YarnReplyWho; chosen: string[] }>({ who: 'keepups', chosen: [] });
+  const [yarnAsk, setYarnAsk] = useState<YarnAsk | null>(null);
+  const [yarnSheet, setYarnSheet] = useState<'who' | 'ask' | null>(null);
+  const yarnExtra = () => ({ replies: yarnWho, ...(yarnAsk ? { ask: yarnAsk } : {}), ...(yarnPlace.trim() ? { place: yarnPlace.trim() } : {}), ...(yarnReply ? { replyYarn: true } : {}), ...(prepared?.replyTo ? { replyTo: prepared.replyTo } : {}) });
   // Sign language (the agreed YuhHome design): cards say so, so people who sign can find it.
   const [signed, setSigned] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -3585,6 +3590,14 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   <Check flush label={w.t('yarn.allowReply')} hint={w.t('yarn.allowReplyHint')} checked={yarnReply} onChange={setYarnReply} testID="post-yarn-reply" />
                 </View>
               </Padded>
+              <Row icon="lock" title={w.t('yarnReply.who')} detail={w.t(`yarnReply.who.${yarnWho.who}` as WordKey)} onPress={() => setYarnSheet('who')} testID="post-yarn-who" />
+              <Row icon="text" title={w.t('yarnReply.ask')} detail={yarnAsk ? yarnAsk.question : w.t('yarnReply.askHint')} onPress={() => setYarnSheet('ask')} testID="post-yarn-ask" />
+              <AppSheet open={yarnSheet === 'who'} title={w.t('yarnReply.whoTitle')} onClose={() => setYarnSheet(null)} testID="post-yarn-who-sheet">
+                {yarnSheet === 'who' ? <WhoSheet videoId={null} setting={yarnWho} onSaved={(s) => { setYarnWho(s); setYarnSheet(null); }} /> : null}
+              </AppSheet>
+              <AppSheet open={yarnSheet === 'ask'} title={w.t('yarnReply.askTitle')} onClose={() => setYarnSheet(null)} testID="post-yarn-ask-sheet">
+                {yarnSheet === 'ask' ? <AskSheet videoId={null} ask={yarnAsk} onSaved={(a) => { setYarnAsk(a); setYarnSheet(null); }} /> : null}
+              </AppSheet>
             </Section>
           ) : null}
           <Section title={w.t('video.saveTitle')}>

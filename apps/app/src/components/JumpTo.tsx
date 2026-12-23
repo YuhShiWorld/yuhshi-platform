@@ -9,6 +9,7 @@ import { countries } from '@yuhshi/registers';
 import { findMatches, foldForSearch, SEARCH_WORDS_FROM } from '@yuhshi/registers/find';
 import { plainWordsFor } from '@yuhshi/registers/name-words';
 import { Button } from '@yuhshi/ui';
+import { openAssist } from '../assist';
 import { askHardToFind } from '../hard-to-find';
 import { AllPlaces } from './AllPlaces';
 import { CONTENT_MAX, HomeBar, Padded, TopBar } from './Chrome';
@@ -152,7 +153,9 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
             <Padded>
               <Text variant="body.primary" tone="secondary">{places.length ? w.t('jump.none') : w.t('search.none')}</Text>
               {query.trim() ? (
-                <View style={{ alignItems: 'flex-start', paddingTop: space.sm }}>
+                <View style={{ alignItems: 'flex-start', gap: space.sm, paddingTop: space.sm }}>
+                  {/* YuhAssist answers on the phone; the question is never sent. */}
+                  <Button size="sm" icon="idea" label={w.t('assist.ask')} onPress={() => { onClose(); openAssist(query.trim()); }} testID="jump-assist" />
                   <Button size="sm" variant="secondary" icon="mutual-yes" label={w.t('menu.hardToFind')} onPress={() => { onClose(); askHardToFind('search', query.trim()); }} testID="jump-hard" />
                 </View>
               ) : null}

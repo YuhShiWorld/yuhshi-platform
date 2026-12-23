@@ -150,4 +150,13 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Added by M (M1's note): messages are translated again after a low rating, as YuhComments are.
+    id: 'm1_004_chat_retranslation',
+    sql: `
+      ALTER TABLE chat_translations ADD COLUMN improved_at timestamptz;
+      -- When a low rating was last looked at, so words that can't be made better aren't tried again every hour.
+      ALTER TABLE chat_translations ADD COLUMN looked_at timestamptz;
+    `,
+  },
 ];

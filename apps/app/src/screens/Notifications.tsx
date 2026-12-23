@@ -58,6 +58,11 @@ export function Notifications({ nav }: { nav: Navigate }) {
       requestWatch({ kind: 'video', id: n.link.videoId });
       nav.switchTo('discover');
     } else if ((n.kind === 'reply' || n.kind === 'mention') && n.link.videoId) setThread(n.link.videoId);
+    // A translation you rated low was made better: back to where you read it.
+    else if (n.kind === 'translation-improved') {
+      if (n.link.chatWith) openChat({ with: n.link.chatWith });
+      else if (n.link.videoId) setThread(n.link.videoId);
+    }
     // YuhChat, and a reaction to your YuhYarn, which lands there.
     else if ((n.kind === 'chat' || n.kind === 'yarn-reaction') && n.link.chatWith) openChat({ with: n.link.chatWith });
     else if (n.kind === 'turn') nav.open('world.yuhshi');

@@ -522,7 +522,7 @@ class FakeApi:
             if '/channels/' in path and path.endswith('/messages'):
                 if 'after=' in route.request.url:
                     return body(200, {'ok': True, 'messages': [], 'last': None})
-                return body(200, {'ok': True, 'last': 'msg_3', 'messages': [{'id': 'msg_1', 'author': kofi, 'body': 'Akwaaba, everyone! Weaving night is on Saturday.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_2', 'author': longp, 'body': 'Does anyone have a spare shuttle I could borrow for the weekend workshop in Bonwire?', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_3', 'author': ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), 'body': 'Medaase!', 'at': at, 'hidden': False, 'yours': True}]})
+                return body(200, {'ok': True, 'last': 'msg_3', 'readBy': {'message': 'msg_3', 'name': 'Kofi Boateng', 'others': True}, 'messages': [{'id': 'msg_1', 'author': kofi, 'body': 'Akwaaba, everyone! Weaving night is on Saturday.', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_2', 'author': longp, 'body': 'Does anyone have a spare shuttle I could borrow for the weekend workshop in Bonwire?', 'at': at, 'hidden': False, 'yours': False}, {'id': 'msg_3', 'author': ppl('usr_1', 'Ama Mensah', 'ama.mensah', 'GH'), 'body': 'Medaase!', 'at': at, 'hidden': False, 'yours': True}]})
             if path.endswith('/rooms') and route.request.method == 'GET':
                 return body(200, {'ok': True, 'canOpen': True, 'rooms': [{'id': 'srm_1', 'title': 'Evening weaving chat', 'openedAt': at, 'openedBy': kofi, 'yours': False}, {'id': 'srm_2', 'title': 'Kente patterns, weaving and meanings', 'openedAt': at, 'openedBy': longp, 'yours': False}]})
             if '/rooms/' in path or path.endswith('/rooms'):
@@ -906,6 +906,7 @@ STATES = [
     ('username-undo', '/profile/username', True, None),
     ('quick-hide', '/world', True, 'quick-hide'),
     ('settings-footer', '/settings', True, 'scroll-end'),
+    ('settings-signs', '/settings', True, 'settings-signs'),
     ('safety', '/settings/safety', True, None),
     ('report-errors', '/settings/safety/report', True, 'report-empty'),
     ('report-urgent', '/settings/safety/report', True, 'report'),
@@ -1160,6 +1161,10 @@ STATES = [
     ('discover-post-caption-start', '/discover/post', True, 'post-caption-start'),
     # YuhStudio (NEW UPDATE, 2026-12-18): the thumbnail's suggested moments, and changing it later from Your videos.
     ('discover-post-thumbnail', '/discover/post', True, 'post-thumbnail'),
+    # A YuhYarn's own choices before it is posted: who can reply, and the Ask sticker.
+    ('discover-post-yarn', '/discover/post', True, 'post-yarn'),
+    ('discover-post-yarn-who', '/discover/post', True, 'post-yarn-who'),
+    ('discover-post-yarn-ask', '/discover/post', True, 'post-yarn-ask'),
     ('discover-mine-thumbnail', '/discover/mine', True, 'mine-thumbnail'),
     ('discover-captions', '/discover', True, 'video-captions'),
     # The title line over the video and its details (owner, 2026-12-11): YuhLike, YuhViews, YuhComment, YuhDate (words and a
@@ -2438,6 +2443,10 @@ def run():
                             settled(page, f'space-section-{sec}')
                             page.get_by_test_id(f'space-section-{sec}').click()
                             page.get_by_test_id(mark).wait_for()
+                            if setup == 'space-chat':
+                                # Your newest message says who read it, by one name (rule "signs").
+                                page.get_by_test_id('space-sign').scroll_into_view_if_needed()
+                                page.wait_for_timeout(200)
                             if setup == 'chat-panel':
                                 # The same picker wherever people write (owner, 2026-12-17): Spaces chat opens it too.
                                 settled(page, 'space-chat-emoji')
@@ -3019,13 +3028,33 @@ def run():
                     page.get_by_test_id('video-end-set').first.click()
                     page.get_by_test_id('from-yuhshi').wait_for()
                     page.wait_for_timeout(300)
-                if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except', 'post-thumbnail'):
+                if setup in ('post-chosen', 'post-default', 'post-music', 'post-captions', 'post-caption-start', 'post-saveable', 'post-except', 'post-thumbnail', 'post-yarn', 'post-yarn-who', 'post-yarn-ask'):
                     with page.expect_file_chooser() as fc:
                         page.get_by_test_id('post-choose').click()
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
                     page.get_by_test_id('video-editor-as-is').click()
                     page.get_by_test_id('post-format').wait_for()
                     page.wait_for_timeout(300)
+                if setup in ('post-yarn', 'post-yarn-who', 'post-yarn-ask'):
+                    open_menu(page, 'post-format')
+                    page.get_by_test_id('post-format-yarns').click()
+                    page.get_by_test_id('post-yarn-ask').wait_for()
+                    page.get_by_test_id('post-yarn-ask').scroll_into_view_if_needed()
+                    if setup == 'post-yarn-who':
+                        page.get_by_test_id('post-yarn-who').click()
+                        page.get_by_test_id('yarn-who').wait_for()
+                    if setup == 'post-yarn-ask':
+                        # A poll put on here comes back to the post screen without the server.
+                        page.get_by_test_id('post-yarn-ask').click()
+                        page.get_by_test_id('yarn-ask-kind-poll').click()
+                        page.get_by_test_id('yarn-ask-question').fill('What should I plant next?')
+                        page.get_by_test_id('yarn-ask-option-field-0').fill('Tomatoes')
+                        page.get_by_test_id('yarn-ask-option-field-1').fill('Peppers')
+                    page.wait_for_timeout(400)
+                if setup == 'settings-signs':
+                    page.get_by_test_id('open-signs').click()
+                    page.get_by_test_id('sign-share-read').wait_for()
+                    page.wait_for_timeout(400)
                 if setup == 'post-except':
                     page.get_by_test_id('post-visibility-everyone').click()
                     page.get_by_test_id('post-except').click()

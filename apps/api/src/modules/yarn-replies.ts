@@ -44,6 +44,29 @@ export async function askOf(db: Db, id: string): Promise<Ask | null> {
   return r ? { kind: r.kind, question: r.question, options: r.options ?? [] } : null;
 }
 
+/**
+ * What the creator chose on the post screen (in the post's own transaction): who can reply, and one Ask sticker. A
+ * choice that can't be used (nobody left who keeps up both ways, a sticker with contact details) falls back to the
+ * safest one rather than losing the YuhYarn: nobody, and no sticker.
+ */
+export async function repliesFromPost(tx: Db, id: string, userId: string, payload: Record<string, unknown>, at: Date): Promise<void> {
+  const r = (payload.replies && typeof payload.replies === 'object' ? payload.replies : null) as { who?: unknown; chosen?: unknown } | null;
+  if (r && (C.yarnReplies.who as string[]).includes(String(r.who)) && r.who !== C.yarnReplies.default) {
+    let who = r.who as YarnReplyWho;
+    let chosen: string[] = [];
+    if (who === 'chosen') {
+      const both = new Set(await mutualsOf(tx, userId));
+      chosen = Array.isArray(r.chosen) ? [...new Set(r.chosen.filter((x): x is string => typeof x === 'string' && both.has(x)))].slice(0, C.yarnReplies.chosenMax) : [];
+      if (!chosen.length) who = 'nobody';
+    }
+    await tx.query('INSERT INTO yarn_reply_settings (video_id, who, chosen) VALUES ($1, $2, $3) ON CONFLICT (video_id) DO UPDATE SET who = $2, chosen = $3', [id, who, chosen]);
+  }
+  if (!payload.ask) return;
+  const c = cleanAsk(payload.ask);
+  if (!c.ok || offPlatformWords([c.ask.question, ...c.ask.options].join('\n'))) return;
+  await tx.query('INSERT INTO yarn_asks (video_id, kind, question, options, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (video_id) DO UPDATE SET kind = $2, question = $3, options = $4, at = $5', [id, c.ask.kind, c.ask.question, JSON.stringify(c.ask.options), at.toISOString()]);
+}
+
 export function yarnRepliesModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     const ownYarn = async (userId: string, id: string) => {

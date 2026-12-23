@@ -98,7 +98,10 @@ export async function applyRatingOp(ctx: AppContext, tx: Db, userId: string, op:
     const mine: MineChoices = { translate: typeof payload.translate === 'boolean' ? payload.translate : was.translate !== false, keep };
     await tx.query('UPDATE users SET translation_prefs = $2 WHERE id = $1', [userId, JSON.stringify({ ...prefs, mine })]);
     // A changed list of kept words means old translations of this person's words are made again when next asked.
-    if (JSON.stringify(keep) !== JSON.stringify(was.keep ?? [])) await tx.query("UPDATE comment_translations SET source = '' WHERE comment_id IN (SELECT id FROM video_comments WHERE user_id = $1)", [userId]);
+    if (JSON.stringify(keep) !== JSON.stringify(was.keep ?? [])) {
+      await tx.query("UPDATE comment_translations SET source = '' WHERE comment_id IN (SELECT id FROM video_comments WHERE user_id = $1)", [userId]);
+      await tx.query("UPDATE chat_translations SET source = '' WHERE message_id IN (SELECT id FROM chat_messages WHERE sender_id = $1)", [userId]);
+    }
     return { payload: {} };
   }
 
@@ -158,7 +161,7 @@ export function ratingModule(ctx: AppContext) {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
       const mine = (await mineChoices(db, [userId])).get(userId) ?? { translate: true, keep: [] };
-      const shown = await db.query<{ lang: string }>('SELECT DISTINCT t.lang FROM comment_translations t JOIN video_comments c ON c.id = t.comment_id WHERE c.user_id = $1 ORDER BY t.lang', [userId]);
+      const shown = await db.query<{ lang: string }>('SELECT t.lang FROM comment_translations t JOIN video_comments c ON c.id = t.comment_id WHERE c.user_id = $1 UNION SELECT t.lang FROM chat_translations t JOIN chat_messages m ON m.id = t.message_id WHERE m.sender_id = $1 ORDER BY lang', [userId]);
       return reply.send({ ok: true, ...mine, shownIn: shown.map((r) => r.lang) });
     });
 
@@ -259,10 +262,44 @@ export async function retranslateSweep(ctx: AppContext): Promise<{ checked: numb
     for (const r of raters) await notify(ctx.db, { userId: r.user_id, kind: 'translation-improved', subject: d.text_id, link: { videoId: d.video_id, commentId: d.text_id }, now });
     improved++;
   }
+  const messages = await retranslateMessages(ctx, engine);
+  return { checked: due.length + messages.checked, improved: improved + messages.improved };
+}
+
+/**
+ * The same for YuhChat. A chat has one reader, so one low rating is every reader's: the words are made again once, and
+ * only a version that passes the checks replaces them. Nobody at YuhShi reads the message.
+ */
+async function retranslateMessages(ctx: AppContext, engine: NonNullable<AppContext['providers']['translate']>): Promise<{ checked: number; improved: number }> {
+  const now = ctx.now();
+  const due = await ctx.db.query<{ message_id: string; to_lang: string; words: string; source: string; lang: string | null; sender_id: string; user_id: string }>(
+    `SELECT t.message_id, t.lang AS to_lang, t.words, t.source, m.lang, m.sender_id, r.user_id
+       FROM chat_translations t JOIN chat_messages m ON m.id = t.message_id
+       JOIN translation_ratings r ON r.text_kind = 'messages' AND r.text_id = t.message_id AND r.to_lang = t.lang
+      WHERE m.removed_at IS NULL AND t.source = m.words AND r.stars <= $1 AND r.at >= COALESCE(t.looked_at, t.at)
+      LIMIT 50`,
+    [T.rating.lowUpTo],
+  );
+  let improved = 0;
+  for (const d of due) {
+    const mine = (await mineChoices(ctx.db, [d.sender_id])).get(d.sender_id);
+    let after = '';
+    try {
+      if (!mine || mine.translate) after = await engine.translate(d.source, d.lang && d.lang !== 'und' ? d.lang : null, d.to_lang, mine?.keep ?? []);
+    } catch {
+      continue; // The translator is away: tried again in the next hour.
+    }
+    const better = !retranslationChecks({ original: d.source, before: d.words, after, keep: mine?.keep ?? [] }).length;
+    await ctx.db.query('UPDATE chat_translations SET looked_at = $3, words = $4, improved_at = COALESCE($5, improved_at) WHERE message_id = $1 AND lang = $2', [d.message_id, d.to_lang, now.toISOString(), better ? after : d.words, better ? now.toISOString() : null]);
+    if (!better) continue;
+    await notify(ctx.db, { userId: d.user_id, kind: 'translation-improved', subject: d.message_id, link: { chatWith: d.sender_id }, now });
+    improved++;
+  }
   return { checked: due.length, improved };
 }
 
 /** Whether this reader rated a translation low before it was improved (the line then says "Improved"). */
-export async function improvedFor(db: Db, userId: string, commentId: string, to: string): Promise<boolean> {
-  return (await db.query("SELECT 1 FROM comment_translations t JOIN translation_ratings r ON r.text_kind = 'comments' AND r.text_id = t.comment_id AND r.to_lang = t.lang WHERE t.comment_id = $1 AND t.lang = $2 AND t.improved_at IS NOT NULL AND r.user_id = $3 AND r.stars <= $4 AND r.at < t.improved_at", [commentId, to, userId, T.rating.lowUpTo])).length > 0;
+export async function improvedFor(db: Db, userId: string, textId: string, to: string, kind: 'comments' | 'messages' = 'comments'): Promise<boolean> {
+  const [table, id] = kind === 'messages' ? ['chat_translations', 'message_id'] : ['comment_translations', 'comment_id'];
+  return (await db.query(`SELECT 1 FROM ${table} t JOIN translation_ratings r ON r.text_kind = $5 AND r.text_id = t.${id} AND r.to_lang = t.lang WHERE t.${id} = $1 AND t.lang = $2 AND t.improved_at IS NOT NULL AND r.user_id = $3 AND r.stars <= $4 AND r.at < t.improved_at`, [textId, to, userId, T.rating.lowUpTo, kind])).length > 0;
 }

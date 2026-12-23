@@ -317,6 +317,17 @@ describe('YuhYarn replies and reactions', () => {
     expect(await post(ama.sessionToken, `/v1/yarns/${id}/replies`, { who: 'keepups' }, 'PUT')).toMatchObject({ ok: false });
   });
 
+  it('take both choices with the post itself, and refuse a public YuhComment from an old app', async () => {
+    const { ama, kofi } = await friends();
+    const id = newId('video');
+    const ask = { kind: 'poll', question: 'What next?', options: ['Tomatoes', 'Peppers'] };
+    await op(kofi.sessionToken, 'video.submitted', id, { format: 'yarns', card: { words: 'My garden', card: 'pulse' }, visibility: 'everyone', replies: { who: 'chosen', chosen: [ama.userId, 'usr_x'] }, ask });
+    await db.query("UPDATE video_posts SET status = 'posted', posted_at = $2 WHERE id = $1", [id, clock.toISOString()]);
+    expect(await replies(kofi.sessionToken, id)).toMatchObject({ setting: { who: 'chosen', chosen: [ama.userId] }, ask: { question: 'What next?' } });
+    expect(await replies(ama.sessionToken, id)).toMatchObject({ can: true });
+    expect(await op(ama.sessionToken, 'video.commented', newId('comment'), { video: id, words: 'Lovely' })).toMatchObject({ state: 'failed', message: 'Replies to YuhYarns are private now. Reply from the YuhYarn itself.' });
+  });
+
   it('answer Ask stickers to the creator alone', async () => {
     const { ama, kofi } = await friends();
     const id = await yarn(kofi.sessionToken);

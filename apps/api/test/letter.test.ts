@@ -234,4 +234,21 @@ describe('YuhLetter', () => {
     expect((await put({ on: false })).json().state).toBe('off');
     expect(await count()).toBe(0);
   });
+  it('carries a laid-out version and the mail app’s own Unsubscribe, and drops an address the partner says is gone', async () => {
+    const [a, b] = [await staff('a@yuhshi.test'), await staff('b@yuhshi.test')];
+    await confirmed('ama@example.com');
+    await article('Safer <calls> & rooms', ['safety']);
+    await approvedIssue(a, b, 'Hello\nfrom us');
+    clock = MONDAY;
+    await sendLetters(ctx());
+    const sent = to('ama@example.com').at(-1)!;
+    expect(sent.html).toContain('Safer &lt;calls&gt; &amp; rooms');
+    expect(sent.html).not.toMatch(/<script|<calls>|https?:\/\/(?!yuhshi\.com)/);
+    expect(sent.headers).toEqual({ 'List-Unsubscribe': expect.stringMatching(/^<https:\/\/yuhshi\.com\/api\/letter\/stop\?key=.+>$/), 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
+    // Nothing without the partner's signature.
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/email/notices', headers: { 'content-type': 'application/json' }, payload: '{"x":1}' })).statusCode).toBe(403);
+    Object.assign(mail, { readNotices: (n: { headers: Record<string, string | undefined>; body: string }) => (n.headers['x-sign'] === 'ok' ? JSON.parse(n.body) : null) });
+    expect((await app.inject({ method: 'POST', url: '/internal/v1/email/notices', headers: { 'content-type': 'application/json', 'x-sign': 'ok' }, payload: JSON.stringify([{ email: 'Ama@example.com', kind: 'bounced' }]) })).statusCode).toBe(200);
+    expect(await count()).toBe(0);
+  });
 });

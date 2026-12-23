@@ -9,6 +9,7 @@ import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Bridge, DoingRing, MenuGroup, NewSpark, Row, Text, threadHue, useTheme, YarnRing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { openChat, type ChatPerson } from '../chat';
+import { setChatUnread } from '../dots';
 import { doingWords, signWords, useDoingList, type ChatDoing, type SignState } from '../chat-signs';
 import { onChatSent, useOutgoing } from '../chat-store';
 import { whatWords } from './ChatMessage';
@@ -21,14 +22,6 @@ export const chatName = (w: W, p: ChatPerson | null | undefined) => p?.displayNa
 export const shortName = (w: W, p: ChatPerson | null | undefined) => chatName(w, p).split(' ')[0]!;
 
 type ChatRow = { person: ChatPerson | null; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
-let unreadNow = false;
-const unreadListeners = new Set<() => void>();
-/** Something new in YuhChat: for the Keep Ups tab's dot, never a number. */
-export const chatUnread = () => unreadNow;
-export const onChatUnread = (l: () => void) => {
-  unreadListeners.add(l);
-  return () => void unreadListeners.delete(l);
-};
 
 /** Your chats, newest first: from YuhShi, or from what this phone kept while offline. */
 export function useChats() {
@@ -40,10 +33,7 @@ export function useChats() {
     if (r.ok) {
       setChats(r.data.chats);
       setFailed(false);
-      if (unreadNow !== r.data.unread) {
-        unreadNow = r.data.unread;
-        unreadListeners.forEach((l) => l());
-      }
+      setChatUnread(r.data.unread);
       return void session.keep('chat:list', r.data.chats);
     }
     const kept = await session.kept<ChatRow[]>('chat:list');

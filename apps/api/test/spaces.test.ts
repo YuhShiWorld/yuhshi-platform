@@ -350,4 +350,29 @@ describe('YuhSpace chat and rooms (part 2)', () => {
     expect(await app.jobs.sweepQuietRooms()).toBe(1);
     expect((await chat(ama.sessionToken, s.id, 'rooms')).json().rooms).toEqual([]);
   });
+
+  it('says who read your newest message by one name, never how many, and only among people who share Read', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const esi = await person('esi@example.com', 'esi.owusu', 'GH');
+    const s = (await create(ama.sessionToken, { ...accra, rules: [] })).json().space;
+    for (const p of [kofi, esi]) await chat(p.sessionToken, s.id, 'join', 'POST', {});
+    const gen = (await chat(ama.sessionToken, s.id, 'channels')).json().channels[0].id;
+    const look = async (t: string) => (await chat(t, s.id, `channels/${gen}/messages`)).json();
+    const tick = () => (clock = new Date(clock.getTime() + 1000));
+    const mid = (await chat(ama.sessionToken, s.id, `channels/${gen}/messages`, 'POST', { body: 'Akwaaba!' })).json().id;
+    expect((await look(ama.sessionToken)).readBy).toBeNull();
+    // Esi does not share Read: nobody is told.
+    await app.inject({ method: 'PUT', url: '/v1/me/chat-signs', headers: auth(esi.sessionToken), payload: { read: false } });
+    tick();
+    await look(esi.sessionToken);
+    expect((await look(ama.sessionToken)).readBy).toBeNull();
+    tick();
+    await look(kofi.sessionToken);
+    expect((await look(ama.sessionToken)).readBy).toMatchObject({ message: mid, others: false });
+    expect((await look(kofi.sessionToken)).readBy).toBeNull();
+    // It works both ways: Ama stops sharing, so she stops seeing.
+    await app.inject({ method: 'PUT', url: '/v1/me/chat-signs', headers: auth(ama.sessionToken), payload: { read: false } });
+    expect((await look(ama.sessionToken)).readBy).toBeNull();
+  });
 });

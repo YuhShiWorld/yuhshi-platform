@@ -381,14 +381,14 @@ export function chatModule(ctx: AppContext) {
       const mine = (await mineChoices(ctx.db, [m.sender_id])).get(m.sender_id) ?? { translate: true, keep: [] };
       if (!mine.translate) return reply.send({ ok: true, keepsWords: true, from: m.lang });
       const kept = (await ctx.db.query<{ words: string; source: string }>('SELECT words, source FROM chat_translations WHERE message_id = $1 AND lang = $2', [m.id, to]))[0];
-      if (kept && kept.source === m.words) return reply.send({ ok: true, words: kept.words, lang: to, from: m.lang, ...((await improvedFor(ctx.db, me, m.id, to)) ? { improved: true } : {}) });
+      if (kept && kept.source === m.words) return reply.send({ ok: true, words: kept.words, lang: to, from: m.lang, ...((await improvedFor(ctx.db, me, m.id, to, 'messages')) ? { improved: true } : {}) });
       let words: string;
       try {
         words = await T.translate(m.words, m.lang && m.lang !== 'und' ? m.lang : null, to, mine.keep);
       } catch {
         return fail(reply, 'unavailable', 'Translation isn’t available right now. Try again soon.');
       }
-      await ctx.db.query('INSERT INTO chat_translations (message_id, lang, words, source, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (message_id, lang) DO UPDATE SET words = $3, source = $4, at = $5', [m.id, to, words, m.words, ctx.now().toISOString()]);
+      await ctx.db.query('INSERT INTO chat_translations (message_id, lang, words, source, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (message_id, lang) DO UPDATE SET words = $3, source = $4, at = $5, improved_at = NULL, looked_at = NULL', [m.id, to, words, m.words, ctx.now().toISOString()]);
       return reply.send({ ok: true, words, lang: to, from: m.lang });
     });
 

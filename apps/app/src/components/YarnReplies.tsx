@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { chat as C, quickReactions, type Ask, type AskKind, type YarnReplyWho } from '@yuhshi/registers/chat';
+import { chat as C, cleanAsk, quickReactions, type Ask, type AskKind, type YarnReplyWho } from '@yuhshi/registers/chat';
 import { findMatches } from '@yuhshi/registers/find';
 import { brand, lightTheme, neutral, onColour, parts, space, stage, touchTarget } from '@yuhshi/tokens';
 import { SvgXml } from 'react-native-svg';
@@ -317,8 +317,8 @@ export function GotSheet({ videoId, onChat }: { videoId: string; onChat: (userId
   );
 }
 
-/** Who can reply, react and answer on this YuhYarn: Keep ups, Chosen people or Nobody. */
-export function WhoSheet({ videoId, setting, onSaved }: { videoId: string; setting: { who: YarnReplyWho; chosen: string[] }; onSaved: (s: { who: YarnReplyWho; chosen: string[] }) => void }) {
+/** Who can reply, react and answer on this YuhYarn: Keep ups, Chosen people or Nobody. Before it is posted (`videoId` null) the choice only goes back to the post screen. */
+export function WhoSheet({ videoId, setting, onSaved }: { videoId: string | null; setting: { who: YarnReplyWho; chosen: string[] }; onSaved: (s: { who: YarnReplyWho; chosen: string[] }) => void }) {
   const { w, session } = useApp();
   const [who, setWho] = useState<YarnReplyWho>(setting.who);
   const [chosen, setChosen] = useState<string[]>(setting.chosen);
@@ -332,6 +332,7 @@ export function WhoSheet({ videoId, setting, onSaved }: { videoId: string; setti
     return query.trim() ? findMatches(list, query, { name: (p) => chatName(w, p), also: (p) => [p.username] }) : list;
   }, [people, query, w]);
   const save = async (next: YarnReplyWho, list: string[]) => {
+    if (!videoId) return onSaved({ who: next, chosen: next === 'chosen' ? list : [] });
     setBusy(true);
     setProblem(null);
     const r = await session.api.put<{ setting: { who: YarnReplyWho; chosen: string[] } }>(`/v1/yarns/${videoId}/replies`, { who: next, ...(next === 'chosen' ? { chosen: list } : {}) });
@@ -372,8 +373,8 @@ export function WhoSheet({ videoId, setting, onSaved }: { videoId: string; setti
   );
 }
 
-/** Putting an Ask sticker on this YuhYarn, changing it or taking it off. */
-export function AskSheet({ videoId, ask, onSaved }: { videoId: string; ask: YarnAsk | null; onSaved: (a: YarnAsk | null) => void }) {
+/** Putting an Ask sticker on this YuhYarn, changing it or taking it off; before it is posted (`videoId` null) it goes back to the post screen. */
+export function AskSheet({ videoId, ask, onSaved }: { videoId: string | null; ask: YarnAsk | null; onSaved: (a: YarnAsk | null) => void }) {
   const { w, session } = useApp();
   const [kind, setKind] = useState<AskKind>(ask?.kind ?? 'question');
   const [question, setQuestion] = useState(ask?.kind === 'word' ? '' : (ask?.question ?? ''));
@@ -381,6 +382,12 @@ export function AskSheet({ videoId, ask, onSaved }: { videoId: string; ask: Yarn
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ field?: string; message: string } | null>(null);
   const put = async (body: unknown) => {
+    if (!videoId) {
+      if (!body) return onSaved(null);
+      const c = cleanAsk(body);
+      if (c.ok) return onSaved(c.ask);
+      return setErr({ ...(c.reason === 'question' ? { field: 'question' } : {}), message: w.t(c.reason === 'question' ? 'yarnReply.askQuestionWrong' : 'yarnReply.askOptionsWrong', { n: c.reason === 'question' ? C.asks.questionMaxChars : C.asks.optionMaxChars }) });
+    }
     setBusy(true);
     const r = await session.api.put<{ ask: YarnAsk | null }>(`/v1/yarns/${videoId}/ask`, { ask: body });
     setBusy(false);

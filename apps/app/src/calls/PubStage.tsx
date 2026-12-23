@@ -17,10 +17,11 @@ import { calls as CALLS_REG } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
+import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
@@ -247,16 +248,30 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     setAlsoBlock(false);
     setSheet(s);
   };
+  // Your line shows at once with its sign: Waiting, then Sent, or Not sent (a tap tries again). A line the rules refuse
+  // goes back to the bar with the reason.
+  const sendLine = async (key: string, text: string) => {
+    const mine = (id: string, sign: PubLine['sign']): PubLine => ({ id, userId: 'me', name: w.t('group.you'), isHost: Boolean(pub?.youAreHost), words: text, at: new Date().toISOString(), sign });
+    setLines((old) => [...old.filter((l) => l.id !== key), mine(key, 'waiting')].slice(-P.chat.keep));
+    const r = (await post('chat', { words: text })) as { ok: boolean; data?: { id?: string }; kind?: string; message?: string };
+    if (r.ok) {
+      const id = r.data?.id ?? key;
+      setLines((old) => (old.some((l) => l.id === id && l.id !== key) ? old.filter((l) => l.id !== key).map((l) => (l.id === id ? { ...l, sign: 'sent' } : l)) : old.map((l) => (l.id === key ? mine(id, 'sent') : l))));
+      return;
+    }
+    if (r.kind === 'offline') return setLines((old) => old.map((l) => (l.id === key ? { ...l, sign: 'failed' } : l)));
+    setLines((old) => old.filter((l) => l.id !== key));
+    setWords((now) => now || text);
+    setChatNote(r.message ?? w.t('pub.chatFailed'));
+  };
   const send = async () => {
     const text = words.trim();
     if (!text) return;
-    const r = await post('chat', { words: text });
-    if (r.ok) {
-      setWords('');
-      setChatNote(null);
-      setLines((old) => [...old, { id: `mine-${Date.now()}`, userId: 'me', name: w.t('group.you'), isHost: Boolean(pub?.youAreHost), words: text, at: new Date().toISOString() }].slice(-P.chat.keep));
-    } else setChatNote(r.kind === 'offline' ? w.t('pub.chatOffline') : (r.message ?? w.t('pub.chatFailed')));
+    setWords('');
+    setChatNote(null);
+    await sendLine(`mine-${Date.now()}`, text);
   };
+  const myNewest = [...lines].reverse().find((l) => l.sign)?.id;
   const removeLine = async (l: PubLine) => {
     setSheet(null);
     const r = await session.api.del(`${at}/chat/${l.id}`);
@@ -390,16 +405,17 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                           <Fragment key={l.id}>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`${l.name ?? w.t('video.someone')}: ${l.words}`}
-                            disabled={l.userId === 'me' || l.userId === myId}
-                            onPress={() => openSheet('person', l.userId, l)}
-                            style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
+                            accessibilityLabel={[`${l.name ?? w.t('video.someone')}: ${l.words}`, l.sign && l.id === myNewest ? (l.sign === 'failed' ? w.t('spaces.chat.tryAgain') : signWords(w, l.sign)) : null].filter(Boolean).join('. ')}
+                            disabled={l.sign !== 'failed' && (l.userId === 'me' || l.userId === myId)}
+                            onPress={() => (l.sign === 'failed' ? void sendLine(l.id, l.words) : openSheet('person', l.userId, l))}
+                            style={{ alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
                             testID={`pub-line-${l.id}`}
                           >
-                            <Text variant="meta.footnote" color={cinema.ink}>
+                            <Text variant="meta.footnote" color={cinema.ink} style={{ flexShrink: 1 }}>
                               <Text variant="meta.footnote" color={l.isHost ? brand.human : cinema.ink} style={{ fontWeight: '700' }}>{`${l.name ?? w.t('video.someone')}  `}</Text>
                               {l.words}
                             </Text>
+                            {l.sign && l.id === myNewest ? <Bridge state={l.sign} onDark testID={`pub-sign-${l.sign}`} /> : null}
                           </Pressable>
                           {/* A pasted link: the compact card, so the live picture stays clear (owner, 2026-12-18). */}
                           <LinkPreviewFor words={l.words} compact testID={`pub-line-link-${l.id}`} />

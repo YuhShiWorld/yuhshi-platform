@@ -119,7 +119,7 @@ const upload = (token: string, name: string, format = 'glints', copy = 'main') =
 const text = async (token: string, words: string) => {
   const id = newId('video');
   await op(token, 'video.submitted', id, { format: 'yarns', visibility: 'connected', card: { words, card: 'spirit' } });
-  await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone' WHERE id = $1", [id]);
+  await db.query("UPDATE video_posts SET status = 'posted', visibility = 'everyone', format = 'glints', card = NULL WHERE id = $1", [id]);
   return id;
 };
 async function comment(token: string, video: string, words: string, parent?: string) {
@@ -188,6 +188,23 @@ describe('RATING: the writer\'s choices, tap a word and retranslation', () => {
     const dots = await db.query("SELECT user_id FROM notifications WHERE kind = 'translation-improved'");
     expect(dots).toHaveLength(5);
     // Nothing more until 5 new low ratings arrive for the new words.
+    expect(await app.jobs.retranslateSweep()).toEqual({ checked: 0, improved: 0 });
+  });
+
+  it('a message rated low in YuhChat is translated again once, and its reader sees Improved', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    for (const [a, b] of [[ama, kofi], [kofi, ama]] as const) await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [a.userId, b.userId, clock.toISOString()]);
+    const id = newId('message');
+    await app.inject({ method: 'POST', url: `/v1/chat/with/${ama.userId}/messages`, headers: auth(kofi.sessionToken), payload: { id, words: 'Bonjour, merci pour le jollof' } });
+    const translate = async () => (await app.inject({ method: 'POST', url: `/v1/chat/messages/${id}/translate`, headers: auth(ama.sessionToken), payload: { to: 'en' } })).json();
+    expect((await translate()).words).toBe('[en] Bonjour, merci pour le jollof');
+    clock = new Date(clock.getTime() + 60_000);
+    expect((await op(ama.sessionToken, 'translation.rated', ama.userId, { textKind: 'messages', textId: id, from: 'fr', to: 'en', stars: 1, reason: 'wrong-meaning' })).state).toBe('delivered');
+    clock = new Date(clock.getTime() + 60_000);
+    expect(await app.jobs.retranslateSweep()).toEqual({ checked: 1, improved: 1 });
+    expect(await translate()).toMatchObject({ words: '[en better] Bonjour, merci pour le jollof', improved: true });
+    expect((await db.query<{ link: unknown }>("SELECT link FROM notifications WHERE kind = 'translation-improved' AND user_id = $1", [ama.userId]))[0]!.link).toMatchObject({ chatWith: kofi.userId });
     expect(await app.jobs.retranslateSweep()).toEqual({ checked: 0, improved: 0 });
   });
 });
