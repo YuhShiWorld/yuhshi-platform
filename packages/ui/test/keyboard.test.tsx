@@ -11,7 +11,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { View } from 'react-native';
 import { parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
-import { Button, expectedKeyboardInset, keyboardJustPutAway, useCloseWithKeyboard, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
+import { Button, Composer, roomTop, expectedKeyboardInset, keyboardJustPutAway, useCloseWithKeyboard, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
 const root = join(process.cwd(), '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
@@ -327,6 +327,44 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
       expect(screen.queryByTestId('dock-bar')).toBeNull();
       act(() => void fireEvent.blur(screen.getByTestId('dock-note')));
       await waitFor(() => expect(screen.getByTestId('dock-bar')).toBeTruthy());
+    } finally {
+      window.matchMedia = media;
+    }
+  });
+
+  it("a writing bar floats on a keyboard that is only expected and its section keeps its whole room, so nothing is left empty when the keyboard goes unseen (owner, 2026-12-23)", async () => {
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      render(
+        <ThemeProvider preference="light">
+          <KeyboardRoom testID="float-room">
+            <View testID="float-list" />
+            <Composer label="Comment" value="" onChangeText={() => undefined} onSend={() => undefined} sendLabel="Send" testID="float-box" sendTestID="float-send" collapsible />
+          </KeyboardRoom>
+        </ThemeProvider>,
+      );
+      const box = screen.getByTestId('float-box') as HTMLElement;
+      act(() => {
+        box.focus();
+        fireEvent.focus(box);
+      });
+      // Nothing reported a keyboard: the room is not taken (no empty space can be left), and the bar is marked floating.
+      await waitFor(() => expect(roomTop()).toBeNull());
+      expect(getComputedStyle(screen.getByTestId('float-room')).paddingBottom).toBe('0px');
+      expect(document.activeElement).toBe(box);
+      // A touch where the keyboard would be proves it is gone: the field is left, and the bar folds.
+      act(() => void window.dispatchEvent(new MouseEvent('pointerdown', { clientY: window.innerHeight - 10, bubbles: true })));
+      await waitFor(() => expect(document.activeElement).not.toBe(box));
+      // An ordinary field still gets its room (forms and search keep the room they had).
+      render(
+        <ThemeProvider preference="light">
+          <TextField label="Note" testID="float-note" />
+        </ThemeProvider>,
+      );
+      act(() => void fireEvent.focus(screen.getByTestId('float-note')));
+      await waitFor(() => expect(roomTop()).not.toBeNull());
+      act(() => void fireEvent.blur(screen.getByTestId('float-note')));
     } finally {
       window.matchMedia = media;
     }
