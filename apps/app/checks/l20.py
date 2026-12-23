@@ -116,9 +116,13 @@ CLIP_CHECK = '''(id) => {
 def open_menu(page, tid=None):
     """Long lists drop down (owner, 2026-12-10): open the drop-down before choosing from it."""
     if tid:
+        # Wait for the choice to be drawn before looking for its drop-down: on a slow machine it was asked too early,
+        # stayed closed, and the options never came (main, 2026-12-23).
         m = page.get_by_test_id(tid + '-menu')
+        page.locator(f'[data-testid="{tid}-menu"], [data-testid="{tid}"]').first.wait_for()
         if m.count():
             m.first.click()
+            page.get_by_test_id(tid).get_by_role('radio').first.or_(page.get_by_role('radio').first).first.wait_for()
         return
     if page.get_by_role('radio').count() == 0:
         m = page.locator('[data-testid$="-menu"]')
@@ -3230,7 +3234,7 @@ def run():
                     if page.get_by_test_id('keepup-alerts-daily').get_attribute('aria-checked') != 'true':
                         problems.append('the choice just made (Daily round-up) is not the one ticked when Alerts opens again')
                     page.wait_for_timeout(400)
-                if name in ('discover-comments', 'yarn-comments'):
+                if name == 'discover-comments':  # YuhYarns answer privately in YuhChat (owner, 2026-12-23): no comments sheet there
                     # Owner, 2026-12-23: "collapsing the keyboard should give the view that was in sight before keyboard
                     # being activated" and "Why is this cut at the top": words typed in the bar, the bar whole while
                     # typing, and after typing ends the sheet, the list, its place and the bar exactly as before.
