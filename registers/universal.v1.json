@@ -389,6 +389,10 @@
   {
    "id": "keep-up-alerts",
    "rule": "Keep up alerts (owner, 2026-12-23): Keep up applies at once and opens Alerts through the shared `KeepUpAlerts`; Keeping up opens the same list; the choices and their order live in `registers/notifications.v1.json` `keepUp.presets` and are only quick ways to set the Keep up setting (`applyPreset`, `presetOf`). Keeping up is a soft wash of Spirit with a Spirit edge, never almost white. Rule 64 in CLAUDE.md; tests `packages/registers/test/rating.test.ts`, `apps/app/test/rating.test.tsx`."
+  },
+  {
+   "id": "all-of-yuhshi",
+   "rule": "All of YuhShi (owner, 2026-12-23: \"I agree with you\"): Search shows every place in groups, each with its picture and its name, until someone types (`AllPlaces`, `parts.places`, `registers/all-places.v1.json`). The same screen opens from the first row in Profile and the last item of the side rail; YuhHome gets no new button. A place shows only once its screen exists. On touch screens the keyboard opens only when the box is tapped, so the places show whole. A new service people go to is added to the register in the same pull request."
   }
  ]
 }

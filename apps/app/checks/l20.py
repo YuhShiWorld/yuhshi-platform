@@ -929,6 +929,8 @@ STATES = [
     ('counter-open', '/settings/safety/decisions', True, 'counter'),
     ('jump', '/settings', True, 'jump'),
     ('jump-dark', '/settings', True, 'jump-dark'),
+    ('all-places', '/home', True, 'all-places'),
+    ('all-places-end', '/home', True, 'all-places-end'),
     ('editor', '/yuhshi', True, 'editor'),
     ('editor-light', '/yuhshi', True, 'editor-light'),
     ('editor-filters', '/yuhshi', True, 'editor-filters'),
@@ -3132,6 +3134,14 @@ def run():
                     # The docked bar (rule 24): with nothing written or added, Send stays dimmed, so no empty turn can go.
                     page.get_by_test_id('turn-send-xch_2').scroll_into_view_if_needed()
                     page.wait_for_timeout(200)
+                if setup in ('all-places', 'all-places-end'):
+                    # All of YuhShi (rule "all-of-yuhshi"): the places show before anything is typed, the last one clear of the bar.
+                    page.keyboard.press('Control+k')
+                    page.get_by_test_id('all-places').wait_for()
+                    page.wait_for_timeout(500)
+                    if setup == 'all-places-end':
+                        page.get_by_test_id('all-places').locator('[data-testid^="place-"]').last.scroll_into_view_if_needed()
+                        page.wait_for_timeout(300)
                 if setup == 'jump-dark':
                     page.keyboard.press('Control+k')
                     page.wait_for_timeout(300)
@@ -3230,7 +3240,7 @@ def run():
                     if page.get_by_test_id('keepup-alerts-daily').get_attribute('aria-checked') != 'true':
                         problems.append('the choice just made (Daily round-up) is not the one ticked when Alerts opens again')
                     page.wait_for_timeout(400)
-                if name in ('discover-comments', 'yarn-comments'):
+                if name == 'discover-comments':  # YuhYarns answer privately in YuhChat (owner, 2026-12-23): no comments sheet there
                     # Owner, 2026-12-23: "collapsing the keyboard should give the view that was in sight before keyboard
                     # being activated" and "Why is this cut at the top": words typed in the bar, the bar whole while
                     # typing, and after typing ends the sheet, the list, its place and the bar exactly as before.

@@ -252,7 +252,7 @@ export const BarPlain = createContext<(plain: boolean) => void>(() => {});
  */
 export const BarVideo = createContext<(on: boolean) => void>(() => {});
 
-export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, floating = false, away = false, onHeight }: { tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; floating?: boolean; away?: boolean; onHeight?: (h: number) => void }) {
+export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo = false, floating = false, away = false, onHeight, onAll }: { /** All of YuhShi, the last item of the side rail (owner, 2026-12-23). */ onAll?: () => void; tabs: readonly Tab[]; active: Tab; onChoose: (t: Tab) => void; onCreate: () => void; dots?: Partial<Record<Tab, string>>; overVideo?: boolean; floating?: boolean; away?: boolean; onHeight?: (h: number) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const wide = useWide();
@@ -265,7 +265,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   const videoShadow = useOnVideoShadow();
   const slots = tabs.length + 1;
   // Very large text or a narrow screen: icons only in the bar (names stay for screen readers and in the title).
-  const compact = !wide && (width / slots < space.giant || PixelRatio.getFontScale() > 1.6);
+  const compact = !wide && (width / slots < space.giant || width < parts.places.smallBelow || PixelRatio.getFontScale() > 1.6);
   // Pinterest's tiles on phones and tablets (HOME, owner 2026-12-19): each tab its own rounded tile, icon over word,
   // with the page showing between them; over a video the bar stays see-through (rule 37), on wide screens a side rail.
   const tiles = !wide && !overVideo;
@@ -351,6 +351,8 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
       </Pressable>
     );
   };
+  // In a very small tile (200% text) the ＋ fills it and stays square, never squashed to a sliver.
+  const createWidth = !tiles ? parts.navBar.createWidth : tileSize - space.md >= parts.navBar.createHeight ? Math.min(parts.navBar.createWidth, tileSize - space.md) : tileSize - space.xs;
   const create = (
     <Pressable
       key="create"
@@ -364,7 +366,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           : { flex: wide ? undefined : 1, minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', paddingVertical: space.xs, paddingHorizontal: space.xxs, minWidth: 0, width: wide ? parts.navBar.createWidth + space.lg : undefined, alignSelf: wide ? 'center' : undefined }
       }
     >
-      {({ pressed }) => <CreateMark pressed={pressed} width={tiles ? Math.min(parts.navBar.createWidth, tileSize - space.md) : parts.navBar.createWidth} height={parts.navBar.createHeight} />}
+      {({ pressed }) => <CreateMark pressed={pressed} width={createWidth} height={Math.min(parts.navBar.createHeight, createWidth)} />}
     </Pressable>
   );
   const order = [...tabs.slice(0, 2).map(item), create, ...tabs.slice(2).map(item)];
@@ -387,7 +389,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
               // and slides away while it scrolls down (HOME).
               flexDirection: 'row',
               justifyContent: 'center',
-              alignItems: 'flex-end',
+              alignItems: compact ? 'stretch' : 'flex-end',
               gap: parts.navBar.tileGap,
               paddingHorizontal: inset,
               paddingTop: space.xs,
@@ -421,6 +423,12 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
         </View>
       ) : null}
       {order}
+      {wide && onAll ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={w.t('places.title')} onPress={onAll} testID="rail-all" style={({ pressed }) => ({ minHeight: touchTarget.comfortable + space.md, alignItems: 'center', justifyContent: 'center', gap: space.xxs, paddingHorizontal: space.xxs, backgroundColor: pressed ? colors.background.secondary : 'transparent' })}>
+          <Icon name="discover" size={iconSize.md} color={colors.text.secondary} />
+          <Text variant="meta.footnote" align="center" tone="secondary">{w.t('places.title')}</Text>
+        </Pressable>
+      ) : null}
     </Animated.View>
   );
 }

@@ -75,7 +75,7 @@ describe('what YuhHome decides', () => {
     expect(tokens).toMatch(/home: \{ tall: \{ width: 140, height: 236 \}, wide: \{ width: 280, height: 158 \}, yarn: \{ width: 94, height: 164 \}/);
     expect(tokens).toMatch(/tile: 66, tileRadius: 22, tileGap: 6/);
     const shell = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Shell.tsx'), 'utf8');
-    expect(shell).toMatch(/<TabBar tabs=\{TABS\} active=\{state\.tab\} onChoose=\{chooseTab\} onCreate=\{\(\) => setStarting\(true\)\} dots=\{dots\} floating away=\{barAway\}/);
+    expect(shell).toMatch(/<TabBar tabs=\{TABS\} active=\{state\.tab\} onChoose=\{chooseTab\}.* onCreate=\{\(\) => setStarting\(true\)\} dots=\{dots\} floating away=\{barAway\}/);
   });
 });
 
