@@ -1362,7 +1362,7 @@
    "kind": "screen",
    "tab": "profile",
    "parent": "profile.wallet",
-   "over": "Opened from any screen that sells something, and Back returns there. For a link straight to it, Back goes to YuhWallet.",
+   "over": "Opened from any screen that sells something, and Back returns there. For a link straight to it, Back goes to Profile.",
    "title": {
     "en": "YuhCart"
    },
