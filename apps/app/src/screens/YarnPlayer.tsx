@@ -51,6 +51,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { CaptionLanguageChoice, CaptionLines } from './captions';
 import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, TalkSheet, type Item } from './Discover';
 import { ControlsCircle, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
+import { ChatHost } from './Chat';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
 import { firstUnwatched, onYarnRequest, openYarns, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
@@ -66,7 +67,13 @@ type Sheet = 'talk' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions
 export function YarnHost({ nav }: { nav: Navigate }) {
   const [req, setReq] = useState<{ r: YarnRequest; key: number } | null>(null);
   useEffect(() => onYarnRequest((r) => setReq({ r, key: Date.now() })), []);
-  return req ? <YarnPlayer key={req.key} request={req.r} nav={nav} onClose={() => setReq(null)} /> : null;
+  return (
+    <>
+      {/* `openChat` from anywhere (YuhChat, build session M1) is listened to here, beside the YuhYarns. */}
+      <ChatHost nav={nav} />
+      {req ? <YarnPlayer key={req.key} request={req.r} nav={nav} onClose={() => setReq(null)} /> : null}
+    </>
+  );
 }
 
 export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; nav: Navigate; onClose: () => void }) {
