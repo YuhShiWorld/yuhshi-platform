@@ -1221,6 +1221,7 @@ export const ar: Pack = {
   "settings.blogDetail": "أخبار وأمان وثقافة من YuhShi",
   "settings.letterDetail": "أخبار YuhShi بالبريد الإلكتروني، في اليوم الذي تختاره",
   "settings.plansDetail": "YuhPass الخاص بك، وما تتضمنه كل خطة",
+  "settings.appsDetail": "ما يمكن لكل تطبيق استخدامه، وإزالة أي تطبيق",
   "settings.signsDetail": "ما تعنيه، ومن يرى علاماتك",
   "spaces.chat.readBy": "قرأها {name}",
   "spaces.chat.readByOthers": "قرأها {name} وآخرون",

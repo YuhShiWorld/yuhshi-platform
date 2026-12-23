@@ -2,11 +2,11 @@
  * YuhCart's two buttons for any screen that sells something (../cart.ts): `AddToCart` beside Buy, and `CartButton`, the
  * icon with how many things are inside, for a top bar.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { billing as B, type CartKind } from '@yuhshi/registers/billing';
 import { space } from '@yuhshi/tokens';
-import { Button, IconButton, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { announcePlayback, Button, IconButton, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { addToCart, openCart, useCart } from '../cart';
 import { useApp } from '../context';
 
@@ -40,10 +40,19 @@ export function AddToCart({ kind, id, qty, title, fullWidth, size = 'md', testID
 export function CartButton({ color, testID = 'cart-open' }: { color?: string; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
-  const n = useCart().items.filter((i) => i.state === 'in').length;
+  const cart = useCart();
+  const n = cart.items.filter((i) => i.state === 'in').length;
+  const words = n ? w.tn('cart.open', n) : w.t('cart.title');
+  // Said politely when it changes while the person is here, never when it first arrives.
+  const before = useRef<number | null>(null);
+  useEffect(() => {
+    if (cart.loading) return;
+    if (before.current !== null && before.current !== n) announcePlayback(words);
+    before.current = n;
+  }, [n, words, cart.loading]);
   return (
-    <View>
-      <IconButton icon={CART_ICON} color={color} accessibilityLabel={n ? w.tn('cart.open', n) : w.t('cart.title')} onPress={openCart} testID={testID} />
+    <View style={{ alignSelf: 'flex-start' }}>
+      <IconButton icon={CART_ICON} color={color} accessibilityLabel={words} onPress={openCart} testID={testID} />
       {n ? (
         // The number is part of the icon, so it keeps its size with large text; the button's own name says it.
         <View pointerEvents="none" aria-hidden style={{ position: 'absolute', top: space.xxs, end: space.xxs, minWidth: space.lg, height: space.lg, paddingHorizontal: space.xs, borderRadius: space.lg / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand.fill }}>

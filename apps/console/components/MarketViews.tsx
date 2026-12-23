@@ -22,18 +22,18 @@ interface Problem {
   id: string; number: string; title: string; amount: number; currency: string; at: string; appealNote: string | null; decidedByYou: boolean;
   problem: { kind: string; note: string; at: string; answer: string | null; decision: 'buyer' | 'seller' | null; decisionNote: string | null; appealed: boolean };
 }
-type Announce = (words: string) => void;
+export type Announce = (words: string) => void;
 
 const WAY: Record<SaleWay, string> = { once: 'Buy once', personal: 'Personal licence', commercial: 'Commercial licence', extended: 'Extended licence', monthly: 'Monthly pack' };
 const PROBLEM: Record<string, string> = { 'does-not-open': 'A file doesn’t open', 'not-as-described': 'It isn’t what was described', 'not-delivered': 'The buyer didn’t get it', 'did-not-happen': 'It didn’t happen' };
-const dollars = (cents: number, currency = 'USD') => new Intl.NumberFormat('en-GB', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(cents / 100);
+export const dollars = (cents: number, currency = 'USD') => new Intl.NumberFormat('en-GB', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(cents / 100);
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const size = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${Math.round(bytes / 1e6)} MB`);
+export const size = (bytes: number) => (bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1000))} kB` : `${Math.round(bytes / 1e6)} MB`);
 const nameOf = (id: string) => marketCategory(id).category.label.en;
-const reasonOf = (id: string) => safety.reasons.find((r) => r.id === id)?.words.en ?? id;
+export const reasonOf = (id: string) => safety.reasons.find((r) => r.id === id)?.words.en ?? id;
 
 /** One list from the server: waiting, failed (with Try again), empty or its cards. */
-function useList<T>(path: string) {
+export function useList<T>(path: string) {
   const [items, setItems] = useState<T[] | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -48,7 +48,7 @@ function useList<T>(path: string) {
   return { items, error, load };
 }
 
-function List<T>({ label, none, list, children }: { label: string; none: string; list: ReturnType<typeof useList<T>>; children: (item: T) => ReactNode }) {
+export function List<T>({ label, none, list, children }: { label: string; none: string; list: ReturnType<typeof useList<T>>; children: (item: T) => ReactNode }) {
   const headingId = useId();
   return (
     <section className="stack-sm" aria-labelledby={headingId}>
@@ -70,7 +70,7 @@ function List<T>({ label, none, list, children }: { label: string; none: string;
 }
 
 /** Sends one decision and shows why when it is refused. */
-function useDecision(announce: Announce, done: () => void) {
+export function useDecision(announce: Announce, done: () => void) {
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
   const send = async (what: string, path: string, body: unknown, words: string) => {
@@ -289,7 +289,7 @@ function ProblemCard({ o, announce, done }: { o: Problem; announce: Announce; do
 }
 
 /** An @username that may break only after its full stops and underscores (rule 13). */
-function Handle({ name }: { name: string }) {
+export function Handle({ name }: { name: string }) {
   const bits = `@${name}`.split(/(?<=[._])/);
   return <span>{bits.map((b, i) => <span key={i}>{b}{i < bits.length - 1 ? <wbr /> : null}</span>)}</span>;
 }

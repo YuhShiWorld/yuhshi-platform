@@ -1,8 +1,11 @@
 /** The Console tabs of build session M3 (YuhMarket, YuhStore and YuhWork). Only session M3 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
 import type { LaneTab } from './index';
 import { MarketItemsView, MarketSafetyView } from '../MarketViews';
+import { StoreAppsView, StoreSafetyView } from '../StoreViews';
 
 export const m3: LaneTab[] = [
   { id: 'm3-market', label: 'YuhMarket', role: 'content', area: 'Content', show: (announce) => <MarketItemsView announce={announce} /> },
   { id: 'm3-market-safety', label: 'YuhMarket safety', role: 'safety', area: 'Safety', show: (announce) => <MarketSafetyView announce={announce} /> },
+  { id: 'm3-store', label: 'YuhStore', role: 'content', area: 'Content', show: (announce) => <StoreAppsView announce={announce} /> },
+  { id: 'm3-store-safety', label: 'YuhStore safety', role: 'safety', area: 'Safety', show: (announce) => <StoreSafetyView announce={announce} /> },
 ];
