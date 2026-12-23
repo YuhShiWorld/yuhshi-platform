@@ -1,35 +1,49 @@
 /**
  * YuhCart (owner, 2026-12-23; registers/billing.v1.json cart; ../cart.ts): what someone is about to buy, paid together
- * in the one checkout. Every price is the server's, today's. What can't be bought says why and stays out of the total.
- * No countdowns, "only 2 left", reminders or suggestions. On wide screens the total sits beside the list.
+ * in the one checkout. Every price is the server's, today's; a price or time that changed since the last look shows once,
+ * old beside new. What can't be bought says why and stays out of the total. No countdowns, "only 2 left", reminders or
+ * suggestions, and nothing flies into the cart. A full screen with Pay always in view on phones, the total beside the
+ * list on wide screens, and a panel beside the page (`CartPanel`) when opened from a cart icon on a computer.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, useWindowDimensions, View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
 import { billing as B } from '@yuhshi/registers/billing';
 import { borderWidth, iconSize, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Icon, Skeleton, Text, useTheme } from '@yuhshi/ui';
-import { addToCart, putBack, refreshCart, removeFromCart, saveForLater, setHowMany, useCart, type CartItem } from '../cart';
+import { addToCart, emptyCart, putBack, refreshCart, removeFromCart, saveForLater, setHowMany, useCart, type CartItem } from '../cart';
 import { useApp } from '../context';
 import { buy, type BuyItem } from '../pay';
 import type { Navigate } from '../screens/Shell';
 import { isolate } from '../text-breaks';
+import { AppSheet } from './AppSheet';
 import { CART_ICON } from './CartButton';
 import { CheckoutHost, problemWords } from './Checkout';
 import { Padded, Page, useWide } from './Chrome';
 import { PictureImage } from './Still';
 
-export function YuhCart({ nav }: { nav: Navigate }) {
+/** Remembered while YuhCart is open: what changed since the last look, kept in sight until it is closed. */
+type Changed = Map<string, Pick<CartItem, 'wasMinor' | 'wasWhen'>>;
+type Last = { items: CartItem[]; words: string };
+
+function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLeave?: () => void): { body: ReactNode; footer: ReactNode } {
   const { w, snap } = useApp();
-  const wide = useWide();
-  const { width } = useWindowDimensions();
+  const wide = useWide() && room === 'screen';
   const cart = useCart();
-  // What was just taken out or put aside, with Undo in its own line; the next change replaces it.
-  const [last, setLast] = useState<{ item: CartItem; how: 'cart.removed' | 'cart.movedLater' } | null>(null);
+  const [last, setLast] = useState<Last | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  const changed = useRef<Changed>(new Map());
+  for (const i of cart.items) if (i.wasMinor !== undefined || i.wasWhen) changed.current.set(`${i.kind}:${i.id}`, { wasMinor: i.wasMinor, wasWhen: i.wasWhen });
   useEffect(() => {
-    void refreshCart();
+    void refreshCart(true);
   }, []);
+  // Undo stays for its seconds, then goes quietly.
+  useEffect(() => {
+    if (!last) return;
+    const t = setTimeout(() => setLast(null), B.cart.undoSeconds * 1000);
+    return () => clearTimeout(t);
+  }, [last]);
   const usd = useCallback((minor: number) => isolate(formatMoney(minor, 'USD', w.lang as never)), [w]);
   const inside = cart.items.filter((i) => i.state === 'in');
   const later = cart.items.filter((i) => i.state === 'later');
@@ -38,21 +52,22 @@ export function YuhCart({ nav }: { nav: Navigate }) {
   const offline = snap.connection === 'offline' || cart.problem === 'offline';
   const nameOf = (i: CartItem) => isolate(i.title ?? w.t('cart.unnamed'));
 
-  const pay = async () => {
-    await buy({ items: paying.map(({ kind, id, qty }): BuyItem => ({ kind, id, qty })) });
+  const pay = async (what: BuyItem | null) => {
+    await buy(what ? { kind: what.kind, id: what.id } : { items: paying.map(({ kind, id, qty }): BuyItem => ({ kind, id, qty })) });
     setLast(null);
-    void refreshCart();
+    void refreshCart(true);
   };
   const act = (item: CartItem) => ({
+    buy: () => void pay(item),
     remove: () => {
       removeFromCart(item.kind, item.id);
       setNote(null);
-      setLast({ item, how: 'cart.removed' });
+      setLast({ items: [item], words: w.t('cart.removed', { title: nameOf(item) }) });
     },
     later: () => {
       const full = saveForLater(item.kind, item.id) === 'full';
       setNote(full ? w.t('cart.laterFull', { n: w.number(B.cart.laterMax) }) : null);
-      setLast(full ? null : { item, how: 'cart.movedLater' });
+      setLast(full ? null : { items: [item], words: w.t('cart.movedLater', { title: nameOf(item) }) });
     },
     back: () => {
       const full = addToCart({ kind: item.kind, id: item.id, qty: item.qty, ...(item.title ? { title: item.title } : {}) }) === 'full';
@@ -69,18 +84,19 @@ export function YuhCart({ nav }: { nav: Navigate }) {
       ) : offline ? (
         <Banner tone="info" icon="offline" message={w.t(cart.items.length ? 'cart.offline' : 'cart.offlineEmpty')} testID="cart-offline" />
       ) : cart.problem ? (
-        <Banner tone="warning" icon="failed" message={w.t('cart.failed')} action={{ label: w.t('common.tryAgain'), onPress: () => void refreshCart() }} testID="cart-problem" />
+        <Banner tone="warning" icon="failed" message={w.t('cart.failed')} action={{ label: w.t('common.tryAgain'), onPress: () => void refreshCart(true) }} testID="cart-problem" />
       ) : null}
+      {inside.length && !cart.together ? <Banner tone="info" icon="pending" message={w.t('cart.apart')} testID="cart-apart" /> : null}
       {note ? <Banner tone="info" icon="pending" message={note} testID="cart-note" /> : null}
       {last ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }} accessibilityLiveRegion="polite" testID="cart-last">
-          <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>{w.t(last.how, { title: nameOf(last.item) })}</Text>
+          <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>{last.words}</Text>
           <Button
             size="sm"
             variant="ghost"
             label={w.t('cart.undo')}
             onPress={() => {
-              putBack(last.item);
+              last.items.forEach(putBack);
               setLast(null);
             }}
             testID="cart-undo"
@@ -89,70 +105,135 @@ export function YuhCart({ nav }: { nav: Navigate }) {
       ) : null}
     </>
   );
-  // On a phone Pay stays in view under the list; with very large text it sits in the summary, so the list keeps its room.
-  const footed = !wide && inside.length > 0 && roomy(width);
-  const payButton = <Button fullWidth icon="lock" label={cart.totalMinor ? w.t('cart.pay', { price: usd(cart.totalMinor) }) : paying.length && cart.totalMinor === 0 ? w.t('pay.buttonFree') : w.t('pay.title')} disabled={offline || !paying.length || cart.totalMinor === null} onPress={() => void pay()} testID="cart-pay" />;
+  // Pay stays in view under the list on phones and in the panel; on wide screens it sits with the total beside it.
+  const footed = !wide && inside.length > 0 && cart.together;
+  const small = cart.small && !offline;
+  const payButton = (
+    <Button
+      fullWidth
+      icon="lock"
+      label={cart.totalMinor ? w.t('cart.pay', { price: usd(cart.totalMinor) }) : paying.length && cart.totalMinor === 0 ? w.t('pay.buttonFree') : w.t('pay.title')}
+      disabled={offline || !paying.length || cart.totalMinor === null || small}
+      onPress={() => void pay(null)}
+      testID="cart-pay"
+    />
+  );
   const summary = (
     <Card testID="cart-summary">
       <View style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.md }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.md }} accessibilityLiveRegion="polite" aria-atomic>
           <Text variant="heading.card" accessibilityRole="header">{w.t('cart.total')}</Text>
           {cart.totalMinor === null ? <Text variant="body.secondary" tone="secondary" testID="cart-total">{w.t('cart.priceLater')}</Text> : <Text variant="heading.section" testID="cart-total">{usd(cart.totalMinor)}</Text>}
         </View>
         <Text variant="meta.footnote" tone="secondary" testID="cart-counted">{w.tn('cart.things', paying.length)}</Text>
         {out ? <Text variant="body.secondary" testID="cart-left-out">{w.tn('cart.leftOut', out)}</Text> : null}
-        {footed ? null : payButton}
+        {small ? <Text variant="body.secondary" testID="cart-small">{w.t('cart.small', { minimum: usd(B.orders.smallestChargeCents) })}</Text> : null}
+        {footed || !cart.together ? null : payButton}
       </View>
     </Card>
   );
-  const lines = (items: CartItem[]) => items.map((i) => <Line key={`${i.kind}:${i.id}`} item={i} name={nameOf(i)} usd={usd} act={act(i)} />);
+  const lines = (items: CartItem[]) => items.map((i) => <Line key={`${i.kind}:${i.id}`} item={i} was={changed.current.get(`${i.kind}:${i.id}`)} name={nameOf(i)} usd={usd} act={act(i)} alone={!cart.together && !offline} />);
   const aside = later.length ? (
     <View style={{ gap: parts.page.stackGap, paddingTop: space.md }} testID="cart-later">
       <Text variant="heading.card" accessibilityRole="header">{w.t('cart.laterTitle')}</Text>
       {lines(later)}
     </View>
   ) : null;
-  return (
-    <Page testID="screen-profile.cart" footer={footed ? payButton : undefined}>
-      <Padded>
-        <View style={{ gap: space.md, paddingTop: space.md }}>
-          <Text variant="body.secondary" tone="secondary">{w.t('cart.intro')}</Text>
-          {said}
-          {cart.loading ? (
-            <Skeleton shape="record" />
-          ) : !cart.items.length ? (
-            offline ? null : (
-              <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.giant }} testID="cart-empty">
-                <Icon name={CART_ICON} size={iconSize.xl} />
-                <Text variant="body.primary" tone="secondary" align="center">{w.t('cart.empty')}</Text>
-              </View>
-            )
-          ) : wide && inside.length ? (
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.lg }} testID="cart-columns">
-              <View style={{ flex: 3, minWidth: 0, gap: parts.page.stackGap }}>
-                {lines(inside)}
-                {aside}
-              </View>
-              <View style={{ flex: 2, minWidth: 0 }}>{summary}</View>
-            </View>
-          ) : (
-            <>
-              {lines(inside)}
-              {inside.length ? summary : null}
-              {aside}
-            </>
-          )}
+  const all = !cart.items.length ? null : sure ? (
+    <Card testID="cart-all-sure">
+      <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
+        <Text variant="body.primary">{w.t('cart.removeAllSure')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <Button
+            size="sm"
+            variant="destructive"
+            label={w.t('cart.removeAll')}
+            onPress={() => {
+              setSure(false);
+              setNote(null);
+              setLast({ items: emptyCart(), words: w.t('cart.removedAll') });
+            }}
+            testID="cart-all-yes"
+          />
+          <Button size="sm" variant="secondary" label={w.t('cart.removeAllNo')} onPress={() => setSure(false)} testID="cart-all-no" />
         </View>
-      </Padded>
+      </View>
+    </Card>
+  ) : cart.items.length > 1 ? (
+    <View style={{ alignItems: 'flex-start' }}>
+      <Button size="sm" variant="ghost" label={w.t('cart.removeAll')} onPress={() => setSure(true)} testID="cart-all" />
+    </View>
+  ) : null;
+  const body = (
+    <View style={{ gap: space.md, paddingTop: room === 'screen' ? space.md : 0 }}>
+      <Text variant="body.secondary" tone="secondary">{w.t('cart.intro')}</Text>
+      {said}
+      {cart.loading ? (
+        <Skeleton shape="record" />
+      ) : !cart.items.length ? (
+        offline ? null : (
+          <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.giant }} testID="cart-empty">
+            <Icon name={CART_ICON} size={iconSize.xl} />
+            <Text variant="body.primary" tone="secondary" align="center">{w.t('cart.empty')}</Text>
+            <View>
+              <Button
+                size="sm"
+                variant="secondary"
+                label={w.t('cart.toMarket')}
+                onPress={() => {
+                  onLeave?.();
+                  nav.open('discover.market');
+                }}
+                testID="cart-to-market"
+              />
+            </View>
+          </View>
+        )
+      ) : wide && inside.length ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.lg }} testID="cart-columns">
+          <View style={{ flex: 3, minWidth: 0, gap: parts.page.stackGap }}>
+            {lines(inside)}
+            {aside}
+            {all}
+          </View>
+          <View style={{ flex: 2, minWidth: 0 }}>{summary}</View>
+        </View>
+      ) : (
+        <>
+          {lines(inside)}
+          {inside.length ? summary : null}
+          {aside}
+          {all}
+        </>
+      )}
+    </View>
+  );
+  return { body, footer: footed ? payButton : undefined };
+}
+
+export function YuhCart({ nav }: { nav: Navigate }) {
+  const { body, footer } = useYuhCart(nav, 'screen');
+  return (
+    <Page testID="screen-profile.cart" footer={footer}>
+      <Padded>{body}</Padded>
       <CheckoutHost nav={nav} />
     </Page>
   );
 }
 
-const roomy = (width: number) => width >= 300 && PixelRatio.getFontScale() <= 1.6;
+/** Beside the page on computers and wide tablets in a browser: what they were looking at stays in view. */
+export function CartPanel({ nav, onClose }: { nav: Pick<Navigate, 'open'>; onClose: () => void }) {
+  const { w } = useApp();
+  const { body, footer } = useYuhCart(nav, 'panel', onClose);
+  return (
+    <AppSheet open side sideWidth={parts.commentsStage.sideWidth} title={w.t('cart.title')} onClose={onClose} footer={footer} testID="cart-panel">
+      {body}
+    </AppSheet>
+  );
+}
 
 /** One thing: its picture, name, seller, kind and price, and what can be done with it. */
-function Line({ item: i, name, usd, act }: { item: CartItem; name: string; usd: (minor: number) => string; act: { remove: () => void; later: () => void; back: () => void } }) {
+function Line({ item: i, was, name, usd, act, alone }: { item: CartItem; was?: Pick<CartItem, 'wasMinor' | 'wasWhen'>; name: string; usd: (minor: number) => string; act: { buy: () => void; remove: () => void; later: () => void; back: () => void }; /** Bought on its own: paying together is switched off. */ alone: boolean }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const by = i.seller?.displayName ?? (i.seller?.username ? `@${i.seller.username}` : null);
@@ -160,25 +241,32 @@ function Line({ item: i, name, usd, act }: { item: CartItem; name: string; usd: 
   const more = i.maxQty !== undefined && i.maxQty > 1;
   // Very large text or a very narrow screen: the words get the whole width, under the picture when there is one.
   const { width } = useWindowDimensions();
-  const beside = roomy(width);
+  const beside = width >= 300 && PixelRatio.getFontScale() <= 1.6;
   const testID = `cart-item-${i.kind}-${i.id}`;
+  const when = (iso: string) => isolate(w.when(iso));
   return (
     <Card testID={testID}>
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: beside ? 'row' : 'column', gap: space.md }}>
-          {beside || i.picture ? <View style={{ width: iconSize.xl * 2, height: iconSize.xl * 2, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.secondary, opacity: i.problem ? 0.6 : 1 }}>
-            <Icon name={KIND_ICON[i.kind]} size={iconSize.md} color={colors.text.secondary} />
-            {i.picture ? <PictureImage path={i.picture} testID={`${testID}-picture`} /> : null}
-          </View> : null}
+          {beside || i.picture ? (
+            <View style={{ width: iconSize.xl * 2, height: iconSize.xl * 2, borderRadius: radius.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.secondary, opacity: i.problem ? 0.6 : 1 }}>
+              <Icon name={KIND_ICON[i.kind]} size={iconSize.md} color={colors.text.secondary} />
+              {i.picture ? <PictureImage path={i.picture} testID={`${testID}-picture`} /> : null}
+            </View>
+          ) : null}
           <View style={{ ...(beside ? { flex: 1 } : {}), minWidth: 0, gap: space.xxs }}>
             <Text variant="heading.card">{name}</Text>
             {by ? <Text variant="body.secondary" tone="secondary">{w.t('cart.by', { name: isolate(by) })}</Text> : null}
             {i.option ? <Text variant="body.secondary" tone="secondary">{i.option}</Text> : null}
+            {i.when && !i.problem ? (
+              <Text variant="body.secondary" tone={was?.wasWhen ? 'primary' : 'secondary'} testID={`${testID}-when`}>{was?.wasWhen ? w.t('cart.timeChanged', { now: when(i.when), was: when(was.wasWhen) }) : when(i.when)}</Text>
+            ) : null}
             {i.problem ? null : i.amountMinor === undefined ? (
               <Text variant="body.secondary" tone="secondary" testID={`${testID}-price`}>{w.t('cart.priceLater')}</Text>
             ) : (
               <Text variant="body.primary" style={{ fontWeight: '700' }} testID={`${testID}-price`}>{usd(i.amountMinor)}</Text>
             )}
+            {!i.problem && was?.wasMinor !== undefined && i.unitMinor !== undefined ? <Text variant="body.secondary" testID={`${testID}-changed`}>{w.t('cart.changed', { was: usd(was.wasMinor), now: usd(i.unitMinor) })}</Text> : null}
             {!i.problem && i.qty > 1 && i.unitMinor !== undefined ? <Text variant="meta.footnote" tone="secondary">{w.t('cart.each', { price: usd(i.unitMinor) })}</Text> : null}
             {i.problem ? (
               <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }} testID={`${testID}-problem`}>
@@ -200,11 +288,12 @@ function Line({ item: i, name, usd, act }: { item: CartItem; name: string; usd: 
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {alone && i.state === 'in' && !i.problem ? <Button size="sm" label={w.t('cart.buy')} accessibilityLabel={label(w.t('cart.buy'))} onPress={act.buy} testID={`${testID}-buy`} /> : null}
           {/* What they have, or can't ever buy here, isn't worth keeping for later. */}
-          {i.state === 'in' ? (NEVER.includes(i.problem?.why ?? '') ? null :
-            <Button size="sm" variant="secondary" label={w.t('cart.later')} accessibilityLabel={label(w.t('cart.later'))} onPress={act.later} testID={`${testID}-later`} />
-          ) : (
+          {i.state === 'later' ? (
             <Button size="sm" variant="secondary" label={w.t('cart.back')} accessibilityLabel={label(w.t('cart.back'))} onPress={act.back} testID={`${testID}-back`} />
+          ) : NEVER.includes(i.problem?.why ?? '') ? null : (
+            <Button size="sm" variant="secondary" label={w.t('cart.later')} accessibilityLabel={label(w.t('cart.later'))} onPress={act.later} testID={`${testID}-later`} />
           )}
           <Button size="sm" variant="ghost" label={w.t('cart.remove')} accessibilityLabel={label(w.t('cart.remove'))} onPress={act.remove} testID={`${testID}-remove`} />
         </View>
@@ -214,4 +303,4 @@ function Line({ item: i, name, usd, act }: { item: CartItem; name: string; usd: 
   );
 }
 const KIND_ICON = { listing: 'market', course: 'learn', ticket: 'events', app: 'market' } as const;
-const NEVER: readonly string[] = ['owned', 'yours', 'renews'];
+const NEVER: readonly string[] = ['owned', 'yours', 'renews', 'cancelled'];

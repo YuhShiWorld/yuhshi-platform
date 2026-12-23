@@ -111,6 +111,9 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
         state       text        NOT NULL CHECK (state IN ('in', 'later', 'gone')),
         -- Its name when it was last for sale, so a thing that is gone can still be named.
         title       text,
+        -- What the person last saw it cost, and when it was to happen: a change since is shown to them once.
+        seen_minor  integer,
+        seen_when   timestamptz,
         added_at    timestamptz NOT NULL,
         changed_at  timestamptz NOT NULL,
         PRIMARY KEY (user_id, kind, item_id)
@@ -120,6 +123,8 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
         id            text        PRIMARY KEY,
         user_id       text        NOT NULL REFERENCES users (id),
         amount_minor  integer     NOT NULL CHECK (amount_minor >= 0),
+        -- What was really taken: less than the total when something in it couldn't be given.
+        charged_minor integer,
         currency      text        NOT NULL,
         status        text        NOT NULL,
         environment   text        NOT NULL,
@@ -137,7 +142,44 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE pay_orders ADD COLUMN qty integer NOT NULL DEFAULT 1 CHECK (qty > 0);
       -- Why an order was given back, in plain words for its buyer.
       ALTER TABLE pay_orders ADD COLUMN note text;
+      -- The same as a short code, so the app can say it in the person's language.
+      ALTER TABLE pay_orders ADD COLUMN note_why text;
+      -- For the receipt: the licence or ticket in words, and the tax inside the price.
+      ALTER TABLE pay_orders ADD COLUMN option text;
+      ALTER TABLE pay_orders ADD COLUMN tax_minor integer NOT NULL DEFAULT 0 CHECK (tax_minor >= 0);
       CREATE INDEX pay_orders_bundle ON pay_orders (bundle_id);
+    `,
+  },
+  {
+    id: 'm5_004_switches',
+    sql: `
+      -- Features staff switch on and off, everywhere ('*') or in one place (registers/switches.v1.json).
+      CREATE TABLE feature_switches (
+        feature     text        NOT NULL,
+        place       text        NOT NULL,
+        is_on       boolean     NOT NULL,
+        changed_at  timestamptz NOT NULL,
+        PRIMARY KEY (feature, place)
+      );
+      -- Waiting for a second staff member.
+      CREATE TABLE feature_switch_asks (
+        feature     text        NOT NULL,
+        place       text        NOT NULL,
+        asked_by    text        NOT NULL REFERENCES users (id),
+        asked_at    timestamptz NOT NULL,
+        PRIMARY KEY (feature, place)
+      );
+      -- Every step, kept: who asked, who agreed, who switched off and why.
+      CREATE TABLE feature_switch_steps (
+        id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        feature     text        NOT NULL,
+        place       text        NOT NULL,
+        step        text        NOT NULL CHECK (step IN ('asked', 'on', 'off', 'taken-back')),
+        by_id       text        NOT NULL REFERENCES users (id),
+        note        text,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX feature_switch_steps_at ON feature_switch_steps (at);
     `,
   },
 ];

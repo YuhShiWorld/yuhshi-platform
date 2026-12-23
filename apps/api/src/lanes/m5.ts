@@ -2,10 +2,11 @@
 import { billingModule, sweepOrders, sweepPlans } from '../modules/billing';
 import { cartModule, sweepCarts } from '../modules/cart';
 import { plansModule } from '../modules/plans';
+import { switchesModule } from '../modules/switches';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule],
   jobs: [
     // Payments finished after the app was closed, asked of the partner every minute.
     { name: 'pay-orders', every: 60_000, run: sweepOrders },

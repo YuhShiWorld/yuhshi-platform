@@ -15,7 +15,7 @@ import { CART_ICON } from '../components/CartButton';
 import { CheckoutHost } from '../components/Checkout';
 import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
-import { openCart, useCart } from '../cart';
+import { useCart } from '../cart';
 import { buy } from '../pay';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
@@ -157,7 +157,8 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
       {/* The plan, and what can be added to it (registers/billing.v1.json). YuhPub Hours only where the plan has YuhPub. */}
       <Section>
         <Row icon="wallet" title={w.t('plans.rowTitle')} detail={(planNames.pass as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
-        <Row icon={CART_ICON} title={w.t('cart.title')} detail={inside ? w.tn('cart.things', inside) : w.t('cart.row')} onPress={openCart} testID="wallet-cart" />
+        <Row icon={CART_ICON} title={w.t('cart.title')} detail={inside ? w.tn('cart.things', inside) : w.t('cart.row')} onPress={() => nav.open('profile.cart')} testID="wallet-cart" />
+        <Row icon="check" title={w.t('receipts.title')} detail={w.t('receipts.row')} onPress={() => nav.open('profile.receipts')} testID="wallet-receipts" />
         {planIncludes(data.plan, 'plus') ? <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" /> : null}
       </Section>
       <Section title={w.t('wallet.howTitle')}>

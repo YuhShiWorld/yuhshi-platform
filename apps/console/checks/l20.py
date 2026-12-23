@@ -117,6 +117,11 @@ def handler(state):
                 {'id': 'fbk_1', 'service': 'discover', 'screen': 'tab.discover', 'kind': 'idea', 'words': 'Let me pin a favourite YuhGlint to the top of my profile so people see it first, like a featured video.', 'lang': 'en', 'context': {'device': 'android', 'language': 'en', 'country': 'NG'}, 'route': None, 'status': 'received', 'reason': None, 'group': 'fbk_1', 'asked': 37, 'sentAt': '2026-12-10T08:00:00.000Z', 'overdue': True, 'from': 'member'},
                 {'id': 'fbk_2', 'service': 'yuhkin', 'screen': None, 'kind': 'wording', 'words': '"Kin" reads oddly in Twi; "Abusua" would feel warmer.', 'lang': 'tw', 'context': {}, 'route': 'translation-board', 'status': 'received', 'reason': None, 'group': None, 'asked': 1, 'sentAt': '2026-12-11T08:00:00.000Z', 'overdue': False, 'from': None},
             ]})
+        if '/internal/v1/switches' in url:
+            asks = [{'place': 'NG', 'at': '2026-12-23T09:00:00.000Z', 'mine': False}, {'place': 'GH', 'at': '2026-12-23T10:00:00.000Z', 'mine': True}] if state == 'switches-asked' else []
+            return send(200, {'ok': True, 'oneIsEnough': state == 'switches', 'features': [{'id': 'yuhcart', 'name': 'YuhCart', 'what': 'Paying for several things together. Off: what people put in YuhCart stays, and each thing can still be bought on its own.', 'places': True, 'on': True,
+                'set': [{'place': '*', 'on': False}] if state == 'switches-off' else [{'place': 'NG', 'on': False}, {'place': 'GH', 'on': False}, {'place': 'BR', 'on': False}] if state == 'switches-asked' else [], 'asks': asks,
+                'steps': [] if state == 'switches' else [{'place': '*', 'step': 'off', 'by': 'Amara Ngozi Adaeze Okafor-Eze', 'note': 'The payment partner has a fault with payments for several things.', 'at': '2026-12-23T09:00:00.000Z'}]}]})
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
         if '/internal/v1/coverage/' in url:
@@ -168,7 +173,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('rights', 'rights'), ('rights-empty', 'rights-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('switches', 'switches'), ('switches-asked', 'switches-asked'), ('switches-off', 'switches-off'), ('switches-missing', 'switches-missing'), ('rights', 'rights'), ('rights-empty', 'rights-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -226,6 +231,13 @@ with sync_playwright() as p:
                 if state == 'blog-editor':
                     page.get_by_role('button', name='Open').first.click()
                     page.wait_for_timeout(500)
+            if state and state.startswith('switches'):
+                page.get_by_role('tab', name='Switches').click()
+                page.wait_for_timeout(400)
+                if state == 'switches-off':
+                    page.get_by_text('What happened').click()
+                if state == 'switches-missing':
+                    page.get_by_role('button', name='Switch off').click()
             if state and state.startswith('rights'):
                 page.get_by_role('tab', name='Rights registry').click()
                 page.wait_for_timeout(400)
