@@ -314,7 +314,10 @@ def prepare(page, setup):
             page.get_by_test_id('payouts-where').click()
             page.get_by_test_id('payouts-place-menu').wait_for()
             page.get_by_test_id('payouts-place-menu').click()
+            # The list opens with its search in the keyboard's room; it settles before a choice is made.
+            page.wait_for_timeout(600)
             page.get_by_text('Bank of Kigali').first.click()
+            page.get_by_test_id('payouts-place-menu').get_by_text('Bank of Kigali').wait_for()
             page.get_by_test_id('payouts-branch-menu').wait_for()
         page.wait_for_timeout(500)
         return

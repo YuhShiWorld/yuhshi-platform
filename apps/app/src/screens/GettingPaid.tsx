@@ -53,13 +53,14 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
     const s = AppState.addEventListener('change', (now) => now === 'active' && void load());
     return () => s.remove();
   }, [load]);
-  // The partner's answer arrives by itself while they look.
+  // The partner's answer, and money that has gone, show by themselves while they look.
   const checking = data?.identity === 'checking';
+  const moving = checking || !!data?.going;
   useEffect(() => {
-    if (!checking) return;
+    if (!moving) return;
     const t = setInterval(() => void load(), 10_000);
     return () => clearInterval(t);
-  }, [checking, load]);
+  }, [moving, load]);
   if (!data)
     return (
       <Page testID="screen-profile.getting-paid">
@@ -142,6 +143,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
                   label={w.t('payouts.send', { price: shown(quote.sendMinor, quote.sendCurrency) })}
                   onPress={() => {
                     key.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12).padEnd(8, '0')}`;
+                    setDone(null);
                     setSheet('send');
                   }}
                   testID="payouts-send"
