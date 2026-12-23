@@ -20,7 +20,7 @@ describe('notifications', () => {
     // person's private reaction to your YuhYarn (owner approved, 2026-12-23), several of theirs as one notice.
     // family-invite is one person asking you into their YuhPass Fam (2026-12-23), never who else is in it.
     // market-answered, market-update and order-moved (M3) are your own item, something you have, and your own order.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'explore-reminder', 'explore-live', 'explore-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'chat', 'yarn-reaction', 'market-answered', 'market-update', 'order-moved', 'feedback-moved', 'family-invite']);
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'explore-reminder', 'explore-live', 'explore-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'support', 'chat', 'yarn-reaction', 'market-answered', 'market-update', 'order-moved', 'feedback-moved', 'family-invite']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

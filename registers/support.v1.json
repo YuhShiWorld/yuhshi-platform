@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "source": "Names register (YuhSupport: Help; YuhFAQ: Help centre, answers even offline; YuhLive Support: chat with a person when you still need help); YuhFeedback brief (LOCKED, 2026-12-17: something not working goes to support; each case is rated when it closes, staff only); message signs brief (2026-12-23: support shows the bridge and writing); M's list of 2026-12-23 (staff see a cart only inside a case the person opened, and each look is logged). Built by session M1.",
+ "topics": ["accessibility", "account", "calls", "cart", "learning", "market", "payments", "privacy", "videos", "other"],
+ "words": { "maxChars": 2000 },
+ "limits": { "openCases": 5, "messagesPerHour": 40 },
+ "live": { "rule": "Live help is open only while a person from YuhShi has switched it on in the Console and is there. YuhShi never says a person is here when nobody is, and never promises an answer time.", "beatSeconds": 30, "awaySeconds": 90, "doingSeconds": 8, "lookEverySeconds": 3 },
+ "unreadEmailMinutes": 10,
+ "closesAfterDays": 7,
+ "keepYearsAfterClose": 2,
+ "details": ["device", "language", "country"],
+ "staffSee": "The words and pictures sent in the case, and the details the person left in. Never messages, calls or videos kept private. A YuhCart only in a case about YuhCart. Every opening of a case or a cart is logged.",
+ "rules": [
+  "a person always answers; nothing written by a machine is sent as a person",
+  "words that may be about danger show Get help now first, and the case goes to the top",
+  "YuhShi support never asks for a password, a code or a card number, and says so in every case",
+  "the person sees YuhShi, never a staff member's name",
+  "ratings of a case are seen only by staff"
+ ],
+ "helpCentre": {
+  "source": "The answers of registers/assist.v1.json, so YuhAssist and the Help centre never say different things. They are in the app, so they open without a connection.",
+  "groups": [
+   { "id": "safety", "facts": ["safety", "report", "block", "ageCheck", "rights"] },
+   { "id": "account", "facts": ["username", "names", "picture", "security", "signOut"] },
+   { "id": "settings", "facts": ["language", "display", "notifications", "storage", "video", "captions"] },
+   { "id": "people", "facts": ["keepUp", "chat", "editMessage", "yarnReplies", "hop", "kin", "spaces", "events"] },
+   { "id": "explore", "facts": ["countries", "passport", "practise", "wallet", "myVideos", "letter", "feedback"] }
+  ],
+  "notHere": ["drafts", "about"]
+ },
+ "waitsFor": { "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: the email partner", "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback" }
+}

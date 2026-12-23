@@ -159,4 +159,42 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE chat_translations ADD COLUMN looked_at timestamptz;
     `,
   },
+  {
+    // YuhSupport and live help (registers/support.v1.json). m1_005 is on the branch m1/account-leave.
+    id: 'm1_006_support',
+    sql: `
+      CREATE TABLE support_cases (
+        id text PRIMARY KEY,
+        number text NOT NULL UNIQUE,
+        user_id text NOT NULL REFERENCES users (id),
+        topic text NOT NULL,
+        lang text NOT NULL,
+        details jsonb NOT NULL,
+        urgent boolean NOT NULL,
+        state text NOT NULL CHECK (state IN ('open', 'answered', 'closed')),
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        closed_at timestamptz,
+        stars int CHECK (stars BETWEEN 1 AND 5),
+        mailed_at timestamptz
+      );
+      CREATE INDEX support_cases_user ON support_cases (user_id, updated_at DESC);
+      CREATE INDEX support_cases_state ON support_cases (state, updated_at);
+      CREATE TABLE support_messages (
+        id text PRIMARY KEY,
+        case_id text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE,
+        -- Who at YuhShi wrote it; empty for the person's own words.
+        staff_id text REFERENCES users (id),
+        words text NOT NULL,
+        translated text,
+        photo_id text,
+        at timestamptz NOT NULL,
+        received_at timestamptz,
+        read_at timestamptz
+      );
+      CREATE INDEX support_messages_case ON support_messages (case_id, at);
+      CREATE TABLE support_looks (staff_id text NOT NULL REFERENCES users (id), case_id text NOT NULL, what text NOT NULL CHECK (what IN ('case', 'cart')), at timestamptz NOT NULL);
+      CREATE INDEX support_looks_case ON support_looks (case_id, at);
+    `,
+  },
 ];

@@ -8,9 +8,19 @@ const Assist = lazy(() => import('../screens/Assist').then((m) => ({ default: m.
 
 const Letter = lazy(() => import('../screens/Letter').then((m) => ({ default: m.Letter })));
 
+const sup = (name: 'Support' | 'SupportWrite' | 'SupportCase' | 'HelpCentre') => lazy(() => import('../screens/Support').then((m) => ({ default: m[name] })));
+const Support = sup('Support');
+const SupportWrite = sup('SupportWrite');
+const SupportCase = sup('SupportCase');
+const HelpCentre = sup('HelpCentre');
+
 export const m1: LaneScreens = {
   'keepups.chat': { title: 'chat.name', show: () => <Chat /> },
   'keepups.chat.with': { title: 'chat.one', show: (nav) => <ChatWith nav={nav} /> },
   'profile.assist': { title: 'assist.name', show: (nav) => <Assist nav={nav} /> },
+  'profile.support': { title: 'support.name', show: (nav) => <Support nav={nav} /> },
+  'profile.support.write': { title: 'support.write', show: (nav) => <SupportWrite nav={nav} /> },
+  'profile.support.case': { title: 'support.case', show: (nav) => <SupportCase nav={nav} /> },
+  'profile.help': { title: 'support.centre', show: (nav) => <HelpCentre nav={nav} /> },
   'profile.letter': { title: 'letter.title', show: (nav) => <Letter nav={nav} /> },
 };

@@ -25,6 +25,7 @@
     "./chat": "./src/chat.ts",
     "./assist": "./src/assist.ts",
     "./letter": "./src/letter.ts",
+    "./support": "./src/support.ts",
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",
     "./video": "./src/video.ts",
