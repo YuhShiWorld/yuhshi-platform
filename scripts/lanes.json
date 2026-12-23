@@ -111,7 +111,8 @@
       "apps/api/src/modules/drops.ts",
       "apps/app/src/components/DropCard.tsx",
       "apps/app/src/drops.ts",
-      "packages/ui/src/components/CheckIn.tsx"
+      "packages/ui/src/components/CheckIn.tsx",
+      "apps/app/src/components/Drops.tsx"
     ],
     "note": "In registers/video.v1.json never the `yarns` part."
   },
@@ -236,7 +237,11 @@
       "apps/app/src/pay.ts",
       "apps/app/src/screens/Plans.tsx",
       "packages/registers/src/billing.ts",
-      "registers/billing.v1.json"
+      "registers/billing.v1.json",
+      "apps/api/src/pay-partners.ts",
+      "apps/api/src/rates.ts",
+      "apps/api/src/refunds.ts",
+      "apps/app/src/local-price.ts"
     ]
   }
 }
