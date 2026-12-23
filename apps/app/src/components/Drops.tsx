@@ -7,7 +7,7 @@
  * and its starter Withdraw everywhere. Nothing is encoded anywhere: each picture is the file its own phone sent.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { WordKey } from '@yuhshi/i18n';
@@ -15,7 +15,7 @@ import { cinemaFor, parts, space } from '@yuhshi/tokens';
 
 /** Words over a picture stay on the night glass in both themes. */
 const ON_PICTURE = cinemaFor('dark');
-import { Button, Flag, Icon, KeyboardRoom, PassThroughPill, PassThroughTile, PassThroughTools, ProgressSpark, RailButton, Skeleton, Text, useCinema, useSpacing } from '@yuhshi/ui';
+import { Button, Flag, Icon, KeyboardRoom, KeyboardScroll, PassThroughPill, PassThroughTile, PassThroughTools, IconButton, ProgressSpark, Skeleton, Text, useCinema, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { DropCard } from './DropCard';
@@ -57,7 +57,9 @@ export function DropsSide({ empty }: { empty: React.ReactNode }) {
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md, padding: edge }} testID="drops-problem">
         <Icon name={problem === 'offline' ? 'offline' : 'redo'} color={cinema.ink} />
         <Text variant="body.primary" color={cinema.ink} align="center">{w.t(problem === 'offline' ? 'drops.card.offline' : 'drops.card.problem')}</Text>
-        <Button size="sm" label={w.t('common.tryAgain')} onPress={() => void load()} testID="drops-retry" />
+        <View style={{ alignSelf: 'center' }}>
+          <Button size="sm" label={w.t('common.tryAgain')} onPress={() => void load()} testID="drops-retry" />
+        </View>
       </View>
     );
   }
@@ -70,26 +72,27 @@ export function DropsSide({ empty }: { empty: React.ReactNode }) {
   }
   if (!list.length) return <>{empty}</>;
   return (
-    <ScrollView contentContainerStyle={{ padding: edge, gap: space.sm, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }} accessibilityLabel={w.t('drops.listLabel')} testID="drops-list">
+    <KeyboardScroll contentContainerStyle={{ padding: edge, gap: space.sm, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }} accessibilityLabel={w.t('drops.listLabel')} testID="drops-list">
       {list.map((d) => (
         <DropCard key={d.id} id={d.id} />
       ))}
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
-function Tile({ p, base, t, playing, muted, width, height, index }: { p: PlanPerson; base: string; t: number; playing: boolean; muted: boolean; width: number; height: number; index: number }) {
+function Tile({ person, base, t, playing, muted, width, height, index }: { person: PlanPerson; base: string; t: number; playing: boolean; muted: boolean; width: number; height: number; index: number }) {
   const { w } = useApp();
   const cinema = useCinema();
-  const player = useVideoPlayer({ uri: `${base}${p.file}` }, (pl) => {
-    pl.loop = false;
-    pl.muted = true;
+  // Sound only from people who said yes (a blurred copy has none), and only if this person didn't choose muted.
+  const chosenMute = muted || !person.heard;
+  const player = useVideoPlayer({ uri: `${base}${person.file}` }, (p) => {
+    p.loop = false;
+    p.muted = chosenMute;
   });
-  const place = placeIn(p, t);
+  const place = placeIn(person, t);
   useEffect(() => {
-    // Sound only from people who said yes, and only if this person hasn't chosen to start videos muted.
-    player.muted = muted || !p.heard;
-  }, [player, muted, p.heard]);
+    player.muted = chosenMute;
+  }, [player, chosenMute]);
   useEffect(() => {
     if (place.state !== 'at') {
       player.pause();
@@ -99,14 +102,14 @@ function Tile({ p, base, t, playing, muted, width, height, index }: { p: PlanPer
     if (playing) player.play();
     else player.pause();
   }, [player, playing, place.state, place.state === 'at' ? Math.round(place.at) : -1]); // eslint-disable-line react-hooks/exhaustive-deps
-  const who = p.displayName ?? (p.username ? `@${p.username}` : null);
-  const words = !p.userId ? w.t('drops.hidden') : p.clear ? who : w.t('drops.blurred', { name: who ?? '' });
+  const who = person.displayName ?? (person.username ? `@${person.username}` : null);
+  const words = !person.userId ? w.t('drops.hidden') : person.clear ? who : w.t('drops.blurred', { name: who ?? '' });
   return (
     <View style={{ width, height, borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong }} accessibilityLabel={words ?? undefined} testID={`drop-tile-${index}`}>
       <VideoView player={player} nativeControls={false} contentFit="cover" style={{ width: '100%', height: '100%' }} />
       {/* The name sits on a small dark glass over the picture, so it reads on any picture in both themes. */}
       <View pointerEvents="none" style={{ position: 'absolute', start: space.xs, bottom: space.xs, maxWidth: width - space.xs * 2, flexDirection: 'row', alignItems: 'center', gap: space.xxs, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: parts.passThrough.pillRadius, backgroundColor: ON_PICTURE.glassStrong }}>
-        {p.country ? <Flag code={p.country} size={16} /> : null}
+        {person.country ? <Flag code={person.country} size={16} /> : null}
         <Text variant="meta.footnote" color={ON_PICTURE.ink} style={{ flexShrink: 1 }}>{words}</Text>
       </View>
     </View>
@@ -190,7 +193,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
       <KeyboardRoom style={{ flex: 1, backgroundColor: cinema.background }}>
         <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, gap: space.sm }} testID="drop-player">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <RailButton icon="close" accessibilityLabel={w.t('drops.close')} onPress={onClose} testID="drop-close" />
+            <IconButton icon="close" color={cinema.ink} accessibilityLabel={w.t('drops.close')} onPress={onClose} testID="drop-close" />
             {drop ? (
               <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
                 <Text variant="heading.card" color={cinema.ink} style={{ flexShrink: 1 }}>{w.t(`video.from.${drop.kind as DropKind}` as WordKey)}</Text>
@@ -207,16 +210,20 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
               <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md }} testID={`drop-gone-${gone}`}>
                 <Icon name={gone === 'offline' ? 'offline' : 'hide'} color={cinema.ink} />
                 <Text variant="body.primary" color={cinema.ink} align="center">{w.t(gone === 'withdrawn' ? 'drops.card.withdrawn' : gone === 'offline' ? 'drops.card.offline' : 'drops.card.unavailable')}</Text>
-                {gone === 'offline' ? <Button size="sm" label={w.t('common.tryAgain')} onPress={() => (setGone(null), void load())} testID="drop-retry" /> : null}
+                {gone === 'offline' ? (
+                  <View style={{ alignSelf: 'center' }}>
+                    <Button size="sm" label={w.t('common.tryAgain')} onPress={() => (setGone(null), void load())} testID="drop-retry" />
+                  </View>
+                ) : null}
               </View>
             ) : !plan ? (
               <Skeleton shape="text" rows={4} />
             ) : (
-              <ScrollView contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, justifyContent: 'center', alignContent: 'center', flexGrow: 1 }} scrollEnabled={grid.scroll}>
+              <KeyboardScroll contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, justifyContent: 'center', alignContent: 'center', flexGrow: 1 }} scrollEnabled={grid.scroll}>
                 {people.map((p, i) => (
-                  <Tile key={p.file} p={p} base={platform.apiBase} t={t} playing={playing} muted={prefs.videoMuted === true} width={grid.w} height={grid.h} index={i} />
+                  <Tile key={p.file} person={p} base={platform.apiBase} t={t} playing={playing} muted={prefs.videoMuted === true} width={grid.w} height={grid.h} index={i} />
                 ))}
-              </ScrollView>
+              </KeyboardScroll>
             )}
           </View>
 

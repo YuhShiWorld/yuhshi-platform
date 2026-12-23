@@ -604,6 +604,12 @@
    "id": "market-edit-culture",
    "where": "app: screens/MarketSell.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "drop-audience",
+   "where": "app: calls/DropHost.tsx",
+   "reason": "scale",
+   "note": "Everyone on YuhShi, then Keep ups only: from widest to narrowest, like every other audience choice (YuhDrop, 2026-12-23)"
   }
  ],
  "notMenus": [

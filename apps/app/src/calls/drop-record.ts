@@ -146,8 +146,10 @@ export function startRecorders(stream: MediaStream, now: () => number = Date.now
   canvas.width = size.w;
   canvas.height = size.h;
   const g = canvas.getContext('2d');
+  // Your own camera, drawn for the blurred copy: never heard (the listed exception for your own camera preview), so it
+  // carries no sound track at all and is marked muted in its markup.
   const shown = document.createElement('video');
-  shown.muted = true;
+  shown.setAttribute('muted', '');
   shown.playsInline = true;
   shown.srcObject = new MediaStream(track ? [track] : []);
   void shown.play().catch(() => undefined);

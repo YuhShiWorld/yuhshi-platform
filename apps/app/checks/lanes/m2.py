@@ -68,6 +68,9 @@ def answer(api, method, path, req):
                 return (200, _PLAN)
         if method == 'POST' and path == '/v1/drops':
             return (200, {'id': 'drp_9', 'code': 'k9'})
+    if mine not in DROP_SETUPS and method == 'GET' and path in ('/v1/drops', '/v1/drops/asks'):
+        # Every other state: nobody has dropped anything yet, so the Drops side is empty and there is nothing to answer.
+        return (200, {'drops': []})
     if mine == 'm2-call-recording' and path == '/v1/drops/recording':
         return (200, {'recording': {'since': _iso(api.m2_t0), 'stopped': None, 'byYou': True}, 'youWant': False, 'otherWants': False, 'now': _iso(datetime.datetime.now(datetime.timezone.utc))})
     if mine == 'm2-yuhcheck-pub-host' and path.startswith('/v1/pub/pub_1') and not path.endswith('/chat') and not path.endswith('/pass'):

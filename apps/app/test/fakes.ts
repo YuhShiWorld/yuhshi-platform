@@ -211,7 +211,8 @@ export function fakeApi(): FakeApi {
     room: null,
     roomInvite: null,
     roomActions: [],
-    m2: () => null,
+    // Nobody has dropped anything yet: the Drops side and the asks are empty.
+    m2: (m, p) => (m === 'GET' && (p === '/v1/drops' || p === '/v1/drops/asks') ? [200, { drops: [] }] : null),
     m4: (_m, p) => (p.split('?')[0] === '/v1/learn/lessons' ? [200, { lessons: [] }] : p.split('?')[0] === '/v1/learn/courses' ? [200, { courses: [] }] : null),
     events: [],
     eventRoom: null,
