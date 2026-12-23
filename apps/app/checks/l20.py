@@ -2191,7 +2191,7 @@ def run():
                         page.get_by_test_id('create-people-limit').wait_for()
                         page.wait_for_timeout(400)
                     if setup.startswith('create-upload'):
-                        files = {'create-upload-edit': ['portrait-vp9.mp4'], 'create-upload-multi': ['glint.webm', 'glint.webm', 'portrait-vp9.mp4'], 'create-upload-steps': ['long-12min.webm'], 'create-upload-too-long': ['long-6min.webm']}.get(setup, ['glint.webm'])
+                        files = {'create-upload-edit': ['portrait-vp9.mp4'], 'create-upload-multi': ['glint.webm', 'glint.webm', 'portrait-vp9.mp4'], 'create-upload-steps': ['long-12min.webm'], 'create-upload-too-long': ['long-31min.webm']}.get(setup, ['glint.webm'])
                         with page.expect_file_chooser() as fc:
                             page.get_by_test_id('create-upload-open').click()
                         fc.value.set_files([os.path.join(HERE, 'fixtures', f) for f in files])
