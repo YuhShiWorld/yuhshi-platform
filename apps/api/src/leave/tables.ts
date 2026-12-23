@@ -85,6 +85,12 @@ export const plans: Record<string, Plan> = {
   market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
   market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),
 
+  // YuhStore (M3), recording and cuts (M2), switches (M5)
+  store_apps: special('owner_id', 'Deleted, except an app someone paid for: it stays for them, unnamed, and nobody else finds it (that it keeps opening for them waits for store.ts, M3).', { files: ['code_key', 'live'], others: ['checked_by'] }), store_developers: del('user_id'), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
+  store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Only how often an app asked YuhShi for something, to stop floods.' }),
+  drop_recordings: shared('started_by', { notGiven: 'Only that a call was recorded for a YuhDrop, and when.' }), drop_record_wants: del('user_id'), drop_cuts: none('Which YuhDrop a video was cut from; cuts showing someone who left are taken down.'),
+  feature_switches: none('Which features are open where.'), feature_switch_asks: none('Staff steps.', ['asked_by']), feature_switch_steps: none('Staff steps.', ['by_id']),
+
   // Money
   market_orders: money(['buyer_id', 'seller_id'], 'created_at', { others: ['decided_by'] }), market_order_steps: none('Goes with its order.', ['by_who']),
   pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),

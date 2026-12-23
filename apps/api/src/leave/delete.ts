@@ -55,6 +55,7 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
     await tx.query('INSERT INTO users (id, created_at, frozen_at) VALUES ($1, $2, $2) ON CONFLICT (id) DO NOTHING', [AWAY, at]);
     await tx.query('UPDATE usernames SET owner_id = $2, status = \'previous\' WHERE owner_id = $1', [me, AWAY]);
     await tx.query('UPDATE users SET display_name = NULL, country = NULL, meet_visible = false WHERE id = $1', [me]);
+    await tx.query("UPDATE store_developers SET paused_at = $2, paused_reason = 'leaving' WHERE user_id = $1 AND paused_at IS NULL", [me, at]);
     await tx.query("UPDATE profile_pictures SET use = 'initials', cover_use = 'none' WHERE user_id = $1", [me]);
     // Meetings still to come can't wait for someone who may not return: they are cancelled, and their guests are told.
     for (const e of await tx.query<{ id: string }>('UPDATE yuh_events SET cancelled_at = $2 WHERE host_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL RETURNING id', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM yuh_event_people WHERE event_id = $1 AND going_at IS NOT NULL AND user_id <> $2', [e.id, me])) told.push({ kind: 'event-changed', to: p.user_id, id: e.id });
@@ -87,6 +88,7 @@ export async function comeBack(ctx: AppContext, me: string): Promise<boolean> {
     await tx.query('UPDATE account_keep_up k SET leaver = l.user_id FROM account_leaving l WHERE k.leaver = $1 AND l.gone_at IS NULL AND l.user_id IN (k.user_id, k.creator_id)', [me]);
     await tx.query('INSERT INTO keep_up (user_id, creator_id, at) SELECT k.user_id, k.creator_id, k.at FROM account_keep_up k WHERE k.leaver = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = k.user_id AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = k.user_id)) ON CONFLICT DO NOTHING', [me]);
     await tx.query('DELETE FROM account_keep_up WHERE leaver = $1', [me]);
+    await tx.query("UPDATE store_developers SET paused_at = NULL, paused_reason = NULL WHERE user_id = $1 AND paused_reason = 'leaving'", [me]);
     if (p.seller) await tx.query("UPDATE market_sellers SET paused_at = NULL, paused_reason = NULL WHERE user_id = $1 AND paused_reason = 'leaving'", [me]);
     return true;
   });
@@ -138,6 +140,7 @@ function filesOf(table: string, row: Record<string, unknown>): string[] {
   if (table === 'profile_photos') return [`pending/${row.user_id}/${id}`, ...(typeof row.file_key === 'string' ? (sizes.length ? sizes.map((x) => sizeKey(row.file_key as string, x)) : [row.file_key]) : [])];
   if (table === 'market_previews') return row.storage_key ? [`${row.storage_key}in`, ...['c', 'm'].flatMap((v) => (row.kind === 'picture' ? sizes.map((x) => `${row.storage_key}${v}${x}.webp`) : [`${row.storage_key}${v}`]))] : [];
   const keys = (plans[table]?.files ?? []).flatMap((c) => keysIn(row[c]));
+  if (table === 'store_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
   if (table === 'video_uploads') return keys.flatMap((k) => [k, `${k}.still`]);
   if (table === 'pub_streams') return [...keys, `pub-replays/raw/${id}.mp4`];
   // Evidence is kept only as long as the law asks, by its own rule.
@@ -196,6 +199,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);
+    await remove(tx, 'store_apps', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM store_installs i WHERE i.app_id = store_apps.id AND i.user_id <> $1 AND i.order_id IS NOT NULL)', [me], files);
+    await tx.query('UPDATE store_apps SET paused_at = COALESCE(paused_at, $2), picked_at = NULL, secret_hash = NULL WHERE owner_id = $1', [me, now.toISOString()]);
     await remove(tx, 'learn_courses', 'teacher_id = $1 AND NOT EXISTS (SELECT 1 FROM learn_enrolments e WHERE e.course_id = learn_courses.id AND e.user_id <> $1)', [me], files);
     await tx.query("UPDATE learn_courses SET status = 'closed', about = NULL WHERE teacher_id = $1", [me]);
     await tx.query('UPDATE explore_experiences SET closed_at = COALESCE(closed_at, $2), about = NULL, place = NULL WHERE host_id = $1', [me, now.toISOString()]);
@@ -212,6 +217,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     for (const p of await tx.query<Record<string, unknown>>('SELECT * FROM drop_people WHERE user_id = $1', [me])) for (const k of filesOf('drop_people', p)) files.add(k);
     await tx.query("UPDATE drop_people SET answer = CASE WHEN answer = 'starter' THEN answer ELSE 'removed' END, clear_key = NULL, cover_key = NULL, country = NULL WHERE user_id = $1", [me]);
 
+    // As with Remove Me: cuts from a YuhDrop that show this person clearly come down too.
+    await tx.query("UPDATE video_posts SET status = 'removed', rule = 'yuhdrop-remove-me', reason = 'Someone shown in it removed themselves from its YuhDrop.', removed_at = $2 WHERE status <> 'removed' AND owner_id <> $1 AND id IN (SELECT video_id FROM drop_cuts WHERE $1 = ANY(people))", [me, now.toISOString()]);
     // Files: everything except what someone else keeps, or evidence.
     await remove(tx, 'video_posts', `owner_id = $1 AND NOT (${EVIDENCE}) AND NOT (${PAID_LESSON})`, [me], files);
     await tx.query('UPDATE video_posts SET description = NULL, card = NULL, place = NULL, country = NULL WHERE owner_id = $1', [me]);
@@ -222,7 +229,7 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     for (const [t, p] of Object.entries(plans)) if (p.what === 'delete') await remove(tx, t, p.who!.map((c) => `${c} = $1`).join(' OR '), [me], files);
 
     // What stays never loses a file it still needs.
-    for (const t of ['video_posts', 'profile_photos', 'media_items', 'market_listings']) for (const r of await tx.query<Record<string, unknown>>(`SELECT * FROM ${t} WHERE ${plans[t]!.who![0]} = $1`, [me])) for (const k of filesOf(t, r)) files.delete(k);
+    for (const t of ['video_posts', 'profile_photos', 'media_items', 'market_listings', 'store_apps']) for (const r of await tx.query<Record<string, unknown>>(`SELECT * FROM ${t} WHERE ${plans[t]!.who![0]} = $1`, [me])) for (const k of filesOf(t, r)) files.delete(k);
     if (files.size) await tx.query('INSERT INTO account_files (key) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING', [[...files]]);
 
     // The account itself: every column emptied, also ones added after this was written.
