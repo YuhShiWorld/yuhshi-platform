@@ -559,4 +559,8 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "support.device.web": "متصفح ويب",
   "support.show": "يعرض الإجابة",
   "support.hide": "يخفي الإجابة",
+  "assist.q.support": "اكتب إلى YuhShi",
+  "assist.a.support": "يصلك YuhSupport بشخص من YuhShi. وإن لم يكن أحد موجودًا، فاترك رسالة وستعرف عندما يرد.",
+  "assist.words.support": "دعم, تواصل, التحدث مع شخص, إنسان, شكوى, خدمة العملاء, لا يعمل, معطل, خطأ, مساعدة",
+  "assist.screen.support": "YuhSupport",
 };

@@ -21,12 +21,12 @@
   "source": "The answers of registers/assist.v1.json, so YuhAssist and the Help centre never say different things. They are in the app, so they open without a connection.",
   "groups": [
    { "id": "safety", "facts": ["safety", "report", "block", "ageCheck", "rights"] },
-   { "id": "account", "facts": ["username", "names", "picture", "security", "signOut"] },
+   { "id": "account", "facts": ["username", "names", "picture", "security", "signOut", "data", "leave"] },
    { "id": "settings", "facts": ["language", "display", "notifications", "storage", "video", "captions"] },
    { "id": "people", "facts": ["keepUp", "chat", "editMessage", "yarnReplies", "hop", "kin", "spaces", "events"] },
    { "id": "explore", "facts": ["countries", "passport", "practise", "wallet", "myVideos", "letter", "feedback"] }
   ],
-  "notHere": ["drafts", "about"]
+  "notHere": ["drafts", "about", "support"]
  },
  "waitsFor": { "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: the email partner", "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback" }
 }

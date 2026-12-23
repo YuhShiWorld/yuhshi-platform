@@ -560,4 +560,8 @@ export const m1En = {
   "support.device.web": "A web browser",
   "support.show": "Shows the answer",
   "support.hide": "Hides the answer",
+  "assist.q.support": "Write to YuhShi",
+  "assist.a.support": "YuhSupport brings you to a person from YuhShi. If nobody is there, leave a message and you hear when they answer.",
+  "assist.words.support": "support, contact, talk to a person, human, complaint, customer service, not working, broken, bug, help",
+  "assist.screen.support": "YuhSupport",
 } as const;
