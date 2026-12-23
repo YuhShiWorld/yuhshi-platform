@@ -15,6 +15,7 @@ STATES = [
     ('m1-chat-undo', '/chat', True, 'm1-undo'),
     ('m1-chat-report', '/chat', True, 'm1-report'),
     ('m1-chat-ended', '/chat', True, 'm1-ended'),
+    ('m1-chat-gone', '/chat', True, 'm1-gone'),
     ('m1-chat-signs', '/chat', True, 'm1-signs'),
     ('m1-chat-doing', '/chat', True, 'm1-doing'),
     ('m1-chat-list-doing', '/chat', True, 'm1-list-doing'),
@@ -108,7 +109,9 @@ def answer(api, method, path, req):
     if setup == 'm1-tips' and path.startswith('/v1/chat/with/') and method == 'GET':
         return 200, {**messages(), 'messages': []}
     if path.startswith('/v1/chat/with/') and method == 'GET' and '/media/' not in path:
-        out = messages(setup != 'm1-ended')
+        out = messages(setup not in ('m1-ended', 'm1-gone'))
+        if setup == 'm1-gone':
+            out['person'] = {**KWAME, 'username': None, 'displayName': None, 'country': None}
         for one in out['messages']:
             if one['mine'] and not one.get('removed'):
                 one['sign'] = 'received' if one['id'] == MSG(8) and setup != 'm1-doing' else 'read'

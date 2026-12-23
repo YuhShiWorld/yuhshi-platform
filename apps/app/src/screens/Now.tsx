@@ -29,7 +29,6 @@ import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
 import { useDropRecording } from '../calls/drop-record';
-import { CallCheck, sendWhenBack } from '../calls/CallCheck';
 import { loadChecker, useNudityGuard } from '../calls/nudity-check';
 import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
