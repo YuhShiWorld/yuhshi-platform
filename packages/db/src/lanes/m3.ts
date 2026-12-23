@@ -295,4 +295,133 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm3_004_work',
+    sql: `
+      -- YuhWork (registers/work.v1.json). People who offer services read its rules; who they are is checked by the
+      -- partner, as for YuhMarket sellers (market_sellers).
+      CREATE TABLE work_sellers (
+        user_id  text        PRIMARY KEY REFERENCES users (id),
+        rules_at timestamptz NOT NULL
+      );
+      -- What a person offers. "live" is the approved version people see; the columns are the working copy.
+      CREATE TABLE work_services (
+        id             text        PRIMARY KEY,
+        owner_id       text        NOT NULL REFERENCES users (id),
+        code           text        NOT NULL UNIQUE,
+        category       text        NOT NULL,
+        title          text        NOT NULL DEFAULT '',
+        about          text        NOT NULL DEFAULT '',
+        languages      text[]      NOT NULL DEFAULT '{}',
+        pictures       text[]      NOT NULL DEFAULT '{}',
+        from_price     integer,
+        days           integer,
+        state          text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'waiting', 'listed', 'declined', 'removed')),
+        decline_reason text,
+        live           jsonb,
+        checked_by     text        REFERENCES users (id),
+        paused_at      timestamptz,
+        taken_down_at  timestamptz,
+        listed_at      timestamptz,
+        sent_at        timestamptz,
+        created_at     timestamptz NOT NULL,
+        updated_at     timestamptz NOT NULL
+      );
+      CREATE INDEX work_services_owner ON work_services (owner_id);
+      CREATE INDEX work_services_listed ON work_services (listed_at) WHERE live IS NOT NULL;
+      CREATE TABLE work_pictures (
+        id          text        PRIMARY KEY,
+        service_id  text        NOT NULL REFERENCES work_services (id),
+        status      text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason      text,
+        storage_key text        NOT NULL,
+        sizes       text        NOT NULL,
+        width       integer     NOT NULL,
+        height      integer     NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX work_pictures_checking ON work_pictures (created_at) WHERE status = 'checking';
+      -- One piece of work between two people, from the first question to its end. Closed to everyone else.
+      CREATE TABLE work_jobs (
+        id             text        PRIMARY KEY,
+        service_id     text        NOT NULL REFERENCES work_services (id),
+        buyer_id       text        NOT NULL REFERENCES users (id),
+        seller_id      text        NOT NULL REFERENCES users (id),
+        title          text        NOT NULL,
+        category       text        NOT NULL,
+        brief          text        NOT NULL,
+        wanted_days    integer,
+        budget         integer,
+        state          text        NOT NULL DEFAULT 'asked' CHECK (state IN ('asked', 'quoted', 'agreed', 'done', 'closed')),
+        closed_why     text,
+        quote_note     text,
+        quote_until    timestamptz,
+        buyer_seen_at  timestamptz NOT NULL,
+        seller_seen_at timestamptz NOT NULL,
+        moved_at       timestamptz NOT NULL,
+        created_at     timestamptz NOT NULL
+      );
+      CREATE INDEX work_jobs_buyer ON work_jobs (buyer_id, moved_at);
+      CREATE INDEX work_jobs_seller ON work_jobs (seller_id, moved_at);
+      -- The stages of the quote. Each one that is paid becomes its own order (market_orders, kind service).
+      CREATE TABLE work_stages (
+        id             text        PRIMARY KEY,
+        job_id         text        NOT NULL REFERENCES work_jobs (id),
+        n              integer     NOT NULL,
+        title          text        NOT NULL,
+        what           text        NOT NULL DEFAULT '',
+        amount         integer     NOT NULL,
+        days           integer     NOT NULL,
+        revisions      integer     NOT NULL,
+        revisions_used integer     NOT NULL DEFAULT 0,
+        order_id       text        UNIQUE REFERENCES market_orders (id),
+        due_at         timestamptz,
+        started_at     timestamptz,
+        late_at        timestamptz,
+        new_due_at     timestamptz,
+        cancel_asked   text,
+        UNIQUE (job_id, n)
+      );
+      CREATE INDEX work_stages_due ON work_stages (due_at) WHERE order_id IS NOT NULL AND late_at IS NULL;
+      -- The order conversation: what they write, and what happened, in one line of time.
+      CREATE TABLE work_notes (
+        id      text        PRIMARY KEY,
+        job_id  text        NOT NULL REFERENCES work_jobs (id),
+        user_id text        REFERENCES users (id),
+        event   text,
+        words   text        NOT NULL DEFAULT '',
+        at      timestamptz NOT NULL
+      );
+      CREATE INDEX work_notes_job ON work_notes (job_id, at);
+      -- What was handed over, round by round. Files stay with the order as proof.
+      CREATE TABLE work_deliveries (
+        id       text        PRIMARY KEY,
+        stage_id text        NOT NULL REFERENCES work_stages (id),
+        n        integer     NOT NULL,
+        words    text        NOT NULL,
+        changes  text,
+        at       timestamptz NOT NULL,
+        UNIQUE (stage_id, n)
+      );
+      CREATE TABLE work_files (
+        id          text        PRIMARY KEY,
+        job_id      text        NOT NULL REFERENCES work_jobs (id),
+        owner_id    text        NOT NULL REFERENCES users (id),
+        delivery_id text        REFERENCES work_deliveries (id),
+        with_brief  boolean     NOT NULL DEFAULT false,
+        name        text        NOT NULL,
+        ext         text        NOT NULL,
+        bytes       bigint      NOT NULL,
+        storage_key text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX work_files_job ON work_files (job_id);
+      -- Each time a staff member opens someone's work to settle a problem or a report.
+      CREATE TABLE work_looks (
+        staff_id text        NOT NULL REFERENCES users (id),
+        job_id   text        NOT NULL REFERENCES work_jobs (id),
+        at       timestamptz NOT NULL
+      );
+    `,
+  },
 ];

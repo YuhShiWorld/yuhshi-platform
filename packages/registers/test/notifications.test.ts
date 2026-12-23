@@ -15,8 +15,8 @@ describe('notifications', () => {
     // pub-live is one person you keep up with going live (or inviting you to a private YuhPub); pub-guest is that host
     // asking you on screen. Neither ever says how many are watching.
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
-    // market-answered, market-update and order-moved (M3) are your own item, something you have, and your own order; app-answered, app-access and app-off are your own app and apps you have.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'market-answered', 'market-update', 'order-moved', 'app-answered', 'app-access', 'app-off', 'feedback-moved']);
+    // market-answered, market-update and order-moved (M3) are your own item, something you have, and your own order; app-answered, app-access and app-off are your own app and apps you have; work-answered and work-moved are your own service and work you are part of.
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'market-answered', 'market-update', 'order-moved', 'app-answered', 'app-access', 'app-off', 'work-answered', 'work-moved', 'feedback-moved']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

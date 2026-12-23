@@ -128,6 +128,16 @@
    "what": "YuhShi switched off an app you have because it broke the rules, with your money back where you paid"
   },
   {
+   "id": "work-answered",
+   "default": true,
+   "what": "a person at YuhShi has checked a service you offer on YuhWork: it is listed, or what to put right"
+  },
+  {
+   "id": "work-moved",
+   "default": true,
+   "what": "something new in your YuhWork: someone asks for a quote, a quote, words, a delivery, changes, a late date or a stop"
+  },
+  {
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
