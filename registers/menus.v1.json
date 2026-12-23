@@ -218,6 +218,55 @@
    "reason": "scale"
   },
   {
+   "id": "learn-subject",
+   "where": "app: screens/Learn.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "learn-level",
+   "where": "app: screens/Learn.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "learn-language",
+   "where": "app: screens/Learn.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "lesson-level",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "course-level",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "course-language",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "course-audience",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "course-paid",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "course-preview-choice",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
    "id": "kin-item-reason",
    "where": "app: screens/Kin.tsx",
    "reason": "scale"

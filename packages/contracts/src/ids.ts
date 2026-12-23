@@ -84,6 +84,11 @@ export const idPrefixes = {
   pub: 'pub',
   /** One line of live chat in a YuhPub. */
   pubChat: 'pch',
+  // Build session M4 (YuhLearn and YuhExplore). A YuhLesson keeps its video's ID.
+  /** A YuhCourse. */
+  course: 'crs',
+  /** A learner's question on a YuhLesson. */
+  lessonQuestion: 'lqn',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;
