@@ -2518,6 +2518,7 @@ export const ar: Pack = {
   "profile.wideVideos": "YuhVista",
   "video.goesToGlints": "يذهب إلى Glints",
   "video.goesToWatch": "قسم YuhVista",
+  "video.plain.lessons": "دروس بالفيديو",
   "video.plain.sagas": "فيديوهات طويلة",
   "video.kind.sagas": "YuhSaga",
   "video.categoryTooLong": "حتى {minutes} دقيقة فقط",

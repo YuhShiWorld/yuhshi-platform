@@ -2403,6 +2403,7 @@ export const en = {
   "profile.wideVideos": "YuhVista",
   "video.goesToGlints": "Glints section",
   "video.goesToWatch": "YuhVista section",
+  "video.plain.lessons": "Video lessons",
   "video.plain.sagas": "Long videos",
   "video.kind.sagas": "YuhSaga",
   "video.categoryTooLong": "Only up to {minutes} minutes",
