@@ -333,7 +333,7 @@ class FakeApi:
             if self.setup == 'watch-feed' and 'shape=vertical' in (urlparse(route.request.url).query or ''):
                 # The row of Glints inside Watch.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [item('V7', 'Kente weaving in Bonwire', ('Ama Owusu', 'ama.o'), 'GH'), item('V8', None, ('Priya', 'priya.k'), 'IN')]}})
-            if self.setup in ('video-wide', 'video-wide-long', 'mini-player', 'watch-feed'):
+            if self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player', 'watch-feed'):
                 # A wide video on an upright screen opens as a page (owner, 2026-12-17): video across the top, details and
                 # more videos under it. The set and the similar list answer with the same three videos.
                 wide = [{**item('V1', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754},
@@ -352,7 +352,7 @@ class FakeApi:
             ]}})
         if path.startswith('/v1/videos/') and path.endswith('/still'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
-        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'video-wide-long', 'mini-player'):
+        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player'):
             return route.fulfill(status=200, content_type='video/webm', body=open(os.path.join(HERE, 'fixtures', 'wide.webm'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
@@ -917,6 +917,8 @@ STATES = [
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
+    # Owner, 2026-12-23: the details fade while it plays and come back with a tap, and the knob can be pulled.
+    ('discover-wide-scrub', '/discover', True, 'video-wide-scrub'),
     ('discover-wide-page-long', '/discover', True, 'video-wide-long'),
     ('discover-sideways', '/discover', True, 'sideways'),
     # NEW UPDATE (owner, 2026-12-18): Discover's Watch section, wide videos as a list with a row of Glints.
@@ -3039,6 +3041,50 @@ def run():
                     rings = page.evaluate("() => ['usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'usr_go1'].map((u) => document.querySelector(`[data-testid=yarn-${u}] [data-ring]`)?.dataset.ring ?? null)")
                     if rings != ['new', 'watched', 'live']:
                         problems.append(f'strip rings should be new, watched, live in time order: {rings}')
+                if setup == 'sideways' and page.get_by_test_id('video-zone-sideways').count():
+                    page.evaluate("() => document.querySelector('video')?.play?.().catch(() => undefined)")
+                    row = "(() => { const e = document.querySelector('[data-testid=video-sideways-row]'); const t = document.querySelector('[data-testid=video-zone-top]'); return e && t ? [getComputedStyle(e).opacity, getComputedStyle(t).opacity] : null; })()"
+                    page.wait_for_timeout(300)
+                    if page.evaluate("() => { const v = document.querySelector('video'); return !!v && !v.paused; }"):
+                        try:
+                            page.wait_for_function(f"() => {{ const t = {row}; return t && t[0] === '0' && t[1] === '0'; }}", timeout=7000)
+                        except Exception:
+                            problems.append(f'sideways details did not fade away while the video played: {page.evaluate(row)}')
+                if setup == 'video-wide-scrub' and page.get_by_test_id('watch-page-line-tools').count():
+                    vid = "document.querySelector('video')"
+                    page.evaluate(f"() => {vid}?.play?.().catch(() => undefined)")
+                    tools = "(() => { const e = document.querySelector('[data-testid=watch-page-line-tools]'); return e ? [getComputedStyle(e).opacity, Math.round(e.getBoundingClientRect().height)] : null; })()"
+                    try:
+                        page.wait_for_function(f"() => {{ const t = {tools}; return t && t[0] === '0' && t[1] === 0; }}", timeout=6000)
+                    except Exception:
+                        problems.append(f'details over the wide video did not fade away while it played: {page.evaluate(tools)}')
+                    # A tap brings them back and the video keeps playing.
+                    line = page.get_by_test_id('video-progress').first.bounding_box()
+                    vp = page.viewport_size
+                    spot = (vp['width'] / 2, line['y'] - 60)
+                    page.wait_for_timeout(400)
+                    if width < 1024:
+                        page.touchscreen.tap(*spot)
+                    else:
+                        page.mouse.click(*spot)
+                    page.wait_for_timeout(400)
+                    back = page.evaluate("(() => { const e = document.querySelector('[data-testid=watch-page-top]'); return e ? [getComputedStyle(e).opacity] : null; })()")
+                    if not back or back[0] != '1':
+                        problems.append(f'a tap did not bring the details back: {back}')
+                    if page.evaluate(f"() => {vid}?.paused"):
+                        problems.append('the tap that brought the details back paused the video')
+                    # Pulling the knob along the line moves the video there.
+                    y = line['y'] + line['height'] / 2
+                    page.mouse.move(line['x'] + 4, y)
+                    page.mouse.down()
+                    for k in range(1, 9):
+                        page.mouse.move(line['x'] + line['width'] * 0.7 * k / 8, y)
+                        page.wait_for_timeout(120)
+                    page.mouse.up()
+                    page.wait_for_timeout(500)
+                    got = page.evaluate(f"() => {{ const v = {vid}; return v && v.duration ? v.currentTime / v.duration : null; }}")
+                    if got is None or abs(got - 0.7) > 0.12:
+                        problems.append(f'pulling the knob to 70% left the video at {got}')
                 if setup in ('comments-search', 'comments-search-short'):
                     problems += page.evaluate(CLIP_CHECK, 'comment-picker-vid_V1-search')
                 if setup == 'create-live-now-keyboard':
