@@ -17,7 +17,7 @@
   },
   "parts": ["events", "exchange", "learn", "live", "market", "missions", "stamp", "studio"],
   "shelf": { "max": 24, "rule": "Made around the world: the newest YuhMarket item from each country, one a country, never by sales. No fee changes on the day." },
-  "taster": { "rule": "A teacher can choose one YuhLesson of a paid YuhCourse to be free on YuhShi Day. Nothing becomes free unless they choose it." },
+  "taster": { "max": 12, "rule": "A teacher can choose one YuhLesson of a paid YuhCourse to be free on YuhShi Day. Nothing becomes free unless they choose it." },
   "hello": [
     { "words": "Akwaaba", "lang": "tw", "place": "GH" },
     { "words": "Olá", "lang": "pt", "place": "BR" },
@@ -28,6 +28,7 @@
     { "words": "Hola", "lang": "es", "place": "MX" },
     { "words": "Ahlan", "say": "أهلا", "lang": "ar", "place": "EG" }
   ],
+  "waitsFor": { "postcard": "Make a postcard to share works in browsers; the phone apps get it with their device builds.", "push": "The two notices reach a closed phone with the push part of notifications (M1)." },
   "privacy": "A person's stamp and recap are seen only by them. The world recap names only countries where at least worldRecapFrom people exchanged, never people or numbers.",
   "never": ["counts of people shown to others", "rankings", "winners", "price or fee changes", "extra ads", "the Day's name or look used by advertisers", "people under 18"]
 }

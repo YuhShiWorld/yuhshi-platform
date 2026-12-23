@@ -162,11 +162,18 @@ export function yuhshiDayModule(ctx: AppContext) {
       });
     });
 
-    /** Made around the world: the newest YuhMarket item from each country, one a country. */
+    /** Made around the world (the newest YuhMarket item from each country, one a country) and the taster YuhLessons teachers chose. */
     app.get('/v1/day/shelf', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
-      if (!(await dayIsOn(db, userId, ctx.now(), 'market'))) return reply.send({ ok: true, items: [] });
+      const now = ctx.now();
+      const tasters = (await dayIsOn(db, userId, now, 'learn')) ? await db.query<{ id: string }>(
+        `SELECT c.taster_id AS id FROM learn_courses c WHERE c.taster_id IS NOT NULL AND c.status = 'open' AND c.deleted_at IS NULL AND c.audience = 'everyone' AND c.teacher_id <> $1
+             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = c.teacher_id) OR (b.blocker_id = c.teacher_id AND b.blocked_id = $1)) ORDER BY c.opened_at DESC LIMIT ${D.taster.max}`,
+        [userId],
+      ) : [];
+      const lessons = [...new Set(tasters.map((r) => r.id))];
+      if (!(await dayIsOn(db, userId, now, 'market'))) return reply.send({ ok: true, items: [], lessons });
       const rows = await db.query<{ id: string }>(
         `SELECT id FROM (SELECT DISTINCT ON (u.country) l.id, l.listed_at FROM market_listings l JOIN users u ON u.id = l.owner_id
            WHERE l.live IS NOT NULL AND l.paused_at IS NULL AND l.taken_down_at IS NULL AND l.state <> 'removed' AND u.country IS NOT NULL AND l.owner_id <> $1
@@ -175,7 +182,7 @@ export function yuhshiDayModule(ctx: AppContext) {
            ORDER BY u.country, l.listed_at DESC) t ORDER BY listed_at DESC LIMIT ${D.shelf.max}`,
         [userId],
       );
-      return reply.send({ ok: true, items: rows.map((r) => r.id) });
+      return reply.send({ ok: true, items: rows.map((r) => r.id), lessons });
     });
 
     /** For yuhshi.com: which countries took part, from a week after, and only where enough people did. */

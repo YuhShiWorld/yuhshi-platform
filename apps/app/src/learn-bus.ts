@@ -23,7 +23,7 @@ export type LessonView = LessonCardView & {
 };
 export type CourseView = {
   id: string; title: string; about: string | null; subject: string; level: string; language: string | null; outcomes: string[]; audience: 'everyone' | 'connected'; priceCents: number | null; link: string; teacher: Teacher | null;
-  youTeach: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; reason: string | null; searchable?: boolean | null; previewId: string | null; lessonCount: number; seconds: number; still: string | null; joined: boolean; finished: boolean; share: number; rating: number | null; learners: number | null;
+  youTeach: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; reason: string | null; searchable?: boolean | null; previewId: string | null; /** The YuhLesson its teacher opens on YuhShi Day; only the teacher is told. */ tasterId?: string | null; lessonCount: number; seconds: number; still: string | null; joined: boolean; finished: boolean; share: number; rating: number | null; learners: number | null;
   /** They paid for it: it stays theirs, with the order to look at. */
   bought?: boolean; orderId?: string | null;
   lessons?: Array<LessonCardView & { open: boolean; preview: boolean }>; ratings?: Ratings; next?: string | null;

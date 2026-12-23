@@ -12,7 +12,8 @@
   "yuhletter": "home",
   "yuhevents": "home",
   "yuhlessons": "home",
-  "courses": "home"
+  "courses": "home",
+  "yuhshi-day": "home"
  },
  "labels": {
   "home": {
@@ -47,6 +48,9 @@
   },
   "courses": {
    "en": "YuhCourses"
+  },
+  "yuhshi-day": {
+   "en": "YuhShi Day"
   }
  }
 }

@@ -161,6 +161,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
   const priceHint = w.t('learn.priceHint', { from: L.course.paid.minCents / 100, to: L.course.paid.maxCents / 100, share: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }) });
   const [chosen, setChosen] = useState<string[]>((was?.lessons ?? []).map((x) => x.id));
   const [preview, setPreview] = useState<string>(was?.previewId ?? NONE);
+  const [taster, setTaster] = useState<string>(was?.tasterId ?? NONE);
   const [mine, setMine] = useState<LessonCardView[] | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
@@ -181,7 +182,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
     if (paid === 'paid' && (!price.trim() || !Number.isFinite(cents))) return setProblem({ field: 'priceCents', message: priceHint });
     setBusy(true);
     setProblem(null);
-    const body = { title, about, subject, level, language: language === NONE ? null : language, outcomes, audience, searchable: onSite && audience === 'everyone', priceCents: cents, lessons: chosen, previewId: paid === 'paid' && preview !== NONE && chosen.includes(preview) ? preview : null };
+    const body = { title, about, subject, level, language: language === NONE ? null : language, outcomes, audience, searchable: onSite && audience === 'everyone', priceCents: cents, lessons: chosen, previewId: paid === 'paid' && preview !== NONE && chosen.includes(preview) ? preview : null, tasterId: paid === 'paid' && taster !== NONE && chosen.includes(taster) ? taster : null };
     const r = was ? await session.api.put<{ course: CourseView }>(`/v1/learn/courses/${was.id}`, body) : await session.api.post<{ course: CourseView }>('/v1/learn/courses', body);
     setBusy(false);
     if (!r.ok) return setProblem({ field: r.field, message: r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')) });
@@ -238,6 +239,8 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
           <>
             <TextField label={w.t('learn.priceField')} hint={priceHint} value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={err('priceCents')} testID="course-price-field" />
             {chosen.length ? <Choice first={[NONE]} label={w.t('learn.freePreview')} value={chosen.includes(preview) ? preview : NONE} onChange={setPreview} options={[{ value: NONE, label: w.t('learn.noPreview') }, ...chosen.map((id) => ({ value: id, label: nameOf(id) }))]} layout="menu" flush testID="course-preview-choice" /> : null}
+            {chosen.length ? <Choice first={[NONE]} label={w.t('learn.taster')} value={chosen.includes(taster) ? taster : NONE} onChange={setTaster} options={[{ value: NONE, label: w.t('learn.tasterNone') }, ...chosen.map((id) => ({ value: id, label: nameOf(id) }))]} layout="menu" flush testID="course-taster" /> : null}
+            {chosen.length ? <Text variant="meta.footnote" tone="secondary">{w.t('learn.tasterHint')}</Text> : null}
             <Text variant="meta.footnote" tone="secondary">{w.t('learn.paidNote')}</Text>
           </>
         ) : null}
