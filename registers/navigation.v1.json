@@ -1358,6 +1358,26 @@
    "path": "/profile/wallet"
   },
   {
+   "id": "profile.cart",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "over": "Opened from any screen that sells something, and Back returns there. For a link straight to it, Back goes to YuhWallet.",
+   "title": {
+    "en": "YuhCart"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile/cart"
+  },
+  {
    "id": "profile.plans",
    "kind": "screen",
    "tab": "profile",

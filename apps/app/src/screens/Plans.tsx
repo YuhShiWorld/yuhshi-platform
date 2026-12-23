@@ -166,7 +166,7 @@ export function Plans({ nav }: { nav: Navigate }) {
       {bought.length ? (
         <Section title={w.t('plans.boughtTitle')}>
           {bought.map((o) => (
-            <Row key={o.orderId} icon={o.status === 'needs-attention' ? 'pending' : 'check'} title={o.title} detail={[isolate(formatMoney(o.amountMinor, o.currency, w.lang as never)), w.date(o.paidAt)].join(' · ')} testID={`plans-order-${o.orderId}`} />
+            <Row key={o.orderId} icon={o.status === 'needs-attention' ? 'pending' : 'check'} title={o.title ?? ''} detail={[isolate(formatMoney(o.amountMinor, o.currency, w.lang as never)), w.date(o.paidAt)].join(' · ')} testID={`plans-order-${o.orderId}`} />
           ))}
         </Section>
       ) : null}

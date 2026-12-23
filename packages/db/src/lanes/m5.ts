@@ -94,4 +94,50 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX pay_family_one ON pay_family (member_id) WHERE state = 'in';
     `,
   },
+  {
+    id: 'm5_003_cart',
+    sql: `
+      -- YuhCart (owner, 2026-12-23): what someone is about to buy. Never a price: the server works that out each time it
+      -- is looked at. A removed thing stays as 'gone' until the cart is cleared, so another phone can't bring it back.
+      CREATE TABLE pay_carts (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        changed_at  timestamptz NOT NULL
+      );
+      CREATE TABLE pay_cart_items (
+        user_id     text        NOT NULL REFERENCES pay_carts (user_id) ON DELETE CASCADE,
+        kind        text        NOT NULL,
+        item_id     text        NOT NULL,
+        qty         integer     NOT NULL DEFAULT 1 CHECK (qty > 0),
+        state       text        NOT NULL CHECK (state IN ('in', 'later', 'gone')),
+        -- Its name when it was last for sale, so a thing that is gone can still be named.
+        title       text,
+        added_at    timestamptz NOT NULL,
+        changed_at  timestamptz NOT NULL,
+        PRIMARY KEY (user_id, kind, item_id)
+      );
+      -- One payment for several orders. The orders keep their own seller, share and refund.
+      CREATE TABLE pay_bundles (
+        id            text        PRIMARY KEY,
+        user_id       text        NOT NULL REFERENCES users (id),
+        amount_minor  integer     NOT NULL CHECK (amount_minor >= 0),
+        currency      text        NOT NULL,
+        status        text        NOT NULL,
+        environment   text        NOT NULL,
+        partner       text,
+        partner_ref   text,
+        next_url      text,
+        client_key    text        NOT NULL,
+        created_at    timestamptz NOT NULL,
+        paid_at       timestamptz,
+        UNIQUE (user_id, client_key)
+      );
+      CREATE INDEX pay_bundles_status ON pay_bundles (status, created_at);
+      CREATE UNIQUE INDEX pay_bundles_partner ON pay_bundles (partner, partner_ref) WHERE partner_ref IS NOT NULL;
+      ALTER TABLE pay_orders ADD COLUMN bundle_id text REFERENCES pay_bundles (id);
+      ALTER TABLE pay_orders ADD COLUMN qty integer NOT NULL DEFAULT 1 CHECK (qty > 0);
+      -- Why an order was given back, in plain words for its buyer.
+      ALTER TABLE pay_orders ADD COLUMN note text;
+      CREATE INDEX pay_orders_bundle ON pay_orders (bundle_id);
+    `,
+  },
 ];

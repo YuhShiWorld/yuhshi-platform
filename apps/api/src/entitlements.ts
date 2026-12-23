@@ -21,10 +21,19 @@ import type { AppContext } from './server';
 export type Priced = {
   /** The thing's own name, as people know it ("YuhPass Plus", a listing's title). */
   title: string;
+  /** The price of one. */
   amountMinor: number;
   /** Who sells it, and the part they keep (creatorShares); leave both out for what YuhShi itself sells. */
   sellerId?: string;
   sellerShare?: number;
+  /** What kind it is, in the thing's own words: the licence, the ticket. Shown under the name. */
+  option?: string;
+  /** Where YuhShi's server shows its picture, a path of this API ("/v1/market/items/…"). */
+  picture?: string;
+  /** How many one person may buy at once (tickets, up to the event's limit). 1 when left out. */
+  maxQty?: number;
+  /** It renews (a monthly pack, a subscription): bought on its own, never through YuhCart. */
+  renews?: boolean;
   /** Kept with the order and handed to `onPaid`. */
   details?: Record<string, unknown>;
 };
@@ -38,6 +47,9 @@ export type PaidOrder = {
   userId: string;
   kind: PayKind;
   id: string;
+  /** How many: 1 for everything but tickets. */
+  qty: number;
+  /** For all of them together. */
   amountMinor: number;
   currency: string;
   sellerId: string | null;
@@ -48,6 +60,13 @@ export type PaidOrder = {
 };
 /** `tx` is the payment's transaction: everything written with it is kept together with the payment, or not at all. */
 export type PaidHandler = (e: { ctx: AppContext; tx: Db; order: PaidOrder }) => Promise<void>;
+
+/**
+ * Thrown from an `onPaid` handler when the paid thing can't be given any more (sold out in the last second). Nothing of
+ * that order is kept, its buyer gets the money for it back by itself and is told why (`message`, in plain words), and
+ * anything else paid for in the same payment goes through.
+ */
+export class CantGive extends Error {}
 
 const prices = new Map<PayKind, PriceSource>();
 const paid = new Map<PayKind, PaidHandler[]>();

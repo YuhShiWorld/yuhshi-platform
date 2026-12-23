@@ -11,9 +11,11 @@ import { formatMoney } from '@yuhshi/registers';
 import { planIncludes } from '@yuhshi/registers/billing';
 import { cashOutCents, earnRule, points as POINTS } from '@yuhshi/registers/points';
 import { Banner, Button, Card, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
+import { CART_ICON } from '../components/CartButton';
 import { CheckoutHost } from '../components/Checkout';
 import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
+import { openCart, useCart } from '../cart';
 import { buy } from '../pay';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
@@ -40,6 +42,7 @@ function lineName(w: { t: (k: WordKey, v?: Record<string, string | number>) => s
 
 export function YuhWallet({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const inside = useCart().items.filter((i) => i.state === 'in').length;
   const [data, setData] = useState<Wallet | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<{ text: string; where: 'choice' | 'cash' } | null>(null);
@@ -154,6 +157,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
       {/* The plan, and what can be added to it (registers/billing.v1.json). YuhPub Hours only where the plan has YuhPub. */}
       <Section>
         <Row icon="wallet" title={w.t('plans.rowTitle')} detail={(planNames.pass as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
+        <Row icon={CART_ICON} title={w.t('cart.title')} detail={inside ? w.tn('cart.things', inside) : w.t('cart.row')} onPress={openCart} testID="wallet-cart" />
         {planIncludes(data.plan, 'plus') ? <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" /> : null}
       </Section>
       <Section title={w.t('wallet.howTitle')}>

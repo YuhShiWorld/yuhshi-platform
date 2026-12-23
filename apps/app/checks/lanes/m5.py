@@ -30,7 +30,28 @@ STATES = [
     ('m5-plans-member', '/profile/plans', True, 'm5-plans-member'),
     ('m5-plans-life', '/profile/plans', True, 'm5-plans-life'),
     ('m5-plans-error', '/profile/plans', True, 'm5-plans-error'),
+    # YuhCart, and paying for several things at once.
+    ('m5-cart', '/profile/cart', True, 'm5-cart'),
+    ('m5-cart-changed', '/profile/cart', True, 'm5-cart-changed'),
+    ('m5-cart-empty', '/profile/cart', True, 'm5-cart-empty'),
+    ('m5-cart-failed', '/profile/cart', True, 'm5-cart-failed'),
+    ('m5-cart-offline', '/profile/cart', True, 'm5-cart-offline'),
+    ('m5-cart-pay', '/profile/cart', True, 'm5-cart-pay'),
+    ('m5-cart-age', '/profile/cart', True, 'm5-cart-age'),
+    ('m5-cart-done', '/profile/wallet?order=pay_1', True, 'm5-cart-done'),
 ]
+
+CART = [
+    {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
+    {'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Drum night, live from Kigali', 'option': None, 'picture': None, 'seller': {'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze'}, 'unitMinor': 500, 'amountMinor': 1000, 'maxQty': 4},
+    {'kind': 'course', 'id': 'crs_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kinyarwanda, step 1', 'problem': {'why': 'owned', 'message': 'You already have this.'}},
+    {'kind': 'listing', 'id': 'lst_2', 'qty': 1, 'state': 'later', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Rain on a tin roof, 20 field recordings', 'option': 'Commercial licence', 'picture': None, 'seller': {'username': 'lena.k', 'displayName': 'Lena Kowalska'}, 'unitMinor': 1250, 'amountMinor': 1250, 'maxQty': 1},
+]
+
+
+def cart(st, items=None):
+    items = CART if items is None else items
+    return {'ok': True, 'items': items, 'totalMinor': sum(i.get('amountMinor', 0) for i in items if i['state'] == 'in'), 'currency': 'USD', 'open': True, 'test': st != 'm5-cart-age', 'missing': ['age'] if st == 'm5-cart-age' else [], 'refused': []}
 
 KOFI = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 ADAEZE = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze', 'country': 'NG'}
@@ -60,6 +81,20 @@ def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
     if not st.startswith('m5-'):
         return None
+    if path.startswith('/v1/me/cart'):
+        if st == 'm5-cart-failed':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}
+        if st == 'm5-cart-empty':
+            return 200, cart(st, [])
+        # A change made on the phone stays 'saved here' in the pictures: the server doesn't answer it.
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if method == 'POST' else (200, cart(st))
+    if path == '/v1/pay/price' and method == 'POST':
+        return 200, cart(st, [i for i in CART if i['state'] == 'in'])
+    if path == '/v1/pay/orders/pay_1':
+        one = {'currency': 'USD', 'next': None, 'test': False, 'status': 'paid'}
+        return 200, {'ok': True, 'orderId': 'pay_1', 'title': None, 'amountMinor': 2999, 'currency': 'USD', 'status': 'paid', 'next': None, 'test': False, 'asked': True, 'paidAt': '2026-12-23T10:05:00.000Z', 'items': [
+            {**one, 'orderId': 'ord_1', 'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'title': CART[0]['title'], 'amountMinor': 1999},
+            {**one, 'orderId': 'ord_2', 'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'title': CART[1]['title'], 'amountMinor': 1000, 'status': 'refunded', 'note': 'The last ticket has just been sold.'}]}
     if path == '/v1/me/points':
         return 200, {'ok': True, 'plan': 'plus', 'giftChoice': 'points', 'cashOut': {'minimumPoints': None, 'pointsPer10Usd': None, 'open': False, 'thisMonth': None}, 'canEarn': True, 'spending': 5250, 'cashable': 0, 'pointsPerUsd': 1000, 'week': {'days': 2, 'needed': 3, 'earned': False}, 'schedule': [{'id': 'daily-visit', 'points': 10, 'per': 'day'}], 'history': [{'id': 'pts_1', 'amount': 500, 'source': 'bonus', 'rule': 'plan-bonus-plus', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}]}
     if path == '/v1/pay/plans':
@@ -93,6 +128,20 @@ def answer(api, method, path, req):
 def prepare(page, setup):
     if setup == 'm5-wallet-extras':
         page.get_by_test_id('wallet-hours').scroll_into_view_if_needed()
+        return
+    if setup.startswith('m5-cart') and setup != 'm5-cart-done':
+        page.get_by_test_id({'m5-cart-empty': 'cart-empty', 'm5-cart-failed': 'cart-problem'}.get(setup, 'cart-summary')).wait_for()
+        if setup == 'm5-cart-changed':
+            page.get_by_test_id('cart-item-ticket-evt_1-more').click()
+            page.get_by_test_id('cart-item-listing-lst_1-remove').click()
+            page.get_by_test_id('cart-last').wait_for()
+        if setup == 'm5-cart-offline':
+            page.context.set_offline(True)
+            page.get_by_test_id('cart-offline').wait_for()
+        if setup in ('m5-cart-pay', 'm5-cart-age'):
+            page.get_by_test_id('cart-pay').click()
+            page.get_by_test_id('pay-items').wait_for()
+        page.wait_for_timeout(400)
         return
     if setup.startswith('m5-plans'):
         page.get_by_test_id('plans-problem' if setup == 'm5-plans-error' else 'plans-now').wait_for()

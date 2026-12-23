@@ -47,7 +47,7 @@ async function member(email: string, country = 'US', phone = true): Promise<Who>
   await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email } });
   const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
   const r = (await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token } })).json() as { userId: string; sessionToken: string };
-  await db.query('UPDATE users SET country = $2, email_confirmed_at = $3, phone_confirmed_at = $4 WHERE id = $1', [r.userId, country, clock.toISOString(), phone ? clock.toISOString() : null]);
+  await db.query('UPDATE users SET country = $2, email_confirmed_at = $3, phone_confirmed_at = $4, age_checked_at = $3 WHERE id = $1', [r.userId, country, clock.toISOString(), phone ? clock.toISOString() : null]);
   return { userId: r.userId, h: { authorization: `Bearer ${r.sessionToken}` } };
 }
 const price = async (u: Who, kind: string, id: string) => (await app.inject({ url: `/v1/pay/price?kind=${kind}&id=${encodeURIComponent(id)}`, headers: u.h })).json();

@@ -4,6 +4,8 @@
  *   const how = await buy({ kind: 'course', id: course.id });   // 'paid', 'waiting' or 'closed'
  *   const price = await priceFor('course', course.id);          // null offline, or when it can't be bought
  *
+ *   const how = await buy({ items: [{ kind, id, qty? }] });     // several things, one payment (YuhCart)
+ *
  * `buy` opens the one checkout (`CheckoutHost`). No screen draws its own checkout, types a price or works one out: every
  * price comes from the server, and what the button says is what is charged. The kinds are the register's.
  */
@@ -11,6 +13,9 @@ import type { CartKind, PayKind } from '@yuhshi/registers/billing';
 import type { Api } from './api';
 
 export type BuyWhat = { kind: PayKind; id: string };
+/** Only what may go into YuhCart (`billing.cart.kinds`); `qty` for tickets. */
+export type BuyItem = { kind: CartKind; id: string; qty?: number };
+export type BuySeveral = { items: BuyItem[] };
 /** `waiting`: the payment was started and is still being confirmed; it is given by itself once the partner says so. */
 export type BuyResult = 'paid' | 'waiting' | 'closed';
 
@@ -33,7 +38,7 @@ export type Price = {
   open?: boolean;
   /** Test mode: no money moves. */
   test?: boolean;
-  missing?: Array<'email' | 'phone'>;
+  missing?: Missing[];
   note?: string;
 };
 /** What someone still has to do before they can pay. */
@@ -52,28 +57,35 @@ export type PricedItem = {
   maxQty?: number;
   problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused'; message: string };
 };
+export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; open: boolean; test: boolean; missing: Missing[] };
 export type PayOrder = {
   orderId: string;
   kind: PayKind;
   id: string;
-  title: string;
+  qty?: number;
+  /** Null for a payment of several things: each has its own in `items`. */
+  title: string | null;
   amountMinor: number;
   currency: string;
-  status: 'waiting' | 'paid' | 'failed' | 'expired' | 'needs-attention' | 'refunded';
+  status: 'waiting' | 'paid' | 'failed' | 'expired' | 'needs-attention' | 'refunding' | 'refunded';
   next: string | null;
   test: boolean;
+  /** Why it was given back. */
+  note?: string;
+  paidAt?: string | null;
+  items?: PayOrder[];
   /** false: the partner didn't answer this time. */
   asked?: boolean;
 };
 
-export type Ask = { what: BuyWhat; done: (r: BuyResult) => void };
+export type Ask = { what: BuyWhat | BuySeveral; done: (r: BuyResult) => void };
 /** Hosts in the order they were mounted: only the first draws the checkout, so it is never on screen twice. */
 type Host = { ask: (a: Ask) => void; api: Api };
 const hosts: Host[] = [];
 let held: Ask | null = null;
 
-/** Opens the checkout for one thing. Resolves when it closes. */
-export function buy(what: BuyWhat): Promise<BuyResult> {
+/** Opens the checkout for one thing, or for several paid together. Resolves when it closes. */
+export function buy(what: BuyWhat | BuySeveral): Promise<BuyResult> {
   return new Promise((done) => {
     const a = { what, done };
     if (hosts[0]) hosts[0].ask(a);
