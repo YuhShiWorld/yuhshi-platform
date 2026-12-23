@@ -201,6 +201,18 @@
    "similarGroup": "money"
   },
   {
+   "name": "YuhCart",
+   "kind": "service",
+   "plainWord": "Cart",
+   "description": "Things you're about to buy, paid together in one checkout.",
+   "spoken": {
+    "respelling": "You-Cart",
+    "ipa": "/ˈjuː.kɑːt/"
+   },
+   "mark": null,
+   "similarGroup": "money"
+  },
+  {
    "name": "YuhOpportunity",
    "kind": "service",
    "plainWord": "Opportunities",

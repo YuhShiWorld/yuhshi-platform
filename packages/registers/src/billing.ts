@@ -4,8 +4,12 @@ import billingRegister from '../../../registers/billing.v1.json';
 /** Paying for things in YuhShi (registers/billing.v1.json). Prices come from @yuhshi/contracts, never from here. */
 export const billing = billingRegister;
 
-export type PayKind = 'plan' | 'listing' | 'course' | 'ticket' | 'hours' | 'gift';
+export type PayKind = 'plan' | 'listing' | 'course' | 'ticket' | 'hours' | 'gift' | 'app';
 export const isPayKind = (k: unknown): k is PayKind => (billingRegister.kinds as unknown[]).includes(k);
+
+/** What may go into YuhCart: never anything that renews, gifts or YuhWork (`billing.cart`). */
+export type CartKind = 'listing' | 'course' | 'ticket' | 'app';
+export const isCartKind = (k: unknown): k is CartKind => (billingRegister.cart.kinds as unknown[]).includes(k);
 
 export type PlanTier = 'free' | 'plus' | 'pro' | 'max' | 'fam' | 'life';
 export type PlanPeriod = 'monthly' | 'yearly' | 'once';

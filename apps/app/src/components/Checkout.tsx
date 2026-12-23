@@ -14,6 +14,7 @@ import { Banner, Button, Skeleton, Text } from '@yuhshi/ui';
 import type { ApiResult } from '../api';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
+import { connectCart } from '../cart';
 import { isFirstHost, onBuy, pricePath, type Ask, type BuyResult, type PayOrder, type Price } from '../pay';
 import type { Navigate } from '../screens/Shell';
 import { AppSheet } from './AppSheet';
@@ -24,6 +25,8 @@ import { AppSheet } from './AppSheet';
  */
 export function CheckoutHost({ nav }: { nav: Pick<Navigate, 'open'> }) {
   const { session, platform } = useApp();
+  // YuhCart's door works wherever the checkout does.
+  useEffect(() => connectCart(session, platform), [session, platform]);
   const [ask, setAsk] = useState<(Ask & { orderId?: string }) | null>(null);
   const askRef = useRef(ask);
   askRef.current = ask;

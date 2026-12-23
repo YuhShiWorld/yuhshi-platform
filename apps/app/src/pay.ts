@@ -7,7 +7,7 @@
  * `buy` opens the one checkout (`CheckoutHost`). No screen draws its own checkout, types a price or works one out: every
  * price comes from the server, and what the button says is what is charged. The kinds are the register's.
  */
-import type { PayKind } from '@yuhshi/registers/billing';
+import type { CartKind, PayKind } from '@yuhshi/registers/billing';
 import type { Api } from './api';
 
 export type BuyWhat = { kind: PayKind; id: string };
@@ -35,6 +35,22 @@ export type Price = {
   test?: boolean;
   missing?: Array<'email' | 'phone'>;
   note?: string;
+};
+/** What someone still has to do before they can pay. */
+export type Missing = 'age' | 'email' | 'phone';
+/** Several things with today's prices; one with a `problem` can't be bought now and isn't in the total. */
+export type PricedItem = {
+  kind: CartKind;
+  id: string;
+  qty: number;
+  title: string | null;
+  option?: string | null;
+  picture?: string | null;
+  seller?: { username: string | null; displayName: string | null } | null;
+  unitMinor?: number;
+  amountMinor?: number;
+  maxQty?: number;
+  problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused'; message: string };
 };
 export type PayOrder = {
   orderId: string;
