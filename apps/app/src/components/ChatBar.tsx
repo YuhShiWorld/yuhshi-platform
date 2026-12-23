@@ -10,6 +10,7 @@ import { mayLandHard } from '@yuhshi/registers/video';
 import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Button, Composer, IconButton, Text, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useTellDoing } from '../chat-signs';
 import type { ChatAttachment } from '../chat-store';
 import { linkWhileWriting } from './LinkPreview';
 import { pendingLabel, quickRow } from './Comments';
@@ -65,6 +66,17 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
   const typing = useKeyboardOpen();
   useEffect(() => onTyping?.(typing), [typing, onTyping]);
   useEffect(() => onPanel?.(open), [open, onPanel]);
+  // They see that you are writing or choosing (signs), never what; it ends by itself.
+  const tell = useTellDoing(to, person);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open !== wasOpen.current) tell(open ? 'sticker' : null);
+    wasOpen.current = open;
+  }, [open, tell]);
+  const attachedId = attachment?.id;
+  useEffect(() => {
+    if (attachedId) tell(null);
+  }, [attachedId, tell]);
   const mediaStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
   const photoTake: AssetRef = useRef(null);
@@ -76,7 +88,10 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
   const focus = () => (typeof ref === 'object' ? ref?.current?.focus() : undefined);
   const begin = (r: StartRef) => {
     setOpen(false);
-    setTimeout(() => r.current?.(), 0);
+    setTimeout(() => {
+      if (r !== soundStart) tell('photo');
+      r.current?.();
+    }, 0);
   };
   const go = (a: ChatAttachment | null, anyway = false) => {
     const text = words.trim();
@@ -85,6 +100,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
     if (person && !anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
     setKindAsk(false);
     setOpen(false);
+    tell(null);
     onSend({ words: text, attachment: a });
   };
   const chip = attachment ? pendingLabel(w, attachment) : null;
@@ -98,6 +114,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
       value={words}
       onChangeText={(x) => {
         setKindAsk(false);
+        tell(x.trim() ? 'writing' : null);
         onWords(x);
       }}
       link={linkWhileWriting(words, `${testID}-link`)}

@@ -15,6 +15,9 @@ STATES = [
     ('m1-chat-undo', '/chat', True, 'm1-undo'),
     ('m1-chat-report', '/chat', True, 'm1-report'),
     ('m1-chat-ended', '/chat', True, 'm1-ended'),
+    ('m1-chat-signs', '/chat', True, 'm1-signs'),
+    ('m1-chat-doing', '/chat', True, 'm1-doing'),
+    ('m1-chat-list-doing', '/chat', True, 'm1-list-doing'),
     ('m1-chat-tips', '/chat', True, 'm1-tips'),
     ('m1-assist', '/assist', True, None),
     ('m1-assist-answer', '/assist', True, 'm1-assist-answer'),
@@ -68,10 +71,18 @@ def answer(api, method, path, req):
             return 200, {'ok': True, 'state': 'on' if on else 'waiting'}
         names = [('company', 'Company'), ('creators', 'Creators'), ('culture', 'Culture'), ('learning', 'Learning'), ('product-news', 'Product news'), ('release-notes', 'Release notes'), ('safety', 'Safety')]
         return 200, {'ok': True, 'email': None if setup == 'm1-letter-none' else 'amara.ngozi.adaeze.okafor@example.com', 'state': 'on' if on else 'off', 'topics': ['safety', 'culture', 'product-news'], 'day': 'monday', 'hour': 8, 'known': [{'id': i, 'name': n} for i, n in names]}
+    if path == '/v1/me/chat-signs':
+        return 200, {'ok': True, 'read': True, 'doing': True}
+    if path == '/v1/chat/received' or path.endswith('/doing') and method == 'POST':
+        return 200, {'ok': True}
+    if path == '/v1/chat/doing':
+        return 200, {'ok': True, 'doing': {KWAME['userId']: 'writing', LUCIA['userId']: 'photo'} if setup == 'm1-list-doing' else {}}
+    if path.startswith('/v1/chat/with/') and path.endswith('/now'):
+        return 200, {'ok': True, 'doing': 'writing' if setup == 'm1-doing' else None, 'newest': MSG(8), 'sign': {'id': MSG(8), 'state': 'read' if setup == 'm1-doing' else 'received'}}
     if path == '/v1/chat/people':
         return 200, {'ok': True, 'people': [] if setup == 'm1-none' else [KWAME, ADAEZE, LUCIA, {**KWAME, 'userId': KOFI_YARNS, 'displayName': 'Kofi Boateng', 'username': 'kofi.b'}]}
     if path == '/v1/chat/list':
-        last = lambda n, mine, at, words, what='words': {'id': MSG(n), 'mine': mine, 'at': at, 'removed': False, 'words': words, 'what': what}
+        last = lambda n, mine, at, words, what='words': {'id': MSG(n), 'mine': mine, 'at': at, 'removed': False, 'words': words, 'what': what, **({'sign': 'read'} if mine else {})}
         return 200, {'ok': True, 'unread': setup != 'm1-none', 'chats': [] if setup == 'm1-none' else [
             {'person': KWAME, 'unread': True, 'last': last(8, False, '2026-12-23T07:12:00.000Z', 'Tomatoes and peppers. Come and see them whenever you like, the whole garden is open this week and my sister is here too.')},
             {'person': LUCIA, 'unread': False, 'last': last(9, True, '2026-12-22T18:00:00.000Z', '', 'reaction')},
@@ -84,7 +95,13 @@ def answer(api, method, path, req):
     if setup == 'm1-tips' and path.startswith('/v1/chat/with/') and method == 'GET':
         return 200, {**messages(), 'messages': []}
     if path.startswith('/v1/chat/with/') and method == 'GET' and '/media/' not in path:
-        return 200, messages(setup != 'm1-ended')
+        out = messages(setup != 'm1-ended')
+        for one in out['messages']:
+            if one['mine'] and not one.get('removed'):
+                one['sign'] = 'received' if one['id'] == MSG(8) and setup != 'm1-doing' else 'read'
+        if setup == 'm1-doing':
+            next(x for x in out['messages'] if x['id'] == MSG(6))['fresh'] = True
+        return 200, out
     if path.startswith('/v1/chat/with/') and method == 'POST':
         return 200, {'ok': True}
     if path.startswith('/v1/chat/messages/') and path.endswith('/translate'):
@@ -176,9 +193,20 @@ def prepare(page, setup):
         page.locator('[data-testid^=assist-answer]').first.wait_for()
         page.wait_for_timeout(500)
         return
+    if setup == 'm1-list-doing':
+        page.get_by_test_id('doing-ring').first.wait_for()
+        return
     page.get_by_test_id(f"chat-row-{KWAME['userId']}").click()
     page.get_by_test_id('chat-messages').wait_for()
     page.wait_for_timeout(500)
+    if setup == 'm1-signs':
+        page.get_by_test_id(f'chat-sign-{MSG(8)}').click()
+        page.get_by_test_id('sign-share-read').wait_for()
+        page.wait_for_timeout(400)
+    if setup == 'm1-doing':
+        page.get_by_test_id('chat-doing-writing').wait_for()
+        page.get_by_test_id('chat-new-line').wait_for()
+        page.wait_for_timeout(400)
     if setup == 'm1-tips':
         page.get_by_test_id('chat-tips').wait_for()
     if setup in ('m1-typing', 'm1-undo'):
@@ -217,7 +245,7 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
-    if name in ('m1-chat-with', 'm1-chat-typing', 'm1-chat-undo'):
+    if name in ('m1-chat-with', 'm1-chat-typing', 'm1-chat-undo', 'm1-chat-doing'):
         # The newest message is in sight above the bar, and nothing lies under it.
         geo = page.evaluate("""() => { const m = [...document.querySelectorAll('[data-part=chat-message]')].pop()?.getBoundingClientRect(); const b = document.querySelector('[data-testid=chat-foot] [data-part=composer]')?.getBoundingClientRect();
           return { last: m && Math.round(m.bottom), bar: b && Math.round(b.top), foot: b && Math.round(b.bottom), high: innerHeight }; }""")

@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { useApp } from '../context';
 import { onAssist } from '../assist';
 import { onChatRequest } from '../chat';
+import { chat as C } from '@yuhshi/registers/chat';
+import { lookingNow, onLook, tellReceived } from '../chat-signs';
 import { loadOutgoing, sendWaiting } from '../chat-store';
 import type { Navigate } from '../screens/Shell';
 
@@ -17,6 +19,18 @@ export function ChatHost({ nav }: { nav: Navigate }) {
   }, [session, me]);
   useEffect(() => {
     if (me && snap.connection !== 'offline') void sendWaiting(session);
+  }, [session, me, snap.connection]);
+  // Messages reach this phone while the app is open: their writers see Received.
+  useEffect(() => {
+    if (!me || snap.connection === 'offline') return;
+    const tell = () => lookingNow() && tellReceived(session);
+    tell();
+    const off = onLook(tell);
+    const t = setInterval(tell, C.refreshSeconds.list * 1000);
+    return () => {
+      off();
+      clearInterval(t);
+    };
   }, [session, me, snap.connection]);
   return null;
 }

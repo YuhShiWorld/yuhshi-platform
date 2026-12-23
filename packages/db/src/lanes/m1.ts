@@ -136,4 +136,18 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Message signs (registers/chat.v1.json signs): Received beside the Read that was already there, and each person's choices.
+    id: 'm1_003_message_signs',
+    sql: `
+      ALTER TABLE chat_messages ADD COLUMN received_at timestamptz;
+      -- Read while its reader shared it: switching Read on later never tells about earlier messages.
+      ALTER TABLE chat_messages ADD COLUMN read_shared boolean NOT NULL DEFAULT false;
+      CREATE TABLE chat_sign_settings (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        read boolean NOT NULL DEFAULT true,
+        doing boolean NOT NULL DEFAULT true
+      );
+    `,
+  },
 ];

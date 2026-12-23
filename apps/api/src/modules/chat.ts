@@ -3,7 +3,7 @@ import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { exchanges } from '@yuhshi/registers';
-import { chat as C, momentOf, quickReactions } from '@yuhshi/registers/chat';
+import { chat as C, momentOf, quickReactions, signOf } from '@yuhshi/registers/chat';
 import { canDeleteForEveryone, canEditWords, editSecondsLeft, edits as EDITS, showsEdited } from '@yuhshi/registers/edits';
 import { isPaused, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { media } from '@yuhshi/registers/media';
@@ -13,6 +13,7 @@ import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { intake, videoType } from '../video';
 import { storeAudioFile } from './audio-files';
+import { signChoices, stopDoing } from './chat-signs';
 import { mutualsOf } from './calls-shared';
 import { attach, attachable, attachmentsFor, dropCommentMedia } from './comment-media';
 import { pausedForReview, sendVideo } from './exchanges';
@@ -39,7 +40,7 @@ interface Message {
   id: string; chat_id: string; sender_id: string; words: string; attachment_kind: string | null; attachment_id: string | null;
   reaction_kind: 'sticker' | 'flag' | null; reaction_id: string | null; reply_to: string | null;
   about_kind: string | null; about_id: string | null; about_at: number | null; asked: string | null; lang: string | null;
-  at: string | Date; seen_at: string | Date | null; edited_at: string | Date | null; edits: number; removed_at: string | Date | null; hidden_for: string[];
+  at: string | Date; received_at: string | Date | null; seen_at: string | Date | null; read_shared: boolean; edited_at: string | Date | null; edits: number; removed_at: string | Date | null; hidden_for: string[];
 }
 
 /** Whether two people can write to each other now: they keep up with each other and nobody blocked anybody. */
@@ -144,6 +145,7 @@ export function chatModule(ctx: AppContext) {
         [me],
       );
       const who = await people(ctx.db, rows.map((r) => r.other), ctx.now());
+      const choices = await signChoices(ctx.db, [me, ...rows.map((r) => r.other)]);
       const chats = rows
         .sort((a, b) => iso(b.at).localeCompare(iso(a.at)))
         .slice(0, 300)
@@ -153,6 +155,7 @@ export function chatModule(ctx: AppContext) {
           last: {
             id: r.id, mine: r.sender_id === me, at: iso(r.at), removed: !!r.removed_at, words: r.removed_at ? '' : r.words.slice(0, 200),
             what: r.removed_at ? 'removed' : r.reaction_id ? 'reaction' : r.words ? 'words' : (r.attachment_kind ?? 'words'),
+            ...(r.sender_id === me && !r.removed_at ? { sign: signOf(r, choices.get(me)!.read && choices.get(r.other)!.read) } : {}),
           },
         }));
       return reply.send({ ok: true, chats, unread: chats.some((c) => c.unread) });
@@ -189,6 +192,7 @@ export function chatModule(ctx: AppContext) {
         }
       }
       const theirs = (await mineChoices(ctx.db, [other])).get(other);
+      const shares = [...(await signChoices(ctx.db, [me, other])).values()].every((s) => s.read);
       const attached = await attachmentsFor(ctx.db, me, page.filter((m) => !m.removed_at));
       const quotedIds = page.map((m) => m.reply_to).filter((x): x is string => !!x);
       const quoted = new Map((quotedIds.length ? await ctx.db.query<Message>('SELECT * FROM chat_messages WHERE id = ANY($1) AND chat_id = $2', [quotedIds, id]) : []).map((m) => [m.id, m]));
@@ -208,7 +212,9 @@ export function chatModule(ctx: AppContext) {
           return {
             ...base,
             words: m.words,
-            edited: showsEdited({ editedAt: m.edited_at ? iso(m.edited_at) : null, firstSeenAt: m.seen_at ? iso(m.seen_at) : null }),
+            // When Read isn't shared, an edited message of mine always says so: "Edited" never tells what the sign leaves out.
+            edited: mine && !shares ? !!m.edited_at : showsEdited({ editedAt: m.edited_at ? iso(m.edited_at) : null, firstSeenAt: m.seen_at ? iso(m.seen_at) : null }),
+            ...(mine ? { sign: signOf(m, shares) } : m.seen_at ? {} : { fresh: true }),
             ...(attached.has(m.id) ? { attachment: attached.get(m.id) } : {}),
             ...(m.reaction_id ? { reaction: { kind: m.reaction_kind, id: m.reaction_id } } : {}),
             ...(q ? { replyTo: { id: q.id, mine: q.sender_id === me, words: q.removed_at || q.hidden_for.includes(me) ? '' : q.words.slice(0, 160), removed: !!q.removed_at || q.hidden_for.includes(me), what: q.reaction_id ? 'reaction' : (q.attachment_kind ?? 'words') } } : {}),
@@ -221,14 +227,14 @@ export function chatModule(ctx: AppContext) {
       });
     });
 
-    // Read up to now: the dot goes, and so do the notices about this person's messages. The other person is never told.
+    // Read up to now: the dot goes, and so do the notices about this person's messages. The writer sees Read only when both share it (signs).
     app.post<{ Params: { userId: string } }>('/v1/chat/with/:userId/read', async (req, reply) => {
       const p = await both(req, reply);
       if (!p) return reply;
       const id = await chatOf(ctx.db, p.me, p.other);
       const now = ctx.now().toISOString();
       if (id) {
-        await ctx.db.query('UPDATE chat_messages SET seen_at = $3 WHERE chat_id = $1 AND sender_id = $2 AND seen_at IS NULL', [id, p.other, now]);
+        await ctx.db.query('UPDATE chat_messages SET seen_at = $3, received_at = COALESCE(received_at, $3), read_shared = $4 WHERE chat_id = $1 AND sender_id = $2 AND seen_at IS NULL', [id, p.other, now, (await signChoices(ctx.db, [p.me])).get(p.me)!.read]);
         await ctx.db.query("UPDATE notifications SET read_at = $3 WHERE user_id = $1 AND subject = $2 AND kind IN ('chat', 'yarn-reaction') AND read_at IS NULL", [p.me, id, now]);
       }
       return reply.send({ ok: true });
@@ -308,6 +314,7 @@ export function chatModule(ctx: AppContext) {
         return { chatId };
       });
       if ('problem' in out) return fail(reply, 'invalid', out.problem!);
+      stopDoing(p.me, p.other);
       return reply.status(201).send({ ok: true, id, at: now.toISOString() });
     });
 

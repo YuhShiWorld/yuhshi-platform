@@ -15,4 +15,6 @@ export const m1Parts = {
     note: { bottom: 76, minHeight: 44 },
     ask: { inline: '11%', top: '36%', topOnText: '58%', topSmall: '46%', topOnTextSmall: '71%', radius: 22, option: 46, optionRadius: 14 },
   },
+  /** Message signs, "the bridge" (owner approved, 2026-12-23): sizes, and the quiet times each sign moves in. */
+  signs: { bridge: 30, sheet: 44, spark: 14, ring: 48, face: 32, faceSmall: 28, changeMs: 200, breatheMs: 1400, sparkMs: 2400, turnMs: 1600 },
 } as const;

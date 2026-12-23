@@ -16,7 +16,7 @@
   "noGifts": "never a YuhGift button in YuhChat (L25)",
   "checks": "the same as YuhComments: no phone numbers, addresses, other apps or payment details; links get the shared preview card; media is checked before the other person sees it; Kind Words asks once and never blocks"
  },
- "editing": "registers/edits.v1.json words: 15 minutes, 5 times, then Edited (only when the other person had already read it); Undo send for 5 seconds; the up arrow edits your last message on computers",
+ "editing": "registers/edits.v1.json words: 15 minutes, 5 times, then Edited (only when the other person had already read it; always when either of them doesn't share Read, so Edited never tells what the sign leaves out); Undo send for 5 seconds; the up arrow edits your last message on computers",
  "removing": "registers/edits.v1.json deleting: for everyone within 24 hours, leaving Message removed; for me any time; a message the other person reported is kept as evidence and can't be removed for everyone",
  "reported": {
   "contextMessages": 5,
@@ -24,11 +24,24 @@
  },
  "never": [
   "message counts",
-  "read receipts or last seen",
-  "typing notices",
+  "last seen",
   "who watched a YuhYarn",
   "YuhGifts"
  ],
+ "signs": {
+  "source": "claude/patches/build-brief-2026-12-23-message-signs.md (owner approved, 2026-12-23)",
+  "states": ["waiting", "sent", "received", "read", "failed"],
+  "rule": "The left dot is you, the right dot is them, in every language; the shape changes, not only the colour, and each state is read aloud in words. Only your newest message shows its sign; a tap on any message shows its time. New is YuhShi's spark, never a number.",
+  "doing": ["writing", "sticker", "photo", "video"],
+  "doingSeconds": 8,
+  "tellEverySeconds": 4,
+  "lookEverySeconds": 2,
+  "listEverySeconds": 4,
+  "writingEndsMs": 4000,
+  "choosingEndsMs": 30000,
+  "choices": "Show when I've read, and Show when I'm writing or recording: on at first, each can be switched off and works both ways",
+  "never": "stored, across a block, to someone you don't both keep up with, in public YuhComments, or what is being written"
+ },
  "pageSize": 50,
  "refreshSeconds": {
   "open": 5,

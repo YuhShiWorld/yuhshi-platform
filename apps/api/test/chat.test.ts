@@ -156,7 +156,7 @@ describe('YuhChat', () => {
     expect((await list(kofi.sessionToken)).chats[0]).toMatchObject({ unread: true, person: { userId: ama.userId }, last: { words: 'Good morning Ama', mine: true } });
     await seen(kofi.sessionToken, ama.userId);
     expect((await list(kofi.sessionToken)).unread).toBe(false);
-    // Nobody is told whether their message was read.
+    // When it was read is never told, only that it was (signs).
     expect(JSON.stringify(await read(ama.sessionToken, kofi.userId))).not.toMatch(/seen|readAt/);
   });
 
@@ -329,5 +329,70 @@ describe('YuhYarn replies and reactions', () => {
     expect((await got(kofi.sessionToken, id)).people).toEqual([]);
     expect(await say(ama.sessionToken, kofi.userId, { words: 'Akwaaba', about: { kind: 'yarn', id, answer: true } })).toMatchObject({ ok: true });
     expect((await read(kofi.sessionToken, ama.userId)).messages[0]).toMatchObject({ words: 'Akwaaba', asked: 'Teach me a word in your language' });
+  });
+});
+
+describe('Message signs', () => {
+  const sign = async (token: string, to: string) => (await read(token, to)).messages.at(-1)!.sign as string;
+  const get = async (token: string, url: string) => (await app.inject({ url, headers: auth(token) })).json() as Record<string, any>;
+  it('go from Sent to Received to Read, in the chat, the list and the quick look', async () => {
+    const { ama, kofi } = await friends();
+    const m = await say(ama.sessionToken, kofi.userId, { words: 'Hello' });
+    expect(await sign(ama.sessionToken, kofi.userId)).toBe('sent');
+    expect((await read(kofi.sessionToken, ama.userId)).messages[0]).toMatchObject({ fresh: true });
+    await post(kofi.sessionToken, '/v1/chat/received');
+    expect(await sign(ama.sessionToken, kofi.userId)).toBe('received');
+    expect((await list(ama.sessionToken)).chats[0]!.last.sign).toBe('received');
+    await seen(kofi.sessionToken, ama.userId);
+    expect(await sign(ama.sessionToken, kofi.userId)).toBe('read');
+    expect(await get(ama.sessionToken, `/v1/chat/with/${kofi.userId}/now`)).toMatchObject({ newest: m.id, sign: { id: m.id, state: 'read' } });
+    const theirs = (await read(kofi.sessionToken, ama.userId)).messages[0]!;
+    expect([theirs.sign, theirs.fresh]).toEqual([undefined, undefined]);
+  });
+  it('stop at Received when either switches Read off, also for what was read meanwhile, and Edited never tells it', async () => {
+    const { ama, kofi } = await friends();
+    await post(kofi.sessionToken, '/v1/me/chat-signs', { read: false }, 'PUT');
+    const m = await say(ama.sessionToken, kofi.userId, { words: 'Hello' });
+    await post(ama.sessionToken, `/v1/chat/messages/${m.id}/edit`, { words: 'Hello Kofi' });
+    expect((await read(ama.sessionToken, kofi.userId)).messages[0]).toMatchObject({ sign: 'sent', edited: true });
+    await seen(kofi.sessionToken, ama.userId);
+    expect((await read(ama.sessionToken, kofi.userId)).messages[0]).toMatchObject({ sign: 'received', edited: true });
+    // It works both ways: Kofi doesn't see it either.
+    await say(kofi.sessionToken, ama.userId, { words: 'Hi' });
+    await seen(ama.sessionToken, kofi.userId);
+    expect(await sign(kofi.sessionToken, ama.userId)).toBe('received');
+    // Switched on again: nothing read before is told now.
+    await post(kofi.sessionToken, '/v1/me/chat-signs', { read: true }, 'PUT');
+    expect((await read(ama.sessionToken, kofi.userId)).messages[0]!.sign).toBe('received');
+    expect(await sign(kofi.sessionToken, ama.userId)).toBe('read');
+  });
+  it('say what the other person is doing for a few seconds, never stored, never across a block or a one-way Keep up', async () => {
+    const { ama, kofi } = await friends();
+    const doing = async () => (await get(kofi.sessionToken, `/v1/chat/with/${ama.userId}/now`)).doing;
+    const tell = (what: unknown) => post(ama.sessionToken, `/v1/chat/with/${kofi.userId}/doing`, { doing: what });
+    expect(await tell('dancing')).toMatchObject({ ok: false });
+    await tell('writing');
+    expect(await doing()).toBe('writing');
+    expect((await get(kofi.sessionToken, '/v1/chat/doing')).doing).toEqual({ [ama.userId]: 'writing' });
+    later(9000);
+    expect(await doing()).toBeNull();
+    await tell('sticker');
+    await say(ama.sessionToken, kofi.userId, { words: 'Hello' });
+    expect(await doing()).toBeNull();
+    // Off works both ways.
+    await tell('photo');
+    await post(kofi.sessionToken, '/v1/me/chat-signs', { doing: false }, 'PUT');
+    expect(await doing()).toBeNull();
+    expect((await get(kofi.sessionToken, '/v1/chat/doing')).doing).toEqual({});
+    await post(kofi.sessionToken, '/v1/me/chat-signs', { doing: true }, 'PUT');
+    await post(ama.sessionToken, '/v1/me/chat-signs', { doing: false }, 'PUT');
+    await tell('writing');
+    expect(await doing()).toBeNull();
+    await post(ama.sessionToken, '/v1/me/chat-signs', { doing: true }, 'PUT');
+    await tell('writing');
+    await db.query('DELETE FROM keep_up WHERE user_id = $1', [kofi.userId]);
+    expect(await doing()).toBeNull();
+    await op(kofi.sessionToken, 'block.added', newId('block'), { userId: ama.userId });
+    expect(await get(ama.sessionToken, `/v1/chat/with/${kofi.userId}/now`)).toMatchObject({ doing: null, newest: null, sign: null });
   });
 });

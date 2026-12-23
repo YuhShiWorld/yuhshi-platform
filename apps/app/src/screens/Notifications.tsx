@@ -1,6 +1,6 @@
 /**
  * Notifications (owner, 2026-12-09; registers/notifications.v1.json): replies, mentions, YuhShi turns, stamps and
- * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with a dot
+ * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with YuhShi's spark
  * and read aloud as "new". A reply opens its comments right here, so you can answer at once.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -9,7 +9,7 @@ import type { PluralKey, WordKey } from '@yuhshi/i18n';
 import { watchPub } from '../calls/pub';
 import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, EmptyState, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { Banner, Button, Check, EmptyState, NewSpark, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { setUnread } from '../dots';
@@ -125,7 +125,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
                 icon={ICONS[n.kind]}
                 title={title}
                 detail={n.unread ? `${w.t('notifications.new')} · ${when}` : when}
-                trailing={n.unread ? <UnreadDot /> : undefined}
+                trailing={n.unread ? <NewSpark testID="unread-spark" /> : undefined}
                 onPress={() => go(n)}
                 accessibilityHint={w.t(inVideo ? 'notifications.open.mentionVideo' : (`notifications.open.${n.kind}` as WordKey))}
                 testID={`note-${n.id}`}
@@ -139,11 +139,6 @@ export function Notifications({ nav }: { nav: Navigate }) {
       ) : null}
     </Page>
   );
-}
-
-function UnreadDot() {
-  const { colors } = useTheme();
-  return <View accessibilityElementsHidden importantForAccessibility="no" style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright }} testID="unread-dot" />;
 }
 
 /** Settings › Notifications: one switch per kind; never popularity, and what never comes is said plainly. */

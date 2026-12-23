@@ -8,9 +8,10 @@ import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { chat as C } from '@yuhshi/registers/chat';
 import { brand, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
-import { Flag, Icon, IconButton, Text, useInputKind, useTheme } from '@yuhshi/ui';
+import { Bridge, Flag, Icon, IconButton, Text, useInputKind, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { buzz } from '../haptics';
+import { signWords, type SignState } from '../chat-signs';
 import { clockTime, type ChatReaction, type Outgoing } from '../chat-store';
 import { openYarns } from '../yarns';
 import { AttachmentView, pendingLabel, type Attachment } from './Comments';
@@ -28,6 +29,8 @@ export type ChatMessage = {
   replyTo?: { id: string; mine: boolean; words: string; removed: boolean; what: string };
   about?: { kind: string; id: string; at?: number | null; open?: boolean };
   asked?: string; lang?: string; editSeconds?: number; editsLeft?: number; canRemove?: boolean;
+  /** How far mine has come (signs), and whether theirs is new to me. */
+  sign?: SignState; fresh?: boolean;
   /** Still on this phone: waiting, sending or refused. */
   out?: Outgoing;
 };
@@ -111,13 +114,18 @@ function YarnPicture({ about }: { about: NonNullable<ChatMessage['about']> }) {
   );
 }
 
-export function MessageView({ m, name, base, seen, onToggle, onRate, onMenu, onUndo, onRetry, onTakeBack }: {
+export function MessageView({ m, name, base, seen, hue, sign, onSign, onToggle, onRate, onMenu, onUndo, onRetry, onTakeBack }: {
   m: ChatMessage;
   /** The other person's short name. */
   name: string;
   base: string;
   /** Their words in the reader's language, once asked for. */
   seen?: Shown | undefined;
+  /** The other person's own colour. */
+  hue?: string;
+  /** Shown under your newest message only; a tap says what it means. */
+  sign?: SignState | undefined;
+  onSign?: () => void;
   onToggle: () => void;
   onRate: () => void;
   onMenu: () => void;
@@ -129,6 +137,7 @@ export function MessageView({ m, name, base, seen, onToggle, onRate, onMenu, onU
   const { colors } = useTheme();
   const { buttons } = useInputKind();
   const side = m.mine ? 'flex-end' : 'flex-start';
+  const [timed, setTimed] = useState(false);
   const time = w.date(m.at, { timeStyle: 'short' });
   if (m.removed) {
     return (
@@ -159,6 +168,7 @@ export function MessageView({ m, name, base, seen, onToggle, onRate, onMenu, onU
         {/* With a mouse the same choices sit on a button; on touch they open by holding the message. */}
         {buttons && menu ? <IconButton icon="more" accessibilityLabel={w.t('chat.more')} color={colors.text.secondary} onPress={onMenu} testID={`chat-more-${m.id}`} /> : null}
         <Pressable
+          onPress={() => setTimed((x) => !x)}
           onLongPress={menu}
           delayLongPress={C.holdMs}
           accessible={!m.attachment || m.attachment.kind === 'sticker'}
@@ -190,8 +200,14 @@ export function MessageView({ m, name, base, seen, onToggle, onRate, onMenu, onU
           {t.shown ? <CultureNotes words={m.words} testID={`chat-culture-${m.id}`} /> : null}
         </>
       ) : null}
+      {timed ? <Text variant="meta.footnote" tone="secondary" testID={`chat-time-${m.id}`}>{w.date(m.at, { dateStyle: 'medium', timeStyle: 'short' })}</Text> : null}
       {m.edited ? <Text variant="meta.footnote" tone="secondary" accessibilityLabel={w.t('edits.editedSpoken')}>{w.t('edits.edited')}</Text> : null}
       {m.out && m.out.state !== 'sent' ? <OutLine o={m.out} onUndo={onUndo} onRetry={onRetry} onTakeBack={onTakeBack} /> : null}
+      {sign && !(m.out && m.out.state !== 'sent') ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={signWords(w, sign)} accessibilityHint={w.t('sign.about')} accessibilityLiveRegion="polite" onPress={onSign} hitSlop={space.sm} style={{ minHeight: touchTarget.min / 2, justifyContent: 'center' }} testID={`chat-sign-${m.id}`}>
+          <Bridge state={sign} {...(hue ? { hue } : {})} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -241,6 +257,7 @@ function OutLine({ o, onUndo, onRetry, onTakeBack }: { o: Outgoing; onUndo: () =
   const left = Math.max(1, Math.ceil((o.goAt - Date.now()) / 1000));
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: space.xs }} accessibilityLiveRegion="polite" testID={`chat-out-${o.id}`}>
+      <Bridge state={o.state === 'refused' ? 'failed' : 'waiting'} />
       <Text variant="meta.footnote" {...(o.state === 'refused' ? { color: colors.state.error.text } : { tone: 'secondary' as const })} style={{ flexShrink: 1 }}>
         {o.state === 'refused' ? (o.problem ?? w.t('common.somethingWrong')) : o.state === 'waiting' ? w.t('chat.waiting') : o.state === 'holding' ? `${w.t('chat.sending')} · ${w.t('undo.seconds', { n: left })}` : w.t('chat.sending')}
       </Text>

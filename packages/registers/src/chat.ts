@@ -33,6 +33,15 @@ export function cleanAsk(raw: unknown): { ok: true; ask: Ask } | { ok: false; re
   return { ok: true, ask: { kind, question, options } };
 }
 
+/** Message signs (signs in the register): how far your message has come. Waiting and Not sent are known only on your phone. */
+export type SignState = 'waiting' | 'sent' | 'received' | 'read' | 'failed';
+export type ChatDoing = 'writing' | 'sticker' | 'photo' | 'video';
+export const isDoing = (v: unknown): v is ChatDoing => (chat.signs.doing as string[]).includes(v as string);
+/** Read shows only when both people share it; otherwise a message that was read stops at Received. */
+export function signOf(m: { received_at: unknown; seen_at: unknown; read_shared: boolean }, bothShareRead: boolean): SignState {
+  return m.seen_at && m.read_shared && bothShareRead ? 'read' : m.received_at || m.seen_at ? 'received' : 'sent';
+}
+
 /** The moment of a reply, "0:07": whole seconds, never beyond the video. */
 export function momentOf(at: unknown, seconds: number | null): number | null {
   const n = Number(at);

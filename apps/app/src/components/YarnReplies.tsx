@@ -16,9 +16,10 @@ import { chat as C, quickReactions, type Ask, type AskKind, type YarnReplyWho } 
 import { findMatches } from '@yuhshi/registers/find';
 import { brand, lightTheme, neutral, onColour, parts, space, stage, touchTarget } from '@yuhshi/tokens';
 import { SvgXml } from 'react-native-svg';
-import { Avatar, Banner, Button, Check, Choice, Icon, KeyboardGroup, sparkSvg, Row, Skeleton, Text, TextField, threadHue, useCloseWithKeyboard, useKeyboardOpen, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
+import { Avatar, Banner, Bridge, Button, Check, Choice, Icon, KeyboardGroup, sparkSvg, Row, Skeleton, Text, TextField, threadHue, useCloseWithKeyboard, useKeyboardOpen, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
+import type { SignState } from '../chat-signs';
 import { chatPeople, loadChatPeople, type ChatPerson } from '../chat';
 import { clockTime, type ChatAttachment, type ChatReaction } from '../chat-store';
 import { ChatBar } from './ChatBar';
@@ -421,10 +422,11 @@ export function AskSheet({ videoId, ask, onSaved }: { videoId: string; ask: Yarn
 }
 
 /** "Sent to Kwame · Undo", for the 5 seconds of Undo send. */
-export function SentNote({ words, onUndo }: { words: string; onUndo?: (() => void) | undefined }) {
+export function SentNote({ words, sign, onUndo }: { words: string; sign: SignState; onUndo?: (() => void) | undefined }) {
   const { w } = useApp();
   return (
     <View accessibilityLiveRegion="polite" style={{ alignSelf: 'center', maxWidth: '88%', minHeight: R.note.minHeight, flexDirection: 'row', alignItems: 'center', gap: space.md, borderRadius: R.note.minHeight / 2, paddingHorizontal: space.md, backgroundColor: neutral.deepUniverse, borderWidth: 1, borderColor: neutral.mutedSlate }} testID="yarn-sent">
+      <Bridge state={sign} onDark />
       <Text variant="body.secondary" color={neutral.white} style={{ flexShrink: 1 }}>{words}</Text>
       {onUndo ? (
         <Pressable accessibilityRole="button" onPress={onUndo} hitSlop={space.sm} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID="yarn-sent-undo">

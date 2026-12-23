@@ -1,8 +1,9 @@
 /**
  * YuhChat (open build list B14; registers/chat.v1.json; build session M1): private messages, only between people who
  * keep up with each other. Two screens: your chats, and one chat with its docked writing bar (rule 24). Replies,
- * reactions and answers to YuhYarns arrive here under the YuhYarn's small picture. There is no count, no "seen", no
- * typing notice and no gift button.
+ * reactions and answers to YuhYarns arrive here under the YuhYarn's small picture. The bridge
+ * shows how far your newest message has come and what they are doing now (signs); there is no count, no last seen and
+ * no gift button.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Platform, View } from 'react-native';
@@ -11,13 +12,15 @@ import { newId } from '@yuhshi/contracts';
 import { chat as C } from '@yuhshi/registers/chat';
 import { findMatches } from '@yuhshi/registers/find';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, EmptyState, IconButton, KeyboardGroup, KeyboardScroll, Row, Skeleton, Text, TextField, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
+import { Avatar, Banner, Button, DoingNow, EmptyState, IconButton, KeyboardGroup, KeyboardScroll, NewLine, Row, Skeleton, Text, TextField, threadHue, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { ChatStarters } from '../components/AssistTips';
 import { openAssist } from '../assist';
 import { ChatBar } from '../components/ChatBar';
 import { MessageTranslationSheet, MessageView, useChatTranslations, type ChatMessage, type Shown } from '../components/ChatMessage';
+import { SignsSheet } from '../components/SignsSheet';
+import { doingWords, lookingNow, onLook, useDoingList, type ChatDoing, type SignState } from '../chat-signs';
 import { ReportMessage } from '../components/ChatReport';
 import { ReportSheet } from '../components/Report';
 import { openKeepUpSettings } from '../components/KeepUp';
@@ -37,6 +40,7 @@ export function Chat() {
   const { w, session } = useApp();
   const { chats, failed } = useChats();
   const rings = useRings();
+  const doing = useDoingList();
   const [people, setPeople] = useState<ChatPerson[]>(() => chatPeople());
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -63,7 +67,7 @@ export function Chat() {
       ) : found && !shownRows.length && !others.length ? (
         <Padded><Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID="chat-no-match">{w.t('chat.noMatch')}</Text></Padded>
       ) : shownRows.length ? (
-        <Section>{shownRows.map((c) => <ChatRowView key={c.person!.userId} c={c} ring={rings[c.person!.userId]} />)}</Section>
+        <Section>{shownRows.map((c) => <ChatRowView key={c.person!.userId} c={c} ring={rings[c.person!.userId]} doing={doing[c.person!.userId]} />)}</Section>
       ) : found ? null : (
         <EmptyState kind="first-use" icon="text" title={w.t(people.length ? 'chat.noneTitle' : 'chat.nobodyTitle')} body={w.t(people.length ? 'chat.noneBody' : 'chat.nobodyBody')} testID="chat-none" />
       )}
@@ -105,6 +109,13 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [personSheet, setPersonSheet] = useState<'more' | 'report' | null>(null);
   const [rating, setRating] = useState<ChatMessage | null>(null);
+  const [signs, setSigns] = useState(false);
+  const [doing, setDoing] = useState<ChatDoing | null>(null);
+  // The first message that was new when you opened the chat, or came back to it.
+  const [newFrom, setNewFrom] = useState<string | null>(null);
+  const away = useRef(true);
+  const newest = useRef<string | null>(null);
+  const signNow = useRef<string | null>(null);
   const bar = useRef<ComposerHandle>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const atEnd = useRef(true);
@@ -125,7 +136,15 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       setProblem(null);
       shownInChat(new Set(r.data.messages.map((m) => m.id)));
       void session.keep(draftKey, r.data);
-      void session.api.post(`/v1/chat/with/${userId}/read`);
+      newest.current = r.data.messages.at(-1)?.id ?? null;
+      const mine = r.data.messages.filter((m) => m.mine).at(-1);
+      signNow.current = mine ? `${mine.id}:${mine.sign}` : null;
+      // Read only when you are really looking at it.
+      if (lookingNow()) {
+        if (away.current) setNewFrom(r.data.messages.find((m) => m.fresh)?.id ?? null);
+        away.current = false;
+        if (r.data.messages.some((m) => m.fresh)) void session.api.post(`/v1/chat/with/${userId}/read`);
+      } else away.current = true;
       return;
     }
     if (r.kind === 'refused') return setProblem('gone');
@@ -138,12 +157,24 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     void load();
     const off = onChatSent((to) => to === userId && void load());
     if (snap.connection === 'offline') return off;
+    const back = onLook(() => void load());
     const t = setInterval(() => void load(), C.refreshSeconds.open * 1000);
+    // A light look every couple of seconds: what they are doing, and whether a message or a sign has moved.
+    const look = setInterval(() => {
+      if (!lookingNow()) return;
+      void session.api.get<{ doing: ChatDoing | null; newest: string | null; sign: { id: string; state: SignState } | null }>(`/v1/chat/with/${userId}/now`).then((r) => {
+        setDoing(r.ok ? (r.data.doing ?? null) : null);
+        if (r.ok && (r.data.newest !== newest.current || (r.data.sign ? `${r.data.sign.id}:${r.data.sign.state}` : null) !== signNow.current)) void load();
+      });
+    }, C.signs.lookEverySeconds * 1000);
     return () => {
       off();
+      back();
       clearInterval(t);
+      clearInterval(look);
+      setDoing(null);
     };
-  }, [load, userId, snap.connection]);
+  }, [load, userId, snap.connection, session]);
   const earlier = async () => {
     const first = data?.messages[0];
     if (!first || !data) return;
@@ -193,13 +224,17 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     ];
   }, [data, outs, taken]);
   const lastId = all[all.length - 1]?.id;
+  // Only your newest message shows its sign.
+  const newestMine = [...all].reverse().find((m) => m.mine && !m.removed);
+  const signOn = newestMine ? (newestMine.out ? (newestMine.out.state === 'refused' ? 'failed' : newestMine.out.state === 'sent' ? 'sent' : 'waiting') : newestMine.sign) : undefined;
+  const hue = threadHue(userId);
   // A new message brings the chat to its end, unless you are reading further up.
   const toEnd = useCallback((animated = false) => scroll.current?.scrollToEnd({ animated }), []);
   useEffect(() => {
     if (all[all.length - 1]?.mine) atEnd.current = true;
     if (atEnd.current) toEnd();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastId]);
+  }, [lastId, doing, signOn]);
 
   // In a browser the bar can float where the keyboard is expected, over the end of the list: the list keeps that much
   // room, so the newest message always stands just above the bar.
@@ -229,6 +264,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   const send = ({ words: text, attachment: a }: { words: string; attachment: ChatAttachment | null }) => {
     buzz(12);
     atEnd.current = true;
+    setNewFrom(null);
     sendChat(session, userId, { ...(text ? { words: text } : {}), ...(a ? { attachment: a } : {}), ...(replying ? { replyTo: replying.id } : {}), ...(about && about.kind !== 'yarn' ? { about } : {}) });
     setWords('');
     setAttachment(null);
@@ -337,8 +373,12 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           {all.map((m, i) => (
             <View key={m.id} style={{ gap: space.md }}>
               {i === 0 || dayOf(all[i - 1]!.at) !== dayOf(m.at) ? <Text variant="meta.footnote" tone="secondary" align="center">{days(m.at)}</Text> : null}
+              {m.id === newFrom ? <NewLine label={w.t('chat.new')} testID="chat-new-line" /> : null}
               <MessageView
                 m={m}
+                hue={hue}
+                sign={m.id === newestMine?.id ? signOn : undefined}
+                onSign={() => setSigns(true)}
                 name={first}
                 base={base}
                 seen={seen[m.id]}
@@ -351,6 +391,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
               />
             </View>
           ))}
+          {doing ? <DoingNow words={doingWords(w, doing, first)} hue={hue} recording={doing === 'video'} testID={`chat-doing-${doing}`}><Avatar name={name} size={parts.signs.face as never} hue={hue} /></DoingNow> : null}
           <View ref={last} />
         </View>
         {room ? <View style={{ height: room }} testID="chat-room" /> : null}
@@ -419,12 +460,17 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           </View>
         ) : null}
       </AppSheet>
+      <SignsSheet open={signs} onClose={() => setSigns(false)} name={first} userId={userId} />
       {reporting ? <ReportMessage messageId={reporting.id} userId={userId} name={first} onClose={(done) => {
         setReporting(null);
         if (done) void load();
       }} /> : null}
       <AppSheet open={personSheet === 'more'} title={name} onClose={() => setPersonSheet(null)} testID="chat-person-sheet">
         <RowGroup testID="chat-person-rows">
+          <Row icon="check" action title={w.t('sign.title')} onPress={() => {
+            setPersonSheet(null);
+            setSigns(true);
+          }} testID="chat-person-signs" />
           <Row icon="play" action title={w.t('chat.watchYarns')} onPress={() => {
             setPersonSheet(null);
             openYarns({ user: userId });

@@ -1,24 +1,26 @@
 /**
  * The rows of YuhChat, shared by your chats and Keep Ups: the picture with its YuhYarn ring, the name, the last words,
- * how long ago, and a dot when something is new (never a number).
+ * how long ago, the sign of your last message, and YuhShi's spark when something is new (never a number).
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { chat as C } from '@yuhshi/registers/chat';
 import { parts, space } from '@yuhshi/tokens';
-import { Avatar, MenuGroup, Row, Text, threadHue, useTheme, YarnRing } from '@yuhshi/ui';
+import { Avatar, Bridge, DoingRing, MenuGroup, NewSpark, Row, Text, threadHue, useTheme, YarnRing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { openChat, type ChatPerson } from '../chat';
-import { onChatSent } from '../chat-store';
+import { doingWords, signWords, useDoingList, type ChatDoing, type SignState } from '../chat-signs';
+import { onChatSent, useOutgoing } from '../chat-store';
 import { whatWords } from './ChatMessage';
 import type { Navigate } from '../screens/Shell';
 
 const P = parts.chat;
+const S = parts.signs;
 type W = ReturnType<typeof useApp>['w'];
 export const chatName = (w: W, p: ChatPerson | null | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
 export const shortName = (w: W, p: ChatPerson | null | undefined) => chatName(w, p).split(' ')[0]!;
 
-type ChatRow = { person: ChatPerson | null; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string } };
+type ChatRow = { person: ChatPerson | null; unread: boolean; last: { id: string; mine: boolean; at: string; removed: boolean; words: string; what: string; sign?: SignState } };
 let unreadNow = false;
 const unreadListeners = new Set<() => void>();
 /** Something new in YuhChat: for the Keep Ups tab's dot, never a number. */
@@ -76,34 +78,34 @@ export function useRings(): Record<string, 'new' | 'watched'> {
   return rings;
 }
 
-export function Face({ person, name, ring }: { person: ChatPerson | null; name: string; ring?: 'new' | 'watched' | undefined }) {
-  const face = <Avatar name={name} size={P.face as never} hue={threadHue(person?.userId)} />;
+export function Face({ person, name, ring, size = P.face }: { person: ChatPerson | null; name: string; ring?: 'new' | 'watched' | undefined; size?: number }) {
+  const face = <Avatar name={name} size={size as never} hue={threadHue(person?.userId)} />;
   return ring ? <YarnRing state={ring}>{face}</YarnRing> : face;
 }
 
-function Dot() {
-  const { colors } = useTheme();
-  return <View aria-hidden style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.bright }} testID="chat-dot" />;
-}
-
-export function ChatRowView({ c, ring }: { c: ChatRow; ring?: 'new' | 'watched' | undefined }) {
+export function ChatRowView({ c, ring, doing }: { c: ChatRow; ring?: 'new' | 'watched' | undefined; doing?: ChatDoing | undefined }) {
   const { w } = useApp();
   const name = chatName(w, c.person);
   const words = c.last.words || whatWords(w, c.last.what);
   const ago = w.ago(c.last.at);
-  const last = c.last.mine ? w.t('chat.you', { words }) : words;
+  const said = c.last.mine ? w.t('chat.you', { words }) : words;
+  const last = doing ? doingWords(w, doing, shortName(w, c.person)) : said;
+  // One still on this phone comes first: the last thing you said is Waiting or Not sent.
+  const out = useOutgoing().filter((o) => o.to === c.person?.userId).at(-1);
+  const sign = out && out.state !== 'sent' ? (out.state === 'refused' ? 'failed' : 'waiting') : c.last.sign;
+  const hue = threadHue(c.person?.userId);
   return (
     <Row
-      leading={<Face person={c.person} name={name} ring={ring} />}
+      leading={doing ? <DoingRing hue={hue} recording={doing === 'video'} size={ring ? S.ring : P.face}><Face person={c.person} name={name} size={ring ? S.face : S.faceSmall} /></DoingRing> : <Face person={c.person} name={name} ring={ring} />}
       title={name}
       detail={last.length > C.lastWordsMax ? `${last.slice(0, C.lastWordsMax).trimEnd()}…` : last}
-      accessibilityLabel={[w.t('chat.rowSpoken', { name }), c.unread ? w.t('chat.new') : null, last, ago.spoken].filter(Boolean).join('. ')}
+      accessibilityLabel={[w.t('chat.rowSpoken', { name }), c.unread ? w.t('chat.new') : null, last, sign ? signWords(w, sign) : null, ago.spoken].filter(Boolean).join('. ')}
       accessibilityHint={w.t('chat.openHint')}
       action
       trailing={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           <Text variant="meta.footnote" tone="secondary">{ago.short}</Text>
-          {c.unread ? <Dot /> : null}
+          {c.unread ? <NewSpark testID="chat-new" /> : sign ? <Bridge state={sign} hue={hue} /> : null}
         </View>
       }
       onPress={() => c.person && openChat({ with: c.person.userId })}
@@ -123,10 +125,11 @@ export function ChatsInKeepUps({ nav }: { nav: Navigate }) {
   const { w } = useApp();
   const { chats } = useChats();
   const rings = useRings();
+  const doing = useDoingList();
   const rows = (chats ?? []).filter((c) => c.person).slice(0, C.inKeepUps);
   return (
     <>
-      {rows.map((c) => <ChatRowView key={c.person!.userId} c={c} ring={rings[c.person!.userId]} />)}
+      {rows.map((c) => <ChatRowView key={c.person!.userId} c={c} ring={rings[c.person!.userId]} doing={doing[c.person!.userId]} />)}
       <Row icon="text" title={w.t(rows.length ? 'chat.all' : 'chat.start')} {...(rows.length ? {} : { detail: w.t('chat.startHint') })} onPress={() => nav.open('keepups.chat')} testID="keepups-chat" />
     </>
   );

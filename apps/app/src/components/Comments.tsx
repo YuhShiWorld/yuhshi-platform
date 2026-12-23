@@ -21,7 +21,7 @@ import { edits } from '@yuhshi/registers/edits';
 import { wordStrength } from '@yuhshi/registers/engagement';
 import { control, iconSize, parts, space } from '@yuhshi/tokens';
 import { timeOf } from '../video-ahead';
-import { Avatar, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, SearchChips, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName, type SearchChip } from '@yuhshi/ui';
+import { Avatar, Bridge, Button, Composer, CreatorChip, EngagementWord, engagementTint, handleText, handlesIn, Icon, IconButton, ReadMore, RemovedAvatar, SearchChips, Skeleton, Text, TextField, ThreadItem, ThreadToggle, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle, type IconName, type SearchChip } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -33,6 +33,7 @@ import { StickerArt } from './StickerArt';
 import { buzz } from '../haptics';
 import { languageLabel } from '../lists';
 import { isolate } from '../text-breaks';
+import { signWords } from '../chat-signs';
 import { UndoBar, useUndo } from './Undo';
 import { CultureNotes } from './Phrases';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from './Translation';
@@ -109,6 +110,7 @@ export function useComments(videoId: string, owner: boolean) {
   const [note, setNote] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; words: string } | null>(null);
   const [hidden, setHidden] = useState<string | null>(null);
+  const [sentId, setSentId] = useState<string | null>(null);
   const [openThreads, setOpenThreads] = useState<string[]>([]);
   const [replying, setReplying] = useState<{ id: string; top: string; person: Person | null } | null>(null);
   const [loadedAt, setLoadedAt] = useState(() => Date.now());
@@ -295,7 +297,9 @@ export function useComments(videoId: string, owner: boolean) {
     setReplying(null);
     // Undo send: the comment waits 5 seconds on this phone before it goes.
     undo.offer(w.t('undo.sending'), async () => {
-      const ok = await session.queue('video.commented', newId('comment'), { video: videoId, words: text, ...(parent ? { parent } : {}), ...(att ? { attachment: { kind: att.kind, id: att.id } } : {}) }, 'essential');
+      const id = newId('comment');
+      setSentId(id);
+      const ok = await session.queue('video.commented', id, { video: videoId, words: text, ...(parent ? { parent } : {}), ...(att ? { attachment: { kind: att.kind, id: att.id } } : {}) }, 'essential');
       setNote(ok ? w.t('video.commentSent') : w.t('yuhshi.full'));
     }, () => {
       // Undo puts the words back in the box, ready to fix.
@@ -309,6 +313,8 @@ export function useComments(videoId: string, owner: boolean) {
     setAttachment({ kind, id, ...(title ? { title } : {}) });
     setTimeout(() => sendRef.current(true), 0);
   };
+  // Yours still on this phone (signs: Waiting, or Not sent); a public YuhComment never shows Received or Read.
+  const pending = snap.outbox.items.filter((o) => o.type === 'video.commented' && (o.payload as { video?: string }).video === videoId && !(list ?? []).some((x) => x.id === o.subject));
   const sendRef = useRef(send);
   sendRef.current = send;
   const shown = useMemo(() => (list ?? []).filter((c) => c.id !== hidden), [list, hidden]);
@@ -316,7 +322,7 @@ export function useComments(videoId: string, owner: boolean) {
   return {
     videoId, owner, list, shown, links, error, words, setWords, note, editing, setEditing, openThreads, setOpenThreads, replying,
     now, undo, bar, mentions, secondsLeft, act, remove, saveEdit, startReply, cancelReply, send, sendSticker, lastMine, reactionOf, react, reacting, setReacting,
-    attachment, setAttachment, order, setOrder, meta, pin, translate, translated, setBoth, hideTranslation, switchAll, never, setNever, rating, setRating, incomingCount, showIncoming, kindAsk, setKindAsk, draftKept, setDraftKept,
+    attachment, setAttachment, order, setOrder, meta, pin, translate, translated, setBoth, hideTranslation, switchAll, never, setNever, rating, setRating, incomingCount, showIncoming, kindAsk, setKindAsk, draftKept, setDraftKept, pending, sentId,
   };
 }
 export type CommentsState = ReturnType<typeof useComments>;
@@ -328,7 +334,7 @@ export type CommentsVideo = { seconds: number; onSeek: (at: number) => void; now
 
 /** The list in the YouTube style: the pinned one first, threads joined by lines, each thread folded under "N replies". */
 export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsVideo }) {
-  const { w, snap } = useApp();
+  const { w, session, snap } = useApp();
   const { colors } = useTheme();
   const myHandle = snap.me?.username ?? null;
   // The comments there when the list first showed: only replies that arrive after that get the join spark.
@@ -381,6 +387,28 @@ export function CommentList({ c, at = null }: { c: CommentsState; at?: CommentsV
           <Text variant="body.secondary" style={{ color: colors.brand.onFill, fontWeight: '700' }}>{w.tn('comments.new', c.incomingCount)}</Text>
         </Pressable>
       ) : null}
+      {c.pending.map((o) => {
+        const state = o.state === 'needs-attention' ? 'failed' : 'waiting';
+        const said = String((o.payload as { words?: unknown }).words ?? '');
+        return (
+          <View key={o.opId} style={{ gap: space.xxs, paddingVertical: space.sm }} testID={`comment-pending-${o.subject}`}>
+            {said ? <Text variant="body.primary" tone="secondary">{said}</Text> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
+              <Bridge state={state} />
+              <Text variant="meta.footnote" {...(state === 'failed' ? { color: colors.state.error.text } : { tone: 'secondary' as const })} style={{ flexShrink: 1 }} accessibilityLiveRegion="polite">{[signWords(w, state), o.message].filter(Boolean).join('. ')}</Text>
+            </View>
+            {state === 'failed' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                <Button size="sm" variant="secondary" label={w.t('chat.tryAgain')} onPress={() => void session.retry(o.opId)} testID={`comment-retry-${o.subject}`} />
+                <Button size="sm" variant="ghost" label={w.t('chat.takeBack')} onPress={() => {
+                  c.setWords((x) => (x.trim() ? x : said));
+                  void session.discard(o.opId);
+                }} testID={`comment-back-${o.subject}`} />
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
       {c.list === null ? (
         c.error ? <Text variant="body.secondary" tone="secondary">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" />
       ) : c.shown.length === 0 ? (
@@ -467,6 +495,7 @@ function One({ c, item, top, isReply, at, lineBelow = null, elbow = null, spark 
             <Pressable accessibilityRole="button" accessibilityLabel={w.t('comments.timeSpoken', { time: ago.spoken, exact: when })} onPress={() => setExact((x) => !x)} hitSlop={space.sm} testID={`comment-time-${item.id}`}>
               <Text variant="meta.footnote" tone="secondary">{`· ${exact ? when : ago.short}`}</Text>
             </Pressable>
+            {item.mine && item.id === c.sentId ? <Bridge state="sent" label={signWords(w, 'sent')} /> : null}
           </View>
         </View>
       }

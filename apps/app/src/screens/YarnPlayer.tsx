@@ -822,7 +822,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             <ReactionSeal cue={seal} above compact />
             <PlayPrompt cue={prompt} above />
             {sent && !fly ? (
-              <SentNote words={sent.words} onUndo={waitingOut && (waitingOut.state === 'holding' || waitingOut.state === 'waiting') ? () => {
+              <SentNote words={sent.words} sign={waitingOut?.state === 'refused' ? 'failed' : waitingOut?.state === 'waiting' || snap.connection === 'offline' ? 'waiting' : 'sent'} onUndo={waitingOut && (waitingOut.state === 'holding' || waitingOut.state === 'waiting') ? () => {
                 if (takeBack(session, sent.id) && sent.back) setDraft((d) => ({ ...d, [sent.back!.item]: sent.back!.words }));
                 setSent(null);
                 announcePlayback(w.t('undo.undo'));
