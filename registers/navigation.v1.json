@@ -253,6 +253,82 @@
    "path": "/market"
   },
   {
+   "id": "discover.market-library",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Your library"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/library"
+  },
+  {
+   "id": "discover.market-order",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-library",
+   "title": {
+    "en": "Order"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/order"
+  },
+  {
+   "id": "discover.market-selling",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Your items"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/selling"
+  },
+  {
+   "id": "discover.market-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-selling",
+   "title": {
+    "en": "Sell an item"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/selling/item"
+  },
+  {
    "id": "discover.exchanges",
    "kind": "screen",
    "tab": "world",

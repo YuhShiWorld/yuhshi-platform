@@ -1,5 +1,7 @@
 // YuhMarket categories, sale ways, previews and watermarks (owner, 2026-12-08 and 2026-12-09). Its own entry point so
 // the app's first download stays small: market screens load it when they open.
+import { bandPriceUsd, creatorShares, type PriceBand } from '@yuhshi/contracts';
+import { placeByCode } from './index';
 import marketRegister from '../../../registers/market.v1.json';
 
 export const market = marketRegister;
@@ -36,4 +38,89 @@ export function previewMarked(opts: { kind: PreviewKind; action: PreviewAction; 
 /** Where a search for something sold elsewhere should lead, or null when YuhMarket sells it. */
 export function elsewhereFor(what: string): string | null {
   return marketRegister.elsewhere.find((e) => e.what === what.toLowerCase())?.goesTo ?? null;
+}
+
+export type SaleWay = 'once' | 'personal' | 'commercial' | 'extended' | 'monthly';
+/** What each way of selling costs, in US dollar cents. An item is free, or has at least one price. */
+export type Prices = { free?: true } & Partial<Record<SaleWay, number>>;
+export const SALE_WAYS: readonly SaleWay[] = ['once', 'personal', 'commercial', 'extended', 'monthly'];
+
+/** The order kind a way of selling makes (registers/orders.v1.json). */
+export function orderKindOf(way: SaleWay): 'file' | 'licence' | 'subscription' {
+  return way === 'once' ? 'file' : way === 'monthly' ? 'subscription' : 'licence';
+}
+
+/** The ways a category may be sold, in the register's order. */
+export function waysFor(categoryId: string): SaleWay[] {
+  const kinds = marketCategory(categoryId).category.kinds as readonly string[];
+  return SALE_WAYS.filter((w) => kinds.includes(orderKindOf(w)));
+}
+
+export type PriceProblem = 'none' | 'way' | 'low' | 'high' | 'order' | 'both';
+/** What is wrong with an item's prices, or null: allowed ways only, within the limits, wider licences never cheaper. */
+export function priceProblem(categoryId: string, prices: Prices): PriceProblem | null {
+  const P = marketRegister.listing.price;
+  const set = SALE_WAYS.filter((w) => prices[w] !== undefined);
+  if (prices.free) return set.length ? 'both' : null;
+  if (!set.length) return 'none';
+  const allowed = waysFor(categoryId);
+  for (const w of set) {
+    const c = prices[w]!;
+    if (!allowed.includes(w)) return 'way';
+    if (!Number.isInteger(c) || c < P.minCents) return 'low';
+    if (c > P.maxCents) return 'high';
+  }
+  const ladder = (['personal', 'commercial', 'extended'] as const).map((w) => prices[w]).filter((c): c is number => c !== undefined);
+  return ladder.some((c, i) => i > 0 && c < ladder[i - 1]!) ? 'order' : null;
+}
+
+/** The lowest price, for the card; null when it is free. */
+export function fromPrice(prices: Prices): number | null {
+  const all = SALE_WAYS.map((w) => prices[w]).filter((c): c is number => c !== undefined);
+  return prices.free || !all.length ? null : Math.min(...all);
+}
+
+/**
+ * A price where the buyer lives (geo pricing, LOCKED 2026-12-10; the owner, 2026-12-23, for YuhMarket): Band A pays the
+ * seller's price exactly, other places their band's, never more. The seller keeps their share of what was really paid.
+ */
+export function priceIn(cents: number, band: PriceBand): number {
+  return band === 'A' ? cents : Math.min(cents, bandPriceUsd(cents, band).minor);
+}
+export function pricesIn(prices: Prices, band: PriceBand): Prices {
+  const out: Prices = prices.free ? { free: true } : {};
+  for (const w of SALE_WAYS) if (prices[w] !== undefined) out[w] = priceIn(prices[w]!, band);
+  return out;
+}
+/** The band of a place, from its place pack; Band A where the person hasn't chosen one. */
+export const bandOf = (country: string | null | undefined): PriceBand => ((country && placeByCode(country)?.priceBand) || 'A') as PriceBand;
+
+/** Digits typed in any script as 0 to 9, with a decimal point: "٤٫٩٩", "४.९९" and "4,99" all read 4.99. */
+export function plainDigits(text: string): string {
+  return text
+    .replace(/\p{Nd}/gu, (d) => {
+      // Every script's digits are ten in a row, 0 first.
+      let at = d.codePointAt(0)!;
+      let n = 0;
+      while (n < 9 && /\p{Nd}/u.test(String.fromCodePoint(at - 1))) (at -= 1), (n += 1);
+      return String(n);
+    })
+    .replace(/[٫,]/g, '.');
+}
+
+/** What the one checkout is asked for: the item and the way it is bought, `lst_…:commercial`. */
+export const saleId = (listingId: string, way: SaleWay): string => `${listingId}:${way}`;
+export function readSaleId(id: string): { listingId: string; way: SaleWay } | null {
+  const [listingId, way, more] = id.split(':');
+  return listingId && way && more === undefined && (SALE_WAYS as readonly string[]).includes(way) ? { listingId, way: way as SaleWay } : null;
+}
+
+/** What the seller keeps of a price, by how it is sold (creatorShares, never more than 90%). The server decides; the app shows the same sum. */
+export function keptOf(amount: number, way: SaleWay): number {
+  return Math.floor(amount * creatorShares.market[marketRegister.keeps[orderKindOf(way)] as 'digitalFiles' | 'monthlyPacks']);
+}
+
+/** Endings a category's files may have. */
+export function fileTypesFor(categoryId: string): readonly string[] {
+  return marketRegister.files.types[marketCategory(categoryId).category.preview as PreviewKind];
 }

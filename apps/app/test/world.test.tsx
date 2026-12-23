@@ -227,11 +227,11 @@ describe('Discover top (owner, 2026-12-08)', () => {
     await waitFor(() => expect(device.prefsMap.get('yuh_prefs') ?? '').toContain('"discoverSide":"glints"'));
   });
 
-  it('opens YuhMarket with an honest placeholder and Back to YuhHome', async () => {
+  it('opens YuhMarket by its address, with Back to YuhHome', async () => {
     // The test window has no width, so YuhHome draws its smallest top (the emblem, the bell and search; YuhMarket is in
     // Search and YuhVids there): the address opens it the same way.
     const { device } = await signedIn(() => undefined, undefined, '/market');
-    expect(await screen.findByText('YuhMarket opens soon', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId('market-query', {}, { timeout: 5000 })).toBeTruthy();
     expect(device.pathNow).toBe('/market');
     fireEvent.click(screen.getByRole('button', { name: 'Back to YuhHome' }));
     await waitFor(() => expect(device.pathNow).toBe('/home'));
