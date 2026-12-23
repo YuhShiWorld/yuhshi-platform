@@ -4,7 +4,7 @@
  * so it is right with no connection. Nobody sees how many people take part; a person's own numbers are theirs alone.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Platform, Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { dayCalendar, leftUntil, worldTimes, yuhshiDay as D } from '@yuhshi/registers/yuhshi-day';
 import { borderWidth, iconSize, neutral, parts, radius, space, touchTarget } from '@yuhshi/tokens';
@@ -91,6 +91,8 @@ function Travel({ at, now, country, flags }: { at: At; now: Date; country: strin
 function YourDay({ at, dark, left, stamp, onStamp, nav }: { at: At; dark: boolean; /** Computers: the stamp and the time left sit on the card. */ left: string | null; stamp: DayStampView | null; onStamp: () => void; nav: Navigate }) {
   const { w } = useApp();
   const { colors } = useTheme();
+  // Very little room: the words keep it, the small picture steps aside.
+  const { compact } = useSpacing();
   const paused = at.last?.paused ?? [];
   const todo = at.last?.todo;
   const teal = dark ? Y.edge : colors.brand.text;
@@ -123,7 +125,7 @@ function YourDay({ at, dark, left, stamp, onStamp, nav }: { at: At; dark: boolea
           return (
             <Pressable key={i.id} accessibilityRole="link" accessibilityLabel={`${w.t(`day.todo.${i.id}` as WordKey)}. ${w.t(`day.todo.${i.id}Hint` as WordKey)}. ${w.t(done ? 'day.done' : 'day.notDone')}`} onPress={i.go} testID={`day-todo-${i.id}`}
               style={({ pressed }) => ({ minHeight: parts.row.minHeight, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm, borderTopWidth: borderWidth.hairline, borderTopColor: dark ? Y.glassLine : colors.border.subtle, opacity: pressed ? 0.8 : 1 })}>
-              <Tile icon={i.icon} dark={dark} />
+              {compact ? null : <Tile icon={i.icon} dark={dark} />}
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="body.primary" style={{ fontWeight: '600' }}>{w.t(`day.todo.${i.id}` as WordKey)}</Text>
                 <Text variant="meta.footnote" tone="secondary">{w.t(`day.todo.${i.id}Hint` as WordKey)}</Text>
@@ -222,6 +224,7 @@ function Hello({ dark }: { dark: boolean }) {
 
 function Regions({ year, now, dark }: { year: number; now: Date; dark: boolean }) {
   const { w } = useApp();
+  const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }} testID="day-regions">
       {REGIONS.map((r) => {
@@ -230,7 +233,7 @@ function Regions({ year, now, dark }: { year: number; now: Date; dark: boolean }
           <View key={r.id} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 170 }}>
             <Card dark={dark}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                <View style={{ flexDirection: 'row', paddingStart: space.xs }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{r.flags.map((c) => <View key={c} style={{ marginStart: -space.xs }}><Flag code={c} size={iconSize.md} ring={neutral.white} /></View>)}</View>
+                <View style={{ flexDirection: 'row', paddingStart: space.xs }} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{r.flags.map((c) => <View key={c} style={{ marginStart: -space.xs }}><Flag code={c} size={iconSize.md} ring={dark ? neutral.white : colors.border.control} /></View>)}</View>
                 <Text variant="body.primary" style={{ flex: 1, minWidth: 0, fontWeight: '700' }}>{w.t(`day.region.${r.id}.${t}` as WordKey)}</Text>
               </View>
               <Text variant="meta.footnote" tone="secondary">{w.t(`day.regionHint.${t}` as WordKey)}</Text>
@@ -248,7 +251,7 @@ function Shelf({ items, lessons, nav }: { items: string[]; lessons: string[]; na
   return (
     <>
       {lessons.length ? <View style={{ gap: space.sm }} testID="day-tasters"><Text variant="heading.card" accessibilityRole="header">{w.t('day.tasters')}</Text>{lessons.map((id) => <LessonCard key={id} id={id} nav={nav} preview />)}</View> : null}
-      {items.length ? <View style={{ gap: space.sm }} testID="day-shelf"><Text variant="heading.card" accessibilityRole="header">{w.t('day.shelf')}</Text>{items.map((id) => <ListingCard key={id} id={id} nav={nav} />)}</View> : null}
+      {items.length ? <View style={{ gap: space.sm }} testID="day-shelf"><Text variant="heading.card" accessibilityRole="header">{w.t('day.shelf')}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>{items.map((id) => <View key={id} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 230 }}><ListingCard id={id} nav={nav} /></View>)}</View></View> : null}
     </>
   );
 }
@@ -326,6 +329,7 @@ function Stamped({ stamp, onClose }: { stamp: DayStampView; onClose: () => void 
   const { w } = useApp();
   const { edge } = useSpacing();
   const { rtl } = useTheme();
+  const { width: wide } = useWindowDimensions();
   const [said, setSaid] = useState<'saved' | 'failed' | null>(null);
   const [making, setMaking] = useState(false);
   const facts = { yours: w.country(stamp.yours), theirs: w.country(stamp.theirs) };
@@ -370,7 +374,7 @@ function Stamped({ stamp, onClose }: { stamp: DayStampView; onClose: () => void 
                 </Pressable>
               </View>
               <Text variant="body.secondary" color={Y.edge} align="center" style={{ fontWeight: '700' }}>{w.t('day.stamped')}</Text>
-              <DayStamp year={stamp.year} label={w.t('day.stampYours', { year: String(stamp.year) })} />
+              <DayStamp year={stamp.year} size={Math.min(Y.stamp, wide - edge * 2)} label={w.t('day.stampYours', { year: String(stamp.year) })} />
               <DayTitle align="center">{w.t('day.titleYear', { year: String(stamp.year) })}</DayTitle>
               <Text variant="body.primary" tone="secondary" align="center" testID="day-met">{stamp.with ? w.t('day.met', { name: stamp.with, ...facts }) : w.t('day.metPlain', facts)}</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: parts.chip.radius, backgroundColor: Y.glass, paddingVertical: space.sm, paddingHorizontal: space.md }}>

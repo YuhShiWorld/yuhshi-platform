@@ -58,7 +58,7 @@ export function DayView({ announce }: { announce: (words: string) => void }) {
         <p role="status" className="muted">Loading</p>
       ) : (
         <>
-          <div className="card stack" data-part="card">
+          <div className="card review stack" data-part="card">
             <h2>{now! >= world.from ? 'It is YuhShi Day somewhere now' : `Next: ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeZone: 'UTC' }).format(new Date(`${dayDate(year)}T12:00:00Z`))}`}</h2>
             <p className="muted">Starts first in Kiribati, {utc(world.from)}. Ends last in American Samoa, {utc(world.to)}.</p>
           </div>
@@ -66,7 +66,7 @@ export function DayView({ announce }: { announce: (words: string) => void }) {
             {[...yuhshiDay.parts].sort((a, b) => NAMES[a]!.localeCompare(NAMES[b]!, 'en')).map((part) => {
               const paused = log.find((p) => p.part === part && !p.backAt);
               return (
-                <li key={part} className="card stack" data-part="card">
+                <li key={part} className="card review stack" data-part="card">
                   <h2>{NAMES[part]}</h2>
                   <p className={paused ? undefined : 'muted'}>{paused ? <><strong>Paused</strong> by {paused.by ?? 'staff'}, {utc(paused.at)}: <bdi>{paused.reason}</bdi></> : 'On'}</p>
                   {open === part ? (
