@@ -598,6 +598,10 @@ describe('rule "keyboard" across the ecosystem', () => {
     for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group\)[\s\S]*reveal\.blur\(box\)/);
   });
 
+  it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
+    expect(read('packages/ui/src/keyboard.tsx')).toMatch(/const outerWatch = setInterval\(\(\) => \{[\s\S]{0,200}typeof window === 'undefined'[\s\S]{0,60}clearInterval\(outerWatch\)/);
+  });
+
   it('every button can come up with the field just above it', () => {
     expect(read('packages/ui/src/components/Button.tsx')).toMatch(/useKeyboardAction[\s\S]*<Pressable\s+ref=\{keep\}/);
   });

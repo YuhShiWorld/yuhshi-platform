@@ -274,7 +274,12 @@ function watchKeyboard() {
     // (`outerHeight`). Shorter by a keyboard's height while a field is typed in, then back: the keyboard was put away.
     let outerFull = window.outerHeight || 0;
     let outerShort = false;
-    setInterval(() => {
+    const outerWatch = setInterval(() => {
+      // The page is gone (a test's page taken down, a window closed): stop looking, rather than fail on it.
+      if (typeof window === 'undefined') {
+        clearInterval(outerWatch);
+        return;
+      }
       const h = window.outerHeight || 0;
       if (!h) return;
       if (!typingField) {
