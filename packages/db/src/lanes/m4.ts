@@ -8,7 +8,7 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
     // The pictures of a report could only name a YuhHop or YuhGo call (a rule left from the first version), so a report
     // with pictures from a YuhEvent, a YuhSpace room, a G-YuhGo or a YuhPub failed and was lost. The report itself
     // says what was reported; the pictures only need to belong to it.
-    id: 'm4_000_report_evidence',
+    id: 'm4_001_report_evidence',
     sql: 'ALTER TABLE now_evidence DROP CONSTRAINT IF EXISTS now_evidence_call_id_fkey;',
   },
 ];
