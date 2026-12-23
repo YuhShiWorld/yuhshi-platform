@@ -598,6 +598,15 @@
  ],
  "changes": [
   {
+   "date": "2026-12-23",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
+    "en": "Added to your settings on this device: the floating player's size and place (separately for upright and wide videos) and whether a video floats when you leave YuhShi. Kept on this device only and never sent."
+   }
+  },
+  {
    "date": "2026-12-18",
    "items": [
     "yuh_media"

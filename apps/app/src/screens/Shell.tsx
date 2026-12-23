@@ -12,7 +12,8 @@ import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { onHardToFind } from '../hard-to-find';
-import { useMini } from '../mini-player';
+import { floatsOver, setMini, useMini } from '../mini-player';
+import { openYarns } from '../yarns';
 import { MyPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
@@ -44,7 +45,7 @@ import { RegisterMusic } from './Rights';
 const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
 const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
-const MiniPlayer = lazy(() => import('./Discover').then((m) => ({ default: m.MiniPlayer })));
+const FloatingWindow = lazy(() => import('../components/Floating').then((m) => ({ default: m.FloatingWindow })));
 // YuhHome's families, full screen (HOME): YuhLive, YuhSave and YuhLessons; the video families open YuhVids.
 const LiveFamily = lazy(() => import('./HomeFamilies').then((m) => ({ default: m.LiveFamily })));
 const SaveFamily = lazy(() => import('./HomeFamilies').then((m) => ({ default: m.SaveFamily })));
@@ -584,12 +585,19 @@ export function Shell() {
   }
 
   // The mini player (YouTube's): above the bottom bar on phones, floating at the bottom corner on wide screens.
-  const showMini = Boolean(mini) && !viewerOn && !editing && !starting && !typing && !writing;
+  // The floating player shows over every screen while people browse, reply, shop or write; it moves clear of the
+  // keyboard and writing bars by itself, and never shows over sign-in, money, PIN or security screens, the camera or the editor.
+  const showMini = Boolean(mini) && !viewerOn && !editing && !starting && floatsOver(state.stacks[state.tab][state.stacks[state.tab].length - 1] ?? '');
   const miniPlayer = (
     <Suspense fallback={null}>
-      <MiniPlayer
-        floating={wide}
-        onOpen={() => {
+      <FloatingWindow
+        // Clear of the bottom bar while it shows (never of the side rail, which is not at the foot).
+        bottom={wide ? 0 : barHeight}
+        onOpen={(kind, id) => {
+          if (kind === 'yarns') {
+            setMini(null);
+            return openYarns({ one: id });
+          }
           setState((old) => ({ ...old, tab: 'discover', stacks: { ...old.stacks, discover: ['tab.home', 'tab.discover'] } }));
         }}
       />
@@ -605,7 +613,6 @@ export function Shell() {
     <View style={[{ flex: 1, flexDirection: wide ? 'row' : 'column-reverse', backgroundColor: viewerOn ? cinema.background : colors.background.canvas }, moodStyle(reducedMotion)]}>
       {editing || starting || ((typing || writing) && !wide) || overVideo || floating || (plainBar && !wide && viewerOn) ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onCreate={() => setStarting(true)} dots={dots} />}
       {/* The mini player sits right above the bottom bar on every other tab and screen (YouTube's). */}
-      {!wide && showMini ? miniPlayer : null}
       <BarPlain.Provider value={setPlainBar}>
       <BarVideo.Provider value={setVideoOn}>
       <BarOverVideo.Provider value={overVideo && !editing && !starting ? barHeight : 0}>
@@ -677,7 +684,7 @@ export function Shell() {
       />
       <EditorHost onOpen={setEditingPhoto} />
       <VideoEditorHost onOpen={setEditingVideo} />
-      {wide && showMini ? miniPlayer : null}
+      {showMini ? miniPlayer : null}
     </View>
   );
 }

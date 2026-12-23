@@ -39,6 +39,7 @@ import { allowSound, onSoundAllowed } from '../sound-first';
 import { readDownload } from '../downloads';
 import { offlineYarns } from '../later-offline';
 import { playPlan } from '../video-data';
+import { setMini } from '../mini-player';
 import { Warm } from '../video-ahead';
 import { choosePlace } from '../world-bus';
 import { requestCreate } from '../viewer-bus';
@@ -680,6 +681,15 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             {!mine && item.creator ? <Row icon="pause" title={w.t(paused.includes(item.creator.userId) ? 'yarn.resume' : 'yarn.pause', { name: first })} detail={w.t('yarn.pauseHint')} onPress={() => void pausePerson()} testID="yarn-row-pause" /> : null}
             {!mine ? <Row icon="reply" title={w.t('yarn.replyPrivately')} detail={w.t('yarn.replyPrivatelySoon')} onPress={() => { setSheet(null); say(w.t('yarn.replyPrivatelySoonShort'), { said: w.t('yarn.replyPrivatelySoon') }); }} testID="yarn-row-private" /> : null}
             {!mine && item.replyable ? <Row icon="camera" title={w.t('yarn.replyWithYarn')} detail={w.t('yarn.replyWithYarnHint')} onPress={() => { setSheet(null); onClose(); requestCreate('yarns', null, null, { replyTo: item.id }); }} testID="yarn-row-reply-yarn" /> : null}
+            {item.card ? null : <Row icon="picture-in-picture" title={w.t('float.small')} onPress={() => {
+              // The YuhYarns shrink into the floating player with their progress segments; a tap there comes back here.
+              const vids = person.items.filter((y) => !y.card);
+              const items = vids.map((y) => ({ id: y.id, copy: playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy, small: Boolean(y.copies.small), title: y.title ?? '', by: who, aspect: y.aspect, seconds: y.seconds, captions: y.captions ?? null }));
+              const index = Math.max(0, vids.findIndex((y) => y.id === item.id));
+              setMini({ ...items[index]!, at: handle?.player.currentTime ?? 0, playing: true, items, index, kind: 'yarns' });
+              setSheet(null);
+              onClose();
+            }} testID="yarn-row-small" />}
             <Row icon="download" title={w.t('lists.toPhone')} detail={!item.saveable && !mine ? w.t('lists.toPhoneOff') : w.t('lists.toPhoneHint')} onPress={() => void save()} testID="yarn-row-phone" />
             <Row icon="rail-save" title={w.t('video.rail.save')} onPress={() => setSheet('save')} testID="yarn-row-save" />
             {!mine && item.creator ? <Row icon="block" danger title={w.t('yarn.block', { name: first })} onPress={() => void block()} testID="yarn-row-block" /> : null}

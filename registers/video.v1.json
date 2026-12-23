@@ -2089,5 +2089,100 @@
    "teens": "teen accounts keep their rules"
   },
   "decided": "owner, 2026-12-23 (preview approved; decisions A to D)"
+ },
+ "floating": {
+  "what": "The floating player (owner, 2026-12-23: \"YuhShi should have this feature of suspending video ... resized ... across all devices and browsers\"): one shared FloatingPlayer keeps a video playing in a small window over any YuhShi screen and, where the device allows, over other apps.",
+  "free": "for everyone, on every plan, in every country (decision A); background play too (decision C)",
+  "sizes": {
+   "upright": {
+    "min": 120,
+    "max": 270
+   },
+   "wide": {
+    "min": 200,
+    "max": 366
+   },
+   "larger": "1.5 times from 768 wide (tablets and computers)",
+   "keeps": "the video's own shape"
+  },
+  "snapMargin": 12,
+  "buttonsSeconds": 3.5,
+  "entryPoints": [
+   "the controls circle's small player button",
+   "Small player in More",
+   "leaving YuhShi or switching app while something plays",
+   "the key I on computers"
+  ],
+  "noNewControls": "no new gesture or key on the video screens; drag, the corner handle and swipe off the side apply only to the window",
+  "keys": {
+   "i": "small player"
+  },
+  "buttons": {
+   "inApp": [
+    "Back to YuhShi",
+    "Close",
+    "Previous",
+    "Play or pause",
+    "Next",
+    "resize handle",
+    "progress line"
+   ],
+   "computerWindow": [
+    "Captions",
+    "Back to YuhShi",
+    "Close",
+    "Back 10",
+    "Previous",
+    "Play or pause",
+    "Next",
+    "Forward 10",
+    "line and time"
+   ]
+  },
+  "floats": [
+   "YuhGlints",
+   "YuhSagas and wide videos",
+   "YuhLessons",
+   "YuhYarns (with their progress segments)"
+  ],
+  "setPlaysOn": "the set keeps playing in the window with previous and next; sets still end",
+  "autoFloat": {
+   "what": "floats when the person leaves YuhShi while something plays",
+   "default": true,
+   "setting": "Settings › Videos › Float when I leave YuhShi"
+  },
+  "backgroundPlay": "sound carries on with the screen off or another app open, with lock-screen controls (Media Session on the web; system media controls on phones)",
+  "overOtherApps": {
+   "android": "picture-in-picture mode",
+   "ios": "system picture-in-picture",
+   "chromium": "Document Picture-in-Picture window with YuhShi's own buttons",
+   "safariFirefox": "the browser's own floating video",
+   "others": "the in-app window"
+  },
+  "quality": "the lighter copy with Data Saver or while the window is small; the chosen quality when made big or opened full",
+  "oneSound": "one sound at a time: a new video in YuhShi closes the floating one",
+  "safePlaces": [
+   "the keyboard",
+   "the writing bar and Send",
+   "Report",
+   "the bottom bar",
+   "payment buttons",
+   "a call's Leave"
+  ],
+  "never": [
+   "during sign-in or sign-up",
+   "Wallet",
+   "PIN and security screens",
+   "the camera and the editor"
+  ],
+  "remembers": "size and place, separately for upright and wide videos, on this device (in yuh_prefs)",
+  "close": "closing stops the video and keeps where you stopped",
+  "decided": "owner, 2026-12-23 (decisions A to C; \"do not allow any controls conflict with already existing controls\")",
+  "stillToBuild": [
+   "calls and Live in the window (their stages are rebuilt round one app-level call)"
+  ],
+  "waitsFor": [
+   "device builds for picture-in-picture and background sound on phones"
+  ]
  }
 }

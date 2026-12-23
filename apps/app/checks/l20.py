@@ -337,7 +337,7 @@ class FakeApi:
             if self.setup == 'watch-feed' and 'shape=vertical' in (urlparse(route.request.url).query or ''):
                 # The row of Glints inside Watch.
                 return body(200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 20, 'countries': 2, 'complete': False, 'items': [item('V7', 'Kente weaving in Bonwire', ('Ama Owusu', 'ama.o'), 'GH'), item('V8', None, ('Priya', 'priya.k'), 'IN')]}})
-            if self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player', 'watch-feed'):
+            if self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player', 'float-desktop', 'watch-feed'):
                 # A wide video on an upright screen opens as a page (owner, 2026-12-17): video across the top, details and
                 # more videos under it. The set and the similar list answer with the same three videos.
                 wide = [{**item('V1', 'Lagos to Accra by road: every border, every stop, every meal on the way', ('Kofi Boateng', 'kofi.b'), 'GH'), 'aspect': 1.778, 'seconds': 754},
@@ -356,7 +356,7 @@ class FakeApi:
             ]}})
         if path.startswith('/v1/videos/') and path.endswith('/still'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
-        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player'):
+        if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player', 'float-desktop'):
             return route.fulfill(status=200, content_type='video/webm', body=open(os.path.join(HERE, 'fixtures', 'wide.webm'), 'rb').read())
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
             return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
@@ -931,7 +931,14 @@ STATES = [
     ('discover-watch', '/discover', True, 'watch-feed'),
     ('discover-mine-tabs', '/discover/mine', True, None),
     # The mini player (YouTube's): a playing wide video goes on small above the bottom bar on another tab.
-    ('mini-player', '/discover', True, 'mini-player'),
+    # The floating player (owner, 2026-12-23): a wide video and an upright one in the window, its buttons after a tap,
+    # and the window made larger with its handle. At 1280 it is the computer's in-app window.
+    ('float-wide', '/discover', True, 'mini-player'),
+    ('float-upright', '/discover', True, 'float-upright'),
+    ('float-buttons', '/discover', True, 'float-buttons'),
+    ('float-large', '/discover', True, 'float-large'),
+    # Computers on Chrome and Edge: the video in its own window above other windows, with YuhShi's buttons.
+    ('float-desktop', '/discover', True, 'float-desktop'),
     ('yarn-archive', '/profile/yarns', True, None),
     ('yarn-archive-empty', '/profile/yarns', True, 'yarn-archive-empty'),
     ('discover-hidden', '/discover', True, 'video-hidden'),
@@ -1542,6 +1549,9 @@ def run():
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
+                if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
+                    # These states look at the in-app window; the computer window has its own state (float-desktop).
+                    page.add_init_script("try { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true }); } catch (e) {}")
                 if setup != 'video-guide':
                     side = 'drops' if setup in ('drops',) + YARN_SETUPS else 'watch' if setup == 'watch-feed' else 'glints'
                     seen = ", lite: 'on'" if (setup or '').endswith('-lite') else ''
@@ -2841,19 +2851,34 @@ def run():
                     # Under 600 CSS px wide (200% text) the short-screen layout stays, with its scrolling rail.
                     page.get_by_test_id('video-zone-sideways' if wide_side >= 600 else 'video-rail').first.wait_for()
                     page.wait_for_timeout(500)
-                if setup == 'mini-player':
-                    # The watch page on upright screens, the stage on wide ones: a wide video playing either way.
+                if setup == 'float-desktop':
                     page.get_by_test_id('video-full-screen').first.wait_for()
                     page.wait_for_timeout(1500)
-                    # NEW UPDATE (2026-12-18): the wide page has no bottom bar; its down arrow folds the video into
-                    # the mini player and brings the bar back (wide screens keep the bar and the stage).
-                    down = page.get_by_test_id('watch-page-minimise')
-                    if down.count():
-                        page.mouse.move(40, 60)
-                        down.first.click()
-                    page.get_by_test_id('tab-world').click()
+                    page.keyboard.press('i')
+                    page.wait_for_timeout(1200)
+                if setup == 'mini-player':
+                    # A wide video: the watch page on upright screens, the stage on wide ones. The key I (or the page's
+                    # down arrow) sends it to the floating player and the screen steps back to YuhHome.
+                    page.get_by_test_id('video-full-screen').first.wait_for()
+                    page.wait_for_timeout(1500)
+                    page.keyboard.press('i')
                     page.get_by_test_id('mini-player').wait_for()
                     page.wait_for_timeout(500)
+                if setup in ('float-upright', 'float-buttons', 'float-large'):
+                    page.get_by_test_id('video-rail').first.wait_for()
+                    page.wait_for_timeout(1200)
+                    page.keyboard.press('i')
+                    page.get_by_test_id('mini-player').wait_for()
+                    page.wait_for_timeout(500)
+                    if setup == 'float-buttons':
+                        box = page.get_by_test_id('mini-player').bounding_box()
+                        page.mouse.click(box['x'] + box['width'] / 2, box['y'] + box['height'] * 0.3)
+                        page.wait_for_timeout(300)
+                    if setup == 'float-large':
+                        page.get_by_test_id('mini-player-handle').focus()
+                        for _ in range(4):
+                            page.keyboard.press('+')
+                        page.wait_for_timeout(400)
                 if setup in ('similar-line', 'similar-none'):
                     # More like this (owner, 2026-12-18): a glass chip, never a search box, and a tap that always answers.
                     line = page.get_by_test_id('video-similar')
@@ -3041,6 +3066,51 @@ def run():
                         over = 'tiles'
                     if over is not None and over != want:
                         problems.append(f'bottom bar over {over} where it should be over {want}')
+                if setup == 'float-desktop':
+                    own = page.evaluate("""() => {
+                      const w = window.documentPictureInPicture && window.documentPictureInPicture.window; if (!w) return null;
+                      const d = w.document; const b = [...d.querySelectorAll('button')];
+                      return { buttons: b.map((x) => x.getAttribute('aria-label')), unnamed: b.filter((x) => !x.getAttribute('aria-label')).length, small: b.filter((x) => x.getBoundingClientRect().width < 43.5 || x.getBoundingClientRect().height < 43.5).length, video: !!d.querySelector('video[src]'), line: !!d.querySelector('input[type=range]'), title: d.title, wide: d.documentElement.scrollWidth <= w.innerWidth + 1 };
+                    }""")
+                    inapp = page.get_by_test_id('mini-player').count()
+                    if width >= 1024 and page.evaluate('() => !!window.documentPictureInPicture'):
+                        if not own:
+                            problems.append('the computer window of the floating player did not open')
+                        else:
+                            if len(own['buttons']) != 8 or own['unnamed'] or own['small']:
+                                problems.append(f'the computer window needs 8 named buttons of at least 44: {own}')
+                            if not own['video'] or not own['line'] or not own['title'].startswith('YuhShi'):
+                                problems.append(f'the computer window lacks its video, line or title: {own}')
+                            if not own['wide']:
+                                problems.append('the computer window scrolls sideways')
+                            if inapp:
+                                problems.append('the in-app window stayed open beside the computer window')
+                    elif not inapp:
+                        problems.append('the floating player did not open')
+                if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
+                    f = page.evaluate("""() => {
+                      const e = document.querySelector('[data-testid=mini-player]'); if (!e) return null;
+                      const q = e.getBoundingClientRect();
+                      const bar = document.querySelector('[data-testid=tab-bar]'); const b = bar ? bar.getBoundingClientRect() : null;
+                      const overBar = !!b && b.width > innerWidth / 2 && q.bottom > b.top + 1 && q.top < b.bottom;
+                      return { left: q.left, top: q.top, right: q.right, bottom: q.bottom, w: q.width, h: q.height, vw: innerWidth, vh: innerHeight, overBar, shape: e.dataset.shape, buttons: e.dataset.buttons };
+                    }""")
+                    if not f:
+                        problems.append('the floating player did not open')
+                    else:
+                        if f['left'] < 0 or f['top'] < 0 or f['right'] > f['vw'] + 0.5 or f['bottom'] > f['vh'] + 0.5:
+                            problems.append(f'the floating player runs off the screen: {f}')
+                        if f['overBar']:
+                            problems.append('the floating player covers the bottom bar')
+                        want = 'wide' if setup == 'mini-player' else 'upright'
+                        if f['shape'] != want:
+                            problems.append(f"the floating player is {f['shape']}, not {want}")
+                        if abs(f['w'] / f['h'] - (16 / 9 if want == 'wide' else 0.563)) > 0.25:
+                            problems.append(f"the floating player lost the video's shape: {f['w']} by {f['h']}")
+                        if setup == 'float-buttons' and f['buttons'] != 'shown':
+                            problems.append('a tap did not show the floating player\'s buttons')
+                        if setup == 'float-large' and f['w'] < min(200, f['vw'] - 30):
+                            problems.append(f"the handle did not make the floating player bigger: {f['w']}")
                 if setup in YARN_SETUPS and setup != 'strip-rings':
                     if page.evaluate("() => !!document.querySelector('[data-testid^=watch-vid_]')"):
                         problems.append('a YuhYarn opened in the YuhGlint player')

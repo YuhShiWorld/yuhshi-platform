@@ -36,7 +36,8 @@ import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { FromYuhShi } from '../components/FromYuhShi';
-import { currentMini, setMini, updateMini, useMini } from '../mini-player';
+import { currentMini, setMini, type MiniItem } from '../mini-player';
+import { hasFloatWindow, openFloatWindow } from '../float-window';
 import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
@@ -953,10 +954,44 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // Leaving the tab pauses; coming back plays again. A wide video that was playing carries on in the mini player above
   // the bottom bar (YouTube's), and coming back continues where the mini player got to.
   const wideVideo = !item.card && item.aspect >= parts.watchPage.wideFrom;
-  const toMini = useCallback(() => {
-    if (!handle || !wideVideo || !handle.player.playing) return;
-    setMini({ id: item.id, copy: playPlan(item.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy, title: item.title ?? '', by: item.creator?.displayName ?? (item.creator?.username ? `@${item.creator.username}` : ''), aspect: item.aspect, at: handle.player.currentTime, playing: true });
+  // The floating player (owner, 2026-12-23): a wide video that was playing floats by itself when the person goes to
+  // another tab or screen; any video floats when asked (the small player button, Small player in More, the key I).
+  const upNextRef = useRef(upNext);
+  upNextRef.current = upNext;
+  const toMini = useCallback((asked = false) => {
+    if (!handle || item.card) return false;
+    if (!asked && (!wideVideo || !handle.player.playing)) return false;
+    const one = (it: Item): MiniItem => {
+      const plan = playPlan(it.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite });
+      return { id: it.id, copy: plan.copy, small: Boolean(it.copies.small), title: it.title ?? '', by: it.creator?.displayName ?? (it.creator?.username ? `@${it.creator.username}` : ''), aspect: it.aspect, seconds: it.seconds, captions: it.captions ?? null };
+    };
+    // The rest of the set plays on in the window (never text YuhYarns or YuhYarns, which have their own player).
+    const items = [item, ...upNextRef.current.filter((x) => !x.card && x.format !== 'yarns')].map(one);
+    setMini({ ...items[0]!, at: handle.player.currentTime, playing: asked ? true : handle.player.playing, items, index: 0, kind: 'video' });
+    return true;
   }, [handle, wideVideo, item, prefs.videoQuality, platform, lite]);
+  // Asked for: the video goes on in the window and this screen steps back, so the person can browse.
+  const floatInput = useInputKind();
+  const floatNow = useCallback(() => {
+    if (!toMini(true)) return;
+    handle?.player.pause();
+    announcePlayback(w.t('float.opened'));
+    // On computers, Chrome and Edge give the video its own window above other windows, with YuhShi's buttons; where
+    // that is missing or refused, the in-app window is used.
+    const m = currentMini();
+    if (m && Platform.OS === 'web' && floatInput.buttons && hasFloatWindow()) {
+      void openFloatWindow(m, {
+        apiBase: platform.apiBase,
+        rtl: w.dir === 'rtl',
+        words: { back: w.t('float.back'), close: w.t('mini.close'), previous: w.t('video.previous'), next: w.t('video.next'), play: w.t('mini.play'), pause: w.t('mini.pause'), back10: w.t('video.controls.back10Long'), fwd10: w.t('video.controls.fwd10Long'), captions: w.t('captions.short') },
+        captions: prefs.captions ? { lang: prefs.captionLanguage ?? w.lang, original: prefs.originalCaptions === true } : null,
+        onBack: () => window.focus(),
+        onClosed: () => undefined,
+      }).then((opened) => opened && setMini(null));
+    }
+    onEndSet?.();
+    nav.back();
+  }, [toMini, handle, onEndSet, w, nav, floatInput.buttons, platform]);
   useEffect(() => {
     if (!handle) return;
     if (active) {
@@ -974,9 +1009,27 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, handle]);
   // Opening another screen over Discover takes the watch page away: a playing wide video goes on in the mini player.
+  // Leaving YuhShi while it plays (decision B; Settings › Videos › Float when I leave YuhShi): the video floats over
+  // other apps where the browser allows it: its own picture-in-picture, asked for through the media session's
+  // automatic action and, where that is missing, when the page goes out of sight. Sound carries on (decision C).
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !active || !handle || item.card || prefs.floatOnLeave === false) return;
+    const video = () => document.querySelector(`[data-testid="video-player-${item.id}"] video, video[data-testid="video-player-${item.id}"]`) as (HTMLVideoElement & { requestPictureInPicture?: () => Promise<unknown> }) | null;
+    const ask = () => {
+      const v = video();
+      if (v && !v.paused && document.pictureInPictureEnabled && !document.pictureInPictureElement) void v.requestPictureInPicture?.().catch(() => undefined);
+    };
+    const hidden = () => document.visibilityState === 'hidden' && ask();
+    document.addEventListener('visibilitychange', hidden);
+    try { navigator.mediaSession?.setActionHandler('enterpictureinpicture' as MediaSessionAction, ask); } catch { /* not in this browser */ }
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      try { navigator.mediaSession?.setActionHandler('enterpictureinpicture' as MediaSessionAction, null); } catch { /* not in this browser */ }
+    };
+  }, [active, handle, item.id, item.card, prefs.floatOnLeave]);
   const toMiniRef = useRef(toMini);
   toMiniRef.current = toMini;
-  useEffect(() => () => toMiniRef.current(), []);
+  useEffect(() => () => void toMiniRef.current(), []);
 
   // Notices (owner, 2026-12-11: "shown in a minimal way that does not crowd the screen and last at most same time like
   // the reaction stamp"): one short line on a small chip for the one prompt timing (parts.prompt); a longer reason
@@ -1372,6 +1425,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
         if (at > 0) onPrevious();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') moveBit((e.key === 'ArrowRight') !== rtl);
       else if (e.key === 'h' || e.key === 'H') setChrome((c) => !c);
+      // I: the small player (owner, 2026-12-23). It was free: Space, arrows, H, M, + and − keep their meanings.
+      else if (e.key === 'i' || e.key === 'I') floatNow();
       else if (e.key === '+' || e.key === '=' || e.key === '-') setVolume(ringStep(handle ? levelOf(handle.player) : 1, e.key !== '-'));
       else if ((e.key === 'm' || e.key === 'M') && handle) {
         allowSound();
@@ -1598,7 +1653,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <View pointerEvents={pageTools ? 'box-none' : 'none'} style={fadeStyle(pageTools)} testID="watch-page-top">
                 {top(
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
-                    <RailButton size={iconSize.md} icon="expand" accessibilityLabel={w.t('watchPage.minimise')} onPress={() => { toMini(); onEndSet?.(); }} testID="watch-page-minimise" />
+                    <RailButton size={iconSize.md} icon="expand" accessibilityLabel={w.t('watchPage.minimise')} onPress={floatNow} testID="watch-page-minimise" />
                     {item.captions?.tracks.length ? <RailButton size={iconSize.md} icon="captions" selected={prefs.captions} accessibilityLabel={w.t('watchPage.captions')} onPress={() => setSheet('captions')} testID="watch-page-captions" /> : null}
                   </View>,
                 )}
@@ -1780,6 +1835,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             announcePlayback(w.t('video.announce.locked'));
           }}
           captions={captionMode}
+          onSmall={() => { setTools(null); floatNow(); }}
           aimRef={aimRef}
           firstTime={!prefs.circleHintSeen}
           onHintSeen={() => setPrefs({ circleHintSeen: true })}
@@ -1910,6 +1966,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             <Shortcut icon="back" label={w.t('video.previous')} disabled={at === 0} onPress={() => { setSheet(null); onPrevious(); }} testID="video-previous" />
             <Shortcut icon="forward" label={w.t('video.next')} disabled={at >= total - 1} onPress={() => { setSheet(null); onNext(); }} testID="video-next" />
             <Shortcut icon="speed" label={w.t('video.controls.short')} name={w.t('viewer.circle')} disabled={Boolean(item.card)} onPress={() => { setSheet(null); setChrome(true); setTools('controls'); }} testID="video-open-controls" />
+            <Shortcut icon="picture-in-picture" label={w.t('float.small')} disabled={Boolean(item.card)} onPress={() => { setSheet(null); floatNow(); }} testID="video-small-player" />
             <Shortcut icon="captions" label={w.t('captions.short')} name={prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn')} selected={captionMode !== 'none' && prefs.captions} disabled={captionMode === 'none'} onPress={() => setPrefs({ captions: !prefs.captions })} testID="video-captions-more" />
           </View>
           {/* Caption language while watching (owner, 2026-12-11): any of the 122, the ones this video has first. */}
@@ -3050,7 +3107,7 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string }) {
+export function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string }) {
   const remote = useVideoSource(id, copy);
   const source = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
@@ -4084,6 +4141,22 @@ export function VideoSettings() {
           </View>
         </Padded>
       </Section>
+      <Section title={w.t('float.title')} hint={w.t('float.hint')}>
+        <Padded>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+            <Text variant="body.primary" style={{ flex: 1 }}>{w.t('float.switch')}</Text>
+            <Switch
+              value={prefs.floatOnLeave !== false}
+              onValueChange={(floatOnLeave) => setPrefs({ floatOnLeave })}
+              accessibilityLabel={w.t('float.switch')}
+              accessibilityRole="switch"
+              trackColor={{ false: colors.border.control, true: colors.brand.fill }}
+              thumbColor={colors.background.card}
+              testID="float-on-leave"
+            />
+          </View>
+        </Padded>
+      </Section>
       <Section title={w.t('video.evenVolume')} hint={w.t('video.evenVolumeHint')}>
         <Padded>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
@@ -4421,64 +4494,3 @@ function LocalVideo({ uri, label, style, loudness }: { uri: string; label: strin
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={style} />;
 }
 
-/**
- * The mini player (YouTube's): above the bottom bar on every other tab and screen, a wide video goes on playing small,
- * with its title, who made it, Play or Pause and Close. A tap on the picture or the words brings it back to Discover
- * where it left off. It keeps its own sound settings (sound first, even volume) and reads out what it is.
- */
-export function MiniPlayer({ onOpen, floating = false }: { onOpen: () => void; floating?: boolean }) {
-  const m = useMini();
-  const { w } = useApp();
-  const { colors } = useTheme();
-  const { edge } = useSpacing();
-  const [handle, setHandle] = useState<Handle | null>(null);
-  const [playing, setPlaying] = useState(true);
-  // Small phones, browser zoom and very large text: the words go under the picture and its buttons, never cut off.
-  const { width: screenWidth } = useWindowDimensions();
-  const narrow = screenWidth < parts.miniPlayer.wrapBelow;
-  useEffect(() => {
-    if (!handle || !m) return;
-    handle.player.currentTime = m.at;
-    if (!m.playing) handle.player.pause();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handle, m?.id]);
-  useEffect(() => {
-    if (!handle) return;
-    const t = setInterval(() => {
-      updateMini(handle.player.currentTime, handle.player.playing);
-      setPlaying(handle.player.playing);
-    }, 250);
-    return () => clearInterval(t);
-  }, [handle]);
-  if (!m) return null;
-  const width = parts.miniPlayer.width;
-  const words = (
-    <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={narrow ? { flexBasis: '100%', gap: space.xxs } : { flex: 1, minWidth: 0, gap: space.xxs }} testID="mini-player-open">
-      <Text variant="body.secondary" {...({ dir: 'auto' } as object)}>{m.title || w.t('mini.untitled')}</Text>
-      {m.by ? <Text variant="meta.footnote" tone="secondary" {...({ dir: 'auto' } as object)}>{m.by}</Text> : null}
-    </Pressable>
-  );
-  const toggle = () => {
-    if (!handle) return;
-    if (handle.player.playing) handle.player.pause();
-    else handle.player.play();
-    setPlaying(!playing);
-  };
-  return (
-    <View
-      accessibilityRole="toolbar"
-      accessibilityLabel={w.t('mini.label', { title: m.title || w.t('mini.untitled') })}
-      style={{ ...(floating ? { position: 'absolute', bottom: edge, end: edge, width: parts.miniPlayer.floatingWidth } : { marginHorizontal: edge, marginBottom: space.xs }), flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, padding: space.xs, borderRadius: radius.md, backgroundColor: colors.background.card, borderWidth: 1, borderColor: colors.border.subtle }}
-      testID="mini-player"
-    >
-      <Pressable accessibilityRole="button" accessibilityLabel={w.t('mini.open')} onPress={onOpen} style={{ width: narrow ? parts.miniPlayer.narrowWidth : width, height: Math.round((narrow ? parts.miniPlayer.narrowWidth : width) / Math.max(1, m.aspect)), borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="mini-player-video">
-        <Playing id={m.id} copy={m.copy} label={m.title} style={{ width: '100%', height: '100%' }} autoPlay={m.playing} loudness={null} fit="cover" onHandle={setHandle} />
-      </Pressable>
-      {/* The title wraps and is never cut off (rule 13); on narrow screens it goes under the picture and buttons. */}
-      {narrow ? <View style={{ flex: 1 }} /> : words}
-      <IconButton icon={playing ? 'pause' : 'play'} accessibilityLabel={w.t(playing ? 'mini.pause' : 'mini.play')} onPress={toggle} testID="mini-player-play" />
-      <IconButton icon="close" accessibilityLabel={w.t('mini.close')} onPress={() => setMini(null)} testID="mini-player-close" />
-      {narrow ? words : null}
-    </View>
-  );
-}
