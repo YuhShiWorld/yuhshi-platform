@@ -604,6 +604,16 @@
    "id": "market-edit-culture",
    "where": "app: screens/MarketSell.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "pay-ways",
+   "where": "app: components/Checkout.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "paying-ways",
+   "where": "app: screens/Paying.tsx",
+   "reason": "dates"
   }
  ],
  "notMenus": [
