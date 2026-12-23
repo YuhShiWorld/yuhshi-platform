@@ -278,7 +278,16 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     [session, update, w],
   );
 
-  const item = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
+  const here = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
+  // A YuhYarn never plays here, whatever set it arrived in (a list, a notice, a search, one video): it opens in the
+  // YuhYarn player and this set moves past it (rule "yarn-player").
+  const yarnHere = here?.format === 'yarns' ? here.id : null;
+  useEffect(() => {
+    if (!yarnHere || !active) return;
+    openYarns({ one: yarnHere });
+    setPlace((p) => (p.set ? { ...p, at: Math.min(p.at + 1, p.set.items.length) } : p));
+  }, [yarnHere, active]);
+  const item = yarnHere ? null : here;
   const ended = side !== 'drops' && place.set !== null && place.set.items.length > 0 && place.at >= place.set.items.length;
 
   // Glints open playing: the first set loads as soon as you get there.
@@ -2711,14 +2720,14 @@ function Chip({ text, tint = false }: { text: string; tint?: boolean }) {
  * sound (owner, 2026-12-03 and 2026-12-10); where the browser refuses sound before a first tap, it plays muted and
  * says so, and gets its sound back at the first tap or key anywhere.
  */
-export function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void; stage: { width: number; height: number } }) {
+export function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage, localUri }: { item: Item; plan: ReturnType<typeof playPlan>; label: string; onBlocked: () => void; onSound: () => void; onHandle: (h: Handle | null) => void; stage: { width: number; height: number }; /** A copy kept on this phone (a YuhYarn ready offline): played instead of the one on YuhShi. */ localUri?: string }) {
   const fit = fillFor(item.aspect, stage);
   return (
     <>
       {/* Shown whole: a soft glow of its own picture fills the rest (YuhShi's own, instead of black bars). */}
       {item.still && fit === 'contain' ? <View pointerEvents="none" style={[fill, { opacity: parts.videoFill.glowOpacity }]} testID={`glow-${item.id}`}><StillImage id={item.id} cover blur={parts.videoFill.glowBlur} /></View> : null}
       {item.still ? <View pointerEvents="none" style={fill} testID={`still-${item.id}`}><StillImage id={item.id} cover={fit === 'cover'} /></View> : null}
-      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} />
+      <Playing id={item.id} copy={plan.copy} label={label} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} autoPlay onBlocked={onBlocked} onSound={onSound} loudness={item.loudness ?? null} fit={fit} onHandle={onHandle} localUri={localUri} />
     </>
   );
 }
@@ -2996,8 +3005,9 @@ export function Player({ id, copy, bytes, tapFirst, aspect, seconds, label, loud
   return <Playing id={id} copy={copy} label={label} style={box} autoPlay loudness={loudness} />;
 }
 
-function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void }) {
-  const source = useVideoSource(id, copy);
+function Playing({ id, copy, label, style, autoPlay, onBlocked, onSound, loudness, fit = 'contain', onHandle, localUri }: { id: string; copy: 'main' | 'small'; label: string; style: object; autoPlay: boolean; onBlocked?: () => void; onSound?: () => void; loudness: Level | null; fit?: 'contain' | 'cover'; onHandle?: (h: Handle | null) => void; localUri?: string }) {
+  const remote = useVideoSource(id, copy);
+  const source = useMemo(() => (localUri ? { uri: localUri } : remote), [localUri, remote]);
   // Every video starts with sound (owner, 2026-12-10: "throughout the entire YuhShi ecosystem").
   // Never loops and never moves on by itself.
   const { prefs } = useApp();
@@ -3087,6 +3097,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [music, setMusic] = useState(prepared?.music === true);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
+  // A YuhYarn's own choices (owner, 2026-12-23): the place it shows as "From …", and whether people may answer with a YuhYarn.
+  const [yarnPlace, setYarnPlace] = useState('');
+  const [yarnReply, setYarnReply] = useState(false);
+  const yarnExtra = () => ({ ...(yarnPlace.trim() ? { place: yarnPlace.trim() } : {}), ...(yarnReply ? { replyYarn: true } : {}), ...(prepared?.replyTo ? { replyTo: prepared.replyTo } : {}) });
   // Sign language (the agreed YuhHome design): cards say so, so people who sign can find it.
   const [signed, setSigned] = useState(false);
   const [writing, setWriting] = useState(false);
@@ -3178,7 +3192,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format: 'yarns', card, visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(saveable ? { saveable: true } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
+      { format: 'yarns', card, ...yarnExtra(), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(saveable ? { saveable: true } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang },
       'essential',
     );
     setBusy(false);
@@ -3244,7 +3258,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb) },
       'essential',
     );
     setBusy(false);
@@ -3452,6 +3466,16 @@ export function PostVideo({ nav }: { nav: Navigate }) {
             </Padded>
           </Section>
           )}
+          {format === 'yarns' || card ? (
+            <Section title={w.t('video.kind.yarns')}>
+              <Padded>
+                <View style={{ paddingVertical: space.md, gap: space.sm }}>
+                  <TextField label={w.t('yarn.place')} hint={w.t('yarn.placeHint')} value={yarnPlace} onChangeText={setYarnPlace} maxLength={(video as unknown as { yarns: { place: { maxChars: number } } }).yarns.place.maxChars} testID="post-yarn-place" />
+                  <Check flush label={w.t('yarn.allowReply')} hint={w.t('yarn.allowReplyHint')} checked={yarnReply} onChange={setYarnReply} testID="post-yarn-reply" />
+                </View>
+              </Padded>
+            </Section>
+          ) : null}
           <Section title={w.t('video.saveTitle')}>
             <Padded>
               <View style={{ paddingVertical: space.md }}>

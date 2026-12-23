@@ -4,6 +4,7 @@
  * the right person. Words are isolated so a mention in another direction never jumps across them.
  */
 import { openYarns } from '../yarns';
+import { YarnCollections } from './YarnCollections';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { linksIn } from '@yuhshi/registers/link-previews';
@@ -222,6 +223,8 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
           ) : null}
           <KeepUpUndo state={keeper} testID="person-keep-up-undo" />
           {/* Their public lists (owner, 2026-12-17); never across a block, only videos you may see. */}
+          {/* Their YuhYarn collections (owner, 2026-12-23): pinned YuhYarns kept past 24 hours. */}
+          {data && !data.self ? <YarnCollections userId={p.userId} mine={false} onPlay={onClose} testID="person-yarn-collections" /> : null}
           {data && !data.self ? <ListsSection userId={p.userId} mine={false} onPlay={onClose} testID="person-lists" /> : null}
           <Text variant="meta.footnote" tone="secondary">{w.t('mentions.address', { address: `yuhshi.com/@${p.username ?? username}` })}</Text>
         </View>

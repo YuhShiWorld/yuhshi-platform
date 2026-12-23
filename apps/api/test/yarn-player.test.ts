@@ -175,6 +175,7 @@ describe('the YuhYarn player', () => {
     const got = await yarns(kofi.sessionToken);
     expect(got.yarns).toHaveLength(0);
     expect(got.paused).toEqual([ama.userId]);
+    expect((await app.inject({ url: '/v1/yarns/paused', headers: auth(kofi.sessionToken) })).json().paused).toEqual([ama.userId]);
     expect((await yarns(kofi.sessionToken, `?user=${ama.userId}`)).yarns).toHaveLength(1);
     await app.inject({ method: 'POST', url: '/v1/yarns/pause', headers: auth(kofi.sessionToken), payload: { creator: ama.userId, on: false } });
     expect((await yarns(kofi.sessionToken)).yarns).toHaveLength(1);
@@ -228,7 +229,7 @@ describe('the YuhYarn player', () => {
     expect((await yarns(kofi.sessionToken, `?collection=${col}`)).yarns.map((y) => y.id)).toEqual([a.id]);
     // A name can't carry contact details; a removed collection is gone.
     expect((await app.inject({ method: 'POST', url: '/v1/me/yarn-collections', headers: auth(ama.sessionToken), payload: { name: 'call 0244 123 456' } })).statusCode).toBe(422);
-    await app.inject({ method: 'DELETE', url: `/v1/me/yarn-collections/${col}`, headers: auth(ama.sessionToken) });
+    await app.inject({ method: 'POST', url: `/v1/me/yarn-collections/${col}/remove`, headers: auth(ama.sessionToken) });
     expect((await app.inject({ url: `/v1/users/${ama.userId}/yarn-collections`, headers: auth(kofi.sessionToken) })).json().collections).toHaveLength(0);
     expect((await yarns(kofi.sessionToken, `?collection=${col}`)).ok).toBe(false);
   });

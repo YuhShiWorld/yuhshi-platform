@@ -118,6 +118,8 @@ export type PreparedPost = {
   music?: boolean;
   /** A text YuhYarn (MVP2 decision 5): its words and colour card; there are no parts. */
   card?: { words: string; card: string };
+  /** A YuhYarn made in answer to someone's YuhYarn (only where they allow it). */
+  replyTo?: string | null;
 };
 let prepared: PreparedPost | null = null;
 export function preparePost(p: PreparedPost): void {

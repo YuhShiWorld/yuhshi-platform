@@ -124,3 +124,29 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
     expect(shortAgo(null, now)).toBe('');
   });
 });
+
+describe('YuhYarns ready offline (registers/video.v1.json yarns.offline)', () => {
+  it('keeps them only on Wi-Fi, never with Data Saver or YuhShi Lite, removes them when they expire, and plays them with no connection', () => {
+    const job = src('later-offline.ts');
+    expect(job).toContain('if (o.lite || o.saver || o.platform.meteredData()) return 0;');
+    expect(job).toContain("if (d.expiresAt && Date.parse(d.expiresAt) <= now) await removeDownload(d.id);");
+    expect(job).toContain("from: 'yarns'");
+    expect(video.yarns.offline.onlyOn).toBe('wifi');
+    const player = src('screens', 'YarnPlayer.tsx');
+    expect(player).toContain('await offlineYarns<Yarn>(me)');
+    expect(player).toContain('localUri={offline ? local!.uri : undefined}');
+    // They are not downloads you chose: your Downloads list never shows them, but they count towards the space.
+    const downloads = src('downloads.ts');
+    expect(downloads).toContain("which: 'chosen' | 'yarns' | 'all' = 'chosen'");
+    expect(downloads).toContain("listDownloads(ownerId, 'all')).reduce");
+  });
+  it('asks for a place and a reply choice when posting a YuhYarn, and offers Pause in Keep up settings', () => {
+    const post = src('screens', 'Discover.tsx');
+    expect(post).toContain('testID="post-yarn-place"');
+    expect(post).toContain('testID="post-yarn-reply"');
+    expect(post).toContain("...(format === 'yarns' ? yarnExtra() : {})");
+    expect(src('components', 'KeepUp.tsx')).toContain('testID="keepup-yarn-pause"');
+    // A YuhYarn in any set (a list, a notice, one video) still opens in the YuhYarn player.
+    expect(post).toContain('openYarns({ one: yarnHere });');
+  });
+});

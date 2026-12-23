@@ -3770,6 +3770,7 @@ export const en = {
   "yarn.placeHint": "Shows as “From …” on your YuhYarn. Leave empty to share no place.",
   "yarn.allowReply": "Let people reply with a YuhYarn",
   "yarn.allowReplyHint": "Your YuhYarn shows as a small card in theirs",
+  "yarn.inReply": "In reply to a YuhYarn",
   "yarn.replyingTo": "Replying to {name}’s YuhYarn",
   "yarn.collections": "Collections",
   "yarn.collectionNew": "New collection",

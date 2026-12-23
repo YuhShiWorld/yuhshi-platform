@@ -36,6 +36,8 @@ import { canSaveVideo, saveVideo } from '../save/save-video';
 import { savePhoto } from '../save/save';
 import { useSaveRing } from '../save/use-save-ring';
 import { allowSound, onSoundAllowed } from '../sound-first';
+import { readDownload } from '../downloads';
+import { offlineYarns } from '../later-offline';
 import { playPlan } from '../video-data';
 import { Warm } from '../video-ahead';
 import { choosePlace } from '../world-bus';
@@ -47,13 +49,14 @@ import { CaptionLanguageChoice, CaptionLines } from './captions';
 import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, TalkSheet, type Item } from './Discover';
 import { Timed, usePlayerState, type Handle } from './watch-tools';
 import type { Navigate } from './Shell';
-import { firstUnwatched, onYarnRequest, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
+import { YarnCollectionPicks } from '../components/YarnCollections';
+import { firstUnwatched, onYarnRequest, openYarns, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
 
 const Y = parts.yarn;
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** A YuhYarn as the player gets it: the viewer's Item with what only YuhYarns carry. */
-export type Yarn = Item & { seen: boolean; place?: string | null; replyable?: boolean; own?: boolean; watched?: number | null; sensitive?: boolean };
+export type Yarn = Item & { seen: boolean; place?: string | null; replyable?: boolean; replyTo?: string | null; own?: boolean; watched?: number | null; sensitive?: boolean };
 type Sheet = 'talk' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions' | null;
 
 /** Mounted once by the app shell; any screen opens it with `openYarns()`. */
@@ -82,19 +85,24 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const [ended, setEnded] = useState(false);
   const [paused, setPaused] = useState<string[]>([]);
   const [live, setLive] = useState<Record<string, string>>({});
+  const [offline, setOffline] = useState(false);
   const load = useCallback(async () => {
     setProblem(null);
     const r = await session.api.get<{ yarns: Yarn[]; paused: string[] }>(yarnQuery(request));
-    if (!r.ok) return setProblem('offline');
-    const order = yarnOrder(r.data.yarns);
+    // No connection: the YuhYarns kept ready on this phone still play (yarns.offline).
+    const kept = r.ok ? null : (await offlineYarns<Yarn>(me)).filter((y) => !request.user || y.creator?.userId === request.user);
+    if (!r.ok && !kept?.length) return setProblem('offline');
+    setOffline(!r.ok);
+    const data = r.ok ? r.data : { yarns: kept!, paused: [] };
+    const order = yarnOrder(data.yarns);
     if (!order.length) return setProblem('none');
     const person = request.one ? Math.max(0, order.findIndex((p) => p.items.some((y) => y.id === request.one))) : 0;
     const at = request.one ? Math.max(0, order[person]!.items.findIndex((y) => y.id === request.one)) : firstUnwatched(order[person]!.items);
     setPeople(order);
-    setPaused(r.data.paused);
+    setPaused(data.paused);
     setPlace({ person, at });
     setEnded(false);
-  }, [session, request]);
+  }, [session, request, me]);
   useEffect(() => void load(), [load]);
   // Live now (the coral ring): a person who is live opens their YuhPub instead.
   useEffect(() => {
@@ -114,6 +122,26 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const size = { width: cardWidth, height: cardHeight };
 
   const [handle, setHandle] = useState<Handle | null>(null);
+  // Offline, the video plays from its sealed copy on this phone, opened in memory only while it plays.
+  const [local, setLocal] = useState<{ id: string; uri: string } | null>(null);
+  useEffect(() => {
+    if (!offline || !item || item.card) return;
+    let url: string | null = null;
+    let gone = false;
+    void (async () => {
+      const sealer = await session.fileSealer();
+      const sealed = await readDownload(item.id);
+      const plain = sealer && sealed ? await sealer.openBytes(sealed) : null;
+      if (!plain || gone) return;
+      url = URL.createObjectURL(new Blob([plain as BlobPart], { type: 'video/mp4' }));
+      setLocal({ id: item.id, uri: url });
+    })();
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offline, item?.id]);
   const [blocked, setBlocked] = useState(false);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -483,8 +511,10 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           <View pointerEvents="none" style={fill}><CardFill card={item.card.card} /></View>
         ) : waitsForPlay || hiddenPicture ? (
           <View pointerEvents="none" style={fill} testID="yarn-still"><StillImage id={item.id} cover blur={hiddenPicture ? parts.videoFill.glowBlur : undefined} /></View>
+        ) : offline && local?.id !== item.id ? (
+          <View pointerEvents="none" style={fill} testID="yarn-still"><StillImage id={item.id} cover /></View>
         ) : (
-          <StagePlayer key={item.id} item={item} plan={plan!} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => { setBlocked(true); announcePlayback(w.t('viewer.tapForSound')); }} onSound={() => setBlocked(false)} onHandle={setHandle} stage={size} />
+          <StagePlayer key={item.id} localUri={offline ? local!.uri : undefined} item={item} plan={plan!} label={item.title ?? w.t('video.untitled', { name: who })} onBlocked={() => { setBlocked(true); announcePlayback(w.t('viewer.tapForSound')); }} onSound={() => setBlocked(false)} onHandle={setHandle} stage={size} />
         )}
         <OnVideo>
           {chrome ? <PassThroughScrims /> : null}
@@ -530,6 +560,13 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
               >
                 <Icon name="map" size={iconSize.xs} color={cinema.ink} />
                 <Text variant="meta.footnote" color={cinema.ink} style={{ flexShrink: 1 }}>{w.t('yarn.fromPlace', { place: item.place })}</Text>
+              </Pressable>
+            ) : null}
+            {/* A YuhYarn made in answer to another: a small card that opens the one it answers. */}
+            {item.replyTo ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={w.t('yarn.inReply')} disabled={!chrome} onPress={() => openYarns({ one: item.replyTo! })} style={{ alignSelf: 'flex-start', minHeight: Y.chip, paddingHorizontal: space.sm, borderRadius: radius.md, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, flexDirection: 'row', alignItems: 'center', gap: space.xxs, maxWidth: '100%' }} hitSlop={space.sm} testID="yarn-in-reply">
+                <Icon name="reply" size={iconSize.xs} color={cinema.ink} />
+                <Text variant="meta.footnote" color={cinema.ink} style={{ flexShrink: 1 }}>{w.t('yarn.inReply')}</Text>
               </Pressable>
             ) : null}
             {blocked && chrome ? (
@@ -627,6 +664,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         <BottomSheet title={who} onClose={() => setSheet(null)} testID="yarn-sheet-more">
           {/* Your own YuhYarn: your private total, from 5, never who (decision A). */}
           {mine ? <Text variant="body.secondary" tone="secondary" testID="yarn-watched">{item.watched ? w.tn('yarn.watchedBy', item.watched) : w.t('yarn.watchedFew', { n: video.analytics.totalsFrom })}</Text> : null}
+          {mine ? <YarnCollectionPicks videoId={item.id} testID="yarn-collections" /> : null}
           <RowGroup testID="yarn-more-rows">
             {item.card ? null : <Row icon="captions" title={w.t('captions.short')} onPress={() => setSheet('captions')} testID="yarn-row-captions" />}
             <Row icon="share" title={w.t('yarn.copyLink')} onPress={() => void copyLink()} testID="yarn-row-link" />

@@ -9,7 +9,7 @@ import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
 import { kindsFor, newKeepUp, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { space } from '@yuhshi/tokens';
-import { Button, KeepUpSettings, KeepUpStop, PassThroughPill, Text, useTheme, type KeepUpValue } from '@yuhshi/ui';
+import { Button, Check, KeepUpSettings, KeepUpStop, PassThroughPill, Text, useTheme, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
@@ -119,6 +119,8 @@ export function KeepUpSettingsHost() {
             liveThroughAllowed
           />
         ) : null}
+        {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
+        {value && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
       </AppSheet> : null}
       <UndoBar state={undo} testID="keepup-stop-undo" />
     </>
@@ -217,6 +219,29 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
       onPress={toggle}
       bold
       testID={testID}
+    />
+  );
+}
+
+/** Pause one person's YuhYarns, the same switch as the YuhYarn player's More. */
+function YarnPause({ userId, name }: { userId: string; name: string }) {
+  const { w, session } = useApp();
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void session.api.get<{ paused: string[] }>('/v1/yarns/paused').then((r) => setOn(r.ok ? r.data.paused.includes(userId) : false));
+  }, [session, userId]);
+  if (on === null) return null;
+  return (
+    <Check
+      flush
+      label={w.t('yarn.pause', { name: name.split(' ')[0] ?? name })}
+      hint={w.t('yarn.pauseHint')}
+      checked={on}
+      onChange={(v) => {
+        setOn(v);
+        void session.api.post('/v1/yarns/pause', { creator: userId, on: v }).then((r) => r.ok || setOn(!v));
+      }}
+      testID="keepup-yarn-pause"
     />
   );
 }

@@ -1331,6 +1331,12 @@ export function postsModule(ctx: AppContext) {
       });
     });
 
+    // Whose YuhYarns you have paused (Keep up settings shows the switch).
+    app.get('/v1/yarns/paused', async (req, reply) => {
+      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      return reply.send({ ok: true, paused: (await ctx.db.query<{ creator_id: string }>('SELECT creator_id FROM yarn_pauses WHERE user_id = $1', [userId])).map((r) => r.creator_id) });
+    });
     // Pause one person's YuhYarns (linked to Keep up settings): they leave your YuhYarns rows until you bring them
     // back; the person is never told.
     app.post<{ Body: { creator?: unknown; on?: unknown } }>('/v1/yarns/pause', async (req, reply) => {
@@ -1390,7 +1396,7 @@ export function postsModule(ctx: AppContext) {
       }
       return reply.send({ ok: true });
     });
-    app.delete<{ Params: { id: string } }>('/v1/me/yarn-collections/:id', async (req, reply) => {
+    app.post<{ Params: { id: string } }>('/v1/me/yarn-collections/:id/remove', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       await ctx.db.query('UPDATE yarn_collections SET deleted_at = $3 WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL', [req.params.id, userId, ctx.now().toISOString()]);

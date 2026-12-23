@@ -23,7 +23,10 @@ export type Download = {
   /** Even volume, kept so a download plays at the same level offline. */
   loudness?: Level | null;
   /** Kept because it is in Watch later (taken away when it leaves Watch later); absent for downloads you chose. */
-  from?: 'later';
+  from?: 'later' | 'yarns';
+  /** A YuhYarn kept ready offline (owner, 2026-12-23): the YuhYarn as the player shows it, and when it expires. */
+  yarn?: unknown;
+  expiresAt?: string;
 };
 
 const DB = 'yuh_video_downloads';
@@ -59,14 +62,15 @@ async function run<T>(stores: string[], mode: IDBTransactionMode, fn: (t: IDBTra
   }
 }
 
-export async function listDownloads(ownerId: string): Promise<Download[]> {
+/** Your downloads. YuhYarns kept ready offline are not downloads you chose: they are listed only with `yarns`. */
+export async function listDownloads(ownerId: string, which: 'chosen' | 'yarns' | 'all' = 'chosen'): Promise<Download[]> {
   if (!downloadsSupported()) return [];
   const all = (await run<Download[]>(['meta'], 'readonly', (t) => t.objectStore('meta').getAll() as IDBRequest<Download[]>)) ?? [];
-  return all.filter((d) => d.ownerId === ownerId).sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
+  return all.filter((d) => d.ownerId === ownerId && (which === 'all' || (which === 'yarns') === (d.from === 'yarns'))).sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
 }
 
 export async function bytesUsed(ownerId: string): Promise<number> {
-  return (await listDownloads(ownerId)).reduce((n, d) => n + d.bytes, 0);
+  return (await listDownloads(ownerId, 'all')).reduce((n, d) => n + d.bytes, 0);
 }
 
 export async function addDownload(meta: Download, sealed: Uint8Array): Promise<void> {
