@@ -114,6 +114,18 @@ describe('YuhStore', () => {
     expect(screen.queryByTestId('store-allow-go')).toBeNull();
   }, 15000);
 
+  it('Back from trying an app returns to its form, with what was typed', async () => {
+    const mine = { id: 'app_9', code: 'a9', kind: 'mini-app', category: 'tools', name: 'Dice', line: 'Two dice for any table', about: '', uses: [], keeps: 'Nothing', languages: ['en'], lite: true, offline: 'yes', price: { free: true }, family: false, address: null, returns: [], codeBytes: 137, icon: null, pictures: [], whatsNew: null, state: 'draft', reason: null, off: false, paused: false, hasLive: false, version: 0, running: false, hasSecret: false, missing: [], keepsOfPrice: null, people: null };
+    const { api } = await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: true, name: 'Ama Makes', paused: null, verified: false, maySell: false }, apps: [mine] }, 'PUT /v1/store/making/apps/app_9': { app: mine } });
+    fireEvent.click(await screen.findByTestId('store-made-app_9', {}, slow));
+    fireEvent.click(await screen.findByTestId('store-edit-try', {}, slow));
+    // What was typed is kept first, so nothing is lost by trying it.
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true), slow);
+    expect(((await screen.findByTestId('store-frame', {}, slow)) as HTMLIFrameElement).src).toContain('/v1/store/making/apps/app_9/try');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Back/ })[0]!);
+    expect(((await screen.findByTestId('store-edit-name', {}, slow)) as HTMLInputElement).value).toBe('Dice');
+  }, 20000);
+
   it('developers read the rules and choose a name before anything else', async () => {
     const { api } = await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: false, name: null, paused: null, verified: false, maySell: false }, apps: [] }, 'POST /v1/store/making/rules': {} });
     const go = await screen.findByTestId('store-rules-go', {}, slow);

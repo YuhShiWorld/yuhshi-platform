@@ -24,6 +24,7 @@ export const m3: LaneScreens = {
   'discover.market-edit': { title: 'market.editTitle', show: (nav) => <MarketEdit nav={nav} /> },
   'discover.store-app': { title: 'store.appTitle', show: (nav) => <StoreAppPage nav={nav} /> },
   'discover.store-run': { title: 'store.runTitle', show: (nav) => <StoreRun nav={nav} /> },
+  'discover.store-try': { title: 'store.tryIt', show: (nav) => <StoreRun nav={nav} /> },
   'discover.store-making': { title: 'store.makingTitle', show: (nav) => <StoreMaking nav={nav} /> },
   'discover.store-edit': { title: 'store.editTitle', show: (nav) => <StoreEdit nav={nav} /> },
   'discover.store-allow': { title: 'store.allowTitle', show: (nav) => <StoreAllow nav={nav} /> },

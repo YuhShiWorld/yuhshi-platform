@@ -39,7 +39,10 @@ export function openApp(nav: Navigate, id: string): void {
 }
 export function runApp(nav: Navigate, a: { id: string; name: string }, trying = false): void {
   run = { id: a.id, name: a.name, trying };
-  nav.open('discover.store-run');
+  // Back goes to where it was opened from: the developer's form, or this app's own page.
+  if (trying) making = a.id;
+  else app = a.id;
+  nav.open(trying ? 'discover.store-try' : 'discover.store-run');
 }
 export function openMade(nav: Navigate, id: string | null): void {
   making = id;
