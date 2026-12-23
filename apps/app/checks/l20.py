@@ -822,6 +822,8 @@ STATES = [
     ('world-reminder', '/world', 'reminder', None),
     # HOME (owner, 2026-12-19, LOCKED): YuhHome, its states and its families full screen.
     ('home', '/home', True, 'home'),
+    # Replay and play next (owner, 2026-12-23): "Still watching?" with the video paused.
+    ('still-watching', '/discover', True, 'still-watching'),
     # YuhShi Lite's mark (owner approved, 2026-12-23): the Lite tag at the wordmark's foot, here and on sign-in.
     ('home-lite', '/home', True, 'home-lite'),
     ('signin-lite', '/signin', False, 'signin-lite'),
@@ -1506,9 +1508,14 @@ def run():
                 if setup != 'video-guide':
                     side = 'drops' if setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long') else 'watch' if setup == 'watch-feed' else 'glints'
                     seen = ", lite: 'on'" if (setup or '').endswith('-lite') else ''
-                    page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen} }}));")
+                    # Replay and play next is off in these checks (a video moving on by itself would change the screen under a
+                    # check); its own state turns it on.
+                    auto = '' if setup == 'still-watching' else ', autoNext: false'
+                    page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen}{auto} }}));")
                 else:
-                    page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ discoverSide: 'glints' }));")
+                    page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ discoverSide: 'glints', autoNext: false }));")
+                if setup == 'still-watching':
+                    page.add_init_script("localStorage.setItem('yuh_still_after', 'now');")
                 if setup == 'seed':
                     page.goto(base + '/signin')
                     page.evaluate(SEED_OUTBOX, [USER])
@@ -1672,6 +1679,9 @@ def run():
                     for y in (300, 700, 1100) if setup == 'home-scroll' else (99999,):
                         page.evaluate(f"(() => {{ const s = document.querySelector('[data-testid=home-scroll]'); s.scrollTop = {y}; s.dispatchEvent(new Event('scroll')); }})()")
                         page.wait_for_timeout(150)
+                    page.wait_for_timeout(400)
+                if setup == 'still-watching':
+                    page.get_by_test_id('still-watching-keep').wait_for(timeout=20000)
                     page.wait_for_timeout(400)
                 if setup == 'home-why':
                     page.locator('[data-testid^="home-more-"]').first.click()

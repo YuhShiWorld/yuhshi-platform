@@ -76,7 +76,7 @@
      "min": 5,
      "max": 30,
      "wordsPerSecond": 3,
-     "what": "How long a text YuhYarn counts as: about 3 words a second to read, 5 to 30 seconds. It never moves on by itself; sets end, nothing auto-advances."
+     "what": "How long a text YuhYarn counts as: about 3 words a second to read, 5 to 30 seconds. A text YuhYarn never moves on by itself (YuhYarns keep their own rules; for videos see playback.autoNext)."
     },
     "checks": "the same as titles and descriptions: no phone numbers, addresses, other apps or payment details; the first 3 public posts of a new account looked at by a person",
     "save": "YuhSave saves a picture of the card with the still YuhShi mark, when the creator lets people save"
@@ -255,7 +255,7 @@
  ],
  "lengthRule": "Suggested lengths are tips in the create screen, never pressure (section 7). Only the longest length is enforced.",
  "sets": {
-  "what": "Glints and Yarns are watched in sets that end, never an endless feed (sections 1, 21, 22).",
+  "what": "Glints and Yarns are watched in sets. Since 2026-12-23 (owner) the next set starts by itself when one ends (playback.autoNext); what keeps it from being an endless feed is Still watching?, End set, and the choice in Settings › Videos.",
   "size": {
    "glints": 20,
    "yarns": 8,
@@ -283,6 +283,65 @@
   }
  },
  "playback": {
+  "autoNext": {
+   "decided": "Owner, 2026-12-23: \"Add video auto replay after it finishes ... how many times it auto replays before moving to next video automatically ... a still watching? with the video paused alert ... to prevent user maybe falling asleep ... wasting data or battery\", then \"For video in sets move to next set automatically as well same thing for bits. When all sets and bits finishes, move to next automatically ... The rule mentioned before now should apply to standalone videos without set or bit.\" This replaces 'never loops and never moves on by itself'.",
+   "inSets": "A video in a set plays once and the next one starts; when the set ends the next set starts by itself. The YuhBits of a video play straight through, and after the last one it moves on the same way. No replays in a set or a video with YuhBits.",
+   "standalone": "A video on its own (not in a set, no YuhBits) replays by its length, then the next video starts.",
+   "replays": [
+    {
+     "upToSeconds": 60,
+     "replays": 2
+    },
+    {
+     "upToSeconds": 180,
+     "replays": 1
+    }
+   ],
+   "replaysOver": 0,
+   "nextUp": {
+    "fromSeconds": 180,
+    "countdownSeconds": 5,
+    "what": "After a standalone video over 3 minutes: 'Next in 5' with Cancel, so a long video never rolls into another without a moment to stop it."
+   },
+   "stillWatching": {
+    "idleSeconds": 600,
+    "idleSecondsCareful": 300,
+    "moves": 5,
+    "unansweredSeconds": 120,
+    "longVideoSeconds": 180,
+    "what": "After 10 minutes of playing with no touch, click, key or remote press, or after 5 videos that moved on by themselves, whichever comes first, the video pauses and asks 'Still watching?' with Keep watching and Stop here. On mobile data, Data Saver, battery saver or a low battery the time is 5 minutes. A video over 3 minutes is never interrupted in the middle: it asks when that video ends. With no answer for 2 minutes it stays paused, the question stays, and the screen is allowed to sleep."
+   },
+   "lowBattery": 0.15,
+   "careful": "On battery saver or under 15% battery (where the device tells us): no replays, and Still watching? comes at the shorter time.",
+   "free": "A replay plays the copy already on the phone, so it uses no more data, and it never counts as another view: a video is marked seen once.",
+   "never": [
+    {
+     "id": "screen-reader",
+     "what": "With a screen reader on nothing replays or moves on by itself; Next stays a button (the phone apps; a web page cannot tell whether one is on, so there the choice in Settings › Videos is the way)"
+    },
+    {
+     "id": "busy",
+     "what": "While a sheet (YuhComments, YuhShare, More), the keyboard, the controls circle or the lock is open, or the person is holding or dragging"
+    },
+    {
+     "id": "lite",
+     "what": "YuhShi Lite and the still with Play (Data Saver's tap first, the device's reduced data): nothing replays or moves on by itself"
+    },
+    {
+     "id": "choice",
+     "what": "Settings › Videos › Replay and play next, on by default (prefs.autoNext)"
+    },
+    {
+     "id": "yuhyarns",
+     "what": "YuhYarns keep their own player's rules; Live, calls, drops and the mini player are unchanged"
+    },
+    {
+     "id": "own",
+     "what": "Your own videos in Your videos, the editor and previews"
+    }
+   ],
+   "code": "apps/app/src/auto-next.ts (afterEnd, replaysFor, askNow, the activity clock), apps/app/src/components/AutoNext.tsx (StillWatching, NextUp), Watch and Discover in apps/app/src/screens/Discover.tsx"
+  },
   "startsWithSound": true,
   "what": "Owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise.\" Every video a person watches starts with its sound: Watch and its sets, videos in exchanges, lists and profiles, saved videos, the caption editor and the other person in a Now call. The phone apps always can. A web browser may refuse sound until the person has tapped, clicked or pressed a key once on that visit: then the video plays muted with a 'Tap for sound' chip (or the player's own sound button), and the first tap or key anywhere gives it its sound back. Even volume still turns loud videos down.",
   "web": "apps/app/src/sound-first.ts: soundAllowed, allowSound, onSoundAllowed, onSoundRefused (the browser's own refusal, so a video still loading on a slow connection is never muted)",
