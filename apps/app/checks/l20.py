@@ -937,6 +937,7 @@ STATES = [
     ('discover', '/discover', True, None),
     ('discover-set', '/discover', True, 'video-set'),
     ('discover-guide', '/discover', True, 'video-guide'),
+    ('discover-guide-sheet', '/discover', True, 'video-guide-sheet'),
     ('discover-bits', '/discover', True, 'video-bits'),
     ('discover-swipe-everywhere', '/discover', True, 'swipe-everywhere'),
     ('discover-wide-page', '/discover', True, 'video-wide'),
@@ -1977,7 +1978,18 @@ def run():
                     page.get_by_test_id('watch-vid_V1').wait_for()
                     page.wait_for_timeout(400)
                 if setup == 'video-guide':
-                    page.get_by_test_id('viewer-guide').wait_for()
+                    # The gestures are taught by one short line that leaves by itself; nothing ever covers the video.
+                    page.get_by_test_id('watch-vid_V1').wait_for()
+                    page.wait_for_timeout(2600)
+                    if page.get_by_test_id('viewer-guide').count():
+                        raise AssertionError('the guide covers the video')
+                if setup == 'video-guide-sheet':
+                    page.get_by_test_id('video-more').first.click()
+                    row = page.get_by_test_id('video-how-to-watch')
+                    if row.count():
+                        row.click()
+                        page.get_by_test_id('sheet-guide').wait_for()
+                        page.wait_for_timeout(400)
                 if setup == 'video-hidden':
                     spot = page.evaluate(FREE_POINT, [0.1, 0.9])
                     if spot:
