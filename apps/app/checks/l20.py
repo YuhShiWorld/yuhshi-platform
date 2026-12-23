@@ -3044,6 +3044,9 @@ def run():
                 if setup in YARN_SETUPS and setup != 'strip-rings':
                     if page.evaluate("() => !!document.querySelector('[data-testid^=watch-vid_]')"):
                         problems.append('a YuhYarn opened in the YuhGlint player')
+                    # Its own screen: the app's bottom bar never shows through or over it.
+                    if page.evaluate("() => [...document.querySelectorAll('[data-testid=tab-bar] [role=tab]')].some((t) => { const q = t.getBoundingClientRect(); const h = q.width ? document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) : null; return h && h.closest('[data-testid=tab-bar]'); })"):
+                        problems.append('the bottom bar shows over the YuhYarn player')
                     if setup == 'yarn-held':
                         if page.evaluate("() => getComputedStyle(document.querySelector('[data-testid=yarn-top]')).opacity") != '0':
                             problems.append('holding did not hide the YuhYarn details')
