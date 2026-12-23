@@ -147,8 +147,8 @@ describe('YuhShi Day', () => {
     await db.query("UPDATE sessions SET method = 'passkey' WHERE user_id = $1", [esi.userId]);
     expect((await app.inject({ url: '/internal/v1/day', headers: ama.h })).statusCode).toBe(404);
     const set = (part: string, payload: object) => app.inject({ method: 'POST', url: `/internal/v1/day/${part}`, headers: esi.h, payload });
-    expect((await set('start', { pause: true, reason: 'Move it' })).statusCode).toBe(400);
-    expect((await set('learn', { pause: true })).statusCode).toBe(400);
+    expect((await set('start', { pause: true, reason: 'Move it' })).statusCode).toBe(422);
+    expect((await set('learn', { pause: true })).statusCode).toBe(422);
     expect((await set('learn', { pause: true, reason: 'A reported lesson' })).json().log[0]).toMatchObject({ part: 'learn', by: 'esi', backAt: null });
     expect([await open(ids[1]!), (await day(ama)).paused]).toEqual([404, ['learn']]);
     expect((await set('learn', { pause: false })).json().log[0].backBy).toBe('esi');
