@@ -3,7 +3,7 @@
  * (YuhDrops, YuhGlints, YuhVista) open in YuhVids. Chips at the top move between all six families.
  */
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 import { borderWidth, neutral, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, EmptyState, Row, Skeleton, Text, pressStyle, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
@@ -13,6 +13,7 @@ import { requestWatch } from '../viewer-bus';
 import { watchPub, type PubLive } from '../calls/pub';
 import { Downloaded } from './Discover';
 import { eventWhen, openEvent } from './Events';
+import { LearnHome } from './Learn';
 import type { Navigate } from './Shell';
 
 type Fam = 'live' | 'drops' | 'glints' | 'vista' | 'save' | 'lessons';
@@ -141,15 +142,12 @@ export function SaveFamily({ nav }: { nav: Navigate }) {
   );
 }
 
-/** YuhLessons: honest until YuhLearn opens; nothing to press that does nothing. */
+/** YuhLessons: YuhLearn's home, with its lessons and courses. */
 export function LessonsFamily({ nav }: { nav: Navigate }) {
-  const { w } = useApp();
   return (
     <Page testID="screen-home.lessons">
       <FamilyChips nav={nav} here="lessons" />
-      <View style={{ paddingTop: space.md }}>
-        <EmptyState kind="first-use" icon="learn" title={w.t('home.lessonsSoon')} body={w.t('home.lessonsSoonBody')} testID="lessons-soon" />
-      </View>
+      <LearnHome nav={nav} />
     </Page>
   );
 }

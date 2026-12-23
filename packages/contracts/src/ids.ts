@@ -11,6 +11,10 @@ export const idPrefixes = {
   exchange: 'xch',
   stamp: 'stp',
   message: 'msg',
+  /** A YuhChat between two people who keep up with each other (build session M1). */
+  chat: 'cht',
+  letterSubscriber: 'lsb',
+  letterIssue: 'lti',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',
@@ -87,6 +91,17 @@ export const idPrefixes = {
   pub: 'pub',
   /** One line of live chat in a YuhPub. */
   pubChat: 'pch',
+  // Build session M4 (YuhLearn and YuhExplore). A YuhLesson keeps its video's ID.
+  /** A YuhCourse. */
+  course: 'crs',
+  /** A learner's question on a YuhLesson. */
+  lessonQuestion: 'lqn',
+  /** An experience someone hosts in YuhExplore. */
+  experience: 'exp',
+  /** One time an experience happens. */
+  exploreSession: 'exs',
+  // M2 (YuhDrop): a whole call kept as a drop.
+  drop: 'drp',
 } as const;
 
 export type IdKind = keyof typeof idPrefixes;

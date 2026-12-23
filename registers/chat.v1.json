@@ -1,0 +1,94 @@
+{
+ "version": 1,
+ "source": "Open build list B14 (YuhChat); YuhShi Editing and Change Rules (owner, 2026-12-09); YuhYarn replies and reactions (owner approved, 2026-12-23: \"Approved. Go\"; claude/patches/build-brief-2026-12-23-yuhyarn-replies.md). Built by session M1.",
+ "who": "Private, and only between people who keep up with each other. When either stops keeping up, both can still read what was said but nobody can write; across a block the chat is gone from both sides.",
+ "message": {
+  "maxChars": 2000,
+  "perMinute": 30,
+  "attachments": [
+   "photo",
+   "video",
+   "audio",
+   "sticker",
+   "gif"
+  ],
+  "noVoiceNotes": true,
+  "noGifts": "never a YuhGift button in YuhChat (L25)",
+  "checks": "the same as YuhComments: no phone numbers, addresses, other apps or payment details; links get the shared preview card; media is checked before the other person sees it; Kind Words asks once and never blocks"
+ },
+ "editing": "registers/edits.v1.json words: 15 minutes, 5 times, then Edited (only when the other person had already read it; always when either of them doesn't share Read, so Edited never tells what the sign leaves out); Undo send for 5 seconds; the up arrow edits your last message on computers",
+ "removing": "registers/edits.v1.json deleting: for everyone within 24 hours, leaving Message removed; for me any time; a message the other person reported is kept as evidence and can't be removed for everyone",
+ "reported": {
+  "contextMessages": 5,
+  "rule": "Staff can read a message only once it is reported, with up to 5 messages on each side, and every look is logged. No other message is ever read by staff."
+ },
+ "never": [
+  "message counts",
+  "last seen",
+  "who watched a YuhYarn",
+  "YuhGifts"
+ ],
+ "signs": {
+  "source": "claude/patches/build-brief-2026-12-23-message-signs.md (owner approved, 2026-12-23)",
+  "states": ["waiting", "sent", "received", "read", "failed"],
+  "rule": "The left dot is you, the right dot is them, in every language; the shape changes, not only the colour, and each state is read aloud in words. Only your newest message shows its sign; a tap on any message shows its time. New is YuhShi's spark, never a number.",
+  "doing": ["writing", "sticker", "photo", "video"],
+  "doingSeconds": 8,
+  "tellEverySeconds": 4,
+  "lookEverySeconds": 2,
+  "listEverySeconds": 4,
+  "writingEndsMs": 4000,
+  "choosingEndsMs": 30000,
+  "choices": "Show when I've read, and Show when I'm writing or recording: on at first, each can be switched off and works both ways",
+  "never": "stored, across a block, to someone you don't both keep up with, in public YuhComments, or what is being written"
+ },
+ "pageSize": 50,
+ "refreshSeconds": {
+  "open": 5,
+  "list": 20
+ },
+ "quickReactions": {
+  "what": "8 above the keyboard on a YuhYarn: 7 in YuhShi's sticker style and the flag of the creator's country",
+  "stickers": [
+   "tears-of-joy",
+   "star-eyes",
+   "wow",
+   "crying",
+   "celebrate",
+   "hug",
+   "thank-you"
+  ],
+  "flag": "the creator's country"
+ },
+ "yarnReplies": {
+  "who": [
+   "keepups",
+   "chosen",
+   "nobody"
+  ],
+  "default": "keepups",
+  "chosenMax": 200,
+  "rule": "The creator chooses for each YuhYarn who can reply, react and answer: Keep ups, Chosen people or Nobody. Everyone who can watch can still YuhLike and share. People who can't reply are never told whether they were left out.",
+  "moment": "a reply carries the second it answers, unless the person switches it off",
+  "picture": "the small picture opens the YuhYarn at that moment; it goes when the YuhYarn ends, unless the creator pinned it",
+  "creatorSees": "who sent a YuhLike, a reaction, a reply or an answer. Never who watched. Nobody else sees any of it."
+ },
+ "asks": {
+  "kinds": [
+   "question",
+   "poll",
+   "word"
+  ],
+  "questionMaxChars": 80,
+  "answerMaxChars": 300,
+  "optionsMin": 2,
+  "optionsMax": 4,
+  "optionMaxChars": 30,
+  "rule": "One Ask sticker on a YuhYarn: a question, a poll, or Teach me a word. Answers go to the creator alone; no results are shown to anyone else."
+ },
+ "holdMs": 350,
+ "searchFrom": 8,
+ "inKeepUps": 3,
+ "translateAtOnce": 20,
+ "lastWordsMax": 60
+}

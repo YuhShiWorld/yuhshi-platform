@@ -54,7 +54,7 @@ export default async function BlogHome({ params, searchParams }: { params: Promi
         </>
       )}
       <p className="blog-meta">
-        <a href={`/${lang}/blog/corrections`}>Corrections</a> · <a href={`/${lang}/blog/feed`}>Feed</a>
+        <a href={`/${lang}/blog/corrections`}>Corrections</a> · <a href={`/${lang}/blog/feed`}>Feed</a> · <a href={`/${lang}/letter`}>YuhLetter, by email</a>
       </p>
       </div>
     </PublicPage>

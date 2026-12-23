@@ -37,7 +37,7 @@ export default async function Feedback({ params, searchParams }: { params: Promi
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           <div>
-            <button type="submit" className="button">Send</button>
+            <button type="submit" className="primary">Send</button>
           </div>
         </form>
       )}

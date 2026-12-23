@@ -1,6 +1,6 @@
 /**
  * The bottom bar's dots (owner, 2026-12-08): a dot, never a number. World: your turn in a YuhShi, or someone asked you
- * for one. Keep Ups: a message, a YuhGo invite or a new keep-up, once messages and calls are built. Light on purpose:
+ * for one. Keep Ups: something new in YuhChat. Light on purpose:
  * one small request a minute while online, so the first screen does not load the exchange screens.
  */
 import { useEffect, useState } from 'react';
@@ -45,6 +45,20 @@ export function useUnread(): number {
   return n;
 }
 
+/** Something new in YuhChat: shared by the Keep Ups tab and the list of chats, never a number. */
+let chatNow = false;
+const chatListeners = new Set<() => void>();
+export const chatUnread = () => chatNow;
+export function setChatUnread(on: boolean): void {
+  if (chatNow === on) return;
+  chatNow = on;
+  chatListeners.forEach((l) => l());
+}
+export const onChatUnread = (l: () => void) => {
+  chatListeners.add(l);
+  return () => void chatListeners.delete(l);
+};
+
 /** The reason for each tab's dot, read aloud with the tab's name. */
 export function useTabDots(): Partial<Record<Tab, string>> {
   const { session, snap, w } = useApp();
@@ -57,6 +71,15 @@ export function useTabDots(): Partial<Record<Tab, string>> {
     const t = setInterval(check, 60_000);
     return () => clearInterval(t);
   }, [session, snap.status, snap.connection, snap.outbox.waiting]);
+  const [chat, setChat] = useState(chatUnread());
+  useEffect(() => onChatUnread(() => setChat(chatUnread())), []);
+  useEffect(() => {
+    if (snap.status !== 'signed-in' || snap.connection === 'offline') return;
+    const check = () => void session.api.get<{ unread: boolean }>('/v1/chat/list').then((r) => r.ok && setChatUnread(Boolean(r.data.unread)));
+    check();
+    const t = setInterval(check, 60_000);
+    return () => clearInterval(t);
+  }, [session, snap.status, snap.connection]);
   const unread = useUnread();
-  return { ...(world ? { world: w.t(world === 'turn' ? 'world.dotTurn' : 'world.dotMatch') } : {}), ...(unread ? { profile: w.t('notifications.dot') } : {}) };
+  return { ...(chat ? { keepups: w.t('chat.new') } : {}), ...(world ? { world: w.t(world === 'turn' ? 'world.dotTurn' : 'world.dotMatch') } : {}), ...(unread ? { profile: w.t('notifications.dot') } : {}) };
 }

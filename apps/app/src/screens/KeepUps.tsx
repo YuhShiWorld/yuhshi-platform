@@ -1,8 +1,8 @@
 /**
  * Keep Ups (owner, 2026-12-08, YuhShi 2.0): the fourth button of the bottom bar. Top to bottom: YuhGo invites and Live
- * Calls, messages with people who keep up with each other, the people you keep up with (with their YuhYarns and a set
+ * Calls, messages with people who keep up with each other (YuhChat), the people you keep up with (with their YuhYarns and a set
  * of their new YuhGlints), and how many keep up with you, shown only to you and only from 5. The list is private: only
- * you see it. Calls and messages say what will appear until they are built (Placeholder Framework, never invented).
+ * you see it. Messages are your newest YuhChats and the way to all of them.
  */
 import { openYarns } from '../yarns';
 import { useEffect, useState } from 'react';
@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
 import { requestWatch } from '../viewer-bus';
 import { openKeepUpSettings } from '../components/KeepUp';
+import { ChatsInKeepUps } from '../components/ChatRows';
 import type { Navigate } from './Shell';
 
 import { watchPub, type PubLive } from '../calls/pub';
@@ -73,7 +74,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
       </Section>
 
       <Section title={w.t('keepups.messages')}>
-        <Soon icon="text" words={w.t('keepups.messagesEmpty')} testID="keepups-messages" />
+        <ChatsInKeepUps nav={nav} />
       </Section>
 
       <Section title={w.t('keepups.people')} hint={w.t('keepups.hint')}>

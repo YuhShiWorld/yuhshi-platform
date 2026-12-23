@@ -1,0 +1,43 @@
+{
+ "id": "billing",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23): session M5 builds plans, billing and payouts, and first the doors every other session buys, owns and pays through. Prices are the locked ones in @yuhshi/contracts (planPrices, creatorShares); nothing here changes a price. Rules from Master Blueprint L4, L17, L18, L25, G2, G3 and registers/orders.v1.json.",
+ "rule": "One checkout sells everything in YuhShi: plans, YuhAddon hours, YuhMarket listings, YuhCourses, event tickets and YuhGifts. The server works out every price from the registers in the buyer's price band; the app only shows it, and what the button says is what is charged. An order is paid only when the licensed payment partner says so and the amount matches; then, in one step, the money is written in the double-entry ledger, the thing is given and whoever sells it is told. The partner holds a seller's money until the buyer has received what they bought; YuhShi never holds it and never pays anyone from its own money. Repeating any step changes nothing.",
+ "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app"],
+ "plans": {
+  "order": ["free", "plus", "pro", "max", "fam", "life"],
+  "periods": ["monthly", "yearly"],
+  "ids": "tier:period for plus, pro, max and fam (for example plus:yearly); life is paid once",
+  "upgrade": "Moving up starts the new period now. The unused part of what was paid for the running period comes off the price; anything left over becomes extra days. Moving down waits for the end of the period.",
+  "sameAgain": "The same plan again, monthly or yearly, adds its period after the one that is running, so nothing paid is ever lost. Not when more than aheadDays are already paid.",
+  "aheadDays": 400,
+  "ends": "A plan ends with its period and nothing is charged again by itself until saved payment methods are connected; then YuhPass Free, with everything the person made kept.",
+  "family": { "seats": 5, "what": "YuhPass Fam: the person who pays and up to 4 more. They ask people who keep up with them too; each says yes themselves, sees nothing about the payer's payments, and can leave at any time. The monthly bonus YuhPoints (5,000) and YuhPub hours belong to the family and are the payer's to use; the others have every Max feature. When the plan ends, each goes back to a plan of their own that is still running, or to YuhPass Free." },
+  "smallestChargeCents": 50,
+  "smallestChargeNote": "Where the unused part leaves less than this to pay, nothing is charged: payment partners refuse smaller payments."
+ },
+ "orders": {
+  "statuses": ["waiting", "paid", "failed", "expired", "needs-attention", "refunding", "refunded"],
+  "waitsHours": 24,
+  "askEverySeconds": 3,
+  "startsPerHour": 20,
+  "paidLate": "An order that ran out but was paid at the partner after all is still honoured.",
+  "amountDiffers": "If the partner's amount or currency is not the order's, nothing is given: the order goes to a person."
+ },
+ "cart": {
+  "decided": "YuhCart (owner, 2026-12-23): a list of things about to be bought, paid together in the one checkout. claude/patches/build-brief-2026-12-23-yuhcart.md",
+  "kinds": ["listing", "course", "ticket", "app"],
+  "max": 20,
+  "keepDays": 90,
+  "laterMax": 50,
+  "never": "Anything that renews (plans, YuhOrg, YuhAddons, monthly packs, subscriptions), YuhGifts and Treasures, and YuhWork services.",
+  "money": "One payment, one order for each thing: its own seller, share, refund and appeal. A thing that can't be given once the payment has arrived is given back by itself, and the others go through.",
+  "pressure": "No countdowns, no 'only 2 left', no reminders or notices about a cart, nothing ticked beforehand, no suggested extras.",
+  "private": "Never shown to sellers, never used for ads, insights or recommendations; deleted keepDays after the last change, without a notice."
+ },
+ "needs": ["the age check, for everything another member sells", "confirmed email and phone", "no recovery in the last 24 hours", "money open in the buyer's country"],
+ "testMode": "Until the owner's payment accounts exist every payment runs in the partner's test mode and no money moves. Live payments also need the country open and money allowed there (registers/countries.v1.json).",
+ "waitsFor": [
+  "Saved payment methods with the payment partners: renewing a plan by itself",
+  "The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay): real charges", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
+}

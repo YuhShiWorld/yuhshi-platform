@@ -70,12 +70,16 @@ def main() -> int:
     self_test()
     app = {p['name'] for ps in listing('--filter', '@yuhshi/app').values() for p in ps}
     problems, counted = [], 0
-    for lic, packages in listing().items():
+    for lic, packages in listing('-r').items():
         for p in packages:
             counted += 1
             why = verdict(lic, p['name'], p['name'] in app)
             if why:
                 problems.append(f"  {p['name']}@{','.join(p.get('versions', []))}: {why}")
+    # A check that saw nothing has checked nothing (it once listed only the root, which has no run-time packages: M3, 2026-12-23).
+    if not app or counted < len(app):
+        print(f'G10 licence check failed: pnpm listed only {counted} packages.')
+        return 1
     if problems:
         print(f'G10 licence check failed ({len(problems)} of {counted} packages):\n' + '\n'.join(sorted(problems)))
         return 1

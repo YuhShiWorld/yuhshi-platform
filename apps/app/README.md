@@ -834,3 +834,50 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | A live picture showing something it shouldn't | Everyone watching, the host | Stills come only from the host's own app while live and the camera is on; each is rebuilt from its pixels and scanned like every picture before anyone sees it (refused ones never show; held and escalated ones stay only for the safety team); only the newest shown still is kept and every one goes when the live ends; people who may not watch never get it (`maySeePub`, event audiences, blocks) |
 | A YuhEvent cover used to mislead or to share contact details | Everyone | The cover is a picture checked like every picture (contact and payment details refused); Report stays on the event; only its host can add, change or remove it |
 | Sign language or New voice used to game attention | Everyone | Sign language is the creator's own honest mark and can be reported like any wrong label; New voice is worked out by the server from posting dates only (a creator's first 5 videos, for 30 days), never a number and never bought |
+
+## Safety risk assessment (S1): YuhChat, YuhYarn replies and Ask stickers (owner, 2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Unwanted contact and grooming | Everyone, young people most | Only people who keep up with each other can write; the age check comes before writing; Block ends the chat for both; teen accounts keep their rules. |
+| Scams and moving people off YuhShi | Everyone | Phone numbers, addresses, other apps and payment details are refused; no gift button in a chat; 30 messages a minute at most; Report on every message, with the evidence kept. |
+| Harmful pictures and words | The person who receives them | Photos, videos and sound files are checked before they show; Kind Words asks once before words that may land hard. |
+| Pressure through Ask stickers | Viewers of a YuhYarn | The same rules as messages; answers go to the creator alone; nobody is told who watched. |
+| Learning that someone left you out | People not chosen to reply | They read "Replies are off", the same words as when replies are off for everyone. |
+| Staff reading private messages | Everyone in a chat | Only a reported message, with up to 5 on each side, opens in the Console; it opens by hand and every look is recorded. |
+| A wrong translation | The reader | "Translated from … · Rate"; one low rating has it made again, and only a version that passes the checks replaces it; nobody at YuhShi reads the message for it. |
+
+## Safety risk assessment (S1): YuhAssist (2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Wrong advice | Everyone | Written answers from YuhShi's own help and approved YuhBlog posts only; with no answer it says so and never guesses. |
+| Someone in danger asking a tool instead of a person | People at risk | Safety questions come before everything else and lead to Get help now. |
+| Pressure from suggested words | People new to a chat | Tips put words in the box and never send; one tap turns them off. |
+| What someone asks being kept or seen | Everyone | The question is answered on the phone, never sent, never kept; sending it as YuhFeedback is the person's own choice, and they see it first. |
+
+## Safety risk assessment (S1): YuhLetter (2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Signing up someone else | Anyone with an email address | Nothing but one confirming email until they confirm with a button; at most one every 10 minutes for an address and 200 waiting an hour; deleted after 48 hours. |
+| Finding out who gets it | People on YuhLetter | The same answer for every address; staff see totals only. |
+| Being followed by email | People on YuhLetter | No tracking pixels or tracked links; the pictures have the same address for everybody; the email reads whole with pictures off. |
+| A wrong issue sent to many people | Readers | A second staff member approves each issue; posts are read again when it is sent, so corrected ones are corrected and withdrawn ones are left out. |
+| Not being able to leave | People on YuhLetter | Unsubscribe in every email, and the mail app's own button; the address is deleted at once, and with the account. |
+
+## Safety risk assessment (S1): message signs, "the bridge" (owner approved, 2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| Pressure to answer | Everyone in a chat | Read and writing can each be switched off and work both ways; no last seen and no time of reading. |
+| Being watched | People leaving someone, or avoiding them | Only between people who keep up with each other, never across a block; switching Read on again never tells about earlier messages; what someone is doing is never stored. |
+| A group knowing who has not read | Members of a YuhSpace | "Read by" one name and "others", never how many and never who has not; only among people who share Read; only the writer sees it. |
+| Signs that can't be told apart | People with low vision or colour blindness, screen reader users | Each state has its own shape and is read aloud in words; everything is still with reduced motion. |
+## Safety risk assessment (S1): reports and blocks from calls with no connection (M, 2026-12-23)
+
+| Risk | Who could be hurt | What stops it |
+|---|---|---|
+| A report made as the connection drops is lost, while the screen says it was sent | Anyone reporting someone in a YuhHop, YuhGo, G-YuhGo, YuhPub, YuhEvent or YuhSpace room | It is kept on the device with the last seconds of the picture and tried again every few seconds, also after YuhShi was closed; if the call is gone it goes as a report about the person. The words say it is still on the device. |
+| A block that never arrives | The same people | It joins what waits to be sent, like a block made anywhere else. |
+| A refused report looks sent | The same people | The reason shows over the button and the sheet stays open. |

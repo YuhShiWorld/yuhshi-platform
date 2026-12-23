@@ -192,10 +192,15 @@ describe('YuhYarns ready offline (registers/video.v1.json yarns.offline)', () =>
     expect(video.playback.playhead.what).toContain('Orbit spark');
   });
 
-  it('gives YuhComments here the same room as under a video, so the writing box is never cut (owner, 2026-12-23)', () => {
+  it('has no public YuhComments: the bar is a private reply to the creator (owner approved, 2026-12-23)', () => {
     const player = readFileSync(join(__dirname, '..', 'src', 'screens', 'YarnPlayer.tsx'), 'utf8');
-    expect(player).toMatch(/<TalkSheet[^\n]*topLine=\{talkTop\} onWriting=\{setTalkState\}/);
-    expect(player).toMatch(/talkState === 'panel' \? parts\.commentsStage\.panel : talkState === 'typing' \? parts\.commentsStage\.typing : parts\.commentsStage\.share/);
-    expect(player).toContain('win.height - keyboardHeight()');
+    expect(player).not.toMatch(/TalkSheet|CommentsSheet|yarn\.replyPrivately/);
+    expect(player).toContain('<ReplyLayer');
+    expect(player).toContain("w.t('yarnReply.to', { name: first })");
+    // Only the creator gets "Replies and reactions" and Who can reply; nobody ever gets who watched.
+    expect(player).toMatch(/\{mine \? <RailButton icon="lock"/);
+    const replies = readFileSync(join(__dirname, '..', 'src', 'components', 'YarnReplies.tsx'), 'utf8');
+    expect(replies).toContain('useCloseWithKeyboard(');
+    expect(replies).not.toMatch(/watchedBy|\.watched\b/);
   });
 });

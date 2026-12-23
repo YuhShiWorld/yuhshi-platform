@@ -4,17 +4,291 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm4-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import os
+import re
 
-STATES = []
+HERE = os.path.dirname(os.path.abspath(__file__))
+LEARN = '/home/lessons'
+EXPLORE = '/world/explore'
+EXPLORE_EDIT = '/world/explore/details'
+
+STATES = [
+    ('m4-learn-home', LEARN, True, 'm4-learn-home'),
+    ('m4-learn-empty', LEARN, True, 'm4-learn-empty'),
+    ('m4-learn-error', LEARN, True, 'm4-learn-error'),
+    ('m4-learn-filter', LEARN, True, 'm4-learn-filter'),
+    ('m4-learn-courses', LEARN, True, 'm4-learn-courses'),
+    ('m4-learn-started', LEARN, True, 'm4-learn-started'),
+    ('m4-learn-teaching', LEARN, True, 'm4-learn-teaching'),
+    ('m4-lesson', LEARN, True, 'm4-lesson'),
+    ('m4-lesson-lower', LEARN, True, 'm4-lesson-lower'),
+    ('m4-lesson-controls', LEARN, True, 'm4-lesson-controls'),
+    ('m4-lesson-questions', LEARN, True, 'm4-lesson-questions'),
+    ('m4-lesson-asking', LEARN, True, 'm4-lesson-asking'),
+    ('m4-lesson-ratings', LEARN, True, 'm4-lesson-ratings'),
+    ('m4-lesson-details', LEARN, True, 'm4-lesson-details'),
+    ('m4-course', LEARN, True, 'm4-course'),
+    ('m4-course-paid', LEARN, True, 'm4-course-paid'),
+    ('m4-course-mine', LEARN, True, 'm4-course-mine'),
+    ('m4-course-details', LEARN, True, 'm4-course-details'),
+] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
+
+KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
+
+
+def lesson(i, title, seconds, steps=1, subject='languages', level='beginner', teacher=KOFI, rating=None, progress=None, mine=False, status=None, lang='en'):
+    return {'id': f'vid_l{i}', 'title': title, 'language': lang, 'seconds': seconds, 'steps': steps, 'subject': subject, 'level': level, 'aspect': 16 / 9, 'still': True, 'tint': '#5141D7', 'captions': ['en'], 'signed': False,
+            'teacher': teacher, 'rating': rating, 'youTeach': mine, 'status': status, 'progress': progress}
+
+
+def lessons(mine=False):
+    return [
+        lesson(1, 'Greetings in Twi: morning, evening and meeting an elder', 720, 2, rating=4.7, progress={'at': 380, 'finishedSteps': [0], 'finished': False}, mine=mine),
+        lesson(2, 'Jollof rice, step by step', 540, 1, 'cooking', 'any', AMARA, 4.9, {'at': 540, 'finishedSteps': [0], 'finished': True}, mine),
+        lesson(3, 'Numbers at the market', 360, 1, 'languages', 'intermediate', KOFI, None, None, mine, 'checking' if mine else None),
+        lesson(4, 'Your first kente pattern', 1240, 4, 'crafts', 'beginner', KOFI, None, None, mine),
+    ]
+
+
+def course(paid=False, mine=False, joined=False):
+    ls = [{**x, 'open': not paid or k == 0, 'preview': k == 0} for k, x in enumerate(lessons(mine))]
+    return {'id': 'crs_1', 'title': 'Everyday Twi for visitors', 'about': 'A calm first week of Twi: greet people the right way, buy fruit at the market and say thank you.', 'subject': 'languages', 'level': 'beginner', 'language': 'en',
+            'outcomes': ['Greet an elder with respect', 'Count and bargain at the market', 'Say thank you in three ways'], 'audience': 'everyone', 'priceCents': 1200 if paid else None, 'link': 'https://yuhshi.com/courses/everyday-twi-k7fq2m9x',
+            'teacher': KOFI, 'youTeach': mine, 'status': 'refused' if mine and paid else 'draft' if mine else 'open', 'reason': 'The sound is very quiet in “Numbers at the market”.' if mine else None, 'previewId': 'vid_l1' if paid else None, 'lessonCount': 4, 'seconds': 2860,
+            'still': 'vid_l1', 'joined': joined, 'finished': False, 'share': 0.25 if joined else 0, 'rating': 4.8, 'learners': None, 'lessons': ls, 'ratings': {'average': 4.8, 'yours': None}, 'next': 'vid_l1'}
+
+
+def whole(mine=False):
+    return {**lessons(mine)[0], 'about': 'How people in Ghana greet each other through the day, and what to say when you meet someone older.', 'outcomes': ['Say good morning and good evening', 'Greet an elder with respect'],
+            'chapters': [{'title': 'Good morning', 'at': 20}, {'title': 'Good evening', 'at': 190}, {'title': 'Meeting an elder', 'at': 372}], 'stepList': [{'title': 'Morning and evening', 'from': 0, 'to': 360}, {'title': 'Meeting an elder', 'from': 360, 'to': 720}],
+            'access': 'teacher' if mine else 'free', 'copies': {'main': {'bytes': 9_400_000, 'height': 720}, 'small': None}, 'captionTracks': {'original': 'en', 'tracks': [{'lang': 'en', 'cues': [{'s': 0, 'e': 720, 't': 'Maakye. Good morning.'}]}]}, 'loudness': None,
+            'visibility': 'everyone' if mine else None, 'link': 'https://yuhshi.com/lessons/greetings-in-twi-k7fq2m9x', 'keepingUp': False, 'listed': False, 'ratings': {'average': 4.7, 'yours': None}, 'courses': [{'id': 'crs_1', 'title': 'Everyday Twi for visitors', 'next': 'vid_l3'}], 'finishedBy': 37 if mine else None}
+
+
+QUESTIONS = [
+    {'id': 'lqn_1', 'step': 1, 'words': 'Do I greet an elder first, or wait for them to speak?', 'at': '2026-12-20T09:00:00.000Z', 'edited': False, 'by': {'userId': 'usr_a', 'name': 'Ana Souza', 'username': 'ana.souza'}, 'isYou': False, 'canEdit': False,
+     'answer': {'words': 'You greet first. A small bow and your right hand are enough.', 'at': '2026-12-20T10:00:00.000Z', 'by': {'userId': 'usr_k', 'name': 'Kofi Boateng', 'username': 'kofi.boateng'}}},
+    {'id': 'lqn_2', 'step': 0, 'words': 'Is “maakye” used after midday too?', 'at': '2026-12-22T09:00:00.000Z', 'edited': True, 'by': {'userId': 'usr_1', 'name': 'Ama Mensah', 'username': 'ama.mensah'}, 'isYou': True, 'canEdit': True, 'answer': None},
+]
+
+
+def time(i, day, **more):
+    return {'id': f'exs_{i}', 'startsAt': f'2027-01-{day:02d}T18:00:00.000Z', 'live': False, 'canOpen': False, 'cancelled': False, 'ended': False, 'booked': False, 'removed': False, 'full': False, 'guests': None, **more}
+
+
+def experience(i=1, **more):
+    return {'id': f'exp_{i}', 'title': 'Jollof rice from my kitchen in Accra, start to finish', 'about': 'Cook along with me. I show every step from the market bag to the plate, and we eat together at the end.', 'kind': 'cook-along', 'place': 'GH', 'language': 'en', 'minutes': 90, 'groupSize': 6,
+            'ready': ['2 cups of long-grain rice', '4 tomatoes and 1 red pepper', 'A pot with a lid'], 'priceCents': None, 'audience': 'public', 'host': {**KOFI, 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}, 'youHost': False, 'closed': False, 'cover': True, 'reminds': False,
+            'sessions': [time(1, 9), time(2, 10, full=True), time(3, 16)], **more}
+
+
+def experiences(st):
+    if st == 'm4-explore-hosting' or st in HOSTED:
+        guests = [{**AMARA}, {'userId': 'usr_a', 'username': 'ana.souza', 'displayName': 'Ana Souza', 'country': 'BR'}]
+        return [experience(youHost=True, sessions=[time(1, 9, guests=guests, live=True), time(2, 10, guests=[]), time(3, 16, guests=guests)])]
+    if st in ('m4-explore-booked', 'm4-explore-booked-page', 'm4-explore-place', 'm4-explore-move'):
+        return [experience(sessions=[time(1, 9, booked=True), time(2, 10, full=True), time(3, 16)])]
+    if st == 'm4-explore-join':
+        return [experience(sessions=[time(1, 9, booked=True, live=True), time(3, 16)])]
+    if st == 'm4-explore-paid':
+        return [experience(priceCents=1200)]
+    if st == 'm4-explore-cancelled':
+        return [experience(closed=True, sessions=[time(1, 9, booked=True, cancelled=True)])]
+    return [experience(), experience(2, title='A walk through the old town of Oaxaca at sunset', kind='virtual-tour', place='MX', language='es', minutes=45, host={'userId': 'usr_s', 'username': 'sofia.ramirez', 'displayName': 'Sofía Ramírez', 'country': 'MX'}, sessions=[time(4, 11, live=True)]),
+            experience(3, title='Learn three songs on the mbira', kind='workshop', place='ZW', priceCents=1500, cover=False, host={'userId': 'usr_t', 'username': 'tendai.moyo', 'displayName': 'Tendai Moyo', 'country': 'ZW'}, sessions=[time(5, 12)])]
+
+
+HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
 
 
 def answer(api, method, path, req):
+    st = getattr(api, 'setup', None) or ''
+    # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
+    if st.startswith('m4-') and st != 'm4-learn-teaching':
+        api.age = 'done'
+    if path.startswith('/v1/explore/'):
+        if st == 'm4-explore-error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
+        if path.endswith('/cover'):
+            return 200, {}
+        if path == '/v1/explore/experiences' and method == 'GET':
+            return 200, {'ok': True, 'experiences': [] if st == 'm4-explore-empty' else experiences(st)}
+        return 200, {'ok': True, 'experience': experiences(st)[0]}
+    if path.startswith('/v1/learn/'):
+        if st == 'm4-learn-error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
+        # Before the page's own pictures are ready (`pictures`): an answer that is no picture, so nothing is drawn.
+        if path.endswith('/still'):
+            return 200, {}
+        mine = st in ('m4-learn-teaching', 'm4-lesson-details', 'm4-course-mine', 'm4-course-details')
+        if path == '/v1/learn/lessons':
+            return 200, {'ok': True, 'lessons': lessons(mine) if st.startswith('m4-') and st != 'm4-learn-empty' else []}
+        if path == '/v1/learn/courses':
+            return 200, {'ok': True, 'courses': [course(st == 'm4-course-paid', mine, st == 'm4-learn-started')] if st.startswith('m4-') and st != 'm4-learn-empty' else []}
+        if path.startswith('/v1/learn/courses/'):
+            return 200, {'ok': True, 'course': course(st in ('m4-course-paid', 'm4-course-mine'), mine)}
+        if path == '/v1/learn/ratings':
+            return 200, {'ok': True, 'average': 4.7, 'yours': {'stars': 4, 'words': None}, 'canRate': True, 'reviews': [{'userId': 'usr_a', 'name': 'Ana Souza', 'username': 'ana.souza', 'stars': 5, 'words': 'Clear and kind. I greeted my neighbour the same day.', 'at': '2026-12-18T10:00:00.000Z', 'editedAt': None, 'isYou': False}]}
+        if path.endswith('/questions'):
+            return 200, {'ok': True, 'questions': QUESTIONS}
+        if path.endswith('/progress'):
+            return 200, {'ok': True, 'finishedSteps': [0], 'finished': False, 'finishedNow': False, 'coursesFinished': []}
+        if re.fullmatch(r'/v1/learn/lessons/[^/]+', path):
+            return 200, {'ok': True, 'lesson': whole(mine)}
     return None
 
 
+def pictures(page):
+    """The lesson's video and still, as YuhShi's server sends them: the video in parts, so seeking in it is real."""
+    data = open(os.path.join(HERE, '..', 'fixtures', 'long-12min.webm'), 'rb').read()
+    still = open(os.path.join(HERE, '..', 'fixtures', 'still.jpg'), 'rb').read()
+
+    def file(route):
+        asked = re.match(r'bytes=(\d+)-(\d*)', route.request.headers.get('range', ''))
+        if not asked:
+            return route.fulfill(status=200, content_type='video/webm', headers={'Accept-Ranges': 'bytes'}, body=data)
+        first = int(asked.group(1))
+        last = min(int(asked.group(2)) if asked.group(2) else len(data) - 1, len(data) - 1)
+        return route.fulfill(status=206, content_type='video/webm', headers={'Accept-Ranges': 'bytes', 'Content-Range': f'bytes {first}-{last}/{len(data)}'}, body=data[first:last + 1])
+
+    page.route('**/v1/learn/lessons/*/file*', file)
+    page.route('**/v1/explore/experiences/*/cover*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
+    page.route('**/v1/learn/lessons/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
+
+
+def explore(page, tid, state):
+    if state in ('offer', 'offer-paid'):
+        tid('offer-title').wait_for()
+        if state == 'offer-paid':
+            tid('offer-paid-paid').click()
+            tid('offer-price').scroll_into_view_if_needed()
+        return
+    tid('explore-view').first.wait_for()
+    if state == 'empty':
+        return tid('explore-none').wait_for()
+    if state == 'error':
+        return tid('explore-problem').wait_for()
+    if state == 'filter':
+        tid('explore-filter').click()
+        return tid('explore-kind-menu').wait_for()
+    if state in ('booked', 'hosting'):
+        tid(f'explore-view-{state}').click()
+        return tid('experience-exp_1').wait_for()
+    tid('experience-exp_1').wait_for()
+    if state == 'home':
+        return
+    tid('experience-exp_1').click()
+    tid('experience-title').wait_for()
+    page.wait_for_timeout(300)
+    if state == 'page-lower':
+        tid('experience-report').scroll_into_view_if_needed()
+    elif state in ('place', 'move'):
+        tid('time-exs_1').click()
+        tid('place-move').wait_for()
+        if state == 'move':
+            tid('place-move').click()
+            tid('move-exs_3').wait_for()
+    elif state in ('hosted-sheet', 'cancel'):
+        tid('time-exs_3').click()
+        tid('hosted-cancel').wait_for()
+        if state == 'cancel':
+            tid('hosted-cancel').click()
+            tid('cancel-yes').wait_for()
+    elif state == 'time':
+        tid('time-add').click()
+        tid('time-save').wait_for()
+    elif state == 'report':
+        tid('experience-report').click()
+        tid('explore-report-send').wait_for()
+
+
 def prepare(page, setup):
-    pass
+    if not (setup or '').startswith('m4-'):
+        return
+    pictures(page)
+    page.reload()
+    tid = page.get_by_test_id
+    if setup.startswith('m4-explore-'):
+        explore(page, tid, setup[len('m4-explore-'):])
+        return page.wait_for_timeout(300)
+    tid('learn-view').first.wait_for()
+
+    def lesson_page():
+        tid('lesson-vid_l1').first.click()
+        tid('lesson-title').wait_for()
+        page.wait_for_timeout(900)
+
+    if setup == 'm4-learn-empty':
+        tid('learn-none').wait_for()
+    elif setup == 'm4-learn-error':
+        tid('learn-problem').wait_for()
+    elif setup == 'm4-learn-filter':
+        tid('learn-filter').click()
+        tid('learn-subject-menu').wait_for()
+    elif setup == 'm4-learn-courses':
+        tid('learn-view-courses').click()
+        tid('course-crs_1').wait_for()
+    elif setup == 'm4-learn-started':
+        tid('learn-view-started').click()
+        tid('course-crs_1').wait_for()
+    elif setup == 'm4-learn-teaching':
+        tid('learn-view-teaching').click()
+        tid('learn-make-course').wait_for()
+    elif setup == 'm4-lesson':
+        lesson_page()
+    elif setup == 'm4-lesson-lower':
+        lesson_page()
+        tid('lesson-report').scroll_into_view_if_needed()
+    elif setup == 'm4-lesson-controls':
+        lesson_page()
+        tid('lesson-controls').click()
+        page.wait_for_timeout(400)
+    elif setup in ('m4-lesson-questions', 'm4-lesson-asking'):
+        lesson_page()
+        tid('lesson-questions').click()
+        tid('question-lqn_1').wait_for()
+        if setup == 'm4-lesson-asking':
+            tid('questions-bar').click()
+            tid('questions-bar').fill('How do I greet a group of people?')
+            tid('questions-send').wait_for()
+    elif setup == 'm4-lesson-ratings':
+        lesson_page()
+        tid('lesson-ratings').click()
+        tid('rate-stars').wait_for()
+    elif setup == 'm4-lesson-details':
+        lesson_page()
+        tid('lesson-edit').click()
+        tid('edit-step-2-from').wait_for()
+    elif setup in ('m4-course', 'm4-course-paid', 'm4-course-mine', 'm4-course-details'):
+        tid('learn-view-courses').click()
+        tid('course-crs_1').click()
+        tid('course-title').wait_for()
+        if setup == 'm4-course-details':
+            tid('course-edit').click()
+            tid('course-lesson-1').wait_for()
+    else:
+        tid('lesson-vid_l1').first.wait_for()
+    page.wait_for_timeout(300)
 
 
 def check(page, name):
-    return []
+    out = []
+    if name == 'm4-lesson':
+        # The lesson plays, carries on where the person stopped, and its line has one segment per YuhStep.
+        v = page.evaluate("() => { const v = document.querySelector('[data-testid=lesson-player] video'); return v ? { t: v.currentTime, paused: v.paused } : null; }")
+        if not v:
+            out.append('the lesson has no video')
+        elif v['t'] < 370:
+            out.append(f"the lesson did not carry on where the person stopped ({v['t']} s, not about 380)")
+        n = page.locator('[data-testid^=lesson-line-]:not([data-testid=lesson-line-spark])').count()
+        if n != 2:
+            out.append(f'the line has {n} segments for 2 YuhSteps')
+    if name.startswith('m4-explore-') and not any(x in name for x in ('host', 'time', 'cancel')) and re.search(r'\d+ booked|\d+ places? left', page.evaluate("() => document.querySelector('#root').innerText")):
+        out.append('a guest sees how many booked')
+    # No public counts anywhere in YuhLearn (rule 31).
+    words = page.evaluate("() => document.querySelector('#root').innerText")
+    if name not in ('m4-lesson-details',) and re.search(r'\d+ (learners|views|people have finished)', words):
+        out.append('a public count shows in YuhLearn')
+    return out

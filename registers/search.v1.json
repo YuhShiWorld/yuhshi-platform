@@ -93,6 +93,19 @@
     }
    }
   },
+  "yuhletter": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhLetter: YuhShi’s news by email",
+     "description": "News, safety notes and culture from YuhShi by email, on the day you choose. Confirmed by you first, no tracking, and you can stop at any time."
+    }
+   }
+  },
   "yuhevents": {
    "index": true,
    "structuredData": [

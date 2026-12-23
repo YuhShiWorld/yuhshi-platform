@@ -45,6 +45,7 @@ import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
 import { useMentionProblem } from '../../components/Mentions';
 import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode as modeOf, MODES, postsNow, promptAt, records, ringFraction, secondsOfSpace, SPEEDS, startMode, stepMode, TIMERS, type Makes, type ModeId, type RecordMode } from './logic';
+import { reportedKey } from '../../calls/keep-safety';
 
 const C = create.camera;
 type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | 'text' | null;
@@ -131,8 +132,6 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [groupRoom, setGroupRoom] = useState<RoomView | null>(null);
   const camera = useCamera(!hopCall && !groupRoom);
   const record = records(mode) ? mode : null;
-  const lessonsOpen = false;
-  const locked = mode === 'lessons' && !lessonsOpen;
   const length = record ? lengthFor(record, lengths) : 0;
   const used = clips.reduce((n, c) => n + c.seconds, 0) + (recordingSince ? (now - recordingSince) / 1000 : 0);
   const recording = recordingSince !== null;
@@ -193,7 +192,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   );
 
   const startClip = useCallback(() => {
-    if (!record || locked || camera.state !== 'on' || recording) return;
+    if (!record || camera.state !== 'on' || recording) return;
     if (lowSpace(space_) && space_ !== null && space_ <= 0) return setProblem(w.t('create.full'));
     if (used >= length) return;
     if (camera.start()) {
@@ -211,7 +210,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       setSaved(false);
       buzz();
     }
-  }, [record, locked, camera, recording, space_, used, length, w, track]);
+  }, [record, camera, recording, space_, used, length, w, track]);
 
   async function stopClip() {
     if (!recordingSince) return;
@@ -300,8 +299,8 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     }
     setPicked(out);
     const total = out.reduce((n, p) => n + p.seconds, 0);
-    const first = (['glints', 'yarns'] as const).find((f) => postsNow(makes(f, total, lessonsOpen)));
-    setPostAs(record && record !== 'lessons' && postsNow(makes(record, total, lessonsOpen)) ? record : (first ?? null));
+    const first = (['glints', 'yarns', 'lessons'] as const).find((f) => postsNow(makes(f, total)));
+    setPostAs(record && postsNow(makes(record, total)) ? record : (first ?? null));
     setSheet('upload');
   }
 
@@ -381,7 +380,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       if (e.key === ' ' && el && (el.getAttribute('role') === 'button' || el.getAttribute('role') === 'tab' || el.tagName === 'BUTTON')) return;
       e.preventDefault();
       if (a.do === 'close') close();
-      else if (a.do === 'record' && record && !locked) pressRecord();
+      else if (a.do === 'record' && record) pressRecord();
       else if (a.do === 'upload') void choose();
       else if (a.do === 'mode') setMode(a.mode);
       else if (a.do === 'step') setMode(stepMode(mode, a.by));
@@ -401,7 +400,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       for (const f of files) out.push({ blob: f, type: f.type, seconds: await secondsOf(f), uri: null });
       setPicked(out);
       const total = out.reduce((n, p) => n + p.seconds, 0);
-      setPostAs((['glints', 'yarns'] as const).find((f) => postsNow(makes(f, total, lessonsOpen))) ?? null);
+      setPostAs((['glints', 'yarns', 'lessons'] as const).find((f) => postsNow(makes(f, total))) ?? null);
       setSheet('upload');
     };
     document.addEventListener('dragover', over);
@@ -454,7 +453,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             if (wasGo) {
               const name = hopCall.call.other?.displayName ?? w.t('video.someone');
               return setCallNote(
-                how === 'declined' ? w.t('go.declined', { name }) : how === 'no-answer' ? w.t('go.noAnswer', { name }) : how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
+                how === 'declined' ? w.t('go.declined', { name }) : how === 'no-answer' ? w.t('go.noAnswer', { name }) : how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
               );
             }
             if (how === 'next') return;
@@ -489,7 +488,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             />
             <View style={{ flex: 1, minHeight: 0, flexDirection: 'row' }} onLayout={(e) => setMiddle(e.nativeEvent.layout.height)}>
               <View style={{ flex: 1, minHeight: 0, justifyContent: 'flex-end', overflow: 'hidden' }}>
-                {record && !locked && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
+                {record && (camera.state === 'off' || camera.state === 'none') ? <CameraOff state={camera.state} onRetry={camera.retry} /> : null}
                 {/* A text YuhYarn needs no camera: without one, Text stays one tap away in Yarn mode. */}
                 {record === 'yarns' && (camera.state === 'off' || camera.state === 'none') ? (
                   <View style={{ alignItems: 'center', paddingBottom: space.sm }}>
@@ -516,9 +515,8 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                     }}
                     offline={offline}
                   /> : null}
-                {locked ? <LessonLocked onGlint={() => setMode('glints')} /> : null}
               </View>
-              {record && !locked && camera.state === 'on' && !recording ? (
+              {record && camera.state === 'on' && !recording ? (
                 <Rail
                   collapsed={!railFits}
                   labels={labels && !reduced ? true : labels}
@@ -551,7 +549,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                 <Banner tone="warning" icon="failed" message={problem} testID="create-problem" />
               </View>
             ) : null}
-            {record && !locked ? (
+            {record ? (
               <Bottom
                 compact={compact}
                 prompt={!recording && !clips.length && promptIndex !== null ? w.t(`create.prompt.${promptAt(promptIndex)}` as WordKey) : null}
@@ -678,7 +676,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           />
         }
       >
-        <UploadBody picked={picked} postAs={postAs} onPostAs={setPostAs} teacher={lessonsOpen} onTrim={async () => {
+        <UploadBody picked={picked} postAs={postAs} onPostAs={setPostAs} onTrim={async () => {
           const one = picked[0];
           if (!one) return;
           const edited = await editVideo(one.blob);
@@ -1440,23 +1438,10 @@ function WayTiles({ value, onChange }: { value: Way; onChange: (v: Way) => void 
 const TILE_MIN = 70;
 const TILE_HEIGHT = 84;
 
-function LessonLocked({ onGlint }: { onGlint: () => void }) {
-  const { w } = useApp();
-  const cinema = useCinema();
-  return (
-    <Panel title={w.t('create.lesson.title')} testID="create-lesson-locked" footer={<Button fullWidth variant="secondary" label={w.t('create.lesson.glint')} onPress={onGlint} testID="create-lesson-glint" />}>
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
-        <Icon name="lock" color={cinema.ink} />
-        <Text variant="body.secondary" color={cinema.ink} style={{ flex: 1 }}>{w.t('create.lesson.locked')}</Text>
-      </View>
-    </Panel>
-  );
-}
-
-function UploadBody({ picked, postAs, onPostAs, teacher, onTrim }: { picked: Picked[]; postAs: RecordMode | null; onPostAs: (f: RecordMode) => void; teacher: boolean; onTrim: () => void }) {
+function UploadBody({ picked, postAs, onPostAs, onTrim }: { picked: Picked[]; postAs: RecordMode | null; onPostAs: (f: RecordMode) => void; onTrim: () => void }) {
   const { w } = useApp();
   const total = picked.reduce((n, p) => n + p.seconds, 0);
-  const rows = (['glints', 'yarns', 'lessons'] as const).map((f) => ({ f, m: makes(f, total, teacher) }));
+  const rows = (['glints', 'yarns', 'lessons'] as const).map((f) => ({ f, m: makes(f, total) }));
   const anyFits = rows.some((r) => postsNow(r.m));
   const say = (f: RecordMode, m: Makes): string => {
     switch (m.kind) {
@@ -1467,7 +1452,6 @@ function UploadBody({ picked, postAs, onPostAs, teacher, onTrim }: { picked: Pic
       case 'steps': return w.t('create.makes.steps', { n: m.n });
       case 'too-short': return w.t('create.makes.tooShort', { time: clock(m.min) });
       case 'too-long': return w.t('create.makes.tooLong', { time: clock(m.max) });
-      case 'teachers': return w.t('create.makes.teachers');
     }
     return f;
   };
@@ -1487,7 +1471,7 @@ function UploadBody({ picked, postAs, onPostAs, teacher, onTrim }: { picked: Pic
         layout="list"
         flush
         value={postAs}
-        onChange={(f) => postsNow(makes(f, total, teacher)) && onPostAs(f)}
+        onChange={(f) => postsNow(makes(f, total)) && onPostAs(f)}
         options={rows.map((r) => ({ value: r.f, label: modeOf(r.f).name, hint: say(r.f, r.m) + (postsNow(r.m) ? '' : r.m.kind === 'story' || r.m.kind === 'steps' || r.m.kind === 'lesson' ? ` ${w.t('create.makes.soon')}` : '') }))}
         testID="create-upload-post-as"
       />

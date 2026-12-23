@@ -228,7 +228,7 @@
   },
   {
    "id": "yuhcheck",
-   "rule": "YuhCheck in live conversations (MVP2 6.6, owner 2026-12-16; registers/calls.v1.json): one small check-in pill at MVP2's times (YuhHop and YuhGo 2, 7, 15, 30, 60 minutes and every 30 after; G-YuhGo host 5, 60 and every 30 after, members 15 and 30), asking whether it is still going well; Yes closes it, No offers that checkpoint's choices (in YuhGo Next is Keep going; a G-YuhGo member's Keep Up with Host & Leave is plain Leave, as everyone already keeps up with the host; from 60 minutes, Wrap Up in 5 Minutes first: a quiet countdown both sides see, ending nothing). No sound, gone after 10 seconds unanswered, never two at once, and it waits while a sheet, a softened start, ringing, a break or a camera question is open. Never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them. One part, YuhCheckPill in @yuhshi/ui (parts.yuhCheck); packages/registers/test/calls.test.ts and apps/app/test/calls.test.tsx refuse anything else."
+   "rule": "YuhCheck in live conversations (MVP2 6.6, owner 2026-12-16; registers/calls.v1.json): one small check-in pill at MVP2's times (YuhHop and YuhGo 2, 7, 15, 30, 60 minutes and every 30 after; G-YuhGo host 5, 60 and every 30 after, members 15 and 30), asking whether it is still going well; Yes closes it, No offers that checkpoint's choices (in YuhGo Next is Keep going; a G-YuhGo member's Keep Up with Host & Leave is plain Leave, as everyone already keeps up with the host; from 60 minutes, Wrap Up in 5 Minutes first: a quiet countdown both sides see, ending nothing). No sound, gone after 10 seconds unanswered, never two at once, and it waits while a sheet, a softened start, ringing, a break or a camera question is open. Never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them. One part, CheckInPill in @yuhshi/ui (parts.yuhCheck); packages/registers/test/calls.test.ts and apps/app/test/calls.test.tsx refuse anything else. Hosts of YuhPub, event and YuhSpace rooms get host-only check-ins too (owner, 2026-12-23). No always offers Report and Leave (Block too in one-to-one calls). Never a system notification; none after a report. Answers are never kept, shown to the other side or used for anything else."
   },
   {
    "id": "group-calls",
@@ -389,6 +389,50 @@
   {
    "id": "keep-up-alerts",
    "rule": "Keep up alerts (owner, 2026-12-23): Keep up applies at once and opens Alerts through the shared `KeepUpAlerts`; Keeping up opens the same list; the choices and their order live in `registers/notifications.v1.json` `keepUp.presets` and are only quick ways to set the Keep up setting (`applyPreset`, `presetOf`). Keeping up is a soft wash of Spirit with a Spirit edge, never almost white. Rule 64 in CLAUDE.md; tests `packages/registers/test/rating.test.ts`, `apps/app/test/rating.test.tsx`."
+  },
+  {
+   "id": "all-of-yuhshi",
+   "rule": "All of YuhShi (owner, 2026-12-23: \"I agree with you\"): Search shows every place in groups, each with its picture and its name, until someone types (`AllPlaces`, `parts.places`, `registers/all-places.v1.json`). The same screen opens from the first row in Profile and the last item of the side rail; YuhHome gets no new button. A place shows only once its screen exists. On touch screens the keyboard opens only when the box is tapped, so the places show whole. A new service people go to is added to the register in the same pull request."
+  },
+  {
+   "id": "chat",
+   "rule": "YuhChat (owner, 2026-12-23: \"Approved. Go\"; `registers/chat.v1.json`): private messages only between people who keep up with each other, and YuhYarn replies, quick reactions and Ask answers, which go to the creator alone and land there. Messages are written and shown only through `ChatBar` (the one `Composer`), `MessageView` and `chat-store.ts`; nothing shows a count, last seen or a gift button, and there are no voice notes; Read and writing show only through the message signs. `canChat` decides who may write, on the server too; across a block the chat is gone for both. YuhYarns have no public YuhComments: the server refuses them. The creator chooses who can reply and the Ask sticker while posting or later. Messages are not end-to-end encrypted, and no text may say so; YuhShi's safety team reads one only after it is reported, with up to 5 on each side, every look recorded (Console, Reports)."
+  },
+  {
+   "id": "assist",
+   "rule": "YuhAssist (`registers/assist.v1.json`): it answers only from its own register and approved YuhBlog posts, on the device; a question never leaves the phone and is not kept; with no answer it says so and never guesses; safety comes first and leads to Get help now. Nothing it suggests happens without a tap, and tips can be turned off in one. It opens with `openAssist(question)` from anywhere: Search with no result, Settings, Profile and YuhChat."
+  },
+  {
+   "id": "letter",
+   "rule": "YuhLetter (`registers/letter.v1.json`): it is sent only by `sendLetters`, only to addresses their owner confirmed with a button and only for issues a second person approved, on the person's day, hour, topics and language, never in quiet hours. The email is laid out by `letterHtml` with a plain version beside it: pictures from YuhShi's own address with their words, no tracking pixel or tracked link, no script. Every issue has Unsubscribe, also the mail app's own button (`/api/letter/stop`, a POST only); stopping, an address that no longer works, and an account that ends delete the address at once. Staff see totals, never who."
+  },
+  {
+   "id": "signs",
+   "rule": "Message signs, \"the bridge\" (owner approved, 2026-12-23; `registers/chat.v1.json` `signs`, `parts.signs`): message states, writing signs and \"new\" marks are drawn only with the parts in `packages/ui/src/components/Signs.tsx` (`Bridge`, `NewSpark`, `DoingRing`, `DoingNow`, `NewLine`). The left dot is you, the right dot is them, never mirrored; every state has its own shape and is read aloud in words; New is YuhShi's spark, never a number and never a plain dot, on the bell and the bottom bar too. YuhChat and YuhYarn replies show Waiting, Sent, Received, Read and Not sent; YuhSpace chat shows Sent and \"Read by\" one name and \"others\", never how many, only among people who share Read; YuhComments and YuhPub chat show only Waiting, Sent and Not sent. Show when I've read and Show when I'm writing or recording work both ways (Settings › Message signs). Never across a block, never stored beyond received and read."
+  },
+  {
+   "id": "yuhdrop",
+   "rule": "YuhDrop (owner, 2026-12-23: option A; `registers/video.v1.json` `drops`): a drop is created only by the person who started an ended, unreported call. Each person's own phone records only that person and makes a blurred, silent copy; the server stores the files and never encodes them. Someone's clear picture is never served before their yes; Remove Me deletes it and hides their name and country, and withdraw deletes everything. A YuhHop goes out only when both say yes; never across a block; an undropped one is deleted after 30 days. A whole drop is shown elsewhere only through `DropCard`."
+  },
+  {
+   "id": "one-checkout",
+   "rule": "Paying (`registers/billing.v1.json`): everything sold in YuhShi goes through the one checkout, `buy()` in `apps/app/src/pay.ts` (`CheckoutHost`, mounted once in the shell), and the server doors in `apps/api/src/entitlements.ts`. No screen draws its own checkout, types a price or works one out. The server works out every price; what the button says is what is charged. An order is paid only when the payment partner says so and the amount matches, and is then given, written in the double-entry ledger and handed to its seller in one transaction. A seller's part stays with the partner until the buyer has received what they bought."
+  },
+  {
+   "id": "yuhcart",
+   "rule": "YuhCart (owner, 2026-12-23): things bought together go through the one checkout. Only kinds in `registers/billing.v1.json` `cart.kinds` can be added; anything that renews, gifts and YuhWork never. Every item becomes its own order, paid to its own seller and refunded on its own. No countdowns, scarcity words, reminders or suggested add-ons in or about a cart. A cart is never shown to sellers or used for ads, insights, recommendations or YuhAssist. `addToCart` and `openCart` in `apps/app/src/cart.ts`."
+  },
+  {
+   "id": "yuhmarket",
+   "rule": "YuhMarket (`registers/market.v1.json`): previews are clean at normal size and carry the YuhShi mark and the seller's @username when zoomed or downloaded (a spoken tag in sound), always made on the server. No counts, ratings or bestsellers. No item is shown before a person approves it, and nobody decides on their own item or order. Each buyer pays the seller's price at the price level of the country on their account (owner, 2026-12-23: the geo standard), and the seller keeps the same share of what was paid. Items are shown elsewhere only through `ListingCard`."
+  },
+  {
+   "id": "yuhlearn",
+   "rule": "YuhLearn (`registers/learn.v1.json`): a YuhLesson is its video and passes every video check; the learning side never keeps a second copy. Lengths come from `registers/video.v1.json`. Stars only from people who finished, shown from 5. No streaks, no public counts. Single YuhLessons are free at launch; only whole YuhCourses are sold, at US$1 to US$500 (owner, 2026-12-23). A paid YuhCourse's lessons are only served by `/v1/learn` to people who have it, and it opens after two different staff approve it. Shown elsewhere only through `LessonCard`."
+  },
+  {
+   "id": "yuhexplore",
+   "rule": "YuhExplore (`registers/explore.v1.json`): experiences are live and online only, for up to 9 guests, so the whole group fits on the stage. A guest never sees who or how many booked. Nobody is seen or heard before saying yes. A paid place (US$1 to US$500; owner, 2026-12-23) is only given by `giveSeat` after a confirmed payment. The app promises reminders only when they can be sent."
   }
  ]
 }

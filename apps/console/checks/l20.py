@@ -149,6 +149,13 @@ def handler(state):
             ], 'urgent': [] if empty else [{'kind': 'comments', 'id': 'cmt_01JD3Z8K7Q2M4N5P6R7S8TURG1', 'to': 'en', 'since': '2026-12-17T08:00:00.000Z'}]})
         if url.endswith('/internal/v1/translation/fixed'):
             return send(200, {'ok': True})
+        if '/internal/v1/chat/reported/' in url:
+            m = lambda i, who, words, **o: {'id': f'msg_{i}', 'senderId': who, 'at': f'2026-12-01T07:5{i}:00.000Z', 'words': words, 'removed': False, 'attachment': None, 'reported': False, **o}
+            return send(200, {'ok': True, 'messages': [m(1, 'usr_9', 'Hello, is the room still free?'), m(2, 'usr_2', 'Yes. Send the deposit first to this account and I will hold it for you until Friday.', reported=True), m(3, 'usr_9', '', attachment='photo'), m(4, 'usr_2', '', removed=True)], 'earlier': [{'words': 'Yes, it is free.', 'at': '2026-12-01T07:51:00.000Z'}]})
+        if url.endswith('/internal/v1/letter') and route.request.method == 'GET':
+            posts = [{'id': 'bpo_1', 'title': 'Reply to YuhYarns in private', 'topics': ['product-news']}, {'id': 'bpo_2', 'title': 'Keeping calls safe for everyone', 'topics': ['safety']}]
+            issue = lambda i, status, **o: {'id': f'lis_{i}', 'status': status, 'note': 'Hello. Here is what is new this week.', 'returned': None, 'approvedAt': None, 'createdAt': '2026-12-21T08:00:00.000Z', 'sent': 0, 'opened': 0, 'unsubscribed': 0, 'posts': posts, 'mayApprove': False, **o}
+            return send(200, {'ok': True, 'subscribers': 128, 'waiting': [] if state == 'letter-empty' else posts, 'issues': [] if state == 'letter-empty' else [issue(1, 'draft'), issue(2, 'review', mayApprove=True), issue(3, 'approved', approvedAt='2026-12-22T08:00:00.000Z', sent=96)]})
         if url.endswith('/internal/v1/spotlight') and route.request.method == 'GET':
             # YuhSpotlight (MVP2): what staff chose, with each creator's answer.
             return send(200, {'ok': True, 'items': [] if state == 'spotlight-empty' else [
@@ -168,7 +175,7 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('rights', 'rights'), ('rights-empty', 'rights-empty')]
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-message', 'message'), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('rights', 'rights'), ('rights-empty', 'rights-empty'), ('console-letter', 'letter'), ('console-letter-empty', 'letter-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -193,8 +200,14 @@ with sync_playwright() as p:
             page.wait_for_timeout(800)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
-            if state in (None, 'empty', 'error', 'choose', 'missing'):
+            if state in (None, 'message', 'empty', 'error', 'choose', 'missing'):
                 page.get_by_role('tab', name='Reports').click()
+                page.wait_for_timeout(400)
+            if state == 'message':
+                page.get_by_test_id('open-message-msg_1').click()
+                page.get_by_test_id('message-msg_1').wait_for()
+            if state in ('letter', 'letter-empty'):
+                page.get_by_role('tab', name='YuhLetter').click()
                 page.wait_for_timeout(400)
             if state in ('partners', 'partner-open', 'country'):
                 page.get_by_role('tab', name='By country' if state == 'country' else 'Partners').click()

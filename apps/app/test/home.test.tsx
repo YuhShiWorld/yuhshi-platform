@@ -75,7 +75,7 @@ describe('what YuhHome decides', () => {
     expect(tokens).toMatch(/home: \{ tall: \{ width: 140, height: 236 \}, wide: \{ width: 280, height: 158 \}, yarn: \{ width: 94, height: 164 \}/);
     expect(tokens).toMatch(/tile: 66, tileRadius: 22, tileGap: 6/);
     const shell = readFileSync(join(import.meta.dirname, '..', 'src', 'screens', 'Shell.tsx'), 'utf8');
-    expect(shell).toMatch(/<TabBar tabs=\{TABS\} active=\{state\.tab\} onChoose=\{chooseTab\} onCreate=\{\(\) => setStarting\(true\)\} dots=\{dots\} floating away=\{barAway\}/);
+    expect(shell).toMatch(/<TabBar tabs=\{TABS\} active=\{state\.tab\} onChoose=\{chooseTab\}.* onCreate=\{\(\) => setStarting\(true\)\} dots=\{dots\} floating away=\{barAway\}/);
   });
 });
 
@@ -122,7 +122,8 @@ describe('YuhHome', () => {
     expect(g1.textContent).toContain('Maker G1');
     expect(await screen.findByTestId('home-card-L1')).toBeTruthy();
     expect(screen.queryByTestId('home-learn-soon')).toBeNull();
-    expect(screen.getByTestId('home-learn-soon-chip') ?? null).toBeTruthy();
+    // YuhLearn is open: no Opening soon beside its name.
+    expect(screen.queryByTestId('home-learn-soon-chip')).toBeNull();
   });
 
   it('keeps the host\'s initials while there is no live picture, and Opening soon while there are no YuhLessons', async () => {
@@ -200,7 +201,7 @@ describe('YuhHome', () => {
     expect(device.pathNow).toBe('/home/live');
     expect((await screen.findByTestId('family-live', {}, { timeout: 5000 })).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByTestId('family-lessons'));
-    expect(await screen.findByText('YuhLearn opens soon')).toBeTruthy();
+    expect((await screen.findByTestId('learn-none')).textContent).toContain('No YuhLessons here yet');
     expect(device.pathNow).toBe('/home/lessons');
   });
 });

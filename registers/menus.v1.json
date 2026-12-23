@@ -49,6 +49,16 @@
  ],
  "fixed": [
   {
+   "id": "letter-day",
+   "where": "app: screens/Letter.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "letter-hour",
+   "where": "app: screens/Letter.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "now-report-reason",
    "where": "app: calls/EventStage.tsx",
    "reason": "scale"
@@ -73,6 +83,21 @@
    "where": "app: components/HopChoices.tsx",
    "reason": "own-first",
    "first": "['none']"
+  },
+  {
+   "id": "chat-report-reason",
+   "where": "app: components/ChatReport.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "yarn-who-choice",
+   "where": "app: components/YarnReplies.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "yarn-ask-kind",
+   "where": "app: components/YarnReplies.tsx",
+   "reason": "pairs"
   },
   {
    "id": "report-reason",
@@ -215,6 +240,125 @@
   {
    "id": "host-audience",
    "where": "app: screens/Events.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "learn-subject",
+   "where": "app: screens/Learn.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "learn-level",
+   "where": "app: screens/Learn.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "learn-language",
+   "where": "app: screens/Learn.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "lesson-level",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "course-level",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "course-language",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "course-audience",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "course-paid",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "course-preview-choice",
+   "where": "app: screens/LearnEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "explore-kind",
+   "where": "app: screens/Explore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "explore-view",
+   "where": "app: screens/Explore.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "explore-place",
+   "where": "app: screens/Explore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "explore-language",
+   "where": "app: screens/Explore.tsx",
+   "reason": "own-first",
+   "first": "[ANY]"
+  },
+  {
+   "id": "offer-place",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "offer-language",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "own-first",
+   "first": "[NONE]"
+  },
+  {
+   "id": "offer-minutes",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "offer-group",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "offer-audience",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "offer-paid",
+   "where": "app: screens/ExploreEdit.tsx",
+   "reason": "pairs"
+  },
+  {
+   "id": "when-day",
+   "where": "app: components/WhenFields.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "when-time",
+   "where": "app: components/WhenFields.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "explore-report-reason",
+   "where": "app: screens/Explore.tsx",
    "reason": "scale"
   },
   {

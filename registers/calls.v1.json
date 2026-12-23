@@ -2,7 +2,7 @@
   "version": 1,
   "decided": "YuhShi 2.0 Master MVP Blueprint 6.6 (approved 2026-12-12), built 2026-12-16 (owner: \"YuhGo first, then G-YuhGo\"; \"YuhCheck in YuhHop too\"). YuhCheck replaces the 10-minute checkpoints of 2026-12-08; their wrap-up idea stays as the Wrap Up in 5 Minutes choice (owner, 2026-12-16). G-YuhGo built 2026-12-16 on YuhShi's own LiveKit group server (owner: \"Own LiveKit server (Recommended)\").",
   "yuhcheck": {
-    "rule": "A small pill at the elapsed times below asks whether the conversation is still going well (Yes or No). The conversation goes on behind it; an unanswered pill goes after answerSeconds; it never makes a sound, never stacks (only the newest due checkpoint shows) and waits while something important is happening. It is never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them.",
+    "rule": "A small pill at the elapsed times below asks whether the conversation is still going well (Yes or No). The conversation goes on behind it; an unanswered pill goes after answerSeconds; it never makes a sound, never stacks (only the newest due checkpoint shows) and waits while something important is happening. It is never a safety tool: Leave, Mute, Camera, Mic, Block and Report stay one tap away and the pill never covers them. Hosts of YuhPub, YuhEvents rooms and YuhSpace rooms get their own host-only check-ins (owner, 2026-12-23).",
     "answerSeconds": 10,
     "sound": false,
     "deferWhile": [
@@ -11,7 +11,10 @@
       "ringing",
       "break",
       "camera-asking",
-      "reporting"
+      "reporting",
+      "other-notice",
+      "small",
+      "background"
     ],
     "stages": [
       "warming-up",
@@ -19,7 +22,8 @@
       "flowing",
       "deep-in-it",
       "marathon",
-      "still-rolling"
+      "still-rolling",
+      "time-up"
     ],
     "tables": {
       "one-to-one": {
@@ -138,6 +142,93 @@
             ]
           }
         ]
+      },
+      "pub-host": {
+        "note": "YuhPub, the host only (owner, 2026-12-23: YuhCheck improvements). Viewers and guests on stage never see it. A YuhPub ends at 4 hours, so there is no every-30 after the last.",
+        "hostOnly": true,
+        "points": [
+          {
+            "minute": 30,
+            "stage": "deep-in-it",
+            "no": [
+              "take-break",
+              "wrap-up",
+              "end-live"
+            ]
+          },
+          {
+            "minute": 60,
+            "stage": "marathon",
+            "no": [
+              "take-break",
+              "wrap-up",
+              "end-live"
+            ]
+          },
+          {
+            "minute": 120,
+            "stage": "still-rolling",
+            "no": [
+              "take-break",
+              "wrap-up",
+              "end-live"
+            ]
+          },
+          {
+            "minute": 180,
+            "stage": "still-rolling",
+            "no": [
+              "take-break",
+              "wrap-up",
+              "end-live"
+            ]
+          }
+        ]
+      },
+      "event-host": {
+        "note": "YuhEvents rooms, the host only: at the event's planned end (startsAt + minutes), then every 30. Never shown to the audience or people on stage.",
+        "hostOnly": true,
+        "from": "planned-end",
+        "points": [
+          {
+            "minute": 0,
+            "stage": "time-up",
+            "no": [
+              "wrap-up",
+              "end-everyone"
+            ]
+          }
+        ],
+        "after": {
+          "everyMinutes": 30,
+          "stage": "still-rolling",
+          "no": [
+            "wrap-up",
+            "end-everyone"
+          ]
+        }
+      },
+      "space-host": {
+        "note": "YuhSpace drop-in rooms, the host only: from 60 minutes, then every 30.",
+        "hostOnly": true,
+        "points": [
+          {
+            "minute": 60,
+            "stage": "marathon",
+            "no": [
+              "wrap-up",
+              "end-everyone"
+            ]
+          }
+        ],
+        "after": {
+          "everyMinutes": 30,
+          "stage": "still-rolling",
+          "no": [
+            "wrap-up",
+            "end-everyone"
+          ]
+        }
       }
     },
     "replace": {
@@ -173,6 +264,93 @@
     "wrapUp": {
       "minutes": 5,
       "rule": "Owner, 2026-12-16 (kept from the 2026-12-08 wrap-up points): Wrap Up in 5 Minutes at 60 minutes and every 30 after. Everyone in the call sees a quiet note counting down; nothing ends by itself, and anyone can still end the call or keep going."
+    },
+    "safety": {
+      "rule": "No always offers Report and Leave where the person is looking (owner, 2026-12-23), as well as one tap away on the call screen; in YuhHop and YuhGo Block too. They come last, Report at the very end. In a two-person call Leave is End. Host-only tables keep their own End, and Report stays on each person's tile.",
+      "tables": [
+        "one-to-one",
+        "group-host",
+        "group-member"
+      ],
+      "leaveAs": {
+        "one-to-one": "end",
+        "group-host": "leave",
+        "group-member": "leave"
+      },
+      "oneToOneAlso": [
+        "block"
+      ],
+      "always": [
+        "report"
+      ]
+    },
+    "answerSecondsScreenReader": 30,
+    "private": {
+      "rule": "Answers stay on the phone that gave them: the other side is never told someone tapped No, except through what they then choose (Wrap up, which everyone sees). Never kept after the call, never sent to the server, never used for matching, ranking, ads, YuhInsights or YuhAssist.",
+      "kept": false,
+      "sentToServer": false,
+      "neverUsedFor": [
+        "matching",
+        "ranking",
+        "ads",
+        "YuhInsights",
+        "YuhAssist"
+      ]
+    },
+    "noAnswer": "A pill that times out counts as no answer: nothing happens and it is never asked again early; the next one comes at its own time.",
+    "afterReport": "none",
+    "notStackedWith": {
+      "pub": [
+        "few-minutes",
+        "ending"
+      ],
+      "rule": "Never two notices at once: while YuhPub's 5-minute warning or its end shows, a due check-in waits; it shows when they are gone, if no newer one has come."
+    },
+    "devices": {
+      "phone": "Above the call's bottom tools, never over captions, the speaker's picture or the safety controls; at 200% text on a 360 px phone it wraps and never pushes a control off the screen.",
+      "wide": "Tablets and computers: at the top middle of the call, the same size as on the phone (parts.yuhCheck.maxWidth); never stretched.",
+      "keys": {
+        "yes": "y",
+        "no": "n"
+      },
+      "small": "While the call is in the floating player or YuhShi is in the background, a due check-in waits and shows on coming back. Never a system notification.",
+      "offline": "Worked out on the phone, so it still shows with no connection; a choice that needs the server (Wrap up for everyone) is sent when the connection comes back, saying Waiting for connection."
+    },
+    "readOut": {
+      "once": true,
+      "polite": true,
+      "timeLine": false,
+      "wrapUpAtMinutes": [
+        1,
+        0
+      ]
+    },
+    "culture": {
+      "rule": "Topics and games are checked for every culture before translation: never a country's politics, religion or money. Festival asks about a festival or holiday the person loves, chosen by them; it never names one.",
+      "checked": "2026-12-23",
+      "topics": {
+        "home-food": "ok",
+        "morning": "ok",
+        "music": "ok",
+        "festival": "ok, open choice",
+        "word": "ok",
+        "place": "ok",
+        "learned": "ok",
+        "weekend": "ok"
+      },
+      "games": {
+        "two-truths": "ok",
+        "one-word": "ok",
+        "teach-word": "ok",
+        "guess-where": "ok",
+        "favourites": "ok",
+        "would-you": "ok"
+      },
+      "never": [
+        "politics",
+        "religion",
+        "money"
+      ]
     }
   },
   "yuhgo": {

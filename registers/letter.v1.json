@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "source": "YuhBlog integration brief, section 14 (LOCKED; owner, 2026-12-17: \"YuhLetter and YuhAssist should be applicable here where necessary and fully automated too\"); build split M1 (2026-12-23): a person confirms by email before anything is sent; a second staff member approves each issue. Built by session M1.",
+ "name": "YuhLetter",
+ "sender": "updates",
+ "signUp": {
+  "doubleOptIn": true,
+  "confirmHours": 48,
+  "againAfterMinutes": 10,
+  "askedPerHour": 200,
+  "rule": "The answer is the same whether or not the address is known. Nothing but the confirming email is sent before the person confirms; an address never confirmed is deleted when the link ends."
+ },
+ "choices": {
+  "days": [
+   "monday",
+   "tuesday",
+   "wednesday",
+   "thursday",
+   "friday",
+   "saturday",
+   "sunday"
+  ],
+  "day": "monday",
+  "hours": [
+   7,
+   8,
+   9,
+   12,
+   17,
+   18,
+   19,
+   20
+  ],
+  "hour": 8,
+  "quiet": "no hour in quiet hours can be chosen, and nothing is sent from 21:00 to 07:00 local time",
+  "quietFrom": 21,
+  "quietUntil": 7,
+  "importantTopics": [
+   "safety"
+  ],
+  "important": "Safety posts go to everyone once, whatever their topics"
+ },
+ "issue": {
+  "steps": [
+   "draft",
+   "review",
+   "approved"
+  ],
+  "approval": "second-staff: never the person who made it or sent it for approval",
+  "noteMax": 400,
+  "openForDays": 8,
+  "postsMax": 12,
+  "empty": "nothing is sent to a person with no post for them"
+ },
+ "privacy": {
+  "tracking": "no tracking pixels and no tracked links",
+  "staffSee": "totals only: sent, opened on the web, unsubscribed",
+  "leaving": "an unsubscribed, bounced or complaining address is deleted at once"
+ },
+ "waitsFor": {
+  "send": "the email partner's account (registers/contacts.v1.json updates@news.yuhshi.com)",
+  "html": "pictures in the email and the mail app's own unsubscribe button: the email provider part takes plain text only",
+  "countrySwitches": "leaving out posts about a feature not open in the person's country (Console switches, M5)"
+ }
+}

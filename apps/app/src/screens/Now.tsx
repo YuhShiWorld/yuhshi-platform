@@ -27,11 +27,12 @@ import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
-import { CallCheck } from '../calls/CallCheck';
+import { CallCheck, sendWhenBack } from '../calls/CallCheck';
 import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
-import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
+import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
+import { reportedKey, sendBlock, sendReport as sendCallReport } from '../calls/keep-safety';
 
 export type CallView = HopCallView;
 type Status = HopStatus;
@@ -76,7 +77,7 @@ export function Now({ nav }: { nav: Navigate }) {
   const [notice, setNotice] = useState<string | null>(() => {
     const how = handedOver;
     handedOver = null;
-    return how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null;
+    return how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null;
   });
   const stageRef = useRef<Stage>('setup');
   stageRef.current = stage;
@@ -141,7 +142,7 @@ export function Now({ nav }: { nav: Navigate }) {
       // and then go through same cycle").
       if (how === 'next') setStage('confirm');
       else {
-        setNotice(how === 'report' ? w.t('now.reported') : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null);
+        setNotice(how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('now.theyLeft') : null);
         setStage('setup');
       }
     },
@@ -366,7 +367,17 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // off: the camera was refused (blocked); none: no camera, or it could not be opened (busy in another app).
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'report' | 'phrases'>(null);
+  // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
+  const [wrapWaiting, setWrapWaiting] = useState(false);
+  const onCall = useRef(true);
+  useEffect(
+    () => () => {
+      onCall.current = false;
+    },
+    [],
+  );
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [sending, setSending] = useState(false);
@@ -577,7 +588,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     if (r.ok && !PREVIEW) setView(r.data.call);
   };
   const leave = async (how: 'next' | 'end' | 'block') => {
-    await session.api.post(`/v1/now/calls/${call.id}/${how}`);
+    if (how === 'block') await sendBlock(session, `/v1/now/calls/${call.id}/block`, other?.userId ?? null);
+    else await session.api.post(`/v1/now/calls/${call.id}/${how}`);
     onDone(how);
   };
   const takeBreak = (on: boolean) => {
@@ -589,20 +601,25 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     if (c === 'next') return void leave('next');
     if (c === 'take-break') return takeBreak(true);
     if (c === 'wrap-up') {
-      // Both sides see the same countdown (the server keeps when it was chosen); nothing ends by itself.
+      // Both sides see the same countdown (the server keeps when it was chosen); nothing ends by itself. With no
+      // connection it waits and goes when the connection comes back, saying so (YuhCheck improvements, 2026-12-23).
       setView((v) => ({ ...v, wrapUntil: new Date(Date.now() + CALLS.yuhcheck.wrapUp.minutes * 60_000).toISOString() }));
-      void session.api.post<{ call: CallView }>(`/v1/now/calls/${call.id}/wrap`).then((r) => r.ok && r.data.call && setView(r.data.call));
+      void sendWhenBack(() => session.api.post<{ call: CallView }>(`/v1/now/calls/${call.id}/wrap`), { waiting: setWrapWaiting, alive: () => onCall.current, done: (d) => d.call && setView(d.call) });
       return;
     }
+    // No always offers Block and Report where the person is looking; they do what their tiles do.
+    if (c === 'block') return void leave('block');
+    if (c === 'report') return setSheet('report');
     if (c === 'keep-up-end' && other) void session.queue('keep_up.started', snap.me?.userId ?? '', { creator: other.userId }, 'essential');
     if (c === 'keep-up-end' || c === 'end' || c === 'leave') return void leave('end');
   };
   const report = async () => {
     if (!reason) return;
     setSending(true);
-    const r = await session.api.post(`/v1/now/calls/${call.id}/report`, { reason, alsoBlock, frames: frames.current });
+    const r = await sendCallReport(session, `/v1/now/calls/${call.id}/report`, other?.userId ?? null, { reason, alsoBlock, frames: frames.current });
     setSending(false);
-    if (r.ok || r.kind === 'offline') onDone('report');
+    if (r.ok) onDone('report');
+    else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
 
   const corner = Math.round(Math.min(width, height) * 0.28);
@@ -703,7 +720,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                       <PassThroughPill icon="video" label={w.t('call.videoAgain')} accessibilityLabel={w.t('call.videoAgainLabel')} onPress={() => void tellWeak(false)} testID="call-video-again" />
                     ) : null}
                     {videoOut && !soundOnly ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
-                {view.wrapUntil ? <WrapNote until={view.wrapUntil} /> : null}
+                {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
                 )}
@@ -754,6 +771,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               flush
             />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={sending} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
@@ -835,8 +853,12 @@ export function CallCard({ icon, title, line, children, testID }: { icon: IconNa
   );
 }
 
-/** Wrap Up in 5 Minutes: a quiet countdown both people see; when it reaches the end it goes, and the call goes on. */
-export function WrapNote({ until }: { until: string }) {
+/**
+ * Wrap Up in 5 Minutes: a quiet countdown both people see; when it reaches the end it goes, and the call goes on.
+ * Screen readers hear it only at 1 minute left and at the end, never every second (YuhCheck improvements,
+ * 2026-12-23). `waiting`: chosen with no connection, it says so until it reaches the other side.
+ */
+export function WrapNote({ until, waiting = false }: { until: string; waiting?: boolean }) {
   const { w } = useApp();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -845,6 +867,13 @@ export function WrapNote({ until }: { until: string }) {
   }, []);
   // Never more than the choice's 5 minutes, whatever the clocks on the two sides say.
   const left = Math.min(CALLS.yuhcheck.wrapUp.minutes, Math.ceil((Date.parse(until) - now) / 60_000));
+  const said = useRef<number | null>(null);
+  useEffect(() => {
+    const at = Math.max(0, left);
+    if (said.current === at || !readWrapAt(at)) return;
+    said.current = at;
+    AccessibilityInfo.announceForAccessibility?.(w.t(at === 0 ? 'yuhcheck.wrapEnded' : 'yuhcheck.wrapRead'));
+  }, [left, w]);
   if (left <= 0) return null;
-  return <PassThroughPill icon="timer" label={w.t('call.wrapping', { minutes: left })} accessibilityLabel={w.t('call.wrapLabel', { minutes: left })} testID="call-wrap" />;
+  return <PassThroughPill icon="timer" label={w.t('call.wrapping', { minutes: left })} detail={waiting ? w.t('yuhcheck.waiting') : undefined} accessibilityLabel={w.t('call.wrapLabel', { minutes: left })} testID="call-wrap" />;
 }

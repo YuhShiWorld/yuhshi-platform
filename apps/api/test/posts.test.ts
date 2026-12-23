@@ -252,9 +252,8 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');
     const staff = await reviewer('staff@example.com');
-    // Too short for a Glint, Lessons not yet open, and no default for who can see it.
+    // Too short for a Glint, and no default for who can see it.
     expect((await upload(ama.sessionToken, 'portrait.mp4')).json()).toMatchObject({ ok: false, message: expect.stringContaining('at least 5 seconds') });
-    expect((await upload(ama.sessionToken, 'glint.mp4', 'lessons')).json()).toMatchObject({ ok: false, message: 'YuhLessons come with YuhLearn.' });
     const main = (await upload(ama.sessionToken, 'glint.mp4')).json();
     expect(main).toMatchObject({ ok: true, seconds: 6, width: 360, height: 640 });
     // Even volume: measured at intake (ITU-R BS.1770-4); a quiet video is never turned up.

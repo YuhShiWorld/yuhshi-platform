@@ -77,13 +77,11 @@ export type Makes =
   | { kind: 'lesson' }
   | { kind: 'steps'; n: number; course: false }
   | { kind: 'too-short'; min: number }
-  | { kind: 'too-long'; max: number }
-  | { kind: 'teachers' };
+  | { kind: 'too-long'; max: number };
 
-export function makes(format: RecordMode, seconds: number, teacher: boolean): Makes {
+export function makes(format: RecordMode, seconds: number): Makes {
   const f = videoFormat(format);
   if (format === 'lessons') {
-    if (!teacher) return { kind: 'teachers' };
     const steps = (f as unknown as { steps: { oneLessonUnderSeconds: number; stepMinSeconds: number } }).steps;
     if (seconds < f.minSeconds) return { kind: 'too-short', min: f.minSeconds };
     if (seconds > f.maxSeconds + 0.5) return { kind: 'too-long', max: f.maxSeconds };
@@ -104,9 +102,9 @@ export function makes(format: RecordMode, seconds: number, teacher: boolean): Ma
   return seconds <= bits.singleUpToSeconds + 0.5 ? { kind: 'one' } : { kind: 'bits', n: bits.count };
 }
 
-/** Whether a format can be posted from here today (YuhYarn story parts post as one story in YuhBits; YuhSteps arrive with YuhLearn). */
+/** Whether a format can be posted from here today (YuhYarn story parts post as one story in YuhBits; a longer YuhLesson as one video in YuhSteps). */
 export function postsNow(m: Makes): boolean {
-  return m.kind === 'one' || m.kind === 'bits' || m.kind === 'story';
+  return m.kind === 'one' || m.kind === 'bits' || m.kind === 'story' || m.kind === 'lesson' || m.kind === 'steps';
 }
 
 /** The longest a format takes, for Trim to fit. */

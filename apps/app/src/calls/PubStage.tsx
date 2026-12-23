@@ -13,20 +13,23 @@ import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
-import { calls as CALLS_REG } from '@yuhshi/registers/calls';
+import { calls as CALLS_REG, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
+import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
-import { SelfCameraOff, VideoTile } from '../screens/Now';
+import { sendBlock, sendReport as sendCallReport } from './keep-safety';
+import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { CallCheck } from './CallCheck';
 
 const CAPTIONS = CALLS_REG.liveCaptions;
 const POLL = NOW.calls.signalPollMs;
@@ -71,8 +74,13 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
   const [serverOff, setServerOff] = useState(false);
+  // The host's own check-ins (YuhCheck improvements, owner 2026-12-23): Take a break and Wrap up are the host's alone.
+  const [onBreak, setOnBreak] = useState(false);
+  const [hostWrap, setHostWrap] = useState<string | null>(null);
+  const [checkShown, setCheckShown] = useState(false);
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [line, setLine] = useState<PubLine | null>(null);
@@ -236,6 +244,16 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
 
   const post = (what: string, body?: Record<string, unknown>) => session.api.post<{ pub?: PubView }>(`${at}/${what}`, body);
   const apply = (r: { ok: boolean; data?: { pub?: PubView } }) => r.ok && r.data?.pub && setPub(r.data.pub);
+  const takeBreak = (on: boolean) => {
+    setOnBreak(on);
+    setMicOn(!on);
+    setCamOn(!on);
+  };
+  const hostCheck = (c: CheckChoice) => {
+    if (c === 'take-break') return takeBreak(true);
+    if (c === 'wrap-up') return setHostWrap(new Date(Date.now() + CALLS_REG.yuhcheck.wrapUp.minutes * 60_000).toISOString());
+    if (c === 'end-live') return void leave();
+  };
   const leave = async () => {
     if (!gone) await post('leave');
     finish(pub?.youAreHost ? 'ended' : 'left');
@@ -245,18 +263,33 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     setLine(l);
     setReason(null);
     setAlsoBlock(false);
+    setNotSent(null);
     setSheet(s);
+  };
+  // Your line shows at once with its sign: Waiting, then Sent, or Not sent (a tap tries again). A line the rules refuse
+  // goes back to the bar with the reason.
+  const sendLine = async (key: string, text: string) => {
+    const mine = (id: string, sign: PubLine['sign']): PubLine => ({ id, userId: 'me', name: w.t('group.you'), isHost: Boolean(pub?.youAreHost), words: text, at: new Date().toISOString(), sign });
+    setLines((old) => [...old.filter((l) => l.id !== key), mine(key, 'waiting')].slice(-P.chat.keep));
+    const r = (await post('chat', { words: text })) as { ok: boolean; data?: { id?: string }; kind?: string; message?: string };
+    if (r.ok) {
+      const id = r.data?.id ?? key;
+      setLines((old) => (old.some((l) => l.id === id && l.id !== key) ? old.filter((l) => l.id !== key).map((l) => (l.id === id ? { ...l, sign: 'sent' } : l)) : old.map((l) => (l.id === key ? mine(id, 'sent') : l))));
+      return;
+    }
+    if (r.kind === 'offline') return setLines((old) => old.map((l) => (l.id === key ? { ...l, sign: 'failed' } : l)));
+    setLines((old) => old.filter((l) => l.id !== key));
+    setWords((now) => now || text);
+    setChatNote(r.message ?? w.t('pub.chatFailed'));
   };
   const send = async () => {
     const text = words.trim();
     if (!text) return;
-    const r = await post('chat', { words: text });
-    if (r.ok) {
-      setWords('');
-      setChatNote(null);
-      setLines((old) => [...old, { id: `mine-${Date.now()}`, userId: 'me', name: w.t('group.you'), isHost: Boolean(pub?.youAreHost), words: text, at: new Date().toISOString() }].slice(-P.chat.keep));
-    } else setChatNote(r.kind === 'offline' ? w.t('pub.chatOffline') : (r.message ?? w.t('pub.chatFailed')));
+    setWords('');
+    setChatNote(null);
+    await sendLine(`mine-${Date.now()}`, text);
   };
+  const myNewest = [...lines].reverse().find((l) => l.sign)?.id;
   const removeLine = async (l: PubLine) => {
     setSheet(null);
     const r = await session.api.del(`${at}/chat/${l.id}`);
@@ -265,18 +298,20 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const report = async () => {
     if (!reason) return;
     setBusy(true);
-    const r = await post('report', { target, reason, alsoBlock, line: line?.id ?? null, frames: (target && frames.current[target]) ?? [] });
+    const r = await sendCallReport(session, `${at}/report`, target, { target, reason, alsoBlock, line: line?.id ?? null, frames: (target && frames.current[target]) ?? [] });
     setBusy(false);
-    if (r.ok || r.kind === 'offline') {
+    if (!r.ok) setNotSent(r.message ?? w.t('common.somethingWrong'));
+    else {
       setSheet(null);
       if (alsoBlock || target === pub?.host.userId) finish('report');
     }
   };
   const block = async () => {
     setBusy(true);
-    const r = await post('block', { target });
+    const r = await sendBlock(session, `${at}/block`, target, { target });
     setBusy(false);
-    if (r.ok || r.kind === 'offline') {
+    if (!r.ok) setNotSent(r.message ?? w.t('common.somethingWrong'));
+    else {
       setSheet(null);
       if (!pub?.youAreHost) finish('block');
     }
@@ -365,8 +400,19 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                   </View>
                 ) : null}
                 {pub?.counts?.warn && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /></View> : null}
+                {pub?.youAreHost && pub.live && !gone ? (
+                  // Its own scrolling space: on the smallest screens at 200% text every choice can still be reached and
+                  // nothing spills over the tools (YuhCheck improvements, 2026-12-23).
+                  <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: space.sm }} showsVerticalScrollIndicator={false} testID="pub-host-check">
+                    {hostWrap ? <View style={{ alignItems: 'center' }}><WrapNote until={hostWrap} /></View> : null}
+                    {onBreak ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="play" label={w.t('call.back')} detail={w.t('call.breakTitle')} onPress={() => takeBreak(false)} testID="pub-break-back" /></View> : null}
+                    {/* Host only; never two notices at once: it waits while the 5-minute warning, a break or Wrap up shows. */}
+                    <CallCheck kind="pub-host" since={Date.parse(pub.startedAt)} deferred={sheet !== null || camera === 'asking' || Boolean(pub.counts?.warn) || serverOff || onBreak || hostWrap !== null} onChoice={hostCheck} onShown={setCheckShown} />
+                  </KeyboardScroll>
+                ) : null}
                 {serverOff && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.serverOff')} testID="pub-server-off" /></View> : null}
-                {guests.length && !gone ? (
+                {/* The guests' small pictures step aside while the host's check-in needs the room (about 10 seconds). */}
+                {guests.length && !gone && !checkShown ? (
                   <View style={{ alignSelf: 'flex-end', gap: space.xs }} testID="pub-guests">{guests.map((p) => picture(p, true))}</View>
                 ) : null}
                 {gone ? (
@@ -390,16 +436,17 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                           <Fragment key={l.id}>
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`${l.name ?? w.t('video.someone')}: ${l.words}`}
-                            disabled={l.userId === 'me' || l.userId === myId}
-                            onPress={() => openSheet('person', l.userId, l)}
-                            style={{ alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
+                            accessibilityLabel={[`${l.name ?? w.t('video.someone')}: ${l.words}`, l.sign && l.id === myNewest ? (l.sign === 'failed' ? w.t('spaces.chat.tryAgain') : signWords(w, l.sign)) : null].filter(Boolean).join('. ')}
+                            disabled={l.sign !== 'failed' && (l.userId === 'me' || l.userId === myId)}
+                            onPress={() => (l.sign === 'failed' ? void sendLine(l.id, l.words) : openSheet('person', l.userId, l))}
+                            style={{ alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: parts.chip.radius, backgroundColor: cinema.glass }}
                             testID={`pub-line-${l.id}`}
                           >
-                            <Text variant="meta.footnote" color={cinema.ink}>
+                            <Text variant="meta.footnote" color={cinema.ink} style={{ flexShrink: 1 }}>
                               <Text variant="meta.footnote" color={l.isHost ? brand.human : cinema.ink} style={{ fontWeight: '700' }}>{`${l.name ?? w.t('video.someone')}  `}</Text>
                               {l.words}
                             </Text>
+                            {l.sign && l.id === myNewest ? <Bridge state={l.sign} onDark testID={`pub-sign-${l.sign}`} /> : null}
                           </Pressable>
                           {/* A pasted link: the compact card, so the live picture stays clear (owner, 2026-12-18). */}
                           <LinkPreviewFor words={l.words} compact testID={`pub-line-link-${l.id}`} />
@@ -487,6 +534,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             {pub?.youAreHost && line ? <Button fullWidth variant="secondary" icon="delete" label={w.t('pub.removeLine')} onPress={() => void removeLine(line)} testID="pub-remove-line" /> : null}
             {pub?.youAreHost && targetPerson && targetPerson.userId !== pub.host.userId ? <Button fullWidth variant="secondary" icon="close" label={w.t('pub.takeOut')} onPress={() => { setSheet(null); void post('remove', { userId: targetPerson.userId }); }} testID="pub-take-out" /> : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target, line)} testID="pub-person-report" />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={busy} onPress={() => void block()} testID="pub-person-block" />
           </View>
         </AppSheet>
@@ -497,6 +545,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             <Text variant="body.secondary" tone="secondary">{w.tn('group.evidenceNote', EVIDENCE)}</Text>
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || !target} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
@@ -505,6 +554,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
           <View style={{ gap: space.md }}>
             {!target && others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="pub-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.t('pub.blockNote')}</Text>
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
