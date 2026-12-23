@@ -74,7 +74,8 @@ export function SupportView({ announce }: { announce: (words: string) => void })
             <ul className="cards">
               {desk.cases.map((c) => (
                 <li key={c.id} className="card review stack-sm" data-part="card">
-                  <p><strong>{TOPICS[c.topic]}</strong>{c.urgent ? <span className="state attention"> Someone may be in danger</span> : null}</p>
+                  <p><strong>{TOPICS[c.topic]}</strong></p>
+                  {c.urgent ? <p><span className="state attention">Someone may be in danger</span></p> : null}
                   <p className="muted">{c.number} · {language(c.lang)} · {when(c.at)}</p>
                   <div><button type="button" className="button secondary" onClick={() => setOpenId(c.id)} aria-label={`Open ${c.number}`}>Open</button></div>
                 </li>
@@ -121,11 +122,12 @@ function CaseCard({ id, announce, onBack }: { id: string; announce: (words: stri
       <div className="card review stack" data-part="card">
         <div className="stack-sm">
           <h2 id={`${field}-title`}>{TOPICS[c.topic]}</h2>
-          <p className="muted">{c.number} · {STATES[c.state]} · {language(c.lang)}{c.username ? ` · @${c.username}` : ''}{c.stars ? ` · rated ${c.stars} of 5` : ''}</p>
+          <p className="muted">{c.number} · {STATES[c.state]} · {language(c.lang)}{c.stars ? ` · rated ${c.stars} of 5` : ''}</p>
+          {c.username ? <p className="muted">@{c.username.split(/(?<=[._])/).map((x, n) => <span key={n}>{n ? <wbr /> : null}{x}</span>)}</p> : null}
           {Object.keys(c.details).length ? <p className="muted">{Object.entries(c.details).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p> : null}
         </div>
         {c.urgent ? <p className="message attention"><strong>Someone may be in danger.</strong> They were shown Get help now. If a person is being hurt or threatened, tell the safety team at once.</p> : null}
-        <ul className="list stack-sm" aria-label="Messages">
+        <ul className="stack-sm" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Messages">
           {c.messages.map((m) => (
             <li key={m.id} className={`message${m.staff ? ' good' : ''}`}>
               <p className="muted">{m.staff ? (m.you ? 'You' : 'Another staff member') : 'They wrote'} · {when(m.at)}{m.sign ? ` · ${SIGNS[m.sign]}` : ''}</p>
@@ -137,7 +139,7 @@ function CaseCard({ id, announce, onBack }: { id: string; announce: (words: stri
         </ul>
         <p className="muted" role="status">{c.writing ? 'They are writing' : ''}</p>
         {c.cart && c.state !== 'closed' ? (
-          cart ? <ul className="list" aria-label="Their YuhCart">{cart.length ? cart.map((i, n) => <li key={n}>{i.title ?? i.kind} × {i.qty}{i.later ? ' (saved for later)' : ''}</li>) : <li>Their YuhCart is empty.</li>}</ul>
+          cart ? <div><h3>Their YuhCart</h3><ul className="list" aria-label="Their YuhCart">{cart.length ? cart.map((i, n) => <li key={n}>{i.title ?? i.kind} × {i.qty}{i.later ? ' (saved for later)' : ''}</li>) : <li>Their YuhCart is empty.</li>}</ul></div>
             : <div><button type="button" className="button secondary" onClick={async () => { const r = await call<{ items: NonNullable<typeof cart> }>('GET', `/internal/v1/support/${id}/cart`); if (r.ok) setCart(r.items); else setError(r.message); }}>See their YuhCart (logged)</button></div>
         ) : null}
         <div className="field">

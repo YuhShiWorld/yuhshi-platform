@@ -205,7 +205,9 @@ def prepare(page, setup):
         return
     if setup in ('m1-support-write', 'm1-support-danger'):
         page.get_by_test_id('support-words').click()
-        page.get_by_test_id('support-words').fill('Someone is threatening me and I am scared' if setup == 'm1-support-danger' else 'I want to change my username but the button is grey')
+        arabic = page.evaluate("document.documentElement.dir") == 'rtl'
+        said = {'m1-support-danger': ('Someone is threatening me and I am scared', 'أنا في خطر'), 'm1-support-write': ('I want to change my username but the button is grey', 'أريد تغيير اسم المستخدم')}[setup]
+        page.get_by_test_id('support-words').fill(said[arabic])
         page.get_by_test_id('support-urgent' if setup == 'm1-support-danger' else 'help-username').wait_for()
         page.wait_for_timeout(600)
         page.evaluate("document.activeElement.blur()")
@@ -222,7 +224,7 @@ def prepare(page, setup):
         return
     if setup == 'm1-help-find':
         page.get_by_test_id('help-find').click()
-        page.get_by_test_id('help-find').fill('pass')
+        page.get_by_test_id('help-find').fill('مفاتيح' if page.evaluate("document.documentElement.dir") == 'rtl' else 'pass')
         page.get_by_test_id('help-security').wait_for()
         page.wait_for_timeout(300)
         return
