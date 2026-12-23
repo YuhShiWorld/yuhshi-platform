@@ -102,8 +102,8 @@ export function Leave({ nav }: { nav: Navigate }) {
       </Section>
       {offline || failed ? <Unreachable offline={offline} retry={() => void load()} /> : !state ? <Padded><Skeleton shape="form" rows={2} /></Padded> : state.first.length ? null : (
         <>
-          <Section title={w.t('leave.beforeGo')} hint={w.t('leave.whyHint')}>
-            <Choice label={w.t('leave.why')} options={reasons} value={reason} onChange={setReason} testID="leave-why" />
+          <Section flat title={w.t('leave.beforeGo')} hint={w.t('leave.whyHint')}>
+            <Padded><Choice flush label={w.t('leave.why')} options={reasons} value={reason} onChange={setReason} testID="leave-why" /></Padded>
           </Section>
           <Section>
             <Check label={w.t('leave.sure', { days })} hint={w.t('leave.cancelled')} checked={sure} onChange={setSure} testID="leave-sure" />
