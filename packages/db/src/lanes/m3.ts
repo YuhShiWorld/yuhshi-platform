@@ -167,4 +167,132 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm3_003_store',
+    sql: `
+      -- YuhStore (registers/store.v1.json). People who make apps read the developer rules first; who they are is checked
+      -- by the partner, as for YuhMarket sellers (market_sellers.identity_at).
+      CREATE TABLE store_developers (
+        user_id        text        PRIMARY KEY REFERENCES users (id),
+        name           text        NOT NULL,
+        rules_at       timestamptz NOT NULL,
+        paused_at      timestamptz,
+        paused_reason  text
+      );
+      -- An app. The columns are the developer's working copy; "live" is what people see and run, copied at each approval.
+      CREATE TABLE store_apps (
+        id             text        PRIMARY KEY,
+        owner_id       text        NOT NULL REFERENCES users (id),
+        code           text        NOT NULL UNIQUE,
+        kind           text        NOT NULL,
+        category       text        NOT NULL,
+        name           text        NOT NULL,
+        line           text        NOT NULL DEFAULT '',
+        about          text        NOT NULL DEFAULT '',
+        uses           text[]      NOT NULL DEFAULT '{}',
+        keeps          text        NOT NULL DEFAULT '',
+        languages      text[]      NOT NULL DEFAULT '{}',
+        lite           boolean     NOT NULL DEFAULT false,
+        offline        text        NOT NULL DEFAULT 'no' CHECK (offline IN ('yes', 'partly', 'no')),
+        price          jsonb       NOT NULL DEFAULT '{}',
+        family         boolean     NOT NULL DEFAULT false,
+        address        text,
+        returns        text[]      NOT NULL DEFAULT '{}',
+        code_key       text,
+        code_bytes     integer,
+        icon           text,
+        pictures       text[]      NOT NULL DEFAULT '{}',
+        whats_new      text,
+        state          text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'waiting', 'listed', 'declined', 'removed')),
+        decline_reason text,
+        checked_by     text        REFERENCES users (id),
+        live           jsonb,
+        version        integer     NOT NULL DEFAULT 0,
+        secret_hash    text,
+        picked_at      timestamptz,
+        paused_at      timestamptz,
+        -- Switched off by the safety team for everyone at once: only a new approval brings it back.
+        off_at         timestamptz,
+        off_reason     text,
+        created_at     timestamptz NOT NULL,
+        sent_at        timestamptz,
+        listed_at      timestamptz,
+        updated_at     timestamptz NOT NULL
+      );
+      CREATE INDEX store_apps_owner ON store_apps (owner_id, created_at);
+      CREATE INDEX store_apps_live ON store_apps (listed_at) WHERE live IS NOT NULL;
+      CREATE TABLE store_pictures (
+        id           text        PRIMARY KEY,
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        status       text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason       text,
+        storage_key  text        NOT NULL,
+        sizes        text        NOT NULL,
+        width        integer     NOT NULL,
+        height       integer     NOT NULL,
+        created_at   timestamptz NOT NULL
+      );
+      CREATE INDEX store_pictures_checking ON store_pictures (created_at) WHERE status = 'checking';
+      -- An app one person has: what they switched on, what they were asked about, and when they last opened it.
+      CREATE TABLE store_installs (
+        user_id      text        NOT NULL REFERENCES users (id),
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        allowed      text[]      NOT NULL DEFAULT '{}',
+        asked        text[]      NOT NULL DEFAULT '{}',
+        added_at     timestamptz NOT NULL,
+        first_opened timestamptz,
+        opened_at    timestamptz NOT NULL,
+        warned_at    timestamptz,
+        ended_at     timestamptz,
+        trial_until  timestamptz,
+        trial_told   timestamptz,
+        order_id     text,
+        paid_until   timestamptz,
+        removed_at   timestamptz,
+        PRIMARY KEY (user_id, app_id)
+      );
+      CREATE INDEX store_installs_opened ON store_installs (opened_at) WHERE removed_at IS NULL AND ended_at IS NULL;
+      -- What an app keeps for one person (the "save" use); deleted with the app.
+      CREATE TABLE store_saves (
+        user_id      text        NOT NULL REFERENCES users (id),
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        data         jsonb       NOT NULL,
+        at           timestamptz NOT NULL,
+        PRIMARY KEY (user_id, app_id)
+      );
+      CREATE TABLE store_reviews (
+        id           text        PRIMARY KEY,
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        user_id      text        NOT NULL REFERENCES users (id),
+        stars        integer     NOT NULL CHECK (stars BETWEEN 1 AND 5),
+        words        text        NOT NULL DEFAULT '',
+        used_days    integer     NOT NULL,
+        at           timestamptz NOT NULL,
+        reply        text,
+        reply_at     timestamptz,
+        removed_at   timestamptz,
+        UNIQUE (app_id, user_id)
+      );
+      -- Sign in with YuhShi: one-time codes and the app's keys for one person. Only fingerprints are kept, never a key.
+      CREATE TABLE store_keys (
+        hash         text        PRIMARY KEY,
+        kind         text        NOT NULL CHECK (kind IN ('code', 'access', 'refresh')),
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        user_id      text        NOT NULL REFERENCES users (id),
+        challenge    text,
+        return_to    text,
+        ends_at      timestamptz,
+        used_at      timestamptz,
+        created_at   timestamptz NOT NULL
+      );
+      CREATE INDEX store_keys_person ON store_keys (app_id, user_id);
+      CREATE TABLE store_calls (
+        app_id       text        NOT NULL,
+        user_id      text        NOT NULL,
+        slot         text        NOT NULL,
+        n            integer     NOT NULL,
+        PRIMARY KEY (app_id, user_id, slot)
+      );
+    `,
+  },
 ];

@@ -50,6 +50,21 @@
    "reviewWindowDays": 3
   },
   {
+   "id": "app",
+   "divisions": [
+    "YuhStore"
+   ],
+   "delivery": "instant",
+   "needs": [
+    "privacy-label",
+    "permissions",
+    "trial-reminder",
+    "refund-without-a-reason"
+   ],
+   "contact": false,
+   "reviewWindowDays": 14
+  },
+  {
    "id": "service",
    "divisions": [
     "YuhWork",

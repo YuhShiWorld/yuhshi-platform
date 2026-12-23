@@ -1,0 +1,390 @@
+/** YuhStore on the server (registers/store.v1.json; yuhstoreRules; safety assessment S1). */
+import { createHash } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { yuhstoreRules } from '@yuhshi/contracts';
+import { migrate, pgliteDb, type Db } from '@yuhshi/db';
+import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { places } from '@yuhshi/registers';
+import { priceIn } from '@yuhshi/registers/market';
+import { store as S } from '@yuhshi/registers/store';
+import { encodePng } from '@yuhshi/scan';
+import { onOrderMoney, sweepOrders } from '../src/market/orders';
+import { appSalePrice, fulfilApp, sweepStore, useFor } from '../src/modules/store';
+import { buildServer, type AppContext } from '../src/server';
+
+let db: Db;
+let app: FastifyInstance;
+let mail: TestEmailProvider;
+let images: TestImageScanner;
+let files: MemoryFileStore;
+let clock: Date;
+const day = 86_400_000;
+const later = (days: number) => (clock = new Date(clock.getTime() + days * day));
+beforeEach(async () => {
+  clock = new Date('2026-12-01T10:00:00.000Z');
+  db = await pgliteDb();
+  await migrate(db);
+  mail = new TestEmailProvider();
+  images = new TestImageScanner();
+  files = new MemoryFileStore();
+  app = await buildServer({ db, providers: { email: mail, ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images }, siteOrigin: 'https://yuhshi.com', now: () => clock, files });
+});
+afterEach(async () => {
+  onOrderMoney(null);
+  await app.close();
+  await db.close();
+});
+
+type T = { userId: string; sessionToken: string };
+const auth = (t: string) => ({ authorization: `Bearer ${t}` });
+const get = (w: T, url: string) => app.inject({ method: 'GET', url, headers: auth(w.sessionToken) });
+const send = (w: T, url: string, payload: Record<string, unknown> = {}, method: 'POST' | 'PUT' | 'DELETE' = 'POST') => app.inject({ method, url, headers: auth(w.sessionToken), payload });
+const ctx = () => ({ db, now: () => clock, files, providers: { imageScan: images } }) as unknown as AppContext;
+async function member(name: string): Promise<T> {
+  await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email: `${name}@example.com` } });
+  const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
+  const who = (await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token } })).json() as T;
+  await send(who, '/v1/me/names', { realName: `${name} Real`, displayName: name });
+  await send(who, '/v1/usernames', { username: name });
+  await db.query('UPDATE users SET age_checked_at = $2 WHERE id = $1', [who.userId, clock.toISOString()]);
+  return who;
+}
+/** A signed-in staff member; the passkey check itself is tested with the staff console. */
+async function staffer(name: string): Promise<T> {
+  const s = await member(name);
+  await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{content,safety}', now())", [s.userId]);
+  await db.query("UPDATE sessions SET method = 'passkey' WHERE user_id = $1", [s.userId]);
+  return s;
+}
+const PNG = async (w = 512, h = 512) => {
+  const data = new Uint8Array(w * h * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([81, 65, 215, 255], i);
+  return Buffer.from(await encodePng({ data, width: w, height: h })).toString('base64');
+};
+const PAGE = '<!doctype html><title>Phrase game</title><main id="g">Play</main><script>YuhShi.languages()</script>';
+async function maker(name: string): Promise<T> {
+  const d = await member(name);
+  expect((await send(d, '/v1/store/making/rules', { name: 'LinguaWorks' })).statusCode).toBe(200);
+  return d;
+}
+async function built(d: T, over: Record<string, unknown> = {}): Promise<string> {
+  const made = await send(d, '/v1/store/making/apps', { kind: 'mini-app', category: 'learning', name: 'PhraseQuest', line: 'A phrase game to play with your Phrasebook', about: 'Match phrases with their meaning, alone or with a friend beside you.', uses: ['languages', 'save'], keeps: 'Your game progress', languages: ['en'], lite: true, offline: 'partly', price: { free: true }, ...over });
+  expect(made.json(), 'made').toMatchObject({ ok: true });
+  const id = made.json().app.id as string;
+  expect((await send(d, `/v1/store/making/apps/${id}/pictures`, { data: await PNG(), as: 'icon' })).json()).toMatchObject({ ok: true });
+  if ((over.kind ?? 'mini-app') === 'mini-app') expect((await send(d, `/v1/store/making/apps/${id}/code`, { page: PAGE })).json()).toMatchObject({ ok: true });
+  return id;
+}
+const yes = (s: T, id: string) => send(s, `/internal/v1/store/apps/${id}`, { approve: true, checks: S.checks });
+async function listed(d: T, s: T, over: Record<string, unknown> = {}): Promise<string> {
+  const id = await built(d, over);
+  if (over.price && !(over.price as { free?: boolean }).free) await db.query("INSERT INTO market_sellers (user_id, identity_at, approved_at) VALUES ($1, now(), now()) ON CONFLICT DO NOTHING", [d.userId]);
+  expect((await send(d, `/v1/store/making/apps/${id}/send`)).json().app.state).toBe('waiting');
+  expect((await yes(s, id)).json()).toEqual({ ok: true });
+  return id;
+}
+const use = async (w: T, id: string, u: string, write?: unknown) => (await send(w, `/v1/store/apps/${id}/use`, { use: u, ...(write === undefined ? {} : { write }) })).json().answer;
+const kinds = async (w: T) => (await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1 ORDER BY at, id', [w.userId])).map((n) => n.kind);
+
+describe('YuhStore: making and checking', () => {
+  it('needs the rules, a whole app, every check and another person before anyone sees it', async () => {
+    const [d, s, kofi] = [await member('dev.one'), await staffer('staff.one'), await member('kofi')];
+    expect((await send(d, '/v1/store/making/apps', { kind: 'mini-app', category: 'learning' })).json().field).toBe('rules');
+    expect((await send(d, '/v1/store/making/rules', { name: 'YuhShi Games' })).json().field).toBe('name');
+    await send(d, '/v1/store/making/rules', { name: 'LinguaWorks' });
+    const id = await built(d);
+    expect((await get(kofi, '/v1/store')).json().items).toEqual([]);
+    await send(d, `/v1/store/making/apps/${id}/send`);
+    expect((await get(kofi, `/v1/store/apps/${id}`)).statusCode).toBe(404);
+    expect((await send(s, `/internal/v1/store/apps/${id}`, { approve: true, checks: ['rules'] })).json().field).toBe('checks');
+    expect((await send(kofi, `/internal/v1/store/apps/${id}`, { approve: true, checks: S.checks })).statusCode).toBe(404);
+    await yes(s, id);
+    const [seen] = (await get(kofi, '/v1/store')).json().items;
+    expect(seen).toMatchObject({ id, name: 'PhraseQuest', price: null, stars: null, reviews: null, has: false, dev: { name: 'LinguaWorks', verified: false } });
+    expect(await kinds(d)).toEqual(['app-answered']);
+  });
+
+  it('refuses what an app may never have, unsafe addresses, look-alike names and unfinished apps', async () => {
+    const d = await maker('dev.two');
+    const base = { kind: 'mini-app', category: 'learning' };
+    for (const never of [...yuhstoreRules.neverReachable, 'market-sales']) expect((await send(d, '/v1/store/making/apps', { ...base, uses: [never] })).json().field, never).toBe('uses');
+    expect((await send(d, '/v1/store/making/apps', { ...base, kind: 'business-tool' })).json().field).toBe('kind');
+    expect((await send(d, '/v1/store/making/apps', { ...base, name: 'YuhGame' })).json().field).toBe('name');
+    for (const address of ['http://tutor.example.com', 'https://127.0.0.1/', 'https://app.yuhshi.com/', 'https://a:b@tutor.com/', 'https://localhost/', 'javascript:alert(1)']) expect((await send(d, '/v1/store/making/apps', { kind: 'connected-app', category: 'tools', address })).json().field, address).toBe('address');
+    const id = (await send(d, '/v1/store/making/apps', base)).json().app.id;
+    expect((await send(d, `/v1/store/making/apps/${id}/send`)).statusCode).toBe(422);
+    expect((await send(d, `/v1/store/making/apps/${id}/pictures`, { data: await PNG(600, 300), as: 'icon' })).json().field).toBe('data');
+  });
+
+  it('nobody checks or picks their own app, and there are at most 3 labelled picks', async () => {
+    const s = await staffer('staff.two');
+    const other = await staffer('staff.three');
+    await send(s, '/v1/store/making/rules', { name: 'Staff Games' });
+    const id = await built(s);
+    await send(s, `/v1/store/making/apps/${id}/send`);
+    expect((await yes(s, id)).statusCode).toBe(403);
+    await yes(other, id);
+    expect((await send(s, `/internal/v1/store/apps/${id}/pick`)).statusCode).toBe(403);
+    expect((await send(other, `/internal/v1/store/apps/${id}/pick`)).statusCode).toBe(200);
+    expect((await get(other, '/v1/store')).json().picks.map((p: { id: string; pick: boolean }) => [p.id, p.pick])).toEqual([[id, true]]);
+  });
+});
+
+describe('YuhStore: what an app can use', () => {
+  it('gives an app only what was switched on, one by one, and nothing before it is asked', async () => {
+    const [d, s, kofi] = [await maker('dev.three'), await staffer('staff.four'), await member('kofi')];
+    await db.query("UPDATE users SET languages = '{en,tw}' WHERE id = $1", [kofi.userId]);
+    const id = await listed(d, s);
+    expect(await use(kofi, id, 'languages')).toEqual({ ok: false, why: 'not-now' });
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    expect(await use(kofi, id, 'languages')).toEqual({ ok: false, why: 'not-allowed' });
+    expect((await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['name'] })).statusCode).toBe(422);
+    await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['languages'] });
+    expect(await use(kofi, id, 'languages')).toEqual({ ok: true, value: ['en', 'tw'] });
+    expect(await use(kofi, id, 'save', { level: 3 })).toEqual({ ok: false, why: 'not-allowed' });
+    await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['save'] });
+    expect(await use(kofi, id, 'languages')).toEqual({ ok: false, why: 'not-allowed' });
+    expect(await use(kofi, id, 'save', { level: 3 })).toEqual({ ok: true, value: true });
+    expect(await use(kofi, id, 'save')).toEqual({ ok: true, value: { level: 3 } });
+    expect(await use(kofi, id, 'save', 'x'.repeat(S.miniApp.saveMaxBytes + 1))).toEqual({ ok: false, why: 'too-big' });
+    for (const never of ['messages', 'location', 'contacts', '__proto__', 'constructor']) expect(await use(kofi, id, never), never).toEqual({ ok: false, why: 'unknown' });
+    // Removed: its access and what it kept are gone, also after adding it again.
+    await send(kofi, `/v1/store/apps/${id}/remove`);
+    expect(await use(kofi, id, 'save')).toEqual({ ok: false, why: 'not-now' });
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['save'] });
+    expect(await use(kofi, id, 'save')).toEqual({ ok: true, value: null });
+  });
+
+  it('serves a mini app sealed: no network, no cookies, no camera, only to people who have it', async () => {
+    const [d, s, kofi] = [await maker('dev.four'), await staffer('staff.five'), await member('kofi')];
+    const id = await listed(d, s);
+    expect((await get(kofi, `/v1/store/apps/${id}/run`)).statusCode).toBe(404);
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    const page = await get(kofi, `/v1/store/apps/${id}/run`);
+    const csp = String(page.headers['content-security-policy']);
+    expect(csp).toContain('sandbox allow-scripts;');
+    expect(csp).not.toContain('allow-same-origin');
+    expect(csp).toContain("connect-src 'none'");
+    expect(csp).toContain("default-src 'none'");
+    expect(page.headers['permissions-policy']).toContain('camera=()');
+    // The rules come before the first line of the developer's own page.
+    expect(page.body.indexOf('Content-Security-Policy')).toBeLessThan(page.body.indexOf('Phrase game'));
+    expect(page.body.indexOf('window.YuhShi=')).toBeLessThan(page.body.indexOf('Phrase game'));
+    expect(page.body).not.toContain(kofi.sessionToken);
+  });
+
+  it('stops at so many asks a minute', async () => {
+    const [d, s, kofi] = [await maker('dev.five'), await staffer('staff.six'), await member('kofi')];
+    const id = await listed(d, s);
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['languages'] });
+    const ask = () => useFor(ctx(), { appId: id, userId: kofi.userId, use: 'languages', per: 'minute' });
+    for (let n = 0; n < S.miniApp.asksPerMinute; n++) expect((await ask()).ok).toBe(true);
+    expect(await ask()).toEqual({ ok: false, why: 'too-many' });
+    clock = new Date(clock.getTime() + 60_000);
+    expect((await ask()).ok).toBe(true);
+  });
+
+  it('asks again only for something new in a new version, and people keep the old version until it is approved', async () => {
+    const [d, s, kofi] = [await maker('dev.six'), await staffer('staff.seven'), await member('kofi')];
+    const id = await listed(d, s);
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['languages', 'save'] });
+    await send(d, `/v1/store/making/apps/${id}`, { uses: ['languages', 'name'] }, 'PUT');
+    await send(d, `/v1/store/making/apps/${id}/code`, { page: PAGE.replace('Play', 'Play again') });
+    expect((await get(kofi, `/v1/store/apps/${id}/run`)).body).not.toContain('Play again');
+    await send(d, `/v1/store/making/apps/${id}/send`);
+    expect((await get(s, '/internal/v1/store/apps')).json().items[0]).toMatchObject({ isUpdate: true, newUses: ['name'] });
+    await yes(s, id);
+    expect((await get(kofi, `/v1/store/apps/${id}`)).json().app.install).toMatchObject({ allowed: ['languages'], toAsk: ['name'] });
+    expect(await use(kofi, id, 'name')).toEqual({ ok: false, why: 'not-allowed' });
+    expect((await get(kofi, `/v1/store/apps/${id}/run`)).body).toContain('Play again');
+  });
+
+  it('warns after 83 days unused and ends the access at 90; opening it in time keeps it', async () => {
+    const [d, s, kofi, ama] = [await maker('dev.seven'), await staffer('staff.eight'), await member('kofi'), await member('ama')];
+    const id = await listed(d, s);
+    for (const w of [kofi, ama]) {
+      await send(w, `/v1/store/apps/${id}/add`);
+      await send(w, `/v1/store/apps/${id}/allow`, { allow: ['languages'] });
+    }
+    later(82);
+    expect((await sweepStore(ctx())).warned).toBe(0);
+    later(1);
+    expect(await sweepStore(ctx())).toMatchObject({ warned: 2, ended: 0 });
+    expect(await kinds(kofi)).toEqual(['app-access']);
+    await db.query('UPDATE sessions SET expires_at = $1', [new Date(clock.getTime() + 400 * day).toISOString()]);
+    await send(ama, `/v1/store/apps/${id}/opened`);
+    later(7);
+    expect(await sweepStore(ctx())).toMatchObject({ warned: 0, ended: 1 });
+    expect((await useFor(ctx(), { appId: id, userId: kofi.userId, use: 'languages', per: 'minute' })).ok).toBe(false);
+    expect((await useFor(ctx(), { appId: id, userId: ama.userId, use: 'languages', per: 'minute' })).ok).toBe(true);
+  });
+});
+
+describe('YuhStore: Sign in with YuhShi', () => {
+  const back = 'https://tutorbridge.com/back';
+  const verifier = 'v'.repeat(64);
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  const token = (payload: Record<string, unknown>) => app.inject({ method: 'POST', url: '/v1/apps/token', payload });
+  async function connected() {
+    const [d, s, kofi] = [await maker('dev.eight'), await staffer('staff.nine'), await member('kofi')];
+    const id = await listed(d, s, { kind: 'connected-app', name: 'TutorBridge', uses: ['name', 'languages'], address: 'https://tutorbridge.com/', returns: [back] });
+    const secret = (await send(d, `/v1/store/making/apps/${id}/secret`)).json().secret as string;
+    const ask = { app: id, back, want: 'name languages', state: 's1', challenge };
+    const code = async (allow: string[]) => new URL((await send(kofi, '/v1/store/allow', { ...ask, allow })).json().to).searchParams.get('code')!;
+    const trade = (c: string, more: object = {}) => token({ grant_type: 'authorization_code', client_id: id, client_secret: secret, code: c, redirect_uri: back, code_verifier: verifier, ...more });
+    return { d, s, kofi, id, secret, ask, code, trade };
+  }
+  const call = (key: string, u: string) => app.inject({ method: 'GET', url: `/v1/apps/me/${u}`, headers: auth(key) });
+
+  it('shares only what was switched on, and only with the app that has its secret and proof', async () => {
+    const { kofi, ask, code, trade, id, secret } = await connected();
+    expect((await get(kofi, `/v1/store/allow?${new URLSearchParams(ask)}`)).json()).toMatchObject({ app: { name: 'TutorBridge' }, want: ['name', 'languages'], site: 'tutorbridge.com', free: true });
+    const c = await code(['name']);
+    expect((await trade(c, { client_secret: 'yas_wrong' })).statusCode).toBe(401);
+    expect((await trade(await code(['name']), { code_verifier: 'x'.repeat(64) })).json()).toEqual({ error: 'invalid_grant' });
+    expect((await trade(await code(['name']), { redirect_uri: 'https://evil.com/' })).json()).toEqual({ error: 'invalid_grant' });
+    const keys = (await trade(c)).json();
+    expect(keys).toMatchObject({ token_type: 'Bearer', scope: 'name' });
+    expect((await call(keys.access_token, 'name')).json()).toEqual({ value: { name: 'kofi', username: 'kofi' } });
+    expect((await call(keys.access_token, 'languages')).statusCode).toBe(403);
+    expect((await call(keys.access_token, 'messages')).statusCode).toBe(404);
+    // An app's key opens nothing else in YuhShi.
+    expect((await app.inject({ method: 'GET', url: '/v1/store/mine', headers: auth(keys.access_token) })).statusCode).toBe(401);
+    const stored = JSON.stringify(await db.query('SELECT * FROM store_keys')) + JSON.stringify(await db.query('SELECT secret_hash FROM store_apps'));
+    for (const plain of [keys.access_token, keys.refresh_token, secret, c]) expect(stored).not.toContain(plain);
+    expect(id).toMatch(/^app_/);
+  });
+
+  it('never sends anyone to an unknown address or with more than the app may ask', async () => {
+    const { kofi, ask } = await connected();
+    for (const bad of [{ back: 'https://evil.com/' }, { back: `${back}?x=1` }, { want: 'name messages' }, { want: 'save' }, { challenge: 'short' }, { app: 'app_nothing' }]) {
+      const r = await send(kofi, '/v1/store/allow', { ...ask, ...bad, allow: ['name'] });
+      expect(r.statusCode, JSON.stringify(bad)).toBe(422);
+      expect(r.json().to, JSON.stringify(bad)).toBeUndefined();
+    }
+  });
+
+  it('renews once with each renewal key; a copied one ends every key; removing the app ends them at once', async () => {
+    const { kofi, code, trade, id, secret } = await connected();
+    const first = (await trade(await code(['name']))).json();
+    const renew = (key: string) => token({ grant_type: 'refresh_token', client_id: id, client_secret: secret, refresh_token: key });
+    clock = new Date(clock.getTime() + 61 * 60_000);
+    expect((await call(first.access_token, 'name')).statusCode).toBe(401);
+    const second = (await renew(first.refresh_token)).json();
+    expect((await call(second.access_token, 'name')).statusCode).toBe(200);
+    expect((await renew(first.refresh_token)).json()).toEqual({ error: 'invalid_grant' });
+    expect((await call(second.access_token, 'name')).statusCode).toBe(401);
+    const third = (await trade(await code(['name']))).json();
+    await send(kofi, `/v1/store/apps/${id}/remove`);
+    expect((await call(third.access_token, 'name')).statusCode).toBe(401);
+    expect((await renew(third.refresh_token)).statusCode).toBe(400);
+  });
+});
+
+describe('YuhStore: money, trials, reviews and switching off', () => {
+  it('charges the price where the buyer lives, keeps 90% for the developer, and gives money back within 14 days without a reason', async () => {
+    const [d, s, kofi] = [await maker('dev.nine'), await staffer('staff.ten'), await member('kofi')];
+    const low = places.find((p) => p.priceBand === 'D')!.code;
+    await db.query('UPDATE users SET country = $2 WHERE id = $1', [kofi.userId, low]);
+    const id = await listed(d, s, { price: { amount: 1999, way: 'once', trialDays: 7 } });
+    const here = priceIn(1999, 'D');
+    expect((await get(kofi, `/v1/store/apps/${id}`)).json().app).toMatchObject({ price: here, priceCountry: low, trialDays: 7 });
+    expect(await appSalePrice(db, id, kofi.userId)).toMatchObject({ amount: here, renews: false });
+    expect((await send(kofi, `/v1/store/apps/${id}/add`)).statusCode).toBe(403);
+    const buy = () => fulfilApp(ctx(), { userId: kofi.userId, appId: id, amount: here, currency: 'USD', paymentRef: 'pay-1' });
+    const order = await buy();
+    expect((await buy()).id).toBe(order.id);
+    expect(order.seller_gets).toBe(Math.floor(here * 0.9));
+    later(13);
+    expect(await sweepOrders(ctx())).toMatchObject({ received: 0 });
+    expect((await send(kofi, `/v1/store/apps/${id}/refund`)).json()).toEqual({ ok: true });
+    const back: string[] = [];
+    onOrderMoney({ release: async () => true, refund: async (_c, o) => back.push(o.id) > 0 });
+    await sweepOrders(ctx());
+    expect(back).toEqual([order.id]);
+    expect((await get(kofi, '/v1/store/mine')).json().items).toEqual([]);
+    expect((await send(kofi, `/v1/store/apps/${id}/refund`)).statusCode).toBe(409);
+  });
+
+  it('a developer may ask less in some places, never more than that place’s band', async () => {
+    const d = await maker('dev.ten');
+    const make = (bands: object) => send(d, '/v1/store/making/apps', { kind: 'mini-app', category: 'tools', price: { amount: 999, way: 'once', bands } });
+    expect((await make({ D: priceIn(999, 'D') + 1 })).json().field).toBe('price');
+    expect((await make({ D: 99 })).json().app.price).toEqual({ amount: 999, way: 'once', trialDays: 0, bands: { D: 99 } });
+  });
+
+  it('a trial is free, had once, told of 3 days before its end, and never charges by itself', async () => {
+    const [d, s, kofi] = [await maker('dev.trial'), await staffer('staff.trial'), await member('kofi')];
+    const id = await listed(d, s, { price: { amount: 499, way: 'monthly', trialDays: 7 } });
+    expect((await send(kofi, `/v1/store/apps/${id}/add`, { trial: true })).statusCode).toBe(200);
+    later(3);
+    expect((await sweepStore(ctx())).trials).toBe(0);
+    later(1);
+    expect((await sweepStore(ctx())).trials).toBe(1);
+    expect(await kinds(kofi)).toEqual(['app-access']);
+    later(3.1);
+    expect((await get(kofi, `/v1/store/apps/${id}/run`)).statusCode).toBe(404);
+    expect((await db.query('SELECT 1 FROM market_orders')).length).toBe(0);
+    await send(kofi, `/v1/store/apps/${id}/remove`);
+    expect((await send(kofi, `/v1/store/apps/${id}/add`, { trial: true })).statusCode).toBe(409);
+  });
+
+  it('reviews come only from people who used it a day, show no name, and stars show from 10', async () => {
+    const [d, s, kofi] = [await maker('dev.review'), await staffer('staff.review'), await member('kofi')];
+    const id = await listed(d, s);
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    await send(kofi, `/v1/store/apps/${id}/opened`);
+    expect((await send(kofi, `/v1/store/apps/${id}/review`, { stars: 5 })).statusCode).toBe(403);
+    later(2);
+    expect((await send(kofi, `/v1/store/apps/${id}/review`, { stars: 5, words: 'Write to me on +233 24 123 4567' })).json().field).toBe('words');
+    expect((await send(kofi, `/v1/store/apps/${id}/review`, { stars: 5, words: 'Made practising Twi fun.' })).statusCode).toBe(200);
+    expect((await send(d, `/v1/store/apps/${id}/review`, { stars: 5 })).statusCode).toBe(403);
+    const seen = (await get(d, `/v1/store/apps/${id}`)).json().app;
+    expect(seen).toMatchObject({ stars: null, reviews: null, reviewList: [{ stars: 5, usedDays: 2, words: 'Made practising Twi fun.', mine: false }] });
+    expect(JSON.stringify(seen.reviewList)).not.toMatch(/kofi|usr_/);
+    const rid = seen.reviewList[0].id;
+    expect((await send(d, `/v1/store/apps/${id}/reviews/${rid}/reply`, { words: 'Thank you!' })).statusCode).toBe(200);
+    expect((await send(d, `/v1/store/apps/${id}/reviews/${rid}/reply`, { words: 'Again' })).statusCode).toBe(409);
+    for (let n = 0; n < 9; n++) {
+      const u = `usr_many${n}`;
+      await db.query('INSERT INTO users (id, created_at) VALUES ($1, now())', [u]);
+      await db.query('INSERT INTO store_reviews (id, app_id, user_id, stars, used_days, at) VALUES ($1, $2, $3, 4, 3, now())', [`arv_${n}`, id, u]);
+    }
+    expect((await get(kofi, `/v1/store/apps/${id}`)).json().app).toMatchObject({ stars: 4.1, reviews: 10 });
+  });
+
+  it('switched off by safety: nobody can open it, everyone reads why, and held payments go back', async () => {
+    const [d, s, kofi] = [await maker('dev.off'), await staffer('staff.off'), await member('kofi')];
+    const id = await listed(d, s, { price: { amount: 999, way: 'once' } });
+    await fulfilApp(ctx(), { userId: kofi.userId, appId: id, amount: 999, currency: 'USD', paymentRef: 'pay-off' });
+    await send(kofi, `/v1/store/apps/${id}/report`, { reason: 'scam' });
+    expect((await get(s, '/internal/v1/store/find')).json().items).toMatchObject([{ id, reasons: ['scam'] }]);
+    expect((await send(s, `/internal/v1/store/apps/${id}/off`, { reason: 'It asked people for their passwords.' })).json()).toEqual({ ok: true, refunds: 1 });
+    expect((await get(kofi, `/v1/store/apps/${id}/run`)).statusCode).toBe(404);
+    expect((await get(kofi, '/v1/store')).json().items).toEqual([]);
+    expect((await get(kofi, '/v1/store/mine')).json().items[0]).toMatchObject({ running: false, offReason: 'It asked people for their passwords.' });
+    expect(await kinds(kofi)).toContain('app-off');
+    expect((await db.query<{ money: string }>('SELECT money FROM market_orders'))[0]!.money).toBe('refund');
+    // Only a new approval brings it back: the developer's own pause and un-pause don't.
+    await send(d, `/v1/store/making/apps/${id}/pause`, { on: false });
+    expect((await get(kofi, '/v1/store')).json().items).toEqual([]);
+  });
+
+  it('orders by language, then Lite and stars, never by money, and hides across a block', async () => {
+    const [d, s, kofi] = [await maker('dev.order'), await staffer('staff.order'), await member('kofi')];
+    await db.query("UPDATE users SET languages = '{fr}' WHERE id = $1", [kofi.userId]);
+    const fr = await listed(d, s, { name: 'Mots du jour', languages: ['fr'], lite: false });
+    later(0.01);
+    const en = await listed(d, s, { name: 'Word of the day', languages: ['en'] });
+    const ids = async (q = '') => (await get(kofi, `/v1/store${q}`)).json().items.map((x: { id: string }) => x.id);
+    expect(await ids()).toEqual([fr, en]);
+    expect(await ids('?q=day')).toEqual([en]);
+    expect(await ids('?category=business')).toEqual([]);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, now())', [kofi.userId, d.userId]).catch(async () => db.query("INSERT INTO blocks (id, blocker_id, blocked_id, created_at) VALUES ('blk_1', $1, $2, now())", [kofi.userId, d.userId]));
+    expect(await ids()).toEqual([]);
+  });
+});
