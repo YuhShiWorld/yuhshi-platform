@@ -1403,7 +1403,21 @@ CHECK = r"""
     if (!b.height) continue;
     for (let n = bar.parentElement; n; n = n.parentElement) {
       const o = getComputedStyle(n);
+      // In a page that scrolls, a bar scrolled out of sight is not cut; the box being typed in must still show whole.
+      if (/auto|scroll/.test(o.overflowY)) {
+        const f = bar.contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName) ? document.activeElement.getBoundingClientRect() : null;
+        if (f && n.getBoundingClientRect().top > f.top + 1) problems.push('the box being typed in is cut at the top by ' + Math.round(n.getBoundingClientRect().top - f.top) + ' px');
+        break;
+      }
       if ((o.overflowY !== 'visible' || o.overflowX !== 'visible') && n.getBoundingClientRect().top > b.top + 1) { problems.push('the writing bar is cut at the top by ' + (n.dataset.testid || n.dataset.part || n.tagName) + ' (' + Math.round(n.getBoundingClientRect().top - b.top) + ' px)'); break; }
+    }
+  }
+  // An open panel (emoji, stickers, GIFs) shows whole on the screen: never pushed off its foot.
+  for (const el of document.querySelectorAll('[data-part="composer-panel"]')) {
+    const b = el.getBoundingClientRect();
+    if (b.height && !el.closest('[data-part="scroll-row"]') && b.bottom > window.innerHeight + 1) {
+      let scrolls = false; for (let n = el.parentElement; n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) scrolls = true;
+      if (!scrolls) problems.push('the writing panel runs off the bottom of the screen by ' + Math.round(b.bottom - window.innerHeight) + ' px');
     }
   }
   // Nothing may cover the tab bar: the middle of every tab must belong to the tab bar.
@@ -3192,6 +3206,21 @@ def run():
                         page.evaluate("document.activeElement && document.activeElement.blur()")
                         page.wait_for_timeout(1600)
                         g2 = page.evaluate(GEO)
+                        # The same when the list was scrolled by hand while typing, and from a place part way down.
+                        SET = "(y) => { const s = document.querySelector('[data-part=composer]').closest('[data-part=sheet], [data-part=side-panel]'); for (const e of s.querySelectorAll('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 40) { e.scrollTop = y; if (y > 60) e.dispatchEvent(new WheelEvent('wheel', { bubbles: true })); return; } }"
+                        page.evaluate(SET, 30)
+                        page.wait_for_timeout(200)
+                        s0 = page.evaluate(GEO)
+                        field.focus()
+                        page.keyboard.type(' again')
+                        page.evaluate(SET, 120)
+                        page.wait_for_timeout(800)
+                        page.evaluate("document.activeElement && document.activeElement.blur()")
+                        page.wait_for_timeout(1600)
+                        s2 = page.evaluate(GEO)
+                        if width < 1024 and s2 != s0:
+                            problems.append(f'after scrolling while typing the view does not come back: before {s0}, after {s2}')
+                        page.evaluate(SET, g0['at'] or 0)
                         if g2 != g0:
                             problems.append(f'after typing ends the view is not as it was before: before {g0}, after {g2}')
                         if page.locator('[data-part=composer] [data-testid$=-draft]').count() == 0:

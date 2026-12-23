@@ -603,13 +603,13 @@ describe('rule "keyboard" across the ecosystem', () => {
     expect(read('packages/ui/src/keyboard.tsx')).toMatch(/const outerWatch = setInterval\(\(\) => \{[\s\S]{0,200}typeof window === 'undefined'[\s\S]{0,60}clearInterval\(outerWatch\)/);
   });
 
-  it('puts every scroll area back where it stood before the keyboard, unless the person scrolled it themselves (owner, 2026-12-23)', () => {
+  it('puts every scroll area back where it stood before the keyboard, always when the keyboard is put away (owner, 2026-12-23)', () => {
     const k = read('packages/ui/src/keyboard.tsx');
     // Kept when typing begins, before the field is brought into view; put back when typing ends.
     expect(k).toMatch(/if \(!was && now\) \{[\s\S]{0,160}before\.current = offset\(\);/);
-    expect(k).toMatch(/else if \(was && !now && before\.current !== null\)[\s\S]{0,400}scrollTo\(\{ y: to, animated: false \}\)/);
-    expect(k).toMatch(/if \(!moved\.current\)/);
-    expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,120}moved\.current = true/);
+    expect(k).toMatch(/else if \(was && !now && before\.current !== null\)[\s\S]{0,600}scrollTo\(\{ y: to, animated: false \}\)/);
+    expect(k).toMatch(/if \(!moved\.current \|\| keyboardJustPutAway\(\)\)/);
+    expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,160}moved\.current = true/);
     // The field's own focus tells the areas first, so the place kept is the one before any move.
     expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
@@ -620,7 +620,10 @@ describe('rule "keyboard" across the ecosystem', () => {
     // At rest: no tools row, no label above, the words on one line with the Draft note beside them.
     expect(c).toMatch(/const resting = !!collapsible && !focused && !lingering && !open && !active && !replying;\s*const started = !resting;/);
     expect(c).not.toMatch(/const started = [^;]*value\.length > 0/);
-    expect(c).toMatch(/maxHeight: lineHeight \* \(resting \? 1 : C\.maxLines\)/);
+    expect(c).toMatch(/maxHeight: lineHeight \* \(resting \|\| \(open && where === 'inside'\) \? 1 : C\.maxLines\)/);
+    // An open panel (emoji, stickers, GIFs) shows whole: the sheet's title folds first, then the panel gets shorter.
+    expect(read('packages/ui/src/components/Sheet.tsx')).toMatch(/const titleFolds = !!footer && \(keyboardUp \|\| footPanel\)/);
+    expect(c).toMatch(/Math\.max\(top \+ space\.xs - r\.top, r\.bottom - clipBottom\(el\)\)/);
     expect(c).toMatch(/restingDraft && draftLabel && !note \? <Text[^>]*-draft/);
     // A phone's own keyboard sends Space, Enter and arrows: in a box they are writing, so no no-touch button appears.
     expect(writingIn({ tagName: 'TEXTAREA' })).toBe(true);

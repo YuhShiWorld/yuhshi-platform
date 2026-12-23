@@ -24,7 +24,7 @@
  * input field is cut. Adjust it so the suggested emojis show"). The sheet or screen around the bar ends where the
  * keyboard starts (`KeyboardRoom`), also where the page is never told about the keyboard (`useKeyboardTop`).
  */
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
 import { motion, parts, radius, space, typography } from '@yuhshi/tokens';
 import { useSpacing } from '../spacing';
@@ -33,7 +33,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
-import { SheetHandleBar } from './Sheet';
+import { SheetFootContext, SheetHandleBar } from './Sheet';
 import { keyboardHeight, keyboardJustPutAway, markBarField, useBarLift, useInKeyboardScroll, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 import { move } from '../motion';
@@ -264,11 +264,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       if (!el?.getBoundingClientRect) return;
       const r = el.getBoundingClientRect();
       // The nearest edge that would cut it: its sheet's or section's top.
-      let top = 0;
-      for (let n = el.parentElement; n; n = n.parentElement) {
-        const o = getComputedStyle(n);
-        if (o.overflowY !== 'visible' || o.overflowX !== 'visible') top = Math.max(top, n.getBoundingClientRect().top);
-      }
+      const top = clipTop(el);
       const q = quickRow.current as unknown as HTMLElement | null;
       const l = labelRow.current as unknown as HTMLElement | null;
       if (tight < 1 && q?.getBoundingClientRect) folded.current.quick = q.getBoundingClientRect().height + C.gap;
@@ -289,6 +285,32 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [floating, liftTop, slotBottom, barHeight, tight, drop]);
+  // An open panel (emoji, stickers, GIFs) takes only the room its section has: where the box, the tools and the panel
+  // together are taller (very large text, short screens), the panel gets shorter, never the box cut at the top.
+  const [panelLess, setPanelLess] = useState(0);
+  const tellSheet = useContext(SheetFootContext);
+  useEffect(() => {
+    tellSheet?.(open && touchInput);
+    return () => tellSheet?.(false);
+  }, [tellSheet, open, touchInput]);
+  useEffect(() => {
+    if (!open || panelSearch || !touchInput || Platform.OS !== 'web') {
+      if (panelLess !== 0) setPanelLess(0);
+      return undefined;
+    }
+    const look = () => {
+      const el = barRef.current as unknown as HTMLElement | null;
+      if (!el?.getBoundingClientRect) return;
+      const top = clipTop(el);
+      const r = el.getBoundingClientRect();
+      const over = Math.ceil(Math.max(top + space.xs - r.top, r.bottom - clipBottom(el)));
+      // Only ever shorter while it is open, so it settles once and never flickers.
+      if (over > 1) setPanelLess((l) => l + over);
+    };
+    const timers = [setTimeout(look, C.fitCheckMs), setTimeout(look, C.fitCheckMs + motion.maxShift)];
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, panelSearch, touchInput, barHeight]);
   const showQuick = !!quick && focused && touchInput && !open && tight < 1;
   // The words are drawn by a mirror under a see-through box, so @mentions can be coloured while the caret, selection,
   // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
@@ -336,11 +358,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       >
         {where === 'above' && !resting && tight < 2 ? <View ref={labelRow}><Text variant={C.label} tone="secondary" importantForAccessibility="no">{label}</Text></View> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-        <View style={{ flex: 1, minWidth: 0, maxHeight: lineHeight * (resting ? 1 : C.maxLines), overflow: 'hidden' }}>
+        <View style={{ flex: 1, minWidth: 0, maxHeight: lineHeight * (resting || (open && where === 'inside') ? 1 : C.maxLines), overflow: 'hidden' }}>
           <RNText
             aria-hidden
             importantForAccessibility="no-hide-descendants"
             maxFontSizeMultiplier={maxFontSizeMultiplier}
+            numberOfLines={where === 'inside' && (resting || open) ? 1 : undefined}
             style={[ink, { color: where === 'inside' ? colors.text.secondary : colors.text.primary, transform: [{ translateY: resting ? 0 : -scrollY }] }]}
           >
             {where === 'inside'
@@ -408,7 +431,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       ) : null}
       {note && !panelSearch ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
       {panel ? (
-        <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
+        <ComposerPanel less={panelLess} onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
           {panel}
         </ComposerPanel>
       ) : null}
@@ -416,6 +439,28 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     </View>
   );
 });
+
+/** The lowest top edge (web) of what clips this element and stays put: its sheet or section, never an area it scrolls in. */
+function clipTop(el: HTMLElement): number {
+  let top = 0;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n);
+    if (/auto|scroll/.test(o.overflowY)) break;
+    if (o.overflowY !== 'visible' || o.overflowX !== 'visible') top = Math.max(top, n.getBoundingClientRect().top);
+  }
+  return top;
+}
+
+/** The highest bottom edge (web) of what clips this element and stays put, the screen's own included. */
+function clipBottom(el: HTMLElement): number {
+  let bottom = window.innerHeight;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n);
+    if (/auto|scroll/.test(o.overflowY)) return Infinity;
+    if (o.overflowY !== 'visible' || o.overflowX !== 'visible') bottom = Math.min(bottom, n.getBoundingClientRect().bottom);
+  }
+  return bottom;
+}
 
 /**
  * How tall a panel is: the keyboard's height on touch screens (so switching never moves the bar), kept between
@@ -428,13 +473,14 @@ export function composerPanelHeight(d: { touch: boolean; keyboardUp: boolean; ke
   return Math.round(Math.min(Math.max(d.keyboard, C.panelMin), Math.max(C.panelMin, d.screen * C.panelMaxShare)));
 }
 
-function ComposerPanel({ children, onClose, closeLabel, testID }: { children: ReactNode; onClose: () => void; closeLabel: string; testID: string }) {
+function ComposerPanel({ children, less, onClose, closeLabel, testID }: { children: ReactNode; less: number; onClose: () => void; closeLabel: string; testID: string }) {
   const { colors } = useTheme();
   const input = useInputKind();
   const keyboardTop = useKeyboardTop();
   const { height: screen } = useWindowDimensions();
   const touch = !input.buttons;
-  const height = composerPanelHeight({ touch, keyboardUp: keyboardTop !== null, keyboard: keyboardHeight(), screen });
+  const whole = composerPanelHeight({ touch, keyboardUp: keyboardTop !== null, keyboard: keyboardHeight(), screen });
+  const height = whole === undefined || !touch ? whole : Math.max(Math.min(whole, C.panelLeast), whole - less);
   const drag = useRef(new Animated.Value(0)).current;
   const latest = useRef({ onClose, height, touch });
   latest.current = { onClose, height, touch };
