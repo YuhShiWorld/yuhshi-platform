@@ -1120,7 +1120,7 @@ STATES = [
     ('create-low-space', '/discover', True, 'create-low-space'),
     ('create-ready', '/discover', True, 'create-ready'),
     ('create-ready-hashtag-notice', '/discover', True, 'create-ready-hashtag-notice'),
-    ('create-lesson-locked', '/discover', True, 'create-lesson-locked'),
+    ('create-lesson', '/discover', True, 'create-lesson'),
     ('create-live', '/discover', True, 'create-live'),
     ('create-live-audience', '/discover', True, 'create-live-audience'),
     ('create-live-offline', '/discover', True, 'create-live-offline'),
@@ -2063,7 +2063,7 @@ def run():
                     page.get_by_test_id('tab-create').click()
                     page.get_by_test_id('create').wait_for()
                     page.wait_for_timeout(600)
-                    mode_key = {'create-lesson-locked': '5'}.get(setup, '4' if setup.startswith('create-live') else '3' if setup.startswith('create-yuhshi') else '2' if setup.startswith('create-text') else '1')
+                    mode_key = {'create-lesson': '5'}.get(setup, '4' if setup.startswith('create-live') else '3' if setup.startswith('create-yuhshi') else '2' if setup.startswith('create-text') else '1')
                     if mode_key != '3':
                         page.keyboard.press(mode_key)
                     page.wait_for_timeout(400 if setup == 'create-glint-labels' else 300)
