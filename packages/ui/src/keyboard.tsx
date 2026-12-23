@@ -268,6 +268,27 @@ function watchKeyboard() {
       touchedAt = Date.now();
     };
     window.addEventListener('pointerdown', touched, true);
+    window.addEventListener('pointerdown', touchUnderKeyboard, true);
+    // One more signal for a page inside another app's window (NEW UPDATE, 2026-12-23): where the app makes its own
+    // window shorter for the keyboard but not this page, the page's size never changes, yet the window's does
+    // (`outerHeight`). Shorter by a keyboard's height while a field is typed in, then back: the keyboard was put away.
+    let outerFull = window.outerHeight || 0;
+    let outerShort = false;
+    setInterval(() => {
+      const h = window.outerHeight || 0;
+      if (!h) return;
+      if (!typingField) {
+        outerFull = Math.max(outerFull, h);
+        outerShort = false;
+        return;
+      }
+      if (outerFull - h >= K.minInset) outerShort = true;
+      else if (outerShort && typing()) {
+        outerShort = false;
+        keyboardPutAway();
+      }
+      outerFull = Math.max(outerFull, h);
+    }, K.outerCheckMs);
     window.addEventListener('keydown', touched, true);
     document.addEventListener('focusout', (e) => {
       const t = e.target as HTMLElement | null;
@@ -313,6 +334,49 @@ export function coverTop(): number | null {
   if (keyboardTop !== null) return keyboardTop;
   if (!typingField || seenFor === typingField || !onScreenKeyboard()) return null;
   return expectedKeyboardTop();
+}
+
+// Writing bars (the docked `Composer`): where the keyboard is only expected (a page never told about it, like the preview
+// inside another app), the room is NOT taken for them. Nothing tells such a page that the keyboard went away, so a room
+// kept for it stayed as an empty space under the bar after the phone's down arrow (owner, 2026-12-22 and 2026-12-23:
+// "still leaves the empty space instead of showing the section it was opened on top"). The section keeps its whole
+// place instead, and only the bar is lifted onto the expected keyboard (`useBarLift`): with the keyboard up it sits on
+// it, and with the keyboard gone the whole section shows with nothing empty; the next touch folds the bar.
+const barFields = new WeakSet<object>();
+/** A docked writing bar's own field: it floats over its section while the keyboard is only expected. */
+export function markBarField(field: FieldRef): void {
+  barFields.add(field);
+}
+function barTyping(): boolean {
+  return keyboardTop === null && !!typingField && barFields.has(typingField);
+}
+
+/**
+ * Where the room for the keyboard ends (the app's root, sheets): where the device says the keyboard is, or where it is
+ * expected, except while a writing bar is typed in and nothing was reported (the bar lifts itself; the room stays whole).
+ */
+export function roomTop(): number | null {
+  if (barTyping()) return null;
+  return coverTop();
+}
+export function useRoomTop(): number | null {
+  return useSyncExternalStore(subscribe, roomTop, () => null);
+}
+
+/** For a writing bar: where the expected keyboard starts while its own field is typed in and nothing reported one; else null. */
+export function useBarLift(field: FieldRef): number | null {
+  return useSyncExternalStore(subscribe, () => (barTyping() && typingField === field ? coverTop() : null), () => null);
+}
+
+/**
+ * A touch that lands where the keyboard was expected proves it is not there (a keyboard takes its own touches): the
+ * field is left at once, so a floating bar folds back and the section is whole.
+ */
+function touchUnderKeyboard(e: Event) {
+  if (!barTyping()) return;
+  const top = coverTop();
+  const y = (e as PointerEvent).clientY;
+  if (top !== null && typeof y === 'number' && y > top) keyboardPutAway();
 }
 
 /**
@@ -420,7 +484,7 @@ function useNextFrame(run: () => void) {
  * window, outside the root). Where the device already made the page shorter, it measures no overlap and adds nothing.
  */
 export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps & { children?: ReactNode }) {
-  const top = useKeyboardTop();
+  const top = useRoomTop();
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [pad, setPad] = useState(0);
   const check = useCallback(() => {
@@ -545,6 +609,11 @@ export function useKeyboardOpen(): boolean {
  */
 export function KeyboardHides({ children }: { children?: ReactNode }) {
   return useKeyboardOpen() ? null : <>{children}</>;
+}
+
+/** Whether this part sits inside a scrolling area that brings its fields into view (then it is not docked at a foot). */
+export function useInKeyboardScroll(): boolean {
+  return useContext(RevealContext) !== pageReveal;
 }
 
 /** For text fields: call `focus(ref, group)` on focus and `blur(ref)` on blur (ref objects) so the field stays above the keyboard. */
