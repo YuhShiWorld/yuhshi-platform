@@ -175,7 +175,8 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
           <Text variant="body.secondary" tone="secondary" testID="work-edit-state">{s ? stateWords(w, s) : w.t('work.editIntro')}</Text>
           {s?.reason && (s.state === 'declined' || s.takenDown) ? <Banner tone="warning" icon="failed" message={w.t('market.putRight', { why: isolate(s.reason) })} testID="work-edit-reason" /> : null}
           <View style={{ gap: space.xs }}>
-            <Text variant="label.control" aria-hidden>{w.t('work.f.kind')}</Text>
+            {/* The menu says it itself until something is chosen. */}
+            {f.category ? <Text variant="label.control" aria-hidden>{w.t('work.f.kind')}</Text> : null}
             <Choice flush label={w.t('work.f.kind')} value={f.category} onChange={(c) => set({ category: c })} options={W.categories.map((c) => ({ value: c.id, label: kindWords(w, c.id), keywords: `${c.label.en} ${c.search.join(' ')}` }))} layout="menu" testID="work-edit-kind" />
             {err('category') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('category')}</Text> : null}
           </View>

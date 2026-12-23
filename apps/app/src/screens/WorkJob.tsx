@@ -17,7 +17,7 @@ import { FileLine, NoteView, PersonLine } from '../components/WorkParts';
 import { useApp } from '../context';
 import { isolate, money, openOrder } from '../market';
 import { pickItemFile, sendInPieces } from '../market-upload';
-import { chosenJob, kindWords, shortPersonName, stageState, stateOf, workProblem, type WorkJob as Job, type WorkStage } from '../work';
+import { chosenJob, kindWords, roundsLeftWords, roundsWords, shortPersonName, stageState, stateOf, workProblem, type WorkJob as Job, type WorkStage } from '../work';
 import { useWritingBar } from '../typing';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
@@ -139,7 +139,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
                 {s.revisionsLeft > 0 ? <Button size="sm" variant="secondary" icon="edit" label={w.t('work.changes')} onPress={say('changes')} testID="work-changes" /> : null}
                 <Button size="sm" variant="secondary" icon="report" label={w.t('work.problem')} onPress={() => openOrder(nav, s.orderId!)} testID="work-problem" />
               </View>
-              <Text variant="meta.footnote" tone="secondary">{w.tn('work.roundsLeft', s.revisionsLeft)}</Text>
+              <Text variant="meta.footnote" tone="secondary">{roundsLeftWords(w, s.revisionsLeft)}</Text>
             </>
           ) : null}
         </>
@@ -185,7 +185,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
                       <Text variant="heading.card" testID={`work-price-${s.n}`}>{money(w, s.amount, j.currency)}</Text>
                     </View>
                     {s.what ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(s.what)}</Text> : null}
-                    <Text variant="body.secondary" tone="secondary">{[w.tn('work.days', s.days), w.tn('work.rounds', s.revisions), s.youGet !== undefined ? w.t('work.youGet', { price: money(w, s.youGet, j.currency) }) : null].filter(Boolean).join(' · ')}</Text>
+                    <Text variant="body.secondary" tone="secondary">{[w.tn('work.days', s.days), roundsWords(w, s.revisions), s.youGet !== undefined ? w.t('work.youGet', { price: money(w, s.youGet, j.currency) }) : null].filter(Boolean).join(' · ')}</Text>
                   </View>
                   {s.deliveries.map((d) => (
                     <View key={d.id} style={{ gap: space.sm }} testID={`work-delivery-${s.n}-${d.n}`}>
@@ -276,7 +276,7 @@ function ActSheet({ asking, job, busy, share, onClose, onAct, onFile, onTakeOut 
           </>
         ) : (
           <>
-            <TextField label={w.t(what === 'changes' ? 'work.changesWords' : 'work.cancelWhy')} hint={what === 'changes' ? w.tn('work.roundsLeft', asking?.stage?.revisionsLeft ?? 0) : w.t('work.cancelAskHint')} value={words} onChangeText={setWords} multiline counter maxLength={what === 'changes' ? W.delivery.changesMax : 500} error={problem ?? undefined} testID="work-act-words" />
+            <TextField label={w.t(what === 'changes' ? 'work.changesWords' : 'work.cancelWhy')} hint={what === 'changes' ? roundsLeftWords(w, asking?.stage?.revisionsLeft ?? 0) : w.t('work.cancelAskHint')} value={words} onChangeText={setWords} multiline counter maxLength={what === 'changes' ? W.delivery.changesMax : 500} error={problem ?? undefined} testID="work-act-words" />
             <Button fullWidth icon="send" label={w.t('work.askSend')} disabled={words.trim().length < 5} loading={busy === what} onPress={() => go(what === 'changes' ? `${at}/changes` : `${at}/cancel`, { words })} testID="work-act-yes" />
           </>
         )}

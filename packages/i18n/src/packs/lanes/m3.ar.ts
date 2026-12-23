@@ -746,6 +746,8 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'work.rounds.few': "{count} جولات تعديلات",
   'work.rounds.many': "{count} جولة تعديلات",
   'work.rounds.other': "{count} جولة تعديلات",
+  'work.noRounds': "لا تشمل تعديلات",
+  'work.noRoundsLeft': "لم تبقَ جولات تعديلات",
   'work.roundsLeft.zero': "لم تبقَ جولات تعديلات",
   'work.roundsLeft.one': "بقيت جولة تعديلات واحدة",
   'work.roundsLeft.two': "بقيت جولتا تعديلات",

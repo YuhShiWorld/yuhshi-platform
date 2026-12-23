@@ -700,6 +700,8 @@ export const m3En = {
   'work.days.other': "{count} days",
   'work.rounds.one': "{count} round of changes",
   'work.rounds.other': "{count} rounds of changes",
+  'work.noRounds': "No changes included",
+  'work.noRoundsLeft': "No rounds of changes left",
   'work.roundsLeft.one': "{count} round of changes left",
   'work.roundsLeft.other': "{count} rounds of changes left",
   'work.total': "Total {price}",

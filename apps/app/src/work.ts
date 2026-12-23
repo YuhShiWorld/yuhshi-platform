@@ -56,6 +56,8 @@ export const shortPersonName = (w: Words, p: WorkPerson | null | undefined) => i
 /** "Translation · Ghana · Verified", as on the approved card. */
 export const underName = (w: Words, c: Pick<WorkCard, 'category' | 'person' | 'verified'>) => [kindWords(w, c.category), c.person?.country ? w.country(c.person.country) : null, c.verified ? w.t('work.verified') : null].filter(Boolean).join(' · ');
 export const workProblem = (w: Words, r: { ok: boolean; kind?: string; code?: string | undefined; message?: string | null }) => (r.ok ? null : r.code === 'ageCheckNeeded' ? w.t('work.ageFirst') : problemWords(w, r));
+export const roundsWords = (w: Words, n: number) => (n ? w.tn('work.rounds', n) : w.t('work.noRounds'));
+export const roundsLeftWords = (w: Words, n: number) => (n ? w.tn('work.roundsLeft', n) : w.t('work.noRoundsLeft'));
 /** How far one piece of work has come, for the person reading. */
 export function stateOf(w: Words, x: { state: string; closedWhy: string | null; step: string | null; late: boolean; role: 'buyer' | 'seller' }): string {
   if (x.state === 'done') return w.t('work.is.done');
