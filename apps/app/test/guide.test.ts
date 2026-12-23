@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const src = readFileSync(new URL('../src/screens/Discover.tsx', import.meta.url), 'utf8');
+const src = readFileSync(join(__dirname, '..', 'src', 'screens', 'Discover.tsx'), 'utf8');
 
 describe('teaching the gestures (owner, 2026-12-23)', () => {
   it('never covers a video: one short line at a time, the whole list only in a sheet from More', () => {
