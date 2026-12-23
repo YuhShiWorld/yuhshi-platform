@@ -61,7 +61,7 @@ describe('the Sequential Signature keeps a long @username whole (owner\'s saved 
     expect(S.maxBlockShare + 2 * S.insetOfWidth).toBeLessThanOrEqual(1);
     const { readFileSync } = await import('node:fs');
     const paint = readFileSync(`${__dirname}/../src/create/video/paint.ts`, 'utf8');
-    expect(paint).toContain('width: Math.max(lw, nameWidth)');
+    expect(paint).toContain('width: Math.max(lw + liteRoom, nameWidth)');
   });
 });
 
@@ -87,10 +87,16 @@ describe('an end screen for every kind of video, and YuhShi Lite\'s (owner, 2026
     expect(create.mark.endCard.lite.word.text).toBe('Lite');
     // Owner approved (2026-12-23): at the wordmark's foot, bottom edge on the baseline.
     expect(create.mark.endCard.lite.word.place).toBe('subscript');
-    // The Lite tag: a dark tag, white word, Fusion edge; never a colour fill.
-    expect(create.mark.endCard.lite.word.tagFill).toBe('#14162A');
+    // The Lite tag has no background, only its border (owner, 2026-12-23).
+    expect(create.mark.endCard.lite.word.tagFill).toBe('none');
     // Aligned with the wordmark: top edge to the letters' top, or bottom edge to their baseline.
     expect(create.mark.endCard.lite.word.wordTop).toBeLessThan(create.mark.endCard.lite.word.wordBottom);
+    // One Lite tag everywhere (owner approved, 2026-12-23): the app's tag (`parts.liteTag`) and the saved video's are the same.
+    const { parts } = await import('@yuhshi/tokens');
+    const W = create.mark.endCard.lite.word;
+    expect([parts.liteTag.text, parts.liteTag.word, parts.liteTag.gap, parts.liteTag.wordBottom, parts.liteTag.wordTop, parts.liteTag.height, parts.liteTag.padX, parts.liteTag.corner, parts.liteTag.line, parts.liteTag.fill])
+      .toEqual([W.text, W.sizeOfLogoHeight, W.gapOfLogoHeight, W.wordBottom, W.wordTop, W.tagHeight, W.tagPadX, W.tagCorner, W.tagLine, W.tagFill]);
+    expect(W.markGrow).toBeGreaterThanOrEqual(1);
     expect(endKindLine(undefined, false)).toBeNull();
     expect(endFlags('glints', ['NG', 'BR'])).toBeNull();
     expect(endFlags('turn', ['ng', 'br'])).toEqual({ how: 'bridge', codes: ['NG', 'BR'] });
