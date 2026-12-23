@@ -7,7 +7,7 @@ import { useSpacing } from '../spacing';
 import { Text } from './Text';
 import { Button } from './Button';
 import { gestureEnd, gestureStarts, showsGestureButtons, useInputKind, type InputKind } from '../gesture';
-import { KeyboardRoom, KeyboardScroll, useKeyboardTop } from '../keyboard';
+import { KeyboardRoom, KeyboardScroll, useRoomTop } from '../keyboard';
 import { move } from '../motion';
 
 export interface SheetProps {
@@ -174,7 +174,8 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
   // With the keyboard up and too little room for the title and the writing bar together (short screens, a browser
   // inside another app, 200% text), the title folds away so the field being typed in is never cut off (rule 23). Its
   // height is remembered from when it showed, so folding never makes it come back and go again.
-  const keyboardUp = useKeyboardTop() !== null;
+  // (The room's top: while a writing bar floats on a keyboard that is only expected, the sheet keeps its whole place.)
+  const keyboardUp = useRoomTop() !== null;
   const [titleSpan, setTitleSpan] = useState(0);
   const [footSpan, setFootSpan] = useState(0);
   const [panelSpan, setPanelSpan] = useState(0);
