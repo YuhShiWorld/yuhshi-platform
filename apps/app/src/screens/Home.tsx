@@ -337,7 +337,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
             </View>
             <Text variant="heading.section" align="center" accessibilityRole="header">{w.t('home.caught')}</Text>
             <Text variant="body.secondary" tone="secondary" align="center">{w.t('home.caughtBody')}</Text>
-            {offline ? null : <Button size="sm" variant="secondary" label={w.t('home.newSet')} onPress={toTop} testID="home-new-set" />}
+            {offline ? null : <View><Button size="sm" variant="secondary" label={w.t('home.newSet')} onPress={toTop} testID="home-new-set" /></View>}
           </View>
         );
       default:
