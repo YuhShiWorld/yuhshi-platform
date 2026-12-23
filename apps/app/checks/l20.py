@@ -51,6 +51,16 @@ def _png(w, h, rgb):
 
 LINK_PICTURE = _png(240, 126, (214, 120, 52))
 
+def video_answer(route, name, kind):
+    """A video the way YuhShi's server sends it: in parts when asked (Range), so the checks can really seek in it."""
+    data = open(os.path.join(HERE, 'fixtures', name), 'rb').read()
+    asked = re.match(r'bytes=(\d+)-(\d*)', route.request.headers.get('range', ''))
+    if not asked:
+        return route.fulfill(status=200, content_type=kind, headers={'Accept-Ranges': 'bytes'}, body=data)
+    first = int(asked.group(1))
+    last = min(int(asked.group(2)) if asked.group(2) else len(data) - 1, len(data) - 1)
+    return route.fulfill(status=206, content_type=kind, headers={'Accept-Ranges': 'bytes', 'Content-Range': f'bytes {first}-{last}/{len(data)}'}, body=data[first:last + 1])
+
 def serve():
     httpd = socketserver.ThreadingTCPServer(('127.0.0.1', 0), partial(SpaHandler, directory=DIST))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
@@ -357,9 +367,9 @@ class FakeApi:
         if path.startswith('/v1/videos/') and path.endswith('/still'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, 'fixtures', 'still.jpg'), 'rb').read())
         if path.startswith('/v1/videos/') and path.endswith('/file') and self.setup in ('video-wide', 'video-wide-scrub', 'video-wide-long', 'mini-player', 'float-desktop'):
-            return route.fulfill(status=200, content_type='video/webm', body=open(os.path.join(HERE, 'fixtures', 'wide.webm'), 'rb').read())
+            return video_answer(route, 'wide.webm', 'video/webm')
         if path.startswith('/v1/videos/') and (path.endswith('/file') or path.endswith('/save')):
-            return route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read())
+            return video_answer(route, 'portrait-vp9.mp4', 'video/mp4')
         if path.startswith('/v1/videos/') and path.endswith('/mentions'):
             # @names that will reach someone light up in the docked bar (owner, 2026-12-11).
             asked = json.loads(route.request.post_data or '{}').get('names', [])
@@ -3223,13 +3233,86 @@ def run():
                     if page.evaluate("() => [...document.querySelectorAll('[data-testid=tab-bar] [role=tab]')].some((t) => { const q = t.getBoundingClientRect(); const h = q.width ? document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) : null; return h && h.closest('[data-testid=tab-bar]'); })"):
                         problems.append('the bottom bar shows over the YuhYarn player')
                     if setup == 'yarn-held':
-                        if page.evaluate("() => getComputedStyle(document.querySelector('[data-testid=yarn-top]')).opacity") != '0':
-                            problems.append('holding did not hide the YuhYarn details')
+                        # The play screen's holds apply here too (owner, 2026-12-23): the middle opens the controls circle.
+                        if page.get_by_test_id('video-controls').count() == 0:
+                            problems.append('holding the middle of a YuhYarn did not open the controls circle')
+                        if page.locator('[data-testid=video-controls] [data-testid*=lock]').count():
+                            problems.append('the YuhYarn player has no locked mode, so its circle has no Lock')
                         page.mouse.up()
                     if setup == 'strip-person':
                         segs = page.evaluate("() => [...document.querySelectorAll('[data-testid^=yarn-progress-]')].filter((e) => /-\\d+$/.test(e.dataset.testid)).length")
                         if segs != 2:
                             problems.append(f'expected 2 progress segments for 2 YuhYarns, found {segs}')
+                        # Owner, 2026-12-23: "playing but the progress knob not moving". The spark follows the video, a
+                        # tap or a drag along the segments seeks, and the play screen's holds work here.
+                        yv = "document.querySelector('[data-testid=yarn-card] video')"
+                        state = "() => { const v = " + yv + "; const s = document.querySelector('[data-testid=yarn-progress-spark]'); const full = [...document.querySelectorAll('[data-testid^=yarn-progress-]')].filter((e) => /-\\d+$/.test(e.dataset.testid)).map((e) => e.dataset.fill); return { left: s ? parseFloat(s.style.left) : null, share: v && v.duration ? v.currentTime / v.duration : null, rate: v ? v.playbackRate : null, paused: v ? v.paused : null, fills: full, path: !!(s && s.querySelector('path')) }; }"
+                        page.wait_for_timeout(1500)
+                        a = page.evaluate(state)
+                        if a['share'] is None:
+                            problems.append('no playing video in the YuhYarn player to check its spark with')
+                        else:
+                            if not a['path']:
+                                problems.append('the YuhYarn playhead is not the Orbit spark')
+                            if not a['left'] or a['left'] <= 0 or abs(a['left'] / 100 - a['share']) > 0.08:
+                                problems.append(f"the spark does not follow the YuhYarn: at {a['left']}% while the video is at {a['share']}")
+                            row = page.get_by_test_id('yarn-progress').bounding_box()
+                            seg = (row['width'] - 4) / 2
+                            ry = row['y'] + row['height'] / 2
+                            # A tap at 60% of the first segment goes there.
+                            page.mouse.click(row['x'] + seg * 0.6, ry)
+                            page.wait_for_timeout(500)
+                            b = page.evaluate(state)
+                            if b['share'] is None or abs(b['share'] - 0.6) > 0.12 or b['fills'] != ['playing', 'empty']:
+                                problems.append(f'a tap at 60% of the YuhYarn segment left it at {b}')
+                            # A drag pulls the spark, which grows under the finger, and the YuhYarn waits meanwhile.
+                            page.mouse.move(row['x'] + seg * 0.6, ry)
+                            page.mouse.down()
+                            for k in range(1, 6):
+                                page.mouse.move(row['x'] + seg * (0.6 - 0.4 * k / 5), ry)
+                                page.wait_for_timeout(100)
+                            mid = page.evaluate("() => ({ size: document.querySelector('[data-testid=yarn-progress-spark]')?.dataset.size, scrub: document.querySelector('[data-testid=yarn-progress]')?.dataset.scrub })")
+                            page.mouse.up()
+                            page.wait_for_timeout(500)
+                            c = page.evaluate(state)
+                            if mid != {'size': 'dragging', 'scrub': 'dragging'}:
+                                problems.append(f'the spark did not grow under the finger: {mid}')
+                            if c['share'] is None or abs(c['share'] - 0.2) > 0.12:
+                                problems.append(f'dragging the spark to 20% left the YuhYarn at {c}')
+                            if c['paused']:
+                                problems.append('the YuhYarn stayed paused after the spark was let go')
+                            # Holding the end side plays at twice the speed, with its symbol; letting go puts it back.
+                            card2 = page.get_by_test_id('yarn-card').bounding_box()
+                            page.mouse.move(card2['x'] + card2['width'] * 0.88, card2['y'] + card2['height'] * 0.5)
+                            page.mouse.down()
+                            page.wait_for_timeout(600)
+                            h = page.evaluate(state)
+                            pill = page.get_by_test_id('play-pill').count()
+                            page.mouse.up()
+                            page.wait_for_timeout(300)
+                            h2 = page.evaluate(state)
+                            if h['rate'] != 2 or not pill or h2['rate'] != 1:
+                                problems.append(f"holding the end side should play at 2x with its symbol, then go back: {h['rate']}, pill {pill}, after {h2['rate']}")
+                            if h2['fills'] != ['playing', 'empty']:
+                                problems.append(f'letting go of a hold moved to another YuhYarn: {h2}')
+                            # Holding the start side steps back.
+                            page.mouse.move(card2['x'] + card2['width'] * 0.1, card2['y'] + card2['height'] * 0.5)
+                            page.mouse.down()
+                            page.wait_for_timeout(1400)
+                            page.mouse.up()
+                            page.wait_for_timeout(300)
+                            r2 = page.evaluate(state)
+                            if r2['share'] is None or r2['share'] >= h2['share']:
+                                problems.append(f"holding the start side did not step back: {h2['share']} then {r2['share']}")
+                            # A tap on the second segment opens that YuhYarn.
+                            page.mouse.click(row['x'] + seg + 4 + seg * 0.5, ry)
+                            page.wait_for_timeout(900)
+                            d = page.evaluate(state)
+                            if d['fills'][:1] != ['full'] or d['fills'][1:] not in (['playing'], ['full']):
+                                problems.append(f'a tap on the second segment did not open the second YuhYarn: {d}')
+                            # Back to the first for the picture.
+                            page.mouse.click(row['x'] + seg * 0.3, ry)
+                            page.wait_for_timeout(700)
                 if setup == 'strip-rings':
                     rings = page.evaluate("() => ['usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA2', 'usr_go1'].map((u) => document.querySelector(`[data-testid=yarn-${u}] [data-ring]`)?.dataset.ring ?? null)")
                     if rings != ['new', 'watched', 'live']:
@@ -3278,6 +3361,9 @@ def run():
                     got = page.evaluate(f"() => {{ const v = {vid}; return v && v.duration ? v.currentTime / v.duration : null; }}")
                     if got is None or abs(got - 0.7) > 0.12:
                         problems.append(f'pulling the knob to 70% left the video at {got}')
+                    # One playhead on every player (owner, 2026-12-23): the video line carries the Orbit spark too.
+                    if not page.evaluate("() => { const k = document.querySelector('[data-testid=video-progress-knob]'); return !!(k && k.dataset.spark && k.querySelector('path')); }"):
+                        problems.append('the video line does not carry the Orbit spark as its knob')
                 if setup in ('comments-search', 'comments-search-short'):
                     problems += page.evaluate(CLIP_CHECK, 'comment-picker-vid_V1-search')
                 if setup == 'create-live-now-keyboard':

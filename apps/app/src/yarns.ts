@@ -10,6 +10,7 @@ const Y = (video as unknown as { yarns: YarnRules }).yarns;
 type YarnRules = {
   timing: { textSeconds: { min: number; max: number; wordsPerSecond: number; largeTextFrom: number; largeTextFactor: number; slowerLanguages: { factor: number; languages: string[] } } };
   gestures: { backShare: number; holdMs: number };
+  seek: { nudgeSeconds: number };
   preload: { wifi: number; mobile: number; dataSaver: number };
   offline: { max: number };
 };

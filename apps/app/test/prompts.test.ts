@@ -113,7 +113,11 @@ describe('holding the sides of a video', () => {
     expect(surface).toMatch(/onMoveShouldSetPanResponderCapture/);
     expect(discover).toMatch(/const holdSurface = \{ touchAction: 'none', userSelect: 'none'/);
     // Right fast-forwards at twice the speed, left rewinds, the middle opens the circle.
-    expect(surface).toMatch(/share > 0\.7[\s\S]*playbackRate = 2[\s\S]*share < 0\.3[\s\S]*seekBy\(-0\.5\)/);
+    // The one hold rule of every player (owner, 2026-12-23): the sides and their numbers live in `hold-seek.ts` and `parts.scrub`.
+    expect(surface).toMatch(/holdZone\(share\)[\s\S]*startHoldSeek\(handle\.player, 'ff'\)[\s\S]*startHoldSeek\(handle\.player, 'rw'\)/);
+    const hold = readFileSync(join(__dirname, '..', 'src', 'hold-seek.ts'), 'utf8');
+    expect(hold).toMatch(/playbackRate = S\.holdRate[\s\S]*seekBy\(-S\.holdBackSeconds\)/);
+    expect([parts.scrub.holdSide, parts.scrub.holdRate, parts.scrub.holdBackSeconds]).toEqual([0.3, 2, 0.5]);
   });
 });
 

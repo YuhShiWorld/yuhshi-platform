@@ -17,6 +17,7 @@ export * from './components/TextField';
 export * from './components/Composer';
 export * from './components/LinkCard';
 export * from './components/Thread';
+export * from './components/ProgressSpark';
 export * from './components/Yarn';
 export * from './components/FloatingPlayer';
 export * from './components/SyncStatus';

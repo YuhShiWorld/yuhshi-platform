@@ -5,7 +5,8 @@
  * pause, next, forward 10, the line and the time. Where the browser has no such window, or refuses it, this returns
  * false and the in-app window is used instead (rule "every-device": never one engine only).
  */
-import { cinemaDark, fusion, neutral, typeScale } from '@yuhshi/tokens';
+import { cinemaDark, fusion, neutral, parts, typeScale } from '@yuhshi/tokens';
+import { sparkSvg } from '@yuhshi/ui';
 import { captionTrackFor, cueAt } from '@yuhshi/registers/video';
 import type { Mini } from './mini-player';
 
@@ -76,6 +77,13 @@ export async function openFloatWindow(m: Mini, o: { apiBase: string; words: Word
   words.setAttribute('aria-live', 'off');
   const line = el('input', `width:100%;margin:0;accent-color:${fusion.teal}`);
   line.type = 'range';
+  // The one playhead of every player: YuhShi's Orbit spark as the line's thumb, in place of the browser's own dot.
+  const spark = `url("data:image/svg+xml,${encodeURIComponent(sparkSvg(parts.scrub.knob))}")`;
+  const sparkRule = `appearance:none;-webkit-appearance:none;width:${parts.scrub.knobDragging}px;height:${parts.scrub.knobDragging}px;border:0;border-radius:0;background:${spark} center / ${parts.scrub.knob}px no-repeat;filter:drop-shadow(0 0 ${parts.scrub.sparkGlow}px ${fusion.teal});cursor:pointer`;
+  const thumb = d.createElement('style');
+  thumb.textContent = `input[type=range]{appearance:none;-webkit-appearance:none;height:${parts.scrub.knobDragging}px;background:transparent}input[type=range]::-webkit-slider-runnable-track{height:${parts.scrub.line}px;border-radius:${parts.scrub.line}px;background:${cinemaDark.glassBorder}}input[type=range]::-webkit-slider-thumb{${sparkRule};margin-top:${-(parts.scrub.knobDragging - parts.scrub.line) / 2}px}input[type=range]::-moz-range-track{height:${parts.scrub.line}px;border-radius:${parts.scrub.line}px;background:${cinemaDark.glassBorder}}input[type=range]::-moz-range-thumb{${sparkRule}}`;
+  d.head.appendChild(thumb);
+  line.dataset.playhead = 'spark';
   line.min = '0';
   line.max = '1000';
   line.setAttribute('aria-label', m.title);

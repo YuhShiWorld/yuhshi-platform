@@ -109,7 +109,8 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
   handle: Handle;
   solid: boolean;
   onClose: () => void;
-  onLock: () => void;
+  /** Without it there is no Lock (the YuhYarn player has no locked mode). */
+  onLock?: () => void;
   captions?: 'none' | 'one' | 'two';
   aimRef?: MutableRefObject<CircleAim | null>;
   firstTime?: boolean;
@@ -169,7 +170,7 @@ export function ControlsCircle({ handle, solid, onClose, onLock, captions = 'non
     { key: 'speed', icon: 'speed', label: `${s.rate}×`, name: w.t('video.controls.speedValue', { n: String(nextSpeed) }), act: () => setRate(nextSpeed), hold: () => setSpeeds(true) },
     { key: 'sound', icon: s.muted ? 'sound-off' : 'sound', label: s.muted ? w.t('video.controls.soundOff') : w.t('video.controls.soundOn'), name: s.muted ? w.t('video.controls.turnSoundOn') : w.t('video.controls.turnSoundOff'), selected: !s.muted, act: () => { p.muted = !s.muted; onAct?.(s.muted ? 'sound' : 'mute'); } },
     { key: 'even', icon: 'settings', label: w.t('video.evenVolume'), name: w.t('video.evenVolumeSwitch'), selected: prefs.evenVolume, act: () => setPrefs({ evenVolume: !prefs.evenVolume }) },
-    { key: 'lock', icon: 'lock', label: w.t('video.controls.lock'), name: w.t('video.controls.lockLong'), act: onLock },
+    ...(onLock ? [{ key: 'lock', icon: 'lock' as IconName, label: w.t('video.controls.lock'), name: w.t('video.controls.lockLong'), act: onLock }] : []),
     ...(captions !== 'none' ? [{ key: 'captions', icon: 'captions' as IconName, label: w.t('captions.short'), name: prefs.captions ? w.t('captions.turnOff') : w.t('captions.turnOn'), selected: prefs.captions, act: () => setPrefs({ captions: !prefs.captions }) }] : []),
     ...(pip || onSmall ? [{ key: 'pip', icon: 'picture-in-picture' as IconName, label: w.t('video.controls.pip'), name: w.t('video.controls.pipLong'), act: () => (onSmall ? onSmall() : void handle.view?.startPictureInPicture().catch(() => undefined)) }] : []),
   ];
