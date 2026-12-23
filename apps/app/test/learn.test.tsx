@@ -120,7 +120,7 @@ describe('YuhLearn', () => {
     expect(asked.filter((a) => a.method === 'POST' && a.path.endsWith('/questions')).at(-1)?.body).toMatchObject({ words: 'How do I greet a chief?', step: 0 });
   });
 
-  it('a free YuhCourse is joined in one tap; a paid one says buying opens soon and plays its free preview', async () => {
+  it('a free YuhCourse is joined in one tap; a paid one has Buy, Add to YuhCart and its free preview', async () => {
     let c = course();
     const says = (m: string, p: string): Said => {
       if (p.split('?')[0] === '/v1/learn/courses') return [200, { courses: [c] }];
@@ -140,12 +140,24 @@ describe('YuhLearn', () => {
     fireEvent.click(await screen.findByTestId('learn-view-courses'));
     fireEvent.click(await screen.findByTestId('course-crs_1'));
     expect((await screen.findByTestId('course-price')).textContent).toBe('$12');
-    expect(screen.getByTestId('course-buying-soon')).toBeTruthy();
     expect(screen.getByTestId('course-preview')).toBeTruthy();
-    // No Buy button until the payment door is there; locked lessons say who they are for and don't open.
-    expect(screen.queryByTestId('course-buy')).toBeNull();
+    expect(screen.getByTestId('course-cart').textContent).toContain('Add to YuhCart');
+    // Locked lessons say who they are for and don't open.
     expect(screen.getByTestId('lesson-vid_l2').textContent).toContain('For people who have this YuhCourse');
     expect(screen.getByTestId('lesson-vid_l2').getAttribute('aria-disabled')).toBe('true');
+    // Buy opens the one checkout.
+    fireEvent.click(screen.getByTestId('course-buy'));
+    expect(await screen.findByTestId('checkout')).toBeTruthy();
+    cleanup();
+    window.history.replaceState(null, '', '/');
+    // Bought: it can't be left by accident, and its order is one tap away.
+    c = course({ priceCents: 1200, joined: true, bought: true, orderId: 'ord_1' });
+    await learn(says);
+    fireEvent.click(await screen.findByTestId('learn-view-courses'));
+    fireEvent.click(await screen.findByTestId('course-crs_1'));
+    expect(await screen.findByTestId('course-order')).toBeTruthy();
+    expect(screen.queryByTestId('course-leave')).toBeNull();
+    expect(screen.queryByTestId('course-buy')).toBeNull();
   });
 
   it('makes a YuhCourse: short lessons can’t go in, the order is the teacher’s, and the price goes in cents', async () => {
