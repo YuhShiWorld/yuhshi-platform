@@ -151,7 +151,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'market.step.in-progress': "قيد التنفيذ",
   'market.step.delivered': "تم التسليم",
   'market.step.received': "تم الاستلام",
-  'market.step.paid-out': "دُفع للبائع",
+  'market.step.paid-out': "جاهز للدفع للبائع",
   'market.step.in-dispute': "أُبلغ عن مشكلة",
   'market.step.refunded': "أُعيد المبلغ",
   'market.step.cancelled': "أُلغي",
