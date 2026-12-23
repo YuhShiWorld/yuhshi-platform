@@ -7,6 +7,7 @@ import type { Money } from '@yuhshi/contracts';
 import { words } from '@yuhshi/i18n';
 import { appOrigin } from './auth';
 import { people } from './modules/posts';
+import type { Payout } from './payouts';
 import { chargeOf } from './refunds';
 import type { Renewal, Way } from './renewals';
 import type { AppContext } from './server';
@@ -23,6 +24,18 @@ export async function sendRenewalMail(ctx: AppContext, r: Renewal, what: 'renews
   const v = { title: r.title, date: w.date(new Date(r.ends_at).toISOString()), price: x.amount ? amountIn(x.amount, r.lang) : '', way: wayWords(w, x.way), day: r.charge_from ? w.date(new Date(r.charge_from).toISOString()) : '' };
   const body = what === 'renews-soon' ? [w.t('mail.renew.body', v), w.t(r.period === 'yearly' ? 'mail.renew.year' : 'mail.renew.month', v), w.t('mail.renew.stop')] : what === 'ends-soon' ? [w.t('mail.ends.body', v)] : [w.t(x.why === 'gone' ? 'mail.failed.gone' : 'mail.failed.body', v), w.t('mail.failed.ends', v)];
   await ctx.providers.email.send({ from: 'billing-sender', to, subject: w.t(what === 'renews-soon' ? 'mail.renew.subject' : what === 'ends-soon' ? 'mail.ends.subject' : 'mail.failed.subject', v), text: `${body.join('\n\n')}\n\n${appOrigin(ctx.siteOrigin)}/profile/paying` });
+}
+
+/** Money sent to them, or not sent: what happened and what to do. */
+export async function sendPayoutMail(ctx: AppContext, p: Payout): Promise<void> {
+  const to = await emailOf(ctx, p.user_id);
+  if (!to) return;
+  const lang = p.lang ?? 'en';
+  const w = words(lang);
+  const v = { price: amountIn({ minor: Number(p.send_minor), currency: p.send_currency }, lang), place: p.place && p.last4 ? w.t('mail.payout.place', { place: p.place, last4: p.last4 }) : w.t('mail.payout.page') };
+  const what = p.status === 'sent' ? 'sent' : p.status === 'stopped' ? 'stopped' : 'failed';
+  const body = what === 'sent' ? [w.t('mail.payout.sent', v), w.t('mail.payout.when')] : [w.t(what === 'stopped' ? 'mail.payout.stopped' : 'mail.payout.failed', v), w.t(what === 'stopped' ? 'mail.payout.ask' : 'mail.payout.fix')];
+  await ctx.providers.email.send({ from: 'billing-sender', to, subject: w.t(what === 'sent' ? 'mail.payout.sentSubject' : 'mail.payout.notSubject'), text: `${[...body, ...(p.environment === 'test' ? [w.t('receipts.test')] : [])].join('\n\n')}\n\n${appOrigin(ctx.siteOrigin)}/profile/getting-paid` });
 }
 
 type Line = { id: string; bundle_id: string | null; user_id: string; title: string; qty: number; option: string | null; seller_id: string | null; amount_minor: number; currency: string; charge_minor: number | string | null; charge_currency: string | null; tax_minor: number; lang: string | null; paid_at: string | Date; environment: string; status: string };

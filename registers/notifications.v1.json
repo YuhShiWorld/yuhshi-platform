@@ -166,6 +166,16 @@
    "id": "renew-failed",
    "default": true,
    "what": "Something couldn't renew by itself, so nothing was charged and it ends on its day"
+  },
+  {
+   "id": "payout-sent",
+   "default": true,
+   "what": "Your own money was sent to your bank or mobile money (never how much, on a locked phone)"
+  },
+  {
+   "id": "payout-stopped",
+   "default": true,
+   "what": "Your own money couldn't be sent, and what to do"
   }
  ],
  "never": [

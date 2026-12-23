@@ -5,13 +5,14 @@
  * given back at the partner that has the money, whatever is switched on later.
  */
 import { NoPartner, creds, switchedOn, type PartnerContext } from './partners';
-import { paymentPartner, type PayFetch, type PaymentPartner, type PaymentsProvider } from '@yuhshi/providers';
+import { flutterwavePayouts, paymentPartner, stripePayouts, type PayFetch, type PaymentPartner, type PaymentsProvider, type PayoutPartner } from '@yuhshi/providers';
+import { billing as B } from '@yuhshi/registers/billing';
 import { connectors } from '@yuhshi/registers/partners';
 
 export const PAY_PARTNERS = ['stripe', 'flutterwave', 'dlocal', 'razorpay'] as const;
-/** Partners that promise the same refund, asked twice with one key, is only ever given once. */
 /** Partners whose page can keep a way to pay for later. */
 const SAVES = new Set<string>(['stripe', 'flutterwave']);
+/** Partners that promise the same refund, asked twice with one key, is only ever given once. */
 const SAFE_REPEATS = new Set<string>(['stripe', 'razorpay']);
 
 export async function payPartner(p: PartnerContext, id: string): Promise<PaymentPartner | null> {
@@ -23,6 +24,16 @@ export async function payPartner(p: PartnerContext, id: string): Promise<Payment
 export async function payingIn(p: PartnerContext, country: string): Promise<string[]> {
   const all = [...(await switchedOn(p, 'local-payment-methods', country)), ...(await switchedOn(p, 'card-payments', country))];
   return [...new Set(all)].filter((id) => (PAY_PARTNERS as readonly string[]).includes(id));
+}
+
+export const PAYOUT_PARTNERS = B.payouts.partners;
+/** The partners that pay people out in a country, in the order they are used (registers/billing.v1.json payouts). */
+export const payingOutIn = async (p: PartnerContext, country: string): Promise<string[]> => (await switchedOn(p, 'payouts', country)).filter((id) => PAYOUT_PARTNERS.includes(id));
+export async function payoutPartner(p: PartnerContext, id: string): Promise<PayoutPartner | null> {
+  const keys = PAYOUT_PARTNERS.includes(id) ? await creds(p, id) : null;
+  if (!keys) return null;
+  const setup = { fetch: p.fetch as PayFetch, environment: p.environment, noticeUrl: `${connectors.webhookBase}/${id}` };
+  return id === 'stripe' ? stripePayouts({ secretKey: keys.secretKey! }, setup) : flutterwavePayouts({ secretKey: keys.secretKey! }, { ...setup, mobile: B.payouts.mobile });
 }
 
 export function partnerPayments(p: PartnerContext): PaymentsProvider {

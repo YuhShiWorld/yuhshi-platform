@@ -246,7 +246,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
           <Text variant="heading.section" testID="pay-price">
             {shown(price.amountMinor)}
           </Text>
-          {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : null}
+          {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : price.dollarsOnly ? <Text variant="meta.footnote" tone="secondary" testID="pay-dollars">{w.t('pay.dollars')}</Text> : null}
           <Text variant="body.secondary" tone="secondary" testID="pay-for">
             {price.items ? w.tn('cart.things', price.items.filter((i) => !i.problem).length) : price.period === 'monthly' ? w.t('pay.month') : price.period === 'yearly' ? w.t('pay.year') : w.t('pay.once')}
           </Text>

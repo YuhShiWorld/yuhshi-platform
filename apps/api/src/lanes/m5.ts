@@ -3,14 +3,17 @@ import { billingModule, sweepOrders, sweepPlans, sweepReceipts, sweepRenewing } 
 import { cartModule, sweepCarts } from '../modules/cart';
 import { payNoticesModule } from '../modules/pay-notices';
 import { payingModule } from '../modules/paying';
+import { gettingPaidModule } from '../modules/getting-paid';
+import { payoutDeskModule } from '../modules/payout-desk';
 import { payDeskModule } from '../modules/pay-desk';
 import { plansModule } from '../modules/plans';
 import { switchesModule } from '../modules/switches';
+import { sweepPayouts } from '../payouts';
 import { refreshRates } from '../rates';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule],
   jobs: [
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
@@ -20,6 +23,8 @@ export const m5: Lane = {
     { name: 'pay-renewals', every: 60 * 60_000, run: sweepRenewing },
     // Receipts by email, one for each payment.
     { name: 'pay-receipts', every: 5 * 60_000, run: sweepReceipts },
+    // Money on its way to people: sent, and asked about until the partner says it arrived.
+    { name: 'pay-payouts', every: 60_000, run: sweepPayouts },
     // Paid plan periods that are over.
     { name: 'pay-plans', every: 60 * 60_000, run: sweepPlans },
     // YuhCarts nobody changed for 90 days, cleared without a notice.

@@ -54,6 +54,31 @@
   "partners": "Stripe and Flutterwave. With dLocal and Razorpay people pay each time and are reminded once before it ends."
  },
  "receipts": { "email": "One for each payment, to the account's email, in the buyer's language; the same receipt stays in YuhWallet (owner, 2026-12-03)." },
+ "payouts": {
+  "decided": "Session M5, 2026-12-23, from the build split (payouts, sellers' onboarding), Master Blueprint L18 and what was already decided: one free payout a month above each country's amount, and below it the partner's fee is shown first and paid by the person (registers/gifts.v1.json freePayoutUsdByCountry); a real name that matches; both contacts and Confirm it's you; nothing for 24 hours after a recovery or new details.",
+  "what": "What buyers have received is ready to pay out, with cash-outs of YuhPoints. The person sends it to themselves whenever they like, from minimumUsd. The licensed partner pays; YuhShi never holds the money and never keeps a bank account or phone number, only its last digits.",
+  "minimumUsd": 10,
+  "ownerKnownIn": ["NG", "GH"],
+  "newDetailsWaitHours": 24,
+  "lookAt": "A person at YuhShi looks at everyone's first payout, and at any above lookAboveUsd, before it goes: a stolen card used to buy from oneself is found here.",
+  "lookAboveUsd": 1000,
+  "tryAgainHours": 6,
+  "tries": 4,
+  "slowDays": 3,
+  "name": "The account must be in the person's own real name. Where the partner can say whose it is, that is checked at once; elsewhere the partner gets the real name and the person at YuhShi looks.",
+  "partners": ["stripe", "flutterwave"],
+  "later": "dLocal: it needs each bank's code for each country and has no list of them to ask for, so the form is made with its sandbox. Razorpay Route: with India's account.",
+  "mobile": {
+   "CI": { "orangemoney": "Orange Money", "FMM": "Mobile money", "Moov": "Moov Money", "WAVE": "Wave" },
+   "GH": { "MTN": "MTN MoMo", "TELECEL": "Telecel Cash", "VODAFONE": "Vodafone Cash", "AIRTELTIGO": "AirtelTigo Money" },
+   "KE": { "MPS": "M-Pesa", "Airtel": "Airtel Money", "T-Kash": "T-Kash" },
+   "RW": { "MTN": "MTN MoMo", "MPS": "Other mobile money" },
+   "SN": { "orangemoney": "Orange Money", "WAVE": "Wave", "freemoney": "Free Money" },
+   "UG": { "MTN": "MTN MoMo", "Airtel": "Airtel Money" },
+   "EG": { "EGPWALLETS": "Mobile wallet" }
+  },
+  "mobileNote": "From Flutterwave's published list. FMM is one code for francophone mobile money; confirm its name with the partner."
+ },
  "refunds": {
   "how": "Given back at the partner that took the payment, in the same currency and the same amount that was charged. The partner is asked once, and then how it is going, until it says it is done.",
   "answerMinutes": 10,

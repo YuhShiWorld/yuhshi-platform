@@ -1681,6 +1681,25 @@
    "path": "/profile/paying"
   },
   {
+   "id": "profile.getting-paid",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Getting paid"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/getting-paid"
+  },
+  {
    "id": "profile.plans",
    "kind": "screen",
    "tab": "profile",

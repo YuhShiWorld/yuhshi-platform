@@ -8,9 +8,12 @@ const Receipts = lazy(() => import('../screens/Receipts').then((m) => ({ default
 
 const Paying = lazy(() => import('../screens/Paying').then((m) => ({ default: m.Paying })));
 
+const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ default: m.GettingPaid })));
+
 export const m5: LaneScreens = {
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },
   'profile.receipts': { title: 'receipts.title', show: () => <Receipts /> },
   'profile.paying': { title: 'paying.title', show: () => <Paying /> },
+  'profile.getting-paid': { title: 'payouts.title', show: (nav) => <GettingPaid nav={nav} /> },
   'profile.plans': { title: 'plans.title', show: (nav) => <Plans nav={nav} /> },
 };

@@ -38,6 +38,17 @@ STATES = [
     ('m5-paying-stopped', '/profile/paying', True, 'm5-paying-stopped'),
     ('m5-paying-empty', '/profile/paying', True, 'm5-paying-empty'),
     ('m5-paying-error', '/profile/paying', True, 'm5-paying-error'),
+    # Getting paid.
+    ('m5-payouts-new', '/profile/getting-paid', True, 'm5-payouts-new'),
+    ('m5-payouts-needs', '/profile/getting-paid', True, 'm5-payouts-needs'),
+    ('m5-payouts-no', '/profile/getting-paid', True, 'm5-payouts-no'),
+    ('m5-payouts-form', '/profile/getting-paid', True, 'm5-payouts-form'),
+    ('m5-payouts-wait', '/profile/getting-paid', True, 'm5-payouts-wait'),
+    ('m5-payouts-ready', '/profile/getting-paid', True, 'm5-payouts-ready'),
+    ('m5-payouts-send', '/profile/getting-paid', True, 'm5-payouts-send'),
+    ('m5-payouts-problem', '/profile/getting-paid', True, 'm5-payouts-problem'),
+    ('m5-payouts-closed', '/profile/getting-paid', True, 'm5-payouts-closed'),
+    ('m5-payouts-error', '/profile/getting-paid', True, 'm5-payouts-error'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -142,6 +153,31 @@ def paying(st):
             'renewals': [one, off, {**off, 'id': 'lst_7', 'kind': 'listing', 'title': 'Afrobeats loops, a new pack every month', 'problem': 'declined'}, {**off, 'id': 'lst_8', 'kind': 'listing', 'title': 'Harmattan colour sets', 'problem': 'gone', 'amountMinor': None}, {**one, 'id': 'lst_9', 'kind': 'listing', 'title': 'Drum breaks', 'going': True}]}
 
 
+def payouts(st):
+    has = {'place': 'Bank of Kigali', 'kind': 'bank', 'last4': '4567', 'ready': True, 'problem': False, 'from': None}
+    sent = lambda i, status, minor, **k: {'id': i, 'status': status, 'why': None, 'sendMinor': minor, 'sendCurrency': 'RWF', 'usdMinor': 9000, 'feeMinor': 0, 'place': 'Bank of Kigali', 'last4': '4567', 'at': '2026-12-20T10:00:00.000Z', **k}
+    d = {'ok': True, 'test': True, 'open': True, 'setUp': 'form', 'needs': [], 'realName': 'Amara Ngozi Adaeze Okafor-Eze', 'identity': 'passed', 'identityHere': True, 'payee': has,
+         'ready': {'usdMinor': 24850, 'salesMinor': 22350, 'pointsMinor': 2500, 'localMinor': 347900, 'currency': 'RWF'}, 'minimumMinor': 1000, 'held': None, 'going': False,
+         'quote': {'free': False, 'freeFromMinor': 5000, 'look': True, 'feeMinor': 86, 'sendMinor': 346696, 'sendCurrency': 'RWF'},
+         'payouts': [sent('pyo_1', 'failed', 126000, why='details'), sent('pyo_2', 'sent', 98000, at='2026-12-02T10:00:00.000Z')]}
+    none = {'usdMinor': 0, 'salesMinor': 0, 'pointsMinor': 0, 'localMinor': 0, 'currency': 'RWF'}
+    if st == 'm5-payouts-new':
+        d.update(identity='none', payee=None, quote=None, ready=none, payouts=[])
+    if st == 'm5-payouts-needs':
+        d.update(identity='none', payee=None, quote=None, payouts=[], needs=['age', 'name', 'email', 'phone'], realName=None)
+    if st == 'm5-payouts-no':
+        d.update(identity='no-match', payee=None, quote=None, payouts=[])
+    if st == 'm5-payouts-form':
+        d.update(payee=None, quote=None, payouts=[])
+    if st == 'm5-payouts-wait':
+        d.update(quote=None, going=True, ready=none, payouts=[sent('pyo_3', 'looking', 346696), *d['payouts']])
+    if st == 'm5-payouts-problem':
+        d.update(quote=None, payee={**has, 'problem': True})
+    if st == 'm5-payouts-closed':
+        d.update(quote=None, payee=None, open=False, setUp=None, identity='none', payouts=[])
+    return {k: v for k, v in d.items() if v is not None or k in ('payee', 'held', 'setUp', 'realName')}
+
+
 LOCAL = '-local'
 
 
@@ -184,6 +220,11 @@ def said(st, method, path):
         return 429, {'ok': False, 'code': 'rateLimited', 'field': 'paused', 'message': 'Several payments didn’t go through, so paying is paused for an hour. Try again later, or ask for help.'}
     if path == '/v1/me/paying':
         return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-paying-error' else (200, paying(st))
+    if path == '/v1/me/getting-paid':
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-payouts-error' else (200, payouts(st))
+    if path.startswith('/v1/me/getting-paid/places'):
+        return 200, {'ok': True, 'branches': [{'id': 'KGL1', 'name': 'Nyarugenge'}, {'id': 'KGL2', 'name': 'Kimironko'}, {'id': 'KGL3', 'name': 'Remera'}, {'id': 'HYE1', 'name': 'Huye'}, {'id': 'MUS1', 'name': 'Musanze'}],
+                     'places': [{'id': 'MTN', 'name': 'MTN MoMo', 'kind': 'mobile', 'branches': False}, {'id': 'BK|1', 'name': 'Bank of Kigali', 'kind': 'bank', 'branches': True}, *[{'id': f'B{n}', 'name': x, 'kind': 'bank', 'branches': False} for n, x in enumerate(['Access Bank Rwanda', 'BPR Bank Rwanda', 'Cogebanque', 'Ecobank Rwanda', 'Equity Bank Rwanda', 'Guaranty Trust Bank Rwanda', 'I and M Bank Rwanda', 'NCBA Bank Rwanda', 'Unguka Bank', 'Urwego Bank'])]]}
     if path == '/v1/me/paying/renewals':
         return 200, paying('m5-paying-stopped')
     if path == '/v1/me/receipts':
@@ -212,7 +253,7 @@ def said(st, method, path):
         if st == 'm5-pay-credit':
             p.update(title='YuhPass Max', amountMinor=0, period='monthly', fullMinor=3499, creditMinor=3499, extraDays=146)
         if st in ('m5-pay-renew', 'm5-pay-ways'):
-            p.update(title='YuhPass Pro', amountMinor=2499, period='monthly', renews='monthly', eachMinor=2499, canKeep=True, ways=WAYS if st == 'm5-pay-ways' else [])
+            p.update(title='YuhPass Pro', amountMinor=2499, period='monthly', renews='monthly', eachMinor=2499, dollarsOnly=True, canKeep=True, ways=WAYS if st == 'm5-pay-ways' else [])
         if st == 'm5-pay-founders':
             p.update(title='YuhPass Life', amountMinor=49900, period='once', founders=True, test=False)
         if st == 'm5-pay-closed':
@@ -263,6 +304,19 @@ def prepare(page, setup):
             page.get_by_test_id('pay-go').click()
             page.get_by_test_id('pay-problem').wait_for()
         page.wait_for_timeout(400)
+        return
+    if setup.startswith('m5-payouts'):
+        page.get_by_test_id('payouts-problem' if setup == 'm5-payouts-error' else 'payouts-ready').wait_for()
+        if setup == 'm5-payouts-send':
+            page.get_by_test_id('payouts-send').click()
+            page.get_by_test_id('payouts-send-yes').wait_for()
+        if setup == 'm5-payouts-form':
+            page.get_by_test_id('payouts-where').click()
+            page.get_by_test_id('payouts-place-menu').wait_for()
+            page.get_by_test_id('payouts-place-menu').click()
+            page.get_by_text('Bank of Kigali').first.click()
+            page.get_by_test_id('payouts-branch-menu').wait_for()
+        page.wait_for_timeout(500)
         return
     if setup.startswith('m5-paying'):
         page.get_by_test_id({'m5-paying-empty': 'paying-none', 'm5-paying-error': 'paying-problem'}.get(setup, 'paying-plan-pro:monthly')).wait_for()

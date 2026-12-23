@@ -106,8 +106,8 @@ export function onPaid(kind: PayKind, handler: PaidHandler): void {
 export const priceSource = (kind: PayKind): PriceSource | undefined => prices.get(kind);
 export const paidHandlers = (kind: PayKind): readonly PaidHandler[] => paid.get(kind) ?? [];
 
-/** Writes one balanced posting; a repeat of the same posting changes nothing. */
-export async function post(db: Db, posting: string, orderId: string, lines: readonly LedgerLine[], at: Date): Promise<void> {
+/** Writes one balanced posting; a repeat of the same posting changes nothing. `orderId`: null for what isn't about one order (a payout). */
+export async function post(db: Db, posting: string, orderId: string | null, lines: readonly LedgerLine[], at: Date): Promise<void> {
   if (!isBalanced(lines)) throw new Error(`The posting ${posting} does not balance`);
   for (const l of lines)
     await db.query('INSERT INTO pay_ledger (id, posting, account, amount_minor, currency, order_id, at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (posting, account) DO NOTHING', [

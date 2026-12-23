@@ -15,7 +15,10 @@ export interface PaymentIntent {
 }
 
 /** The partner said no, for certain: nothing was made or moved. Any other error leaves it unknown. */
-export class PartnerRefused extends Error {}
+export class PartnerRefused extends Error {
+  /** The partner's own word for why ("balance_insufficient"), when it gave one. */
+  code: string | null = null;
+}
 
 export type RefundStatus = 'pending' | 'succeeded' | 'failed';
 

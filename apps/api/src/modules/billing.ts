@@ -9,7 +9,7 @@ import { endPlans, NeedsAPerson } from '../billing-plans';
 import { CantGive, entitlements, paidHandlers, post, priceSource, type PaidOrder, type Priced } from '../entitlements';
 import { contactsMissing, requireBothContacts, requireConfirmed, requireNotRestricted } from '../sign-in';
 import { fail, type AppContext } from '../server';
-import { DOLLARS, inLocal, localMoney, type LocalMoney } from '../rates';
+import { DOLLARS, dollarsOnly, inLocal, localMoney, type LocalMoney } from '../rates';
 import { chargeOf, giveBack } from '../refunds';
 import { chargeWay, isOver, keepWay, noteTime, renewalsOf, sweepRenewals, untilOf, waysOf, type PriceNow, type RenewWith, type Renewal } from '../renewals';
 import { sendReceipts } from '../pay-mail';
@@ -124,8 +124,8 @@ export async function missingFor(db: Db, userId: string, kinds: readonly PayKind
   return [...(age ? (['age'] as const) : []), ...(await contactsMissing(db, userId))];
 }
 
-/** The price in US dollars beside a price in another currency, so nobody wonders where it comes from. */
-export const inDollars = (m: LocalMoney, cents: number) => (m.currency === DOLLARS.currency || cents === 0 ? {} : { usdMinor: cents });
+/** The price in US dollars beside a price in another currency, so nobody wonders where it comes from; or that it is in dollars because their own money has no fresh rate. */
+export const inDollars = (m: LocalMoney, cents: number, country: string | null = null) => (cents === 0 ? {} : m.currency !== DOLLARS.currency ? { usdMinor: cents } : dollarsOnly(country, m) ? { dollarsOnly: true } : {});
 
 /** How long one payment lasts, for what can renew by itself; null for what is bought once. */
 const renewsEach = (p: Priced, kind: PayKind): 'monthly' | 'yearly' | null => {
@@ -388,7 +388,7 @@ export function billingModule(ctx: AppContext) {
         title: p.priced.title,
         amountMinor,
         currency: m.currency,
-        ...inDollars(m, p.priced.amountMinor),
+        ...inDollars(m, p.priced.amountMinor, country),
         // What came off for the plan they are on, so the smaller price explains itself.
         ...(kind === 'plan' ? { period: d.period, fullMinor: inLocal(full, m), creditMinor: full - credit === p.priced.amountMinor ? inLocal(full, m) - amountMinor : inLocal(credit, m), extraDays: d.extraDays, founders: d.founders === true, startsAt: d.startsAt ?? null } : {}),
         // Kept ways to pay, whether this one could be kept, and how long one payment lasts for what can renew.

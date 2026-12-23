@@ -79,7 +79,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
     const r = await withConfirm(() => session.api.post<{ amountMinor: number }>('/v1/me/points/cash-out', { points: data.cashable }));
     setBusy(false);
     if (r.ok) {
-      setNote({ where: 'cash', text: w.t('wallet.cashDone', { amount: usd(r.data.amountMinor) }) });
+      setNote({ where: 'cash', text: w.t('payouts.cashDone', { amount: usd(r.data.amountMinor) }) });
       void load();
     } else if (r.code !== 'confirmNeeded') setNote({ where: 'cash', text: r.kind === 'offline' ? w.t('wallet.offline') : (r.message ?? w.t('common.somethingWrong')) });
   };
@@ -142,7 +142,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
               {!cash.open ? (
                 <Banner tone="info" icon="pending" message={w.t('wallet.cashClosed')} testID="wallet-cash-closed" />
               ) : cash.thisMonth ? (
-                <Text variant="body.secondary" testID="wallet-cash-requested">{w.t('wallet.cashRequested', { points: n(cash.thisMonth.points), amount: usd(cash.thisMonth.amountMinor) })}</Text>
+                <Text variant="body.secondary" testID="wallet-cash-requested">{w.t('payouts.cashAsked', { points: n(cash.thisMonth.points), amount: usd(cash.thisMonth.amountMinor) })}</Text>
               ) : cashCents !== null ? (
                 <Button fullWidth icon="on-its-way" label={w.t('wallet.cashButton', { points: n(data.cashable), amount: usd(cashCents) })} loading={busy} onPress={() => void cashOut()} testID="wallet-cash-out" />
               ) : (
@@ -158,6 +158,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
         <Row icon="wallet" title={w.t('plans.rowTitle')} detail={(planNames.pass as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
         <Row icon={CART_ICON} title={w.t('cart.title')} detail={inside ? w.tn('cart.things', inside) : w.t('cart.row')} onPress={() => nav.open('profile.cart')} testID="wallet-cart" />
         <Row icon="wallet" title={w.t('paying.title')} detail={w.t('paying.row')} onPress={() => nav.open('profile.paying')} testID="wallet-paying" />
+        <Row icon="on-its-way" title={w.t('payouts.title')} detail={w.t('payouts.row')} onPress={() => nav.open('profile.getting-paid')} testID="wallet-getting-paid" />
         <Row icon="check" title={w.t('receipts.title')} detail={w.t('receipts.row')} onPress={() => nav.open('profile.receipts')} testID="wallet-receipts" />
         {planIncludes(data.plan, 'plus') ? <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" /> : null}
       </Section>

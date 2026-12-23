@@ -24,9 +24,9 @@ export interface PartnerSetup {
   now?: () => Date;
 }
 
-type Data = Record<string, any>;
+export type Data = Record<string, any>;
 
-const major = (m: Money): number => Number((m.minor / 10 ** currencyDigits(m.currency)).toFixed(currencyDigits(m.currency)));
+export const major = (m: Money): number => Number((m.minor / 10 ** currencyDigits(m.currency)).toFixed(currencyDigits(m.currency)));
 const fromMajor = (amount: unknown, currency: string): Money => ({ minor: Math.round(Number(amount) * 10 ** currencyDigits(currency)), currency });
 const enc = new TextEncoder();
 const hmacHex = async (secret: string, text: string): Promise<string> => {
@@ -40,7 +40,7 @@ const same = (a: string, b: string): boolean => {
   for (let i = 0; i < a.length; i += 1) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 };
-const idOf = (partner: string, ref: string): string => {
+export const idOf = (partner: string, ref: string): string => {
   if (!ref.startsWith(`${partner}:`)) throw new Error(`${partner}: this payment belongs to another partner`);
   return ref.slice(partner.length + 1);
 };
@@ -71,11 +71,17 @@ const NO_SAVING: Pick<PaymentsProvider, 'canSave' | 'savedFrom' | 'chargeSaved' 
 };
 
 /** One call. A clear no (4xx, but not "too many" or "busy") is `PartnerRefused`; anything else is unknown. */
-async function ask(partner: string, fetch: PayFetch, url: string, init: Parameters<PayFetch>[1]): Promise<Data> {
+export async function ask(partner: string, fetch: PayFetch, url: string, init: Parameters<PayFetch>[1]): Promise<Data> {
   const res = await fetch(url, init);
   if (!res.ok) {
     if (res.status === 401 || res.status === 403) throw new PartnerRefused(`${partner}: the partner refused the keys`);
-    if (res.status >= 400 && res.status < 500 && ![408, 409, 425, 429].includes(res.status)) throw new PartnerRefused(`${partner}: the partner refused the request (${res.status})`);
+    if (res.status >= 400 && res.status < 500 && ![408, 409, 425, 429].includes(res.status)) {
+      const no = new PartnerRefused(`${partner}: the partner refused the request (${res.status})`);
+      const why = (await Promise.resolve().then(() => res.json()).catch(() => null)) as { error?: { code?: unknown }; message?: unknown } | null;
+      const code = why?.error?.code ?? why?.message;
+      no.code = typeof code === 'string' ? code.slice(0, 200) : null;
+      throw no;
+    }
     throw new Error(`${partner}: the partner answered with an error (${res.status})`);
   }
   const data = (await res.json()) as unknown;

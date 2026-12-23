@@ -285,4 +285,86 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       UPDATE pay_bundles SET receipt_at = created_at;
     `,
   },
+  {
+    id: 'm5_008_payouts',
+    sql: `
+      -- Where someone's money goes: the partner's own key to it, sealed, and what its owner knows it by.
+      CREATE TABLE pay_payees (
+        user_id      text        PRIMARY KEY REFERENCES users (id),
+        partner      text        NOT NULL,
+        country      text        NOT NULL,
+        sealed       text        NOT NULL,
+        place        text,
+        kind         text,
+        last4        text,
+        -- Whose it is: the partner said so and it matched, or a person at YuhShi looks at the first payout.
+        name_checked boolean     NOT NULL DEFAULT false,
+        name_hash    text        NOT NULL,
+        ready        boolean     NOT NULL DEFAULT false,
+        problem      boolean     NOT NULL DEFAULT false,
+        set_at       timestamptz NOT NULL,
+        usable_from  timestamptz NOT NULL
+      );
+      CREATE TABLE pay_payouts (
+        id             text        PRIMARY KEY,
+        user_id        text        NOT NULL REFERENCES users (id),
+        client_key     text        NOT NULL,
+        partner        text        NOT NULL,
+        country        text        NOT NULL,
+        -- US cents: all of it, the partner's fee in it, and what of it came from sales (the rest is YuhPoints cashed out).
+        usd_minor      integer     NOT NULL CHECK (usd_minor > 0),
+        fee_minor      integer     NOT NULL DEFAULT 0 CHECK (fee_minor >= 0),
+        sales_minor    integer     NOT NULL,
+        send_minor     bigint      NOT NULL CHECK (send_minor > 0),
+        send_currency  text        NOT NULL,
+        free           boolean     NOT NULL,
+        status         text        NOT NULL CHECK (status IN ('looking', 'sending', 'sent', 'failed', 'stopped')),
+        why            text,
+        partner_ref    text,
+        -- Sent again only after the partner said clearly it was not done: each time under its own number.
+        attempt        integer     NOT NULL DEFAULT 1,
+        next_at        timestamptz,
+        looked         boolean     NOT NULL DEFAULT false,
+        lang           text,
+        place          text,
+        last4          text,
+        created_at     timestamptz NOT NULL,
+        done_at        timestamptz,
+        environment    text        NOT NULL,
+        UNIQUE (user_id, client_key)
+      );
+      CREATE INDEX pay_payouts_status ON pay_payouts (status, next_at);
+      -- One at a time for each person.
+      CREATE UNIQUE INDEX pay_payouts_one ON pay_payouts (user_id) WHERE status IN ('looking', 'sending');
+      ALTER TABLE pay_seller_credits ADD COLUMN payout_id text REFERENCES pay_payouts (id);
+      ALTER TABLE points_payouts ADD COLUMN payout_id text REFERENCES pay_payouts (id);
+      -- A payout is about many orders, so its lines in the ledger name none.
+      ALTER TABLE pay_ledger ALTER COLUMN order_id DROP NOT NULL;
+      -- Who someone is, checked by a licensed partner before they are paid: only yes or no is kept.
+      CREATE TABLE pay_identity (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        status      text        NOT NULL CHECK (status IN ('checking', 'passed', 'no-match', 'failed')),
+        sealed_ref  text,
+        -- The real name it was checked for, only as a fingerprint: another name needs another check.
+        name_hash   text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX pay_identity_user ON pay_identity (user_id, at);
+      -- How often details were tried today, so nobody looks up other people's accounts here.
+      CREATE TABLE pay_payee_tries (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        day         text        NOT NULL,
+        tries       integer     NOT NULL
+      );
+      CREATE TABLE pay_payout_looks (
+        id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        payout_id   text        NOT NULL REFERENCES pay_payouts (id),
+        did         text        NOT NULL CHECK (did IN ('send', 'stop')),
+        by_id       text        NOT NULL REFERENCES users (id),
+        note        text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+    `,
+  },
 ];

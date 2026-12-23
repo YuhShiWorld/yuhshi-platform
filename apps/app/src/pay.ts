@@ -30,6 +30,8 @@ export type Price = {
   currency?: string;
   /** The same price in US dollars, left out when that is what they pay in. */
   usdMinor?: number;
+  /** Their own money has no fresh exchange rate, so it is charged in US dollars. */
+  dollarsOnly?: boolean;
   /** The least a payment partner takes. */
   smallestMinor?: number;
   period?: 'monthly' | 'yearly' | 'once';
@@ -76,7 +78,7 @@ export type PricedItem = {
   wasWhen?: string;
   problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused' | 'gone' | 'soldOut' | 'country' | 'cancelled'; message: string };
 };
-export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; usdMinor?: number; smallestMinor?: number; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean; ways?: PayWay[]; canKeep?: boolean };
+export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; usdMinor?: number; dollarsOnly?: boolean; smallestMinor?: number; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean; ways?: PayWay[]; canKeep?: boolean };
 export type PayOrder = {
   orderId: string;
   kind: PayKind;
