@@ -127,7 +127,8 @@ describe('safety review (W4.3)', () => {
 describe('brand (CLAUDE.md rule 12)', () => {
   it('shows the logo only from @yuhshi/brand: no favicon or image file used as a logo on screen', () => {
     const dir = new URL('../components/', import.meta.url);
-    for (const f of readdirSync(dir)) {
+    // The build sessions' own tabs (components/lanes) are held to it too.
+    for (const f of (readdirSync(dir, { recursive: true }) as string[]).filter((x) => x.endsWith('.tsx'))) {
       const src = readFileSync(new URL(f, dir), 'utf8');
       expect(src, f).not.toMatch(/favicon|<img[^>]+yuhshi/i);
     }

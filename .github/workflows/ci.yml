@@ -10,6 +10,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  session-files:
+    # Each build session changes only its own files (owner, 2026-12-23: "devide everything so there should be no conflict").
+    name: Session files
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/check-lane.py
   build:
     name: Build and tests
     runs-on: ubuntu-latest
@@ -63,6 +73,14 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The browser and its packages are kept between runs, so a slow package mirror can't stop the checks
+      # (2026-12-23: 100 KB a second, three tries of 7 minutes were not enough, rule 32).
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-packages
+          key: browser-chromium-${{ runner.os }}-playwright-1.66.1
       - name: Chromium for the screen checks
         run: |
           # GitHub's machine image carries outside package sources (Microsoft's) that sometimes refuse with 403, which
@@ -73,12 +91,16 @@ jobs:
           # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
           # three; a stopped try's package tool is ended first so the next one can start.
           printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99yuhshi-timeouts > /dev/null
+          mkdir -p ~/apt-packages/partial && echo "Dir::Cache::archives \"$HOME/apt-packages\";" | sudo tee /etc/apt/apt.conf.d/98yuhshi-kept > /dev/null
           for try in 1 2 3; do
             timeout 420 python3 -m playwright install --with-deps chromium && break
             [ $try = 3 ] && exit 1
             echo "Try $try stopped; trying again"
             sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo dpkg --configure -a || true
+            # The next try asks Ubuntu's own server instead of the one that stalled.
+            sudo grep -rl azure.archive.ubuntu.com /etc/apt | xargs -r sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g'
           done
+          sudo chown -R "$USER" ~/apt-packages
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
@@ -110,6 +132,14 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The browser and its packages are kept between runs, so a slow package mirror can't stop the checks
+      # (2026-12-23: 100 KB a second, three tries of 7 minutes were not enough, rule 32).
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-packages
+          key: browser-${{ matrix.browser }}-${{ runner.os }}-playwright-1.66.1
       - name: ${{ matrix.browser }} for the screen checks
         run: |
           sudo find /etc/apt/sources.list.d -maxdepth 1 -name 'microsoft*' -print -delete
@@ -118,12 +148,16 @@ jobs:
           # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
           # three; a stopped try's package tool is ended first so the next one can start.
           printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99yuhshi-timeouts > /dev/null
+          mkdir -p ~/apt-packages/partial && echo "Dir::Cache::archives \"$HOME/apt-packages\";" | sudo tee /etc/apt/apt.conf.d/98yuhshi-kept > /dev/null
           for try in 1 2 3; do
             timeout 420 python3 -m playwright install --with-deps ${{ matrix.browser }} && break
             [ $try = 3 ] && exit 1
             echo "Try $try stopped; trying again"
             sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo dpkg --configure -a || true
+            # The next try asks Ubuntu's own server instead of the one that stalled.
+            sudo grep -rl azure.archive.ubuntu.com /etc/apt | xargs -r sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g'
           done
+          sudo chown -R "$USER" ~/apt-packages
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
@@ -161,6 +195,14 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The browser and its packages are kept between runs, so a slow package mirror can't stop the checks
+      # (2026-12-23: 100 KB a second, three tries of 7 minutes were not enough, rule 32).
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/apt-packages
+          key: browser-${{ matrix.browser }}-${{ runner.os }}-playwright-1.66.1
       - name: The browser for the screen checks
         run: |
           # GitHub's machine image carries outside package sources (Microsoft's) that sometimes refuse with 403, which
@@ -171,12 +213,16 @@ jobs:
           # tool gives up on a silent mirror after 30 seconds and retries, and each install try gets 7 minutes, up to
           # three; a stopped try's package tool is ended first so the next one can start.
           printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99yuhshi-timeouts > /dev/null
+          mkdir -p ~/apt-packages/partial && echo "Dir::Cache::archives \"$HOME/apt-packages\";" | sudo tee /etc/apt/apt.conf.d/98yuhshi-kept > /dev/null
           for try in 1 2 3; do
             timeout 420 python3 -m playwright install --with-deps ${{ matrix.browser }} && break
             [ $try = 3 ] && exit 1
             echo "Try $try stopped; trying again"
             sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 2; sudo dpkg --configure -a || true
+            # The next try asks Ubuntu's own server instead of the one that stalled.
+            sudo grep -rl azure.archive.ubuntu.com /etc/apt | xargs -r sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g'
           done
+          sudo chown -R "$USER" ~/apt-packages
       - name: Build the console and the site, with the packages they use (tokens.css is generated)
         run: pnpm --filter "@yuhshi/console..." --filter "@yuhshi/site..." build
       - name: Screen checks
@@ -226,12 +272,14 @@ jobs:
   check:
     name: Typecheck, test, build
     runs-on: ubuntu-latest
-    needs: [build, app-screens, other-browsers, web-screens, api-container]
+    needs: [session-files, build, app-screens, other-browsers, web-screens, api-container]
     if: always()
     steps:
       - name: Every job passed
         run: |
-          echo "build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} other-browsers=${{ needs.other-browsers.result }} web-screens=${{ needs.web-screens.result }} api-container=${{ needs.api-container.result }}"
+          echo "session-files=${{ needs.session-files.result }} build=${{ needs.build.result }} app-screens=${{ needs.app-screens.result }} other-browsers=${{ needs.other-browsers.result }} web-screens=${{ needs.web-screens.result }} api-container=${{ needs.api-container.result }}"
+          # Session files runs on pull requests only (rule 65).
+          test "${{ needs.session-files.result }}" = success || test "${{ github.event_name }}" != pull_request
           test "${{ needs.build.result }}" = success
           test "${{ needs.app-screens.result }}" = success
           test "${{ needs.other-browsers.result }}" = success

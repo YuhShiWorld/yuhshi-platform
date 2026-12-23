@@ -39,6 +39,7 @@ import { feedback as FB, serviceFor } from '@yuhshi/registers/feedback';
 import { KeepUpSettingsHost } from '../components/KeepUp';
 import { setLanguageSettingsOpener } from '../components/Translation';
 import { RegisterMusic } from './Rights';
+import { laneScreens, laneTitles } from '../lanes/index';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
@@ -184,6 +185,8 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'profile.picture': 'picture.title',
   'profile.avatar': 'avatar.title',
   'profile.cover': 'cover.title',
+  // The build sessions' own screens (src/lanes).
+  ...laneTitles,
 };
 
 /** A screen's title: its word, or for a YuhAtlas page the place's own name (MVP2). */
@@ -193,6 +196,8 @@ function screenTitle(w: { t: (k: WordKey) => string; country: (code: string) => 
 }
 
 function body(id: string, nav: Navigate): ReactNode {
+  const lane = laneScreens[id];
+  if (lane) return lane.show(nav);
   switch (id) {
     case 'tab.world':
       return <World nav={nav} />;

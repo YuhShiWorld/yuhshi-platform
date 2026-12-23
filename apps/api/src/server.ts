@@ -50,6 +50,7 @@ import { pointsModule, sweepPlanPoints } from './modules/points';
 import { spacesLiveModule, sweepQuietRooms } from './modules/spaces-live';
 import { engagementSweep } from './modules/engagement';
 import { retranslateSweep } from './modules/rating';
+import { lanes } from './lanes/index';
 
 /** Scheduled work the API runs (hourly in production; tests call it directly). */
 export interface YuhshiJobs {
@@ -86,6 +87,7 @@ export interface YuhshiJobs {
 declare module 'fastify' {
   interface FastifyInstance {
     jobs: YuhshiJobs;
+    laneJobs: Array<{ name: string; every: number; run: () => Promise<unknown> }>;
   }
 }
 import type { HttpFetch } from './oidc';
@@ -218,6 +220,9 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(feedbackModule(ctx));
   await app.register(ratingModule(ctx));
   await app.register(pointsModule(ctx));
+  // The build sessions' own modules (src/lanes).
+  for (const lane of lanes) for (const make of lane.modules) await app.register(make(ctx));
   app.decorate('jobs', { expireMedia: () => expireMedia(ctx), rescanPhotos: () => rescanPhotos(ctx), caseTimers: () => caseTimers(ctx), pairExchanges: () => pairExchanges(ctx), expireExchanges: () => expireExchanges(ctx), checkVideos: () => checkVideos(ctx), checkVideoPosts: () => checkVideoPosts(ctx), sweepVersions: () => sweepVersions(ctx), sweepNotifications: () => sweepNotifications(ctx), sweepNowEvidence: () => sweepNowEvidence(ctx), sweepYarns: () => sweepYarns(ctx), engagementSweep: () => engagementSweep(ctx), retranslateSweep: () => retranslateSweep(ctx), sweepEventReminders: () => sweepEventReminders(ctx), sweepPubs: () => sweepPubs(ctx), checkPubReplays: () => checkPubReplays(ctx), sweepQuietRooms: () => sweepQuietRooms(ctx), sweepPlanPoints: () => sweepPlanPoints(ctx) } satisfies YuhshiJobs);
+  app.decorate('laneJobs', lanes.flatMap((lane) => lane.jobs.map((j) => ({ name: j.name, every: j.every, run: () => j.run(ctx) }))));
   return app;
 }

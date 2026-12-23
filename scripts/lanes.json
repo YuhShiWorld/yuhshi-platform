@@ -1,0 +1,29 @@
+{
+ "what": "Which build session (M1 to M5) may change which existing file, so two sessions never change the same one (owner, 2026-12-23: \"devide everything so there should be no conflict\"; claude/build-split-m1-m5.md). M, the master session, may change anything and merges everything. A new file is always allowed. scripts/check-lane.py reads this in CI for pull requests from branches named m1/… to m5/….",
+ "shared": {
+  "why": "Lists every session adds its own entries to, in a block of its own, never touching another's. M settles any clash when merging.",
+  "files": ["registers/navigation.v1.json", "registers/menus.v1.json", "registers/names.v1.json", "registers/notifications.v1.json", "registers/feedback.v1.json", "registers/breadcrumbs.v1.json", "registers/search.v1.json", "registers/storage.v1.json", "registers/photos.v1.json", "registers/edits.v1.json", "registers/licences.v1.json", "registers/addresses.v1.json", "packages/registers/package.json", "packages/registers/src/index.ts", "packages/contracts/src/*", "apps/*/package.json", "packages/*/package.json", "pnpm-lock.yaml", "apps/*/test/*", "packages/*/test/*"]
+ },
+ "m1": {
+  "builds": "YuhChat with the YuhYarn replies, then YuhAssist and YuhLetter",
+  "files": ["apps/app/src/screens/YarnPlayer.tsx", "apps/app/src/yarns.ts", "packages/ui/src/components/Yarn.tsx", "apps/app/src/screens/KeepUps.tsx", "apps/app/src/screens/Notifications.tsx", "apps/app/src/components/Comments.tsx", "apps/app/src/components/Picker.tsx", "apps/app/src/components/KeepUp.tsx", "packages/ui/src/components/Composer.tsx", "apps/api/src/modules/connections.ts", "apps/api/src/modules/notifications.ts", "registers/video.v1.json"],
+  "note": "In registers/video.v1.json only the `yarns` part."
+ },
+ "m2": {
+  "builds": "YuhDrop, clips and drops from calls, the rest of YuhHop, text on video, the simpler post and camera screens",
+  "files": ["apps/app/src/screens/Discover.tsx", "apps/app/src/screens/Now.tsx", "apps/app/src/screens/PubReplays.tsx", "apps/app/src/screens/MineEdit.tsx", "apps/app/src/calls/*", "apps/app/src/create/*", "apps/app/src/save/*", "apps/app/src/viewer-bus.ts", "apps/app/src/components/VideoDetails.tsx", "apps/app/src/components/HopChoices.tsx", "apps/app/src/components/Thumbnail.tsx", "apps/api/src/modules/posts.ts", "apps/api/src/modules/videos.ts", "apps/api/src/modules/now.ts", "apps/api/src/modules/rooms.ts", "apps/api/src/modules/pub.ts", "apps/api/src/modules/calls-shared.ts", "apps/api/src/video.ts", "packages/registers/src/video.ts", "packages/registers/src/now.ts", "packages/registers/src/calls.ts", "packages/registers/src/pub.ts", "registers/video.v1.json", "registers/now.v1.json", "registers/calls.v1.json", "registers/pub.v1.json", "registers/create.v1.json"],
+  "note": "In registers/video.v1.json never the `yarns` part."
+ },
+ "m3": {
+  "builds": "YuhMarket, then YuhStore, then YuhWork",
+  "files": ["apps/app/src/screens/Market.tsx", "packages/registers/src/market.ts", "registers/market.v1.json", "registers/orders.v1.json"]
+ },
+ "m4": {
+  "builds": "YuhLearn (YuhLessons, YuhSteps, YuhCourses), then YuhExplore",
+  "files": ["apps/app/src/screens/HomeFamilies.tsx", "apps/app/src/screens/WorldSections.tsx", "registers/topics.v1.json", "packages/registers/src/topics.ts", "registers/world.v1.json", "packages/registers/src/world.ts"]
+ },
+ "m5": {
+  "builds": "Plans, billing, payouts, the Gift Shop and paid tickets, the Console switches and partners, then YuhBusiness, YuhAds, YuhCampaign and YuhInsights",
+  "files": ["apps/app/src/screens/Wallet.tsx", "apps/app/src/screens/Events.tsx", "apps/app/src/components/GiftsSheet.tsx", "apps/api/src/modules/points.ts", "apps/api/src/modules/gifts.ts", "apps/api/src/modules/giving.ts", "apps/api/src/modules/events.ts", "apps/api/src/modules/platform.ts", "apps/api/src/giving-rules.ts", "apps/api/src/partners.ts", "apps/console/*", "packages/gifts/*", "packages/providers/*", "packages/registers/src/points.ts", "packages/registers/src/gifts.ts", "packages/registers/src/partners.ts", "packages/registers/src/events.ts", "registers/points.v1.json", "registers/gifts.v1.json", "registers/events.v1.json", "registers/catalog.v1.json", "registers/countries.v1.json", "registers/currencies.v1.json", "registers/partners.v1.json", "registers/connectors.v1.json", "registers/coverage.v1.json", "registers/placements.v1.json"]
+ }
+}

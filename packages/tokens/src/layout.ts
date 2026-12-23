@@ -4,6 +4,12 @@
  * 44/48 touch targets, gentle motion. Components use these names, never raw numbers.
  */
 
+import { m1Parts } from './lanes/m1';
+import { m2Parts } from './lanes/m2';
+import { m3Parts } from './lanes/m3';
+import { m4Parts } from './lanes/m4';
+import { m5Parts } from './lanes/m5';
+
 /** 4-point spacing scale, in px (web) / dp (native). */
 export const space = {
   none: 0,
@@ -472,4 +478,10 @@ export const parts = {
    */
   // maxWidth: on wide screens a bottom sheet keeps a reading width, centred, instead of stretching across a desktop.
   sheet: { radius: 28, handleWidth: 40, handleHeight: 5, frame: 9 / 16, wideShare: 2 / 3, minHeight: 240, gap: space.md, maxWidth: 640 },
+  // Each build session's own parts.
+  ...m1Parts,
+  ...m2Parts,
+  ...m3Parts,
+  ...m4Parts,
+  ...m5Parts,
 } as const;

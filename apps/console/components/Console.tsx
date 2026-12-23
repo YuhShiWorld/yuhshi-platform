@@ -18,10 +18,11 @@ import { BlogView } from './BlogView';
 import { RightsView } from './RightsView';
 import { FeedbackView } from './FeedbackView';
 import { Brand } from './Brand';
+import { laneTabs, type LaneTab } from './lanes/index';
 
 type Phase = 'loading' | Gate | 'ready';
-type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights';
-type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'translation';
+type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights' | LaneTab['id'];
+export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'translation';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -38,6 +39,8 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'blog', label: 'YuhBlog', role: 'blog', area: 'Content' },
   { id: 'feedback', label: 'YuhFeedback', role: 'feedback', area: 'Feedback' },
   { id: 'translation', label: 'Translation ratings', role: 'translation', area: 'Languages' },
+  // The build sessions' own tabs (components/lanes).
+  ...laneTabs,
 ];
 
 /**
@@ -141,6 +144,7 @@ export function Console() {
       </main>
     );
   }
+  const lane = laneTabs.find((t) => t.id === tab);
   if (phase !== 'ready') return <SignIn gate={phase} message={gateMessage} onSignedIn={() => void load()} onRetry={() => void load()} />;
 
   return (
@@ -178,7 +182,9 @@ export function Console() {
         <p className="live" role="status" aria-live="polite">
           {announcement}
         </p>
-        {tab === 'partners' ? (
+        {lane ? (
+          lane.show(setAnnouncement)
+        ) : tab === 'partners' ? (
           <PartnersView connectors={connectors} me={me} openId={openId} onOpened={() => setOpenId(null)} refresh={() => load(true)} announce={setAnnouncement} />
         ) : tab === 'country' ? (
           <CountryView onOpenPartner={openPartner} />
@@ -199,7 +205,7 @@ export function Console() {
         ) : tab === 'videos' ? (
           <VideosView announce={setAnnouncement} />
         ) : (
-          tab === 'cases' || tab === 'legal' ? <CasesView key={tab} role={tab === 'legal' ? 'legal' : 'safety'} announce={setAnnouncement} /> : <SafetyView key={tab} view={tab} announce={setAnnouncement} />
+          tab === 'cases' || tab === 'legal' ? <CasesView key={tab} role={tab === 'legal' ? 'legal' : 'safety'} announce={setAnnouncement} /> : <SafetyView key={tab} view={tab as 'reports' | 'appeals'} announce={setAnnouncement} />
         )}
       </main>
     </>

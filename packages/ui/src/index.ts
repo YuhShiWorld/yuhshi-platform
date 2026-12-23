@@ -56,3 +56,8 @@ export * from './components/OrbitProgress';
 export * from './components/Engagement';
 export * from './components/YuhCheck';
 export * from './components/CreateButton';
+export * from './lanes/m1';
+export * from './lanes/m2';
+export * from './lanes/m3';
+export * from './lanes/m4';
+export * from './lanes/m5';

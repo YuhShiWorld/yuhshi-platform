@@ -1,3 +1,9 @@
+import { m1En } from './lanes/m1.en';
+import { m2En } from './lanes/m2.en';
+import { m3En } from './lanes/m3.en';
+import { m4En } from './lanes/m4.en';
+import { m5En } from './lanes/m5.en';
+
 /**
  * English: the source pack. Every other pack has exactly these keys and the same {placeholders}.
  * Words follow Framework V1 "Words": plain, short, no blame, no internal names.
@@ -3826,6 +3832,13 @@ export const en = {
   "keepUpAlerts.hint.nothing": "No alerts. You still keep up",
   "keepUpAlerts.choice": "My choice",
   "keepUpAlerts.hint.choice": "Choose each kind, when and where",
+
+  // Each build session's own words.
+  ...m1En,
+  ...m2En,
+  ...m3En,
+  ...m4En,
+  ...m5En,
 } as const;
 
 export type WordKey = keyof typeof en;
