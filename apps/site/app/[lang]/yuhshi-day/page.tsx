@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { ORIGIN } from '@yuhshi/registers';
 import { globeSvg } from '@yuhshi/registers/day-art';
-import { dayFor } from '@yuhshi/registers/yuhshi-day';
+import { dayFor, yuhshiDay } from '@yuhshi/registers/yuhshi-day';
 import { parts } from '@yuhshi/tokens';
 import { CountryFlag } from '../../../components/CountryFlag';
 import { DayCount } from '../../../components/DayCount';
@@ -31,7 +31,7 @@ export default async function YuhShiDay({ params }: { params: Promise<{ lang: st
         <div className={styles.words}>
           <p className={styles.edge}>World Exchange Day</p>
           <p className={styles.title}>YuhShi Day</p>
-          <p>One day a year when the whole world opens up to you. Meet anyone, anywhere, person to person.</p>
+          <p>{yuhshiDay.words.promise}</p>
           <DayCount lang={lang} start={dayFor(now, 'UTC').date} now={now.toISOString()} />
           <p className={styles.links}>
             <a className={styles.main} href={`https://app.${new URL(ORIGIN).host}/world/yuhshi-day`}>Open in YuhShi</a>

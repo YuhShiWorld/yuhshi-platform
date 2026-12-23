@@ -2,6 +2,7 @@
   "version": 1,
   "source": "Master Blueprint L37 (owner, 2026-12-08: \"Yes approve\"); the YuhShi Day page of the content layouts canvas (8 boards)",
   "rule": "YuhShi Day (World Exchange Day) is the second Saturday of October, in each person's own time zone, from midnight to 23:59. It switches itself on and off: the app and the server work the date out from this rule, so the countdown works offline. Staff can pause a part for safety; nobody can move or start the day. An exchange or call in progress is never cut off.",
+  "words": { "promise": "One day a year when the whole world opens up to you. Meet anyone, anywhere, person to person.", "calendar": "World Exchange Day: meet anyone, anywhere, person to person. It starts at midnight your time." },
   "when": { "month": 10, "weekday": 6, "nth": 2, "firstYear": 2027 },
   "world": { "startsFirst": "KI", "endsLast": "AS", "firstOffsetHours": 14, "lastOffsetHours": -11, "hours": 49 },
   "before": { "siteBannerDays": 30, "countdownDays": 7, "reminder": { "daysBefore": 1, "hour": 12 } },
