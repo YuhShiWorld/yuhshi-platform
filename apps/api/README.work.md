@@ -24,7 +24,7 @@ People offer digital services; others ask for a quote. A quote has up to 5 stage
 
 ## Accessibility and access
 
-Checked at 360, 390, 768 and 1280 px, light and dark, Arabic, and 200% text. Every button has words; the state of the work is said in words, never by colour alone. The queue of notices rings once until the work is opened.
+Checked at 360, 390, 768 and 1280 px, light and dark, Arabic, and 200% text. Every button has words; the state of the work is said in words, never by colour alone. Messages ring once until the work is opened, however many there are.
 
 ## What waits
 
