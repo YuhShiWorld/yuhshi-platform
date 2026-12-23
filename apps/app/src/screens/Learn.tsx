@@ -274,7 +274,7 @@ export function LessonPage({ nav }: { nav: Navigate }) {
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2 }}>
               <Text variant="body.primary" style={{ fontWeight: '600' }} testID="lesson-teacher">{who}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-                {l.teacher?.username ? <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1 }}>{`@${l.teacher.username}`}</Text> : null}
+                {l.teacher?.username ? <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1 }}>{isolate(`@${l.teacher.username}`)}</Text> : null}
                 {l.teacher?.country ? <Flag code={l.teacher.country} size={iconSize.xs} /> : null}
               </View>
             </View>
