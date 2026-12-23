@@ -18,4 +18,12 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'yuhcheck.waiting': 'في انتظار الاتصال',
   'yuhcheck.wrapRead': 'الاختتام: بقيت دقيقة واحدة.',
   'yuhcheck.wrapEnded': 'انتهى وقت الاختتام. لا شيء ينتهي من تلقاء نفسه.',
+  'now.fromTitle': 'تعرّف على شخص من',
+  'now.fromHint': 'من أي مكان، أو من بلد واحد تختاره.',
+  'now.from': 'البلد',
+  'now.from.any': 'أي مكان',
+  'now.meetFrom': 'تعرّف على شخص من {country}',
+  'now.meetFromNow': 'تعرّف على شخص من {country} الآن',
+  'now.meetNowRow': 'تعرّف على شخص الآن',
+  'now.meetNowDetail': 'YuhHop · مكالمة فيديو مع شخص في بلد آخر',
 };

@@ -26,6 +26,7 @@ import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
+import { hopCountries, useHopCountry } from '../calls/meet-now';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck, sendWhenBack } from '../calls/CallCheck';
 import { useWeakConnection } from '../calls/connection';
@@ -73,6 +74,7 @@ export function Now({ nav }: { nav: Navigate }) {
   const [call, setCall] = useState<CallView | null>(null);
   // The choices are asked before every YuhHop (owner, 2026-12-10), filled in from last time.
   const { wants, setWants, learning, setLearning, fit } = useHopChoices();
+  const [country, setCountry] = useHopCountry(snap.me?.country);
   const [matches, setMatches] = useState(0);
   const [notice, setNotice] = useState<string | null>(() => {
     const how = handedOver;
@@ -104,7 +106,7 @@ export function Now({ nav }: { nav: Navigate }) {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
-      const r = await session.api.post<{ state: 'waiting' | 'matched'; call?: CallView }>('/v1/now/queue', { wants, learning });
+      const r = await session.api.post<{ state: 'waiting' | 'matched'; call?: CallView }>('/v1/now/queue', { wants, learning, countries: hopCountries(country) });
       if (!live || stageRef.current !== 'finding') return;
       if (!r.ok) {
         setNotice(r.kind === 'offline' ? w.t('now.offline') : r.message ?? w.t('now.failed'));
@@ -124,7 +126,7 @@ export function Now({ nav }: { nav: Navigate }) {
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [stage, session, wants, learning, w]);
+  }, [stage, session, wants, learning, country, w]);
 
   const find = useCallback(() => {
     setNotice(null);
@@ -218,7 +220,7 @@ export function Now({ nav }: { nav: Navigate }) {
           <View style={[{ marginHorizontal: edge, backgroundColor: colors.brand.fill, ...hero }]} {...({ dataSet: { part: 'card' } } as object)} testID="now-start-card">
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Icon name="video" color={colors.brand.onFill} />
-              <Text variant="heading.card" color={colors.brand.onFill} style={{ flexShrink: 1 }}>{w.t('now.meetSomeone')}</Text>
+              <Text variant="heading.card" color={colors.brand.onFill} style={{ flexShrink: 1 }} testID="now-start-title">{country ? w.t('now.meetFrom', { country: w.country(country) }) : w.t('now.meetSomeone')}</Text>
             </View>
             <Text variant="body.secondary" color={colors.brand.onFill}>
               {w.t('now.freeLine', { height: String(status.quality.mobile) })}
@@ -247,6 +249,8 @@ export function Now({ nav }: { nav: Navigate }) {
                 onWants={setWants}
                 learning={learning}
                 onLearning={setLearning}
+                country={country}
+                onCountry={setCountry}
                 onGender={(g) => {
                   setStatus({ ...status, gender: g });
                   void session.api.put('/v1/me/gender', { gender: g });

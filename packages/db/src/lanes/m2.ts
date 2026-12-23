@@ -48,4 +48,19 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX drop_people_user ON drop_people (user_id, answer);
     `,
   },
+  {
+    // YuhHop opens in your country (open build list B9): who saw "YuhHop opens in your country soon. We'll tell you
+    // when." Only the person and their country; told once when it opens there, then the row goes. Removed with the
+    // account (ON DELETE CASCADE) and when the person turns the notice off (they are then never told).
+    // Numbered after YuhDrop's m2_002 and m2_003 (PR #319, in join-2) once they are in main.
+    id: 'm2_002_hop_waitlist',
+    sql: `
+      CREATE TABLE now_waitlist (
+        user_id   text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        country   text        NOT NULL,
+        asked_at  timestamptz NOT NULL
+      );
+      CREATE INDEX now_waitlist_country ON now_waitlist (country);
+    `,
+  },
 ];

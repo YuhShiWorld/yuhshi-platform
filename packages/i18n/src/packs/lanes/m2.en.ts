@@ -17,4 +17,12 @@ export const m2En = {
   'yuhcheck.waiting': 'Waiting for connection',
   'yuhcheck.wrapRead': 'Wrapping up: 1 minute left.',
   'yuhcheck.wrapEnded': 'Wrap-up time is over. Nothing ends by itself.',
+  'now.fromTitle': 'Meet someone from',
+  'now.fromHint': 'Anywhere, or one country you choose.',
+  'now.from': 'Country',
+  'now.from.any': 'Anywhere',
+  'now.meetFrom': 'Meet someone from {country}',
+  'now.meetFromNow': 'Meet someone from {country} now',
+  'now.meetNowRow': 'Meet someone now',
+  'now.meetNowDetail': 'YuhHop · A video call with someone in another country',
 } as const;

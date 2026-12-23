@@ -11,6 +11,8 @@ import datetime
 STATES = [
     ('m2-yuhcheck-pub-host', '/keepups', True, 'm2-yuhcheck-pub-host'),
     ('m2-yuhcheck-event-host', '/world/events', True, 'm2-yuhcheck-event-host'),
+    # YuhHop's places (B9): "Meet someone from <country>" chosen in YuhHop's own choices, the list searched.
+    ('m2-hop-from', '/now', True, 'm2-hop-from'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host'}
 
@@ -48,6 +50,14 @@ def answer(api, method, path, req):
 
 
 def prepare(page, setup):
+    if setup == 'm2-hop-from':
+        page.get_by_test_id('now-start').click()
+        page.get_by_test_id('now-choices-from-menu').click()
+        page.get_by_test_id('now-choices-from-search').fill('Bra')
+        page.get_by_test_id('now-choices-from-BR').click()
+        page.get_by_test_id('now-choices-from-menu').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
+        return
     if setup == 'm2-yuhcheck-pub-host':
         page.get_by_test_id('keepups-pub-pub_1').click()
         page.get_by_test_id('pub-room').wait_for()
@@ -103,7 +113,21 @@ CHOICES = r"""
 """
 
 
+HOP_FROM = """() => {
+  const out = [];
+  const title = document.querySelector('[data-testid="now-start-title"]');
+  const menu = document.querySelector('[data-testid="now-choices-from-menu"]');
+  if (!title) out.push('the start card has no title');
+  if (!menu) out.push('the country choice is missing');
+  else if (!/Bra|البرازيل/.test(menu.textContent || '')) out.push('the chosen country does not show in its field');
+  if (title && !/Bra|البرازيل/.test(title.textContent || '')) out.push('the start card does not say who you will meet');
+  return out;
+}"""
+
+
 def check(page, name):
+    if name == 'm2-hop-from':
+        return page.evaluate(HOP_FROM)
     if name == 'm2-yuhcheck-pub-host':
         return page.evaluate(CHOICES, 'end-live')
     if name == 'm2-yuhcheck-event-host':
