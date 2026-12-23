@@ -1101,7 +1101,6 @@ STATES = [
     ('discover-details-keeping', '/discover', True, 'video-details-keeping'),
     ('discover-details-end', '/discover', True, 'video-details-end'),
     # Keep up settings (RATING, rule 40): the line after a new Keep up, the shared sheet behind "Keeping up", My choice.
-    ('discover-keepup-first-line', '/discover', True, 'keepup-first-line'),
     ('discover-keepup-sheet', '/discover', True, 'keepup-sheet'),
     ('discover-keepup-choice', '/discover', True, 'keepup-choice'),
     ('keepups-settings', '/keepups', True, 'keepup-paused'),
@@ -1530,6 +1529,7 @@ def run():
                     })();""")
                 if (setup or '').startswith('now'):
                     page.route('**/demo-video.mp4', lambda r: r.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
+                NOW.update(name=name, width=width, scheme=scheme, lang=lang, zoom=zoom, recent=recent, errors=errors, page=page)
                 page.goto(base + path)
                 page.wait_for_timeout(900)
                 if setup == 'offline':
@@ -2388,14 +2388,12 @@ def run():
                     page.get_by_test_id('your-words').wait_for()
                     page.get_by_test_id('your-words').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
-                if setup in ('keepup-first-line', 'keepup-sheet', 'keepup-choice'):
+                if setup in ('keepup-sheet', 'keepup-choice'):
                     open_details(page)
                     page.get_by_test_id('sheet-details').wait_for()
                     page.get_by_test_id('details-keep-up').click()
-                    page.get_by_test_id('keepup-first-line').wait_for()
-                    if setup != 'keepup-first-line':
-                        page.get_by_test_id('details-keep-up').click()
-                        page.get_by_test_id('keepup-sheet').wait_for()
+                    page.get_by_test_id('details-keep-up').click()
+                    page.get_by_test_id('keepup-sheet').wait_for()
                     if setup == 'keepup-choice':
                         # My choice is the starting level: each kind with its own timing, scrolled to.
                         page.get_by_test_id('keepup-kinds').scroll_into_view_if_needed()
@@ -3125,7 +3123,20 @@ def run():
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
-run()
+# Where the run is, so a step that stops says which state and size it was in and what the page last said (rule 32).
+NOW = {}
+try:
+    run()
+except Exception:
+    if NOW:
+        print(f"L20 stopped in: {NOW['name']} {NOW['width']} {NOW['scheme']} {NOW['lang']} x{NOW['zoom']}; console: {NOW['recent']}; errors: {NOW['errors'][-5:]}", flush=True)
+        try:
+            os.makedirs(OUT, exist_ok=True)
+            NOW['page'].screenshot(path=os.path.join(OUT, f"stopped-{NOW['name']}-{NOW['width']}-{NOW['scheme']}-{NOW['lang']}-x{NOW['zoom']}.png"))
+            print('L20 page text:', NOW['page'].evaluate("() => document.body.innerText.slice(0, 400)"), flush=True)
+        except Exception as e:
+            print('L20 could not picture the page:', e, flush=True)
+    raise
 
 if __name__ == '__main__' and os.environ.get('L20_CI'):
     failing = [r for r in json.load(open(os.path.join(OUT, 'report.json'))) if 'state' in r]

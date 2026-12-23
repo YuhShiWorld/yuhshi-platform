@@ -315,7 +315,8 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     api.gifts.offerHold = null;
     release();
     await waitFor(() => expect(api.gifts.sent).toHaveLength(2), { timeout: 4000 });
-    expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.');
+    // The server has the send a moment before the screen has its answer: wait for the note itself (it raced on a busy runner).
+    await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'), { timeout: 8000 });
     // Everyone in the call sees the moment, never a value.
     api.room = { ...api.room!, gifts: [{ sendId: 'gsd_1', gift: 'wingmedal', from: 'usr_me', to: ['usr_x1'], room: false, at: new Date().toISOString() }] };
     // (Shown for the one prompt timing; read out through the shared announcer.)
