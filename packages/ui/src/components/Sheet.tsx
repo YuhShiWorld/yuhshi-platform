@@ -1,6 +1,6 @@
 import type { ComponentRef, ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, PanResponder, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cinema, parts, radius, space } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
@@ -117,6 +117,12 @@ export function useScreenReader(): boolean {
 const webDragBar = (Platform.OS === 'web' ? { touchAction: 'none' } : {}) as object;
 const webScroll = (Platform.OS === 'web' ? { overscrollBehavior: 'contain' } : {}) as object;
 
+/**
+ * A writing bar at a sheet's foot tells the sheet when its panel (emoji, stickers, GIFs) is open, so the title folds
+ * where the two don't fit together, as it does with the keyboard up.
+ */
+export const SheetFootContext = createContext<((panelOpen: boolean) => void) | null>(null);
+
 /** Drawn for screen readers only: reachable and announced, never seen. */
 const screenReaderOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', top: 0, start: 0, ...(Platform.OS === 'web' ? { clipPath: 'inset(50%)' } : {}) } as const;
 
@@ -178,6 +184,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
   const keyboardUp = useRoomTop() !== null;
   const [titleSpan, setTitleSpan] = useState(0);
   const [footSpan, setFootSpan] = useState(0);
+  const [footPanel, setFootPanel] = useState(false);
   const [panelSpan, setPanelSpan] = useState(0);
   const veil = drop.interpolate({ inputRange: [0, Math.max(1, veilSpan)], outputRange: [1, 0], extrapolate: 'clamp' });
 
@@ -217,7 +224,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
     };
   }, [drop]);
 
-  const titleFolds = !!footer && keyboardUp && panelSpan > 0 && titleSpan + footSpan + space.xl > panelSpan;
+  const titleFolds = !!footer && (keyboardUp || footPanel) && panelSpan > 0 && titleSpan + footSpan + space.xl > panelSpan;
   const onLayout = (e: LayoutChangeEvent) => {
     const h = Math.round(e.nativeEvent.layout.height);
     shown.current = h;
@@ -310,7 +317,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
               {children}
             </KeyboardScroll>
           </View>
-          {footer ? <View onLayout={(e) => setFootSpan(Math.round(e.nativeEvent.layout.height))} style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}>{footer}</View> : null}
+          {footer ? <View onLayout={(e) => setFootSpan(Math.round(e.nativeEvent.layout.height))} style={{ paddingHorizontal: edge, paddingTop: space.sm, gap: space.sm }}><SheetFootContext.Provider value={setFootPanel}>{footer}</SheetFootContext.Provider></View> : null}
         </Animated.View>
       </Animated.View>
     </View>

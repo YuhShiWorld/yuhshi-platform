@@ -959,6 +959,8 @@ STATES = [
     ('yarn-wide', '/discover', True, 'yarn-wide'),
     ('yarn-held', '/discover', True, 'yarn-held'),
     ('yarn-more', '/discover', True, 'yarn-more'),
+    # YuhComments on a YuhYarn: typed in, the box is whole; the keyboard put away, everything stands as before.
+    ('yarn-comments', '/discover', True, 'yarn-comments'),
     ('yarn-end', '/discover', True, 'yarn-end'),
     # The strip's rings: Fusion for new, grey for watched, coral for Live.
     ('strip-rings', '/discover', True, 'strip-rings'),
@@ -1394,6 +1396,30 @@ CHECK = r"""
       if (tops.size > 1) problems.push('word broken: ' + m[0].slice(0, 30));
     }
   }
+  // A writing bar is never cut (owner's screenshot, 2026-12-23: the box cut at the top of its sheet): nothing that
+  // clips above it may start below its top.
+  for (const bar of document.querySelectorAll('[data-part="composer"]')) {
+    const b = bar.getBoundingClientRect();
+    if (!b.height) continue;
+    for (let n = bar.parentElement; n; n = n.parentElement) {
+      const o = getComputedStyle(n);
+      // In a page that scrolls, a bar scrolled out of sight is not cut; the box being typed in must still show whole.
+      if (/auto|scroll/.test(o.overflowY)) {
+        const f = bar.contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName) ? document.activeElement.getBoundingClientRect() : null;
+        if (f && n.getBoundingClientRect().top > f.top + 1) problems.push('the box being typed in is cut at the top by ' + Math.round(n.getBoundingClientRect().top - f.top) + ' px');
+        break;
+      }
+      if ((o.overflowY !== 'visible' || o.overflowX !== 'visible') && n.getBoundingClientRect().top > b.top + 1) { problems.push('the writing bar is cut at the top by ' + (n.dataset.testid || n.dataset.part || n.tagName) + ' (' + Math.round(n.getBoundingClientRect().top - b.top) + ' px)'); break; }
+    }
+  }
+  // An open panel (emoji, stickers, GIFs) shows whole on the screen: never pushed off its foot.
+  for (const el of document.querySelectorAll('[data-part="composer-panel"]')) {
+    const b = el.getBoundingClientRect();
+    if (b.height && !el.closest('[data-part="scroll-row"]') && b.bottom > window.innerHeight + 1) {
+      let scrolls = false; for (let n = el.parentElement; n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) scrolls = true;
+      if (!scrolls) problems.push('the writing panel runs off the bottom of the screen by ' + Math.round(b.bottom - window.innerHeight) + ' px');
+    }
+  }
   // Nothing may cover the tab bar: the middle of every tab must belong to the tab bar.
   // Quick hide covers everything on purpose, the tab bar included, and so does an open modal dialog ("Confirm it's you").
   for (const tab of document.querySelector('[data-testid="neutral-screen"], [role="dialog"][aria-modal="true"]') ? [] : document.querySelectorAll('[data-testid="tab-bar"] [role="tab"]')) {
@@ -1500,7 +1526,7 @@ def open_details(page):
         title.click()
 
 
-YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-end', 'strip-rings')
+YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-comments', 'yarn-end', 'strip-rings')
 
 
 def run():
@@ -1962,6 +1988,10 @@ def run():
                             page.get_by_test_id('yarn-text-words').wait_for()
                         page.wait_for_timeout(600)
                         card = page.get_by_test_id('yarn-card').bounding_box()
+                        if setup == 'yarn-comments':
+                            page.get_by_test_id('yarn-comment').click()
+                            page.locator('[data-part=composer]').first.wait_for()
+                            page.wait_for_timeout(700)
                         if setup == 'yarn-more':
                             page.get_by_test_id('yarn-more').click()
                             page.get_by_test_id('yarn-sheet-more').wait_for()
@@ -3151,6 +3181,55 @@ def run():
                     if page.get_by_test_id('keepup-alerts-daily').get_attribute('aria-checked') != 'true':
                         problems.append('the choice just made (Daily round-up) is not the one ticked when Alerts opens again')
                     page.wait_for_timeout(400)
+                if name in ('discover-comments', 'yarn-comments'):
+                    # Owner, 2026-12-23: "collapsing the keyboard should give the view that was in sight before keyboard
+                    # being activated" and "Why is this cut at the top": words typed in the bar, the bar whole while
+                    # typing, and after typing ends the sheet, the list, its place and the bar exactly as before.
+                    GEO = """() => { const R = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+                      const bar = document.querySelector('[data-part=composer]'); const sheet = bar && bar.closest('[data-part=sheet], [data-part=side-panel]');
+                      let list = null; if (sheet) for (const e of sheet.querySelectorAll('*')) { if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 40) { list = e; break; } }
+                      let cut = 0; if (bar) for (let n = bar.parentElement; n; n = n.parentElement) { const o = getComputedStyle(n); if (o.overflowY !== 'visible' || o.overflowX !== 'visible') cut = Math.max(cut, n.getBoundingClientRect().top - bar.getBoundingClientRect().top); }
+                      return { sheet: R(sheet), bar: R(bar), list: R(list), at: list ? Math.round(list.scrollTop) : null, cut: Math.round(cut) }; }"""
+                    g0 = page.evaluate(GEO)
+                    field = page.locator('[data-part=composer] textarea, [data-part=composer] input').first
+                    if not g0['bar'] or field.count() == 0:
+                        problems.append(f'no writing bar to check: {g0}')
+                    else:
+                        # Typed with Space as a phone's own keyboard sends it: writing in a box is never "using a
+                        # keyboard", so no Close button or other no-touch button may come and move the section.
+                        field.focus()
+                        page.keyboard.type('Thank you, I will try this at home')
+                        page.wait_for_timeout(800)
+                        g1 = page.evaluate(GEO)
+                        if g1['cut'] > 1:
+                            problems.append(f"the writing bar is cut by {g1['cut']} px while typing: {g1}")
+                        page.evaluate("document.activeElement && document.activeElement.blur()")
+                        page.wait_for_timeout(1600)
+                        g2 = page.evaluate(GEO)
+                        # The same when the list was scrolled by hand while typing, and from a place part way down.
+                        SET = "(y) => { const s = document.querySelector('[data-part=composer]').closest('[data-part=sheet], [data-part=side-panel]'); for (const e of s.querySelectorAll('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.clientHeight > 40) { e.scrollTop = y; if (y > 60) e.dispatchEvent(new WheelEvent('wheel', { bubbles: true })); return; } }"
+                        page.evaluate(SET, 30)
+                        page.wait_for_timeout(200)
+                        s0 = page.evaluate(GEO)
+                        field.focus()
+                        page.keyboard.type(' again')
+                        page.evaluate(SET, 120)
+                        page.wait_for_timeout(800)
+                        page.evaluate("document.activeElement && document.activeElement.blur()")
+                        page.wait_for_timeout(1600)
+                        s2 = page.evaluate(GEO)
+                        if width < 1024 and s2 != s0:
+                            problems.append(f'after scrolling while typing the view does not come back: before {s0}, after {s2}')
+                        page.evaluate(SET, g0['at'] or 0)
+                        if g2 != g0:
+                            problems.append(f'after typing ends the view is not as it was before: before {g0}, after {g2}')
+                        if page.locator('[data-part=composer] [data-testid$=-draft]').count() == 0:
+                            problems.append('the unsent words are not marked Draft on the resting bar')
+                        # Empty again for the picture.
+                        field.focus()
+                        field.fill('')
+                        page.evaluate("document.activeElement && document.activeElement.blur()")
+                        page.wait_for_timeout(1500)
                 if name == 'float-live':
                     if page.get_by_test_id('pub-window-open').count() == 0:
                         page.get_by_test_id('pub-window-picture').click(position={'x': 20, 'y': 60}, force=True)

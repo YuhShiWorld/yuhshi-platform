@@ -24,16 +24,16 @@
  * input field is cut. Adjust it so the suggested emojis show"). The sheet or screen around the bar ends where the
  * keyboard starts (`KeyboardRoom`), also where the page is never told about the keyboard (`useKeyboardTop`).
  */
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Keyboard, PanResponder, Platform, Pressable, Text as RNText, TextInput, useWindowDimensions, View, type PanResponderGestureState, type TextInputKeyPressEvent } from 'react-native';
-import { parts, radius, space, typography } from '@yuhshi/tokens';
+import { motion, parts, radius, space, typography } from '@yuhshi/tokens';
 import { useSpacing } from '../spacing';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
-import { SheetHandleBar } from './Sheet';
+import { SheetFootContext, SheetHandleBar } from './Sheet';
 import { keyboardHeight, keyboardJustPutAway, markBarField, useBarLift, useInKeyboardScroll, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
 import { move } from '../motion';
@@ -163,7 +163,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const [slotBottom, setSlotBottom] = useState<number | null>(null);
   const measureSlot = () => (slot.current as unknown as { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void } | null)?.measureInWindow?.((_x, y, _w, h) => Number.isFinite(y) && setSlotBottom(Math.round(y + h)));
   const floating = liftTop !== null && slotBottom !== null;
-  const lift = floating ? Math.max(0, slotBottom - (liftTop - parts.keyboard.dock)) : 0;
+  // On a window too short even for the folded bar, it sits lower rather than above its section's top (`drop`).
+  const [drop, setDrop] = useState(0);
+  const lift = floating ? Math.max(0, slotBottom - (liftTop - parts.keyboard.dock) - drop) : 0;
   const [focused, setFocused] = useState(false);
   // The tools stay a moment after the box is left, so a tap on one of them (which takes the focus) still lands.
   const [lingering, setLingering] = useState(false);
@@ -178,6 +180,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // Below the compact width the tools close up, so two fit beside Send before any wrap.
   const compactBar = useSpacing().compact;
   const quickRow = useRef<ComponentRef<typeof View>>(null);
+  const labelRow = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const els = [toolsRow.current, quickRow.current] as unknown as Array<HTMLElement | null>;
@@ -234,8 +237,81 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const where = composerLabel(value);
   const spans = mentions ? mentionSpans(value, mentions) : [{ text: value }];
   const sendable = canSend ?? value.trim().length > 0;
-  const started = !collapsible || focused || lingering || value.length > 0 || open || active || !!replying;
-  const showQuick = !!quick && focused && touchInput && !open;
+  // At rest the bar is exactly its one resting line again, also when it keeps unsent words (owner, 2026-12-23:
+  // "collapsing the keyboard should give the view that was in sight before keyboard being activated"): the words show
+  // on that one line with the Draft note beside them, so the section above stands exactly where it stood. A tap opens
+  // the bar again, with its tools and Send.
+  const resting = !!collapsible && !focused && !lingering && !open && !active && !replying;
+  const started = !resting;
+  const restingDraft = resting && value.trim().length > 0;
+  // Never cut (owner's screenshot, 2026-12-23: the box cut at the top of the sheet): where a bar lifted over the keyboard's place is
+  // taller than the room between its section's top and the keyboard, it folds what it can do without, the quick row first
+  // and then the label above the words (`tight`), so the box, the tools and Send always show whole.
+  const [tight, setTight] = useState<0 | 1 | 2>(0);
+  const barRef = useRef<ComponentRef<typeof View>>(null);
+  const folded = useRef({ quick: 0, label: 0 });
+  const [barHeight, setBarHeight] = useState(0);
+  useEffect(() => {
+    // Only a bar lifted over the keyboard's place: it is laid over its section there, so the section's top can cut it.
+    // (A bar in its own place is laid out by its sheet, which makes room for it.)
+    if (!floating || Platform.OS !== 'web') {
+      if (tight !== 0) setTight(0);
+      if (drop !== 0) setDrop(0);
+      return undefined;
+    }
+    const look = () => {
+      const el = barRef.current as unknown as HTMLElement | null;
+      if (!el?.getBoundingClientRect) return;
+      const r = el.getBoundingClientRect();
+      // The nearest edge that would cut it: its sheet's or section's top.
+      const top = clipTop(el);
+      const q = quickRow.current as unknown as HTMLElement | null;
+      const l = labelRow.current as unknown as HTMLElement | null;
+      if (tight < 1 && q?.getBoundingClientRect) folded.current.quick = q.getBoundingClientRect().height + C.gap;
+      if (tight < 2 && l?.getBoundingClientRect) folded.current.label = l.getBoundingClientRect().height + space.xxs;
+      const full = r.height + (tight >= 1 ? folded.current.quick : 0) + (tight >= 2 ? folded.current.label : 0);
+      // Measured from where the bar would sit without `drop`. Opening out again needs a little more room than folding
+      // did, so it never flickers between two sizes.
+      const room = r.bottom - drop - top - space.xs;
+      const spare = (level: 0 | 1 | 2) => (level < tight ? space.sm : 0);
+      const next: 0 | 1 | 2 = full + spare(0) <= room ? 0 : full - folded.current.quick + spare(1) <= room ? 1 : 2;
+      if (next !== tight) return setTight(next);
+      const least = full - folded.current.quick - folded.current.label;
+      const lower = next === 2 && least > room ? Math.ceil(least - room) : 0;
+      if (Math.abs(lower - drop) > 1) setDrop(lower);
+    };
+    // Once the sheet and the bar have settled in their places (never mid-move), and once more after the longest move.
+    const timers = [setTimeout(look, C.fitCheckMs), setTimeout(look, C.fitCheckMs + motion.maxShift)];
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [floating, liftTop, slotBottom, barHeight, tight, drop]);
+  // An open panel (emoji, stickers, GIFs) takes only the room its section has: where the box, the tools and the panel
+  // together are taller (very large text, short screens), the panel gets shorter, never the box cut at the top.
+  const [panelLess, setPanelLess] = useState(0);
+  const tellSheet = useContext(SheetFootContext);
+  useEffect(() => {
+    tellSheet?.(open && touchInput);
+    return () => tellSheet?.(false);
+  }, [tellSheet, open, touchInput]);
+  useEffect(() => {
+    if (!open || panelSearch || !touchInput || Platform.OS !== 'web') {
+      if (panelLess !== 0) setPanelLess(0);
+      return undefined;
+    }
+    const look = () => {
+      const el = barRef.current as unknown as HTMLElement | null;
+      if (!el?.getBoundingClientRect) return;
+      const top = clipTop(el);
+      const r = el.getBoundingClientRect();
+      const over = Math.ceil(Math.max(top + space.xs - r.top, r.bottom - clipBottom(el)));
+      // Only ever shorter while it is open, so it settles once and never flickers.
+      if (over > 1) setPanelLess((l) => l + over);
+    };
+    const timers = [setTimeout(look, C.fitCheckMs), setTimeout(look, C.fitCheckMs + motion.maxShift)];
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, panelSearch, touchInput, barHeight]);
+  const showQuick = !!quick && focused && touchInput && !open && tight < 1;
   // The words are drawn by a mirror under a see-through box, so @mentions can be coloured while the caret, selection,
   // typing, pasting and the screen reader all stay the platform's own. A last empty line still counts for height.
   const mirrorText = value.endsWith('\n') ? `${value}​` : value;
@@ -243,6 +319,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     // The bar's place in its section: no height while the bar floats, so the section reaches its own foot.
     <View ref={slot} onLayout={measureSlot} style={floating ? { height: 0, zIndex: 1 } : undefined} testID={`${testID}-slot`}>
     <View
+      ref={barRef}
+      onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height))}
       style={[{ gap: C.gap }, floating ? { position: 'absolute', left: -space.md, right: -space.md, bottom: lift, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.background.card, borderTopWidth: 1, borderTopColor: colors.border.subtle } : null]}
       testID={`${testID}-bar`}
       {...({ dataSet: { part: 'composer', floatClear: 'yes', ...(floating ? { floating: 'true' } : {}) } } as object)}
@@ -278,13 +356,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           gap: space.xxs,
         }}
       >
-        {where === 'above' ? <Text variant={C.label} tone="secondary" importantForAccessibility="no">{label}</Text> : null}
-        <View style={{ maxHeight: lineHeight * C.maxLines, overflow: 'hidden' }}>
+        {where === 'above' && !resting && tight < 2 ? <View ref={labelRow}><Text variant={C.label} tone="secondary" importantForAccessibility="no">{label}</Text></View> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+        <View style={{ flex: 1, minWidth: 0, maxHeight: lineHeight * (resting || (open && where === 'inside') ? 1 : C.maxLines), overflow: 'hidden' }}>
           <RNText
             aria-hidden
             importantForAccessibility="no-hide-descendants"
             maxFontSizeMultiplier={maxFontSizeMultiplier}
-            style={[ink, { color: where === 'inside' ? colors.text.secondary : colors.text.primary, transform: [{ translateY: -scrollY }] }]}
+            numberOfLines={where === 'inside' && (resting || open) ? 1 : undefined}
+            style={[ink, { color: where === 'inside' ? colors.text.secondary : colors.text.primary, transform: [{ translateY: resting ? 0 : -scrollY }] }]}
           >
             {where === 'inside'
               ? label
@@ -335,6 +415,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             testID={testID}
           />
         </View>
+        {/* Unsent words kept at rest say so on the same line. */}
+        {restingDraft && draftLabel && !note ? <Text variant="meta.footnote" tone="secondary" testID={`${testID}-draft`}>{draftLabel}</Text> : null}
+        </View>
       </Pressable>
       </View>
       {attached}
@@ -347,9 +430,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         </View>
       ) : null}
       {note && !panelSearch ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
-      {!note && draftLabel && !focused && !lingering && !open && value.trim().length > 0 ? <Text variant="meta.footnote" tone="secondary" testID={`${testID}-draft`}>{draftLabel}</Text> : null}
       {panel ? (
-        <ComposerPanel onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
+        <ComposerPanel less={panelLess} onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
           {panel}
         </ComposerPanel>
       ) : null}
@@ -357,6 +439,28 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     </View>
   );
 });
+
+/** The lowest top edge (web) of what clips this element and stays put: its sheet or section, never an area it scrolls in. */
+function clipTop(el: HTMLElement): number {
+  let top = 0;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n);
+    if (/auto|scroll/.test(o.overflowY)) break;
+    if (o.overflowY !== 'visible' || o.overflowX !== 'visible') top = Math.max(top, n.getBoundingClientRect().top);
+  }
+  return top;
+}
+
+/** The highest bottom edge (web) of what clips this element and stays put, the screen's own included. */
+function clipBottom(el: HTMLElement): number {
+  let bottom = window.innerHeight;
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n);
+    if (/auto|scroll/.test(o.overflowY)) return Infinity;
+    if (o.overflowY !== 'visible' || o.overflowX !== 'visible') bottom = Math.min(bottom, n.getBoundingClientRect().bottom);
+  }
+  return bottom;
+}
 
 /**
  * How tall a panel is: the keyboard's height on touch screens (so switching never moves the bar), kept between
@@ -369,13 +473,14 @@ export function composerPanelHeight(d: { touch: boolean; keyboardUp: boolean; ke
   return Math.round(Math.min(Math.max(d.keyboard, C.panelMin), Math.max(C.panelMin, d.screen * C.panelMaxShare)));
 }
 
-function ComposerPanel({ children, onClose, closeLabel, testID }: { children: ReactNode; onClose: () => void; closeLabel: string; testID: string }) {
+function ComposerPanel({ children, less, onClose, closeLabel, testID }: { children: ReactNode; less: number; onClose: () => void; closeLabel: string; testID: string }) {
   const { colors } = useTheme();
   const input = useInputKind();
   const keyboardTop = useKeyboardTop();
   const { height: screen } = useWindowDimensions();
   const touch = !input.buttons;
-  const height = composerPanelHeight({ touch, keyboardUp: keyboardTop !== null, keyboard: keyboardHeight(), screen });
+  const whole = composerPanelHeight({ touch, keyboardUp: keyboardTop !== null, keyboard: keyboardHeight(), screen });
+  const height = whole === undefined || !touch ? whole : Math.max(Math.min(whole, C.panelLeast), whole - less);
   const drag = useRef(new Animated.Value(0)).current;
   const latest = useRef({ onClose, height, touch });
   latest.current = { onClose, height, touch };

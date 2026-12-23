@@ -191,4 +191,11 @@ describe('YuhYarns ready offline (registers/video.v1.json yarns.offline)', () =>
     expect(readFileSync(join(__dirname, '..', 'src', 'float-window.ts'), 'utf8')).toContain('sparkSvg(');
     expect(video.playback.playhead.what).toContain('Orbit spark');
   });
+
+  it('gives YuhComments here the same room as under a video, so the writing box is never cut (owner, 2026-12-23)', () => {
+    const player = readFileSync(join(__dirname, '..', 'src', 'screens', 'YarnPlayer.tsx'), 'utf8');
+    expect(player).toMatch(/<TalkSheet[^\n]*topLine=\{talkTop\} onWriting=\{setTalkState\}/);
+    expect(player).toMatch(/talkState === 'panel' \? parts\.commentsStage\.panel : talkState === 'typing' \? parts\.commentsStage\.typing : parts\.commentsStage\.share/);
+    expect(player).toContain('win.height - keyboardHeight()');
+  });
 });

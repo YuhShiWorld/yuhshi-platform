@@ -384,7 +384,7 @@
   },
   {
    "id": "view-back",
-   "rule": "The view comes back after the keyboard (owner, 2026-12-23): every `KeyboardScroll` stands where it stood when typing began once typing ends, unless the person scrolled it themselves meanwhile. Rule 64 in CLAUDE.md; test `packages/ui/test/keyboard.test.tsx`."
+   "rule": "The view comes back after the keyboard (owner, 2026-12-23): when typing ends the section stands exactly as it stood before. Every `KeyboardScroll` stands where it stood when typing began, always when the keyboard is put away, also when the person scrolled meanwhile (only a tap on something in an area they scrolled leaves it there, so the tap lands); the writing bar at rest is always its one line, also with unsent words (shown on that line with the Draft note); words typed into a box are never keyboard use (`writingIn`), so no Close or other no-touch button appears on a phone; and a writing bar lifted over the keyboard's place is never cut by its section's top (it folds the quick row, then the label, then sits lower). Rule 64 in CLAUDE.md; tests `packages/ui/test/keyboard.test.tsx`, `apps/app/test/yarns.test.ts`; L20 states discover-comments and yarn-comments."
   },
   {
    "id": "keep-up-alerts",

@@ -732,8 +732,9 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   // The view comes back (owner, 2026-12-23: "collapsing the keyboard should give the view that was in sight before
   // keyboard being activated ... through out YuhShi ecosystem across all devices and browsers"): where this area
   // stood when typing began is kept, and when typing ends (the keyboard put away, the field left) it stands there
-  // again, once at the next frame and once when the room has grown back. An area the person scrolled themselves
-  // while typing stays where they left it.
+  // again, once at the next frame and once when the room has grown back: always when the keyboard was put away, also
+  // when the person scrolled meanwhile. Only a tap on something in an area they scrolled themselves, which ends typing
+  // too, leaves it where it is, so the tap lands on what they aimed at. A new scroll of their own stops it.
   const before = useRef<number | null>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -749,9 +750,10 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
       } else if (was && !now && before.current !== null) {
         const to = before.current;
         before.current = null;
-        if (!moved.current) {
+        if (!moved.current || keyboardJustPutAway()) {
+          moved.current = false;
           const back = () => {
-            if (typingField === null && Math.abs(offset() - to) > 0.5) scroll.current?.scrollTo({ y: to, animated: false });
+            if (typingField === null && !moved.current && Math.abs(offset() - to) > 0.5) scroll.current?.scrollTo({ y: to, animated: false });
           };
           timers = [setTimeout(back, 0), setTimeout(back, K.viewBackMs)];
         }
@@ -804,12 +806,12 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
         }}
         contentContainerStyle={[contentContainerStyle, room ? { paddingBottom: (typeof end === 'number' ? end : 0) + room } : null]}
         {...rest}
-        // The person's own scroll while typing (a finger or a wheel, never ours) is theirs to keep.
+        // The person's own scroll (a finger or a wheel, never ours).
         onScrollBeginDrag={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
-          if (before.current !== null) moved.current = true;
+          moved.current = true;
           (rest as ScrollViewProps).onScrollBeginDrag?.(e);
         }}
-        {...(Platform.OS === 'web' ? ({ onWheel: () => { if (before.current !== null) moved.current = true; }, onTouchMove: () => { if (before.current !== null) moved.current = true; } } as object) : {})}
+        {...(Platform.OS === 'web' ? ({ onWheel: () => { moved.current = true; }, onTouchMove: () => { moved.current = true; } } as object) : {})}
       >
         {children}
       </ScrollView>
