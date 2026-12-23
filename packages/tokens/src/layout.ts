@@ -277,6 +277,13 @@ export const parts = {
    * goes to screen readers.
    */
   prompt: { ...promptTiming, glyph: 18, fromBottom: 0.22, maxWidth: 420 },
+  /**
+   * YuhShi Lite's mark (owner approved, 2026-12-23): a small tag with no background, only its border in Fusion light, and a bold Lite in the colour of the wordmark,
+   * at the foot of the wordmark with its bottom edge on the letters' baseline. Shares are of the logo's height; the
+   * word is never smaller than `minWord` so it stays readable beside a small header logo. The same values draw the
+   * tag on saved videos (`registers/create.v1.json` `mark.endCard.lite.word`).
+   */
+  liteTag: { text: 'Lite', word: 0.24, minWord: 10, gap: 0.13, wordTop: 0.1826, wordBottom: 0.754, height: 1.7, padX: 0.62, corner: 0.3, line: 0.075, minLine: 1.5, fill: 'none' },
   playPulse: { box: 84, disc: 68, glyph: 30, ring: 3, rest: 64, restGlyph: 26, traceMs: 460, showMs: 760, reducedMs: 700, restAfterMs: 650, spinMs: 1100, spinReducedMs: 3000 },
   /**
    * The controls circle (owner, 2026-12-03; every phone from 2026-12-10, never the old panel): a regular circle with

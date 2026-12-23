@@ -468,14 +468,14 @@ function nameOf(w: ReturnType<typeof useApp>['w'], p: Person | null | undefined)
 
 /** The top of YuhHome: the official YuhShi logo, then YuhMarket, the bell and search. */
 function HomeTop({ nav }: { nav: Navigate }) {
-  const { w } = useApp();
+  const { w, lite } = useApp();
   const { edge, compact } = useSpacing();
   const unread = useUnread() > 0;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: edge, paddingVertical: space.sm, gap: space.xs }} testID="home-top">
       <View accessible accessibilityRole="header" accessibilityLabel={w.t('tabs.discover')} style={{ flexShrink: 1 }}>
-        {/* Below 360 CSS px (small phones, zoom, very large text) the emblem stands for the logo (rule 12: full logo only from 96 px). */}
-        <Logo surface="app-header" height={parts.home.logo} emblemOnly={compact} />
+        {/* Below 360 CSS px (small phones, zoom, very large text) the emblem stands for the logo (rule 12: full logo only from 96 px), alone: there is no room for the Lite tag beside the buttons. */}
+        <Logo surface="app-header" height={parts.home.logo} emblemOnly={compact} lite={lite && !compact} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
         {compact ? null : <GlassButton icon="market" size={touchTarget.min} solid accessibilityLabel={w.t('discover.market')} onPress={() => nav.open('discover.market')} testID="home-market" />}

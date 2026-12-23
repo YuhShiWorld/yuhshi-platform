@@ -422,6 +422,56 @@ export class FramePainter {
     ctx.restore();
   }
 
+  /** The room YuhShi Lite's tag takes beside a logo of this height: its gap and its own width. */
+  private liteTagRoom(lh: number, grow = 1): number {
+    const L = create.mark.endCard.lite.word;
+    const size = lh * L.sizeOfLogoHeight * grow;
+    this.ctx.font = canvasFont(700, size);
+    return lh * L.gapOfLogoHeight + this.ctx.measureText(L.text).width + size * L.tagPadX * 2;
+  }
+
+  /**
+   * YuhShi Lite's tag (owner approved, 2026-12-23): a small tag with rounded corners, no background, a bold Lite, edged
+   * in Fusion light like the Creator Label, beside a logo drawn at (lx, ly, lw, lh). Its bottom edge sits on the
+   * wordmark's baseline (or its top edge level with the letters' top, by the register). The same tag closes the end
+   * screen and rides with the moving mark on Lite saves.
+   */
+  private liteTag(lx: number, ly: number, lw: number, lh: number, alpha: number, grow = 1, ink: string = themes.dark.text.primary) {
+    const { ctx } = this;
+    const L = create.mark.endCard.lite.word;
+    const size = lh * L.sizeOfLogoHeight * grow;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.font = canvasFont(700, size);
+    const tw = ctx.measureText(L.text).width;
+    const bh = size * L.tagHeight;
+    const bw = tw + size * L.tagPadX * 2;
+    const bx = lx + lw + lh * L.gapOfLogoHeight;
+    const br = bh * L.tagCorner;
+    const line = Math.max(1.5, bh * L.tagLine);
+    const by = L.place === 'superscript' ? ly + lh * L.wordTop + line / 2 : ly + lh * L.wordBottom - bh - line / 2;
+    ctx.beginPath();
+    ctx.moveTo(bx + br, by);
+    ctx.arcTo(bx + bw, by, bx + bw, by + bh, br);
+    ctx.arcTo(bx + bw, by + bh, bx, by + bh, br);
+    ctx.arcTo(bx, by + bh, bx, by, br);
+    ctx.arcTo(bx, by, bx + bw, by, br);
+    ctx.closePath();
+    // No background (owner, 2026-12-23: "only the enclosed border"): the picture shows through the tag.
+    const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    g.addColorStop(0, fusion.violet);
+    g.addColorStop(0.55, fusion.teal);
+    g.addColorStop(1, brand.horizon);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = line;
+    ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(L.text, bx + bw / 2, by + bh / 2 + size * 0.04);
+    ctx.restore();
+  }
+
   private drawMark(t: number, mark: MarkDraw, images: LogoImages) {
     const { ctx, width: w, height: h } = this;
     // Under the logo: the @username; on a YuhShi, the two flags (asker first) joined by a small bridge, never letters
@@ -446,7 +496,10 @@ export class FramePainter {
       ctx.font = font(size);
       nameWidth = ctx.measureText(`@${mark.username}`).width;
     }
-    const block = { width: Math.max(lw, nameWidth), height: lh + lines.length * size * 1.3 };
+    // On YuhShi Lite the Lite tag rides with the logo, and the two are centred together (owner approved, 2026-12-23).
+    const G = create.mark.endCard.lite.word.markGrow;
+    const liteRoom = mark.lite ? this.liteTagRoom(lh, G) : 0;
+    const block = { width: Math.max(lw + liteRoom, nameWidth), height: lh + lines.length * size * 1.3 };
     const pose = signaturePose(t, { width: w, height: h, block, seconds: mark.seconds ?? 0 });
     const top = pose.y - block.height / 2;
     // The logo and name colours follow the picture under the logo, read about once a second; a margin on either side
@@ -475,7 +528,12 @@ export class FramePainter {
     ctx.globalAlpha = pose.opacity;
     ctx.shadowColor = theme.background.main;
     ctx.shadowBlur = Math.round(lh * 0.25);
-    ctx.drawImage(img, pose.x - lw / 2, top, lw, lh);
+    const logoX = pose.x - (lw + liteRoom) / 2;
+    ctx.drawImage(img, logoX, top, lw, lh);
+    if (mark.lite) {
+      // Over a video the word follows the logo's own colour for the picture under it, and keeps the mark's soft halo.
+      this.liteTag(logoX, top, lw, lh, 1, G, theme.text.primary);
+    }
     ctx.font = font(size);
     ctx.textAlign = 'center';
     ctx.fillStyle = theme.text.primary;
@@ -547,13 +605,7 @@ export class FramePainter {
     const unit = lw / LOGO_W;
     const lh = LOGO_H * unit;
     // On YuhShi Lite the logo and its Lite tag are centred together, so the tag never crowds the edge.
-    let liteRoom = 0;
-    if (mark.lite) {
-      const L = create.mark.endCard.lite.word;
-      const size = lh * L.sizeOfLogoHeight;
-      ctx.font = canvasFont(700, size);
-      liteRoom = lh * L.gapOfLogoHeight + ctx.measureText(L.text).width + size * L.tagPadX * 2;
-    }
+    const liteRoom = mark.lite ? this.liteTagRoom(lh) : 0;
     const lx = (w - lw - liteRoom) / 2;
     // The logo keeps its approved place; the creator's lines sit under it by closingSpacing.
     const ly = h / 2 - lh * 1.15;
@@ -622,48 +674,7 @@ export class FramePainter {
     // YuhShi Lite (owner, 2026-12-22: "Lite should be a beautifully designed superscript style of YuhShi ... or
     // subscript depending on which fits best"): a small Lite set beside the wordmark in Fusion light (violet to teal to
     // amber), part of the lockup so it breathes with the logo. The logo itself is never redrawn or moved.
-    if (mark.lite) {
-      // The Lite tag (owner, 2026-12-22: "Get idea for the Lite from here ... Just the Lite"): a small dark tag with
-      // rounded corners and a bold white Lite, edged in Fusion light like the Creator Label, at the wordmark's foot (approved 2026-12-23).
-      const L = C.lite.word;
-      const size = lh * L.sizeOfLogoHeight;
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, t / 0.5);
-      ctx.font = canvasFont(700, size);
-      const tw = ctx.measureText(L.text).width;
-      const bh = size * L.tagHeight;
-      const bw = tw + size * L.tagPadX * 2;
-      const bx = lx + lw + lh * L.gapOfLogoHeight;
-      const br = bh * L.tagCorner;
-      const line = Math.max(1.5, bh * L.tagLine);
-      // Aligned (owner, 2026-12-22: "Make sure it aligns top or bottom"): a superscript tag's top edge is level with
-      // the top of the wordmark's letters; a subscript tag's bottom edge sits on their baseline.
-      const by = L.place === 'superscript' ? ly + lh * L.wordTop + line / 2 : ly + lh * L.wordBottom - bh - line / 2;
-      const tag = () => {
-        ctx.beginPath();
-        ctx.moveTo(bx + br, by);
-        ctx.arcTo(bx + bw, by, bx + bw, by + bh, br);
-        ctx.arcTo(bx + bw, by + bh, bx, by + bh, br);
-        ctx.arcTo(bx, by + bh, bx, by, br);
-        ctx.arcTo(bx, by, bx + bw, by, br);
-        ctx.closePath();
-      };
-      tag();
-      ctx.fillStyle = L.tagFill;
-      ctx.fill();
-      const g = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-      g.addColorStop(0, fusion.violet);
-      g.addColorStop(0.55, fusion.teal);
-      g.addColorStop(1, brand.horizon);
-      ctx.strokeStyle = g;
-      ctx.lineWidth = line;
-      ctx.stroke();
-      ctx.fillStyle = '#FFFFFF';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(L.text, bx + bw / 2, by + bh / 2 + size * 0.04);
-      ctx.restore();
-    }
+    if (mark.lite) this.liteTag(lx, ly, lw, lh, Math.min(1, t / 0.5));
     ctx.restore();
     // Under the logo (owner, 2026-12-03): the saver's Creator Label (profile picture and @username); on a YuhShi, the
     // two flags joined by the YuhShi bridge: a dotted amber arc that a coral spark (the i-dot's coral) crosses from the

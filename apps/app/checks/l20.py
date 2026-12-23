@@ -822,6 +822,9 @@ STATES = [
     ('world-reminder', '/world', 'reminder', None),
     # HOME (owner, 2026-12-19, LOCKED): YuhHome, its states and its families full screen.
     ('home', '/home', True, 'home'),
+    # YuhShi Lite's mark (owner approved, 2026-12-23): the Lite tag at the wordmark's foot, here and on sign-in.
+    ('home-lite', '/home', True, 'home-lite'),
+    ('signin-lite', '/signin', False, 'signin-lite'),
     ('home-new-person', '/home', True, 'home-newperson'),
     ('home-scrolled', '/home', True, 'home-scroll'),
     ('home-end', '/home', True, 'home-end'),
@@ -1503,7 +1506,7 @@ def run():
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 if setup != 'video-guide':
                     side = 'drops' if setup in ('drops', 'strip-person', 'strip-text', 'strip-text-long') else 'watch' if setup == 'watch-feed' else 'glints'
-                    seen = ''
+                    seen = ", lite: 'on'" if (setup or '').endswith('-lite') else ''
                     page.add_init_script(f"localStorage.setItem('yuh_prefs', JSON.stringify({{ gestureGuideSeen: true, discoverSide: '{side}'{seen} }}));")
                 else:
                     page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ discoverSide: 'glints' }));")

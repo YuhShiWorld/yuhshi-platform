@@ -55,7 +55,7 @@ export type SignedInData = {
 
 export function SignIn() {
   const app = useApp();
-  const { w, platform, session, snap, country } = app;
+  const { w, platform, session, snap, country, lite } = app;
   const { colors } = useTheme();
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   const [notice, setNotice] = useState<Notice>(null);
@@ -525,7 +525,7 @@ export function SignIn() {
         <View style={{ width: '100%', maxWidth: SIGNIN_MAX, alignSelf: 'center', gap: space.md }}>
           <View style={{ gap: space.xs, paddingTop: space.xl, paddingBottom: space.lg }}>
             <View style={{ paddingBottom: space.lg }}>
-              <Logo surface="splash" height={space.xxxl} />
+              <Logo surface="splash" height={space.xxxl} lite={lite} />
             </View>
             <Text variant="heading.screen" accessibilityRole="header">{w.t('signIn.title')}</Text>
             <Text variant="body.primary" tone="secondary">{w.t('app.tagline')}</Text>
