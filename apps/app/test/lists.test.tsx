@@ -66,7 +66,7 @@ describe('YuhSave and buttons', () => {
   it('makes small buttons YouTube size, 36 high with a 44 touch area, and Keep up quiet once on', () => {
     expect(control.heightSmall).toBe(36);
     expect(buttonHeight.sm + 2 * buttonReach.sm).toBeGreaterThanOrEqual(44);
-    expect(selectedColors(lightTheme).background).toBe(lightTheme.background.secondary);
+    expect(selectedColors(lightTheme).background).toBe(lightTheme.border.subtle);
     for (const f of ['components/VideoDetails.tsx', 'components/Mentions.tsx']) {
       const s = src(f);
       // Keep up is the main button and is marked on once tapped, so it turns quiet like YouTube's Subscribed.
