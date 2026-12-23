@@ -5,6 +5,6 @@
  "rule": "An amount is always kept in a currency's smallest unit, and this list alone says how many of those make one: 100, unless it is here. Never ask the device: servers and browsers disagree (for the Serbian dinar one says 100 and another 1), and a price would show a hundred times too large.",
  "whole": ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"],
  "thousands": ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"],
- "noSmallChange": ["AFN", "ALL", "COP", "HUF", "IDR", "IQD", "IRR", "KPW", "LAK", "LBP", "MGA", "MMK", "PKR", "RSD", "SOS", "SYP", "YER"],
- "noSmallChangeNote": "Nobody uses the smaller unit of these any more, so a whole amount is shown without zeros after the point."
+ "noSmallChange": ["AFN", "ALL", "AMD", "AOA", "ARS", "BDT", "CDF", "COP", "CRC", "CVE", "CZK", "DOP", "DZD", "EGP", "ETB", "GMD", "GYD", "HNL", "HTG", "HUF", "IDR", "INR", "IQD", "IRR", "JMD", "KES", "KGS", "KPW", "KZT", "LAK", "LBP", "LKR", "LRD", "MGA", "MKD", "MMK", "MNT", "MUR", "MWK", "MZN", "NGN", "NIO", "NPR", "PHP", "PKR", "RSD", "RUB", "SDG", "SLE", "SOS", "SRD", "SSP", "STN", "SYP", "THB", "TRY", "TWD", "TZS", "UAH", "UYU", "UZS", "YER", "ZMW"],
+ "noSmallChangeNote": "A US dollar is 20 or more of these, so the smaller unit means little and prices are whole: a whole amount is shown without zeros after the point. An amount with small change always shows it."
 }
