@@ -594,9 +594,46 @@
     "app.yuhshi.com"
    ],
    "sharedDevice": "never kept on a shared phone"
+  },
+  {
+   "name": "yuh_cart",
+   "where": "offline-database",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "app",
+   "kind": "essential",
+   "purpose": {
+    "en": "What you put in YuhCart, so it is there offline and on your other devices. Never shown to sellers and never used for ads."
+   },
+   "keepsFor": "90 days after you last change it",
+   "sizeBudget": 32768,
+   "sizeBudgetLite": 32768,
+   "clearedWhen": [
+    "expiry",
+    "sign-out",
+    "account-deletion"
+   ],
+   "synced": "account",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
   }
  ],
  "changes": [
+  {
+   "date": "2026-12-23",
+   "items": [
+    "yuh_cart"
+   ],
+   "change": {
+    "en": "Added: what you put in YuhCart, so it is there offline. Kept 90 days after you last change it and cleared when you sign out."
+   }
+  },
   {
    "date": "2026-12-23",
    "items": [

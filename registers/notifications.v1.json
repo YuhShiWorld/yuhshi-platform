@@ -111,6 +111,11 @@
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
+  },
+  {
+   "id": "family-invite",
+   "default": true,
+   "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
   }
  ],
  "never": [

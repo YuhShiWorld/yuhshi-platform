@@ -17,7 +17,8 @@ describe('notifications', () => {
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
     // chat is one person writing to you in YuhChat, once for each person, never how many messages; yarn-reaction is one
     // person's private reaction to your YuhYarn (owner approved, 2026-12-23), several of theirs as one notice.
-    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'chat', 'yarn-reaction', 'feedback-moved']);
+    // family-invite is one person asking you into their YuhPass Fam (2026-12-23), never who else is in it.
+    expect(ids).toEqual(['reply', 'mention', 'turn', 'stamp', 'comments-waiting', 'spotlight', 'event-reminder', 'event-live', 'event-changed', 'space-invite', 'space-approved', 'space-request', 'space-reply', 'kin-answered', 'gift-received', 'missed-call', 'pub-live', 'pub-guest', 'translation-improved', 'chat', 'yarn-reaction', 'feedback-moved', 'family-invite']);
     expect(notifications.never).toContain('counts of likes or views');
     expect(notifications.never).toContain('who keeps up with you');
   });

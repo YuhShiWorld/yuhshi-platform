@@ -1,0 +1,301 @@
+/**
+ * The one checkout (registers/billing.v1.json; opened from anywhere with `buy` in ../pay.ts). A short sheet: what it is,
+ * what it costs now and why, one button with the exact price, and then how the payment stands. Paying happens on the
+ * payment partner's own page, so YuhShi never sees a card. Closing the sheet or the app never loses a payment: YuhShi's
+ * server asks the partner by itself. Honest in every state: closed in this country, offline, waiting, refused, paid.
+ */
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Linking, Platform as RNPlatform, View } from 'react-native';
+import { newId } from '@yuhshi/contracts';
+import { formatMoney } from '@yuhshi/registers';
+import { billing as B } from '@yuhshi/registers/billing';
+import { space } from '@yuhshi/tokens';
+import { Banner, Button, Skeleton, Text } from '@yuhshi/ui';
+import type { ApiResult } from '../api';
+import { useApp } from '../context';
+import { isolate } from '../text-breaks';
+import { connectCart, onOpenCart } from '../cart';
+import { isFirstHost, onBuy, pricePath, type Ask, type BuyResult, type Missing, type PayOrder, type Price, type PricedItem, type SeveralPrice } from '../pay';
+import type { Navigate } from '../screens/Shell';
+import { AppSheet } from './AppSheet';
+
+/**
+ * Mounted in the shell. A screen that sells something may mount it too: only the first one mounted draws. Coming back
+ * from the partner's page (?order=…) opens the same payment again and says how it went.
+ */
+export function CheckoutHost({ nav }: { nav: Pick<Navigate, 'open'> }) {
+  const { session, platform } = useApp();
+  // YuhCart's door works wherever the checkout does: it keeps what was added, and `openCart` finds its screen here.
+  useEffect(() => connectCart(session, platform), [session, platform]);
+  useEffect(() => onOpenCart(() => nav.open('profile.cart')), [nav]);
+  const [ask, setAsk] = useState<(Ask & { orderId?: string }) | null>(null);
+  const askRef = useRef(ask);
+  askRef.current = ask;
+  // In the same moment as the screen it is on, so nothing on that screen can ask for a price before this is listening.
+  useLayoutEffect(() => {
+    const host = {
+      api: session.api,
+      ask: (a: Ask) => {
+        askRef.current?.done('closed');
+        setAsk(a);
+      },
+    };
+    const off = onBuy(host);
+    if (isFirstHost(host)) {
+      const back = platform.location.takeQuery('order');
+      if (back) setAsk({ what: { kind: 'plan', id: '' }, orderId: back, done: () => undefined });
+    }
+    return () => {
+      off();
+      askRef.current?.done('closed');
+    };
+  }, [session, platform]);
+  if (!ask) return null;
+  return (
+    <Checkout
+      key={ask.orderId ?? JSON.stringify(ask.what)}
+      ask={ask}
+      onClose={(r) => {
+        ask.done(r);
+        // `done` is called once: leaving the app afterwards must not answer again.
+        askRef.current = null;
+        setAsk(null);
+      }}
+      onMissing={(m) => nav.open(m === 'age' ? 'settings.age-check' : 'settings.security')}
+    />
+  );
+}
+
+function Checkout({ ask, onClose, onMissing }: { ask: Ask & { orderId?: string }; onClose: (r: BuyResult) => void; onMissing: (m: Missing) => void }) {
+  const { w, session, platform, country, snap } = useApp();
+  const [price, setPrice] = useState<(Omit<Price, 'kind' | 'id'> & { items?: PricedItem[] }) | null>(null);
+  const [order, setOrder] = useState<PayOrder | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // One key for one purchase, so a second tap or a try after a lost connection can never charge twice.
+  const key = useRef(newId('operation'));
+  const says = useCallback((r: ApiResult<unknown>) => (r.ok ? null : r.kind === 'offline' ? w.t('pay.offline') : (r.message ?? w.t('common.somethingWrong'))), [w]);
+
+  const loadPrice = useCallback(async () => {
+    if ('items' in ask.what) {
+      const r = await session.api.post<SeveralPrice>('/v1/pay/price', { items: ask.what.items });
+      if (r.ok) {
+        const { items, totalMinor, ...rest } = r.data;
+        const some = items.some((i) => !i.problem);
+        setPrice({ ...rest, owned: false, items, ...(some ? { amountMinor: totalMinor } : { note: w.t('cart.nothing') }) });
+      }
+      setProblem(says(r));
+    } else {
+      const r = await session.api.get<Price>(pricePath(ask.what));
+      if (r.ok) setPrice(r.data);
+      setProblem(says(r));
+    }
+  }, [session, ask, says, w]);
+  const loadOrder = useCallback(
+    async (id: string) => {
+      const r = await session.api.get<PayOrder>(`/v1/pay/orders/${encodeURIComponent(id)}`);
+      if (r.ok) {
+        setOrder(r.data);
+        setProblem(null);
+      } else setProblem(r.kind === 'offline' ? w.t('pay.offlineWaiting') : says(r));
+    },
+    [session, says, w],
+  );
+  useEffect(() => {
+    if (ask.orderId) void loadOrder(ask.orderId);
+    else void loadPrice();
+  }, [ask, loadOrder, loadPrice]);
+  // While the payment is being confirmed, YuhShi asks again every few seconds; the sheet changes by itself.
+  const waiting = order?.status === 'waiting' ? order.orderId : null;
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => void loadOrder(waiting), B.orders.askEverySeconds * 1000);
+    return () => clearInterval(t);
+  }, [waiting, loadOrder]);
+
+  const usd = (minor: number, currency = 'USD') => isolate(formatMoney(minor, currency, w.lang as never));
+  const openPage = (url: string) => {
+    if (RNPlatform.OS === 'web') platform.location.open(url);
+    else void Linking.openURL(url).catch(() => setProblem(w.t('pay.pageFailed')));
+  };
+  const pay = async () => {
+    if (price?.amountMinor === undefined) return;
+    setBusy(true);
+    setProblem(null);
+    const r = await session.api.post<PayOrder>('/v1/pay/orders', { ...(price.items ? { items: price.items.filter((i) => !i.problem).map(({ kind, id, qty }) => ({ kind, id, qty })) } : ask.what), key: key.current, seenMinor: price.amountMinor });
+    setBusy(false);
+    if (r.ok) {
+      setOrder(r.data);
+      // The test partner has no page of its own: the sheet's own button finishes the payment.
+      if (r.data.next && !testPage(r.data)) openPage(r.data.next);
+      return;
+    }
+    if (r.field === 'price' || r.field === 'items') {
+      // Another price is another purchase: a new key, and the new price is shown before anything is paid.
+      key.current = newId('operation');
+      await loadPrice();
+    }
+    setProblem(r.kind === 'offline' ? w.t('pay.offline') : (r.message ?? w.t('common.somethingWrong')));
+  };
+  const finishTest = async () => {
+    if (!order) return;
+    setBusy(true);
+    const r = await session.api.post<PayOrder>(`/v1/pay/orders/${order.orderId}/test-pay`);
+    setBusy(false);
+    if (r.ok) setOrder(r.data);
+    setProblem(says(r));
+  };
+  const again = () => {
+    key.current = newId('operation');
+    setOrder(null);
+    setPrice(null);
+    setProblem(null);
+    void loadPrice();
+  };
+
+  const title = order ? (order.title ?? w.t('cart.title')) : price?.items ? w.t('cart.title') : (price?.title ?? w.t('pay.title'));
+  const close = () => onClose(order?.status === 'paid' ? 'paid' : order?.status === 'waiting' || order?.status === 'needs-attention' ? 'waiting' : 'closed');
+  const place = country ? w.country(country) : w.t('gifts.yourCountry');
+
+  let body = null;
+  let foot = null;
+  if (order) {
+    const said = {
+      waiting: { tone: 'info', icon: 'pending', message: w.t(order.asked === false ? 'pay.partnerQuiet' : testPage(order) ? 'pay.testWaiting' : 'pay.waiting') },
+      paid: { tone: 'success', icon: 'check', message: order.items ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: usd(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: usd(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
+      failed: { tone: 'warning', icon: 'failed', message: w.t('pay.failed') },
+      expired: { tone: 'warning', icon: 'failed', message: w.t('pay.expired') },
+      'needs-attention': { tone: 'info', icon: 'pending', message: w.t('pay.attention') },
+      refunding: { tone: 'info', icon: 'pending', message: `${order.note ? `${order.note} ` : ''}${w.t('pay.refunding')}` },
+      refunded: { tone: 'info', icon: 'check', message: `${order.note ? `${order.note} ` : ''}${w.t('pay.refunded')}` },
+    } as const;
+    // Several things: how each one went, where the payment itself has arrived.
+    const went = (i: PayOrder) =>
+      i.status === 'refunded' || i.status === 'refunding'
+        ? `${i.note ? `${i.note} ` : ''}${i.amountMinor ? w.t(i.status === 'refunded' ? 'pay.itemBack' : 'pay.itemGoingBack', { price: usd(i.amountMinor, i.currency) }) : ''}`.trim()
+        : i.status === 'needs-attention'
+          ? w.t('pay.itemAttention')
+          : w.t(i.status === 'paid' ? 'pay.itemYours' : 'pay.itemWaiting');
+    body = (
+      <>
+        <Banner {...said[order.status]} testID={`pay-${order.status}`} />
+        {order.items && (order.paidAt || order.status === 'paid') ? (
+          <View style={{ gap: space.md }} testID="pay-items">
+            {order.items.map((i) => (
+              <PayLine key={i.orderId} title={i.title ?? ''} qty={i.qty} note={went(i)} price={usd(i.amountMinor, i.currency)} testID={`pay-item-${i.kind}-${i.id}`} />
+            ))}
+          </View>
+        ) : null}
+      </>
+    );
+    const canRetry = (order.status === 'failed' || order.status === 'expired') && ('items' in ask.what || ask.what.id);
+    foot =
+      order.status === 'waiting' && testPage(order) ? (
+        <Button fullWidth label={w.t('pay.testFinish')} loading={busy} onPress={() => void finishTest()} testID="pay-test-finish" />
+      ) : order.status === 'waiting' && order.next ? (
+        <Button fullWidth icon="forward" label={w.t('pay.openPage')} onPress={() => openPage(order.next!)} testID="pay-open-page" />
+      ) : canRetry ? (
+        <Button fullWidth label={w.t('common.tryAgain')} onPress={again} testID="pay-again" />
+      ) : (
+        <Button fullWidth label={w.t('pay.close')} onPress={close} testID="pay-close" />
+      );
+  } else if (price?.amountMinor === undefined) {
+    body = price?.note ? <Banner tone="info" icon="check" message={price.note} testID="pay-owned" /> : problem ? null : <Skeleton shape="record" />;
+    foot = problem ? <Button fullWidth variant="secondary" label={w.t('common.tryAgain')} onPress={() => (ask.orderId ? void loadOrder(ask.orderId) : void loadPrice())} testID="pay-reload" /> : null;
+  } else {
+    const missing = price.missing ?? [];
+    const age = missing.includes('age');
+    body = (
+      <View style={{ gap: space.md }}>
+        <View style={{ gap: space.xs }}>
+          <Text variant="heading.section" testID="pay-price">
+            {usd(price.amountMinor)}
+          </Text>
+          <Text variant="body.secondary" tone="secondary" testID="pay-for">
+            {price.items ? w.tn('cart.things', price.items.filter((i) => !i.problem).length) : price.period === 'monthly' ? w.t('pay.month') : price.period === 'yearly' ? w.t('pay.year') : w.t('pay.once')}
+          </Text>
+          {price.startsAt ? <Text variant="body.secondary" testID="pay-starts">{w.t('pay.startsAt', { date: w.date(price.startsAt) })}</Text> : null}
+          {price.founders ? (
+            <Text variant="body.secondary" testID="pay-founders">{w.t('pay.founders')}</Text>
+          ) : null}
+          {price.creditMinor ? (
+            <Text variant="body.secondary" tone="secondary" testID="pay-credit">
+              {w.t('pay.credit', { full: usd(price.fullMinor ?? 0), credit: usd(price.creditMinor) })}
+            </Text>
+          ) : null}
+          {price.extraDays ? <Text variant="body.secondary" tone="secondary" testID="pay-extra">{w.tn('pay.extraDays', price.extraDays)}</Text> : null}
+        </View>
+        {price.items ? (
+          <View style={{ gap: space.md }} testID="pay-items">
+            {price.items.map((i) => (
+              <PayLine
+                key={`${i.kind}:${i.id}`}
+                title={i.title ?? w.t('cart.unnamed')}
+                qty={i.qty}
+                note={i.problem ? `${problemWords(w, i.problem)} ${w.t('cart.notCharged')}` : (i.option ?? undefined)}
+                price={i.amountMinor === undefined ? undefined : usd(i.amountMinor)}
+                testID={`pay-item-${i.kind}-${i.id}`}
+              />
+            ))}
+          </View>
+        ) : null}
+        {price.open === false ? (
+          <Banner tone="info" icon="pending" message={w.t('pay.closed', { country: place })} testID="pay-not-open" />
+        ) : missing.length ? (
+          <Banner
+            tone="info"
+            icon="lock"
+            message={w.t(age ? 'pay.needAge' : missing.length === 2 ? 'pay.needBoth' : missing[0] === 'email' ? 'pay.needEmail' : 'pay.needPhone')}
+            action={{
+              label: w.t(age ? 'pay.needAgeButton' : 'pay.needButton'),
+              onPress: () => {
+                close();
+                onMissing(missing[0]!);
+              },
+            }}
+            testID="pay-missing"
+          />
+        ) : null}
+        {price.test && price.amountMinor ? <Banner tone="warning" icon="pending" message={w.t('pay.test')} testID="pay-test" /> : null}
+        {/* With nothing to pay there is no partner's page to speak of. */}
+        {price.amountMinor ? <Text variant="meta.footnote" tone="secondary">{w.t('pay.partnerPage')}</Text> : null}
+      </View>
+    );
+    foot =
+      price.open === false || missing.length ? (
+        <Button fullWidth variant="secondary" label={w.t('pay.close')} onPress={close} testID="pay-close" />
+      ) : (
+        <Button fullWidth icon="lock" label={price.amountMinor ? w.t('pay.button', { price: usd(price.amountMinor) }) : w.t('pay.buttonFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="pay-go" />
+      );
+  }
+  return (
+    <AppSheet open title={title} onClose={close} footer={foot ?? undefined} testID="checkout">
+      <View style={{ gap: space.md }} accessibilityLiveRegion="polite">
+        {body}
+        {problem ? <Banner tone="warning" icon={snap.connection === 'offline' ? 'offline' : 'failed'} message={problem} testID="pay-problem" /> : null}
+      </View>
+    </AppSheet>
+  );
+}
+
+/** Why something can't be bought, in the reader's language; a seller's own reason comes in the server's words. */
+export function problemWords(w: ReturnType<typeof useApp>['w'], p: NonNullable<PricedItem['problem']>): string {
+  return p.why === 'refused' ? p.message : w.t(`cart.why.${p.why}`);
+}
+
+/** One thing in a payment of several: its name, how it stands and its price, which moves under the name when room is short. */
+function PayLine({ title, qty = 1, note, price, testID }: { title: string; qty?: number; note?: string; price?: string; testID: string }) {
+  const { w } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }} testID={testID}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xxs }}>
+        <Text variant="body.primary">{qty > 1 ? w.t('cart.times', { title: isolate(title), n: w.number(qty) }) : title}</Text>
+        {note ? <Text variant="meta.footnote" tone="secondary">{note}</Text> : null}
+      </View>
+      {price ? <Text variant="body.primary">{price}</Text> : null}
+    </View>
+  );
+}
+
+/** The built-in test partner's address: there is no page behind it. */
+const testPage = (o: PayOrder) => o.test && (o.next ?? '').startsWith('https://pay.test/');
