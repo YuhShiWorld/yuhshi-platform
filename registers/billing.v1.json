@@ -1,0 +1,26 @@
+{
+ "id": "billing",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23): session M5 builds plans, billing and payouts, and first the doors every other session buys, owns and pays through. Prices are the locked ones in @yuhshi/contracts (planPrices, creatorShares); nothing here changes a price. Rules from Master Blueprint L4, L17, L18, L25, G2, G3 and registers/orders.v1.json.",
+ "rule": "One checkout sells everything in YuhShi: plans, YuhAddon hours, YuhMarket listings, YuhCourses, event tickets and YuhGifts. The server works out every price from the registers in the buyer's price band; the app only shows it, and what the button says is what is charged. An order is paid only when the licensed payment partner says so and the amount matches; then, in one step, the money is written in the double-entry ledger, the thing is given and whoever sells it is told. The partner holds a seller's money until the buyer has received what they bought; YuhShi never holds it and never pays anyone from its own money. Repeating any step changes nothing.",
+ "kinds": ["plan", "listing", "course", "ticket", "hours", "gift"],
+ "plans": {
+  "order": ["free", "plus", "pro", "max", "fam", "life"],
+  "periods": ["monthly", "yearly"],
+  "ids": "tier:period for plus, pro, max and fam (for example plus:yearly); life is paid once",
+  "upgrade": "Moving up, or from monthly to yearly, starts the new period now. The unused part of what was paid for the running period comes off the price; anything left over becomes extra days. Moving down waits for the end of the period.",
+  "smallestChargeCents": 50,
+  "smallestChargeNote": "Where the unused part leaves less than this to pay, nothing is charged: payment partners refuse smaller payments."
+ },
+ "orders": {
+  "statuses": ["waiting", "paid", "failed", "expired", "needs-attention", "refunded"],
+  "waitsHours": 24,
+  "askEverySeconds": 3,
+  "startsPerHour": 20,
+  "paidLate": "An order that ran out but was paid at the partner after all is still honoured.",
+  "amountDiffers": "If the partner's amount or currency is not the order's, nothing is given: the order goes to a person."
+ },
+ "needs": ["confirmed email and phone", "no recovery in the last 24 hours", "money open in the buyer's country"],
+ "testMode": "Until the owner's payment accounts exist every payment runs in the partner's test mode and no money moves. Live payments also need the country open and money allowed there (registers/countries.v1.json).",
+ "waitsFor": ["The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay): real charges", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
+}

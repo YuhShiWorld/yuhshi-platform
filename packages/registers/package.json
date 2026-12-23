@@ -51,6 +51,7 @@
     "./name-words": "./src/name-words.ts",
     "./rights": "./src/rights.ts",
     "./pub": "./src/pub.ts",
-    "./link-previews": "./src/link-previews.ts"
+    "./link-previews": "./src/link-previews.ts",
+    "./billing": "./src/billing.ts"
   }
 }

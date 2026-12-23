@@ -6,11 +6,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
+import { planNames } from '@yuhshi/contracts';
 import { formatMoney } from '@yuhshi/registers';
+import { planIncludes } from '@yuhshi/registers/billing';
 import { cashOutCents, earnRule, points as POINTS } from '@yuhshi/registers/points';
 import { Banner, Button, Card, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
+import { CheckoutHost } from '../components/Checkout';
 import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
+import { buy } from '../pay';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
 
@@ -147,6 +151,12 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
           </Padded>
         </Section>
       ) : null}
+      {/* YuhAddon YuhPub Hours, for plans that can go live with YuhPub (registers/billing.v1.json). */}
+      {planIncludes(data.plan, 'plus') ? (
+        <Section title={w.t('wallet.extrasTitle')}>
+          <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" />
+        </Section>
+      ) : null}
       <Section title={w.t('wallet.howTitle')}>
         {data.schedule.map((r) => (
           <Row
@@ -183,6 +193,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
           </Text>
         </Padded>
       )}
+      <CheckoutHost nav={nav} />
     </Page>
   );
 }

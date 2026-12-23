@@ -1,0 +1,92 @@
+/**
+ * Paying for something, from any screen (claude/build-split-m1-m5.md, "Doors between sessions"; registers/billing.v1.json).
+ *
+ *   const how = await buy({ kind: 'course', id: course.id });   // 'paid', 'waiting' or 'closed'
+ *   const price = await priceFor('course', course.id);          // null offline, or when it can't be bought
+ *
+ * `buy` opens the one checkout (`CheckoutHost`). No screen draws its own checkout, types a price or works one out: every
+ * price comes from the server, and what the button says is what is charged. The kinds are the register's.
+ */
+import type { PayKind } from '@yuhshi/registers/billing';
+import type { Api } from './api';
+
+export type BuyWhat = { kind: PayKind; id: string };
+/** `waiting`: the payment was started and is still being confirmed; it is given by itself once the partner says so. */
+export type BuyResult = 'paid' | 'waiting' | 'closed';
+
+export type Price = {
+  owned: boolean;
+  kind: PayKind;
+  id: string;
+  /** Left out, with a `note` saying why, when they have it already and there is nothing more to buy. */
+  title?: string;
+  amountMinor?: number;
+  currency?: string;
+  period?: 'monthly' | 'yearly' | 'once';
+  fullMinor?: number;
+  creditMinor?: number;
+  extraDays?: number;
+  founders?: boolean;
+  /** Payments are open in this person's country. */
+  open?: boolean;
+  /** Test mode: no money moves. */
+  test?: boolean;
+  missing?: Array<'email' | 'phone'>;
+  note?: string;
+};
+export type PayOrder = {
+  orderId: string;
+  kind: PayKind;
+  id: string;
+  title: string;
+  amountMinor: number;
+  currency: string;
+  status: 'waiting' | 'paid' | 'failed' | 'expired' | 'needs-attention' | 'refunded';
+  next: string | null;
+  test: boolean;
+  /** false: the partner didn't answer this time. */
+  asked?: boolean;
+};
+
+export type Ask = { what: BuyWhat; done: (r: BuyResult) => void };
+/** Hosts in the order they were mounted: only the first draws the checkout, so it is never on screen twice. */
+type Host = { ask: (a: Ask) => void; api: Api };
+const hosts: Host[] = [];
+let held: Ask | null = null;
+
+/** Opens the checkout for one thing. Resolves when it closes. */
+export function buy(what: BuyWhat): Promise<BuyResult> {
+  return new Promise((done) => {
+    const a = { what, done };
+    if (hosts[0]) hosts[0].ask(a);
+    else {
+      // The app is still opening: kept for the host, and only the newest one.
+      held?.done('closed');
+      held = a;
+    }
+  });
+}
+
+/** What something costs this person now. Null offline, before the app is ready, or when it can't be bought. */
+export async function priceFor(kind: PayKind, id: string): Promise<Price | null> {
+  const api = hosts[0]?.api;
+  if (!api) return null;
+  const r = await api.get<Price>(pricePath({ kind, id }));
+  return r.ok ? r.data : null;
+}
+export const pricePath = (what: BuyWhat) => `/v1/pay/price?kind=${what.kind}&id=${encodeURIComponent(what.id)}`;
+
+/** Mounted by `CheckoutHost` only. */
+export function onBuy(host: Host): () => void {
+  hosts.push(host);
+  if (hosts[0] === host && held) {
+    const a = held;
+    held = null;
+    host.ask(a);
+  }
+  return () => {
+    const at = hosts.indexOf(host);
+    if (at >= 0) hosts.splice(at, 1);
+  };
+}
+export const isFirstHost = (host: Host) => hosts[0] === host;
