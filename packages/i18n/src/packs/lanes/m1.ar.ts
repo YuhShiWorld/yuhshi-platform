@@ -175,7 +175,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "assist.newsNone": "لا جديد منذ آخر مرة.",
   "assist.newsOffline": "أحتاج إلى اتصال لأرى الجديد.",
   "assist.tips": "نصائح YuhAssist",
-  "assist.tipsHint": "أفكار لما يمكن قوله، في المحادثات الجديدة والمكالمات. تُعدّ على هاتفك ولا يُحفظ شيء.",
+  "assist.tipsHint": "أفكار لما يمكن قوله في المحادثات الجديدة. تُعدّ على هاتفك ولا يُحفظ شيء.",
   "assist.tipsMade": "نصائح YuhAssist، أُعدّت على هاتفك",
   "assist.tipsOff": "إيقاف النصائح",
   "assist.tipsAreOff": "النصائح متوقفة. شغّلها مجددًا من YuhAssist.",

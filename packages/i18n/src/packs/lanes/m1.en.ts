@@ -176,7 +176,7 @@ export const m1En = {
   "assist.newsNone": "Nothing new since you last looked.",
   "assist.newsOffline": "I need a connection to see what’s new.",
   "assist.tips": "Tips from YuhAssist",
-  "assist.tipsHint": "Ideas for what to say, in new chats and in calls. They are made on your phone and nothing is kept.",
+  "assist.tipsHint": "Ideas for what to say in new chats. They are made on your phone and nothing is kept.",
   "assist.tipsMade": "Tips from YuhAssist, made on your phone",
   "assist.tipsOff": "Turn tips off",
   "assist.tipsAreOff": "Tips are off. Turn them on again in YuhAssist.",
