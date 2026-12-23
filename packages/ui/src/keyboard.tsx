@@ -729,6 +729,42 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     reveal();
   }, [top, room, reveal]);
 
+  // The view comes back (owner, 2026-12-23: "collapsing the keyboard should give the view that was in sight before
+  // keyboard being activated ... through out YuhShi ecosystem across all devices and browsers"): where this area
+  // stood when typing began is kept, and when typing ends (the keyboard put away, the field left) it stands there
+  // again, once at the next frame and once when the room has grown back. An area the person scrolled themselves
+  // while typing stays where they left it.
+  const before = useRef<number | null>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    let was: FieldRef | null = typingField;
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const un = subscribeTyping(() => {
+      const now = typingField;
+      if (!was && now) {
+        timers.forEach(clearTimeout);
+        timers = [];
+        before.current = offset();
+        moved.current = false;
+      } else if (was && !now && before.current !== null) {
+        const to = before.current;
+        before.current = null;
+        if (!moved.current) {
+          const back = () => {
+            if (typingField === null && Math.abs(offset() - to) > 0.5) scroll.current?.scrollTo({ y: to, animated: false });
+          };
+          timers = [setTimeout(back, 0), setTimeout(back, K.viewBackMs)];
+        }
+      }
+      was = now;
+    });
+    return () => {
+      un();
+      timers.forEach(clearTimeout);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const ctx = useMemo<FieldReveal>(
     () => ({
       focus: (f, group) => {
@@ -755,6 +791,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
           y.current = e.nativeEvent.contentOffset.y;
           onScroll?.(e);
         }}
+
         onLayout={(e: LayoutChangeEvent) => {
           onLayout?.(e);
           if (field.current || top !== null) reveal();
@@ -767,6 +804,12 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
         }}
         contentContainerStyle={[contentContainerStyle, room ? { paddingBottom: (typeof end === 'number' ? end : 0) + room } : null]}
         {...rest}
+        // The person's own scroll while typing (a finger or a wheel, never ours) is theirs to keep.
+        onScrollBeginDrag={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+          if (before.current !== null) moved.current = true;
+          (rest as ScrollViewProps).onScrollBeginDrag?.(e);
+        }}
+        {...(Platform.OS === 'web' ? ({ onWheel: () => { if (before.current !== null) moved.current = true; }, onTouchMove: () => { if (before.current !== null) moved.current = true; } } as object) : {})}
       >
         {children}
       </ScrollView>

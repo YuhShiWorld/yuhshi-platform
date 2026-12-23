@@ -66,3 +66,64 @@ export function summaryKinds(s: KeepUpSetting): { now: string[]; roundUp: string
 
 /** "Let Live through quiet hours" is for at most 5, and never on teen accounts. */
 export const mayLetLiveThrough = (alreadyChosen: number, teen: boolean) => !teen && alreadyChosen < keepUp.liveThroughQuiet.max;
+
+// Alerts (owner, 2026-12-23: "when you click Keep up, you should choose your alert options for that person"): one
+// short list of ready choices. Each is only a quick way to set the Keep up setting above, so the server, quiet hours
+// and every other rule work as before; "My choice" opens every detail.
+export type KeepUpPreset = (typeof notificationsRegister.keepUp.presets.order)[number];
+const P = keepUp.presets;
+const has = (target: KeepUpTarget, kinds: readonly string[]) => kindsFor(target).some((k) => kinds.includes(k));
+
+/** The choices offered for what is kept up with: only those that mean something for it; teens get round-ups only. */
+export function presetsFor(target: KeepUpTarget, teen = false): KeepUpPreset[] {
+  return (P.order as readonly KeepUpPreset[]).filter((p) => {
+    if (teen) return (P.teens as readonly string[]).includes(p);
+    if (p === 'videos') return has(target, P.videoKinds);
+    if (p === 'yarns') return has(target, P.yarnKinds);
+    if (p === 'live-only') return has(target, keepUp.liveKinds);
+    return true;
+  });
+}
+
+const onPhone = (where: readonly KeepUpWhere[]): KeepUpWhere[] => (where.includes('phone') ? [...where] : ['phone', ...where]);
+const only = (target: KeepUpTarget, kinds: readonly string[], timing: KeepUpTiming) => Object.fromEntries(kindsFor(target).map((k) => [k, kinds.includes(k) ? timing : 'off'])) as KeepUpSetting['kinds'];
+const all = (target: KeepUpTarget, timing: KeepUpTiming) => Object.fromEntries(kindsFor(target).map((k) => [k, timing])) as KeepUpSetting['kinds'];
+
+/** The setting a choice stands for. A pause and "Let Live through quiet hours" are kept as they were. */
+export function applyPreset(target: KeepUpTarget, preset: KeepUpPreset, was: KeepUpSetting, teen = false): KeepUpSetting {
+  const base = { ...was, where: onPhone(was.where) };
+  switch (preset) {
+    case 'everything': return { ...base, level: 'everything' };
+    case 'essentials': return { ...base, ...newKeepUp(target, teen), where: base.where, pausedUntil: was.pausedUntil, liveThroughQuiet: was.liveThroughQuiet };
+    case 'videos': return { ...base, level: 'choice', kinds: only(target, P.videoKinds, 'now') };
+    case 'yarns': return { ...base, level: 'choice', kinds: only(target, P.yarnKinds, 'now') };
+    case 'live-only': return { ...base, level: 'live-only' };
+    case 'daily': return { ...base, level: 'choice', kinds: all(target, 'daily'), roundUp: 'daily' };
+    case 'weekly': return { ...base, level: 'choice', kinds: all(target, 'weekly'), roundUp: 'weekly' };
+    case 'quiet': {
+      const where = was.where.filter((x) => x !== 'phone');
+      return { ...was, level: 'everything', where: where.includes('app') ? where : ['app', ...where] };
+    }
+    case 'nothing': return { ...was, level: 'nothing' };
+    default: return { ...was, level: 'choice' };
+  }
+}
+
+const sameKinds = (a: KeepUpSetting['kinds'], b: KeepUpSetting['kinds']) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) if ((a[k] ?? 'off') !== (b[k] ?? 'off')) return false;
+  return true;
+};
+
+/** Which choice a setting is, for the tick; anything set by hand is "My choice". */
+export function presetOf(target: KeepUpTarget, s: KeepUpSetting, teen = false): KeepUpPreset {
+  if (s.level === 'nothing') return 'nothing';
+  if (s.level === 'live-only') return 'live-only';
+  if (s.level === 'everything') return s.where.includes('phone') ? 'everything' : 'quiet';
+  if (!s.where.includes('phone')) return 'choice';
+  for (const p of ['essentials', 'videos', 'yarns', 'daily', 'weekly'] as const) {
+    if (!presetsFor(target, teen).includes(p) && p !== 'essentials') continue;
+    if (sameKinds(applyPreset(target, p, s, teen).kinds, s.kinds)) return p;
+  }
+  return 'choice';
+}

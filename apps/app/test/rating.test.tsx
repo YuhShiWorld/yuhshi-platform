@@ -52,7 +52,7 @@ describe('Keep up settings (rule 40)', () => {
   });
   it('is light (owner, 2026-12-22): a one-line summary, groups that open in place, and Stop as a full-width danger button always on screen', () => {
     const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
-    expect(keep).toMatch(/footer=\{value \? <KeepUpStop /);
+    expect(keep).toMatch(/footer=\{value && view === 'details' \? <KeepUpStop /);
     const ui = readFileSync(join(import.meta.dirname, '..', '..', '..', 'packages', 'ui', 'src', 'components', 'KeepUpSettings.tsx'), 'utf8');
     expect(ui).toMatch(/variant="destructive"/);
     expect(ui).toMatch(/fullWidth/);
@@ -65,7 +65,11 @@ describe('Keep up settings (rule 40)', () => {
   it('a new Keep up keeps its starting setting and says so once', () => {
     const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
     expect(keep).toMatch(/newKeepUp\('person'\)/);
-    // Keep up is quiet (owner, 2026-12-22: "No noise"): no card is shown after it, over a video or anywhere.
+    // No card or line over the video after it (owner, 2026-12-22: "No noise"); since 2026-12-23 Keep up opens Alerts,
+    // the short list, so the person chooses what to hear ("when you click Keep up, you should choose your alert options").
     expect(keep).not.toMatch(/FirstLine|keepUpSettings\.firstLine/);
+    expect(keep.match(/openKeepUpSettings\(\{[^}]*fresh: true/g)?.length).toBe(2);
+    expect(keep).toMatch(/<KeepUpAlerts[\s\S]{0,300}presetsFor\(open\.target\)[\s\S]{0,200}presetOf\(open\.target, value\)/);
+    expect(keep).toMatch(/if \(a === 'choice'\) setView\('details'\);\s*else setOpen\(null\);/);
   });
 });

@@ -439,6 +439,12 @@
   "where": "app: components/Thumbnail.tsx",
   "reason": "steps",
   "note": "Automatic, A moment, Your photo: from least to most effort (YuhStudio, 2026-12-18)"
+  },
+  {
+   "id": "keepup-alerts",
+   "where": "ui: components/KeepUpSettings.tsx",
+   "reason": "scale",
+   "note": "Everything to Nothing, then My choice; Stop keeping up last (Keep up alerts, 2026-12-23)"
   }
  ],
  "notMenus": [

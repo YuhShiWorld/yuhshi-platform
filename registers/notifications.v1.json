@@ -254,6 +254,41 @@
    "suggestQuieterAfterDays": 60,
    "atMostMonthly": true,
    "neverChangesBySelf": true
+  },
+  "presets": {
+   "source": "owner, 2026-12-23: \"when you click Keep up, you should choose your alert options for that person, example All, None etc ... make them unique to YuhShi. Minimalistic design\"",
+   "rule": "Keep up applies at once and opens Alerts: one short list, one tap chooses and closes. Tapping Keeping up opens the same list. Each choice is only a quick way to set the Keep up setting; My choice opens every detail.",
+   "order": [
+    "everything",
+    "essentials",
+    "videos",
+    "yarns",
+    "live-only",
+    "daily",
+    "weekly",
+    "quiet",
+    "nothing",
+    "choice"
+   ],
+   "orderReason": "scale: most to least, then your own; Stop keeping up last (leaving)",
+   "essentials": "the starting setting: Live, rooms and new YuhGlints right away, the rest once a day",
+   "videoKinds": [
+    "glints",
+    "bits",
+    "lessons"
+   ],
+   "yarnKinds": [
+    "yarns",
+    "text-yarns"
+   ],
+   "quiet": "in YuhShi only (the dot), never an alert on the phone",
+   "teens": [
+    "daily",
+    "weekly",
+    "nothing",
+    "choice"
+   ],
+   "startsOn": "essentials"
   }
  }
 }

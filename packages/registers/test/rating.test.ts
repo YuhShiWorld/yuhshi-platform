@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import universal from '../../../registers/universal.v1.json';
-import { deliveryFor, isPaused, keepUp, mayLetLiveThrough, newKeepUp } from '../src/keepup';
+import { applyPreset, deliveryFor, isPaused, keepUp, mayLetLiveThrough, newKeepUp, presetOf, presetsFor } from '../src/keepup';
 import { isLow, keptAsWritten, lostKept, translateChoice, translation } from '../src/translation';
 
 describe('RATING: rate this translation (LOCKED)', () => {
@@ -53,5 +53,39 @@ describe('Keep up settings (LOCKED under RATING)', () => {
     expect(mayLetLiveThrough(4, false)).toBe(true);
     expect(mayLetLiveThrough(5, false)).toBe(false);
     expect(mayLetLiveThrough(0, true)).toBe(false);
+  });
+});
+
+describe('Keep up alerts (owner, 2026-12-23)', () => {
+  it('offers one short list that fits what is kept up with, most to least, then My choice', () => {
+    expect(presetsFor('person')).toEqual(['everything', 'essentials', 'videos', 'yarns', 'live-only', 'daily', 'weekly', 'quiet', 'nothing', 'choice']);
+    // A YuhTopic has no videos, YuhYarns or Live of its own.
+    expect(presetsFor('topic')).toEqual(['everything', 'essentials', 'daily', 'weekly', 'quiet', 'nothing', 'choice']);
+    // Teens: round-ups only.
+    expect(presetsFor('person', true)).toEqual(['daily', 'weekly', 'nothing', 'choice']);
+  });
+  it('starts on The essentials, and every choice is only a quick way to set the Keep up setting', () => {
+    const start = newKeepUp('person');
+    expect(presetOf('person', start)).toBe('essentials');
+    for (const p of presetsFor('person')) {
+      if (p === 'choice') continue;
+      expect(presetOf('person', applyPreset('person', p, start)), p).toBe(p);
+    }
+    const now = new Date('2026-12-23T12:00:00Z');
+    const at = (p: Parameters<typeof applyPreset>[1], kind: string) => deliveryFor(applyPreset('person', p, start), kind, { now, quietHours: false, teen: false });
+    expect([at('videos', 'glints'), at('videos', 'yarns'), at('videos', 'live')]).toEqual(['now', null, null]);
+    expect([at('yarns', 'yarns'), at('yarns', 'glints')]).toEqual(['now', null]);
+    expect([at('daily', 'glints'), at('daily', 'live')]).toEqual(['daily', 'daily']);
+    expect(at('weekly', 'glints')).toBe('weekly');
+    expect(at('nothing', 'live')).toBeNull();
+    expect([at('live-only', 'live'), at('live-only', 'glints')]).toEqual(['now', null]);
+    // Quiet: everything, in YuhShi only, never on the phone; another choice puts the phone back.
+    const quiet = applyPreset('person', 'quiet', start);
+    expect(quiet.where).toEqual(['app']);
+    expect(applyPreset('person', 'everything', quiet).where).toContain('phone');
+    // A pause is kept through a choice, and a setting made by hand is My choice.
+    const paused = { ...start, pausedUntil: '2027-01-01T00:00:00.000Z' };
+    expect(applyPreset('person', 'daily', paused).pausedUntil).toBe(paused.pausedUntil);
+    expect(presetOf('person', { ...start, kinds: { ...start.kinds, listings: 'weekly' } })).toBe('choice');
   });
 });

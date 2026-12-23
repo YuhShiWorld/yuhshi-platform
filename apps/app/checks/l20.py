@@ -2081,6 +2081,10 @@ def run():
                         page.get_by_test_id('now-ready').click()
                         page.get_by_test_id('now-keep-up').wait_for(timeout=5000)
                         page.get_by_test_id('now-keep-up').click()
+                        # Keep up opens Alerts (owner, 2026-12-23); one tap chooses and closes it.
+                        page.get_by_test_id('keepup-alerts').wait_for()
+                        page.get_by_test_id('keepup-alerts-essentials').click()
+                        page.get_by_test_id('keepup-sheet').wait_for(state='detached')
                         page.wait_for_timeout(400)
                     if setup in ('create-live-now-choices', 'create-live-now-nogender', 'create-live-now-keyboard'):
                         # The choices inside the box, asked every time (with and without the gender switch).
@@ -2151,6 +2155,9 @@ def run():
                         page.get_by_test_id('details-about').scroll_into_view_if_needed()
                     if setup == 'video-details-keeping':
                         page.get_by_test_id('details-keep-up').click()
+                        page.get_by_test_id('keepup-alerts').wait_for()
+                        page.get_by_test_id('keepup-alerts-essentials').click()
+                        page.get_by_test_id('keepup-sheet').wait_for(state='detached')
                     page.wait_for_timeout(500)
                 if setup in ('mine-captions', 'mine-caption-keys', 'mine-share', 'mine-shared', 'mine-save', 'mine-manage', 'mine-words', 'mine-versions', 'mine-translations', 'mine-thumbnail'):
                     page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
@@ -2492,11 +2499,13 @@ def run():
                 if setup in ('keepup-sheet', 'keepup-choice'):
                     open_details(page)
                     page.get_by_test_id('sheet-details').wait_for()
-                    page.get_by_test_id('details-keep-up').click()
+                    # Keep up applies at once and opens Alerts: the short list, The essentials ticked.
                     page.get_by_test_id('details-keep-up').click()
                     page.get_by_test_id('keepup-sheet').wait_for()
+                    page.get_by_test_id('keepup-alerts').wait_for()
                     if setup == 'keepup-choice':
-                        # My choice is the starting level: each kind with its own timing, scrolled to.
+                        # My choice opens every detail: each kind with its own timing, scrolled to.
+                        page.get_by_test_id('keepup-alerts-choice').click()
                         page.get_by_test_id('keepup-kinds').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
                 if setup == 'keepup-paused':
@@ -2849,6 +2858,9 @@ def run():
                     page.wait_for_timeout(400)
                 if setup == 'video-keeping':
                     page.get_by_test_id('keep-up').click()
+                    page.get_by_test_id('keepup-alerts').wait_for()
+                    page.get_by_test_id('keepup-alerts-essentials').click()
+                    page.get_by_test_id('keepup-sheet').wait_for(state='detached')
                     page.wait_for_timeout(300)
                 if setup == 'video-more':
                     page.get_by_test_id('video-more').click()
@@ -3120,6 +3132,25 @@ def run():
                             problems.append('the floating window left the screen when it moved aside')
                         if not moved['back']:
                             problems.append('the floating window did not come back when the way was clear')
+                if setup == 'keepup-sheet':
+                    # Alerts (owner, 2026-12-23): the short list, one ticked, Stop keeping up last; and Keeping up is
+                    # plainly the same button switched on, never almost white.
+                    al = page.evaluate("""() => { const rows = [...document.querySelectorAll('[data-testid^=keepup-alerts-]')].map((e) => e.dataset.testid.replace('keepup-alerts-', '')); const ticked = [...document.querySelectorAll('[data-testid^=keepup-alerts-]')].filter((e) => e.getAttribute('aria-checked') === 'true').map((e) => e.dataset.testid.replace('keepup-alerts-', '')); return { rows, ticked }; }""")
+                    if al['rows'] != ['everything', 'essentials', 'videos', 'yarns', 'live-only', 'daily', 'weekly', 'quiet', 'nothing', 'choice', 'stop']:
+                        problems.append(f"the Keep up alerts list is not the agreed one: {al['rows']}")
+                    if al['ticked'] != ['essentials']:
+                        problems.append(f"a new Keep up starts on The essentials, ticked: {al['ticked']}")
+                    page.get_by_test_id('keepup-alerts-daily').click()
+                    page.get_by_test_id('keepup-sheet').wait_for(state='detached')
+                    lum = page.evaluate("""() => { const b = document.querySelector('[data-testid=details-keep-up]'); if (!b) return null; const px = (c) => (c.match(/[\\d.]+/g) || []).slice(0, 3).map(Number); const L = (c) => { const [r, g, bl] = px(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; }; let behind = b.parentElement; while (behind && /rgba\\(0, 0, 0, 0\\)|transparent/.test(getComputedStyle(behind).backgroundColor)) behind = behind.parentElement; const cs = getComputedStyle(b); const a = L(cs.backgroundColor), c = L(behind ? getComputedStyle(behind).backgroundColor : 'rgb(255,255,255)'), e = L(cs.borderTopColor); const ratio = (x, y) => (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); return { fill: ratio(a, c), edge: ratio(e, c), width: parseFloat(cs.borderTopWidth) }; }""")
+                    if not lum or lum['width'] < 1 or lum['edge'] < 3:
+                        problems.append(f'Keeping up is not plain to see on its page (its edge needs 3:1 against what is behind it): {lum}')
+                    # Keeping up opens the same list, with the choice just made ticked.
+                    page.get_by_test_id('details-keep-up').click()
+                    page.get_by_test_id('keepup-alerts').wait_for()
+                    if page.get_by_test_id('keepup-alerts-daily').get_attribute('aria-checked') != 'true':
+                        problems.append('the choice just made (Daily round-up) is not the one ticked when Alerts opens again')
+                    page.wait_for_timeout(400)
                 if name == 'float-live':
                     if page.get_by_test_id('pub-window-open').count() == 0:
                         page.get_by_test_id('pub-window-picture').click(position={'x': 20, 'y': 60}, force=True)

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { View } from 'react-native';
-import { parts } from '@yuhshi/tokens';
+import { motion, parts } from '@yuhshi/tokens';
 import universal from '../../../registers/universal.v1.json';
 import { Button, Composer, roomTop, expectedKeyboardInset, keyboardJustPutAway, useCloseWithKeyboard, KeyboardGroup, KeyboardHides, KeyboardRoom, KeyboardScroll, keyboardInsetFromViewport, keyboardOverlap, revealDelta, TextField, ThemeProvider } from '../src';
 
@@ -600,6 +600,18 @@ describe('rule "keyboard" across the ecosystem', () => {
 
   it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
     expect(read('packages/ui/src/keyboard.tsx')).toMatch(/const outerWatch = setInterval\(\(\) => \{[\s\S]{0,200}typeof window === 'undefined'[\s\S]{0,60}clearInterval\(outerWatch\)/);
+  });
+
+  it('puts every scroll area back where it stood before the keyboard, unless the person scrolled it themselves (owner, 2026-12-23)', () => {
+    const k = read('packages/ui/src/keyboard.tsx');
+    // Kept when typing begins, before the field is brought into view; put back when typing ends.
+    expect(k).toMatch(/if \(!was && now\) \{[\s\S]{0,160}before\.current = offset\(\);/);
+    expect(k).toMatch(/else if \(was && !now && before\.current !== null\)[\s\S]{0,400}scrollTo\(\{ y: to, animated: false \}\)/);
+    expect(k).toMatch(/if \(!moved\.current\)/);
+    expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,120}moved\.current = true/);
+    // The field's own focus tells the areas first, so the place kept is the one before any move.
+    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group\);/);
+    expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
   });
 
   it('every button can come up with the field just above it', () => {
