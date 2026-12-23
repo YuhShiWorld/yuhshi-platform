@@ -78,6 +78,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update') nav.open('discover.market-library');
     else if (n.kind === 'order-moved') openOrder(nav, n.subject);
+    // YuhStore: an app you made was checked, or an app's access changed or was switched off.
+    else if (n.kind === 'app-answered') nav.open('discover.store-making');
+    else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');

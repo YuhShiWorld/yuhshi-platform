@@ -143,6 +143,21 @@
    "what": "An order of yours moved on (sold, received, a problem raised, answered or decided)"
   },
   {
+   "id": "app-answered",
+   "default": true,
+   "what": "YuhShi checked your YuhStore app: it is in YuhStore, or what to put right; or someone at YuhShi switched it off"
+  },
+  {
+   "id": "app-access",
+   "default": true,
+   "what": "an app you haven't opened for 83 days loses its access in 7 days, or a trial ends in 3 days"
+  },
+  {
+   "id": "app-off",
+   "default": true,
+   "what": "YuhShi switched off an app you have because it broke the rules, with your money back where you paid"
+  },
+  {
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"

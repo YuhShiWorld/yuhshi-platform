@@ -27,7 +27,8 @@ import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
-import { CallCheck, sendWhenBack } from '../calls/CallCheck';
+import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
+import { useDropRecording } from '../calls/drop-record';
 import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
@@ -446,6 +447,11 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const videoOut = (go && view.videoSecondsLeft === 0) || soundOnly;
   // YuhCheck counts from the moment the call is really on: both clear (YuhHop) or answered (YuhGo).
   const [since, setSince] = useState<number | null>(null);
+  // Recording for YuhDrop (open build list B8, B9): in a YuhGo the caller records; in a YuhHop Record together shows
+  // after 2 minutes and records only once both tap it. Each phone records only its own person.
+  const callSeconds = useCallSeconds(since);
+  const rec = useDropRecording({ api: session.api, kind: go ? 'yuhgo' : 'yuhhop', ref: call.id, stream: local, starter: go ? Boolean(view.youCalled) : true, active: since !== null });
+  const recordTile = !rec.stopped && since !== null && (go ? Boolean(view.youCalled) : callSeconds >= 120);
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
   }, [both, ringing, since]);
@@ -720,6 +726,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                       <PassThroughPill icon="video" label={w.t('call.videoAgain')} accessibilityLabel={w.t('call.videoAgainLabel')} onPress={() => void tellWeak(false)} testID="call-video-again" />
                     ) : null}
                     {videoOut && !soundOnly ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                {rec.on ? <PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /> : null}
+                {!go && !rec.on && !rec.stopped && rec.state?.otherWants && !rec.state.youWant ? (
+                  <PassThroughPill icon="live" label={w.t('drops.theyWant', { name })} onPress={() => void rec.toggle(true)} testID="call-record-asked" />
+                ) : null}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
@@ -752,6 +762,16 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
+                {recordTile ? (
+                  <PassThroughTile
+                    icon="live"
+                    label={w.t(rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether', { name })}
+                    accessibilityLabel={w.t(rec.on ? 'drops.stop' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })}
+                    onPress={() => void rec.toggle(!(rec.on || rec.state?.youWant))}
+                    compactIcon
+                    testID="call-record"
+                  />
+                ) : null}
                 {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}
               </PassThroughTools>
             </View>

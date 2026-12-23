@@ -82,6 +82,12 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   // Opened from elsewhere: a mission's YuhTopic, or the YuhGo list to call someone back (a missed call).
   const [start] = useState(() => peekCreateStart());
   useEffect(() => releaseCreateStart(start), [start]);
+  // A video already prepared elsewhere (a cut from a YuhDrop, open build list B8): straight on to YuhStudio's screen.
+  useEffect(() => {
+    if (!start.post) return;
+    onClose();
+    onOpenScreen('discover.post');
+  }, [start.post]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sheet, setSheet] = useState<Sheet>(start.people ? 'people' : null);
   // Add sound: a library track plays while recording and comes into the editor added (owner, 2026-12-09).
   const [track, setTrack] = useState<TrackId | null>(null);
