@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useWritingBar } from '../typing';
-import { ActivityIndicator, Animated, Image, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, PanResponder, type GestureResponderEvent, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -1014,7 +1014,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // readers keep them. parts.watchPage.toolsMs after the start or a tap while it plays.
   // (A web page can't tell whether a screen reader is on; there a focused control brings them back instead.)
   const pageTools = !page || toolsShown || (reader && Platform.OS !== 'web');
-  const sideTools = !sideways || toolsShown || reader;
+  const sideTools = !sideways || toolsShown || (reader && Platform.OS !== 'web');
+  // A tap while the details are away only brings them back; the video keeps playing (YouTube's).
+  const toolsAway = useRef(false);
+  toolsAway.current = (page || sideways) && !toolsShown && playing.playing;
   const pokeTools = useCallback(() => setToolsPoke((n) => n + 1), []);
   // Full screen (NEW UPDATE, owner 2026-12-18: "The full screen button does not work"): the browser's own where it
   // allows it; inside another app's window (the Claude app) it is refused, so YuhShi fills the screen itself and turns
@@ -1221,7 +1224,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             s.moved = true;
           }
         },
-        onPanResponderRelease: (_e, gsIn) => {
+        onPanResponderRelease: (tapEvent, gsIn) => {
           let gs = gsIn;
           const s = g.current;
           const held = s.hold;
@@ -1262,6 +1265,11 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           }
           s.lastTap = now;
           setToolsPoke((n) => n + 1);
+          if (toolsAway.current) {
+            // The browser's own click that follows a touch must not land on a button that has just come back under the finger.
+            (tapEvent as unknown as { preventDefault?: () => void }).preventDefault?.();
+            return;
+          }
           s.tapUnmuted = blocked;
           s.tapPaused = !blocked && playing.playing;
           if (blocked) unmute();
@@ -1472,7 +1480,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   ) : rail;
   return (
     <BrightPicture bright={bright}>
-    <View ref={frameRef} style={[{ flex: 1, backgroundColor: page ? themed.background : cinemaDark.background }, own ? ownFull(turned, win) : null]} {...(page ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools, onFocus: pokeTools } as object) : {})} onLayout={(e) => {
+    <View ref={frameRef} style={[{ flex: 1, backgroundColor: page ? themed.background : cinemaDark.background }, own ? ownFull(turned, win) : null]} {...(page ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools, onFocus: pokeTools } as object) : sideways ? ({ onMouseMove: pokeTools, onKeyDown: pokeTools } as object) : {})} onLayout={(e) => {
       setPageWidth(e.nativeEvent.layout.width);
       measureTop();
     }} testID={page ? `watch-page-${item.id}` : undefined}>
@@ -1527,7 +1535,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           <View pointerEvents="box-none" style={{ gap: space.sm, flexShrink: 0 }}>
             {/* Over a wide video's page only its kind shows, like YouTube's watch page; Market, the bell and search come back
                 with the full screen. */}
-            {top && !page ? top(kindBadge) : page && top ? (
+            {top && !page ? (
+              <View pointerEvents={sideTools ? 'box-none' : 'none'} style={[fadeStyle(sideTools), own ? { paddingTop: space.sm } : null]} testID="video-zone-top">{top(kindBadge)}</View>
+            ) : page && top ? (
               // The wide video's page (NEW UPDATE, owner 2026-12-18): the down arrow into the mini player and captions at
               // the start, Market, the bell and search at the end, all fading with the rest; the kind is above the title.
               <View pointerEvents={pageTools ? 'box-none' : 'none'} style={fadeStyle(pageTools)} testID="watch-page-top">
@@ -1556,7 +1566,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               {/* Captions over the foot of the picture, in the reader's language, as on upright videos. */}
               {prefs.captions ? <View pointerEvents="none" style={{ paddingHorizontal: edge }}><Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed></View> : null}
               {(
-                <View pointerEvents={pageTools ? 'box-none' : 'none'} style={[{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: edge }, fadeStyle(pageTools)]} testID="watch-page-line-tools">
+                <View pointerEvents={pageTools ? 'box-none' : 'none'} style={[{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: edge }, fadeStyle(pageTools), pageTools ? null : away]} testID="watch-page-line-tools">
                   {(item.bits?.length ?? 0) > 1 ? <Timed handle={handle}>{(t) => <BitName bits={item.bits!} time={t.time} onNext={() => moveBit(true)} />}</Timed> : null}
                   <View style={{ flex: 1 }} />
                   {lineEnd}
@@ -1566,7 +1576,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <Timed handle={handle}>{(t) => <Progress bare handle={handle} time={t.time} length={t.length} share={t.length > 0 ? Math.min(1, t.time / t.length) : 0} bits={item.bits?.length ? item.bits : [{ start: 0, end: t.length || item.seconds }]} preview={{ id: item.id, copy: plan.copy, aspect: item.aspect }} />}</Timed>
             </View>
           ) : sideways ? (
-          <View pointerEvents="box-none" onLayout={(e) => setZoneTall(Math.round(e.nativeEvent.layout.height))} style={{ gap: parts.videoZones.gap, paddingBottom: space.xs }} testID="video-zone-sideways">
+          <View pointerEvents="box-none" onLayout={(e) => setZoneTall(Math.round(e.nativeEvent.layout.height))} style={{ gap: parts.videoZones.gap, paddingBottom: own ? space.md : space.xs }} testID="video-zone-sideways">
             <View pointerEvents="box-none">
               <ReactionSeal cue={seal} above compact />
               <PlayPrompt cue={prompt} above />
@@ -1581,7 +1591,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               {lineEnd}
             </View>
             {/* One row, mirrored in right to left: who and the title, More like this, the reactions. */}
-            <View pointerEvents={sideTools ? 'box-none' : 'none'} style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: parts.videoZones.rowGap, paddingHorizontal: edge }, fadeStyle(sideTools)]} testID="video-sideways-row">
+            <View pointerEvents={sideTools ? 'box-none' : 'none'} style={[{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: parts.videoZones.rowGap, paddingHorizontal: edge }, fadeStyle(sideTools), sideTools ? null : away]} testID="video-sideways-row">
               {/* In very little room (200% text, small phones) the reactions move under the words rather than squeeze them. */}
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: parts.videoZones.sidewaysWordsMin, minWidth: 0, gap: space.xxs }} testID="video-sideways-who">
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }} testID="video-who">
@@ -1959,36 +1969,58 @@ function Progress({ handle, time, length, share, bits, preview = null, bare = fa
   // and the video moves there when the finger lets go (owner, 2026-12-17: "Scrub preview").
   const [drag, setDrag] = useState<number | null>(null);
   const dragRef = useRef<number | null>(null);
+  const lineRef = useRef<ComponentRef<typeof View>>(null);
+  // The newest values for a drag in progress: the line redraws with the clock, and the drag must not start again with it.
+  const live = useRef({ handle, width, length, bits });
+  live.current = { handle, width, length, bits };
   const x0 = useRef(0);
-  const point = (x: number) => {
-    const v = width ? Math.max(0, Math.min(1, x / width)) : 0;
-    dragRef.current = v;
-    setDrag(v);
+  // Where the finger is along the line, 0 to 1. On the web from the line's own place on the screen, so it is right
+  // when YuhShi has turned the video on its side (full screen inside another app's window) and for a finger that
+  // started on the knob.
+  const along = (e: GestureResponderEvent, dx: number): number => {
+    const el = lineRef.current as unknown as HTMLElement | null;
+    if (Platform.OS === 'web' && el?.getBoundingClientRect) {
+      const r = el.getBoundingClientRect();
+      const n = e.nativeEvent;
+      const x = n.pageX - window.scrollX;
+      const y = n.pageY - window.scrollY;
+      return scrubShare(r, x, y);
+    }
+    const wd = live.current.width;
+    return wd ? (x0.current + dx) / wd : 0;
+  };
+  const point = (v: number) => {
+    const c = Math.max(0, Math.min(1, v));
+    dragRef.current = c;
+    setDrag(c);
   };
   const letGo = () => {
     const v = dragRef.current;
     dragRef.current = null;
     setDrag(null);
+    const { handle: h, length: len, bits: bs } = live.current;
     // Before the player knows its length (still loading), the video's own length from its parts still aims the tap.
-    const L = length || bits[bits.length - 1]?.end || 0;
-    if (v !== null && handle && L) handle.player.currentTime = v * L;
+    const L = len || bs[bs.length - 1]?.end || 0;
+    if (v !== null && h && L) h.player.currentTime = v * L;
   };
   const responder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderTerminationRequest: () => false,
         onPanResponderGrant: (e) => {
           x0.current = e.nativeEvent.locationX;
-          point(x0.current);
+          point(along(e, 0));
         },
-        onPanResponderMove: (_e, gs) => point(x0.current + gs.dx),
+        onPanResponderMove: (e, gs) => point(along(e, gs.dx)),
         onPanResponderRelease: letGo,
         onPanResponderTerminate: letGo,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handle, width, length, bits],
+    [],
   );
   const shown = drag !== null ? drag * Math.max(length, 0) : time;
   const clock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
@@ -2004,6 +2036,7 @@ function Progress({ handle, time, length, share, bits, preview = null, bare = fa
         accessibilityValue={{ text: `${clock(time)} / ${clock(length)}` }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => handle?.player.seekBy(e.nativeEvent.actionName === 'increment' ? 10 : -10)}
+        ref={lineRef}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={[{ flex: 1, height: space.xl, justifyContent: 'center' }, Platform.OS === 'web' ? ({ touchAction: 'none', cursor: 'pointer' } as object) : null]}
         testID="video-progress"
@@ -2180,7 +2213,7 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
       scrollEventThrottle={200}
       testID="watch-page"
     >
-      <View style={{ paddingHorizontal: edge }} testID="watch-page-kind">
+      <View style={{ paddingHorizontal: edge, marginBottom: -space.sm }} testID="watch-page-kind">
         <KindLabel item={item} onVideo={false} onKind={onKind} onFlags={onFlags} />
       </View>
       {/* Hashtags in their one place, a small coloured line just above the title, like YouTube's (owner, 2026-12-22). */}
@@ -2565,7 +2598,14 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
         style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 0, minHeight: touchTarget.min, justifyContent: 'center' })}
         testID="video-kind-word"
       >
-        <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, onVideo ? shadow.text : null]}>{word}</Text>
+        {onVideo ? (
+          <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, shadow.text]}>{word}</Text>
+        ) : (
+          // On a page the kind is a small badge in Spirit, so it never reads as the title under it (owner, 2026-12-23).
+          <View style={{ paddingHorizontal: parts.kindBadge.padX, paddingVertical: parts.kindBadge.padY, borderRadius: radius.full, borderWidth: 1, borderColor: colors.text.link, alignSelf: 'flex-start' }} testID="video-kind-badge">
+            <Text variant="label.control" color={colors.text.link} style={{ fontWeight: '800', letterSpacing: parts.kindBadge.spacing }}>{word}</Text>
+          </View>
+        )}
       </Pressable>
       {countries.length ? (
         <Pressable
@@ -2676,8 +2716,13 @@ function StagePlayer({ item, plan, label, onBlocked, onSound, onHandle, stage }:
 
 /** Cover the stage edge to edge when that crops little (an upright video on a phone); otherwise show it whole. */
 /** Fading on the wide video's page (parts.watchPage.toolsMs): out at the panel-closing pace, never removed. */
+/** Faded details take no room, so captions and the line sit at the lowest place (owner, 2026-12-23). */
+const away = { height: 0, minHeight: 0, overflow: 'hidden' } as const;
+
 function fadeStyle(shown: boolean): object {
-  return { opacity: shown ? 1 : 0, ...(Platform.OS === 'web' ? { transition: `opacity ${moveCss('out')}` } : {}) };
+  // Faded details can't be touched either: on the web a hidden part's buttons would still take taps (rows inside pass
+  // touches through to their buttons), so it is hidden outright once the fade ends.
+  return { opacity: shown ? 1 : 0, ...(Platform.OS === 'web' ? { visibility: shown ? 'visible' : 'hidden', transition: `opacity ${moveCss('out')}, visibility 0s linear ${shown ? 0 : motion.panelOut}ms` } : {}) };
 }
 
 /**
@@ -2719,6 +2764,12 @@ export const isShortStrip = (height: number, fontScale: number) => height < part
 export type Shape = 'vertical' | 'wide';
 /** A video's section by its shape alone: from parts.watchPage.wideFrom wide for every 1 high it is a Watch video. */
 export const shapeOf = (it: { aspect: number; card?: unknown }): Shape => (!it.card && it.aspect >= parts.watchPage.wideFrom ? 'wide' : 'vertical');
+
+/** A finger's place along the line, 0 to 1: across it as drawn, or down it where the video is turned on its side. */
+export function scrubShare(line: { left: number; top: number; width: number; height: number }, x: number, y: number): number {
+  const v = line.width >= line.height ? (line.width ? (x - line.left) / line.width : 0) : (y - line.top) / line.height;
+  return Math.max(0, Math.min(1, v));
+}
 
 export function fillFor(aspect: number, stage: { width: number; height: number }): 'cover' | 'contain' {
   if (!(aspect > 0) || aspect >= 1 || !stage.width || !stage.height) return 'contain';
