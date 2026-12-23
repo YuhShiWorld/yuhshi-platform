@@ -5,6 +5,7 @@
  * the keys in the vault. `fetch` is passed in so tests run offline. Errors are plain words and never hold a key.
  */
 import type { Money } from '@yuhshi/contracts';
+import { currencyDigits } from '@yuhshi/registers';
 import { PartnerRefused, type PaymentIntent, type PaymentsProvider, type RefundStatus } from './payments';
 
 export type PayFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
@@ -25,8 +26,6 @@ export interface PartnerSetup {
 
 type Data = Record<string, any>;
 
-/** Digits after the point in a currency (2 for NGN, 0 for JPY and RWF, 3 for KWD). */
-export const currencyDigits = (currency: string): number => new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
 const major = (m: Money): number => Number((m.minor / 10 ** currencyDigits(m.currency)).toFixed(currencyDigits(m.currency)));
 const fromMajor = (amount: unknown, currency: string): Money => ({ minor: Math.round(Number(amount) * 10 ** currencyDigits(currency)), currency });
 const enc = new TextEncoder();

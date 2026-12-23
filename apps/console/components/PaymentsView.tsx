@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { formatMoney } from '@yuhshi/registers';
 import { call } from '../lib/api';
+import { breakable } from './CasesView';
 
 /**
  * Payments a person has to look at (registers/billing.v1.json orders, refunds): give the money back, or say it already is
@@ -18,6 +19,8 @@ const WHY = {
 } as const;
 const DID = { back: 'Given back', settled: 'Closed: the money is back' } as const;
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+/** The end of a long number, enough to recognise it by. */
+const end = (id: string) => id.slice(-8);
 const PARTNER: Record<string, string> = { stripe: 'Stripe', flutterwave: 'Flutterwave', dlocal: 'dLocal', razorpay: 'Razorpay' };
 
 export function PaymentsView({ announce }: { announce: (words: string) => void }) {
@@ -61,7 +64,7 @@ export function PaymentsView({ announce }: { announce: (words: string) => void }
                     {DID[s.did]}
                     {s.by ? <span dir="auto">{`, ${s.by}`}</span> : null}
                     <span className="muted">{`, ${when(s.at)}`}</span>
-                    <p className="muted">{s.id}</p>
+                    <span className="muted">{`, number ending in ${end(s.id)}`}</span>
                     <p dir="auto">{s.note}</p>
                   </li>
                 ))}
@@ -98,11 +101,17 @@ function PaymentCard({ item: i, onChange, announce }: { item: Item; onChange: (d
         </h2>
         <p>
           <strong>{formatMoney(i.amountMinor, i.currency, 'en')}</strong>
-          {i.buyer ? ` from @${i.buyer}` : ''} <span className="muted">{when(i.at)}</span>
+          {i.buyer ? <> from <span dir="ltr" className="break">{breakable(`@${i.buyer}`)}</span></> : null} <span className="muted">{when(i.at)}</span>
         </p>
-        {i.partnerRef ? <p className="muted">{`${PARTNER[partner!] ?? 'Partner'}: ${ref.join(':') || i.partnerRef}`}</p> : null}
-        <p className="muted">{`YuhShi: ${i.id}`}</p>
+        <p className="muted">{`YuhShi’s number ends in ${end(i.id)}`}</p>
       </div>
+      {i.partnerRef ? (
+        <div className="row">
+          <button type="button" className="button secondary" onClick={() => void navigator.clipboard.writeText(ref.join(':') || i.partnerRef!).then(() => announce('Copied. Search for it in the partner’s own dashboard.'), () => setProblem(`It couldn’t be copied. It ends in ${end(i.partnerRef!)}.`))}>
+            {`Copy ${PARTNER[partner!] ?? 'the partner'}’s number`}
+          </button>
+        </div>
+      ) : null}
       <p className="message attention">{WHY[i.why]}</p>
       <div className="field">
         <label htmlFor={`${uid}-n`}>What you found and why</label>

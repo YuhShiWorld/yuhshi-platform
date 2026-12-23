@@ -13,7 +13,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Skeleton, Text } from '@yuhshi/ui';
 import type { ApiResult } from '../api';
 import { useApp } from '../context';
-import { isolate } from '../text-breaks';
+import { isolate, price as asPrice } from '../text-breaks';
 import { connectCart, onOpenCart } from '../cart';
 import { isFirstHost, onBuy, pricePath, type Ask, type BuyResult, type Missing, type PayOrder, type Price, type PricedItem, type SeveralPrice } from '../pay';
 import type { Navigate } from '../screens/Shell';
@@ -130,7 +130,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     return () => clearInterval(t);
   }, [waiting, loadOrder]);
 
-  const shown = (minor: number, currency = price?.currency ?? 'USD') => isolate(formatMoney(minor, currency, w.lang as never));
+  const shown = (minor: number, currency = price?.currency ?? 'USD') => asPrice(formatMoney(minor, currency, w.lang as never));
   const openPage = (url: string) => {
     if (RNPlatform.OS === 'web') platform.location.open(url);
     else void Linking.openURL(url).catch(() => setProblem(w.t('pay.pageFailed')));

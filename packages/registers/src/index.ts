@@ -18,6 +18,7 @@ import navigation from '../../../registers/navigation.v1.json';
 import countries from '../../../registers/countries.v1.json';
 import waysIn from '../../../registers/ways-in.v1.json';
 import orders from '../../../registers/orders.v1.json';
+import { currencyDigits, moneyDigits } from './currency-digits';
 import currencies from '../../../registers/currencies.v1.json';
 import safety from '../../../registers/safety.v1.json';
 import crisis from '../../../registers/crisis.v1.json';
@@ -213,6 +214,7 @@ export function orderKind(id: string): OrderKind {
   return k;
 }
 
+export { currencyDigits } from './currency-digits';
 /** The currency for a country (owner rule 2026-12-01: currency follows the country, never the language). */
 export function currencyFor(country: string): string {
   const entry = (currencies.countries as Record<string, { currency: string }>)[country.toUpperCase()];
@@ -225,8 +227,7 @@ export function currencyFor(country: string): string {
  * and symbol are written. An amount already in another currency is never relabelled.
  */
 export function formatMoney(minor: number, currency: string, language: Language): string {
-  const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  return new Intl.NumberFormat(language, { style: 'currency', currency }).format(minor / 10 ** digits);
+  return new Intl.NumberFormat(language, { style: 'currency', currency, ...moneyDigits(minor, currency) }).format(minor / 10 ** currencyDigits(currency));
 }
 
 // YuhSafe (Part XVIII): report reasons, queues, outcomes and appeals.

@@ -15,7 +15,7 @@ import { addToCart, emptyCart, putBack, refreshCart, removeFromCart, saveForLate
 import { useApp } from '../context';
 import { buy, type BuyItem } from '../pay';
 import type { Navigate } from '../screens/Shell';
-import { isolate } from '../text-breaks';
+import { isolate, price as asPrice } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 import { CART_ICON } from './CartButton';
 import { problemWords } from './Checkout';
@@ -44,7 +44,7 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
     const t = setTimeout(() => setLast(null), B.cart.undoSeconds * 1000);
     return () => clearTimeout(t);
   }, [last]);
-  const shown = useCallback((minor: number, currency = cart.currency) => isolate(formatMoney(minor, currency, w.lang as never)), [w, cart.currency]);
+  const shown = useCallback((minor: number, currency = cart.currency) => asPrice(formatMoney(minor, currency, w.lang as never)), [w, cart.currency]);
   const inside = cart.items.filter((i) => i.state === 'in');
   const later = cart.items.filter((i) => i.state === 'later');
   const paying = inside.filter((i) => !i.problem);

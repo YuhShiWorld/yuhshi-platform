@@ -12,7 +12,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import type { PayOrder } from '../pay';
-import { isolate } from '../text-breaks';
+import { isolate, price as asPrice } from '../text-breaks';
 
 type Item = PayOrder & { option: string | null; taxMinor: number; seller: { username: string | null; displayName: string | null } | null };
 export type Receipt = { id: string; at: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[] };
@@ -33,7 +33,7 @@ export function Receipts() {
   useEffect(() => {
     void load();
   }, [load]);
-  const money = (minor: number, currency: string) => (minor ? isolate(formatMoney(minor, currency, w.lang as never)) : w.t('receipts.free'));
+  const money = (minor: number, currency: string) => (minor ? asPrice(formatMoney(minor, currency, w.lang as never)) : w.t('receipts.free'));
   const nameOf = (r: Receipt) => {
     const first = isolate(r.items[0]?.title ?? '');
     return r.items.length > 1 ? w.t('receipts.more', { title: first, n: w.number(r.items.length - 1) }) : first;

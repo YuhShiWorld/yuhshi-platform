@@ -10,7 +10,7 @@ import { formatMoney } from '@yuhshi/registers';
 import { DOLLARS, inLocal, type LocalMoney } from '@yuhshi/registers/billing';
 import type { Api } from './api';
 import { useApp } from './context';
-import { isolate } from './text-breaks';
+import { price as asPrice } from './text-breaks';
 
 const KEEP = 60 * 60_000;
 /** One answer for a signed-in person and their country, shared by every price on every screen. */
@@ -36,5 +36,5 @@ export function useLocalPrice(): (usdCents: number) => string {
       on = false;
     };
   }, [session, country]);
-  return (cents) => isolate(formatMoney(inLocal(cents, money), money.currency, w.lang as never));
+  return (cents) => asPrice(formatMoney(inLocal(cents, money), money.currency, w.lang as never));
 }

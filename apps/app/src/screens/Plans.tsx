@@ -17,7 +17,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { buy, type PayOrder } from '../pay';
-import { isolate } from '../text-breaks';
+import { isolate, price as asPrice } from '../text-breaks';
 import type { Navigate } from './Shell';
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
@@ -165,7 +165,7 @@ export function Plans({ nav }: { nav: Navigate }) {
       {bought.length ? (
         <Section title={w.t('plans.boughtTitle')}>
           {bought.map((o) => (
-            <Row key={o.orderId} icon={o.status === 'needs-attention' ? 'pending' : 'check'} title={o.title ?? ''} detail={[isolate(formatMoney(o.amountMinor, o.currency, w.lang as never)), w.date(o.paidAt)].join(' · ')} testID={`plans-order-${o.orderId}`} />
+            <Row key={o.orderId} icon={o.status === 'needs-attention' ? 'pending' : 'check'} title={o.title ?? ''} detail={[asPrice(formatMoney(o.amountMinor, o.currency, w.lang as never)), w.date(o.paidAt)].join(' · ')} testID={`plans-order-${o.orderId}`} />
           ))}
         </Section>
       ) : null}
@@ -218,7 +218,7 @@ function PlanCard({ item, currency, hours, seats, onGet }: { item: Item; currenc
   const { w } = useApp();
   const { colors } = useTheme();
   const name = planNames.pass[item.tier];
-  const price = item.fullMinor === undefined ? null : isolate(formatMoney(item.fullMinor, currency, w.lang as never));
+  const price = item.fullMinor === undefined ? null : asPrice(formatMoney(item.fullMinor, currency, w.lang as never));
   const per: Record<Item['period'], WordKey> = { monthly: 'plans.aMonth', yearly: 'plans.aYear', once: 'plans.once' };
   return (
     <Card testID={`plan-${item.id}`}>

@@ -1,0 +1,10 @@
+{
+ "id": "currency-digits",
+ "version": 1,
+ "decided": "Session M5, 2026-12-23. ISO 4217's minor units, the way payment partners count money.",
+ "rule": "An amount is always kept in a currency's smallest unit, and this list alone says how many of those make one: 100, unless it is here. Never ask the device: servers and browsers disagree (for the Serbian dinar one says 100 and another 1), and a price would show a hundred times too large.",
+ "whole": ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"],
+ "thousands": ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"],
+ "noSmallChange": ["AFN", "ALL", "COP", "HUF", "IDR", "IQD", "IRR", "KPW", "LAK", "LBP", "MGA", "MMK", "PKR", "RSD", "SOS", "SYP", "YER"],
+ "noSmallChangeNote": "Nobody uses the smaller unit of these any more, so a whole amount is shown without zeros after the point."
+}
