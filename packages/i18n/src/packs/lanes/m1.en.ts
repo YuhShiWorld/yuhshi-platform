@@ -1,2 +1,19 @@
-/** English words of build session M1 (YuhChat and talking). Only session M1 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. The same rules as ../en.ts. */
-export const m1En = {} as const;
+export const m1En = {
+  "full.store": "YuhStore",
+  "full.learn": "YuhLearn",
+  "full.explore": "YuhExplore",
+  "full.work": "YuhWork",
+  "full.studio": "YuhStudio",
+  "full.business": "YuhBusiness",
+  "full.tools": "YuhTools",
+  "full.ads": "YuhAds",
+  "full.campaign": "YuhCampaign",
+  "full.insights": "YuhInsights",
+  "full.assist": "YuhAssist",
+  "full.support": "YuhSupport",
+  "full.pass": "YuhPass",
+  "full.chat": "YuhChat",
+  "full.thread": "YuhChat",
+  "full.all": "All of YuhShi",
+  "full.item": "Details",
+} as const;

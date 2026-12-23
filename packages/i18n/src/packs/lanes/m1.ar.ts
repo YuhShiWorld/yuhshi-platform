@@ -1,4 +1,20 @@
 import type { m1En } from './m1.en';
-
-/** Arabic words of build session M1: every key of ./m1.en.ts, and the extra plural forms Arabic needs. Only session M1 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
-export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record<string, string>> = {};
+export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record<string, string>> = {
+  "full.store": "YuhStore",
+  "full.learn": "YuhLearn",
+  "full.explore": "YuhExplore",
+  "full.work": "YuhWork",
+  "full.studio": "YuhStudio",
+  "full.business": "YuhBusiness",
+  "full.tools": "YuhTools",
+  "full.ads": "YuhAds",
+  "full.campaign": "YuhCampaign",
+  "full.insights": "YuhInsights",
+  "full.assist": "YuhAssist",
+  "full.support": "YuhSupport",
+  "full.pass": "YuhPass",
+  "full.chat": "YuhChat",
+  "full.thread": "YuhChat",
+  "full.all": "All of YuhShi",
+  "full.item": "Details",
+};

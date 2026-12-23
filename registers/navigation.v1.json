@@ -1,1539 +1,1862 @@
 {
- "version": 1,
- "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
- "tabs": [
-  "discover",
-  "world",
-  "keepups",
-  "profile"
- ],
- "kinds": [
-  "tab-home",
-  "screen",
-  "sheet",
-  "dialog",
-  "flow-step",
-  "flow-result",
-  "live",
-  "public-page"
- ],
- "backs": [
-  "none",
-  "pop",
-  "parent",
-  "close",
-  "confirm-then-leave",
-  "minimise"
- ],
- "historyPerTab": 50,
- "targets": {
-  "backMs": 100,
-  "tabSwitchMs": 150,
-  "motionMaxMs": 300,
-  "backControlMinPt": 48
- },
- "basicPhone": {
-  "back": "0",
-  "mainMenu": "00",
-  "textWords": {
-   "en": [
-    "BACK",
-    "MENU"
-   ]
-  }
- },
- "words": {
-  "back": {
-   "en": "Back"
-  },
-  "backTo": {
-   "en": "Back to {screen}"
-  },
-  "notFoundTitle": {
-   "en": "We can't find that page"
-  },
-  "notFoundBody": {
-   "en": "The address may be mistyped, or the page has moved. Go back, or start again from Home."
-  },
-  "goHome": {
-   "en": "Go to home"
-  }
- },
- "screens": [
-  {
-   "id": "tab.home",
-   "kind": "tab-home",
-   "tab": "discover",
-   "parent": null,
-   "title": {
-    "en": "YuhHome"
-   },
-   "back": "none",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/home"
-  },
-  {
-   "id": "tab.discover",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.home",
-   "title": {
-    "en": "YuhVids"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover"
-  },
-  {
-   "id": "home.live",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.home",
-   "title": {
-    "en": "YuhLive"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/home/live"
-  },
-  {
-   "id": "home.save",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.home",
-   "title": {
-    "en": "YuhSave"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/home/save"
-  },
-  {
-   "id": "home.lessons",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.home",
-   "title": {
-    "en": "YuhLessons"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/home/lessons"
-  },
-  {
-   "id": "discover.market",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.home",
-   "title": {
-    "en": "YuhMarket"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "network",
-   "status": "live",
-   "path": "/market"
-  },
-  {
-   "id": "discover.exchanges",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhExchanges"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/exchanges"
-  },
-  {
-   "id": "discover.exchange",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "Start an exchange"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/exchange"
-  },
-  {
-   "id": "discover.invites",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "YuhInvites"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/invites"
-  },
-  {
-   "id": "discover.connect",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "YuhConnect"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/connect"
-  },
-  {
-   "id": "discover.meet",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhMeet"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "network",
-   "status": "live",
-   "path": "/discover/meet"
-  },
-  {
-   "id": "discover.meet-profile",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "discover.meet",
-   "title": {
-    "en": "Your YuhMeet profile"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "network",
-   "status": "live",
-   "path": "/discover/meet/profile"
-  },
-  {
-   "id": "discover.interests",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "YuhInterests"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/interests"
-  },
-  {
-   "id": "discover.kin",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "discover.interests",
-   "title": {
-    "en": "YuhKin group"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/discover/interests/kin"
-  },
-  {
-   "id": "discover.kin-propose",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "discover.interests",
-   "title": {
-    "en": "Propose a YuhKin group"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/discover/interests/kin/propose"
-  },
-  {
-   "id": "discover.missions",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "YuhMissions"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/missions"
-  },
-  {
-   "id": "discover.spotlight",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "YuhSpotlight"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "network",
-   "status": "live",
-   "path": "/discover/spotlight"
-  },
-  {
-   "id": "tab.world",
-   "kind": "tab-home",
-   "tab": "world",
-   "parent": null,
-   "title": {
-    "en": "YuhWorld"
-   },
-   "back": "none",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world"
-  },
-  {
-   "id": "world.passport",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhPassport"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/passport"
-  },
-  {
-   "id": "world.countries",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhAtlas"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/countries"
-  },
-  {
-   "id": "world.country",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "world.countries",
-   "title": {
-    "en": "Country"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/country"
-  },
-  {
-   "id": "world.roots",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhRoots"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/roots"
-  },
-  {
-   "id": "world.lingo",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhLingo"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/lingo"
-  },
-  {
-   "id": "world.daily",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhDaily"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/daily"
-  },
-  {
-   "id": "world.discoveries",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhDiscoveries"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/world/discoveries"
-  },
-  {
-   "id": "world.spaces",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhSpace"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/spaces"
-  },
-  {
-   "id": "world.space",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "world.spaces",
-   "title": {
-    "en": "Space"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/spaces/space"
-  },
-  {
-   "id": "world.space-new",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "world.spaces",
-   "title": {
-    "en": "Create a space"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/spaces/new"
-  },
-  {
-   "id": "world.space-thread",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "world.space",
-   "title": {
-    "en": "Discussion"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/spaces/discussion"
-  },
-  {
-   "id": "world.events",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhEvents"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/events"
-  },
-  {
-   "id": "world.event",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "world.events",
-   "title": {
-    "en": "Event"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/events/event"
-  },
-  {
-   "id": "world.event-new",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "world.events",
-   "title": {
-    "en": "Host an event"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/world/events/new"
-  },
-  {
-   "id": "tab.keepups",
-   "kind": "tab-home",
-   "tab": "keepups",
-   "parent": null,
-   "title": {
-    "en": "Keep ups"
-   },
-   "back": "none",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/keepups"
-  },
-  {
-   "id": "discover.post",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "YuhStudio"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "typing"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/post"
-  },
-  {
-   "id": "discover.mine",
-   "kind": "screen",
-   "tab": "discover",
-   "parent": "tab.discover",
-   "title": {
-    "en": "Your videos"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/discover/mine"
-  },
-  {
-   "id": "world.now",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhHop"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/now"
-  },
-  {
-   "id": "world.yuhshi",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "YuhShi"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/yuhshi"
-  },
-  {
-   "id": "world.phrasebook",
-   "kind": "screen",
-   "tab": "world",
-   "parent": "tab.world",
-   "title": {
-    "en": "Language Bridge"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/phrasebook"
-  },
-  {
-   "id": "tab.profile",
-   "kind": "tab-home",
-   "tab": "profile",
-   "parent": null,
-   "title": {
-    "en": "Profile"
-   },
-   "back": "none",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "filters"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/profile"
-  },
-  {
-   "id": "home",
-   "kind": "public-page",
-   "tab": null,
-   "parent": null,
-   "title": {
-    "en": "Home"
-   },
-   "back": "none",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "live"
-  },
-  {
-   "id": "facts",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "Facts"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "live"
-  },
-  {
-   "id": "feedback",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "YuhFeedback"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "live"
-  },
-  {
-   "id": "blog",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "YuhBlog"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "live"
-  },
-  {
-   "id": "contact",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "Contact"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "planned"
-  },
-  {
-   "id": "not-found",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "Page not found"
-   },
-   "back": "pop",
-   "needs": [],
-   "restore": [],
-   "offline": "cache",
-   "status": "live",
-   "addressless": true
-  },
-  {
-   "id": "signin",
-   "kind": "flow-step",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "Sign in"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/signin"
-  },
-  {
-   "id": "signin.check-email",
-   "kind": "flow-step",
-   "tab": null,
-   "parent": "signin",
-   "title": {
-    "en": "Check your email"
-   },
-   "back": "pop",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/signin/check"
-  },
-  {
-   "id": "settings",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "Settings"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings"
-  },
-  {
-   "id": "settings.language",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Language and country"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/language"
-  },
-  {
-   "id": "settings.display",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Display"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/display"
-  },
-  {
-   "id": "settings.video",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Videos"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/video"
-  },
-  {
-   "id": "settings.security",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Security"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/security"
-  },
-  {
-   "id": "notifications",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "over": "Opens over the screen it was opened from, in that tab, and Back returns there (owner, 2026-12-19: from YuhHome, Back goes back to YuhHome, not Profile). Its own tab is Profile for a link straight to it.",
-   "title": {
-    "en": "Notifications"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "network",
-   "status": "live",
-   "path": "/notifications"
-  },
-  {
-   "id": "settings.notifications",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Notification settings"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/notifications"
-  },
-  {
-   "id": "settings.feedback",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "YuhFeedback"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "queue",
-   "status": "live",
-   "path": "/settings/feedback"
-  },
-  {
-   "id": "settings.storage",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Storage and privacy choices"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/storage"
-  },
-  {
-   "id": "settings.safety",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Safety"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/safety"
-  },
-  {
-   "id": "settings.safety.report",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Report someone"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "typing"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/safety/report"
-  },
-  {
-   "id": "settings.safety.blocked",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Blocked people"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/safety/blocked"
-  },
-  {
-   "id": "settings.safety.reports",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Your reports"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/safety/reports"
-  },
-  {
-   "id": "settings.safety.decisions",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Decisions about you"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "typing"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/safety/decisions"
-  },
-  {
-   "id": "settings.safety.legal",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Copyright, trademark or brand"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "typing"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/safety/legal"
-  },
-  {
-   "id": "settings.safety.rights",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Register music"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll",
-    "typing"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/safety/rights"
-  },
-  {
-   "id": "settings.safety.help",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Get help now"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/safety/help"
-  },
-  {
-   "id": "settings.age-check",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings.safety",
-   "title": {
-    "en": "Age check"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/settings/age-check"
-  },
-  {
-   "id": "settings.sign-out",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "settings",
-   "title": {
-    "en": "Sign out"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/settings/sign-out"
-  },
-  {
-   "id": "cookies",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "Cookies"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "live"
-  },
-  {
-   "id": "privacy-choices",
-   "kind": "public-page",
-   "tab": null,
-   "parent": "home",
-   "title": {
-    "en": "Privacy choices"
-   },
-   "back": "parent",
-   "needs": [],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "cache",
-   "status": "live"
-  },
-  {
-   "id": "profile.wallet",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "YuhWallet"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/profile/wallet"
-  },
-  {
-   "id": "profile.yarns",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "Your YuhYarns archive"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/profile/yarns"
-  },
-  {
-   "id": "profile.replays",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "YuhPub replays"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/profile/replays"
-  },
-  {
-   "id": "profile.names",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "Your names"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/profile/names"
-  },
-  {
-   "id": "profile.username",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "Username"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "needs-connection",
-   "status": "live",
-   "path": "/profile/username"
-  },
-  {
-   "id": "profile.picture",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "Picture"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/profile/picture"
-  },
-  {
-   "id": "profile.cover",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "tab.profile",
-   "title": {
-    "en": "Cover"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/profile/cover"
-  },
-  {
-   "id": "profile.avatar",
-   "kind": "screen",
-   "tab": "profile",
-   "parent": "profile.picture",
-   "title": {
-    "en": "Your avatar"
-   },
-   "back": "pop",
-   "needs": [
-    "sign-in"
-   ],
-   "restore": [
-    "scroll"
-   ],
-   "offline": "device",
-   "status": "live",
-   "path": "/profile/avatar"
-  }
- ],
- "performance": {
-  "backMs": 100,
-  "tabSwitchMs": 150,
-  "firstScreenMsLite": 1500,
-  "interactionMs": 200,
-  "keepAliveScreensPerTab": {
-   "full": 5,
-   "lite": 2
-  },
-  "prefetch": {
-   "public": "speculation rules, moderate eagerness, same origin only",
-   "app": "next likely screen's data from the device first; network prefetch only on Wi-Fi or with data saver off"
-  },
-  "webRouteJsBudgetKb": {
-   "full": 170,
-   "lite": 60
-  },
-  "viewTransitions": "cross-document, same origin, off with reduced motion",
-  "backForwardCache": "no unload or beforeunload handlers, no Cache-Control no-store on public pages"
- },
- "continue": {
-  "minutes": 30,
-  "what": "Opening YuhShi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
-  "never": [
-   "settings.safety",
-   "settings.age-check",
-   "settings.sign-out"
+  "version": 1,
+  "source": "YuhShi Navigation Framework (https://claude.ai/artifact/CG2yBRzPzVfsqC88saUdfC); Master Blueprint L16. Every screen, page, sheet and flow, its parent and how Back leaves it. Not listed means not built.",
+  "tabs": [
+    "discover",
+    "world",
+    "keepups",
+    "profile"
   ],
-  "neverWhy": "Safety, help, age-check and sign-out screens are never remembered, so a shared or borrowed phone does not show where someone was."
- },
- "jump": {
-  "keys": [
-   "Control+K",
-   "Meta+K"
+  "kinds": [
+    "tab-home",
+    "screen",
+    "sheet",
+    "dialog",
+    "flow-step",
+    "flow-result",
+    "live",
+    "public-page"
   ],
-  "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
- },
- "tabsNote": "Owner, 2026-12-08 (YuhShi 2.0, \"B agreed\"), replacing the 3 December bar: Discover, World, the ＋ Start a menu (an action, not a tab), Keep Ups and Profile. Discover stays Discover; while a set plays, End set sits at the end of the video's progress line (owner, 2026-12-18). World holds Your YuhShi exchanges, YuhPassport, the 195 country pages, missions and the Language Bridge; Keep Ups holds YuhGo invites and calls, messages and the people you keep up with. Dots, never numbers.",
- "moved": [
-  {
-   "from": "/passport",
-   "to": "/world/passport",
-   "why": "YuhPassport lives in World."
-  }
- ]
+  "backs": [
+    "none",
+    "pop",
+    "parent",
+    "close",
+    "confirm-then-leave",
+    "minimise"
+  ],
+  "historyPerTab": 50,
+  "targets": {
+    "backMs": 100,
+    "tabSwitchMs": 150,
+    "motionMaxMs": 300,
+    "backControlMinPt": 48
+  },
+  "basicPhone": {
+    "back": "0",
+    "mainMenu": "00",
+    "textWords": {
+      "en": [
+        "BACK",
+        "MENU"
+      ]
+    }
+  },
+  "words": {
+    "back": {
+      "en": "Back"
+    },
+    "backTo": {
+      "en": "Back to {screen}"
+    },
+    "notFoundTitle": {
+      "en": "We can't find that page"
+    },
+    "notFoundBody": {
+      "en": "The address may be mistyped, or the page has moved. Go back, or start again from Home."
+    },
+    "goHome": {
+      "en": "Go to home"
+    }
+  },
+  "screens": [
+    {
+      "id": "tab.home",
+      "kind": "tab-home",
+      "tab": "discover",
+      "parent": null,
+      "title": {
+        "en": "YuhHome"
+      },
+      "back": "none",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/home"
+    },
+    {
+      "id": "tab.discover",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhVids"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover"
+    },
+    {
+      "id": "home.live",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhLive"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/home/live"
+    },
+    {
+      "id": "home.save",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhSave"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/home/save"
+    },
+    {
+      "id": "home.lessons",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhLessons"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/home/lessons"
+    },
+    {
+      "id": "discover.market",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhMarket"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/market"
+    },
+    {
+      "id": "discover.exchanges",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhExchanges"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/exchanges"
+    },
+    {
+      "id": "discover.exchange",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "Start an exchange"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/exchange"
+    },
+    {
+      "id": "discover.invites",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "YuhInvites"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/invites"
+    },
+    {
+      "id": "discover.connect",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "YuhConnect"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/connect"
+    },
+    {
+      "id": "discover.meet",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhMeet"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/discover/meet"
+    },
+    {
+      "id": "discover.meet-profile",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "discover.meet",
+      "title": {
+        "en": "Your YuhMeet profile"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/discover/meet/profile"
+    },
+    {
+      "id": "discover.interests",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "YuhInterests"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/interests"
+    },
+    {
+      "id": "discover.kin",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "discover.interests",
+      "title": {
+        "en": "YuhKin group"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/discover/interests/kin"
+    },
+    {
+      "id": "discover.kin-propose",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "discover.interests",
+      "title": {
+        "en": "Propose a YuhKin group"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/discover/interests/kin/propose"
+    },
+    {
+      "id": "discover.missions",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "YuhMissions"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/missions"
+    },
+    {
+      "id": "discover.spotlight",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "YuhSpotlight"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/discover/spotlight"
+    },
+    {
+      "id": "tab.world",
+      "kind": "tab-home",
+      "tab": "world",
+      "parent": null,
+      "title": {
+        "en": "YuhWorld"
+      },
+      "back": "none",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world"
+    },
+    {
+      "id": "world.passport",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhPassport"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/passport"
+    },
+    {
+      "id": "world.countries",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhAtlas"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/countries"
+    },
+    {
+      "id": "world.country",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "world.countries",
+      "title": {
+        "en": "Country"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/country"
+    },
+    {
+      "id": "world.roots",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhRoots"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/roots"
+    },
+    {
+      "id": "world.lingo",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhLingo"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/lingo"
+    },
+    {
+      "id": "world.daily",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhDaily"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/daily"
+    },
+    {
+      "id": "world.discoveries",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhDiscoveries"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/world/discoveries"
+    },
+    {
+      "id": "world.spaces",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhSpace"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/spaces"
+    },
+    {
+      "id": "world.space",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "world.spaces",
+      "title": {
+        "en": "Space"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/spaces/space"
+    },
+    {
+      "id": "world.space-new",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "world.spaces",
+      "title": {
+        "en": "Create a space"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/spaces/new"
+    },
+    {
+      "id": "world.space-thread",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "world.space",
+      "title": {
+        "en": "Discussion"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/spaces/discussion"
+    },
+    {
+      "id": "world.events",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhEvents"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/events"
+    },
+    {
+      "id": "world.event",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "world.events",
+      "title": {
+        "en": "Event"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/events/event"
+    },
+    {
+      "id": "world.event-new",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "world.events",
+      "title": {
+        "en": "Host an event"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/world/events/new"
+    },
+    {
+      "id": "tab.keepups",
+      "kind": "tab-home",
+      "tab": "keepups",
+      "parent": null,
+      "title": {
+        "en": "Keep ups"
+      },
+      "back": "none",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/keepups"
+    },
+    {
+      "id": "discover.post",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "YuhStudio"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "typing"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/post"
+    },
+    {
+      "id": "discover.mine",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.discover",
+      "title": {
+        "en": "Your videos"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/discover/mine"
+    },
+    {
+      "id": "world.now",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhHop"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/now"
+    },
+    {
+      "id": "world.yuhshi",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhShi"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/yuhshi"
+    },
+    {
+      "id": "world.phrasebook",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "Language Bridge"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/phrasebook"
+    },
+    {
+      "id": "tab.profile",
+      "kind": "tab-home",
+      "tab": "profile",
+      "parent": null,
+      "title": {
+        "en": "Profile"
+      },
+      "back": "none",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "filters"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/profile"
+    },
+    {
+      "id": "home",
+      "kind": "public-page",
+      "tab": null,
+      "parent": null,
+      "title": {
+        "en": "Home"
+      },
+      "back": "none",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "live"
+    },
+    {
+      "id": "facts",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "Facts"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "live"
+    },
+    {
+      "id": "feedback",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "YuhFeedback"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "live"
+    },
+    {
+      "id": "blog",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "YuhBlog"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "live"
+    },
+    {
+      "id": "contact",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "Contact"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "planned"
+    },
+    {
+      "id": "not-found",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "Page not found"
+      },
+      "back": "pop",
+      "needs": [],
+      "restore": [],
+      "offline": "cache",
+      "status": "live",
+      "addressless": true
+    },
+    {
+      "id": "signin",
+      "kind": "flow-step",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "Sign in"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/signin"
+    },
+    {
+      "id": "signin.check-email",
+      "kind": "flow-step",
+      "tab": null,
+      "parent": "signin",
+      "title": {
+        "en": "Check your email"
+      },
+      "back": "pop",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/signin/check"
+    },
+    {
+      "id": "settings",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "Settings"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings"
+    },
+    {
+      "id": "settings.language",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Language and country"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/language"
+    },
+    {
+      "id": "settings.display",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Display"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/display"
+    },
+    {
+      "id": "settings.video",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Videos"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/video"
+    },
+    {
+      "id": "settings.security",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Security"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/security"
+    },
+    {
+      "id": "notifications",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "over": "Opens over the screen it was opened from, in that tab, and Back returns there (owner, 2026-12-19: from YuhHome, Back goes back to YuhHome, not Profile). Its own tab is Profile for a link straight to it.",
+      "title": {
+        "en": "Notifications"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/notifications"
+    },
+    {
+      "id": "settings.notifications",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Notification settings"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/notifications"
+    },
+    {
+      "id": "settings.feedback",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "YuhFeedback"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "queue",
+      "status": "live",
+      "path": "/settings/feedback"
+    },
+    {
+      "id": "settings.storage",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Storage and privacy choices"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/storage"
+    },
+    {
+      "id": "settings.safety",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Safety"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/safety"
+    },
+    {
+      "id": "settings.safety.report",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Report someone"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "typing"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/safety/report"
+    },
+    {
+      "id": "settings.safety.blocked",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Blocked people"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/safety/blocked"
+    },
+    {
+      "id": "settings.safety.reports",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Your reports"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/safety/reports"
+    },
+    {
+      "id": "settings.safety.decisions",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Decisions about you"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "typing"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/safety/decisions"
+    },
+    {
+      "id": "settings.safety.legal",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Copyright, trademark or brand"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "typing"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/safety/legal"
+    },
+    {
+      "id": "settings.safety.rights",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Register music"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll",
+        "typing"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/safety/rights"
+    },
+    {
+      "id": "settings.safety.help",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Get help now"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/safety/help"
+    },
+    {
+      "id": "settings.age-check",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings.safety",
+      "title": {
+        "en": "Age check"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/settings/age-check"
+    },
+    {
+      "id": "settings.sign-out",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "settings",
+      "title": {
+        "en": "Sign out"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/settings/sign-out"
+    },
+    {
+      "id": "cookies",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "Cookies"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "live"
+    },
+    {
+      "id": "privacy-choices",
+      "kind": "public-page",
+      "tab": null,
+      "parent": "home",
+      "title": {
+        "en": "Privacy choices"
+      },
+      "back": "parent",
+      "needs": [],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "cache",
+      "status": "live"
+    },
+    {
+      "id": "profile.wallet",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "YuhWallet"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/profile/wallet"
+    },
+    {
+      "id": "profile.yarns",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "Your YuhYarns archive"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/profile/yarns"
+    },
+    {
+      "id": "profile.replays",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "YuhPub replays"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/profile/replays"
+    },
+    {
+      "id": "profile.names",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "Your names"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/profile/names"
+    },
+    {
+      "id": "profile.username",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "Username"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "needs-connection",
+      "status": "live",
+      "path": "/profile/username"
+    },
+    {
+      "id": "profile.picture",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "Picture"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/profile/picture"
+    },
+    {
+      "id": "profile.cover",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "tab.profile",
+      "title": {
+        "en": "Cover"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/profile/cover"
+    },
+    {
+      "id": "profile.avatar",
+      "kind": "screen",
+      "tab": "profile",
+      "parent": "profile.picture",
+      "title": {
+        "en": "Your avatar"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "device",
+      "status": "live",
+      "path": "/profile/avatar"
+    },
+    {
+      "id": "full.store",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhStore"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/store"
+    },
+    {
+      "id": "full.learn",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhLearn"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/learn"
+    },
+    {
+      "id": "full.explore",
+      "kind": "screen",
+      "tab": "world",
+      "parent": "tab.world",
+      "title": {
+        "en": "YuhExplore"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/explore"
+    },
+    {
+      "id": "full.work",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhWork"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/work"
+    },
+    {
+      "id": "full.studio",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhStudio"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/studio"
+    },
+    {
+      "id": "full.business",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhBusiness"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/business"
+    },
+    {
+      "id": "full.ads",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhAds"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/ads"
+    },
+    {
+      "id": "full.campaign",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhCampaign"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/campaign"
+    },
+    {
+      "id": "full.insights",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhInsights"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/insights"
+    },
+    {
+      "id": "full.assist",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhAssist"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/assist"
+    },
+    {
+      "id": "full.support",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhSupport"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/support"
+    },
+    {
+      "id": "full.pass",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhPass"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/pass"
+    },
+    {
+      "id": "full.chat",
+      "kind": "screen",
+      "tab": "keepups",
+      "parent": "tab.keepups",
+      "title": {
+        "en": "YuhChat"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/chat"
+    },
+    {
+      "id": "full.thread",
+      "kind": "screen",
+      "tab": "keepups",
+      "parent": "full.chat",
+      "title": {
+        "en": "YuhChat"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/thread"
+    },
+    {
+      "id": "full.all",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "All of YuhShi"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/all"
+    },
+    {
+      "id": "full.item",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "full.all",
+      "title": {
+        "en": "Details"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/item"
+    },
+    {
+      "id": "full.tools",
+      "kind": "screen",
+      "tab": "discover",
+      "parent": "tab.home",
+      "title": {
+        "en": "YuhTools"
+      },
+      "back": "pop",
+      "needs": [
+        "sign-in"
+      ],
+      "restore": [
+        "scroll"
+      ],
+      "offline": "network",
+      "status": "live",
+      "path": "/full/tools"
+    }
+  ],
+  "performance": {
+    "backMs": 100,
+    "tabSwitchMs": 150,
+    "firstScreenMsLite": 1500,
+    "interactionMs": 200,
+    "keepAliveScreensPerTab": {
+      "full": 5,
+      "lite": 2
+    },
+    "prefetch": {
+      "public": "speculation rules, moderate eagerness, same origin only",
+      "app": "next likely screen's data from the device first; network prefetch only on Wi-Fi or with data saver off"
+    },
+    "webRouteJsBudgetKb": {
+      "full": 170,
+      "lite": 60
+    },
+    "viewTransitions": "cross-document, same origin, off with reduced motion",
+    "backForwardCache": "no unload or beforeunload handlers, no Cache-Control no-store on public pages"
+  },
+  "continue": {
+    "minutes": 30,
+    "what": "Opening YuhShi again within 30 minutes returns to the screen you were on, unless a link or address asks for another.",
+    "never": [
+      "settings.safety",
+      "settings.age-check",
+      "settings.sign-out"
+    ],
+    "neverWhy": "Safety, help, age-check and sign-out screens are never remembered, so a shared or borrowed phone does not show where someone was."
+  },
+  "jump": {
+    "keys": [
+      "Control+K",
+      "Meta+K"
+    ],
+    "what": "Go to any screen by typing its name (web and keyboards). Only live screens with an address are listed; Esc closes without counting toward Quick hide."
+  },
+  "tabsNote": "Owner, 2026-12-08 (YuhShi 2.0, \"B agreed\"), replacing the 3 December bar: Discover, World, the ＋ Start a menu (an action, not a tab), Keep Ups and Profile. Discover stays Discover; while a set plays, End set sits at the end of the video's progress line (owner, 2026-12-18). World holds Your YuhShi exchanges, YuhPassport, the 195 country pages, missions and the Language Bridge; Keep Ups holds YuhGo invites and calls, messages and the people you keep up with. Dots, never numbers.",
+  "moved": [
+    {
+      "from": "/passport",
+      "to": "/world/passport",
+      "why": "YuhPassport lives in World."
+    }
+  ]
 }

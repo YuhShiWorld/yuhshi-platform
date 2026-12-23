@@ -40,6 +40,7 @@ import { KeepUpSettingsHost } from '../components/KeepUp';
 import { setLanguageSettingsOpener } from '../components/Translation';
 import { RegisterMusic } from './Rights';
 import { laneScreens, laneTitles } from '../lanes/index';
+import { FULL } from '../full/Full';
 
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
@@ -125,6 +126,24 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'home.save': 'home.save',
   'home.lessons': 'home.lessons',
   'discover.market': 'discover.market',
+  'full.store': 'full.store' as WordKey,
+  'full.learn': 'full.learn' as WordKey,
+  'full.explore': 'full.explore' as WordKey,
+  'full.work': 'full.work' as WordKey,
+  'full.studio': 'full.studio' as WordKey,
+  'full.business': 'full.business' as WordKey,
+  'full.tools': 'full.tools' as WordKey,
+  'full.ads': 'full.ads' as WordKey,
+  'full.campaign': 'full.campaign' as WordKey,
+  'full.insights': 'full.insights' as WordKey,
+  'full.assist': 'full.assist' as WordKey,
+  'full.support': 'full.support' as WordKey,
+  'full.pass': 'full.pass' as WordKey,
+  'full.chat': 'full.chat' as WordKey,
+  'full.thread': 'full.thread' as WordKey,
+  'full.all': 'full.all' as WordKey,
+  'full.item': 'full.item' as WordKey,
+
   'discover.exchanges': 'discover.section.exchanges',
   'discover.exchange': 'exchanges.start',
   'discover.invites': 'discover.section.invites',
@@ -196,6 +215,7 @@ function screenTitle(w: { t: (k: WordKey) => string; country: (code: string) => 
 }
 
 function body(id: string, nav: Navigate): ReactNode {
+  if (FULL[id]) return FULL[id]!(nav);
   const lane = laneScreens[id];
   if (lane) return lane.show(nav);
   switch (id) {

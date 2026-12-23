@@ -73,7 +73,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
       </Section>
 
       <Section title={w.t('keepups.messages')}>
-        <Soon icon="text" words={w.t('keepups.messagesEmpty')} testID="keepups-messages" />
+        <Row icon="text" title="YuhChat" detail="Kwame: I will save you some seeds" onPress={() => nav.open('full.chat')} testID="open-chat" />
       </Section>
 
       <Section title={w.t('keepups.people')} hint={w.t('keepups.hint')}>

@@ -80,6 +80,7 @@ export function World({ nav }: { nav: Navigate }) {
       {/* World's sections in the MVP2 order (5.1 to 5.8); YuhSpace joins when it is built. */}
       <Section title={w.t('world.explore')}>
         <MenuGroup order={{ fixed: 'locked' }}>
+        <Row icon="live" title="YuhExplore" detail="Live experiences with local people" onPress={() => nav.open('full.explore')} testID="open-explore" />
         <Row icon="map" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
         <Row icon="play" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
         <Row icon="phrasebook" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />

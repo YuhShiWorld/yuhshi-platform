@@ -17,6 +17,7 @@
  * Esc. With a screen reader it never moves on by itself. It ends with "You're up to date" and never plays on into
  * anything else.
  */
+import { YarnReply } from '../full/Full';
 import { buzz } from '../haptics';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -775,7 +776,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
                   style={({ pressed }) => ({ flex: 1, minHeight: Y.pill, borderRadius: radius.full, borderWidth: 1, borderColor: cinema.rim, backgroundColor: cinema.glass, paddingHorizontal: space.md, paddingVertical: space.xs, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
                   testID="yarn-comment"
                 >
-                  <Text variant="body.secondary" color={cinema.ink}>{w.t(item.comments === 'off' ? 'yarn.commentsOff' : 'yarn.addComment')}</Text>
+                  <Text variant="body.secondary" color={cinema.ink}>{mine ? w.t('yarn.addComment') : `Reply to ${who.split(' ')[0]}…`}</Text>
                 </Pressable>
               )}
               <RailButton icon="rail-react" size={iconSize.md} selected={reaction !== null} accessibilityLabel={w.t('video.rail.react')} onPress={() => react(reaction ?? video.reactions.list[0]!.id)} onLongPress={() => setSheet('react')} longPressLabel={w.t('video.reactTitle')} testID="yarn-like" />
@@ -799,7 +800,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         {ahead.map((y) => <Warm key={y.id} id={y.id} copy={playPlan(y.copies, { quality: prefs.videoQuality, metered: platform.meteredData(), lite }).copy} />)}
       </View>
 
-      {sheet === 'talk' ? <TalkSheet videoId={item.id} mine={mine} level={item.engagement?.comment ?? null} people={item.totals?.commentPeople ?? null} onClose={() => setSheet(null)} topLine={talkTop} onWriting={setTalkState} country={item.country} at={null} searches={[]} /> : null}
+      {sheet === 'talk' && !mine ? <YarnReply name={who} flag={item.country} onClose={() => setSheet(null)} onSent={() => setPrompt({ key: Date.now(), text: 'Sent to YuhChat' })} /> : sheet === 'talk' ? <TalkSheet videoId={item.id} mine={mine} level={item.engagement?.comment ?? null} people={item.totals?.commentPeople ?? null} onClose={() => setSheet(null)} topLine={talkTop} onWriting={setTalkState} country={item.country} at={null} searches={[]} /> : null}
       {sheet === 'react' ? (
         <BottomSheet title={w.t('video.reactTitle')} onClose={() => setSheet(null)} testID="yarn-sheet-react">
           <ReactionPicker chosen={reaction} onPick={react} />

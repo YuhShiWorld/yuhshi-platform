@@ -6,6 +6,7 @@
  * end, never an endless feed. Only real things are shown: a row with nothing in it is left out, a row that fails says
  * so in place, and offline puts what is on the phone first.
  */
+import { AllDoor, LearnCards, MarketRow } from '../full/Full';
 import { openYarns } from '../yarns';
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, RefreshControl, ScrollView, View, PixelRatio } from 'react-native';
@@ -317,14 +318,9 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
       }
       case 'learn':
         return (
-          <Family key={b} id="learn" name="YuhLearn" about={w.t('home.learnAbout')} all={w.t('home.allLessons')} onAll={() => nav.open('home.lessons')} problem={false} onRetry={() => {}} loading={false} soon={LEARN_OPEN ? undefined : w.t('home.openingSoon')}>
-            {lessons.length ? lessons.map((it, k) => <WideCard key={it.id} item={it} onPress={() => playRow(lessons, k, 'watch')} onMore={() => setWhy({ item: it, row: 'vista' })} />) : <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('home.lessons')}. ${w.t('home.openingSoon')}`} onPress={() => nav.open('home.lessons')} style={({ pressed }) => [{ width: parts.home.wide.width, height: parts.home.wide.height, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: colors.brand.cardFill, alignItems: 'flex-start', justifyContent: 'flex-end', padding: space.md, gap: space.xs }, pressStyle(pressed, reduced)]} testID="home-learn-soon">
-              <View style={{ borderRadius: radius.full, paddingHorizontal: space.sm, paddingVertical: space.xxs, backgroundColor: colors.background.card }}>
-                <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{w.t('home.openingSoon')}</Text>
-              </View>
-              <Text variant="heading.card" color={neutral.white}>{w.t('home.lessons')}</Text>
-              <Edge />
-            </Pressable>}
+          <Family key={b} id="learn" name="YuhLearn" about={w.t('home.learnAbout')} all={w.t('home.allLessons')} onAll={() => nav.open('full.learn')} problem={false} onRetry={() => {}} loading={false} soon={undefined}>
+            <LearnCards nav={nav} />
+            {lessons.length ? lessons.map((it, k) => <WideCard key={it.id} item={it} onPress={() => playRow(lessons, k, 'watch')} onMore={() => setWhy({ item: it, row: 'vista' })} />) : null}
           </Family>
         );
       case 'meet-end':
@@ -332,12 +328,13 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
       case 'end':
         return (
           <View key={b} style={{ alignItems: 'center', gap: space.sm, paddingHorizontal: edge, paddingVertical: space.xxl }} testID="home-end">
+            <View style={{ alignSelf: 'stretch', marginHorizontal: -edge, marginBottom: space.xl, gap: space.xl }}><MarketRow nav={nav} /><AllDoor nav={nav} /></View>
             <View style={{ width: touchTarget.comfortable, height: touchTarget.comfortable, borderRadius: radius.full, backgroundColor: colors.connection.fill, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="check" size={iconSize.md} color={neutral.white} />
             </View>
             <Text variant="heading.section" align="center" accessibilityRole="header">{w.t('home.caught')}</Text>
             <Text variant="body.secondary" tone="secondary" align="center">{w.t('home.caughtBody')}</Text>
-            {offline ? null : <Button size="sm" variant="secondary" label={w.t('home.newSet')} onPress={toTop} testID="home-new-set" />}
+            {offline ? null : <View><Button size="sm" variant="secondary" label={w.t('home.newSet')} onPress={toTop} testID="home-new-set" /></View>}
           </View>
         );
       default:

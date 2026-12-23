@@ -36,6 +36,16 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="settings" title={w.t('profile.settings')} detail={w.t('profile.settingsHint')} onPress={() => nav.open('settings')} testID="open-settings" />
         </MenuGroup>
       </Section>
+      <Section title="Create, earn and more">
+        <MenuGroup>
+        <Row icon="discover" title="All of YuhShi" detail="Every place, one tap away" onPress={() => nav.open('full.all')} testID="open-all" />
+        <Row icon="studio" title="YuhStudio" detail="Everything you make" onPress={() => nav.open('full.studio')} testID="open-studio" />
+        <Row icon="stamp" title="YuhPass" detail="Your plan" onPress={() => nav.open('full.pass')} testID="open-pass" />
+        <Row icon="storage" title="YuhBusiness" detail="Orders, ads and campaigns" onPress={() => nav.open('full.business')} testID="open-business" />
+        <Row icon="idea" title="YuhAssist" detail="Write, find, understand" onPress={() => nav.open('full.assist')} testID="open-assist" />
+        <Row icon="notifications" title="YuhSupport" detail="Talk to a person" onPress={() => nav.open('full.support')} testID="open-support" />
+        </MenuGroup>
+      </Section>
       {/* Your lists (owner, 2026-12-17): Watch later, Favourites and your own, each public or private. */}
       {me ? <ListsSection userId={me.userId} mine onPlay={() => nav.open('tab.discover')} testID="profile-lists" /> : null}
     </Page>
