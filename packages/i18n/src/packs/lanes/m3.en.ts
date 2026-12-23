@@ -149,7 +149,7 @@ export const m3En = {
   'market.step.in-progress': "In progress",
   'market.step.delivered': "Delivered",
   'market.step.received': "Received",
-  'market.step.paid-out': "Seller paid",
+  'market.step.paid-out': "Ready to pay out",
   'market.step.in-dispute': "Problem reported",
   'market.step.refunded': "Refunded",
   'market.step.cancelled': "Cancelled",
