@@ -28,6 +28,23 @@ STATES = [
     ('m3-selling-rules', '/market/selling', True, 'm3-rules'),
     ('m3-edit', '/market/selling', True, 'm3-edit'),
     ('m3-edit-new', '/market/selling', True, 'm3-edit-new'),
+    ('m3-store', '/market', True, 'm3-store'),
+    ('m3-store-search', '/market', True, 'm3-store-search'),
+    ('m3-store-empty', '/market', True, 'm3-store-empty'),
+    ('m3-store-offline', '/market', True, 'm3-store-offline'),
+    ('m3-store-app', '/market', True, 'm3-store-app'),
+    ('m3-store-app-priced', '/market', True, 'm3-store-app-priced'),
+    ('m3-store-ask', '/market', True, 'm3-store-ask'),
+    ('m3-store-review', '/market', True, 'm3-store-review'),
+    ('m3-store-run', '/market', True, 'm3-store-run'),
+    ('m3-store-connected', '/settings/apps', True, 'm3-store'),
+    ('m3-store-remove', '/settings/apps', True, 'm3-store-remove'),
+    ('m3-store-connected-none', '/settings/apps', True, 'm3-store-empty'),
+    ('m3-store-allow', '/apps/allow?app=app_2&back=https%3A%2F%2Ftutorbridge.com%2Fback&want=name%20languages&state=s&challenge=' + 'a' * 43, True, 'm3-store'),
+    ('m3-store-rules', '/market/apps/making', True, 'm3-store-rules'),
+    ('m3-store-making', '/market/apps/making', True, 'm3-store'),
+    ('m3-store-edit', '/market/apps/making', True, 'm3-store-edit'),
+    ('m3-store-edit-connected', '/market/apps/making', True, 'm3-store-edit-connected'),
 ]
 
 AMA = {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VB1', 'username': 'adaeze.makes', 'displayName': 'Adaeze Obi', 'country': 'NG'}
@@ -73,8 +90,69 @@ def listing(i, title, state, **more):
                'pictures': [{'id': 'pho_e1', 'status': 'shown', 'width': 900, 'height': 1200}, {'id': 'pho_e2', 'status': 'checking', 'width': 900, 'height': 1200}], 'keeps': {'once': 449}, 'missing': []}, **more}
 
 
+def app(i, name, line, kind='mini-app', category='learning', price=None, monthly=False, stars=None, reviews=None, dev='LinguaWorks', verified=True, **more):
+    return {**{'id': f'app_{i}', 'code': f'a7m2p9q{i}', 'name': name, 'line': line, 'kind': kind, 'category': category, 'lite': True, 'icon': None, 'stars': stars, 'reviews': reviews, 'price': price, 'currency': 'USD', 'monthly': monthly, 'trialDays': 0,
+               'dev': {'id': 'usr_dev', 'name': dev, 'verified': verified}, 'has': False, 'mine': False, 'pick': False}, **more}
+
+
+APPS = [
+    app(1, 'PhraseQuest', 'A phrase game to play with your Phrasebook', stars=4.6, reviews=128, pick=True),
+    app(2, 'TutorBridge', 'Book language tutors and bring your phrases along', kind='connected-app', price=499, monthly=True, trialDays=7, stars=4.4, reviews=41, dev='TutorBridge'),
+    app(3, 'Culture Cards', 'Questions to start a good talk on a YuhGo', category='calls', dev='Sofia Marchetti-Oyelaran Studio for Playful Things', verified=False, lite=False),
+    app(4, 'Shop Books', 'Your YuhMarket sales in one tidy sheet', kind='connected-app', category='business', price=999, dev='Ledgerly'),
+    app(5, 'Voice Notes to Text', 'Turn your own recordings into words you can search', category='tools', price=299, stars=4.1, reviews=12),
+]
+USES = {'app_1': ['languages', 'phrases', 'save'], 'app_2': ['name', 'languages'], 'app_4': ['name', 'market-sales']}
+HAS = {'allowed': ['languages'], 'toAsk': [], 'openedAt': '2026-12-22T10:00:00.000Z', 'ended': False, 'endsAt': None, 'trialUntil': None, 'mayUse': True, 'paidUntil': None, 'orderId': None}
+
+
+def made(i, name, kind, state, **more):
+    return {**{'id': f'app_m{i}', 'code': f'd7m2p9q{i}', 'kind': kind, 'category': 'learning', 'name': name, 'line': 'A phrase game to play with your Phrasebook', 'about': 'Match phrases with their meaning, alone or with a friend beside you.', 'uses': ['languages', 'save'], 'keeps': 'Your game progress', 'languages': ['en', 'fr'],
+               'lite': True, 'offline': 'partly', 'price': {'amount': 499, 'way': 'monthly', 'trialDays': 7, 'bands': {'D': 99}}, 'family': False, 'address': None, 'returns': [], 'codeBytes': 184000, 'icon': None, 'pictures': [{'id': 'pho_a1', 'status': 'shown', 'width': 900, 'height': 1200}], 'whatsNew': None,
+               'state': state, 'reason': None, 'off': False, 'paused': False, 'hasLive': state == 'listed', 'version': 1, 'running': state == 'listed', 'hasSecret': True, 'missing': [], 'keepsOfPrice': 449, 'people': None}, **more}
+
+
+def store(setup, method, path, q):
+    if setup == 'm3-store-offline':
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}
+    if '/pictures/' in path:
+        return 404, {'ok': False, 'code': 'notFound', 'message': 'There is nothing here.'}
+    if path == '/v1/store':
+        words = (q.get('q') or [''])[0].lower()
+        items = [] if setup == 'm3-store-empty' else [a for a in APPS if not words or words in a['name'].lower()]
+        return 200, {'ok': True, 'picks': [] if words or not items else [APPS[0], APPS[2]], 'items': items, 'more': not words and bool(items)}
+    if path == '/v1/store/mine':
+        full = lambda a, **i: {**a, 'has': True, 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'install': {**HAS, **i}, 'running': True, 'offReason': None}
+        return 200, {'ok': True, 'items': [] if setup == 'm3-store-empty' else [
+            full(APPS[0], allowed=['languages', 'phrases', 'save']), full(APPS[1], allowed=['name'], trialUntil='2099-01-04T10:00:00.000Z'), full(APPS[2], allowed=['languages'], openedAt='2026-10-01T10:00:00.000Z', endsAt='2099-12-30T10:00:00.000Z'),
+            {**full(APPS[4], allowed=[]), 'running': False, 'offReason': 'It asked people for their passwords.'}]}
+    if path == '/v1/store/allow':
+        return 200, {'ok': True, 'app': {'id': 'app_2', 'name': 'TutorBridge', 'line': APPS[1]['line'], 'keeps': 'Your bookings and lesson notes', 'icon': None, 'category': 'learning'}, 'want': ['name', 'languages'], 'allowed': ['name'], 'has': True, 'free': True, 'site': 'tutorbridge.com'}
+    if path == '/v1/store/making':
+        rules = setup != 'm3-store-rules'
+        return 200, {'ok': True, 'developer': {'ageChecked': True, 'rulesRead': rules, 'name': 'LinguaWorks' if rules else None, 'paused': None, 'verified': False, 'maySell': False}, 'apps': [] if not rules else [
+            made(1, 'PhraseQuest', 'mini-app', 'listed', people=1240), made(2, 'TutorBridge', 'connected-app', 'declined', reason='The sign-in page can’t be used with a keyboard.', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None),
+            made(3, 'Word of the day for travellers', 'mini-app', 'draft', codeBytes=None, missing=['code', 'icon']), made(4, 'Culture Cards', 'mini-app', 'waiting')]}
+    m = re.match(r'^/v1/store/apps/(app_\d)(/\w+)?$', path)
+    if m:
+        a = next(x for x in APPS if x['id'] == m.group(1))
+        have = {'m3-store-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
+        if m.group(2) == '/allow':
+            return 200, {'ok': True, 'install': HAS}
+        if m.group(2):
+            return 200, {'ok': True, 'answer': {'ok': True, 'value': None}}
+        return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
+                                         'family': False, 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
+                                         'install': have, 'has': bool(have), 'refundUntil': None, 'canReview': setup == 'm3-store-review', 'reviewList': [
+                                             {'id': 'arv_1', 'stars': 5, 'words': 'Made practising Twi fun. My aunt noticed.', 'usedDays': 21, 'at': '2026-12-20T10:00:00.000Z', 'reply': 'Thank you! More Twi rounds are coming.', 'mine': False},
+                                             {'id': 'arv_2', 'stars': 3, 'words': 'Good, but I’d like longer rounds.', 'usedDays': 4, 'at': '2026-12-18T10:00:00.000Z', 'reply': None, 'mine': False}]}}
+    return 200, {'ok': True}
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path.startswith('/v1/store') and api.signed_in:
+        return store(setup, method, path, parse_qs(urlparse(req.url).query))
     if not path.startswith('/v1/market') or not api.signed_in:
         return None
     q = parse_qs(urlparse(req.url).query)
@@ -136,7 +214,46 @@ def picture():
     return PICTURE
 
 
+def prepare_store(page, setup):
+    page.route('**/v1/store/**/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    if urlparse(page.url).path.rstrip('/').endswith('/market'):
+        tap('market-tab-apps')
+        see({'m3-store-empty': 'store-empty', 'm3-store-offline': 'store-problem'}.get(setup, 'store-items'))
+        if setup == 'm3-store-search':
+            page.get_by_test_id('market-query').fill('phrase')
+            page.wait_for_timeout(500)
+            see('store-items')
+        elif setup in ('m3-store-app', 'm3-store-app-priced', 'm3-store-ask', 'm3-store-review', 'm3-store-run'):
+            tap('store-app-app_2' if setup == 'm3-store-app-priced' else 'store-app-app_1')
+            see('store-facts')
+            if setup == 'm3-store-ask':
+                tap('store-open')
+                see('store-uses-never')
+                page.wait_for_timeout(300)
+                tap('store-use-languages')
+            elif setup == 'm3-store-review':
+                tap('store-review')
+                see('store-review-stars')
+            elif setup == 'm3-store-run':
+                # Lost connection: what the screen says. A running app is looked at by checks/m3_frame.py, because the
+                # checks' own set-up writes to localStorage in every frame, which a sealed frame refuses.
+                page.route('**/v1/store/apps/app_1', lambda route: route.fulfill(status=503, json={'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}))
+                tap('store-open')
+                see('store-run-problem')
+    elif setup == 'm3-store-remove':
+        tap('store-remove-app_1')
+        see('store-remove-yes-app_1')
+    elif setup.startswith('m3-store-edit'):
+        tap('store-made-app_m2' if setup.endswith('connected') else 'store-made-app_m1')
+        see('store-edit-name')
+    page.wait_for_timeout(400)
+
+
 def prepare(page, setup):
+    if setup.startswith('m3-store'):
+        return prepare_store(page, setup)
     if setup != 'm3-offline':
         page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
         page.reload()

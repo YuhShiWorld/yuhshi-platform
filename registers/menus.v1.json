@@ -604,6 +604,16 @@
    "id": "market-edit-culture",
    "where": "app: screens/MarketSell.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "store-report-reason",
+   "where": "app: screens/StoreApp.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "store-edit-trial",
+   "where": "app: screens/StoreMake.tsx",
+   "reason": "amounts"
   }
  ],
  "notMenus": [
