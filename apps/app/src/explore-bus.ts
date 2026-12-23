@@ -4,7 +4,10 @@ import type { ExploreAudience } from '@yuhshi/registers/explore';
 import type { Teacher } from './learn-bus';
 import type { Navigate } from './screens/Shell';
 
-export type SessionView = { id: string; startsAt: string; live: boolean; canOpen: boolean; cancelled: boolean; ended: boolean; booked: boolean; removed: boolean; full: boolean; guests: Teacher[] | null };
+export type SessionView = { id: string; startsAt: string; live: boolean; canOpen: boolean; cancelled: boolean; ended: boolean; booked: boolean; removed: boolean; full: boolean; guests: Teacher[] | null;
+  /** Their own payment for this place: its order, until when giving up brings the money back, and whether it is going back. */
+  orderId?: string; backUntil?: string | null; moneyBack?: boolean;
+};
 export type ExperienceView = {
   id: string; title: string; about: string | null; kind: string; place: string | null; language: string | null; minutes: number; groupSize: number; ready: string[]; priceCents: number | null; audience: ExploreAudience;
   host: Teacher | null; youHost: boolean; closed: boolean; cover: boolean; sessions: SessionView[]; reminds: boolean;

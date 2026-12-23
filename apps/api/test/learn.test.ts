@@ -279,7 +279,7 @@ describe('YuhLearn', () => {
     const url = `/v1/learn/courses/${id}`;
     expect((await post(ama.sessionToken, `${url}/open`)).json().course.status).toBe('review');
     expect((await get(ana.sessionToken, url)).statusCode).toBe(404);
-    expect(await coursePrice(db, id)).toBeNull();
+    expect(await coursePrice(db, id, ana.userId)).toBeNull();
     const one = await staffer('one@example.com');
     const two = await staffer('two@example.com');
     expect((await get(ana.sessionToken, '/internal/v1/learn/courses')).statusCode).toBe(404);
@@ -291,13 +291,13 @@ describe('YuhLearn', () => {
     expect((await post(one.sessionToken, `/internal/v1/learn/courses/${id}/decide`, { approve: true })).statusCode).toBe(409);
     expect((await post(two.sessionToken, `/internal/v1/learn/courses/${id}/decide`, { approve: true })).json().status).toBe('open');
     expect((await get(one.sessionToken, `/internal/v1/learn/lessons/${b}/file`)).statusCode).toBe(404);
-    expect(await coursePrice(db, id)).toEqual({ cents: 1200, teacherId: ama.userId, title: 'Twi, the whole way' });
+    expect(await coursePrice(db, id, ana.userId)).toEqual({ cents: 1200, teacherId: ama.userId, title: 'Twi, the whole way' });
     // The preview plays for everyone; the rest are named but locked, on every route.
     const seen = (await get(ana.sessionToken, url)).json().course;
     expect(seen.lessons.map((l: { open: boolean }) => l.open)).toEqual([true, false, false]);
     expect((await get(ana.sessionToken, `/v1/learn/lessons/${a}/file`)).statusCode).toBe(200);
     for (const u of [`/v1/learn/lessons/${b}`, `/v1/learn/lessons/${b}/file`, `/v1/videos/${b}/file`, `/v1/learn/lessons/${b}/questions`]) expect((await get(ana.sessionToken, u)).statusCode, u).toBe(404);
-    expect((await post(ana.sessionToken, `${url}/join`)).json()).toMatchObject({ ok: false, message: expect.stringContaining('opens soon') });
+    expect((await post(ana.sessionToken, `${url}/join`)).json()).toMatchObject({ ok: false, message: expect.stringContaining('Buy it') });
     // What the payment door does after a confirmed payment.
     await giveCourse(db, ana.userId, id, true, clock);
     expect((await get(ana.sessionToken, `/v1/learn/lessons/${b}/file`)).statusCode).toBe(200);
