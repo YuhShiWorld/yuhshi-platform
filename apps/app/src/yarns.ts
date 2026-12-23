@@ -95,7 +95,8 @@ export function shortAgo(postedAt: string | null | undefined, now: Date): string
 }
 
 /** What opens the player: everyone's YuhYarns from your Keep ups, one person's, one YuhYarn (a link or notice) or a collection. */
-export type YarnRequest = { user?: string; one?: string; collection?: string };
+/** `at`: the moment to start `one` at, in seconds (a reply in YuhChat opens the YuhYarn where it was answered). */
+export type YarnRequest = { user?: string; one?: string; collection?: string; at?: number };
 type Listener = (r: YarnRequest) => void;
 let listener: Listener | null = null;
 let waiting: YarnRequest | null = null;

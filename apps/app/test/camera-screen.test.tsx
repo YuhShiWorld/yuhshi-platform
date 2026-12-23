@@ -47,7 +47,7 @@ describe('＋ Create', () => {
     await waitFor(() => expect(api.ops.find((o) => o.type === 'exchange.requested')).toMatchObject({ payload: { matching: 'surprise-me', topic: 'Street food', cameraOff: true } }));
   });
 
-  it('remembers the mode, keeps Upload when there is no camera, and holds Lessons for teachers', async () => {
+  it('remembers the mode, keeps Upload when there is no camera, and opens Lessons for everyone who posts videos', async () => {
     await open();
     key('1');
     expect(modeNow()).toContain('Glint');
@@ -56,9 +56,9 @@ describe('＋ Create', () => {
     // Without a camera the record line steps aside for the reason; Upload stays.
     expect(screen.queryByTestId('create-posts-line')).toBeNull();
     key('5');
-    expect(screen.getByTestId('create-lesson-locked')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('create-lesson-glint'));
-    expect(modeNow()).toContain('Glint');
+    expect(modeNow()).toContain('Lesson');
+    expect(screen.queryByTestId('create-lesson-locked')).toBeNull();
+    key('1');
     fireEvent.click(screen.getByTestId('create-close'));
     fireEvent.click(screen.getByTestId('tab-create'));
     await screen.findByTestId('create');

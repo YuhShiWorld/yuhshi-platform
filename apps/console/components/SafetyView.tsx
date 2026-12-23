@@ -111,6 +111,46 @@ export function SafetyView({ view, announce }: { view: 'reports' | 'appeals'; an
   );
 }
 
+type Reported = { messages: { id: string; senderId: string; at: string; words: string; removed: boolean; attachment: string | null; reported: boolean }[]; earlier: { words: string; at: string }[] };
+
+/** A reported YuhChat message with up to 5 on each side. Opened only by hand: every look is recorded. */
+function ReportedMessage({ id, person }: { id: string; person: string | null }) {
+  const [shown, setShown] = useState<Reported | null>(null);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    setBusy(true);
+    const r = await call<Reported>('GET', `/internal/v1/chat/reported/${id}`);
+    setBusy(false);
+    if (r.ok) setShown(r);
+    else setProblem(r.message);
+  };
+  if (!shown)
+    return (
+      <div className="stack-sm">
+        <button type="button" className="button" disabled={busy} onClick={() => void open()} data-testid={`open-message-${id}`}>
+          {busy ? 'Opening' : 'Open the message'}
+        </button>
+        <p className="muted small">Your look is recorded.</p>
+        {problem ? <p className="error" role="alert">{problem}</p> : null}
+      </div>
+    );
+  return (
+    <div className="stack-sm" data-testid={`message-${id}`}>
+      {shown.messages.map((m) => (
+        <blockquote key={m.id} className="quote" {...(m.reported ? { 'aria-label': 'The reported message' } : {})}>
+          <p className="muted small">
+            {m.senderId === person ? 'The person reported' : 'The reporter'} · {when(m.at)}
+            {m.reported ? <strong> · Reported</strong> : null}
+          </p>
+          <p dir="auto">{m.removed ? 'Message removed' : m.words || (m.attachment ? `Sent a ${m.attachment}` : 'No words')}</p>
+        </blockquote>
+      ))}
+      {shown.earlier.length ? <p className="muted small">Before it was changed: {shown.earlier.map((e) => `“${e.words}” (${when(e.at)})`).join(' · ')}</p> : null}
+    </div>
+  );
+}
+
 function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string) => void }) {
   const ids = { outcome: useId(), rule: useId() };
   const [outcome, setOutcome] = useState('');
@@ -153,6 +193,7 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
             <p>{item.note}</p>
           </blockquote>
         ) : null}
+        {item.subjectKind === 'message' && item.subjectId ? <ReportedMessage id={item.subjectId} person={item.person?.userId ?? null} /> : null}
       </div>
       <fieldset className="picker">
         <legend id={ids.outcome}>Outcome</legend>

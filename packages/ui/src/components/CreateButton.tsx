@@ -5,7 +5,7 @@
  * press the edges slide in behind the centre for a moment (motion.fast); with reduced motion nothing moves.
  */
 import { Platform, View } from 'react-native';
-import { brand, neutral, parts } from '@yuhshi/tokens';
+import { brand, neutral, parts, space } from '@yuhshi/tokens';
 import { useReducedMotion } from '../motion';
 import { moveCss } from '../motion';
 import { Icon } from './Icon';
@@ -30,7 +30,7 @@ export function CreateMark({ pressed = false, width, height }: { pressed?: boole
       <View style={layer(brand.human, -shift)} />
       <View style={layer(brand.pulse, shift)} />
       <View style={[layer(brand.spirit, 0), { alignItems: 'center', justifyContent: 'center' }]}>
-        <Icon name="add" size={c.icon} color={neutral.white} bold />
+        <Icon name="add" size={Math.min(c.icon, width - c.edge * 2 - space.xxs)} color={neutral.white} bold />
       </View>
     </View>
   );

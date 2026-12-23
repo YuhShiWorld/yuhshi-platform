@@ -66,12 +66,12 @@ export async function appSalePrice(db: Db, appId: string, buyerId: string): Prom
   return a?.live && amount !== null ? { amount, currency: S.price.currency, title: a.live.name, sellerId: a.owner_id, renews: a.live.price.way === 'monthly' } : null;
 }
 /** A paid app (`onPaid('app', …)`, M5): makes the order and adds the app, once for each payment. It can use nothing until asked. */
-export async function fulfilApp(ctx: AppContext, s: { userId: string; appId: string; amount: number; currency: string; paymentRef: string; until?: Date | null }): Promise<Order> {
+export async function fulfilApp(ctx: AppContext, s: { userId: string; appId: string; amount: number; currency: string; paymentRef: string; sellerGets?: number; until?: Date | null }): Promise<Order> {
   const now = ctx.now();
   return ctx.db.transaction(async (tx) => {
     const a = await appOf(tx, s.appId);
     if (!a?.live) throw new Error('This app is not in YuhStore');
-    const { order } = await placePaidOrder(tx, now, { kind: 'app', subjectId: a.id, buyerId: s.userId, sellerId: a.owner_id, title: a.live.name, way: a.live.price.way ?? 'once', terms: null, amount: s.amount, currency: s.currency, sellerGets: appKept(s.amount), paymentRef: s.paymentRef });
+    const { order } = await placePaidOrder(tx, now, { kind: 'app', subjectId: a.id, buyerId: s.userId, sellerId: a.owner_id, title: a.live.name, way: a.live.price.way ?? 'once', terms: null, amount: s.amount, currency: s.currency, sellerGets: s.sellerGets ?? appKept(s.amount), paymentRef: s.paymentRef });
     await addInstall(tx, now, s.userId, a.id);
     await tx.query('UPDATE store_installs SET order_id = $3, paid_until = $4, trial_until = NULL WHERE user_id = $1 AND app_id = $2', [s.userId, a.id, order.id, s.until?.toISOString() ?? null]);
     return order;

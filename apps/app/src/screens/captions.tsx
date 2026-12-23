@@ -326,7 +326,9 @@ const EDGE = { textShadowColor: captionColors.edge, textShadowOffset: { width: 0
 const HALO = { textShadowColor: captionColors.halo, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: parts.caption.haloRadius };
 
 /** One word, in the place it keeps: hidden until it is said, then it appears gently (at once with reduced motion). */
-function Word({ text, color, variant, shown, reduced }: { text: string; color: string; variant: TypographyToken; shown: boolean; reduced: boolean }) {
+function Word({ text, color, variant, shown, reduced, dir }: { text: string; color: string; variant: TypographyToken; shown: boolean; reduced: boolean; dir: 'ltr' | 'rtl' }) {
+  // The caption's own direction, not the reader's: English keeps its full stop at the end in the Arabic interface.
+  const own = { dir } as object;
   const o = useRef(new Animated.Value(shown ? 1 : 0)).current;
   useEffect(() => {
     if (!shown) return o.setValue(0);
@@ -337,8 +339,8 @@ function Word({ text, color, variant, shown, reduced }: { text: string; color: s
   }, [shown, reduced, o]);
   return (
     <Animated.View style={{ opacity: o }}>
-      <Text variant={variant} color={color} style={HALO}>{text}</Text>
-      <Text variant={variant} color={color} style={[StyleSheet.absoluteFill, EDGE]}>{text}</Text>
+      <Text variant={variant} color={color} style={HALO} {...own}>{text}</Text>
+      <Text variant={variant} color={color} style={[StyleSheet.absoluteFill, EDGE]} {...own}>{text}</Text>
     </Animated.View>
   );
 }
@@ -371,7 +373,7 @@ export function CaptionView({ cue, time, testID }: { cue: Cue | null; time: numb
             // row wraps inside the screen instead of running past its edge, so no word is ever cut.
             <View key={`${cue.s}-${row[0]!.i}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '100%', direction: rtl ? 'rtl' : 'ltr' }}>
               {row.map((p) => (
-                <Word key={`${cue.s}-${p.i}`} text={p.t} variant={layout.variant} color={p.key ? captionColors.key : captionColors.ink} shown={time >= (starts[p.i] ?? cue.s)} reduced={reduced} />
+                <Word dir={rtl ? 'rtl' : 'ltr'} key={`${cue.s}-${p.i}`} text={p.t} variant={layout.variant} color={p.key ? captionColors.key : captionColors.ink} shown={time >= (starts[p.i] ?? cue.s)} reduced={reduced} />
               ))}
             </View>
           ))}

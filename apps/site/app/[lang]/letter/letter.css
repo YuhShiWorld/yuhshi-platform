@@ -1,0 +1,7 @@
+/* YuhLetter's own two parts; everything else is the site's shared styles. */
+.letter-topics { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: var(--yh-space-md); }
+.letter-topics legend { padding: 0; margin-bottom: var(--yh-space-sm); font-size: var(--yh-type-label-control-size); font-weight: var(--yh-type-label-control-weight); color: var(--yh-text-primary); }
+.letter-topics .check { color: var(--yh-text-primary); }
+.letter-note { white-space: pre-line; overflow-wrap: anywhere; }
+.letter-second { min-height: var(--yh-control-height); padding: 0 var(--yh-button-padding-inline); font: inherit; font-weight: 600; color: var(--yh-text-link); background: transparent; border: var(--yh-control-border) solid var(--yh-border-control); border-radius: var(--yh-control-radius); cursor: pointer; }
+.facts .note a { color: var(--yh-text-link); }

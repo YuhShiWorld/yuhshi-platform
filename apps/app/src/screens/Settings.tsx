@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { languageInfo } from '@yuhshi/i18n';
 import { isLive, ORIGIN } from '@yuhshi/registers';
 import { Row, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
+import { SignsSheet } from '../components/SignsSheet';
 import { Footer } from '../components/Footer';
 import type { Navigate } from './Shell';
 
@@ -10,6 +12,7 @@ export function Settings({ nav }: { nav: Navigate }) {
   const { w, lang, country, lite, snap, platform } = useApp();
   const themeWord = { system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const;
   const { prefs } = useApp();
+  const [signs, setSigns] = useState(false);
   return (
     <Page testID="settings">
       <Section>
@@ -23,10 +26,16 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />
         {/* YuhBlog (B25): YuhShi's own news, shown once its address is live; opens on yuhshi.com in the person's language. */}
         {isLive('blog') ? <Row icon="text" title="YuhBlog" detail={w.t('settings.blogDetail')} onPress={() => platform.location.open(`${ORIGIN}/${lang}/blog`)} testID="open-blog" /> : null}
+        <Row icon="idea" title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />
+        <Row icon="send" title={w.t('letter.title')} detail={w.t('settings.letterDetail')} onPress={() => nav.open('profile.letter')} testID="open-letter" />
+        <Row icon="delivered" title={w.t('sign.title')} detail={w.t('settings.signsDetail')} onPress={() => setSigns(true)} testID="open-signs" />
+        <Row icon="wallet" title={w.t('plans.title')} detail={w.t('settings.plansDetail')} onPress={() => nav.open('profile.plans')} testID="open-plans" />
         <Row icon="mutual-yes" title={w.t('yuhFeedback.title')} detail={w.t('yuhFeedback.settingsDetail')} onPress={() => nav.open('settings.feedback')} testID="open-feedback" />
         <Row icon="leave" leaving title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />
         </MenuGroup>
       </Section>
+      {/* Message signs: what each means, and the two choices (rule "signs"). */}
+      <SignsSheet open={signs} onClose={() => setSigns(false)} name={w.t('video.someone')} userId={snap.me?.userId ?? ''} />
       <Footer />
     </Page>
   );

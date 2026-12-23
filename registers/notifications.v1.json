@@ -48,6 +48,21 @@
    "what": "The host changed the time of, or cancelled, an event you're going to"
   },
   {
+   "id": "explore-reminder",
+   "default": true,
+   "what": "An experience you booked in YuhExplore is coming up (a day before and 10 minutes before)"
+  },
+  {
+   "id": "explore-live",
+   "default": true,
+   "what": "The host opened the room of an experience you booked"
+  },
+  {
+   "id": "explore-changed",
+   "default": true,
+   "what": "The host moved or cancelled an experience you booked"
+  },
+  {
    "id": "space-invite",
    "default": true,
    "what": "A moderator invited you to a YuhSpace"
@@ -98,6 +113,16 @@
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
   },
   {
+   "id": "chat",
+   "default": true,
+   "what": "Someone who keeps up with you wrote to you in YuhChat, or replied to your YuhYarn (one row for each person, never a count)"
+  },
+  {
+   "id": "yarn-reaction",
+   "default": true,
+   "what": "Someone reacted to your YuhYarn (several reactions from one person are one row)"
+  },
+  {
    "id": "market-answered",
    "default": true,
    "what": "YuhShi checked your YuhMarket item or your seller checks: it is on sale, or what to put right"
@@ -141,6 +166,11 @@
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
+  },
+  {
+   "id": "family-invite",
+   "default": true,
+   "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
   }
  ],
  "never": [

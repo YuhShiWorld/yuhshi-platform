@@ -203,3 +203,5 @@ input:not([type='checkbox']):not([type='radio']), select, textarea { inline-size
 /* A card's words never break mid-word; a word wider than a tiny screen at 200% text scrolls inside the quote. */
 .card-words { white-space: pre-wrap; overflow-wrap: normal; overflow-x: auto; }
 .review-video { display: block; inline-size: 100%; max-inline-size: 22.5rem; max-block-size: 60vh; background: var(--yh-background-secondary); border-radius: var(--yh-card-radius); }
+
+audio { display: block; inline-size: 100%; max-inline-size: 22.5rem; }

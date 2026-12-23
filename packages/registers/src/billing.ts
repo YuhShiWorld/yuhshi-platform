@@ -1,0 +1,75 @@
+import { creatorShares, planPrices, bandPriceUsd, type PriceBand } from '@yuhshi/contracts';
+import billingRegister from '../../../registers/billing.v1.json';
+
+/** Paying for things in YuhShi (registers/billing.v1.json). Prices come from @yuhshi/contracts, never from here. */
+export const billing = billingRegister;
+
+export type PayKind = 'plan' | 'listing' | 'course' | 'ticket' | 'hours' | 'gift' | 'app';
+export const isPayKind = (k: unknown): k is PayKind => (billingRegister.kinds as unknown[]).includes(k);
+
+/** What may go into YuhCart: never anything that renews, gifts or YuhWork (`billing.cart`). */
+export type CartKind = 'listing' | 'course' | 'ticket' | 'app';
+export const isCartKind = (k: unknown): k is CartKind => (billingRegister.cart.kinds as unknown[]).includes(k);
+
+export type PlanTier = 'free' | 'plus' | 'pro' | 'max' | 'fam' | 'life';
+export type PlanPeriod = 'monthly' | 'yearly' | 'once';
+export type PlanChoice = { tier: Exclude<PlanTier, 'free'>; period: PlanPeriod };
+
+/** "plus:yearly" or "life" as a tier and period; null for anything that is not sold. */
+export function planChoice(id: string): PlanChoice | null {
+  if (id === 'life') return { tier: 'life', period: 'once' };
+  const [tier, period, more] = id.split(':');
+  if (more !== undefined || (period !== 'monthly' && period !== 'yearly')) return null;
+  if (tier !== 'plus' && tier !== 'pro' && tier !== 'max' && tier !== 'fam') return null;
+  return { tier, period };
+}
+
+/** A plan's price in a price band, in US cents. `founders`: YuhPass Life while the founders' places last. */
+export function planPriceCents(c: PlanChoice, band: PriceBand, founders = false): number {
+  const base = c.tier === 'life' ? (founders ? planPrices.pass.life.founders : planPrices.pass.life.once) : planPrices.pass[c.tier][c.period === 'yearly' ? 'yearly' : 'monthly'];
+  return listPriceCents(base, band);
+}
+
+/** A locked price in a price band: Band A is the price exactly as approved, the others follow `bandPriceUsd`. */
+export const listPriceCents = (baseCents: number, band: PriceBand): number => (band === 'A' ? baseCents : bandPriceUsd(baseCents, band).minor);
+
+/** Where a tier stands: Max, Fam and Life all carry Max's features. */
+const LEVEL: Record<PlanTier, number> = { free: 0, plus: 1, pro: 2, max: 3, fam: 3, life: 3 };
+/** Whether having `have` gives everything `want` gives. */
+export function planIncludes(have: string, want: string): boolean {
+  if (!(have in LEVEL) || !(want in LEVEL)) return false;
+  return have === want || (LEVEL[have as PlanTier] >= LEVEL[want as PlanTier] && want !== 'fam' && want !== 'life');
+}
+
+/** The end of a period that starts now: the same day next month or year, or the month's last day where there is none. */
+export function periodEnd(from: Date, period: 'monthly' | 'yearly'): Date {
+  const months = period === 'yearly' ? 12 : 1;
+  const d = new Date(from);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d;
+}
+
+/**
+ * What changing plan costs now: the unused part of what was paid comes off the new price, anything left over becomes
+ * extra days, and an amount too small for any partner to charge is not charged.
+ */
+export function changeCost(price: number, running: { paidMinor: number; startedAt: Date; endsAt: Date } | null, now: Date, periodDays: number): { amount: number; unused: number; credit: number; extraDays: number } {
+  if (!running || running.endsAt <= now) return { amount: price, unused: 0, credit: 0, extraDays: 0 };
+  const whole = running.endsAt.getTime() - running.startedAt.getTime();
+  const left = running.endsAt.getTime() - Math.max(now.getTime(), running.startedAt.getTime());
+  const unused = Math.floor((running.paidMinor * left) / whole);
+  const credit = Math.min(unused, price);
+  const over = unused - credit;
+  const amount = price - credit;
+  return { amount: amount < billingRegister.plans.smallestChargeCents ? 0 : amount, unused, credit, extraDays: price > 0 ? Math.floor((over / price) * periodDays) : 0 };
+}
+
+/** A seller's part of a price, in whole cents, rounded down; never above the 90% ceiling (creatorShares). */
+export function sellerPart(amount: number, share: number): number {
+  if (!(share > 0 && share <= creatorShares.ceiling)) throw new RangeError(`A seller keeps more than 0 and at most ${creatorShares.ceiling * 100}%`);
+  // Worked out in ten-thousandths so 0.9 of a price is never a cent short through floating point.
+  return Math.floor((amount * Math.round(share * 10_000)) / 10_000);
+}

@@ -158,6 +158,82 @@
    "path": "/home/lessons"
   },
   {
+   "id": "learn.lesson",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "home.lessons",
+   "title": {
+    "en": "YuhLesson"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/lesson"
+  },
+  {
+   "id": "learn.lesson-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "learn.lesson",
+   "title": {
+    "en": "Lesson details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/lesson/details"
+  },
+  {
+   "id": "learn.course",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "home.lessons",
+   "title": {
+    "en": "YuhCourse"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/course"
+  },
+  {
+   "id": "learn.course-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "home.lessons",
+   "title": {
+    "en": "Course details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/course/details"
+  },
+  {
    "id": "discover.market",
    "kind": "screen",
    "tab": "discover",
@@ -883,6 +959,63 @@
    "path": "/world/events/new"
   },
   {
+   "id": "explore.home",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhExplore"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore"
+  },
+  {
+   "id": "explore.experience",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.home",
+   "title": {
+    "en": "Experience"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/experience"
+  },
+  {
+   "id": "explore.edit",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.home",
+   "title": {
+    "en": "Experience details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/details"
+  },
+  {
    "id": "tab.keepups",
    "kind": "tab-home",
    "tab": "keepups",
@@ -921,6 +1054,26 @@
    "offline": "device",
    "status": "live",
    "path": "/chat"
+  },
+  {
+   "id": "keepups.chat.with",
+   "kind": "screen",
+   "tab": "keepups",
+   "parent": "keepups.chat",
+   "title": {
+    "en": "Chat"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in",
+    "age-check"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/chat/with"
   },
   {
    "id": "discover.post",
@@ -1079,6 +1232,22 @@
    "parent": "home",
    "title": {
     "en": "YuhFeedback"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "yuhletter",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "YuhLetter"
    },
    "back": "parent",
    "needs": [],
@@ -1587,6 +1756,45 @@
    "path": "/profile/wallet"
   },
   {
+   "id": "profile.cart",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "over": "Opened from any screen that sells something, and Back returns there. For a link straight to it, Back goes to Profile.",
+   "title": {
+    "en": "YuhCart"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/profile/cart"
+  },
+  {
+   "id": "profile.plans",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Plans"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/plans"
+  },
+  {
    "id": "profile.yarns",
    "kind": "screen",
    "tab": "profile",
@@ -1680,6 +1888,44 @@
    "offline": "device",
    "status": "live",
    "path": "/profile/picture"
+  },
+  {
+   "id": "profile.assist",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhAssist"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/assist"
+  },
+  {
+   "id": "profile.letter",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhLetter"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/letter-settings"
   },
   {
    "id": "profile.cover",

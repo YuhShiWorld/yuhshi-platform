@@ -15,16 +15,17 @@ import { safety } from '@yuhshi/registers';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Button, Check, Choice, Flag, Icon, KeyboardRoom, Row, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, Row, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
 import { gift as giftById, type Gift } from '@yuhshi/registers/gifts';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
-import { CallCheck } from './CallCheck';
+import { CallCheck, sendWhenBack } from './CallCheck';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
+import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
 
 export type RoomPerson = {
   userId: string;
@@ -123,7 +124,17 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [onBreak, setOnBreak] = useState(room.youBreak);
   const [layout, setLayout] = useState<'grid' | 'overlay'>('grid');
   const [focus, setFocus] = useState<string | null>(null);
+  const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // Wrap up chosen with no connection: kept and sent when it comes back, while you are still in the room.
+  const [wrapWaiting, setWrapWaiting] = useState(false);
+  const inRoom = useRef(true);
+  useEffect(
+    () => () => {
+      inRoom.current = false;
+    },
+    [],
+  );
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -326,10 +337,12 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
     if (c === 'pass-host-leave') return openSheet('host', null);
     if (c === 'wrap-up') {
       setView((v) => ({ ...v, wrapUntil: new Date(Date.now() + CALLS.yuhcheck.wrapUp.minutes * 60_000).toISOString() }));
-      void post('wrap').then((r) => r.ok && r.data.room && setView(r.data.room));
+      void sendWhenBack(() => post('wrap'), { waiting: setWrapWaiting, alive: () => inRoom.current, done: (d) => d.room && setView(d.room) });
       return;
     }
     if (c === 'leave') return void leaveRoom();
+    // No always offers Report where the person is looking: the same sheet as the Report tile.
+    if (c === 'report') return openSheet('report', others.length === 1 ? others[0]!.userId : null);
   };
   const openGift = (to: string) => {
     setGiftTo(to);
@@ -341,21 +354,24 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
     setTarget(who);
     setReason(null);
     setAlsoBlock(false);
+    setNotSent(null);
     setSheet(s);
   };
   const sendReport = async () => {
     if (!reason || !target) return;
     setSending(true);
-    const r = await post('report', { target, reason, alsoBlock, frames: frames.current[target] ?? [] });
+    const r = await sendCallReport(session, `/v1/go/rooms/${room.id}/report`, target, { target, reason, alsoBlock, frames: frames.current[target] ?? [] });
     setSending(false);
-    if (r.ok || r.kind === 'offline') finish('report');
+    if (r.ok) finish('report');
+    else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
   const block = async () => {
     if (!target) return;
     setSending(true);
-    const r = await post('block', { target });
+    const r = await sendBlock(session, `/v1/go/rooms/${room.id}/block`, target, { target });
     setSending(false);
-    if (r.ok || r.kind === 'offline') finish('block');
+    if (r.ok) finish('block');
+    else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
   const passHost = async (leaveToo: boolean) => {
     if (!target) return;
@@ -507,7 +523,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 {/* Ringing: one line; each picture still being rung says so itself. */}
                 {alone && !onBreak ? <PassThroughPill icon="video" label={w.tn('group.calling', ringingPeople.length)} accessibilityLabel={`${w.tn('group.calling', ringingPeople.length)} ${w.t('go.callingLine')}`} testID="group-ringing" /> : null}
                 {videoOut ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
-                {view.wrapUntil ? <WrapNote until={view.wrapUntil} /> : null}
+                {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
               </KeyboardScroll>
             ) : (
@@ -595,6 +611,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
             {view.youAreHost && targetPerson?.state === 'in' ? <Button fullWidth variant="secondary" icon="friends" label={w.t('group.makeHost')} loading={sending} onPress={() => void passHost(false)} testID="group-make-host" /> : null}
             {targetPerson?.state === 'in' ? <Button fullWidth variant="secondary" icon="rail-gift" label={w.t('gifts.title')} onPress={() => openGift(target ?? 'room')} testID="group-person-gift" /> : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target)} testID="group-person-report" />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={sending} onPress={() => void block()} testID="group-person-block" />
             <Text variant="meta.footnote" tone="secondary">{w.t('group.blockNote')}</Text>
           </View>
@@ -614,6 +631,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
               flush
             />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || !target} loading={sending} onPress={() => void sendReport()} testID="now-report-send" />
           </View>
         </AppSheet>
@@ -622,6 +640,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           <View style={{ gap: space.md }}>
             {others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{w.t('group.blockNote')}</Text>
+            {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target} loading={sending} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
@@ -649,6 +668,6 @@ export const GROUP_MAX_CHOSEN = CALLS.gyuhgo.maxPeople - 1;
 
 /** The line a group call leaves in ＋ afterwards. */
 export function roomEndWords(how: RoomEnd): WordKey | null {
-  return how === 'no-answer' ? 'group.noAnswer' : how === 'ended' ? 'group.ended' : how === 'report' ? 'now.reported' : how === 'block' ? 'now.blocked' : null;
+  return how === 'no-answer' ? 'group.noAnswer' : how === 'ended' ? 'group.ended' : how === 'report' ? reportedKey() : how === 'block' ? 'now.blocked' : null;
 }
 

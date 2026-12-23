@@ -305,4 +305,14 @@ describe('YuhEvents', () => {
     expect((await get(ama.sessionToken, other)).json().event).toMatchObject({ live: false, ended: true });
     expect(told.some((t) => t.url.endsWith('/DeleteRoom') && (t.body as { room: string }).room === `event-${other}`)).toBe(true);
   });
+
+  it('a report with the last seconds of the picture reaches the safety team (it once failed and was lost)', async () => {
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH');
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
+    const id = (await host(ama.sessionToken, { ...night, startsAt: later(20) })).json().event.id;
+    const frame = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64')}`;
+    expect((await act(kofi.sessionToken, id, 'report', { reason: 'harassment', frames: [frame] })).json()).toMatchObject({ ok: true, evidence: 1 });
+    expect(await db.query("SELECT target_id FROM reports WHERE subject_kind = 'event'")).toEqual([{ target_id: ama.userId }]);
+    expect(await db.query('SELECT call_id FROM now_evidence')).toEqual([{ call_id: id }]);
+  });
 });

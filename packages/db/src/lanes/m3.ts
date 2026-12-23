@@ -356,8 +356,9 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
         closed_why     text,
         quote_note     text,
         quote_until    timestamptz,
-        buyer_seen_at  timestamptz NOT NULL,
-        seller_seen_at timestamptz NOT NULL,
+        -- Something new since they last opened it.
+        buyer_new      boolean     NOT NULL DEFAULT false,
+        seller_new     boolean     NOT NULL DEFAULT false,
         moved_at       timestamptz NOT NULL,
         created_at     timestamptz NOT NULL
       );

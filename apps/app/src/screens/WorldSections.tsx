@@ -17,6 +17,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { languageLabel, placeOptions } from '../lists';
 import { requestWatch } from '../viewer-bus';
 import { choosePlace, chosenPlace, openMeetWith } from '../world-bus';
+import { openExplore } from '../explore-bus';
 import type { Navigate } from './Shell';
 
 const EVERYWHERE = 'everywhere';
@@ -105,6 +106,7 @@ export function CountryPage({ nav }: { nav: Navigate }) {
           }}
           testID="country-people"
         />
+        <Row icon="map" title={w.t('explore.countryRow')} detail={w.t('explore.countryHint')} onPress={() => openExplore(nav, p.code)} testID="country-explore" />
         <Row icon="exchange" title={w.t('exchanges.start')} onPress={() => nav.open('discover.exchange')} testID="country-exchange" />
         </MenuGroup>
       </Section>

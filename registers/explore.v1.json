@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "Master Blueprint 24.7 (YuhShi Experiences: virtual cultural tours, creator-led activities, small-group virtual sessions, digital exhibitions; no physical travel); names register YuhExplore (\"Join virtual tours and cultural experiences hosted by locals\"); registers/orders.v1.json kind session (booking time, own time zone, reminders, reschedule, group size); creator shares (owner, 2026-12-17: YuhExplore 85%). Numbers here marked mine were chosen by build session M4 and wait for the owner.",
+  "rule": "An experience is a live, small group session a person hosts from where they live, at the times they choose: always online, never travel, tickets to a place or anything sent by post. Any age-checked adult can host; anyone age-checked can book. Every time shows in the reader's own time zone. A person who booked can move to another time or give up their place until it starts. The session happens in YuhShi's own group room: the host is on stage, guests watch and listen, raise a hand, and say yes before anyone sees or hears them. Report and Block are always one tap away. No public numbers, ratings or rankings: a full session says so in words; only the host sees who booked.",
+  "kinds": ["conversation", "cook-along", "exhibition", "performance", "virtual-tour", "workshop"],
+  "titleMax": 80,
+  "aboutMax": 1000,
+  "ready": { "what": "What to have ready", "max": 8, "maxChars": 60 },
+  "minutes": [30, 45, 60, 90, 120],
+  "defaultMinutes": 60,
+  "groupNote": "Guests besides the host. The most is the stage of a YuhEvent room (10) less the host, so everyone can be on stage together.",
+  "group": { "min": 1, "max": 9, "default": 6 },
+  "times": { "aheadMinutes": 30, "aheadDays": 90, "upcomingPerExperience": 20 },
+  "experiencesPerHost": 20,
+  "audiences": ["keep-ups", "public"],
+  "defaultAudience": "keep-ups",
+  "paid": {
+    "rule": "The host sets the price for one place in US dollars; the payment door shows it in the guest's money. YuhShi never holds the money. A paid place is given only after a confirmed payment, never by booking.",
+    "minCents": 100,
+    "maxCents": 50000,
+    "share": "creatorShares.explore (85%)",
+    "note": "The lowest and highest price are M4's (the same as a YuhCourse) and wait for the owner"
+  },
+  "listMax": 60,
+  "waitsFor": {
+    "selling": "the pay and entitlements doors of build session M5, then the owner's payment accounts and the identity partner",
+    "room": "YuhShi's own room server (registers/hosting.v1.json), like YuhEvents"
+  },
+  "never": ["travel", "physical goods", "public counts", "public ratings", "recording"]
+}

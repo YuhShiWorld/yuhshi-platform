@@ -11,6 +11,7 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { TestImageScanner, type ImageLabel, type ImageScanner } from '@yuhshi/providers';
 import { languageByCode, orderKind, reportReason } from '@yuhshi/registers';
+import { market } from '@yuhshi/registers/market';
 import { findMatches } from '@yuhshi/registers/find';
 import { codeLength, isCode, newCode } from '@yuhshi/registers/links';
 import { changeDays, isWorkCategory, quoteProblem, work as W, workKept, type QuoteStage } from '@yuhshi/registers/work';
@@ -30,6 +31,7 @@ import { offPlatform, people } from './posts';
 import { blockedWith, cleanText } from './spaces';
 
 const DAY = 86_400_000;
+const PIECE = market.files.pieceBytes;
 const L = W.service;
 const Q = W.quote;
 const KIND = 'listing-preview' as const;
@@ -41,7 +43,7 @@ type Service = Live & { id: string; owner_id: string; code: string; state: 'draf
 type Picture = { id: string; service_id: string; status: string; storage_key: string; sizes: string; width: number; height: number };
 export type Job = {
   id: string; service_id: string; buyer_id: string; seller_id: string; title: string; category: string; brief: string; wanted_days: number | null; budget: number | null; state: 'asked' | 'quoted' | 'agreed' | 'done' | 'closed'; closed_why: string | null;
-  quote_note: string | null; quote_until: string | Date | null; buyer_seen_at: string | Date; seller_seen_at: string | Date; moved_at: string | Date; created_at: string | Date;
+  quote_note: string | null; quote_until: string | Date | null; buyer_new: boolean; seller_new: boolean; moved_at: string | Date; created_at: string | Date;
 };
 export type Stage = { id: string; job_id: string; n: number; title: string; what: string; amount: number; days: number; revisions: number; revisions_used: number; order_id: string | null; due_at: string | Date | null; started_at: string | Date | null; late_at: string | Date | null; new_due_at: string | Date | null; cancel_asked: string | null };
 type Delivery = { id: string; stage_id: string; n: number; words: string; changes: string | null; at: string | Date };
@@ -63,11 +65,11 @@ const stagesOf = (db: Db, jobId: string) => db.query<Stage>('SELECT * FROM work_
 async function moved(db: Db, now: Date, j: Job, by: string | null, o: { event?: string; words?: string }): Promise<void> {
   await db.query('INSERT INTO work_notes (id, job_id, user_id, event, words, at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('workNote', now.getTime()), j.id, by, o.event ?? null, o.words ?? '', now.toISOString()]);
   const fresh = (await db.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [j.id]))[0]!;
-  for (const [userId, seen] of [[j.buyer_id, fresh.buyer_seen_at], [j.seller_id, fresh.seller_seen_at]] as const) {
+  for (const [userId, isNew] of [[j.buyer_id, fresh.buyer_new], [j.seller_id, fresh.seller_new]] as const) {
     if (userId === by) continue;
-    if (o.event || new Date(seen) >= new Date(fresh.moved_at)) await notify(db, { userId, kind: 'work-moved', subject: j.id, actorId: by, now });
+    if (o.event || !isNew) await notify(db, { userId, kind: 'work-moved', subject: j.id, actorId: by, now });
   }
-  await db.query(`UPDATE work_jobs SET moved_at = $2${by ? `, ${by === j.buyer_id ? 'buyer_seen_at' : 'seller_seen_at'} = $2` : ''} WHERE id = $1`, [j.id, now.toISOString()]);
+  await db.query('UPDATE work_jobs SET moved_at = $2, buyer_new = buyer_new OR $3, seller_new = seller_new OR $4 WHERE id = $1', [j.id, now.toISOString(), by !== j.buyer_id, by !== j.seller_id]);
 }
 
 // ---- The money doors (session M5's pay.ts and entitlements.ts) ----
@@ -211,6 +213,7 @@ async function jobView(db: Db, j: Job, viewerId: string, now: Date) {
 export function workModule(ctx: AppContext) {
   const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async (app: FastifyInstance) => {
+    app.addContentTypeParser('application/x-yuhshi-piece', { parseAs: 'buffer', bodyLimit: PIECE + 1024 }, (_req, body, done) => done(null, body));
     async function who(req: FastifyRequest, reply: FastifyReply): Promise<Member | null> {
       const s = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!s) return null;
@@ -307,7 +310,7 @@ export function workModule(ctx: AppContext) {
       const now = ctx.now();
       const id = newId('workJob', now.getTime());
       await ctx.db.transaction(async (tx) => {
-        await tx.query('INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, wanted_days, budget, buyer_seen_at, seller_seen_at, moved_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10, $10, $10)', [id, s.id, m.id, s.owner_id, s.live!.title, s.live!.category, brief, days, budget, now.toISOString()]);
+        await tx.query('INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, wanted_days, budget, moved_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)', [id, s.id, m.id, s.owner_id, s.live!.title, s.live!.category, brief, days, budget, now.toISOString()]);
         await moved(tx, now, (await tx.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [id]))[0]!, m.id, { event: 'asked' });
       });
       reply.status(201);
@@ -326,7 +329,7 @@ export function workModule(ctx: AppContext) {
         [m.id],
       );
       const by = await people(ctx.db, [...new Set(rows.map((j) => (selling ? j.buyer_id : j.seller_id)))], ctx.now());
-      return reply.send({ ok: true, jobs: rows.map((j) => ({ id: j.id, title: j.title, category: j.category, state: j.state, closedWhy: j.closed_why, step: j.step, late: j.late, role: selling ? 'seller' : 'buyer', other: by.get(selling ? j.buyer_id : j.seller_id) ?? null, movedAt: iso(j.moved_at), isNew: new Date(selling ? j.seller_seen_at : j.buyer_seen_at) < new Date(j.moved_at) })) });
+      return reply.send({ ok: true, jobs: rows.map((j) => ({ id: j.id, title: j.title, category: j.category, state: j.state, closedWhy: j.closed_why, step: j.step, late: j.late, role: selling ? 'seller' : 'buyer', other: by.get(selling ? j.buyer_id : j.seller_id) ?? null, movedAt: iso(j.moved_at), isNew: selling ? j.seller_new : j.buyer_new })) });
     });
     /** One of its two people, by the work's own id or by a stage's (an order points to its stage). */
     async function part(req: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply): Promise<{ m: Member; j: Job; buyer: boolean } | null> {
@@ -343,8 +346,8 @@ export function workModule(ctx: AppContext) {
     app.get<{ Params: { id: string } }>('/v1/work/jobs/:id', async (req, reply) => {
       const x = await part(req, reply);
       if (!x) return reply;
-      await settle(ctx.db, ctx.now(), x.j).then(() => undefined);
-      await ctx.db.query(`UPDATE work_jobs SET ${x.buyer ? 'buyer_seen_at' : 'seller_seen_at'} = $2 WHERE id = $1`, [x.j.id, ctx.now().toISOString()]);
+      if (x.j.state === 'agreed') await settle(ctx.db, ctx.now(), x.j);
+      await ctx.db.query(`UPDATE work_jobs SET ${x.buyer ? 'buyer_new' : 'seller_new'} = false WHERE id = $1`, [x.j.id]);
       return sendJob(reply, x.j.id, x.m);
     });
     app.post<JobReq>('/v1/work/jobs/:id/words', async (req, reply) => {
@@ -380,7 +383,7 @@ export function workModule(ctx: AppContext) {
     });
 
     // Files, with the brief or for a delivery.
-    app.post<{ Params: { id: string }; Querystring: { set?: string; n?: string }; Body: Buffer }>('/v1/work/jobs/:id/pieces', { bodyLimit: 8_388_608 + 1024 }, async (req, reply) => {
+    app.post<{ Params: { id: string }; Querystring: { set?: string; n?: string }; Body: Buffer }>('/v1/work/jobs/:id/pieces', { bodyLimit: PIECE + 1024 }, async (req, reply) => {
       const x = await part(req, reply);
       if (!x) return reply;
       const why = await keepPiece(ctx, x.m.id, req.query, req.body);

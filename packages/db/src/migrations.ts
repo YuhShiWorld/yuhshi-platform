@@ -1983,6 +1983,19 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Message signs in YuhSpace chat ("Read by", owner approved 2026-12-23): when each member last had a channel open.
+    // Only told to a message's own writer, and only for people who share Read (chat_sign_settings).
+    id: '072_space_chat_seen',
+    sql: `
+      CREATE TABLE yuh_space_channel_seen (
+        channel_id text        NOT NULL REFERENCES yuh_space_channels (id),
+        user_id    text        NOT NULL REFERENCES users (id),
+        seen_at    timestamptz NOT NULL,
+        PRIMARY KEY (channel_id, user_id)
+      );
+    `,
+  },
   // Each build session's own changes, after the shared ones.
   ...m1Migrations,
   ...m2Migrations,

@@ -1,8 +1,8 @@
 /**
  * One YuhMarket item (approved preview, 2026-12-09): its preview, clean at normal size; Zoom in and Download preview, which
  * carry the YuhShi mark and the author's @username until the item is yours; what it costs and how it is sold; the facts.
- * The server draws the marks and decides who gets which copy. Buying opens with the one checkout (`pay.ts`, session M5):
- * until then the price shows and the sheet says so. YuhSave keeps it in the same lists as videos (rule 34).
+ * The server draws the marks and decides who gets which copy. Buying is the one checkout (`pay.ts`); what is sold once can
+ * wait in YuhCart, a monthly pack is bought on its own. YuhSave keeps it in the same lists as videos (rule 34).
  */
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -14,11 +14,13 @@ import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, KeyboardScroll, Row, Skeleton, Text, useInputKind, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
+import { buy } from '../pay';
 import { categoryName, groupColor, isolate, money, problemWords, sellerName, type MarketItem } from '../market';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from '../screens/Shell';
 import { breakable } from '../text-breaks';
 import { AppSheet } from './AppSheet';
+import { AddToCart } from './CartButton';
 import { listIcon, listName, useMyLists } from './Lists';
 import { MarketTag } from './ListingCard';
 
@@ -33,7 +35,8 @@ export function useMediaHeaders(): Record<string, string> | undefined {
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
-export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | null; nav: Navigate; onClose: () => void; onChanged?: () => void }) {
+/** `nav` is left out where a list opens an item (`Lists.tsx`): everything works but the way to the library. */
+export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | null; nav?: Navigate; onClose: () => void; onChanged?: () => void }) {
   const { w, session, platform, snap } = useApp();
   const headers = useMediaHeaders();
   const [item, setItem] = useState<MarketItem | null>(null);
@@ -44,6 +47,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<'save' | 'report' | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
+  const [way, setWay] = useState<string | null>(null);
   const input = useInputKind();
   const load = useCallback(async () => {
     if (!id) return;
@@ -59,6 +63,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
     setPage(0);
     setPanel(null);
     setReason(null);
+    setWay(null);
     void load();
   }, [load]);
 
@@ -73,6 +78,16 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
       onChanged?.();
     }
   };
+  const chosen = item?.ways.find((x) => x.way === way) ?? item?.ways[0] ?? null;
+  const pay = async () => {
+    if (!chosen) return;
+    const how = await buy({ kind: 'listing', id: chosen.saleId });
+    if (how === 'closed') return;
+    setNote(w.t(how === 'paid' ? 'market.bought' : 'market.payWaiting'));
+    await load();
+    onChanged?.();
+  };
+  const priceOf = (x: MarketItem['ways'][number]) => (x.way === 'monthly' ? w.t('market.perMonth', { price: money(w, x.amount, item!.currency) }) : money(w, x.amount, item!.currency));
   const download = async () => {
     if (!item) return;
     const pic = item.pictures[page];
@@ -140,22 +155,34 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             {item.clip || item.pictures.length ? <Button size="sm" variant="secondary" icon="download" label={w.t('market.downloadPreview')} onPress={() => void download()} testID="market-download" /> : null}
             <Button size="sm" variant="secondary" icon="rail-save" label={w.t(saved ? 'market.saved' : 'market.save')} selected={saved} onPress={() => void save()} testID="market-save" />
           </View>
-          {item.has || item.mine ? (
+          {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />
           ) : item.free ? (
             <Button fullWidth icon="add" label={w.t('market.getFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void get()} testID="market-get" />
           ) : (
             <View style={{ gap: space.sm }} testID="market-ways">
-              {item.ways.map((x) => (
-                <View key={x.way} accessible style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }} testID={`market-way-${x.way}`}>
-                  <View style={{ flex: 1 }}>
-                    <Text variant="label.control">{w.t(`market.way.${x.way}` as WordKey)}</Text>
-                    <Text variant="meta.footnote" tone="secondary">{w.t(`market.wayHint.${x.way}` as WordKey)}</Text>
+              {item.ways.length > 1 ? (
+                <Choice order={{ fixed: 'scale' }} layout="list" flush label={w.t('market.chooseWay')} value={chosen?.way ?? null} onChange={(v) => setWay(v)} options={item.ways.map((x) => ({ value: x.way as string, label: w.t('market.wayPrice', { way: w.t(`market.way.${x.way}` as WordKey), price: priceOf(x) }), hint: w.t(`market.wayHint.${x.way}` as WordKey) }))} testID="market-way" />
+              ) : (
+                item.ways.map((x) => (
+                  <View key={x.way} accessible style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }} testID={`market-way-${x.way}`}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="label.control">{w.t(`market.way.${x.way}` as WordKey)}</Text>
+                      <Text variant="meta.footnote" tone="secondary">{w.t(`market.wayHint.${x.way}` as WordKey)}</Text>
+                    </View>
+                    <MarketTag label={priceOf(x)} />
                   </View>
-                  <MarketTag label={x.way === 'monthly' ? w.t('market.perMonth', { price: money(w, x.amount, item.currency) }) : money(w, x.amount, item.currency)} />
-                </View>
-              ))}
-              <Banner tone="info" icon="wallet" message={w.t(item.sellerFull ? 'market.sellerFull' : 'market.buyingSoon')} testID="market-buying-soon" />
+                ))
+              )}
+              {item.sellerFull || !item.onSale || !chosen ? (
+                <Banner tone="info" icon="wallet" message={w.t(item.sellerFull ? 'market.sellerFull' : 'store.notNow')} testID="market-cant-buy" />
+              ) : (
+                <>
+                  <Button fullWidth icon="wallet" label={w.t(chosen.way === 'monthly' ? 'market.buyMonth' : 'market.buy', { price: money(w, chosen.amount, item.currency) })} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="market-buy" />
+                  {chosen.way === 'monthly' ? null : <AddToCart key={chosen.saleId} fullWidth kind="listing" id={chosen.saleId} title={item.title} testID="market-cart" />}
+                  <Text variant="meta.footnote" tone="secondary">{w.t('market.buySafe')}</Text>
+                </>
+              )}
             </View>
           )}
           {item.about ? <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="market-about">{isolate(item.about)}</Text> : null}

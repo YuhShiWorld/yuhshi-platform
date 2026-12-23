@@ -11,6 +11,7 @@ import { calls as CALLS } from '@yuhshi/registers/calls';
 import { space } from '@yuhshi/tokens';
 import { Button, Flag, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { startSafety } from './keep-safety';
 import { AppSheet } from '../components/AppSheet';
 import type { HopCallView } from '../components/HopChoices';
 import type { RoomView } from './GroupStage';
@@ -53,6 +54,11 @@ export function IncomingCalls() {
       live = false;
       clearInterval(t);
     };
+  }, [session, snap.status, snap.connection]);
+
+  // A report made with no connection, also before YuhShi was closed, goes as soon as it can.
+  useEffect(() => {
+    if (snap.status === 'signed-in' && snap.connection !== 'offline') void startSafety(session);
   }, [session, snap.status, snap.connection]);
 
   const answer = async (yes: boolean) => {

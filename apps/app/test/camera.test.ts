@@ -25,19 +25,20 @@ describe('the camera', () => {
   });
 
   it('says what a length becomes in each format, honestly', () => {
-    expect(makes('glints', 3, false)).toEqual({ kind: 'too-short', min: 5 });
-    expect(makes('glints', 105, false)).toEqual({ kind: 'one' });
-    expect(makes('glints', 150, false)).toEqual({ kind: 'bits', n: 2 });
-    expect(makes('glints', 200, false)).toEqual({ kind: 'too-long', max: 180 });
-    expect(makes('yarns', 70, false)).toEqual({ kind: 'one' });
-    expect(makes('yarns', 200, false)).toEqual({ kind: 'story', n: 4 });
-    expect(makes('yarns', 400, false)).toEqual({ kind: 'too-long', max: 300 });
-    expect(makes('lessons', 400, false)).toEqual({ kind: 'teachers' });
-    expect(makes('lessons', 540, true)).toEqual({ kind: 'lesson' });
-    expect(makes('lessons', 720, true)).toEqual({ kind: 'steps', n: 2, course: false });
-    expect(makes('lessons', 1000, true)).toEqual({ kind: 'steps', n: 3, course: false });
-    expect(postsNow(makes('glints', 150, false))).toBe(true);
-    expect(postsNow(makes('yarns', 200, false))).toBe(true);
+    expect(makes('glints', 3)).toEqual({ kind: 'too-short', min: 5 });
+    expect(makes('glints', 105)).toEqual({ kind: 'one' });
+    expect(makes('glints', 150)).toEqual({ kind: 'bits', n: 2 });
+    expect(makes('glints', 200)).toEqual({ kind: 'too-long', max: 180 });
+    expect(makes('yarns', 70)).toEqual({ kind: 'one' });
+    expect(makes('yarns', 200)).toEqual({ kind: 'story', n: 4 });
+    expect(makes('yarns', 400)).toEqual({ kind: 'too-long', max: 300 });
+    expect(makes('lessons', 400)).toEqual({ kind: 'lesson' });
+    expect(postsNow(makes('lessons', 400)) && postsNow(makes('lessons', 720))).toBe(true);
+    expect(makes('lessons', 540)).toEqual({ kind: 'lesson' });
+    expect(makes('lessons', 720)).toEqual({ kind: 'steps', n: 2, course: false });
+    expect(makes('lessons', 1000)).toEqual({ kind: 'steps', n: 3, course: false });
+    expect(postsNow(makes('glints', 150))).toBe(true);
+    expect(postsNow(makes('yarns', 200))).toBe(true);
   });
 
   it('fills the ring as the length is used, and warns when less than 2 minutes of space are left', () => {
