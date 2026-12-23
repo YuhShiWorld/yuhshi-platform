@@ -6,19 +6,23 @@
  * public list needs the age check. Saving never tells the creator. Public lists show on the person's profile and in
  * their person card; others see only the videos in them they may see (the server decides).
  */
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { video } from '@yuhshi/registers/video';
 import { space } from '@yuhshi/tokens';
-import { Button, IconButton, Row, Segmented, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
+import { Button, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { requestWatch } from '../viewer-bus';
 import { nudgeLaterOffline } from '../later-offline';
 import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
+import { breakable, isolate } from '../text-breaks';
+import type { Navigate } from '../screens/Shell';
 
+// YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
+const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));
 const L = video.lists;
 export type ListKind = 'later' | 'favourites' | 'own';
 export type ListView = {
@@ -29,7 +33,10 @@ export type ListView = {
   count: number;
   cover: string | null;
   sort?: 'newest' | 'oldest';
+  /** YuhMarket items kept beside the videos. */
+  things?: number;
 };
+type Thing = { id: string; title: string; category: string; seller: { username: string | null; displayName: string | null } };
 type ListVideo = { id: string; title: string | null; seconds: number; format: string; creator: { displayName?: string | null; username?: string | null } | null };
 type Load = { lists: ListView[]; holding: string[]; offline: boolean };
 
@@ -257,15 +264,54 @@ export function SaveToSheet({
   );
 }
 
+/** The YuhMarket items in a list; a tap opens the item, and its owner can take it out. */
+function ListThings({ list, things, onOpen, onRemove }: { list: ListView; things: Thing[]; onOpen: (id: string) => void; onRemove?: (id: string) => void }) {
+  const { w } = useApp();
+  return (
+    <View testID="list-things">
+      <Text variant="label.control" accessibilityRole="header">{w.t('lists.thingsTitle')}</Text>
+      {things.map((t, k) => (
+        <Row
+          key={t.id}
+          icon="market"
+          title={isolate(t.title)}
+          detail={`${w.t(`market.cat.${t.category}` as WordKey)} · ${isolate(t.seller.username ? `@${breakable(t.seller.username)}` : (t.seller.displayName ?? w.t('video.someone')))}`}
+          onPress={() => onOpen(t.id)}
+          trailing={onRemove ? <IconButton icon="delete" accessibilityLabel={w.t('lists.removeThing', { title: isolate(t.title), name: listName(w, list) })} onPress={() => onRemove(t.id)} testID={`list-thing-remove-${k}`} /> : undefined}
+          testID={`list-thing-${k}`}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** Someone else's public list that holds only YuhMarket items: there is nothing to play, so it opens as a list. */
+function ThingsSheet({ list, userId, onOpen, onClose }: { list: ListView; userId: string; onOpen: (id: string) => void; onClose: () => void }) {
+  const { w, session } = useApp();
+  const [things, setThings] = useState<Thing[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void session.api.get<{ things: Thing[] }>(`/v1/people/${userId}/lists/${list.id}`).then((r) => live && setThings(r.ok ? r.data.things : []));
+    return () => {
+      live = false;
+    };
+  }, [session, userId, list.id]);
+  return (
+    <AppSheet open title={listName(w, list)} onClose={onClose} testID="list-things-sheet">
+      {things?.length ? <ListThings list={list} things={things} onOpen={onOpen} /> : things ? <Text variant="body.secondary" tone="secondary">{w.t('lists.empty')}</Text> : <Skeleton shape="list" rows={2} />}
+    </AppSheet>
+  );
+}
+
 /** One list's settings for its owner: name, Public or Private, Delete. Watch later has none but its name. */
-function ListSettings({ list, userId, place, onMove, onClose, onChanged }: { list: ListView; userId: string; place: { at: number; of: number } | null; onMove: (by: -1 | 1) => void; onClose: () => void; onChanged: (l: ListView | null) => void }) {
+function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing }: { onThing: (id: string) => void; list: ListView; userId: string; place: { at: number; of: number } | null; onMove: (by: -1 | 1) => void; onClose: () => void; onChanged: (l: ListView | null) => void }) {
   const { w, session } = useApp();
   // The videos in it (remove one), newest or oldest saved first, the ones you can no longer watch, and its link.
-  const [inside, setInside] = useState<{ items: ListVideo[]; unavailable: string[]; link: string | null; sort: 'newest' | 'oldest' } | null>(null);
+  const [inside, setInside] = useState<{ items: ListVideo[]; things: Thing[]; unavailable: string[]; link: string | null; sort: 'newest' | 'oldest' } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ items: ListVideo[]; unavailable: string[]; list: { link: string | null; sort: 'newest' | 'oldest' } }>(`/v1/people/${userId}/lists/${list.id}`);
-    if (r.ok) setInside({ items: r.data.items, unavailable: r.data.unavailable ?? [], link: r.data.list.link, sort: r.data.list.sort });
+    const r = await session.api.get<{ items: ListVideo[]; things?: Thing[]; unavailable: string[]; list: { link: string | null; sort: 'newest' | 'oldest' } }>(`/v1/people/${userId}/lists/${list.id}`);
+    if (r.ok) setInside({ items: r.data.items, things: r.data.things ?? [], unavailable: r.data.unavailable ?? [], link: r.data.list.link, sort: r.data.list.sort });
   }, [session, userId, list.id]);
   useEffect(() => {
     void load();
@@ -414,8 +460,22 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged }: { lis
               />
             ))}
           </View>
-        ) : inside ? (
+        ) : inside && !inside.things.length ? (
           <Text variant="body.secondary" tone="secondary" testID="list-settings-empty">{w.t('lists.empty')}</Text>
+        ) : null}
+        {inside?.things.length ? (
+          <ListThings
+            list={list}
+            things={inside.things}
+            onOpen={onThing}
+            onRemove={(id) => {
+              void session.api.post(`/v1/market/items/${id}/save`, { list: list.id, on: false }).then((r) => {
+                if (!r.ok) return;
+                setInside((x) => (x ? { ...x, things: x.things.filter((y) => y.id !== id) } : x));
+                onChanged({ ...list, things: Math.max(0, (list.things ?? 0) - 1) });
+              });
+            }}
+          />
         ) : null}
         {list.kind === 'own' ? (
           confirm ? (
@@ -453,12 +513,15 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged }: { lis
  * A person's lists as rows: yours (all, with settings and New list) or someone else's public ones. A tap plays the
  * list in the viewer.
  */
-export function ListsSection({ userId, mine, onPlay, testID = 'lists' }: { userId: string; mine: boolean; onPlay?: () => void; testID?: string }) {
+export function ListsSection({ userId, mine, onPlay, nav, testID = 'lists' }: { userId: string; mine: boolean; onPlay?: () => void; nav?: Navigate; testID?: string }) {
   const { w, session } = useApp();
   const [lists, setLists] = useState<ListView[] | null>(mine ? BUILT_IN : null);
   const [offline, setOffline] = useState(false);
   const [settings, setSettings] = useState<ListView | null>(null);
   const [making, setMaking] = useState(false);
+  // An item opens over the lists; Back returns to where the person was.
+  const [thing, setThing] = useState<string | null>(null);
+  const [onlyThings, setOnlyThings] = useState<ListView | null>(null);
   const change = useListChange();
   useEffect(() => {
     let live = true;
@@ -481,14 +544,16 @@ export function ListsSection({ userId, mine, onPlay, testID = 'lists' }: { userI
             key={l.id}
             icon={listIcon(l)}
             title={listName(w, l)}
-            detail={`${w.tn('lists.videos', l.count, { n: count(l.count) })} · ${w.t(l.visibility === 'public' ? 'lists.public' : 'lists.private')}`}
+            detail={`${l.count || !l.things ? `${w.tn('lists.videos', l.count, { n: count(l.count) })} · ` : ''}${l.things ? `${w.tn('lists.things', l.things)} · ` : ''}${w.t(l.visibility === 'public' ? 'lists.public' : 'lists.private')}`}
             onPress={
               l.count > 0
                 ? () => {
                     requestWatch({ kind: 'list', userId, list: l.id });
                     onPlay?.();
                   }
-                : undefined
+                : l.things
+                  ? () => (mine ? setSettings(l) : setOnlyThings(l))
+                  : undefined
             }
             trailing={
               mine ? (
@@ -540,6 +605,10 @@ export function ListsSection({ userId, mine, onPlay, testID = 'lists' }: { userI
               void change('list.changed', { list: settings.id, position: to });
             }}
             onClose={() => setSettings(null)}
+            onThing={(id) => {
+              setSettings(null);
+              setThing(id);
+            }}
             onChanged={(l) => {
               setLists((s) => (s ?? []).flatMap((x) => (x.id !== settings.id ? [x] : l ? [l] : [])));
               setSettings(l);
@@ -547,6 +616,8 @@ export function ListsSection({ userId, mine, onPlay, testID = 'lists' }: { userI
             }}
           />
         ) : null}
+        {onlyThings ? <ThingsSheet list={onlyThings} userId={userId} onClose={() => setOnlyThings(null)} onOpen={(id) => { setOnlyThings(null); setThing(id); }} /> : null}
+        {thing ? <Suspense fallback={null}><MarketItemSheet id={thing} nav={nav} onClose={() => setThing(null)} /></Suspense> : null}
       </Section>
     </View>
   );

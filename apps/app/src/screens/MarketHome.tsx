@@ -10,6 +10,7 @@ import { market as M } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, ChipTabs, KeyboardGroup, Skeleton, Text, TextField, useSpacing } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { CartButton } from '../components/CartButton';
 import { Padded, Page } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
 import { MarketItemSheet } from '../components/MarketItemSheet';
@@ -74,7 +75,12 @@ export function MarketHome({ nav }: { nav: Navigate }) {
       <KeyboardGroup style={{ gap: parts.page.stackGap }}>
         <Padded>
           <View style={{ gap: space.md, paddingTop: space.sm }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
-            <TextField label={w.t(tab === 'apps' ? 'store.search' : 'market.search')} value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={80} testID="market-query" />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <TextField label={w.t(tab === 'apps' ? 'store.search' : 'market.search')} value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={80} testID="market-query" />
+              </View>
+              <CartButton testID="market-cart-open" />
+            </View>
             {tab === 'apps' ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 <Button size="sm" icon="link" label={w.t('store.connected')} onPress={() => nav.open('settings.apps')} testID="store-yours" />
