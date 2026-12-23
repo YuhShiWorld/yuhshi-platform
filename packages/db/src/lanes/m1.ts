@@ -3,4 +3,89 @@
  * Ids: 'm1_001_what_it_does', 'm1_002_…', in order. A change here may use tables from ../migrations.ts, never
  * another session's. Never edit one that has been merged: add a new one.
  */
-export const m1Migrations: Array<{ id: string; sql: string }> = [];
+export const m1Migrations: Array<{ id: string; sql: string }> = [
+  {
+    id: 'm1_001_yuhchat',
+    sql: `
+      -- YuhChat (registers/chat.v1.json): one chat for two people who keep up with each other. Words never enter the
+      -- permanent event log; a removed message keeps no words.
+      CREATE TABLE chats (
+        id         text        PRIMARY KEY,
+        a_id       text        NOT NULL REFERENCES users (id),
+        b_id       text        NOT NULL REFERENCES users (id),
+        created_at timestamptz NOT NULL,
+        last_at    timestamptz NOT NULL,
+        CHECK (a_id < b_id),
+        UNIQUE (a_id, b_id)
+      );
+      CREATE INDEX chats_b ON chats (b_id);
+      CREATE TABLE chat_messages (
+        id              text        PRIMARY KEY,
+        chat_id         text        NOT NULL REFERENCES chats (id),
+        sender_id       text        NOT NULL REFERENCES users (id),
+        words           text        NOT NULL DEFAULT '',
+        attachment_kind text,
+        attachment_id   text,
+        -- A quick reaction to a YuhYarn: a YuhShi sticker or a flag.
+        reaction_kind   text        CHECK (reaction_kind IN ('sticker', 'flag')),
+        reaction_id     text,
+        reply_to        text,
+        -- What the message is about (a YuhYarn with its moment, a video, a listing) and the question it answers.
+        about_kind      text,
+        about_id        text,
+        about_at        integer,
+        asked           text,
+        lang            text,
+        at              timestamptz NOT NULL,
+        seen_at         timestamptz,
+        edited_at       timestamptz,
+        edits           integer     NOT NULL DEFAULT 0,
+        removed_at      timestamptz,
+        hidden_for      text[]      NOT NULL DEFAULT '{}'
+      );
+      CREATE INDEX chat_messages_chat ON chat_messages (chat_id, at DESC, id DESC);
+      CREATE INDEX chat_messages_about ON chat_messages (about_id) WHERE about_id IS NOT NULL;
+      -- Earlier words of an edited or removed message: 30 days for safety review of reports, then deleted.
+      CREATE TABLE chat_versions (
+        message_id text        NOT NULL,
+        words      text        NOT NULL,
+        saved_at   timestamptz NOT NULL
+      );
+      CREATE INDEX chat_versions_message ON chat_versions (message_id);
+      CREATE TABLE chat_translations (
+        message_id text        NOT NULL REFERENCES chat_messages (id) ON DELETE CASCADE,
+        lang       text        NOT NULL,
+        words      text        NOT NULL,
+        source     text        NOT NULL,
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (message_id, lang)
+      );
+      -- Every time staff open a reported message (never any other message).
+      CREATE TABLE chat_staff_looks (
+        message_id text        NOT NULL,
+        staff_id   text        NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      -- YuhYarn replies (owner, 2026-12-23): who can reply to each YuhYarn, its Ask sticker, and the answers to it.
+      CREATE TABLE yarn_reply_settings (
+        video_id text   PRIMARY KEY REFERENCES video_posts (id),
+        who      text   NOT NULL CHECK (who IN ('keepups', 'chosen', 'nobody')),
+        chosen   text[] NOT NULL DEFAULT '{}'
+      );
+      CREATE TABLE yarn_asks (
+        video_id text        PRIMARY KEY REFERENCES video_posts (id),
+        kind     text        NOT NULL CHECK (kind IN ('question', 'poll', 'word')),
+        question text        NOT NULL,
+        options  jsonb       NOT NULL DEFAULT '[]',
+        at       timestamptz NOT NULL
+      );
+      CREATE TABLE yarn_poll_answers (
+        video_id text        NOT NULL REFERENCES video_posts (id),
+        user_id  text        NOT NULL REFERENCES users (id),
+        choice   text        NOT NULL,
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (video_id, user_id)
+      );
+    `,
+  },
+];

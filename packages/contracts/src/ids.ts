@@ -11,6 +11,8 @@ export const idPrefixes = {
   exchange: 'xch',
   stamp: 'stp',
   message: 'msg',
+  /** A YuhChat between two people who keep up with each other (build session M1). */
+  chat: 'cht',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',

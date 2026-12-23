@@ -98,6 +98,16 @@
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
   },
   {
+   "id": "chat",
+   "default": true,
+   "what": "Someone who keeps up with you wrote to you in YuhChat, or replied to your YuhYarn (one row for each person, never a count)"
+  },
+  {
+   "id": "yarn-reaction",
+   "default": true,
+   "what": "Someone reacted to your YuhYarn (several reactions from one person are one row)"
+  },
+  {
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"
