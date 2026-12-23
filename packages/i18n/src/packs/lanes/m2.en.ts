@@ -5,6 +5,6 @@ export const m2En = {
   "drops.card.loading": "Loading the YuhDrop",
   "drops.card.withdrawn": "This YuhDrop was withdrawn",
   "drops.card.unavailable": "This YuhDrop isn't available",
-  "drops.card.problem": "Couldn't load · Try again",
-  "drops.card.offline": "You're offline · Try again",
+  "drops.card.problem": "Couldn't load · try again",
+  "drops.card.offline": "You're offline · try again",
 } as const;
