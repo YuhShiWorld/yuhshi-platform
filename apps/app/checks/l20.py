@@ -1543,8 +1543,7 @@ YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'ya
 
 def settled(page, test_id):
     """Waits until something has stopped moving before it is tapped: a writing bar rises onto the keyboard's place over
-    about 200 ms (rule 35), and on a slow machine a tap landed beside it, which rightly folds the bar (WebKit, seen on
-    pull requests 300 and 302)."""
+    about 200 ms (rule 35), and a tap on a slow machine could land beside it."""
     page.get_by_test_id(test_id).first.wait_for()
     last, still = None, 0
     for _ in range(100):
@@ -2665,7 +2664,7 @@ def run():
                     # The tools come in once the bar is in use (YouTube's quiet bar).
                     page.get_by_test_id('comment-words-vid_V1').click()
                     settled(page, 'comment-attach-vid_V1')
-                    page.get_by_test_id('comment-attach-vid_V1').click()
+                    page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
                     # The one picker (Facebook's): tabs, mood chips and a grid of 4; the emoji list loads the first time.
                     try:
                         page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
@@ -2714,7 +2713,7 @@ def run():
                     page.get_by_test_id('video-comments').click()
                     page.get_by_test_id('comment-words-vid_V1').click()
                     settled(page, 'comment-attach-vid_V1')
-                    page.get_by_test_id('comment-attach-vid_V1').click()
+                    page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
                     page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
                     # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
                     # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.

@@ -354,6 +354,9 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
       await waitFor(() => expect(roomTop()).toBeNull());
       expect(getComputedStyle(screen.getByTestId('float-room')).paddingBottom).toBe('0px');
       expect(document.activeElement).toBe(box);
+      // A touch on the bar's own Send is a tap on it, even where a very short window put the bar that low.
+      act(() => void screen.getByTestId('float-send').dispatchEvent(new MouseEvent('pointerdown', { clientY: window.innerHeight - 10, bubbles: true })));
+      expect(document.activeElement).toBe(box);
       // A touch where the keyboard would be proves it is gone: the field is left, and the bar folds.
       act(() => void window.dispatchEvent(new MouseEvent('pointerdown', { clientY: window.innerHeight - 10, bubbles: true })));
       await waitFor(() => expect(document.activeElement).not.toBe(box));
