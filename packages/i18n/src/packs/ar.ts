@@ -1,4 +1,9 @@
 import type { Pack } from '../pack';
+import { m1Ar } from './lanes/m1.ar';
+import { m2Ar } from './lanes/m2.ar';
+import { m3Ar } from './lanes/m3.ar';
+import { m4Ar } from './lanes/m4.ar';
+import { m5Ar } from './lanes/m5.ar';
 
 /**
  * Arabic (right to left). DRAFT: written by the build session for right-to-left checks. Shown only in
@@ -4026,4 +4031,11 @@ export const ar: Pack = {
   "keepUpAlerts.hint.nothing": "بلا تنبيهات. تبقى متابعًا",
   "keepUpAlerts.choice": "اختياري",
   "keepUpAlerts.hint.choice": "اختر كل نوع ومتى وأين",
+
+  // Each build session's own words.
+  ...m1Ar,
+  ...m2Ar,
+  ...m3Ar,
+  ...m4Ar,
+  ...m5Ar,
 };

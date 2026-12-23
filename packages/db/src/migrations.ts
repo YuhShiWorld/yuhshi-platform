@@ -1,4 +1,9 @@
 import type { Db } from './db';
+import { m1Migrations } from './lanes/m1';
+import { m2Migrations } from './lanes/m2';
+import { m3Migrations } from './lanes/m3';
+import { m4Migrations } from './lanes/m4';
+import { m5Migrations } from './lanes/m5';
 
 /**
  * Migrations run in order, once each, recorded in schema_migrations.
@@ -1978,6 +1983,12 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  // Each build session's own changes, after the shared ones.
+  ...m1Migrations,
+  ...m2Migrations,
+  ...m3Migrations,
+  ...m4Migrations,
+  ...m5Migrations,
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

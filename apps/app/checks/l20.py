@@ -8,6 +8,7 @@ answers the API from a fake, so every state can be reached.
     python3 checks/l20.py [out-dir]
 """
 import http.server
+import importlib
 import json
 import os
 import math
@@ -21,6 +22,8 @@ from functools import partial
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)]  # the build sessions' own checks
 DIST = os.path.join(HERE, '..', 'dist')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20'
 os.makedirs(OUT, exist_ok=True)
@@ -150,6 +153,10 @@ class FakeApi:
         path = req.url.split('://', 1)[1].split('/', 1)[1]
         path = '/' + path.split('?')[0]
         body = lambda status, data: route.fulfill(status=status, content_type='application/json', body=json.dumps(data))
+        for lane in LANES:
+            said = lane.answer(self, req.method, path, req)
+            if said is not None:
+                return body(*said)
         if path == '/v1/auth/outside':
             return body(200, {'ok': True, 'providers': [{'id': 'google'}, {'id': 'microsoft'}, {'id': 'apple'}]})
         if path == '/v1/auth/email/start':
@@ -1346,6 +1353,10 @@ STATES = [
     ('cover-end', '/profile/cover', True, 'scroll-end'),
     ('profile-cover-none', '/profile', True, 'cover-none'),
 ]
+
+# The build sessions' own states (checks/lanes), so this file never changes for them.
+for lane in LANES:
+    STATES += lane.STATES
 
 CHECK = r"""
 () => {
@@ -3120,7 +3131,13 @@ def run():
                 if setup == 'language':
                     page.get_by_test_id('signin-language-row').click()
                     page.wait_for_timeout(500)
+                for lane in LANES:
+                    if any(name == st[0] for st in lane.STATES):
+                        lane.prepare(page, setup)
                 problems = page.evaluate(CHECK)
+                for lane in LANES:
+                    if any(name == st[0] for st in lane.STATES):
+                        problems += lane.check(page, name)
                 # The bottom bar passes through only over a playing video (owner, 2026-12-18); the end of a set and the
                 # screens without a video keep the plain bar, and nothing scrollable ends under it.
                 if path == '/discover' and width < 1024 and setup in ('video-end', None, 'video-comments'):
