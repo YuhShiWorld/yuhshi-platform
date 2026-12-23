@@ -1776,6 +1776,44 @@
    "path": "/assist"
   },
   {
+   "id": "settings.my-data",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Download my data"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/download-data"
+  },
+  {
+   "id": "settings.leave",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Delete my account"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/delete-account"
+  },
+  {
    "id": "profile.letter",
    "kind": "screen",
    "tab": "profile",

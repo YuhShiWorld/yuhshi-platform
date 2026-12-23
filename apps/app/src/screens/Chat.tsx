@@ -399,7 +399,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       <View style={{ backgroundColor: colors.background.card, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: space.md, paddingVertical: space.sm }} testID="chat-foot">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center' }}>
           {data && !data.canWrite ? (
-            <Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.sm }} testID="chat-cant-write">{w.t('chat.notBoth')}</Text>
+            <Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.sm }} testID="chat-cant-write">{w.t(person?.displayName || person?.username ? 'chat.notBoth' : 'chat.wasDeleted')}</Text>
           ) : (
             <ChatBar
               to={userId}
