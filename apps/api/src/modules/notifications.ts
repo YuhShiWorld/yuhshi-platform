@@ -77,7 +77,7 @@ export function notificationsModule(ctx: AppContext) {
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE n.actor_id IS NOT NULL AND ((b.blocker_id = $1 AND b.blocked_id = n.actor_id) OR (b.blocker_id = n.actor_id AND b.blocked_id = $1)))
            -- A Live that ended before it was opened leaves the list: there is nothing left to join, and a recording is only its host's.
            AND NOT (n.kind = 'pub-live' AND n.read_at IS NULL AND p.ended_at IS NOT NULL)
-         ORDER BY n.at DESC LIMIT 300`,
+         ORDER BY n.at DESC, n.id DESC LIMIT 300`,
         [userId],
       );
       let items = grouped(rows.map((r) => ({ id: r.id, kind: r.kind, subject: r.subject, actor: r.actor_id, link: r.link, why: r.why, live: r.still === true, remindAt: r.remind_at ? new Date(r.remind_at).toISOString() : null, at: new Date(r.at).toISOString(), readAt: r.read_at ? new Date(r.read_at).toISOString() : null })));
