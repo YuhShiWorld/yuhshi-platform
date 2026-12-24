@@ -18,6 +18,8 @@ export interface Camera {
   setTorch: (on: boolean) => boolean;
   start: () => boolean;
   stop: () => Promise<Recorded | null>;
+  /** A still photo from the camera as it is now (never mirrored), or null when there is no picture yet. */
+  snap: () => Promise<Recorded | null>;
   retry: () => void;
   /** About how many bytes a second of recording takes, for the space left. */
   bytesPerSecond: number;
@@ -118,6 +120,22 @@ export function useCamera(active: boolean): Camera {
     [],
   );
 
+  const snap = useCallback(
+    () =>
+      new Promise<Recorded | null>((done) => {
+        const v = videoEl.current;
+        if (!v || !v.videoWidth || typeof document === 'undefined') return done(null);
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth;
+        c.height = v.videoHeight;
+        const g = c.getContext('2d');
+        if (!g) return done(null);
+        g.drawImage(v, 0, 0);
+        c.toBlob((b) => done(b ? { blob: b, uri: null, type: 'image/jpeg', seconds: 0 } : null), 'image/jpeg', 0.92);
+      }),
+    [],
+  );
+
   const setTorch = useCallback((on: boolean) => {
     const track = stream.current?.getVideoTracks()[0];
     const caps = track?.getCapabilities?.() as { torch?: boolean } | undefined;
@@ -134,6 +152,7 @@ export function useCamera(active: boolean): Camera {
     setTorch,
     start,
     stop,
+    snap,
     retry: () => setAttempt((n) => n + 1),
     bytesPerSecond: (BITS + 128_000) / 8,
     surface: <View ref={host as never} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, overflow: 'hidden' }} />,

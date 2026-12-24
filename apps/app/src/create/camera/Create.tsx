@@ -778,7 +778,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
 }
 
 /** Full screen on phones; a centred 9:16 column on wide screens, the space around it dark. */
-function CameraFrame({ column, children }: { column: number; children: ReactNode }) {
+export function CameraFrame({ column, children }: { column: number; children: ReactNode }) {
   const cinema = useCinema();
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 50, backgroundColor: neutral.deepUniverse, alignItems: 'center' }} testID="create">
@@ -873,7 +873,7 @@ function Countdown({ n }: { n: number }) {
   );
 }
 
-function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => void }) {
+export function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => void }) {
   const { w } = useApp();
   const cinema = useCinema();
   const { edge } = useSpacing();
@@ -1000,7 +1000,7 @@ function Bottom(props: {
 }
 
 /** Tap to start and stop, or hold to record while pressed; the inner colour is the format's, a ring fills as the length is used. */
-function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'; recording: boolean; fraction: number; disabled: boolean; onPress: () => void; onHoldStart: () => void; onHoldEnd: () => void; modeName: string; used: number; length: number }) {
+export function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'; recording: boolean; fraction: number; disabled: boolean; onPress: () => void; onHoldStart: () => void; onHoldEnd: () => void; modeName: string; used: number; length: number; label?: string; hint?: string; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const size = parts.camera.record;
@@ -1010,15 +1010,15 @@ function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pul
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={props.recording ? w.t('create.stop') : w.t('create.record', { name: props.modeName })}
-      accessibilityHint={w.t('create.recordHint', { used: clock(props.used), length: clock(props.length) })}
+      accessibilityLabel={props.recording ? w.t('create.stop') : (props.label ?? w.t('create.record', { name: props.modeName }))}
+      accessibilityHint={props.hint ?? w.t('create.recordHint', { used: clock(props.used), length: clock(props.length) })}
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}
       onLongPress={props.onHoldStart}
       onPressOut={props.onHoldEnd}
       delayLongPress={350}
-      testID="create-record"
+      testID={props.testID ?? 'create-record'}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: props.disabled ? 0.5 : 1 }}
     >
       <Svg width={size} height={size} style={{ position: 'absolute' }}>

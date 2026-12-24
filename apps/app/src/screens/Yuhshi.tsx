@@ -538,8 +538,8 @@ function TurnComposer(p: {
   saveOk: boolean;
   setSaveOk: (v: boolean) => void;
   /**
-   * Tells the other person what is happening here: writing, or adding a photo or video. The phone's own camera never
-   * says beforehand whether it takes a photo or a video, so it is never told as recording: the sign is never wrong.
+   * Tells the other person what is happening here: writing, adding a photo or video, or recording, which YuhShi's own
+   * camera tells only while it really records.
    */
   tell: (what: 'writing' | 'photo' | 'video' | null) => void;
   onSend: () => void;
@@ -592,7 +592,7 @@ function TurnComposer(p: {
       <Text variant="body.primary">{p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
       {/* The media tools run here without buttons of their own: their notes show in the turn. The turn's sound slot
           ("voice" in the turn) holds a chosen sound file; there are no voice notes (owner, 2026-12-18). */}
-      <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} />
+      <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} onDoing={p.tell} />
       <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} take={photoTake} />
       <SoundFileButton exchangeId={x.id} onAdded={(id) => p.setVoice(id)} start={soundStart} />
       <VideoButton exchangeId={x.id} onAdded={(v) => p.setVideo(v.id)} take={videoTake} />
@@ -616,7 +616,7 @@ function TurnComposer(p: {
         tools={
           <>
             {/* Facebook's two tools (owner, 2026-12-18): the camera picks a photo or video (held: take one), ＋ everything else; cards stay a turn's own kind. */}
-            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => { p.tell('photo'); begin(cameraStart); }} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => { p.tell('photo'); begin(mediaStart); }} testID={`photo-${x.id}`} />
+            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => begin(cameraStart)} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => { p.tell('photo'); begin(mediaStart); }} testID={`photo-${x.id}`} />
             {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`)}
             {tool('cards', 'text', w.t('turn.cardsButton'), `cards-${x.id}`)}
           </>

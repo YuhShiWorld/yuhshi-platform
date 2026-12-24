@@ -135,4 +135,16 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'editor.when.nowEnd': 'من هنا حتى النهاية',
   'editor.textHintTouch': 'حرّك بإصبع واحد، وكبّر أو صغّر بإصبعين، ولُفّ للتدوير. اسحب إلى سلة المهملات للإزالة.',
   'editor.textHintButtons': 'اسحب للتحريك. اختر شيئًا على الصورة لتغيير حجمه أو تدويره أو إزالته، أو استخدم الأسهم و+ و−.',
+  // YuhShi's own camera in a writing bar.
+  "quickCamera.recording": "جارٍ التسجيل · {seconds} ث",
+  "quickCamera.phoneCamera": "استخدم كاميرا الهاتف",
+  "quickCamera.hint": "اضغط لالتقاط صورة، واضغط مطولًا لتسجيل فيديو",
+  "quickCamera.hintButtons": "التقط صورة أو سجّل فيديو",
+  "quickCamera.flip": "قلب",
+  "quickCamera.photo": "صورة",
+  "quickCamera.video": "فيديو",
+  "quickCamera.record": "سجّل فيديو",
+  "quickCamera.shutter": "التقط صورة",
+  "quickCamera.recordHint": "يسجّل حتى توقفه.",
+  "quickCamera.shutterHint": "اضغط لالتقاط صورة، واضغط مطولًا لتسجيل فيديو.",
 };

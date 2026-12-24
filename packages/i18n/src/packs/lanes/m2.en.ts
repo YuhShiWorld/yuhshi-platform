@@ -134,4 +134,16 @@ export const m2En = {
   'editor.when.nowEnd': 'From here to the end',
   'editor.textHintTouch': 'Move with one finger, pinch to size, twist to turn. Drag to the bin to remove.',
   'editor.textHintButtons': 'Drag to move. Choose something on the picture to size, turn or remove it, or use the arrows, + and −.',
+  // YuhShi's own camera in a writing bar (owner, 2026-12-24).
+  "quickCamera.recording": "Recording · {seconds}s",
+  "quickCamera.phoneCamera": "Use the phone's camera",
+  "quickCamera.hint": "Tap for a photo, hold for a video",
+  "quickCamera.hintButtons": "Take a photo, or record a video",
+  "quickCamera.flip": "Flip",
+  "quickCamera.photo": "Photo",
+  "quickCamera.video": "Video",
+  "quickCamera.record": "Record a video",
+  "quickCamera.shutter": "Take a photo",
+  "quickCamera.recordHint": "Records until you stop it.",
+  "quickCamera.shutterHint": "Tap for a photo, hold to record a video.",
 } as const;

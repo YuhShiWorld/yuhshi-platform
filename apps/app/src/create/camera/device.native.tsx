@@ -40,6 +40,11 @@ export function useCamera(active: boolean): Camera {
     return out?.uri ? { blob: null, uri: out.uri, type: 'video/mp4', seconds: (Date.now() - r.at) / 1000 } : null;
   }, []);
 
+  const snap = useCallback(async (): Promise<Recorded | null> => {
+    const out = await view.current?.takePictureAsync({ quality: 0.92 }).catch(() => undefined);
+    return out?.uri ? { blob: null, uri: out.uri, type: 'image/jpeg', seconds: 0 } : null;
+  }, []);
+
   const surface: ReactNode =
     active && state === 'on' ? (
       <CameraView ref={view} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} facing={facing} mode="video" enableTorch={torch} mute={!mic?.granted} />
@@ -57,6 +62,7 @@ export function useCamera(active: boolean): Camera {
     },
     start,
     stop,
+    snap,
     retry: () => {
       void askCam();
       void askMic();
