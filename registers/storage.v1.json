@@ -535,6 +535,35 @@
    "sharedDevice": "kept only for the person waiting; ended on Clear my settings"
   },
   {
+   "name": "yuh_invite",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "account",
+   "kind": "essential",
+   "purpose": {
+    "en": "The invitation you opened, so it is still there after you sign up. It is only sent if you choose to tell the person who invited you."
+   },
+   "keepsFor": "30 days",
+   "sizeBudget": 128,
+   "sizeBudgetLite": 128,
+   "clearedWhen": [
+    "expiry",
+    "sign-out",
+    "clear-my-settings",
+    "sign-out-all-devices"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
    "name": "yuh_resume",
    "where": "local-storage",
    "platforms": [

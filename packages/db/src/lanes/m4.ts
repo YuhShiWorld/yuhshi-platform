@@ -203,4 +203,29 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE learn_courses ADD COLUMN taster_id text;
     `,
   },
+  {
+    // Inviting friends (registers/invites.v1.json): invitations, who said they joined from one, and the cover on yours.
+    id: 'm4_007_invites',
+    sql: `
+      CREATE TABLE invites (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        code text NOT NULL UNIQUE,
+        note text,
+        cover text NOT NULL DEFAULT 'plain',
+        created_at timestamptz NOT NULL,
+        ends_at timestamptz NOT NULL,
+        back_at timestamptz
+      );
+      CREATE INDEX invites_user ON invites (user_id, created_at);
+      CREATE TABLE invite_joins (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        invite_id text NOT NULL REFERENCES invites (id) ON DELETE CASCADE,
+        inviter_id text NOT NULL REFERENCES users (id),
+        at timestamptz NOT NULL,
+        checked_at timestamptz
+      );
+      CREATE INDEX invite_joins_inviter ON invite_joins (inviter_id, at);
+    `,
+  },
 ];

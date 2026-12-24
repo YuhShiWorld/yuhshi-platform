@@ -470,6 +470,9 @@ importers:
 
   apps/site:
     dependencies:
+      '@yuhshi/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@yuhshi/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

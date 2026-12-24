@@ -12,6 +12,7 @@ LEARN = '/home/lessons'
 EXPLORE = '/world/explore'
 EXPLORE_EDIT = '/world/explore/details'
 DAY = '/world/yuhshi-day'
+INVITE = '/profile/invite'
 
 STATES = [
     ('m4-learn-home', LEARN, True, 'm4-learn-home'),
@@ -38,6 +39,7 @@ STATES = [
     ('m4-course-public', LEARN, True, 'm4-course-public'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', DAY, True, f'm4-day-{x}') for x in ('far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
+ + [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -108,6 +110,40 @@ def experiences(st):
 
 
 
+NOTE = 'Come and meet the world with me. The first person I met taught me to say good morning in Portuguese.'
+
+
+def invite(i, note, cover='plain'):
+    return {'id': f'inv_{i}', 'code': f'k7m2p9q{i}', 'note': note, 'cover': cover, 'link': f'https://yuhshi.com/invite/k7m2p9q{i}', 'at': '2026-12-20T10:00:00.000Z', 'endsAt': '2027-03-20T10:00:00.000Z'}
+
+
+def invite_answer(st, method, path):
+    x = st[len('m4-invite-'):]
+    if x == 'error':
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
+    if path.startswith('/v1/invites/from/'):
+        return 200, {'ok': True, 'invite': {'name': 'Kofi Boateng', 'country': 'GH', 'note': NOTE, 'cover': 'waves'}, 'person': KOFI}
+    if x == 'note' and method == 'POST':
+        return 422, {'ok': False, 'code': 'invalid', 'field': 'note', 'message': 'A note can’t share phone numbers, addresses, other apps or payment details.'}
+    has = x == 'covers'
+    return 200, {'ok': True, 'covers': ['plain', 'dawn', 'sky', 'waves', 'weave'] if has else ['plain'], 'invites': [invite(2, NOTE, 'weave'), invite(3, None)] if has else [], 'joined': [KOFI, {**AMARA, 'displayName': 'Fatoumata Diallo-Christensen', 'username': 'fatou.diallo', 'country': 'SN'}] if has else []}
+
+
+def invites(page, tid, x):
+    if x == 'error':
+        return tid('invite-problem').wait_for()
+    tid('invite-make').wait_for()
+    if x == 'covers':
+        tid('invite-cover-sky').click()
+        tid('invite-inv_2').wait_for()
+    elif x == 'age':
+        tid('invite-age').wait_for()
+    elif x == 'note':
+        tid('invite-note').fill('Write to me on +233 24 123 4567')
+        tid('invite-make').click()
+        page.get_by_text('A note can’t share').first.wait_for()
+
+
 # YuhShi Day: the clock is set to the moment each picture is about.
 DAY_AT = {'far': '2026-12-24T18:00:00Z', 'soon': '2027-10-02T12:18:00Z', 'soon-reminding': '2027-10-02T12:18:00Z', 'recap': '2027-10-10T08:00:00Z', 'recap-empty': '2027-10-10T08:00:00Z'}
 STAMP = {'year': 2027, 'yours': 'GH', 'theirs': 'BR', 'at': '2027-10-09T09:20:00.000Z', 'with': 'Lucas'}
@@ -163,8 +199,10 @@ HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
-    if st.startswith('m4-') and st != 'm4-learn-teaching':
+    if st.startswith('m4-') and st not in ('m4-learn-teaching', 'm4-invite-age'):
         api.age = 'done'
+    if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
+        return invite_answer(st, method, path)
     if st.startswith('m4-day-') and path.startswith('/v1/day'):
         return day_answer(st, path)
     if st.startswith('m4-day-') and path.startswith('/v1/market/items/'):
@@ -287,6 +325,9 @@ def prepare(page, setup):
     if setup.startswith('m4-day-'):
         day(page, tid, setup[len('m4-day-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-invite-'):
+        invites(page, tid, setup[len('m4-invite-'):])
+        return page.wait_for_timeout(300)
     if setup.startswith('m4-explore-'):
         explore(page, tid, setup[len('m4-explore-'):])
         return page.wait_for_timeout(300)
@@ -374,6 +415,8 @@ def check(page, name):
     # YuhShi Day never says how many people take part, and never ranks anyone (L37).
     if name.startswith('m4-day-') and re.search(r'\d+ (people|members|others)|rank #|top \d', page.evaluate("() => document.querySelector('#root').innerText")):
         out.append('YuhShi Day shows a count of people or a ranking')
+    if name.startswith('m4-invite-') and re.search(r'\d+ (friends|people|joined|invited)', page.evaluate("() => document.querySelector('#root').innerText")):
+        out.append('a count of invited people shows')
     # No public counts anywhere in YuhLearn (rule 31).
     words = page.evaluate("() => document.querySelector('#root').innerText")
     if name not in ('m4-lesson-details', 'm4-lesson-public') and re.search(r'\d+ (learners|views|people have finished)', words):

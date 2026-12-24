@@ -1,0 +1,10 @@
+/* An invitation: the passport beside the note, or above it where there is less room. */
+.invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-lg); align-items: center; width: 100%; min-width: 0; }
+.passport { width: 100%; max-width: 13rem; justify-self: center; }
+.passport svg { display: block; width: 100%; height: auto; }
+.words { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-md); min-width: 0; overflow-wrap: anywhere; }
+.words p, .words blockquote { margin: 0; }
+.words blockquote { font-size: 1.25rem; font-weight: 600; }
+.words a:not(:global(.button)) { color: var(--yh-brand-text); }
+.from { display: flex; align-items: center; gap: var(--yh-space-xs); }
+@media (min-width: 48rem) { .invite { grid-template-columns: 13rem minmax(0, 1fr); gap: var(--yh-space-xl); } }

@@ -59,6 +59,8 @@ class Api(BaseHTTPRequestHandler):
             return self.say(200, {'ok': True, 'courses': [COURSE, PAID]})
         if path == 'items/lesson/b8nq4tyw':
             return self.say(410, {'ok': False, 'code': 'gone'})
+        if path == 'invites/k7m2p9qa':
+            return self.say(200, {'ok': True, 'invite': {'name': 'Fatoumata Diallo-Christensen', 'country': 'SN', 'note': 'Come and meet the world with me. The first person I met taught me to say good morning in Portuguese.', 'cover': 'weave'}})
         if path == 'day':
             return self.say(200, {'ok': True, 'recap': {'year': 2027, 'countries': ['BR', 'GH', 'JP', 'KE', 'VC']}})
         kind = path.replace('items/', '')
@@ -75,7 +77,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'day': '/en/yuhshi-day', 'lessons': '/en/lessons', 'lessons-none': '/en/lessons?subject=music', 'courses': '/en/courses', 'lesson': f"/en{ONE['path']}", 'course': f"/en{COURSE['path']}", 'course-paid': f"/en{PAID['path']}", 'private': '/en/lessons/x3ad6pqe'}
+PAGES = {'invite': '/en/invite/k7m2p9qa', 'invite-closed': '/en/invite/k7m2p9qb', 'day': '/en/yuhshi-day', 'lessons': '/en/lessons', 'lessons-none': '/en/lessons?subject=music', 'courses': '/en/courses', 'lesson': f"/en{ONE['path']}", 'course': f"/en{COURSE['path']}", 'course-paid': f"/en{PAID['path']}", 'private': '/en/lessons/x3ad6pqe'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -105,7 +107,7 @@ try:
         return r.status, re.sub(r'^https?://[^/]+', '', r.headers.get('location') or '')
 
     # Old names go on for good, a paid course's lesson leads to its course, a removed one says it is gone.
-    for path, want in {'/en/lessons/old-name-k7fq2m9x': (301, f"/en{ONE['path']}"), '/en/lessons/anything-q8vh3kre': (301, f"/en{PAID['path']}"), '/en/lessons/b8nq4tyw': (410, ''), '/yuhshi-day': (302, '/en/yuhshi-day'), '/yuhshi-day.ics': (200, ''), '/lessons': (302, '/en/lessons'), '/en/lessons/zzzz2222': (404, '')}.items():
+    for path, want in {'/en/lessons/old-name-k7fq2m9x': (301, f"/en{ONE['path']}"), '/en/lessons/anything-q8vh3kre': (301, f"/en{PAID['path']}"), '/en/lessons/b8nq4tyw': (410, ''), '/invite/k7m2p9qa': (302, '/en/invite/k7m2p9qa'), '/yuhshi-day': (302, '/en/yuhshi-day'), '/yuhshi-day.ics': (200, ''), '/lessons': (302, '/en/lessons'), '/en/lessons/zzzz2222': (404, '')}.items():
         if where(path) != want:
             report.append({'state': path, 'problems': [f'answered {where(path)}, not {want}']})
     with sync_playwright() as p:
@@ -121,7 +123,7 @@ try:
                 tag = f'm4-{name}-{w}-{scheme}-x{z}'
                 problems = pg.evaluate(CHECK)
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name in ('course-paid', 'private')):
+                if ('noindex' in robots) != (name in ('course-paid', 'private', 'invite', 'invite-closed')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:

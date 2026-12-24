@@ -107,6 +107,8 @@ export const idPrefixes = {
   experience: 'exp',
   /** One time an experience happens. */
   exploreSession: 'exs',
+  /** An invitation to YuhShi: a blank passport with a note. */
+  invite: 'inv',
   // M2 (YuhDrop): a whole call kept as a drop.
   drop: 'drp',
 } as const;
