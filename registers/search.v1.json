@@ -174,6 +174,36 @@
      "description": "Courses of 3 or more YuhLessons, taught by people on YuhShi in the language they live in, at your own pace."
     }
    }
+  },
+  "yuhmarket": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhMarket: digital things made by people around the world",
+     "description": "Books, music, art, templates, fonts and more, made by people on YuhShi. A person checks every item before anyone sees it."
+    }
+   }
+  },
+  "yuhstore": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhStore: apps that work with YuhShi",
+     "description": "Mini apps and connected apps for learning, calls and everyday tools. Each one is checked, and uses only what you switch on."
+    }
+   }
+  },
+  "yuhwork": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhWork: ask people around the world for a quote",
+     "description": "Translation, design, writing, music and more, done by people on YuhShi. Asking for a quote is free with a YuhShi account."
+    }
+   }
   }
  }
 }

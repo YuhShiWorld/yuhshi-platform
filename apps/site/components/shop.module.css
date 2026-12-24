@@ -1,0 +1,6 @@
+/* YuhMarket, YuhStore and YuhWork on yuhshi.com, on top of learn.module.css's one column. */
+.pictures { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); align-items: start; }
+.pictures img { width: 100%; border-radius: var(--yh-card-radius); }
+.cover { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--yh-card-radius); }
+.icon { width: 4rem; height: 4rem; border-radius: var(--yh-card-radius); }
+.sample { font-size: var(--yh-type-heading-section-size); line-height: 1.4; }

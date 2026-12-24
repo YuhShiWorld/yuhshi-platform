@@ -383,6 +383,9 @@ EVERY_NAME = '''(codes) => {
     places++;
     for (const x of tried) {
       n.data = was.replace(here, x);
+      // A name too wide for its line runs off the screen without breaking (CI met Bosnia & Herzegovina as Spin's heading).
+      const box = n.parentElement.getBoundingClientRect();
+      if (n.parentElement.scrollWidth > n.parentElement.clientWidth + 1 || box.right > innerWidth + 1 || box.left < -1) bad.add(x + ' runs off in ' + (n.parentElement.closest('[data-testid]')?.dataset.testid ?? '?').replace(/-[A-Z]{2}$/, ''));
       for (const m of n.data.matchAll(/[\\p{L}\\p{M}]{4,}/gu)) {
         const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
         if (new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1) bad.add(m[0] + ' in ' + (n.parentElement.closest('[data-testid]')?.dataset.testid ?? '?').replace(/-[A-Z]{2}$/, ''));
@@ -767,7 +770,7 @@ def check(page, name):
         got = page.evaluate(EVERY_NAME, PLACES)
         if not got['places'] and name != 'm4-quiz-said':
             out.append('no place name was found to try')
-        out += [f'a place name breaks: {x}' for x in got['bad'][:6]]
+        out += [f'a place name breaks or runs off: {x}' for x in got['bad'][:6]]
     if name.startswith('m4-quiz-') and re.search(r'\b(score|points|streak|\d+ (right|correct))\b', page.evaluate("() => document.querySelector('#root').innerText").replace('No score', ''), re.I):
         out.append('the quiz shows a score')
     # No public counts anywhere in YuhLearn (rule 31).

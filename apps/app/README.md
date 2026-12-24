@@ -954,3 +954,19 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | Two payments at once passing a limit | Buyers | Checked again when paid; the second goes back |
 | The last gift sent twice, or sent and given back | Buyers, YuhShi | One change at a time in the database |
 | Pressure on creators or fans | Everyone | Receiving is off until turned on; no public values, totals or rankings |
+
+## Safety risk assessment (S1): the seventh join
+
+### Games (Swap Games, Group YuhShi, Spin the world, World quiz)
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A drawing or video shows something harmful | Both people | Checked like every turn's photo and video before the other person sees it |
+| Contact or payment details in a clue or answer | Everyone | Refused in groups, and in a game's answers and guesses |
+| Strangers in a group put pressure on someone | Everyone | Only people who asked and passed the age check; blocks and earlier safety concerns keep people apart; Report, Block and Leave in the group; nobody is told who left |
+| Games make people chase numbers | Everyone | No scores, streaks, counts, timers, points or gifts |
+| A tradition or country is mocked | Everyone | Report and block; the word lists hold only everyday things |
+
+### Shop pages on yuhshi.com
+
+See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it on, only after a person approved the thing, never a price, count or star, and no record of who reads a page.

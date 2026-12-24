@@ -43,7 +43,8 @@ function say(words: string, lang: string) {
 export function SpinWorld({ nav }: { nav: Navigate }) {
   const { w } = useApp();
   const reduced = useReducedMotion();
-  const globe = useWindowDimensions().width < 300 ? G.globeSmall : G.globe;
+  const narrow = useWindowDimensions().width < 300;
+  const globe = narrow ? G.globeSmall : G.globe;
   const [code, setCode] = useState<string | null>(landed);
   const [passing, setPassing] = useState<string | null>(null);
   const stop = useRef<(() => void) | null>(null);
@@ -85,7 +86,8 @@ export function SpinWorld({ nav }: { nav: Navigate }) {
         </View>
         {p ? (
           <View style={{ gap: space.xs, alignItems: 'center' }} testID="spin-landed">
-            <Text variant="heading.screen" accessibilityRole="header" align="center" testID="spin-country">{w.country(p.code)}</Text>
+            {/* On a very narrow screen or at very large text the name is a card heading, so one long word (Herzegovina, Liechtenstein) stays on the screen. */}
+            <Text variant={narrow || PixelRatio.getFontScale() > 1.4 ? 'heading.card' : 'heading.screen'} accessibilityRole="header" align="center" testID="spin-country">{w.country(p.code)}</Text>
             {hello ? (
               <>
                 <Text variant="body.primary" align="center" style={{ fontWeight: '700' }} {...({ lang: hello.lang } as object)}>{hello.words}</Text>

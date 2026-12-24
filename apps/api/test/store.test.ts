@@ -410,3 +410,22 @@ describe('YuhStore: money, trials, reviews and switching off', () => {
     expect(await ids()).toEqual([]);
   });
 });
+
+describe('YuhStore on yuhshi.com', () => {
+  it('shows an approved app with what it may ask for, listed only when its developer says so, and says it is gone once switched off', async () => {
+    const [d, s] = [await maker('dev.site'), await staffer('staff.site')];
+    const id = await listed(d, s);
+    const code = (await db.query<{ code: string }>('SELECT code FROM store_apps WHERE id = $1', [id]))[0]!.code;
+    const open = async (url: string) => (await app.inject({ url: `/v1/public/${url}` }));
+    const page = (await open(`items/app/${code}`)).json();
+    expect(page).toMatchObject({ index: false, canonical: `/apps/phrasequest-${code}`, thing: { title: 'PhraseQuest', category: 'learning', appKind: 'mini-app', free: true, pictures: [] } });
+    expect(JSON.stringify(page)).not.toMatch(/stars|reviews|people|code_key|secret|userId/);
+    expect((await open(`shop/app/${code}/pictures/${page.thing.icon}`)).headers['content-type']).toBe('image/webp');
+    expect((await open('shop/app')).json().items).toEqual([]);
+    expect((await send(d, `/v1/shop/app/${id}/on-site`, { on: true }, 'PUT')).json()).toMatchObject({ on: true, link: `https://yuhshi.com/apps/phrasequest-${code}` });
+    expect((await open('shop/app?category=learning')).json().items).toMatchObject([{ code }]);
+    expect((await open('shop/app?category=tools')).json().items).toEqual([]);
+    await db.query('UPDATE store_apps SET off_at = now() WHERE id = $1', [id]);
+    expect((await open(`items/app/${code}`)).statusCode).toBe(410);
+  });
+});
