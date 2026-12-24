@@ -1,10 +1,11 @@
 /** The server modules and timed jobs of build session M4 (YuhLearn and YuhExplore). Only session M4 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
 import type { Lane } from './index';
 import { sweepLearnSales } from '../learn-sales';
+import { sweepSwapGames } from '../swap-games';
 import { exploreModule, sweepExploreReminders } from '../modules/explore';
 import { learnModule } from '../modules/learn';
 import { learnPublicModule } from '../modules/learn-public';
 import { invitesModule, sweepInvites } from '../modules/invites';
 import { sweepYuhshiDay, yuhshiDayModule } from '../modules/yuhshi-day';
 
-export const m4: Lane = { modules: [learnModule, learnPublicModule, exploreModule, yuhshiDayModule, invitesModule], jobs: [{ name: 'explore-reminders', every: 60_000, run: sweepExploreReminders }, { name: 'learn-sales', every: 60_000, run: sweepLearnSales }, { name: 'yuhshi-day', every: 60_000, run: sweepYuhshiDay }, { name: 'invites', every: 60_000, run: sweepInvites }] };
+export const m4: Lane = { modules: [learnModule, learnPublicModule, exploreModule, yuhshiDayModule, invitesModule], jobs: [{ name: 'explore-reminders', every: 60_000, run: sweepExploreReminders }, { name: 'learn-sales', every: 60_000, run: sweepLearnSales }, { name: 'yuhshi-day', every: 60_000, run: sweepYuhshiDay }, { name: 'invites', every: 60_000, run: sweepInvites }, { name: 'swap-games', every: 3_600_000, run: sweepSwapGames }] };

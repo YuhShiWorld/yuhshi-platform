@@ -649,6 +649,7 @@
   }
  ],
  "notMenus": [
+  "app: components/DrawPad.tsx: the six colour dots of the drawing paper: ink, then YuhShi's colours in their own order; dots, not words",
   "Lists of content (videos, comments, people in a call, search results, a space's events and library)",
   "Facts rows (an event's host, topic, place; a space's kind, access, places)",
   "SecurityCheckup status rows",

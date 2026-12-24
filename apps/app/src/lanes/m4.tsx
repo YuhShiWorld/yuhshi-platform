@@ -10,6 +10,8 @@ const ExploreHome = lazy(() => import('../screens/Explore').then((m) => ({ defau
 const ExperiencePage = lazy(() => import('../screens/Explore').then((m) => ({ default: m.ExperiencePage })));
 const ExperienceEdit = lazy(() => import('../screens/ExploreEdit').then((m) => ({ default: m.ExperienceEdit })));
 const InviteFriends = lazy(() => import('../screens/Invite').then((m) => ({ default: m.InviteFriends })));
+const SpinWorld = lazy(() => import('../screens/WorldGames').then((m) => ({ default: m.SpinWorld })));
+const WorldQuiz = lazy(() => import('../screens/WorldGames').then((m) => ({ default: m.WorldQuiz })));
 const YuhshiDay = lazy(() => import('../screens/Day').then((m) => ({ default: m.YuhshiDay })));
 
 export const m4: LaneScreens = {
@@ -18,6 +20,8 @@ export const m4: LaneScreens = {
   'learn.course': { title: 'learn.course', show: (nav) => <CoursePage nav={nav} /> },
   'learn.course-edit': { title: 'learn.courseEditTitle', show: (nav) => <CourseEdit nav={nav} /> },
   'profile.invite': { title: 'invite.title', show: (nav) => <InviteFriends nav={nav} /> },
+  'world.spin': { title: 'spin.title', show: (nav) => <SpinWorld nav={nav} /> },
+  'world.quiz': { title: 'quiz.title', show: (nav) => <WorldQuiz nav={nav} /> },
   'day.home': { title: 'day.title', show: (nav) => <YuhshiDay nav={nav} /> },
   'explore.home': { title: 'explore.title', show: (nav) => <ExploreHome nav={nav} /> },
   'explore.experience': { title: 'explore.page', show: (nav) => <ExperiencePage nav={nav} /> },

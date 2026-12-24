@@ -65,6 +65,8 @@
     "./yuhshi-day": "./src/yuhshi-day.ts",
     "./day-art": "./src/day-art.ts",
     "./invites": "./src/invites.ts",
+    "./swap-games": "./src/swap-games.ts",
+    "./world-games": "./src/world-games.ts",
     "./switches": "./src/switches.ts"
   }
 }

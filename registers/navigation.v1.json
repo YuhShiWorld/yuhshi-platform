@@ -959,6 +959,44 @@
    "path": "/world/daily"
   },
   {
+   "id": "world.quiz",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "World quiz"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/quiz"
+  },
+  {
+   "id": "world.spin",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "Spin the world"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/spin"
+  },
+  {
    "id": "world.discoveries",
    "kind": "screen",
    "tab": "world",

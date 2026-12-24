@@ -13,6 +13,7 @@ EXPLORE = '/world/explore'
 EXPLORE_EDIT = '/world/explore/details'
 DAY = '/world/yuhshi-day'
 INVITE = '/profile/invite'
+GAMES = '/discover/exchanges'
 
 STATES = [
     ('m4-learn-home', LEARN, True, 'm4-learn-home'),
@@ -41,6 +42,8 @@ STATES = [
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', DAY, True, f'm4-day-{x}') for x in ('far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
+STATES += [(f'm4-spin-{x}', '/world/spin', True, f'm4-spin-{x}') for x in ('start', 'landed', 'plain')] + [(f'm4-quiz-{x}', '/world/quiz', True, f'm4-quiz-{x}') for x in ('start', 'flag', 'phone', 'greeting', 'time', 'said', 'end')]
+
 
 def mounted(screen, part):
     return part in open(os.path.join(HERE, '..', '..', 'src', 'screens', screen), encoding='utf-8').read()
@@ -52,6 +55,8 @@ if mounted('World.tsx', '<DayCard'):
 # YuhHome is locked: only if the owner says yes.
 if mounted('Home.tsx', '<DayCard'):
     STATES += [('m4-day-card-home', '/home', True, 'm4-day-card-home')]
+if mounted('Yuhshi.tsx', '<SwapGame'):
+    STATES += [(f'm4-game-{x}', GAMES, True, f'm4-game-{x}') for x in ('offer', 'choose', 'act', 'draw', 'drawn', 'sound', 'lines', 'dish', 'move', 'guess', 'guess-line', 'guess-dish', 'said', 'card')]
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
@@ -218,6 +223,101 @@ def day(page, tid, x):
         tid('day-shelf').scroll_into_view_if_needed()
 
 
+def game_answer(st, method, path):
+    x = st[len('m4-game-'):]
+    if path.endswith('/photos'):
+        return 201, {'ok': True, 'id': 'pho_9', 'status': 'shown'}
+    if path != '/v1/exchanges' or method != 'GET':
+        return None
+    one = {'id': 'xch_1', 'status': 'active', 'role': 'asker', 'length': 'mini', 'matching': 'explore-unknown', 'prompt': None, 'dueAt': '2027-01-05T10:00:00.000Z', 'turns': [], 'next': 'share', 'games': [], 'keepInTouch': {'mine': False, 'mutual': False}, 'partner': {'userId': 'usr_a', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}}
+    turn = lambda by, step, words=None: {'by': by, 'step': step, 'words': words, 'card': None, 'at': '2027-01-02T08:00:00.000Z', **({'opened': True, 'editSeconds': 0, 'editsLeft': 5, 'removable': False} if by == 'me' else {})}
+    lines = '1. I learned to swim in the river behind our house\n2. We throw white flowers into the sea at New Year\n3. I have never tasted snow'
+    game = lambda by, name, choices, answer=None, guess=None: {'by': by, 'game': name, 'choices': choices, 'answer': answer, 'guess': guess, 'tried': answer is not None and (by == 'them' or guess is not None)}
+    if x == 'guess':
+        one.update(role='partner', next='try', turns=[{**turn('them', 'share'), 'video': {'id': 'med_3', 'status': 'checking', 'seconds': 9, 'aspect': 0.563, 'signed': False}}], games=[game('them', 'guess-word', ['swimming', 'rain', 'elephant', 'drumming'])])
+    elif x == 'guess-line':
+        one.update(role='partner', next='try', turns=[turn('them', 'share', lines)], games=[game('them', 'two-truths', ['1', '2', '3'])])
+    elif x == 'guess-dish':
+        one.update(role='partner', next='try', turns=[turn('them', 'share', 'Black beans cooked slowly with smoked meat, served on Saturdays with rice, greens and slices of orange.')], games=[game('them', 'taste-tell', None)])
+    elif x == 'said':
+        one.update(role='partner', next='share', turns=[turn('them', 'share', lines), turn('me', 'try')], games=[game('them', 'two-truths', ['1', '2', '3'], '2', '2')])
+    elif x == 'card':
+        one.update(status='completed', next=None, turns=[turn('me', 'share', 'Red rice with a smoky taste, at every wedding'), turn('them', 'try'), turn('them', 'share', lines), turn('me', 'try')], games=[game('me', 'taste-tell', None, 'Jollof rice', 'Paella'), game('them', 'two-truths', ['1', '2', '3'], '2', '1')])
+    return 200, {'ok': True, 'exchanges': [one]}
+
+
+def games(page, tid, x):
+    tid('exchange-xch_1').wait_for()
+    if x == 'card':
+        tid('moment-xch_1').scroll_into_view_if_needed()
+        return
+    if x.startswith('guess') or x == 'said':
+        if x == 'guess':
+            tid('game-choices-xch_1').get_by_text('سباحة' if page.evaluate("() => document.documentElement.lang") == 'ar' else 'Swimming').click()
+        return tid('game-back-xch_1' if x == 'said' else 'game-guess-xch_1').scroll_into_view_if_needed()
+    tid('game-play-xch_1').wait_for()
+    if x == 'offer':
+        return tid('game-play-xch_1').scroll_into_view_if_needed()
+    tid('game-play-xch_1').click()
+    tid('game-guess-word').wait_for()
+    if x == 'choose':
+        return
+    tid('game-' + {'act': 'guess-word', 'draw': 'draw-word', 'drawn': 'draw-word', 'sound': 'street-sound', 'lines': 'two-truths', 'dish': 'taste-tell', 'move': 'teach-move'}[x]).click()
+    tid('game-clue-xch_1').wait_for()
+    page.wait_for_timeout(400)
+    if x == 'drawn':
+        tid('draw-pulse').click()
+        tid('draw-paper').scroll_into_view_if_needed()
+        b = tid('draw-paper').bounding_box()
+        page.mouse.move(b['x'] + b['width'] * 0.3, b['y'] + b['height'] * 0.3)
+        page.mouse.down()
+        for i in range(12):
+            page.mouse.move(b['x'] + b['width'] * (0.3 + i * 0.035), b['y'] + b['height'] * (0.3 + (i % 4) * 0.1))
+        page.mouse.up()
+        page.wait_for_timeout(150)
+    if x == 'lines':
+        for i, t in enumerate(('I have four sisters', 'I walk to work', 'We share the first yam together')):
+            tid(f'game-line-{i + 1}').fill(t)
+    if x == 'dish':
+        tid('game-dish').fill('Jollof rice')
+        tid('game-tell').fill('Red rice with a smoky taste, at every wedding')
+
+
+QUIZ_KIND = {'flag': ('Whose flag', 'لمن هذا'), 'phone': ('phone numbers', 'أرقام هواتف'), 'greeting': ('In which language', 'بأي لغة'), 'time': ('right now', 'أين الساعة')}
+
+
+def world_games(page, tid, setup):
+    if setup.startswith('m4-spin-'):
+        tid('spin-go').wait_for()
+        if setup == 'm4-spin-start':
+            return
+        # A place with a greeting, and one without: both have to look whole.
+        for _ in range(60):
+            tid('spin-go').click()
+            tid('spin-landed').wait_for()
+            if (tid('spin-hear').count() > 0) == (setup == 'm4-spin-landed'):
+                return
+        raise AssertionError('no such place in 60 spins')
+    tid('quiz-start').click() if setup != 'm4-quiz-start' else tid('quiz-start').wait_for()
+    x = setup[len('m4-quiz-'):]
+    if x == 'start':
+        return
+    for _ in range(12):
+        ask = tid('quiz-ask').inner_text()
+        if x in QUIZ_KIND and any(k in ask for k in QUIZ_KIND[x]):
+            return
+        page.locator('[data-testid^=quiz-choice-]').first.click()
+        tid('quiz-said').wait_for()
+        if x == 'said':
+            return tid('quiz-next').scroll_into_view_if_needed()
+        tid('quiz-next').click()
+        if tid('quiz-again').count():
+            if x == 'end':
+                return
+            tid('quiz-again').click()
+    raise AssertionError('that question never came')
+
+
 PAID = ('m4-course-paid', 'm4-course-checkout', 'm4-course-bought')
 HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
 
@@ -229,6 +329,10 @@ def answer(api, method, path, req):
         api.age = 'done'
     if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
         return invite_answer(st, method, path)
+    if st.startswith('m4-game-'):
+        got = game_answer(st, method, path)
+        if got:
+            return got
     if st.startswith('m4-day-') and path.startswith('/v1/day'):
         return day_answer(st, path)
     if st.startswith('m4-day-') and path.startswith('/v1/market/items/'):
@@ -356,6 +460,12 @@ def prepare(page, setup):
     if setup.startswith('m4-invite-'):
         invites(page, tid, setup[len('m4-invite-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-game-'):
+        games(page, tid, setup[len('m4-game-'):])
+        return page.wait_for_timeout(300)
+    if setup.startswith(('m4-spin-', 'm4-quiz-')):
+        world_games(page, tid, setup)
+        return page.wait_for_timeout(300)
     if setup.startswith('m4-explore-'):
         explore(page, tid, setup[len('m4-explore-'):])
         return page.wait_for_timeout(300)
@@ -445,6 +555,19 @@ def check(page, name):
         out.append('YuhShi Day shows a count of people or a ranking')
     if name.startswith('m4-invite-') and re.search(r'(?<!up to )\b\d+ (friends|people|joined|invited)', page.evaluate("() => document.querySelector('#root').innerText")):
         out.append('a count of invited people shows')
+    if name.startswith('m4-game-'):
+        said = page.evaluate("() => document.querySelector('#root').innerText")
+        if re.search(r'\b(score|points|streak|wins?|\d+ of \d+|\d+/\d+)\b', said, re.I):
+            out.append('a game shows a score')
+        if name == 'm4-game-drawn':
+            if page.locator('[data-testid=draw-paper] svg path').count() != 1:
+                out.append('one stroke did not leave one line on the paper')
+            if page.get_by_test_id('game-send-xch_1').is_disabled():
+                out.append('a finished drawing can’t be sent')
+        if name.startswith('m4-game-guess') and name != 'm4-game-guess' and re.search(r'It was', said):
+            out.append('the answer shows before the guess')
+    if name.startswith('m4-quiz-') and re.search(r'\b(score|points|streak|\d+ (right|correct))\b', page.evaluate("() => document.querySelector('#root').innerText").replace('No score', ''), re.I):
+        out.append('the quiz shows a score')
     # No public counts anywhere in YuhLearn (rule 31).
     words = page.evaluate("() => document.querySelector('#root').innerText")
     if name not in ('m4-lesson-details', 'm4-lesson-public') and re.search(r'\d+ (learners|views|people have finished)', words):

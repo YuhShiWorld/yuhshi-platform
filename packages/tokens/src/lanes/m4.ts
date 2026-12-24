@@ -18,6 +18,10 @@ export const m4Parts = {
       sky: { from: '#0B1E3F', to: '#2B2170', line: '#FFFFFF', soft: '#7FF0DF' }, waves: { from: '#0B5E57', to: '#123B66', line: '#FFFFFF', soft: '#7FF0DF' }, weave: { from: '#7A2E1D', to: '#3A1B52', line: '#FFFFFF', soft: '#F5B942' },
     },
   },
+  /** Swap Games (registers/swap-games.v1.json): the drawing paper (4:3), its colour dots, and the moment card (4:5) shared at the end. */
+  swap: { paperAspect: 4 / 3, paperMax: 420, dot: 28, cardMax: 320, cardAspect: 4 / 5, cardFlag: 64, cardFlagSmall: 44, cardSmallBelow: 300, card: { from: '#2A1F6E', middle: '#5141D7', to: '#0B5E57', ink: '#FFFFFF', soft: '#BFB6FF', line: '#7FF0DF' } },
+  /** Spin the World and the world quiz (registers/world-games.v1.json): the globe, the flag that lands on it, and a question's flag. */
+  worldGames: { globe: 220, globeSmall: 160, flag: 96, askFlag: 120, flickMs: 90 },
   day: {
     sky: '#0B0C18', skyImage: 'radial-gradient(120% 70% at 50% 0%, #2A1F6E 0%, #151433 45%, #0B0C18 100%)',
     twinkles: ['#FFFFFF', '#BFB6FF', '#7FF0DF', '#FFC08A'], twinkleMs: 3200,

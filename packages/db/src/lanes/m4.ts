@@ -228,4 +228,20 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX invite_joins_inviter ON invite_joins (inviter_id, at);
     `,
   },
+  {
+    // Swap Games (registers/swap-games.v1.json): one person's clue in a YuhShi, its answer and the other person's guess.
+    id: 'm4_008_swap_rounds',
+    sql: `
+      CREATE TABLE swap_rounds (
+        exchange_id text NOT NULL REFERENCES exchanges (id),
+        user_id text NOT NULL REFERENCES users (id),
+        game text NOT NULL,
+        answer text,
+        choices text[],
+        guess text,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (exchange_id, user_id)
+      );
+    `,
+  },
 ];

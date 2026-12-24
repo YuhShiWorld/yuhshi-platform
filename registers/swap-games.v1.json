@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L23, Play and delight: \"Swap Games inside exchanges\" (owner, 2026-12-01, LOCKED), each ending with a shareable Two Countries, One Moment card (L22).",
+  "rule": "A Swap Game is a way to take the ordinary turns of a YuhShi: the share is the clue, the try is the guess, then the same the other way round. Nobody has to play: each person can take any turn without the game. The answer stays on YuhShi's server until the other person has guessed. A guess is never scored, counted, ranked, timed or kept as a result: the answer is simply shown. Never points, streaks, gifts or anything to pay in or for a game.",
+  "lengths": ["quick", "mini", "classic"],
+  "games": [
+    { "id": "guess-word", "icon": "video", "clue": "video", "answer": "act" },
+    { "id": "draw-word", "icon": "drawing", "clue": "drawing", "answer": "draw" },
+    { "id": "street-sound", "icon": "audio", "clue": "sound", "answer": "place" },
+    { "id": "teach-move", "icon": "react-teach", "clue": "video", "answer": null },
+    { "id": "two-truths", "icon": "react-think", "clue": "lines", "answer": "line" },
+    { "id": "taste-tell", "icon": "text", "clue": "words", "answer": "own" }
+  ],
+  "choices": 4,
+  "lines": { "count": 3, "maxChars": 150 },
+  "own": { "maxChars": 60 },
+  "act": ["bird", "climbing", "cooking", "dancing", "driving", "drumming", "elephant", "fishing", "football", "laughing", "monkey", "painting", "rain", "reading", "running", "singing", "sleeping", "snake", "swimming", "wind"],
+  "draw": ["bicycle", "boat", "bridge", "chair", "clock", "cup", "drum", "fire", "fish", "flower", "hat", "house", "key", "moon", "mountain", "snake", "star", "sun", "tree", "umbrella"],
+  "place": ["beach", "bus-station", "farm", "kitchen", "market", "park", "playground", "restaurant", "river", "school", "street", "workshop"],
+  "wordsRule": "Everyday things known in every country; nothing about politics, religion, money, bodies or anyone's looks. Shown in each reader's own language, so the game works across languages.",
+  "drawing": { "sizePx": 960, "lineWidth": 10, "maxPoints": 6000 },
+  "card": { "what": "Two Countries, One Moment: the two flags and countries and the game's name. Never a person's name, picture, words, drawing or video, so it needs nobody else's yes.", "widthPx": 1080, "heightPx": 1350 },
+  "never": ["scores", "streaks", "counts", "rankings", "timers", "gifts", "points", "anything to pay"]
+}
