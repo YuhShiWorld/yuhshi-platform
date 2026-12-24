@@ -77,12 +77,13 @@ export function CampaignCreators({ nav }: { nav: Navigate }) {
   const [closing, setClosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
+    if (!id) return setProblem(w.t('camp.gone'));
     const r = await session.api.get<{ brief: BrandBrief; creators: CreatorRow[] }>(`/v1/campaigns/${id}/creators`);
     setProblem(campaignProblem(w, r));
     if (r.ok) setData(r.data);
   }, [id, session, w]);
   useEffect(() => void load(), [load]);
-  if (!data) return <Page testID="screen-campaign.creators"><Padded>{problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="creators-problem" /> : <Skeleton shape="record" />}</Padded></Page>;
+  if (!data) return <Page testID="screen-campaign.creators"><Padded>{problem ? <Banner tone="info" icon="offline" message={problem} action={id ? { label: w.t('common.tryAgain'), onPress: () => void load() } : { label: w.t('camp.yourBriefs'), onPress: () => nav.open('campaign.brand') }} testID="creators-problem" /> : <Skeleton shape="record" />}</Padded></Page>;
   const b = data.brief;
   const groups = [
     ['applied', data.creators.filter((c) => c.state === 'applied')],

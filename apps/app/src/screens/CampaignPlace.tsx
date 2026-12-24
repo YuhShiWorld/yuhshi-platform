@@ -64,7 +64,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
     return null;
   };
   const tap = (what: string) => void act(what).then((bad) => bad && setNote({ words: bad, good: false }));
-  if (!p) return <Page testID="screen-campaign.place"><Padded>{error ? <Banner tone="info" icon="offline" message={error} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="place-problem" /> : <Skeleton shape="record" />}</Padded></Page>;
+  if (!p) return <Page testID="screen-campaign.place"><Padded>{error ? <Banner tone="info" icon="offline" message={error} action={id ? { label: w.t('common.tryAgain'), onPress: () => void load() } : { label: w.t('camp.title'), onPress: () => nav.open('campaign.home') }} testID="place-problem" /> : <Skeleton shape="record" />}</Padded></Page>;
 
   const brand = p.role === 'brand';
   const c = p.campaign;
@@ -90,7 +90,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
               {line('choose', { price: say(p.costCents ?? 0, 'USD') })}
               <Button fullWidth icon="wallet" label={w.t('camp.choose', { price: say(p.costCents ?? 0, 'USD') })} disabled={offline} onPress={() => void choose()} testID="place-choose" />
               <Button fullWidth variant="secondary" label={w.t('camp.notThem')} onPress={() => setAsking('no')} testID="place-no" />
-              <Text variant="meta.footnote" tone="secondary">{w.t('camp.chooseNote', { fee: usd(w, p.feeCents ?? 0) })}</Text>
+              <Text variant="meta.footnote" tone="secondary">{w.t('camp.chooseNote', { fee: say(p.feeCents ?? 0, 'USD') })}</Text>
             </>
           );
         case 'chosen': return line(p.late ? 'brandLate' : p.videos.length ? 'brandWaits' : 'brandStarted', { day: p.dueAt ? day(p.dueAt) : '' });
