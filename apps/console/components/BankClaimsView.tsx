@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { formatMoney } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { breakable } from './CasesView';
@@ -114,6 +114,9 @@ export function BankClaimsView({ announce }: { announce: (words: string) => void
   );
 }
 
+/** The words as the bank gets them; a long number may go on to the next line only after every fourth sign, and is copied whole. */
+const exact = (fact: string) => fact.split(/([0-9A-Z]{16,})/).map((part, n) => (n % 2 ? <Fragment key={n}>{part.match(/.{1,4}/g)!.map((four, k) => <Fragment key={k}>{four}<wbr /></Fragment>)}</Fragment> : part));
+
 function ClaimCard({ item: i, onChange, announce }: { item: Item; onChange: (d: Loaded) => void; announce: (words: string) => void }) {
   const uid = useId();
   const [note, setNote] = useState('');
@@ -171,7 +174,7 @@ function ClaimCard({ item: i, onChange, announce }: { item: Item; onChange: (d: 
           <ul>
             {i.facts.map((f, n) => (
               <li key={n} dir="auto" className="break">
-                {f}
+                {exact(f)}
               </li>
             ))}
           </ul>
