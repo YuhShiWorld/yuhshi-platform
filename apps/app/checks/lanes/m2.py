@@ -34,8 +34,10 @@ STATES = [
     # sheet open (Who sees it, with nothing chosen yet).
     ('m2-post-rows', '/discover/post', True, 'm2-post-rows'),
     ('m2-post-who', '/discover/post', True, 'm2-post-who'),
+    # Tips from YuhAssist in a call: the spark on Phrases, then the tip first in the Phrases sheet.
+    ('m2-hop-tip', '/now', True, 'm2-hop-tip'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -156,6 +158,14 @@ def prepare(page, setup):
         if setup == 'm2-post-who':
             page.get_by_test_id('post-row-who').click()
             page.get_by_test_id('post-visibility').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm2-hop-tip':
+        page.get_by_test_id('now-tools').wait_for()
+        page.get_by_test_id('call-captions-lines').wait_for(timeout=10000)
+        page.get_by_test_id('now-tip-new').wait_for()
+        page.get_by_test_id('now-phrases').click()
+        page.get_by_test_id('now-tip').wait_for()
         page.wait_for_timeout(400)
         return
     if setup == 'm2-hop-from':
@@ -352,6 +362,8 @@ POST_ROWS = """(name) => {
 def check(page, name):
     if name in ('m2-post-rows', 'm2-post-who'):
         return page.evaluate(POST_ROWS, name)
+    if name == 'm2-hop-tip':
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"now-phrases-sheet\"] [data-testid=\"now-tip\"]') && !document.querySelector('[data-testid=\"now-tip-new\"]')") else ['the tip is not first in Phrases, or the spark stayed after it was read']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
     if name in ('m2-text-photo', 'm2-text-drag'):

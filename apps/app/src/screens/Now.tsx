@@ -16,7 +16,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, NewSpark, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -32,6 +32,8 @@ import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
 import { useDropRecording } from '../calls/drop-record';
 import { loadChecker, useNudityGuard } from '../calls/nudity-check';
 import { useWeakConnection } from '../calls/connection';
+import { useCallTip } from '../calls/call-tips';
+import { useAssistTips } from '../assist';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
@@ -703,6 +705,15 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     // The preview has nobody on the other end: one of their phrasebook lines stands in for their words.
     preview: PREVIEW && phrases.lines[0] ? { text: phrases.lines[0], lang: phrases.lang } : null,
   });
+  // Tips from YuhAssist (registers/calls.v1.json assistTips): only from the captions already on this phone, waiting in
+  // the Phrases sheet with YuhShi's spark on its tile; off with tips or captions off, and on Lite.
+  const assistTips = useAssistTips();
+  const heard = useMemo(
+    // The preview has nobody to talk to: YuhAssist's own food words stand in for a talk about food.
+    () => [...captions.lines.map((l) => l.text), captions.mine, PREVIEW && captions.lines.length ? w.t('assist.tipWords.food') : ''].filter(Boolean),
+    [captions.lines, captions.mine, w],
+  );
+  const callTip = useCallTip(heard, assistTips.on && captionsOn, (k) => w.t(k as WordKey));
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
   if (floated) {
@@ -813,7 +824,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 ) : (
                   <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 )}
-                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
+                <View>
+                  <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} accessibilityLabel={callTip.unread ? w.t('now.phrasesNewTip') : undefined} onPress={() => { callTip.read(); setSheet('phrases'); }} compactIcon testID="now-phrases" />
+                  {callTip.unread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, end: 0 }}><NewSpark testID="now-tip-new" /></View> : null}
+                </View>
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
                 {recordTile && !foldTools ? (
                   <PassThroughTile
@@ -868,10 +882,17 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
         <AppSheet open={sheet === 'phrases'} title={w.t('now.phrasesTitle', { language: languageName(phrases.lang, w.lang) })} onClose={() => setSheet(null)} testID="now-phrases-sheet">
           <KeyboardScroll contentContainerStyle={{ gap: space.xs }}>
+            {callTip.tip ? (
+              <View style={{ gap: space.xxs, paddingVertical: space.sm }} accessibilityLiveRegion="polite" testID="now-tip">
+                <Text variant="meta.footnote" tone="secondary">{w.t('assist.tipsMade')}</Text>
+                <Text variant="label.control">{w.t(callTip.tip as WordKey)}</Text>
+                <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" label={w.t('assist.tipsOff')} onPress={() => assistTips.set(false)} testID="now-tip-off" /></View>
+              </View>
+            ) : null}
             {phrases.lines.map((line, i) => (
               <Phrase key={i} line={line} lang={phrases.lang} meaning={w.t(`now.phrase.${NOW.phrasebook.ids[i]}` as WordKey)} />
             ))}
-            <Text variant="meta.footnote" tone="secondary">{w.t('now.subtitlesLater')}</Text>
+            <Text variant="meta.footnote" tone="secondary">{w.t('now.phrasesHear')}</Text>
           </KeyboardScroll>
         </AppSheet>
       </KeyboardRoom>

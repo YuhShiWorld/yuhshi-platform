@@ -151,4 +151,7 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'studio.saveOff': 'يبقى في YuhShi',
   'studio.signedShort': 'لغة الإشارة',
   'studio.musicShort': 'موسيقى',
+  // Tips from YuhAssist in a call.
+  "now.phrasesNewTip": "عبارات، نصيحة جديدة من YuhAssist",
+  "now.phrasesHear": "اضغط على عبارة لتسمعها. تعرض الترجمة النصية كلماتهم أثناء حديثهم.",
 };

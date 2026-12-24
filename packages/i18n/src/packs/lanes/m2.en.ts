@@ -146,4 +146,7 @@ export const m2En = {
   'studio.saveOff': 'Kept in YuhShi',
   'studio.signedShort': 'Sign language',
   'studio.musicShort': 'Music',
+  // Tips from YuhAssist in a call: the Phrases tile says a new tip waits.
+  "now.phrasesNewTip": "Phrases, a new tip from YuhAssist",
+  "now.phrasesHear": "Tap a phrase to hear it. Captions shows their words as they speak.",
 } as const;
