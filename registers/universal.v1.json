@@ -453,6 +453,22 @@
   {
    "id": "alerts",
    "rule": "Alerts while YuhShi is closed (`registers/push.v1.json`): only on a device where the person switched them on, never a pop-up, never on a shared device, ended with the sign-in. An alert says who and what kind of thing, never a message's words, a count or a sum. Every notice goes through `notify()` and follows Notification settings, quiet hours and Keep up settings. People can switch off being found by name in Settings › Safety (`FindMe`). Tests `apps/api/test/push.test.ts`; L20 states `m1-push*`, `m1-keep-up-news*`, `m1-find-me`."
+  },
+  {
+   "id": "yuhbusiness",
+   "rule": "YuhBusiness (`registers/business.v1.json`): a business belongs to one person and everyone in it said yes themselves. It never sees what its people do: not their messages, calls, orders, plan or payments; members never see what its plan costs or the owner's orders. Which plan a person has is decided only by `settlePass` in `apps/api/src/pass.ts`: anything that gives or ends a plan calls it last. Other services ask `roleIn` before they show or change anything of a business. A tile shows only for what is built. Tests `apps/api/test/orgs.test.ts`; L20 states `m5-biz*`, `m5-team*`."
+  },
+  {
+   "id": "emails",
+   "rule": "Emails (Master Blueprint L39; `registers/emails.v1.json`): every email is a line in the register and leaves only through `post()` in `apps/api/src/post/send.ts` (YuhLetter through its own list); one layout; links only to yuhshi.com; no tracking; the person's safety word in each; nobody sends one by hand. Test `apps/api/test/emails-used.test.ts`."
+  },
+  {
+   "id": "support",
+   "rule": "YuhSupport: people reach YuhShi's staff only through YuhSupport; help answers are written once, in `registers/assist.v1.json`; live help shows as open only while a person is there. Nothing written by a machine is sent as a person."
+  },
+  {
+   "id": "blocked-words",
+   "rule": "Offensive words in usernames and codes (`apps/api/src/blocked-words.v1.json`, English and Arabic first, from published lists with a licence G10 allows, never invented): the lists stay on the server (`apps/api/src/blocked-words.ts`); usernames ask `wordVerdict` and new codes `codeSpells`. Test `apps/api/test/blocked-words-used.test.ts`."
   }
  ]
 }
