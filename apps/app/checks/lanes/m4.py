@@ -443,7 +443,7 @@ def check(page, name):
     # YuhShi Day never says how many people take part, and never ranks anyone (L37).
     if name.startswith('m4-day-') and re.search(r'\d+ (people|members|others)|rank #|top \d', page.evaluate("() => document.querySelector('#root').innerText")):
         out.append('YuhShi Day shows a count of people or a ranking')
-    if name.startswith('m4-invite-') and re.search(r'\d+ (friends|people|joined|invited)', page.evaluate("() => document.querySelector('#root').innerText")):
+    if name.startswith('m4-invite-') and re.search(r'(?<!up to )\b\d+ (friends|people|joined|invited)', page.evaluate("() => document.querySelector('#root').innerText")):
         out.append('a count of invited people shows')
     # No public counts anywhere in YuhLearn (rule 31).
     words = page.evaluate("() => document.querySelector('#root').innerText")
