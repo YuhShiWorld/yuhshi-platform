@@ -31,10 +31,11 @@ export default async function InvitePage({ params }: Props) {
     );
   const country = v.country ? (new Intl.DisplayNames(lang, { type: 'region' }).of(v.country) ?? v.country) : null;
   return (
-    <ItemFrame lang={lang} title={`${v.name ?? 'Someone'} invited you to YuhShi`}>
+    <ItemFrame lang={lang} title="You are invited to YuhShi">
       <div className={styles.invite}>
         <div className={styles.passport} aria-hidden="true" dangerouslySetInnerHTML={{ __html: passportSvg({ cover: v.cover, colours: parts.passport.covers[v.cover] ?? parts.passport.covers.plain, width: 240, emblem: emblemDark.svg, font: 'Figtree, system-ui, sans-serif' }) }} />
         <div className={styles.words}>
+          <p className={styles.lead}><bdi>{v.name ?? 'Someone'}</bdi> sent you a blank passport.</p>
           {v.note ? <blockquote dir="auto">{v.note}</blockquote> : null}
           {v.country ? <p className={styles.from}><CountryFlag code={v.country} /> <span><bdi>{v.name ?? 'Someone'}</bdi>, {country}</span></p> : null}
           <p>This passport is blank, and it is yours to fill. On YuhShi you meet people in other countries, one at a time.</p>

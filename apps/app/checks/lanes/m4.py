@@ -39,7 +39,7 @@ STATES = [
     ('m4-course-public', LEARN, True, 'm4-course-public'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', DAY, True, f'm4-day-{x}') for x in ('far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
- + [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
+STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
 
 def mounted(screen, part):
@@ -156,8 +156,11 @@ def invites(page, tid, x):
     elif x == 'age':
         tid('invite-age').wait_for()
     elif x == 'note':
-        tid('invite-note').fill('Write to me on +233 24 123 4567')
-        tid('invite-make').click()
+        # As a person does it: tap and type on a touch screen, click with a mouse.
+        press = (lambda t: t.tap()) if page.evaluate("() => 'ontouchstart' in window") else (lambda t: t.click())
+        press(tid('invite-note'))
+        page.keyboard.type('Write to me on +233 24 123 4567')
+        press(tid('invite-make'))
         page.get_by_text('A note can’t share').first.wait_for()
 
 

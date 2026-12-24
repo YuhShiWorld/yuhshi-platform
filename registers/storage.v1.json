@@ -712,6 +712,15 @@
   {
    "date": "2026-12-24",
    "items": [
+    "yuh_invite"
+   ],
+   "change": {
+    "en": "Added: the invitation you opened, so it is still there after you sign up. Kept for 30 days on this device only, cleared when you answer it and when you sign out."
+   }
+  },
+  {
+   "date": "2026-12-24",
+   "items": [
     "yuh_yarn_trail"
    ],
    "change": {

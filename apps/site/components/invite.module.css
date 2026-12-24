@@ -8,3 +8,5 @@
 .words a:not(:global(.button)) { color: var(--yh-brand-text); }
 .from { display: flex; align-items: center; gap: var(--yh-space-xs); }
 @media (min-width: 48rem) { .invite { grid-template-columns: 13rem minmax(0, 1fr); gap: var(--yh-space-xl); } }
+.lead { font-size: 1.125rem; }
+.words :global(.button) { max-width: 100%; white-space: normal; text-align: center; }

@@ -422,6 +422,7 @@ export const m4En = {
   "notifications.settingHint.day-started": "Once a year, in the morning.",
   "notifications.open.day-started": "Opens YuhShi Day",
   "invite.title": "Invite friends",
+  "invite.rowHint": "A blank passport with a note from you",
   "invite.about": "Send someone a blank passport with a note from you. When they join YuhShi, their world starts from yours.",
   "invite.private": "You share it yourself. YuhShi never reads your contacts and never writes to anyone for you.",
   "invite.age": "Check your age once, then you can invite friends.",
@@ -461,6 +462,6 @@ export const m4En = {
   "notifications.invite-joined": "{name} joined from your invitation",
   "notifications.setting.invite-joined": "Friends you invited",
   "notifications.settingHint.invite-joined": "When someone you invited joins and chooses to tell you.",
-  "notifications.open.invite-joined": "Opens Invite friends",
+  "notifications.open.invite-joined": "Opens your invitations",
   "places.profile.invite": "Bring someone to YuhShi",
 } as const;

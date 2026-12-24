@@ -440,6 +440,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "notifications.settingHint.day-started": "مرة واحدة في السنة، في الصباح.",
   "notifications.open.day-started": "يفتح YuhShi Day",
   "invite.title": "ادعُ أصدقاءك",
+  "invite.rowHint": "جواز سفر فارغ مع كلمة منك",
   "invite.about": "أرسل إلى شخص ما جواز سفر فارغًا مع كلمة منك. وعندما ينضم إلى YuhShi، يبدأ عالمه من عالمك.",
   "invite.private": "أنت من يشاركه بنفسك. لا يقرأ YuhShi جهات اتصالك أبدًا ولا يراسل أحدًا نيابةً عنك.",
   "invite.age": "تحقّق من عمرك مرة واحدة، ثم يمكنك دعوة أصدقائك.",
@@ -479,6 +480,6 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "notifications.invite-joined": "انضم {name} بدعوة منك",
   "notifications.setting.invite-joined": "أصدقاء دعوتهم",
   "notifications.settingHint.invite-joined": "عندما ينضم من دعوته ويختار أن يخبرك.",
-  "notifications.open.invite-joined": "يفتح ادعُ أصدقاءك",
+  "notifications.open.invite-joined": "يفتح دعواتك",
   "places.profile.invite": "أحضر شخصًا إلى YuhShi",
 };
