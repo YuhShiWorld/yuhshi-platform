@@ -37,7 +37,7 @@ STATES = [
     ('m4-course-details', LEARN, True, 'm4-course-details'),
     ('m4-course-public', LEARN, True, 'm4-course-public'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
-    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', DAY, True, f'm4-day-{x}') for x in ('far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', {'card-world': '/world'}.get(x, DAY), True, f'm4-day-{x}') for x in ('card-world', 'far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -130,6 +130,9 @@ def day_answer(st, path):
 
 
 def day(page, tid, x):
+    if x.startswith('card-'):
+        tid('day-card').first.wait_for()
+        return tid('day-card').first.scroll_into_view_if_needed()
     if x in ('far', 'soon', 'soon-reminding'):
         tid('day-count').wait_for()
         return tid('day-reminding').wait_for() if x == 'soon-reminding' else None

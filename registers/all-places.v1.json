@@ -90,6 +90,10 @@
      "art": "calendar"
     },
     {
+     "screen": "day.home",
+     "art": "yuhshi-day"
+    },
+    {
      "screen": "explore.home",
      "art": "lantern"
     },

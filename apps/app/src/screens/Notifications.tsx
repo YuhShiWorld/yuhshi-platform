@@ -75,6 +75,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
+    // YuhShi Day: tomorrow, or today.
+    else if (n.kind.startsWith('day-')) nav.open('day.home');
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update') nav.open('discover.market-library');

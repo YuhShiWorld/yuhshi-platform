@@ -6,6 +6,10 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 
 STATES = [
+    ('m1-search', '/settings', True, 'm1-search'),
+    ('m1-search-more', '/settings', True, 'm1-search-more'),
+    ('m1-search-none', '/settings', True, 'm1-search-none'),
+    ('m1-search-offline', '/settings', True, 'm1-search-offline'),
     ('m1-chat', '/chat', True, None),
     ('m1-chat-none', '/chat', True, 'm1-none'),
     ('m1-chat-with', '/chat', True, 'm1-with'),
@@ -83,6 +87,19 @@ def messages(can=True):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path == '/v1/search':
+        if setup == 'm1-search-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
+        if setup not in ('m1-search', 'm1-search-more'):
+            return 200, {'ok': True, 'people': [], 'videos': [], 'more': {'people': False, 'videos': False}}
+        who = lambda n, name, username, country, keep=False, script=None: {'userId': f'usr_s{n}', 'username': username, 'displayName': name, 'nameScript': script, 'country': country, 'keepingUp': keep}
+        clip = lambda n, title, by, country, wide=False, **more: {'id': f'vid_s{n}', 'format': 'glints', 'title': title, 'topic': None, 'hashtags': [], 'seconds': 34, 'wide': wide, 'country': country, 'by': by, **more}
+        return 200, {'ok': True, 'people': [
+            who(1, 'Culann Byrne', 'culann.byrne', 'IE', True), who(2, 'Culture Mbeki', 'culture_mbeki', 'ZA'), who(3, 'Amal Cultrera', 'amal.cultrera', 'IT', script='أمل'),
+            who(4, 'Cullen Ortega', 'cullen.o', 'MX'), who(5, 'Cula Tavares', 'cula', 'CV'), who(6, 'Culver Lindqvist', 'culver', 'SE')],
+            'videos': [clip(1, 'Cultivating yams with my grandmother in the hills above Bafoussam', 'Kwame Mensah', 'CM'), clip(2, 'Culture night in Accra', 'Efua Sarpong', 'GH', True),
+                       clip(3, None, 'Lucía Torres', 'ES', topic='Cultures'), clip(4, 'Cultivo de café paso a paso', 'Mateo Rojas', 'CO', format='lessons')],
+            'more': {'people': True, 'videos': False}}
     if path == '/v1/me/leaving':
         parts = [{'name': 'YuhShi-1.zip', 'bytes': 18_400_000, 'kind': 'data'}, {'name': 'Harvest day in Bafoussam with my grandmother and all her sisters.mp4', 'bytes': 62_000_000, 'kind': 'video'}, {'name': 'Market morning.mp4', 'bytes': 9_800_000, 'kind': 'video'}]
         d = {'m1-data-making': {'id': 'adl_1', 'status': 'making', 'until': None, 'again': False, 'parts': []}, 'm1-data-ready': {'id': 'adl_1', 'status': 'ready', 'until': '2026-12-30T08:00:00.000Z', 'again': False, 'parts': parts}}.get(setup)
@@ -173,6 +190,17 @@ OWN = ('m1-yarn-own', 'm1-yarn-got', 'm1-yarn-who', 'm1-yarn-ask')
 
 def prepare(page, setup):
     if not setup:
+        return
+    if setup.startswith('m1-search'):
+        page.keyboard.press('Control+k')
+        page.wait_for_timeout(300)
+        page.get_by_test_id('jump-query').fill('zzzz' if setup == 'm1-search-none' else 'cul')
+        page.get_by_test_id({'m1-search-none': 'jump-assist', 'm1-search-offline': 'search-offline'}.get(setup, 'search-people')).wait_for()
+        page.locator('[data-testid=search-videos], [data-testid=search-offline], [data-testid=jump-assist]').first.wait_for()
+        if setup == 'm1-search-more':
+            page.get_by_test_id('search-more-people').click()
+            page.get_by_test_id('search-apps').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
         return
     if setup.startswith('m1-yarn'):
         page.locator('[data-testid^=yarns-usr]').first.click()

@@ -4,6 +4,7 @@
  * country; videos are the same canonical ones wherever they show (YuhTopics and places).
  */
 import { useEffect, useMemo, useState } from 'react';
+import { MeetSomeoneNow } from '../calls/MeetNow';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { places } from '@yuhshi/registers';
@@ -106,6 +107,8 @@ export function CountryPage({ nav }: { nav: Navigate }) {
           }}
           testID="country-people"
         />
+        {/* YuhHop's place on each country page (B9): starts YuhHop with this country chosen; never on your own. */}
+        <MeetSomeoneNow open={() => nav.open('world.now')} country={p.code} testID="country-meet-now" />
         <Row icon="map" title={w.t('explore.countryRow')} detail={w.t('explore.countryHint')} onPress={() => openExplore(nav, p.code)} testID="country-explore" />
         <Row icon="exchange" title={w.t('exchanges.start')} onPress={() => nav.open('discover.exchange')} testID="country-exchange" />
         </MenuGroup>

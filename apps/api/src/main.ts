@@ -9,6 +9,7 @@ import { buildServer } from './server';
 import { S3FileStore } from './s3-files';
 import { sealedVault } from './sealed-vault';
 import { ffmpegBuild } from './video';
+import { smtpFromSettings } from './smtp';
 
 const url = process.env.DATABASE_URL;
 const production = process.env.NODE_ENV === 'production';
@@ -55,7 +56,8 @@ const app = await buildServer({
   vault,
   ...(files ? { files } : {}),
   providers: {
-    email: new TestEmailProvider(),
+    // Real email once SMTP_HOST, SMTP_USER and SMTP_PASSWORD are set (any email company); never in code.
+    email: smtpFromSettings(process.env) ?? new TestEmailProvider(),
     ageCheck: new TestAgeCheckProvider(),
     // The partners' own payments once they are switched on; the test payments until then (M5, pay-partners).
     payments: partners ? partnerPayments(partners) : new TestPaymentsProvider(),
