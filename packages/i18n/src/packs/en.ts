@@ -2324,8 +2324,6 @@ export const en = {
   "now.safety.relay": "Calls go through YuhShi, so nobody sees where you are",
   "now.safety.report": "Report sends the last 10 seconds of their picture to our safety team",
   "now.safety.never": "Calls are never recorded, and you never meet a blocked or reported person again",
-  "now.adLabel": "Ad · YuhAds",
-  "now.adSample": "Learn Portuguese with people in Brazil on YuhShi Learn.",
   "now.adLeft.one": "Finding someone in {count} second",
   "now.adLeft.other": "Finding someone in {count} seconds",
   "now.offline": "You're offline. YuhHop needs a connection.",

@@ -10,6 +10,7 @@ import { watchPub } from '../calls/pub';
 import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, NewSpark, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
+import { openAd } from '../ads';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
@@ -105,6 +106,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
     else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
+    // YuhAds: an answer opens that ad, the money opens the home of the business's ads.
+    else if (n.kind === 'ad-answered' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');

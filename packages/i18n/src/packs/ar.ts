@@ -2431,8 +2431,6 @@ export const ar: Pack = {
   "now.safety.relay": "تمر المكالمات عبر YuhShi، فلا يعرف أحد مكانك",
   "now.safety.report": "الإبلاغ يرسل آخر 10 ثوانٍ من صورته إلى فريق الأمان",
   "now.safety.never": "لا تُسجَّل المكالمات أبدًا، ولن تقابل شخصًا حظرته أو أبلغت عنه مرة أخرى",
-  "now.adLabel": "إعلان · YuhAds",
-  "now.adSample": "تعلّم البرتغالية مع أشخاص في البرازيل على YuhShi Learn.",
   "now.adLeft.zero": "نبحث عن شخص الآن",
   "now.adLeft.one": "نبحث عن شخص بعد ثانية",
   "now.adLeft.two": "نبحث عن شخص بعد ثانيتين",

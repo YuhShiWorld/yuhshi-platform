@@ -40,6 +40,7 @@ import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { FromYuhShi } from '../components/FromYuhShi';
+import { AdGlint, useBreak } from '../components/AdGlint';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
 import { hasFloatWindow, openFloatWindow } from '../float-window';
 import { ringStep } from './VolumeRing';
@@ -289,6 +290,13 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
 
   // Each set that starts by itself is a new round, so its first video starts afresh even if it is the same video.
   const [round, setRound] = useState(0);
+  // A sponsored YuhGlint may come between two sets, never inside one and never before the first (registers/ads.v1.json).
+  const between = useBreak();
+  const askBreak = between.ask;
+  const busyThen = useCallback(() => {
+    update({ busy: true });
+    return askBreak();
+  }, [update, askBreak]);
   const here = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
   // A YuhYarn never plays here, whatever set it arrived in (a list, a notice, a search, one video): it opens in the
   // YuhYarn player and this set moves past it (rule "yarn-player").
@@ -390,9 +398,11 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     void session.api.post(`/v1/videos/${item.id}/seen`);
     const mine = ++latest.current;
     const format = set.format === 'yarns' ? 'glints' : set.format;
-    void session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=fresh${format === 'glints' ? `&shape=${sideRef.current === 'watch' ? 'wide' : 'vertical'}` : ''}`).then((r) => {
+    void session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=fresh${format === 'glints' ? `&shape=${sideRef.current === 'watch' ? 'wide' : 'vertical'}` : ''}`).then(async (r) => {
       if (latest.current !== mine) return;
       if (!r.ok || !r.data.set.items.length) return update({ at: set.items.length });
+      await between.ask();
+      if (latest.current !== mine) return;
       update({ busy: false, problem: null, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
       setRound((n) => n + 1);
     });
@@ -423,6 +433,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
   );
   const top = topFor();
 
+  if (item && !ended && place.set && between.ad) return <AdGlint key={between.ad.show} ad={between.ad} nav={nav} active={active} onDone={between.done} />;
   if (item && !ended && place.set) {
     const player = (
       <Watch key={`${item.id}-${place.at}-${round}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onKind={(it) => void load('fresh', { format: it.format as Format, ...(it.source ? { source: it.source.kind } : {}), shape: shapeOf(it) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} onAuto={autoNext} alone={place.set.items.length === 1} upNext={place.set.items.slice(place.at + 1)} onPlay={(it) => {
@@ -462,12 +473,12 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
           offline={offline}
           others={others}
           place={pick}
-          onAgain={() => void load('fresh')}
+          onAgain={() => void busyThen().then(() => load('fresh'))}
           onCountry={(c) => {
             setPick(c);
-            void load('country', { where: c });
+            void busyThen().then(() => load('country', { where: c }));
           }}
-          onDifferent={() => void load('different')}
+          onDifferent={() => void busyThen().then(() => load('different'))}
           onYuhshi={() => nav.open('world.yuhshi')}
           onDone={() => nav.switchTo('world')}
           onWatch={(items, at) => {

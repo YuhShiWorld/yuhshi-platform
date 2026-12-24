@@ -13,6 +13,7 @@ import type { Found, FoundPerson, FoundVideo } from '../search';
 import type { Navigate } from '../screens/Shell';
 import { openApp } from '../store';
 import { requestWatch } from '../viewer-bus';
+import { AdSlot } from './AdSlot';
 import { Padded } from './Chrome';
 import { PersonSheet } from './Mentions';
 import { StillImage } from './Still';
@@ -60,10 +61,12 @@ export function SearchResults({ found, onGo, onClose, again }: { found: Found; o
   const name = (p: FoundPerson) => p.displayName ?? handleText(p.username!);
   const about = (v: FoundVideo) => [v.format === 'lessons' ? w.t('search.lesson') : null, v.by, v.country ? w.country(v.country) : null].filter(Boolean).join(' · ');
   return (
-    <View style={{ gap: space.md }} aria-live="polite" testID="search-found">
+    <View style={{ gap: space.md, paddingBottom: space.md }} aria-live="polite" testID="search-found">
       {found.state === 'offline' || found.state === 'slow' ? (
         <Padded><Banner tone="info" icon={found.state === 'slow' ? 'pending' : 'offline'} message={w.t(found.state === 'slow' ? 'search.tooQuick' : 'search.needsConnection')} action={{ label: w.t('common.tryAgain'), onPress: again }} testID={`search-${found.state}`} /></Padded>
       ) : null}
+      {/* One ad at most, chosen by the words typed just now, which aren't kept (YuhAds). */}
+      <Padded><AdSlot nav={nav} place="search" query={found.words} /></Padded>
       {slow ? <View accessible accessibilityLabel={w.t('search.looking')}><Skeleton shape="list" rows={3} /></View> : null}
       <Kind id="people" title={w.t('search.people')} all={found.people} more={found.more.people} row={(p) => (
         <Row key={p.userId} leading={<Avatar name={name(p)} size={FACE} hue={threadHue(p.userId)} />} title={p.nameScript ? `${name(p)} · ⁨${p.nameScript}⁩` : name(p)} match={found.words.replace(/^@/, '')}
