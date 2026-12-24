@@ -436,5 +436,14 @@
     "eventRooms": "In event and YuhSpace rooms only people on stage are captioned (the audience is never seen or heard); everyone in the room can read them",
     "topic": "yuh-captions",
     "groupLines": 2
+  },
+  "assistTips": {
+    "source": "M's list (2026-12-23, 20:40): tips from YuhAssist in calls, from callTip in @yuhshi/registers/assist (registers/assist.v1.json tips.calls)",
+    "where": ["YuhHop", "YuhGo"],
+    "show": "First in the Phrases sheet, as one line with Turn tips off; the Phrases tile carries YuhShi's spark while a new tip is unread. Never over the pictures, never a sound, never a notice.",
+    "from": "Only the call's live captions already on this phone, in the reader's language, both people's: read, never kept, quoted or sent.",
+    "minSecondsApart": 90,
+    "perCall": 4,
+    "off": "Tips from YuhAssist switched off, YuhShi Lite, or captions off: the phrasebook alone, as before."
   }
 }

@@ -135,4 +135,7 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'editor.when.nowEnd': 'من هنا حتى النهاية',
   'editor.textHintTouch': 'حرّك بإصبع واحد، وكبّر أو صغّر بإصبعين، ولُفّ للتدوير. اسحب إلى سلة المهملات للإزالة.',
   'editor.textHintButtons': 'اسحب للتحريك. اختر شيئًا على الصورة لتغيير حجمه أو تدويره أو إزالته، أو استخدم الأسهم و+ و−.',
+  // Tips from YuhAssist in a call.
+  "now.phrasesNewTip": "عبارات، نصيحة جديدة من YuhAssist",
+  "now.phrasesHear": "اضغط على عبارة لتسمعها. تعرض الترجمة النصية كلماتهم أثناء حديثهم.",
 };

@@ -134,4 +134,7 @@ export const m2En = {
   'editor.when.nowEnd': 'From here to the end',
   'editor.textHintTouch': 'Move with one finger, pinch to size, twist to turn. Drag to the bin to remove.',
   'editor.textHintButtons': 'Drag to move. Choose something on the picture to size, turn or remove it, or use the arrows, + and −.',
+  // Tips from YuhAssist in a call: the Phrases tile says a new tip waits.
+  "now.phrasesNewTip": "Phrases, a new tip from YuhAssist",
+  "now.phrasesHear": "Tap a phrase to hear it. Captions shows their words as they speak.",
 } as const;

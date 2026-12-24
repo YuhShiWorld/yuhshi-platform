@@ -30,8 +30,10 @@ STATES = [
     ('m2-call-recording', '/discover', True, 'm2-call-recording'),
     # YuhHop's on-phone nudity check: the runtime and model load from YuhShi's own files and give a score here.
     ('m2-hop-safety-check', '/discover', True, 'm2-hop-safety-check'),
+    # Tips from YuhAssist in a call: the spark on Phrases, then the tip first in the Phrases sheet.
+    ('m2-hop-tip', '/now', True, 'm2-hop-tip'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -142,6 +144,14 @@ def _text_photo(page):
 
 
 def prepare(page, setup):
+    if setup == 'm2-hop-tip':
+        page.get_by_test_id('now-tools').wait_for()
+        page.get_by_test_id('call-captions-lines').wait_for(timeout=10000)
+        page.get_by_test_id('now-tip-new').wait_for()
+        page.get_by_test_id('now-phrases').click()
+        page.get_by_test_id('now-tip').wait_for()
+        page.wait_for_timeout(400)
+        return
     if setup == 'm2-hop-from':
         page.get_by_test_id('now-start').click()
         page.get_by_test_id('now-choices-from-menu').click()
@@ -324,6 +334,8 @@ TEXT_CHECK = r"""(name) => {
 
 
 def check(page, name):
+    if name == 'm2-hop-tip':
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"now-phrases-sheet\"] [data-testid=\"now-tip\"]') && !document.querySelector('[data-testid=\"now-tip-new\"]')") else ['the tip is not first in Phrases, or the spark stayed after it was read']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
     if name in ('m2-text-photo', 'm2-text-drag'):
