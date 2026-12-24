@@ -188,7 +188,7 @@
  "sellersFirst": "Free items need the age check and the seller rules read. Items with a price also need the seller checks of registers/orders.v1.json before they show.",
  "keeps": { "file": "digitalFiles", "licence": "digitalFiles", "subscription": "monthlyPacks", "from": "creatorShares.market in @yuhshi/contracts" },
  "placePrices": "A seller sets one price in US dollars. Each buyer sees and pays it at their own place's price band (registers/places.v1.json, geo pricing, LOCKED 2026-12-10; owner, 2026-12-23), and the seller keeps the same share of what was really paid.",
- "waitsFor": ["the payment, identity and payout partners' accounts (test mode until then)", "the virus-scanning service's account (files say they are not checked until then; a person opens each one before it is on sale)", "an Android build for the screenshot block"],
+ "waitsFor": ["the payment, identity and payout partners' accounts (test mode until then)", "the virus-scanning service's account (files say they are not checked until then; a person opens each one before it is on sale)", "a test of the screenshot block on a real Android phone (apps/app/modules/yuh-no-screenshots)"],
  "neverSold": [
   "physical goods",
   "nfts or crypto",

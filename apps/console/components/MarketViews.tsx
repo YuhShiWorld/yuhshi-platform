@@ -153,7 +153,7 @@ function ItemCard({ l, announce, done }: { l: Waiting; announce: Announce; done:
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           <div className="row">
-            <button type="button" className="button primary" disabled={Boolean(busy) || (advisor && !checked)} aria-busy={busy === 'yes'} onClick={() => void send('yes', base, { approve: true, cultureChecked: checked }, `Approved. “${l.title}” is on YuhMarket.`)}>Approve</button>
+            <button type="button" className="button primary" disabled={Boolean(busy) || (advisor && !checked) || l.files.some((f) => f.check === 'harmful')} aria-busy={busy === 'yes'} onClick={() => void send('yes', base, { approve: true, cultureChecked: checked }, `Approved. “${l.title}” is on YuhMarket.`)}>Approve</button>
             <button type="button" className="button secondary" disabled={Boolean(busy) || !reason.trim()} aria-busy={busy === 'no'} onClick={() => void send('no', base, { approve: false, reason }, 'Declined. The seller reads your reason and can send it again.')}>Decline</button>
           </div>
         </>
