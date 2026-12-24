@@ -410,6 +410,12 @@
    "indexable": true
   },
   {
+   "id": "yuhcheck",
+   "path": "/yuhcheck",
+   "status": "live",
+   "indexable": true
+  },
+  {
    "id": "yuhfaq",
    "path": "/help",
    "status": "live",

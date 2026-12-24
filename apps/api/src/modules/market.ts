@@ -759,7 +759,7 @@ export function marketModule(ctx: AppContext) {
       const need = await missing(x.l);
       if (need.length) return fail(reply, 'invalid', 'Finish the parts marked below first.', { field: need[0]! });
       if (!x.l.prices.free && !(await sellerOf(x.m.id))?.approved_at) return fail(reply, 'forbidden', 'Finish the seller checks before selling something with a price. You can offer it free until then.', { field: 'checks' });
-      if (await anyHarmful(ctx.db, await keysOf(x.l))) return fail(reply, 'invalid', 'The virus check found something harmful in a file. Take that file out and add a clean one.', { field: 'files' });
+      if (await anyHarmful(ctx.db, await keysOf(x.l))) return fail(reply, 'invalid', 'YuhCheck found something harmful in a file. Take that file out and add a clean one.', { field: 'files' });
       if (x.l.state === 'waiting') return sendMine(reply, x.l.id);
       // Only the price changed: new buyers pay it from now on, with nothing new to check (registers/edits.v1.json).
       if (x.l.live && !x.l.taken_down_at && sameButPrice(workingCopy(x.l), x.l.live)) await ctx.db.query("UPDATE market_listings SET live = $2, state = 'listed', updated_at = $3 WHERE id = $1", [x.l.id, JSON.stringify(workingCopy(x.l)), ctx.now().toISOString()]);

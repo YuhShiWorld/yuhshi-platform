@@ -5,7 +5,7 @@
  * YuhCart, a monthly one is bought on its own, and a trial never charges.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { yuhstoreRules } from '@yuhshi/contracts';
 import { safety } from '@yuhshi/registers';
@@ -26,9 +26,10 @@ import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindW
 import { buy } from '../pay';
 import type { Navigate } from './Shell';
 import { TeamAppSheet } from './StoreTeam';
+import { openOutside } from '../outside';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-const outside = (url: string) => (Platform.OS === 'web' && typeof window !== 'undefined' ? void window.open(url, '_blank', 'noopener') : void Linking.openURL(url).catch(() => undefined));
+const outside = (url: string) => openOutside(url);
 
 export function StoreAppPage({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();

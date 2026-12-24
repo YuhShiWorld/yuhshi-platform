@@ -424,7 +424,7 @@
   },
   {
    "id": "yuhmarket",
-   "rule": "YuhMarket (`registers/market.v1.json`): previews are clean at normal size and carry the YuhShi mark and the seller's @username when zoomed or downloaded (a spoken tag in sound), always made on the server. No counts, ratings or bestsellers. No item is shown before a person approves it, and nobody decides on their own item or order. Each buyer pays the seller's price at the price level of the country on their account (owner, 2026-12-23: the geo standard), and the seller keeps the same share of what was paid. Items are shown elsewhere only through `ListingCard`. Files are given to people only through the virus check (`apps/api/src/market/file-check.ts`); a harmful one is never given to anyone, staff included."
+   "rule": "YuhMarket (`registers/market.v1.json`): previews are clean at normal size and carry the YuhShi mark and the seller's @username when zoomed or downloaded (a spoken tag in sound), always made on the server. No counts, ratings or bestsellers. No item is shown before a person approves it, and nobody decides on their own item or order. Each buyer pays the seller's price at the price level of the country on their account (owner, 2026-12-23: the geo standard), and the seller keeps the same share of what was paid. Items are shown elsewhere only through `ListingCard`. Files are given to people only through YuhCheck's virus check (`apps/api/src/market/file-check.ts`); a harmful one is never given to anyone, staff included."
   },
   {
    "id": "yuhlearn",
@@ -436,7 +436,7 @@
   },
   {
    "id": "yuhstore",
-   "rule": "YuhStore (`registers/store.v1.json`): an app can use only what a member switched on, one by one, through `useFor`; what is never reachable has no name to ask by. Mini apps run only through `framePage` and `MiniAppFrame`. A person approves every version. Ranking is never sold and YuhShi picks are labelled. Sharing with a family is the buyer's choice for each app, and never says who. A business allows apps and pays for places; it sees how many are taken, never by whom, and never changes anyone's own account. `apps/app/checks/m3_frame.py` must pass.  Over a call, apps open only through `CallAppsSheet`, never leave the call and learn nothing about it. Files are given to people only through the virus check (`apps/api/src/market/file-check.ts`); a harmful one is never given to anyone, staff included."
+   "rule": "YuhStore (`registers/store.v1.json`): an app can use only what a member switched on, one by one, through `useFor`; what is never reachable has no name to ask by. Mini apps run only through `framePage` and `MiniAppFrame`. A person approves every version. Ranking is never sold and YuhShi picks are labelled. Sharing with a family is the buyer's choice for each app, and never says who. A business allows apps and pays for places; it sees how many are taken, never by whom, and never changes anyone's own account. `apps/app/checks/m3_frame.py` must pass.  Over a call, apps open only through `CallAppsSheet`, never leave the call and learn nothing about it. Files are given to people only through YuhCheck's virus check (`apps/api/src/market/file-check.ts`); a harmful one is never given to anyone, staff included."
   },
   {
    "id": "leaving",
@@ -509,6 +509,10 @@
   {
    "id": "bank-claims",
    "rule": "Payments a bank asks back (`registers/billing.v1.json` claims): the bank decides, and only the partner's own answer is believed (`checkClaim` in `apps/api/src/bank-claims.ts`). While one is open the seller's part waits, nothing is given back a second time, and the buyer can't pay for anything new. The bank gets facts from the order alone: never messages, calls or where someone was. Money that has gone to a seller stays theirs. Anything new that is sold and gives something other than `pay_owned` ends it in `end()` there. Nobody decides on their own payment or sale. Tests `apps/api/test/bank-claims.test.ts`; L20 states `m5-receipts-one-bank`, `m5-payouts-bank`, Console `claims*`."
+  },
+  {
+   "id": "yuhcheck-service",
+   "rule": "YuhCheck, the service (owner, 2026-12-24: \"the checking service is YuhCheck as name officially\"; `registers/yuhcheck.v1.json`): everything YuhShi checks to keep people safe (links, files, pictures, videos, sound, words, things for sale, live calls, age, usernames, sellers) has this one name and is on the register, with what it looks at, what happens then and who decides; one that isn't running says so. Nothing says something is safe: only \"nothing harmful found\". Never a score for a person, never used for ads, matching or recommendations. Every address that leaves YuhShi opens only through `openOutside` (`apps/app/src/outside.ts`), which shows \"You're leaving YuhShi\" with the site and what YuhCheck says; a stopped site has no way on; \"Don't ask\" is only for sites YuhShi, a business or an app linked to, never one a person sent, for 30 days on that device. The server asks `checkLink` and keeps no name of who asked. One person from YuhShi blocks a site at once; trusting one or taking a block off needs a second. The check-ins in calls keep rule 72. Tests `apps/api/test/yuhcheck.test.ts`, `apps/app/test/yuhcheck.test.tsx`, `packages/registers/test/yuhcheck.test.ts`; L20 states `yuhcheck-*`; `apps/console/checks/m.py`."
   }
  ]
 }

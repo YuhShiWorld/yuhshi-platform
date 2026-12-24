@@ -3,6 +3,7 @@
  * runs, which ad a place shows and what that costs, and what the clock does. Nothing about a person is used to choose an
  * ad: only the place, the country, the language and the topic of what is open now.
  */
+import { checkLink } from './check-links';
 import { createHmac, randomBytes } from 'node:crypto';
 import { accountName, money, newId, type PriceBand } from '@yuhshi/contracts';
 import { priceBands } from '@yuhshi/contracts';
@@ -154,7 +155,9 @@ export async function landing(ctx: AppContext, url: string): Promise<{ host: str
       continue;
     }
     if (res.status < 200 || res.status >= 300 || !/html/i.test(res.type)) return { host: host(at), why: 'closed' };
-    return { host: host(at), why: PASSWORD.test(Buffer.from(res.bytes).toString('utf8')) ? 'password' : null };
+    if (PASSWORD.test(Buffer.from(res.bytes).toString('utf8'))) return { host: host(at), why: 'password' };
+    // YuhCheck has the last word on the site itself, like on every address that leaves YuhShi.
+    return { host: host(at), why: (await checkLink(ctx, at)).result === 'blocked' ? 'blocked' : null };
   }
   return { host: host(at), why: 'closed' };
 }

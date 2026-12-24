@@ -7,6 +7,7 @@ import { PubHost } from '../calls/PubStage';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { DuetHost } from '../components/DuetHost';
+import { LeavingHost } from '../components/LeavingHost';
 import { YarnHost } from './YarnPlayer';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
@@ -70,6 +71,7 @@ const NotificationSettings = lazy(() => import('./Notifications').then((m) => ({
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
 const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
+const YuhCheck = lazy(() => import('./YuhCheck').then((m) => ({ default: m.YuhCheck })));
 const ReportSomeone = lazy(() => import('./Safety').then((m) => ({ default: m.ReportSomeone })));
 const BlockedPeople = lazy(() => import('./Safety').then((m) => ({ default: m.BlockedPeople })));
 const MyReports = lazy(() => import('./Safety').then((m) => ({ default: m.MyReports })));
@@ -170,6 +172,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'settings.notifications': 'notifications.settingsTitle',
   'settings.feedback': 'yuhFeedback.title',
   'settings.safety': 'safety.title',
+  'settings.yuhcheck': 'yc.title',
   'settings.safety.report': 'safety.report',
   'settings.safety.blocked': 'safety.blocked',
   'settings.safety.reports': 'safety.myReports',
@@ -302,6 +305,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <Storage />;
     case 'settings.safety':
       return <SafetyHub nav={nav} />;
+    case 'settings.yuhcheck':
+      return <YuhCheck nav={nav} />;
     case 'settings.safety.report':
       return <ReportSomeone nav={nav} />;
     case 'settings.safety.blocked':
@@ -667,6 +672,8 @@ export function Shell() {
         <InviteHost />
         {/* Recording a YuhDuet beside someone's video. */}
         <DuetHost />
+        {/* What YuhCheck says before an address leaves YuhShi (L38). */}
+        <LeavingHost />
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}

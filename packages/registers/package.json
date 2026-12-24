@@ -31,6 +31,7 @@
     "./push": "./src/push.ts",
     "./emails": "./src/emails.ts",
     "./permissions": "./src/permissions.ts",
+    "./yuhcheck": "./src/yuhcheck.ts",
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",
     "./video": "./src/video.ts",

@@ -129,7 +129,11 @@ export const plans: Record<string, Plan> = {
   // YuhShi's own
   blog_posts: none('YuhShi’s own posts, by staff.', ['author_id', 'submitted_by', 'approved_by']), blog_helpful: none('Answers without a name.'), blog_letter_queue: none('Posts waiting for YuhLetter.'), blog_previews: none('Staff previews.', ['made_by']), blog_steps: none('Staff steps.', ['by_id']), blog_topics: none('Topics.', ['created_by']), blog_translations: none('Translations.'), blog_versions: none('Staff versions.', ['by_id']),
   letter_issues: none('YuhLetter’s issues; totals only.', ['made_by', 'submitted_by', 'approved_by']), connections: none('Partner connections.', ['updated_by']), connection_approvals: none('Partner connections.', ['requested_by', 'decided_by']),
-  gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'), sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
+  gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'),
+  // YuhCheck (registers/yuhcheck.v1.json)
+  check_links: none('What YuhCheck said about an address, by its fingerprint, for a day; never who asked.'), check_files: del('user_id'), check_site_reports: del('user_id'),
+  check_sites: none('Sites YuhShi blocks or trusts; the ids are staff.', ['by_id', 'ask_by']), check_site_steps: none('What staff did about a site.', ['by_id']),
+  sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
 
   // Joined after M1 wrote this list (M, 2026-12-24): YuhDrop's recording, YuhStore, YuhWork, the Console's switches and payments desk.
   // YuhStore: the developer's own apps, and what each person has and lets an app use (M3's own wording, m3-leave-tables.patch).

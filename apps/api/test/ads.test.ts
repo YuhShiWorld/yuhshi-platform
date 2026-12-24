@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
-import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { encodePng } from '@yuhshi/scan';
 import { countMissions, moneyOf, sweepAds } from '../src/ads';
 import type { PageResponse } from '../src/safe-fetch';
@@ -15,7 +15,7 @@ let mail: TestEmailProvider;
 let pay: TestPaymentsProvider;
 let clock: Date;
 let pages: Record<string, string>;
-const ctx = () => ({ db, now: () => clock, providers: { payments: pay, email: mail }, environment: 'test', siteOrigin: 'https://yuhshi.com', pageFetch: fetchPage, files: { remove: async () => undefined } }) as unknown as AppContext;
+const ctx = () => ({ db, now: () => clock, providers: { payments: pay, email: mail }, environment: 'test', vault: new MemoryVault(), siteOrigin: 'https://yuhshi.com', pageFetch: fetchPage, files: { remove: async () => undefined } }) as unknown as AppContext;
 const fetchPage = async (url: string): Promise<PageResponse> => {
   const html = pages[url];
   if (html === undefined) throw new Error('no page');

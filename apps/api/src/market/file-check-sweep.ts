@@ -109,13 +109,13 @@ async function stop(ctx: AppContext, key: string): Promise<void> {
     for (const l of await tx.query<{ id: string; owner_id: string; name: string; file_id: string; on_sale: boolean; state: string }>(
       "SELECT l.id, l.owner_id, l.state, f.name, f.id AS file_id, coalesce(l.live->'files' ? f.id OR l.live->>'clip' = f.id, false) AS on_sale FROM market_files f JOIN market_listings l ON l.id = f.listing_id WHERE f.storage_key = $1 AND l.state <> 'removed'", [key])) {
       if (!l.on_sale && l.state !== 'waiting') continue;
-      await tx.query("UPDATE market_listings SET state = 'declined', decline_reason = $2, taken_down_at = CASE WHEN $4 THEN $3::timestamptz ELSE taken_down_at END, updated_at = $3 WHERE id = $1", [l.id, `The virus check found something harmful in “${l.name}”. Take it out, add a clean file and send the item again.`, at, l.on_sale]);
+      await tx.query("UPDATE market_listings SET state = 'declined', decline_reason = $2, taken_down_at = CASE WHEN $4 THEN $3::timestamptz ELSE taken_down_at END, updated_at = $3 WHERE id = $1", [l.id, `YuhCheck found something harmful in “${l.name}”. Take it out, add a clean file and send the item again.`, at, l.on_sale]);
       await notify(tx, { userId: l.owner_id, kind: 'market-answered', subject: l.id, now });
       // Whoever has it is told at once: deleting it unopened is all that helps now.
       if (l.on_sale) for (const { user_id } of await tx.query<{ user_id: string }>('SELECT DISTINCT user_id FROM market_owned WHERE listing_id = $1', [l.id])) await notify(tx, { userId: user_id, kind: 'market-harmful', subject: l.id, now });
     }
     for (const a of await tx.query<{ id: string; owner_id: string; state: string; on_now: boolean; off_at: unknown }>("SELECT id, owner_id, state, off_at, coalesce(live->>'code_key' = $1, false) AS on_now FROM store_apps WHERE (code_key = $1 OR live->>'code_key' = $1) AND state <> 'removed'", [key])) {
-      const reason = 'The virus check found something harmful in this app’s file.';
+      const reason = 'YuhCheck found something harmful in this app’s file.';
       if (a.on_now && !a.off_at) await switchAppOff(tx, now, a, reason);
       else if (a.state === 'waiting') {
         await tx.query("UPDATE store_apps SET state = 'declined', decline_reason = $2, updated_at = $3 WHERE id = $1", [a.id, `${reason} Add a clean file and send it again.`, at]);

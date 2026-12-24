@@ -49,6 +49,17 @@ connectionTesters['metadefender-account'] = async (c, f) => {
   return r.ok && paid !== 1 ? { ok: false, message: 'The key works, but this account has no private mode, so YuhShi sends it no files. Choose a paid plan at OPSWAT, then test again.' } : r;
 };
 
+/** Google Web Risk: the key works, and Google's own test page is found, as it must be. */
+connectionTesters['web-risk-search'] = async (c, f) => {
+  let found = false;
+  const r = await check(async (url, init) => {
+    const res = (await f(url, init)) as Awaited<ReturnType<Fetch>> & { json?: () => Promise<unknown> };
+    if (res.ok && res.json) found = !!((await res.json()) as { threat?: unknown }).threat;
+    return res;
+  }, `https://webrisk.googleapis.com/v1/uris:search?threatTypes=MALWARE&uri=${encodeURIComponent('http://testsafebrowsing.appspot.com/s/malware.html')}`, { 'x-goog-api-key': c.apiKey! });
+  return r.ok && !found ? { ok: false, message: 'The key works, but Google’s own test page was not found. Test again in a few minutes.' } : r;
+};
+
 /** Runs the tester for a connector, or explains that this partner is confirmed by hand. */
 export async function testConnection(test: string, creds: Creds, fetch: Fetch): Promise<ConnectionTestResult> {
   const tester = connectionTesters[test];

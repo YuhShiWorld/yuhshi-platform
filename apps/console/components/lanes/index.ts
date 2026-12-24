@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import type { Role } from '../Console';
+import { YuhCheckTab } from './m';
 import { m1 } from './m1';
 import { m2 } from './m2';
 import { m3 } from './m3';
@@ -12,11 +13,11 @@ import { m5 } from './m5';
 
 export interface LaneTab {
   /** Starts with the session's name, for example 'm3-listings'. */
-  id: `m${number}-${string}`;
+  id: `m${number}-${string}` | 'm-yuhcheck';
   label: string;
   role: Role;
   area: string;
   show: (announce: (words: string) => void) => ReactNode;
 }
 
-export const laneTabs: readonly LaneTab[] = [...m1, ...m2, ...m3, ...m4, ...m5];
+export const laneTabs: readonly LaneTab[] = [...m1, ...m2, ...m3, ...m4, ...m5, YuhCheckTab];

@@ -25,7 +25,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)]  # the build sessions' own checks
+LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m')]  # the build sessions' own checks, then M's
 DIST = os.path.join(HERE, '..', 'dist')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20'
 os.makedirs(OUT, exist_ok=True)

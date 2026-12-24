@@ -11,6 +11,7 @@
   "feedback": "home",
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
+  "yuhcheck": "home",
   "yuhletter": "home",
   "yuhevents": "home",
   "yuhlessons": "home",
@@ -47,6 +48,9 @@
   },
   "yuhfaq": {
    "en": "Help centre"
+  },
+  "yuhcheck": {
+   "en": "YuhCheck"
   },
   "yuhletter": {
    "en": "YuhLetter"

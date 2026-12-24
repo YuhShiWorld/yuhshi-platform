@@ -1872,6 +1872,25 @@
    "path": "/settings/safety"
   },
   {
+   "id": "settings.yuhcheck",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.safety",
+   "title": {
+    "en": "YuhCheck"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/yuhcheck"
+  },
+  {
    "id": "settings.safety.report",
    "kind": "screen",
    "tab": "profile",

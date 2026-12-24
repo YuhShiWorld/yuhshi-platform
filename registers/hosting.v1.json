@@ -69,7 +69,7 @@
     },
     {
       "id": "scan",
-      "what": "YuhShi's own virus check on files sold, handed over or run as mini apps (ClamAV, GPL-2.0, unchanged, on a server of its own; registers/market.v1.json files.virusCheck)",
+      "what": "YuhCheck's own virus check on files sold, handed over or run as mini apps (ClamAV, GPL-2.0, unchanged, on a server of its own; registers/market.v1.json files.virusCheck)",
       "runsOn": "Compute Engine",
       "machine": "e2-medium",
       "host": "scan.yuhshi.com",

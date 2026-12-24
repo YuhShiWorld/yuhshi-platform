@@ -185,7 +185,7 @@
   {
    "id": "market-harmful",
    "default": true,
-   "what": "The virus check found something harmful in a file you have from YuhMarket: don't open it, and delete it"
+   "what": "YuhCheck found something harmful in a file you have from YuhMarket: don't open it, and delete it"
   },
   {
    "id": "order-moved",

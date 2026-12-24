@@ -1874,7 +1874,33 @@
    "docs": "https://www.opswat.com/docs/mdcloud",
    "test": "metadefender-account",
    "coverage": "worldwide",
-   "note": "The virus check on files sold in YuhMarket, handed over in YuhWork and run as mini apps. Files go only in private mode, without their name or whose they are. YuhShi's own ClamAV server is used first (owner, 2026-12-24); this takes its place once a key is saved here.",
+   "note": "YuhCheck's virus check on files sold in YuhMarket, handed over in YuhWork and run as mini apps. Files go only in private mode, without their name or whose they are. YuhShi's own ClamAV server is used first (owner, 2026-12-24); this takes its place once a key is saved here.",
+   "countries": "global"
+  },
+  {
+   "id": "google-web-risk",
+   "name": "Google Web Risk",
+   "roles": [
+    "link-check"
+   ],
+   "status": "ready",
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true,
+     "hint": "In Google Cloud: switch on the Web Risk API, then make an API key that may only use it"
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://cloud.google.com/web-risk",
+   "docs": "https://cloud.google.com/web-risk/docs/lookup-api",
+   "test": "web-risk-search",
+   "coverage": "worldwide",
+   "note": "YuhCheck's list of known harmful sites. Google's free Safe Browsing API is for non-commercial use only, so YuhShi uses Web Risk: the first 100,000 questions a month cost nothing, then US$0.50 for each 1,000 (checked 2026-12-24). It gets an address without anything after its ? or #, never who asked, and once a day for an address at most.",
    "countries": "global"
   }
  ],

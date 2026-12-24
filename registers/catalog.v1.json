@@ -405,6 +405,12 @@
    "page": "yuhfaq"
   },
   {
+   "id": "yuhcheck",
+   "name": "YuhCheck",
+   "kind": "service",
+   "page": "yuhcheck"
+  },
+  {
    "id": "yuhletter",
    "name": "YuhLetter",
    "kind": "service",

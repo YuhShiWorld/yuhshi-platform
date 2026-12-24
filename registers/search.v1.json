@@ -106,6 +106,19 @@
     }
    }
   },
+  "yuhcheck": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhCheck: how YuhShi checks links, files and more",
+     "description": "What YuhShi checks before it reaches you, who decides, what is kept, and what to do if YuhCheck stopped your site or file by mistake."
+    }
+   }
+  },
   "yuhfaq": {
    "index": true,
    "structuredData": [

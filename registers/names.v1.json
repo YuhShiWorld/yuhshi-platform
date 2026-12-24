@@ -1013,8 +1013,8 @@
   {
    "name": "YuhCheck",
    "kind": "service",
-   "plainWord": "Check-in",
-   "description": "A small check-in during a live call, so it keeps going the way you both want.",
+   "plainWord": "Safety checks",
+   "description": "Everything YuhShi checks to keep you safe: links, files, pictures, videos, sound, and how a live call is going.",
    "spoken": {
     "respelling": "You-Check",
     "ipa": "/ˈjuː.tʃɛk/"

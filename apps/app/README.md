@@ -1092,3 +1092,17 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Private things sent to a bank | Buyers | The facts are written by the server from the order; staff see them first and are told what never to add |
 | Staff deciding for themselves | Everyone | Refused for their own payment or sale; every step is kept |
 | A banned person joining again after deleting the account | Members | Every way of signing up, and adding an email or number, asks the fingerprints kept for two years; a mistake goes to YuhSupport |
+
+### YuhCheck
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A link leads to a harmful or look-alike site | Everyone | The site is shown before it opens; YuhShi's own list, look-alike names, hidden parts and short links are stopped, and known harmful sites once Google Web Risk is connected |
+| "Nothing harmful found" read as "safe" | Everyone | It never says safe; the page says it finds a lot, never everything |
+| Links used to learn who opened them | Everyone | YuhShi's server looks, the site never sees the person's address before they choose to open it; who asked isn't kept, and the partner never hears it |
+| "Don't ask again" used against someone | Everyone | Never offered for a link another person sent, never for a stopped site, and it ends after 30 days |
+| A good site or file stopped by mistake | Creators, businesses | YuhSupport and a second person can undo it; the public page yuhshi.com/yuhcheck says how |
+| Staff blocking or trusting for a friend | Everyone | Every step is logged; trusting or undoing needs a second person |
+| False reports to stop a site | Businesses | A report never blocks by itself; a person decides, and nobody sees who reported |
+| A harmful file sent to be checked | YuhShi | It is read once by the virus server and deleted; 10 a day, 25 MB, never given to anyone |
+| The check is down or not connected | Everyone | It says so, and the person decides; nothing pretends to have been checked |
