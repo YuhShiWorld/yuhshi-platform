@@ -43,5 +43,11 @@
  "checks": ["rules", "privacy", "accessibility", "works"],
  "order": ["how well the words match", "the person's languages", "works on YuhShi Lite, for people on Lite", "stars, once there are enough reviews", "newest"],
  "never": ["selling visibility, ranking or matching", "gambling or loot boxes", "selling or sharing members' data", "dark patterns", "ads aimed with YuhShi data", "asking people to pay outside YuhShi"],
- "waitsFor": ["the payment accounts (test mode until then)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
+ "inCalls": {
+  "where": "A Mini apps button in a G-YuhGo (owner, 2026-12-08) opens the person's own mini apps in a sheet over the call, through CallAppsSheet",
+  "stays": "The call goes on and its pictures stay clear above or beside the sheet; opening an app never leaves the call",
+  "private": "Only the person who opened it sees it. An app in a call can use exactly what it can use anywhere else: it has no camera, microphone or network, and is never told that a call is on or who is in it",
+  "shows": "Only mini apps that person can open now; connected apps open their own site, so they stay out"
+ },
+ "waitsFor": ["the payment accounts (test mode until then)", "YuhDev's own site for developers (session M)"]
 }
