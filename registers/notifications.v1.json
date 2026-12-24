@@ -63,6 +63,11 @@
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
   },
   {
+   "id": "group-ready",
+   "default": true,
+   "what": "Your Group YuhShi is ready for a clue, for guesses, or for a look at the answers; never who wrote or left"
+  },
+  {
    "id": "day-reminder",
    "default": true,
    "what": "YuhShi Day is tomorrow (once, only if you asked)"

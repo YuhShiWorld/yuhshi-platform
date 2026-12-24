@@ -3,8 +3,9 @@
  * come. What may happen next, what something costs and who may see a file are always the server's answers
  * (apps/api/src/modules/work.ts).
  */
+import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
-import { isolate, problemWords } from './market';
+import { fromLink, isolate, problemWords } from './market';
 import type { Navigate } from './screens/Shell';
 import { breakable } from './text-breaks';
 
@@ -25,7 +26,7 @@ export type WorkRow = { id: string; title: string; category: string; state: Work
 export type MyService = { id: string; code: string; category: string; title: string; about: string; languages: string[]; from: number | null; days: number | null; state: 'draft' | 'waiting' | 'listed' | 'declined'; reason: string | null; takenDown: boolean; paused: boolean; hasLive: boolean; missing: string[]; pictures: { id: string; status: string; width: number; height: number }[] };
 export type WorkSeller = { ageChecked: boolean; rulesRead: boolean; asked: boolean; identity: boolean; payout: boolean; approved: boolean; paused: string | null; keepsPercent: number };
 
-let service: string | null = null;
+let service: string | null = fromLink('/work/service', idPrefixes.workService);
 let job: string | null = null;
 let editing: string | null = null;
 export const chosenService = () => service;

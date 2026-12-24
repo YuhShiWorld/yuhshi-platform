@@ -20,6 +20,7 @@ import { storeAudioFile } from './audio-files';
 import { media } from '@yuhshi/registers/media';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { checkSound, matchWords } from './rights';
+import { planSwapGame, swapRoundsFor } from '../swap-games';
 
 /**
  * A YuhShi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
@@ -238,7 +239,10 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (video && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind = 'video' AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [video, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This video can't be used. Record or choose it again.") };
     }
-    if (!words && !card && !photo && !voice && !video) return { refused: refused(opId, 'invalid', 'Write something, add a photo, video or sound file, or choose a card.') };
+    // A turn taken as a Swap Game (registers/swap-games.v1.json): its clue or guess, kept beside the turn.
+    const game = await planSwapGame(tx, { exchangeId: x.id, length: x.length, userId, otherId: role === 'asker' ? x.partner_id : x.asker_id, step, game: payload.game, words, photo, voice, video, now });
+    if ('refused' in game) return { refused: refused(opId, 'invalid', game.refused) };
+    if (!words && !card && !photo && !voice && !video && !game.guessed) return { refused: refused(opId, 'invalid', 'Write something, add a photo, video or sound file, or choose a card.') };
     if (words.length > exchanges.turns.textMaxChars) return { refused: refused(opId, 'invalid', `Keep it under ${exchanges.turns.textMaxChars} characters.`) };
     const done = await tx.query<{ user_id: string; step: string }>('SELECT user_id, step FROM exchange_turns WHERE exchange_id = $1', [x.id]);
     const has = (r: string, s: string) => done.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
@@ -261,6 +265,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       // Sign language (L4 any mode): a video turn the person marks as signed.
       !!video && payload.signed === true,
     ]);
+    await game.save(tx);
     // The other person hears about the new turn (their notification settings decide).
     const them = role === 'asker' ? x.partner_id : x.asker_id;
     if (them) await notify(tx, { userId: them, kind: 'turn', subject: x.id, actorId: userId, link: { exchangeId: x.id }, now });
@@ -488,6 +493,7 @@ export function exchangesModule(ctx: AppContext) {
             saveOk: t.save_ok,
           })),
           next,
+          games: blocked ? [] : await swapRoundsFor(ctx.db, x.id, userId),
           keepInTouch: { mine: yes.includes(userId), mutual: yes.length === 2 },
           feedbackGiven: (await ctx.db.query('SELECT 1 FROM exchange_feedback WHERE exchange_id = $1 AND user_id = $2', [x.id, userId])).length > 0,
         });

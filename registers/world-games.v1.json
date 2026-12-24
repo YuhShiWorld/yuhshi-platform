@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L23, Play and delight: \"Spin the World\" (every country lands equally often) and \"Culture quizzes\" (personal and private, never ranked); owner, 2026-12-01, LOCKED.",
+  "spin": {
+    "rule": "A surprise place out of all of them, drawn on the device from a shuffled pile of every country and territory, so each lands exactly once before any comes again. Never weighted by people, videos, plans or adverts. It opens that place's facts, a greeting where YuhShi has one, and its YuhAtlas page."
+  },
+  "quiz": {
+    "rule": "Questions made on the device from YuhShi's own registers, so every answer is a fact YuhShi already shows. The right answer shows after each question with a way to that place's page. No score, count of right answers, time limit, streak or ranking, and nothing is sent or kept.",
+    "questions": 5,
+    "choices": 4,
+    "kinds": ["flag", "phone", "greeting", "time"],
+    "lookAlikeFlags": [["TD", "RO"], ["ID", "MC", "PL"], ["IE", "CI"], ["AU", "NZ"], ["SN", "ML", "GN"], ["NL", "LU"], ["SI", "SK", "RU"], ["NO", "IS"], ["VE", "CO", "EC"], ["IN", "NE"], ["BH", "QA"], ["SV", "NI", "HN", "GT"], ["YE", "EG", "SY", "IQ", "SD"], ["AE", "KW", "JO", "PS"], ["LR", "MY", "US"], ["CU", "PR"], ["DK", "CH"], ["AT", "LV"], ["TR", "TN"]]
+  },
+  "never": ["scores", "streaks", "counts", "rankings", "timers", "points", "anything to pay"]
+}
