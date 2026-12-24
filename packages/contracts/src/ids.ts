@@ -60,6 +60,9 @@ export const idPrefixes = {
   /** A YuhKin group members proposed, and its posts. */
   kin: 'kin',
   kinPost: 'kpo',
+  /** A YuhStore app, and a review of one (M3). */
+  app: 'app',
+  appReview: 'arv',
   /** A line in the YuhPoints ledger. */
   points: 'pts',
   /** A YuhGift reaching one person (a room gift is two). */

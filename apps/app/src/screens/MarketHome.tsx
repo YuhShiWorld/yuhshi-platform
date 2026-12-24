@@ -13,6 +13,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { Padded, Page } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
 import { MarketItemSheet } from '../components/MarketItemSheet';
+import { StoreList } from '../components/StoreList';
 import { useApp } from '../context';
 import { categoryName, chosenItem, closeItem, ELSEWHERE, groupName, onItemChosen, problemWords, type MarketCard } from '../market';
 import type { Navigate } from './Shell';
@@ -39,6 +40,8 @@ export function MarketHome({ nav }: { nav: Navigate }) {
 
   const load = useCallback(
     async (after?: string) => {
+      // Apps are YuhStore's own list (StoreList).
+      if (tab === 'apps') return;
       const n = ++asked.current;
       const query = [`group=${tab}`, category ? `category=${category}` : '', q.trim() ? `q=${encodeURIComponent(q.trim())}` : '', after ? `before=${after}` : ''].filter(Boolean).join('&');
       const r = await session.api.get<Found>(`/v1/market?${query}`);
@@ -71,11 +74,18 @@ export function MarketHome({ nav }: { nav: Navigate }) {
       <KeyboardGroup style={{ gap: parts.page.stackGap }}>
         <Padded>
           <View style={{ gap: space.md, paddingTop: space.sm }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
-            <TextField label={w.t('market.search')} value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={80} testID="market-query" />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" icon="add" label={w.t('market.sell')} onPress={() => nav.open('discover.market-selling')} testID="market-sell" />
-              <Button size="sm" variant="secondary" icon="download" label={w.t('market.library')} onPress={() => nav.open('discover.market-library')} testID="market-library" />
-            </View>
+            <TextField label={w.t(tab === 'apps' ? 'store.search' : 'market.search')} value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxLength={80} testID="market-query" />
+            {tab === 'apps' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                <Button size="sm" icon="link" label={w.t('store.connected')} onPress={() => nav.open('settings.apps')} testID="store-yours" />
+                <Button size="sm" variant="secondary" icon="add" label={w.t('store.make')} onPress={() => nav.open('discover.store-making')} testID="store-make" />
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                <Button size="sm" icon="add" label={w.t('market.sell')} onPress={() => nav.open('discover.market-selling')} testID="market-sell" />
+                <Button size="sm" variant="secondary" icon="download" label={w.t('market.library')} onPress={() => nav.open('discover.market-library')} testID="market-library" />
+              </View>
+            )}
             <ChipTabs label={w.t('market.tabs')} value={tab} onChange={choose} wrap={wrap} tabs={(M.tabs as readonly Group[]).map((t) => ({ value: t as string, label: t === 'all' ? w.t('market.all') : groupName(w, t) }))} testID="market-tab" />
             {group && group.categories.length > 1 ? (
               <ChipTabs quiet label={w.t('market.categories')} value={category} onChange={(c) => { setFound(null); setCategory(c); }} wrap={wrap} tabs={group.categories.map((c) => ({ value: c.id, label: categoryName(w, c.id) }))} testID="market-category" />
@@ -84,7 +94,9 @@ export function MarketHome({ nav }: { nav: Navigate }) {
           </View>
         </Padded>
         <Padded>
-          {problem ? (
+          {tab === 'apps' ? (
+            <StoreList nav={nav} q={q} wrap={wrap} />
+          ) : problem ? (
             <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="market-problem" />
           ) : lives ? (
             <View style={{ gap: space.sm }} testID="market-elsewhere">
@@ -106,8 +118,8 @@ export function MarketHome({ nav }: { nav: Navigate }) {
           ) : (
             <View style={{ gap: space.sm }} testID="market-empty">
               <Text variant="heading.card" accessibilityRole="header">{q.trim() ? w.t('market.noneFor', { q: q.trim() }) : w.t('market.noneYet')}</Text>
-              <Text variant="body.secondary" tone="secondary">{q.trim() ? w.t('market.tryAnother') : tab === 'courses' || tab === 'apps' ? w.t('market.placeSoon', { name: tab === 'apps' ? 'YuhStore' : 'YuhLearn' }) : w.t('market.beFirst')}</Text>
-              {q.trim() || tab === 'courses' || tab === 'apps' ? null : <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('market.sell')} onPress={() => nav.open('discover.market-selling')} testID="market-empty-sell" /></View>}
+              <Text variant="body.secondary" tone="secondary">{q.trim() ? w.t('market.tryAnother') : tab === 'courses' ? w.t('market.placeSoon', { name: 'YuhLearn' }) : w.t('market.beFirst')}</Text>
+              {q.trim() || tab === 'courses' ? null : <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('market.sell')} onPress={() => nav.open('discover.market-selling')} testID="market-empty-sell" /></View>}
             </View>
           )}
         </Padded>

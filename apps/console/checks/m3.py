@@ -1,4 +1,4 @@
-"""Screen checks of build session M3's Console tabs (YuhMarket and YuhMarket safety), with l20.py's own page check and the
+"""Screen checks of build session M3's Console tabs (YuhMarket and YuhStore, and their safety), with l20.py's own page check and the
 same sizes. l20.py belongs to session M5, so these live here until M joins them. Run like l20.py:
 
     pnpm --filter @yuhshi/console build && npx next start -p 3199   (in apps/console)
@@ -40,8 +40,21 @@ PROBLEMS = [
     {'id': 'ord_1', 'number': 'YS-7K2M9QXA', 'title': ITEMS[0]['title'], 'amount': 499, 'currency': 'USD', 'at': '2026-12-20T10:00:00.000Z', 'appealNote': None, 'decidedByYou': False, 'problem': problem},
     {'id': 'ord_2', 'number': 'YS-Q4RT8WZN', 'title': 'Amapiano beat pack', 'amount': 1199, 'currency': 'USD', 'at': '2026-12-18T10:00:00.000Z', 'appealNote': 'The files still don’t open on my phone.', 'decidedByYou': True, 'problem': {**problem, 'kind': 'does-not-open', 'answer': None, 'decision': 'seller', 'decisionNote': 'The files open on three devices.', 'appealed': True}},
 ]
+app = {'category': 'learning', 'line': 'A phrase game to play with your Phrasebook', 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes.', 'uses': ['languages', 'save'], 'newUses': [], 'keeps': 'Your game progress', 'languages': ['en', 'fr'], 'lite': True, 'offline': 'partly', 'price': {'free': True},
+       'address': None, 'returns': [], 'codeBytes': 184000, 'icon': {'id': 'pho_i'}, 'pictures': [{'id': 'pho_1'}], 'whatsNew': None, 'own': False, 'isUpdate': False}
+APPS = [
+    {**app, 'id': 'app_1', 'code': 'a7m2p9q1', 'kind': 'mini-app', 'name': 'PhraseQuest', 'dev': 'LinguaWorks', 'by': 'lingua.works', 'isUpdate': True, 'newUses': ['save'], 'whatsNew': 'Rounds with a friend.'},
+    {**app, 'id': 'app_2', 'code': 'a7m2p9q2', 'kind': 'connected-app', 'name': 'TutorBridge', 'dev': 'Sofia Marchetti-Oyelaran Studio for Playful Things', 'by': LONG, 'price': {'amount': 499, 'way': 'monthly', 'trialDays': 7}, 'address': 'https://tutorbridge.com/', 'returns': ['https://tutorbridge.com/sign-in/return-from-yuhshi'], 'codeBytes': None},
+    {**app, 'id': 'app_3', 'code': 'a7m2p9q3', 'kind': 'mini-app', 'name': 'Culture Cards', 'dev': 'Ama Mensah', 'by': 'ama.mensah', 'own': True, 'uses': []},
+]
+LISTED = [
+    {'id': 'app_1', 'code': 'a7m2p9q1', 'name': 'PhraseQuest', 'line': app['line'], 'kind': 'mini-app', 'by': LONG, 'running': True, 'off': False, 'pick': True, 'own': False, 'reasons': ['scam']},
+    {'id': 'app_4', 'code': 'a7m2p9q4', 'name': 'Shop Books', 'line': 'Your YuhMarket sales in one tidy sheet', 'kind': 'connected-app', 'by': 'kofi.sounds', 'running': False, 'off': True, 'pick': False, 'own': False, 'reasons': []},
+]
+REVIEWS = [{'id': 'arv_1', 'stars': 1, 'words': 'Rude words about the person who made it.', 'name': 'PhraseQuest', 'reason': 'harassment'}]
 STATES = [('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
-          ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find')]
+          ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find'),
+          ('m3-store', 'YuhStore', None), ('m3-store-empty', 'YuhStore', 'empty'), ('m3-store-error', 'YuhStore', 'error'), ('m3-store-try', 'YuhStore', 'try'), ('m3-store-safety', 'YuhStore safety', None), ('m3-store-safety-find', 'YuhStore safety', 'find')]
 
 
 def handler(state):
@@ -52,14 +65,18 @@ def handler(state):
             route.fulfill(status=status, content_type='application/json', body=json.dumps(body))
         if '/whoami' in url:
             return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']})
-        if '/preview/' in url:
+        if '/preview/' in url or '/picture?' in url:
             return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="orange"/></svg>')
-        if '/internal/v1/market' not in url:
+        if url.endswith('/try'):
+            return route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><title>PhraseQuest</title><body style="font:18px system-ui;background:#EEF0FF;padding:20px"><h1>PhraseQuest</h1><p>What does “Medaase” mean?</p>')
+        if '/internal/v1/market' not in url and '/internal/v1/store' not in url:
             return send(200, {'ok': True, 'items': [], 'reports': [], 'appeals': []})
         if method == 'POST':
             return send(409, {'ok': False, 'code': 'conflict', 'message': 'A preview is still being checked. Try again in a minute.'})
         if state == 'error':
             return send(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi could not be reached. Nothing was changed; try again in a moment.'})
+        if '/internal/v1/store' in url:
+            return send(200, {'ok': True, 'items': [] if state == 'empty' or '?q=' in url else APPS if url.endswith('/apps') else LISTED, 'reviews': REVIEWS})
         rows = [] if state == 'empty' or '?q=' in url else ITEMS if url.endswith('/listings') else SELLERS if url.endswith('/sellers') else PROBLEMS if url.endswith('/problems') else FOUND
         return send(200, {'ok': True, 'items': rows})
     return handle
@@ -87,8 +104,11 @@ with sync_playwright() as p:
             if state == 'refused':
                 page.get_by_role('button', name='Approve', exact=True).first.click()
                 page.get_by_role('alert').first.wait_for()
+            if state == 'try':
+                page.get_by_role('button', name='Try the app').first.click()
+                page.wait_for_timeout(300)
             if state == 'find':
-                page.get_by_label('Find by item code or @username').fill('@nobody.here')
+                page.get_by_role('searchbox').fill('@nobody.here')
                 page.get_by_role('button', name='Find').click()
                 page.wait_for_timeout(300)
             problems = page.evaluate(CHECK.replace('#root *', 'body *'))

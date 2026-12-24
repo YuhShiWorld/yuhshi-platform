@@ -49,11 +49,47 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
+    // Recording a call for YuhDrop (open build list B8, B9). The person who started the call turns recording on and
+    // off (in a YuhHop both must tap Record together, and either can stop); while it is on, each phone records only its
+    // own person. A drop can be made only from a call that was recorded. Nothing of the call itself is kept here.
+    id: 'm2_002_drop_recording',
+    sql: `
+      CREATE TABLE drop_recordings (
+        kind        text        NOT NULL CHECK (kind IN ('yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo')),
+        call_ref    text        NOT NULL,
+        started_at  timestamptz NOT NULL,
+        started_by  text        NOT NULL REFERENCES users (id),
+        stopped_at  timestamptz,
+        PRIMARY KEY (kind, call_ref)
+      );
+      CREATE TABLE drop_record_wants (
+        kind        text        NOT NULL,
+        call_ref    text        NOT NULL,
+        user_id     text        NOT NULL REFERENCES users (id),
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (kind, call_ref, user_id)
+      );
+    `,
+  },
+  {
+    // YuhGlints and YuhYarns cut from a drop (open build list B8): which drop each came from and who is shown clearly in
+    // it, so Remove Me also takes down every cut that shows that person clearly.
+    id: 'm2_003_drop_cuts',
+    sql: `
+      CREATE TABLE drop_cuts (
+        video_id    text        PRIMARY KEY,
+        drop_id     text        NOT NULL REFERENCES drops (id),
+        people      text[]      NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX drop_cuts_drop ON drop_cuts (drop_id);
+    `,
+  },
+  {
     // YuhHop opens in your country (open build list B9): who saw "YuhHop opens in your country soon. We'll tell you
     // when." Only the person and their country; told once when it opens there, then the row goes. Removed with the
     // account (ON DELETE CASCADE) and when the person turns the notice off (they are then never told).
-    // Numbered after YuhDrop's m2_002 and m2_003 (PR #319, in join-2) once they are in main.
-    id: 'm2_002_hop_waitlist',
+    id: 'm2_004_hop_waitlist',
     sql: `
       CREATE TABLE now_waitlist (
         user_id   text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,

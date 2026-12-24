@@ -16,7 +16,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, moveCss } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -28,7 +28,8 @@ import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { hopCountries, useHopCountry } from '../calls/meet-now';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
-import { CallCheck, sendWhenBack } from '../calls/CallCheck';
+import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
+import { useDropRecording } from '../calls/drop-record';
 import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
@@ -372,7 +373,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'report' | 'phrases'>(null);
+  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
   const [wrapWaiting, setWrapWaiting] = useState(false);
   const onCall = useRef(true);
@@ -450,6 +451,13 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const videoOut = (go && view.videoSecondsLeft === 0) || soundOnly;
   // YuhCheck counts from the moment the call is really on: both clear (YuhHop) or answered (YuhGo).
   const [since, setSince] = useState<number | null>(null);
+  // Recording for YuhDrop (open build list B8, B9): in a YuhGo the caller records; in a YuhHop Record together shows
+  // after 2 minutes and records only once both tap it. Each phone records only its own person.
+  const callSeconds = useCallSeconds(since);
+  const rec = useDropRecording({ api: session.api, kind: go ? 'yuhgo' : 'yuhhop', ref: call.id, stream: local, starter: go ? Boolean(view.youCalled) : true, active: since !== null });
+  const recordTile = !rec.stopped && since !== null && (go ? Boolean(view.youCalled) : callSeconds >= 120);
+  const foldTools = recordTile && width < 600;
+  const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
   }, [both, ringing, since]);
@@ -724,6 +732,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                       <PassThroughPill icon="video" label={w.t('call.videoAgain')} accessibilityLabel={w.t('call.videoAgainLabel')} onPress={() => void tellWeak(false)} testID="call-video-again" />
                     ) : null}
                     {videoOut && !soundOnly ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                {rec.on ? <PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /> : null}
+                {!go && !rec.on && !rec.stopped && rec.state?.otherWants && !rec.state.youWant ? (
+                  <PassThroughPill icon="live" label={w.t('drops.theyWant', { name })} onPress={() => void rec.toggle(true)} testID="call-record-asked" />
+                ) : null}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
@@ -753,14 +765,37 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               <PassThroughTools testID="now-tools">
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
-                <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
+                {/* On phones (under 600 CSS px, any text size) Record together and Small player share one More tile, so
+                    the call's tools never add a row and the check-ins keep their place (rule 63). */}
+                {foldTools ? (
+                  <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('drops.moreLabel')} onPress={() => setSheet('more')} compactIcon testID="now-more" />
+                ) : (
+                  <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
+                )}
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
+                {recordTile && !foldTools ? (
+                  <PassThroughTile
+                    icon="live"
+                    label={w.t(rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether', { name })}
+                    accessibilityLabel={w.t(rec.on ? 'drops.stop' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })}
+                    onPress={() => void rec.toggle(!(rec.on || rec.state?.youWant))}
+                    compactIcon
+                    testID="call-record"
+                  />
+                ) : null}
                 {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}
               </PassThroughTools>
             </View>
           </View>
         </OnVideo>
+
+        <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="now-more-sheet">
+          <MenuGroup>
+            <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" />
+            <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="now-small" />
+          </MenuGroup>
+        </AppSheet>
 
         <AppSheet open={sheet === 'report'} title={w.t('now.reportTitle', { name })} onClose={() => setSheet(null)} testID="now-report-sheet">
           <View style={{ gap: space.md }}>

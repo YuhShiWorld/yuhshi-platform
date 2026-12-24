@@ -108,7 +108,7 @@ export function centsOf(text: string): number | null {
   return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || 0) : null;
 }
 /** A price ready to edit, in the reader's own digits and decimal mark (geo formats). */
-const plain = (w: Words, cents: number | undefined) => (cents === undefined ? '' : w.number(cents / 100, { minimumFractionDigits: 2, useGrouping: false }));
+export const plain = (w: Words, cents: number | undefined) => (cents === undefined ? '' : w.number(cents / 100, { minimumFractionDigits: 2, useGrouping: false }));
 
 export function MarketEdit({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
@@ -322,6 +322,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
               </View>
               {cultural ? (
                 <View style={{ gap: space.xs }}>
+                  <Text variant="heading.card" accessibilityRole="header">{w.t('market.cultureAsk')}</Text>
                   <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('market.cultureAsk')} value={culture} onChange={setCulture} options={[{ value: 'mine', label: w.t('market.culture.mine'), hint: w.t('market.culture.mineHint') }, { value: 'advisor', label: w.t('market.culture.advisor'), hint: w.t('market.culture.advisorHint') }]} flush testID="market-edit-culture" />
                   {err('culture') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('culture')}</Text> : null}
                 </View>
