@@ -240,6 +240,7 @@ jobs:
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m1.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m4.py /tmp/l20-site/m4
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m3.py /tmp/l20-site/m3
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7

@@ -109,6 +109,8 @@ export function readAddress(path: string): { kind: ItemKind; code: string; name:
   if (parts.length && /^[a-z]{2}(-[a-z]{2})?$/.test(parts[0]!) && parts.length > 1) parts.shift();
   const section = parts[0];
   const last = parts[parts.length - 1] ?? '';
+  // Only a course has something inside it. Deeper addresses elsewhere are shelves (/market/templates/spreadsheets), whatever their words look like.
+  if (parts.length > 2 && section !== 'courses') return null;
   const m = /^(?:(.*)-)?([2-9a-hjkmnp-z]{8,16})$/.exec(last);
   if (!m) return null;
   const bySection: Record<string, ItemKind> = { courses: parts.length > 2 ? 'course-lesson' : 'course', lessons: 'lesson', market: 'market', events: 'event', work: 'work', apps: 'app', glint: 'glint', drop: 'drop', set: 'set', yarn: 'yarn', live: 'live' };
