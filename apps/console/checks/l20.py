@@ -126,10 +126,7 @@ def handler(state):
             return send(200, {'ok': True, 'items': [] if state == 'payouts-empty' else [goes(), goes(id='pyo_01JD3Z8K7Q2M4N5P6R7S8TPYO2', person='kofi.b', realName='Kofi Boateng', nameChecked=True, country='GH', why='funds', sendMinor=1250000, sendCurrency='GHS', place='MTN MoMo', last4='8821', pointsMinor=0), goes(id='pyo_01JD3Z8K7Q2M4N5P6R7S8TPYO3', person='lena.k', realName='Lena Kowalska', country='PL', partner='stripe', why='slow', sendMinor=41000, sendCurrency='USD', place=None, last4=None, canAct=False, pointsMinor=0, sales=1, buyers=1)],
                 'steps': [] if state == 'payouts-empty' else [{'id': 'pyo_01JD3Z8K7Q2M4N5P6R7S8TPYO9', 'did': 'stop', 'by': 'Amara Ngozi Adaeze Okafor-Eze', 'note': 'All sales to one buyer within an hour, from a new account.', 'at': '2026-12-23T09:00:00.000Z'}]})
         if '/internal/v1/switches' in url:
-            asks = [{'place': 'NG', 'at': '2026-12-23T09:00:00.000Z', 'mine': False}, {'place': 'GH', 'at': '2026-12-23T10:00:00.000Z', 'mine': True}] if state == 'switches-asked' else []
-            return send(200, {'ok': True, 'oneIsEnough': state == 'switches', 'features': [{'id': 'yuhcart', 'name': 'YuhCart', 'what': 'Paying for several things together. Off: what people put in YuhCart stays, and each thing can still be bought on its own.', 'places': True, 'on': True,
-                'set': [{'place': '*', 'on': False}] if state == 'switches-off' else [{'place': 'NG', 'on': False}, {'place': 'GH', 'on': False}, {'place': 'BR', 'on': False}] if state == 'switches-asked' else [], 'asks': asks,
-                'steps': [] if state == 'switches' else [{'place': '*', 'step': 'off', 'by': 'Amara Ngozi Adaeze Okafor-Eze', 'note': 'The payment partner has a fault with payments for several things.', 'at': '2026-12-23T09:00:00.000Z'}]}]})
+            return send(200, switches(state))
         if url.endswith('/internal/v1/connections'):
             return send(200, {'ok': True, 'me': 'usr_me', 'connectors': connections()})
         if '/internal/v1/coverage/' in url:
@@ -188,7 +185,25 @@ def handler(state):
     return handle
 
 
-STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-message', 'message'), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('payments', 'payments'), ('payments-empty', 'payments-empty'), ('payments-missing', 'payments-missing'), ('payouts', 'payouts'), ('payouts-empty', 'payouts-empty'), ('payouts-missing', 'payouts-missing'), ('switches', 'switches'), ('switches-asked', 'switches-asked'), ('switches-off', 'switches-off'), ('switches-missing', 'switches-missing'), ('rights', 'rights'), ('rights-empty', 'rights-empty'), ('console-letter', 'letter'), ('console-letter-empty', 'letter-empty')]
+def switches(state):
+    """Every switch of registers/switches.v1.json as the server sends it, set the way each state needs."""
+    reg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'registers', 'switches.v1.json'), encoding='utf-8'))
+    test = state == 'switches'
+    off = lambda *places: [{'place': p, 'on': False} for p in places]
+    sets = {} if test else {'yuhcart': off('*') if state == 'switches-off' else off('BR', 'GH', 'NG') if state == 'switches-asked' else [], 'yuhmarket': off('NG', 'CD', 'CF'), 'hop-gender': [{'place': 'GH', 'on': True}], 'partner:flutterwave': off('NG')}
+    asks = {'yuhcart': [{'place': 'NG', 'at': '2026-12-23T09:00:00.000Z', 'mine': False}, {'place': 'GH', 'at': '2026-12-23T10:00:00.000Z', 'mine': True}]} if state == 'switches-asked' else {}
+    note = 'The payment partner has a fault with payments for several things.'
+    who = 'Amara Ngozi Adaeze Okafor-Eze'
+    steps = {} if test else {'yuhcart': [{'place': '*', 'step': 'off', 'by': who, 'note': note, 'at': '2026-12-23T09:00:00.000Z'}] + ([{'place': 'NG', 'step': 'asked', 'by': who, 'note': 'The partner says the fault is mended.', 'at': '2026-12-23T09:00:00.000Z'}] if asks else [])}
+    missing = ['the on-phone nudity check, checked on real phones', 'people reviewing reports day and night']
+    of = lambda f, **x: {'set': sets.get(f, []), 'asks': asks.get(f, []), 'steps': steps.get(f, []), **x}
+    rows = [{**{k: f[k] for k in ('id', 'name', 'what', 'places')}, 'on': f['on'] or test, 'partner': False, 'needs': f.get('needs'), 'missing': missing if f.get('needs') == 'launchBar' and not test else [], **of(f['id'])} for f in reg['features']]
+    for pid, name, what, places in (('flutterwave', 'Flutterwave', 'payments,payouts,local-payment-methods', True), ('klipy', 'KLIPY', 'gifs', False), ('stripe', 'Stripe', 'payments,payouts,seller-check,local-payment-methods', True)):
+        rows.append({'id': f'partner:{pid}', 'name': name, 'what': what, 'places': places, 'on': True, 'partner': True, 'missing': [], **of(f'partner:{pid}')})
+    return {'ok': True, 'oneIsEnough': test, 'coming': reg['coming']['names'], 'features': rows}
+
+
+STATES = [('gate-signed-out', 'signed-out'), ('gate-not-staff', 'not-staff'), ('gate-passkey', 'needs-passkey'), ('partners', 'partners'), ('partner-open', 'partner-open'), ('by-country', 'country'), ('reports', None), ('reports-message', 'message'), ('reports-empty', 'empty'), ('reports-error', 'error'), ('reports-chosen', 'choose'), ('reports-missing', 'missing'), ('appeals', 'appeals'), ('cases', 'cases'), ('cases-empty', 'cases-empty'), ('legal', 'legal'), ('legal-missing', 'legal-missing'), ('videos', 'videos'), ('videos-empty', 'videos-empty'), ('videos-watch', 'videos-watch'), ('videos-missing', 'videos-missing'), ('spotlight', 'spotlight'), ('spotlight-empty', 'spotlight-empty'), ('spotlight-problem', 'spotlight-problem'), ('kin', 'kin'), ('kin-empty', 'kin-empty'), ('gifts', 'gifts'), ('gifts-empty', 'gifts-empty'), ('console-blog', 'blog'), ('console-blog-editor', 'blog-editor'), ('console-blog-empty', 'blog-empty'), ('console-feedback', 'feedback'), ('console-feedback-ratings', 'feedback-ratings'), ('console-feedback-empty', 'feedback-empty'), ('translation', 'translation'), ('translation-empty', 'translation-empty'), ('payments', 'payments'), ('payments-empty', 'payments-empty'), ('payments-missing', 'payments-missing'), ('payouts', 'payouts'), ('payouts-empty', 'payouts-empty'), ('payouts-missing', 'payouts-missing'), ('switches', 'switches'), ('switches-asked', 'switches-asked'), ('switches-off', 'switches-off'), ('switches-place', 'switches-place'), ('switches-missing', 'switches-missing'), ('rights', 'rights'), ('rights-empty', 'rights-empty'), ('console-letter', 'letter'), ('console-letter-empty', 'letter-empty')]
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
 
 report = []
@@ -271,8 +286,12 @@ with sync_playwright() as p:
                 page.wait_for_timeout(400)
                 if state == 'switches-off':
                     page.get_by_text('What happened').click()
+                if state in ('switches-place', 'switches-missing'):
+                    page.get_by_label('Place', exact=True).select_option('NG')
                 if state == 'switches-missing':
-                    page.get_by_role('button', name='Switch off').click()
+                    page.locator('.switch-row', has_text='YuhCart').get_by_role('button').click()
+                    page.get_by_role('button', name='Switch off: Nigeria').click()
+                    page.get_by_role('alert').first.wait_for()
             if state and state.startswith('rights'):
                 page.get_by_role('tab', name='Rights registry').click()
                 page.wait_for_timeout(400)

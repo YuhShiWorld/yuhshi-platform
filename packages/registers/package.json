@@ -64,6 +64,7 @@
     "./billing": "./src/billing.ts",
     "./learn": "./src/learn.ts",
     "./explore": "./src/explore.ts",
+    "./launch-bar": "./src/launch-bar.ts",
     "./switches": "./src/switches.ts",
     "./yuhshi-day": "./src/yuhshi-day.ts",
     "./day-art": "./src/day-art.ts"

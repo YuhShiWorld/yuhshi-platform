@@ -21,6 +21,7 @@ import {
 } from '@yuhshi/providers';
 import { connectors, coverageFor } from '@yuhshi/registers/partners';
 import type { Db } from '@yuhshi/db';
+import { partnersOn } from './switches';
 import type { SecretVault } from '@yuhshi/providers';
 
 export interface PartnerContext {
@@ -47,7 +48,8 @@ export async function switchedOn(p: PartnerContext, slot: 'text-messages' | 'ide
     [p.environment, country.toUpperCase()],
   );
   const on = new Set(rows.map((r) => r.connector_id));
-  return order.filter((id) => on.has(id));
+  // Switched off by staff (Console, Switches): the next partner for this place is used instead.
+  return partnersOn(p.db, order.filter((id) => on.has(id)), country.toUpperCase());
 }
 
 /** A partner's keys for this environment, from the vault; null when any is missing. */

@@ -351,6 +351,8 @@ describe('YuhCart’s switches', () => {
   }
   const flip = async (w: Who, on: boolean, place = '*', note?: string) => app.inject({ method: 'POST', url: '/internal/v1/switches', headers: w.h, payload: { feature: 'yuhcart', place, on, note } });
 
+  const yuhcart = (r: { json: () => { features: { id: string; steps: { step: string }[] }[] } }) => r.json().features.find((f) => f.id === 'yuhcart')!;
+
   it('stop paying together, everywhere or in one place, and leave the cart and single buying as they are', async () => {
     const [u, s, a] = [await member('a@example.com'), await member('s@example.com'), await staff('staff@example.com')];
     const items = [{ kind: 'ticket', id: `t|${s.userId}` }];
@@ -371,9 +373,9 @@ describe('YuhCart’s switches', () => {
     await app.close();
     await serve('live');
     await flip(a, false, 'NG', 'Not yet.');
-    expect((await flip(a, true, 'NG')).json().features[0]).toMatchObject({ set: [{ place: 'NG', on: false }], asks: [{ place: 'NG', mine: true }] });
+    expect(yuhcart(await flip(a, true, 'NG'))).toMatchObject({ set: [{ place: 'NG', on: false }], asks: [{ place: 'NG', mine: true }] });
     expect((await flip(a, true, 'NG')).statusCode).toBe(409);
-    const done = (await flip(b, true, 'NG')).json().features[0];
+    const done = yuhcart(await flip(b, true, 'NG'));
     expect(done).toMatchObject({ set: [{ place: 'NG', on: true }], asks: [] });
     expect(done.steps.map((x: { step: string }) => x.step)).toEqual(['on', 'asked', 'off']);
   });
