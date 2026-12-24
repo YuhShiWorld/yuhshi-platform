@@ -228,6 +228,8 @@ def prepare(page, setup):
     if setup.startswith('m1-keep-up-news'):
         page.get_by_test_id('note-evt_r1').click()
         page.get_by_test_id('news-none' if setup.endswith('none') else 'news-vid_k1').wait_for()
+        page.wait_for_timeout(300)
+        return
     if setup.startswith('m1-search'):
         page.keyboard.press('Control+k')
         page.wait_for_timeout(300)
