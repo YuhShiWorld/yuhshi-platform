@@ -166,8 +166,9 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
                 <Choice order={{ fixed: 'scale' }} layout="list" flush label={w.t('market.chooseWay')} value={chosen?.way ?? null} onChange={(v) => setWay(v)} options={item.ways.map((x) => ({ value: x.way as string, label: w.t('market.wayPrice', { way: w.t(`market.way.${x.way}` as WordKey), price: priceOf(x) }), hint: w.t(`market.wayHint.${x.way}` as WordKey) }))} testID="market-way" />
               ) : (
                 item.ways.map((x) => (
-                  <View key={x.way} accessible style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }} testID={`market-way-${x.way}`}>
-                    <View style={{ flex: 1 }}>
+                  <View key={x.way} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm }} testID={`market-way-${x.way}`}>
+                    {/* A long price in large text goes under the words instead of squeezing them. */}
+                    <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
                       <Text variant="label.control">{w.t(`market.way.${x.way}` as WordKey)}</Text>
                       <Text variant="meta.footnote" tone="secondary">{w.t(`market.wayHint.${x.way}` as WordKey)}</Text>
                     </View>
