@@ -38,6 +38,7 @@ export const eventCatalog = {
   'exchange.requested': { version: 1, origin: 'device', module: 'social', description: 'A person asked to start a YuhShi (exchange).' },
   'exchange.accepted': { version: 1, origin: 'device', module: 'social', description: 'The other person said yes.' },
   'exchange.turn': { version: 1, origin: 'device', module: 'social', description: 'A person took a turn in a YuhShi (share or try). The words stay in the exchange, kept 90 days (G9); the log records only which step.' },
+  'turn.reacted': { version: 1, origin: 'device', module: 'social', description: 'A person answered a turn in their YuhShi with a wing gesture, or took it back (registers/turn-wings.v1.json). The log never says which one; only the two people see it.' },
   'exchange.feedback': { version: 1, origin: 'device', module: 'social', description: 'A person gave private feedback after a YuhShi. Written to their own stream only, never with the choices: the other person never sees it.' },
   'exchange.matched': { version: 1, origin: 'server', module: 'social', description: 'Two people who both asked for a YuhShi were paired (registers/exchanges.v1.json).' },
   'exchange.expired': { version: 1, origin: 'server', module: 'social', description: 'A request was not paired in time, or an exchange had no turn in time; it ended without blame.' },
@@ -206,7 +207,7 @@ export function deviceMayEmit(type: string): boolean {
  * Device events that reach another person. None is accepted until the account has passed one
  * highly effective age check (Master Blueprint L4, S2): self-declaration never opens contact.
  */
-export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'consent.given', 'video.submitted', 'video.commented', 'video.reacted', 'comment.reacted'] as const satisfies readonly EventType[];
+export const contactEvents = ['exchange.requested', 'exchange.accepted', 'exchange.turn', 'turn.reacted', 'consent.given', 'video.submitted', 'video.commented', 'video.reacted', 'comment.reacted'] as const satisfies readonly EventType[];
 
 export function requiresAgeCheck(type: string): boolean {
   return (contactEvents as readonly string[]).includes(type);

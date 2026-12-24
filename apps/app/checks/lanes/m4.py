@@ -56,6 +56,8 @@ def mounted(screen, part):
 # These are looked at once M's own screens show them (claude/patches/m4-invite-doors.patch and m4-games-doors.patch).
 if mounted('Yuhshi.tsx', '<SwapGame'):
     STATES += [(f'm4-game-{x}', GAMES, True, f'm4-game-{x}') for x in ('offer', 'choose', 'act', 'draw', 'drawn', 'sound', 'lines', 'dish', 'move', 'guess', 'guess-line', 'guess-dish', 'said', 'card')]
+if mounted('Yuhshi.tsx', '<TurnWing'):
+    STATES += [(f'm4-wing-{x}', GAMES, True, f'm4-wing-{x}') for x in ('offer', 'choose', 'given', 'back', 'theirs')]
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
@@ -64,6 +66,13 @@ PARTIES = ('watch', 'cannot', 'host', 'choose', 'asked')
 with open(os.path.join(HERE, '..', '..', 'src', 'calls', 'EventStage.tsx'), encoding='utf-8') as stage:
     if '<WatchTogether' in stage.read():
         STATES += [(f'm4-ask-{x}', '/world/events' if x in ('word', 'word-sheet', 'host-say', 'game-guess', 'host-game', 'host-game-end') else '/keepups', True, f'm4-ask-{x}') for x in ASKS] + [(f'm4-party-{x}', '/world/events', True, f'm4-party-{x}') for x in PARTIES]
+
+# YuhDuet (registers/duets.v1.json; claude/patches/m4-duet-doors.patch puts its doors in M's and M2's screens).
+DUETS = ('list', 'empty', 'error', 'play', 'no')
+DUET_TAKES = ('ready', 'stacked', 'wide', 'count', 'recording', 'camera-off', 'refused', 'more', 'seen', 'allow', 'post')
+STATES += [(f'm4-duet-{x}', '/discover/duets', True, f'm4-duet-{x}') for x in DUETS]
+if mounted('Shell.tsx', '<DuetHost'):
+    STATES += [(f'm4-duet-{x}', '/discover/mine' if x == 'allow' else '/discover', True, f'm4-duet-{x}') for x in DUET_TAKES]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -252,6 +261,42 @@ def game_answer(st, method, path):
     elif x == 'card':
         one.update(status='completed', next=None, turns=[turn('me', 'share', 'Red rice with a smoky taste, at every wedding'), turn('them', 'try'), turn('them', 'share', lines), turn('me', 'try')], games=[game('me', 'taste-tell', None, 'Jollof rice', 'Paella'), game('them', 'two-truths', ['1', '2', '3'], '2', '1')])
     return 200, {'ok': True, 'exchanges': [one]}
+
+
+def wing_answer(st, method, path):
+    """Wings in a YuhShi: Ana's turns can be answered; `theirs` shows hers on yours, in Portuguese and Yoruba."""
+    if path == '/v1/me' and method == 'GET':
+        return 200, {'ok': True, 'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': True, 'country': 'NG', 'languages': ['yo', 'pt'], 'signupComplete': True}
+    if path != '/v1/exchanges' or method != 'GET':
+        return None
+    x = st[len('m4-wing-'):]
+    status, data = game_answer('m4-game-offer', method, path)
+    one = data['exchanges'][0]
+    turn = lambda by, step, words, wing=None: {'by': by, 'step': step, 'words': words, 'card': None, 'wing': wing, 'at': '2027-01-02T08:00:00.000Z', **({'opened': True, 'editSeconds': 0, 'editsLeft': 5, 'removable': False} if by == 'me' else {})}
+    given = {'kind': 'more', 'lang': 'en', 'form': 0} if x in ('given', 'back') else None
+    if x == 'theirs':
+        one.update(status='completed', next=None, turns=[turn('me', 'share', 'Ẹ káàárọ̀ means good morning.', {'kind': 'thanks', 'lang': 'pt', 'form': 1}), turn('them', 'try', 'Ẹ káàárọ̀!'), turn('them', 'share', 'Bom dia is ours.', {'kind': 'beautiful', 'lang': 'yo', 'form': 0}), turn('me', 'try', 'Bom dia!', {'kind': 'well-done', 'lang': 'en', 'form': 0})])
+    else:
+        one.update(role='partner', next='try', turns=[turn('them', 'share', 'We throw white flowers into the sea at New Year.', given)])
+    return status, data
+
+
+def wings(page, tid, x):
+    tid('exchange-xch_1').wait_for()
+    if x == 'theirs':
+        return tid('wing-theirs-xch_1-share').scroll_into_view_if_needed()
+    if x == 'given':
+        return tid('wing-given-xch_1-share').scroll_into_view_if_needed()
+    tid('wing-given-xch_1-share' if x == 'back' else 'wing-open-xch_1-share').click()
+    choices = tid('wing-choices-xch_1-share')
+    choices.wait_for()
+    if x == 'offer':
+        tid('wing-beautiful-0').click()
+        choices.wait_for(state='hidden')
+        return tid('wing-given-xch_1-share').scroll_into_view_if_needed()
+    if x == 'back':
+        return tid('wing-back-xch_1-share').scroll_into_view_if_needed()
+    choices.scroll_into_view_if_needed()
 
 
 def games(page, tid, x):
@@ -495,6 +540,90 @@ def live_room(page, tid, st):
             tid('ask-report-send').scroll_into_view_if_needed()
 
 
+def glint(i, who, title, **more):
+    return {'id': f'vid_{i}', 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': who['country'], 'creator': who, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None},
+            'comments': 'everyone', 'engagement': None, 'captions': None, 'loudness': None, 'still': None, 'topic': None, 'hashtags': [], 'openToRequests': False, 'card': None, 'source': None, 'saveable': False, 'mine': {'reaction': None, 'keepingUp': False, 'listed': False}, **more}
+
+
+# The longest names on purpose: they wrap only at full stops or underscores.
+DUET_LONG = {'userId': 'usr_d1', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'NG'}
+
+
+def duet_answer(st, path):
+    x = st[len('m4-duet-'):]
+    if path == '/v1/duets':
+        if x == 'error':
+            return 500, {'ok': False, 'code': 'server'}
+        shown = {'seconds': 41, 'aspect': 1.125, 'copies': {'main': {'bytes': 5200000, 'height': 960}, 'small': None}, 'still': True, 'captionTracks': None, 'loudness': None}
+        row = lambda i, yours, state, who, title, first: {'id': f'vid_d{i}', 'yours': yours, 'title': title, 'firstTitle': first, 'with': who, 'at': '2026-12-24T09:00:00.000Z', 'state': state, 'video': shown if state in ('waiting', 'yes') else None}
+        return 200, {'ok': True, 'duets': [] if x == 'empty' else [
+            row(1, False, 'waiting', DUET_LONG, 'My harmony on your harvest song, recorded on the balcony at sunrise', 'The harvest song my grandmother taught me'),
+            row(2, False, 'yes', KOFI, None, 'Jollof at home'),
+            row(3, True, 'checking', AMARA, 'Drumming along', None),
+            row(4, True, 'waiting', DUET_LONG, 'A second voice for your lullaby', None),
+            row(5, True, 'yes', KOFI, 'Kpanlogo steps, side by side', None),
+            row(6, True, 'no', AMARA, None, None)]}
+    if path.endswith('/duet'):
+        if x == 'refused':
+            return 403, {'ok': False, 'code': 'forbidden', 'message': 'Its creator isn’t open to YuhDuets with this video.'}
+        return 200, {'ok': True, 'video': {'id': 'vid_01JD3Z8K7Q2M4N5P6R7S8T9V01', 'title': 'The harvest song my grandmother taught me', 'seconds': 8, 'aspect': 1.778 if x == 'wide' else 0.563, 'bytes': 4200000, 'creator': DUET_LONG}}
+    if path == '/v1/videos/sets':
+        song = glint('01JD3Z8K7Q2M4N5P6R7S8T9V01', DUET_LONG, 'The harvest song my grandmother taught me', duets=True, duet=None)
+        both = glint('01JD3Z8K7Q2M4N5P6R7S8T9V02', KOFI, 'A second voice for the harvest song', aspect=1.125, source={'kind': 'yuhduet', 'countries': ['NG', 'GH'], 'dropCode': None}, duets=False, duet={'id': 'vid_01JD3Z8K7Q2M4N5P6R7S8T9V01', 'username': DUET_LONG['username'], 'displayName': DUET_LONG['displayName']})
+        return 200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 1, 'countries': 1, 'complete': False, 'items': [both if x == 'seen' else song]}}
+    if path == '/v1/me/videos' and x == 'allow':
+        return 200, {'ok': True, 'items': [{**glint('01JD3Z8K7Q2M4N5P6R7S8T9V03', AMARA, 'The harvest song my grandmother taught me', duets=True, duet=None), 'visibility': 'everyone', 'status': 'posted', 'stage': None, 'mayAskAgain': False, 'commentsWaiting': 0, 'holdComments': False, 'spotlight': None, 'reactions': None, 'totals': {}, 'translations': {}}]}
+    return None
+
+
+def duets(page, tid, x):
+    if x in DUETS:
+        if x == 'empty':
+            return tid('duets-empty').wait_for()
+        if x == 'error':
+            return tid('duets-problem').wait_for()
+        tid('duet-vid_d1').wait_for()
+        if x == 'play':
+            tid('duet-watch-vid_d1').click()
+            tid('lesson-player').wait_for()
+            page.wait_for_timeout(500)
+        if x == 'no':
+            tid('duet-no-vid_d1').click()
+            tid('duet-no-go').wait_for()
+        return
+    if x == 'allow':
+        page.get_by_test_id(re.compile('^mine-manage-')).first.click()
+        return page.get_by_test_id(re.compile('^mine-duets-')).scroll_into_view_if_needed()
+    if x == 'seen':
+        return tid('video-duet-with').wait_for()
+    tid('video-more').first.click()
+    tid('video-duet').scroll_into_view_if_needed()
+    if x == 'more':
+        return
+    tid('video-duet').click()
+    tid('duet-recorder').wait_for()
+    if x == 'refused':
+        return tid('duet-problem').wait_for()
+    tid('duet-frame').wait_for()
+    if x == 'camera-off':
+        return tid('duet-camera-off').wait_for()
+    tid('duet-you').wait_for()
+    if x == 'stacked':
+        tid('duet-layout').click()
+    if x in ('count', 'recording', 'post'):
+        tid('duet-record').click()
+        tid('duet-count').wait_for()
+    if x in ('recording', 'post'):
+        tid('duet-time').wait_for()
+        page.wait_for_timeout(1500)
+    if x == 'post':
+        # The whole way: the first video ends by itself, YuhEdit opens, then YuhStudio's post screen says whose yes it waits for.
+        page.get_by_test_id('video-editor').or_(tid('post-duet')).first.wait_for(timeout=60000)
+        if not tid('post-duet').is_visible():
+            page.get_by_test_id('video-editor-done').click()
+        tid('post-duet').wait_for(timeout=120000)
+
+
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
     if st.startswith(('m4-ask-', 'm4-party-')):
@@ -507,12 +636,20 @@ def answer(api, method, path, req):
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
     if st.startswith('m4-') and st not in ('m4-learn-teaching', 'm4-invite-age', 'm4-group-age'):
         api.age = 'done'
+    if st.startswith('m4-duet-'):
+        got = duet_answer(st, path)
+        if got:
+            return got
     if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
         return invite_answer(st, method, path)
     if st.startswith('m4-group-') and path.startswith('/v1/groups'):
         return group_answer(st, method, path)
     if st.startswith('m4-game-'):
         got = game_answer(st, method, path)
+        if got:
+            return got
+    if st.startswith('m4-wing-'):
+        got = wing_answer(st, method, path)
         if got:
             return got
     if st.startswith('m4-day-') and path.startswith('/v1/day'):
@@ -570,6 +707,10 @@ def pictures(page):
         return route.fulfill(status=206, content_type='video/webm', headers={'Accept-Ranges': 'bytes', 'Content-Range': f'bytes {first}-{last}/{len(data)}'}, body=data[first:last + 1])
 
     page.route('**/v1/learn/lessons/*/file*', file)
+    # Bigger than a phone's screen, like real videos.
+    big = open(os.path.join(HERE, '..', 'fixtures', 'wide.webm'), 'rb').read()
+    page.route('**/v1/duets/*/file*', lambda r: r.fulfill(status=200, content_type='video/webm', body=big))
+    page.route('**/v1/duets/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
     page.route('**/v1/explore/experiences/*/cover*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
     page.route('**/v1/learn/lessons/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
 
@@ -630,8 +771,14 @@ def prepare(page, setup):
     if not (setup or '').startswith('m4-'):
         return
     pictures(page)
+    if setup == 'm4-duet-post':
+        # Long enough for a YuhDuet: the first video ends by itself after 7 seconds.
+        short = open(os.path.join(HERE, '..', 'fixtures', 'glint.webm'), 'rb').read()
+        page.route('**/v1/videos/*/file*', lambda r: r.fulfill(status=200, content_type='video/webm', body=short))
     if setup.startswith('m4-day-'):
         page.clock.set_fixed_time(DAY_AT.get(setup[len('m4-day-'):], '2027-10-09T09:38:00Z'))
+    if setup == 'm4-duet-camera-off':
+        page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'blocked', keep: 'granted', said: 'yes' };")
     if setup in ('m4-invite-from', 'm4-invite-told'):
         page.evaluate("() => localStorage.setItem('yuh_invite', 'k7m2p9qa ' + Date.now())")
     page.reload()
@@ -645,9 +792,15 @@ def prepare(page, setup):
     if setup.startswith('m4-game-'):
         games(page, tid, setup[len('m4-game-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-wing-'):
+        wings(page, tid, setup[len('m4-wing-'):])
+        return page.wait_for_timeout(1700)
     if setup.startswith(('m4-ask-', 'm4-party-')):
         live_room(page, tid, setup)
         return page.wait_for_timeout(500)
+    if setup.startswith('m4-duet-'):
+        duets(page, tid, setup[len('m4-duet-'):])
+        return page.wait_for_timeout(400)
     if setup.startswith('m4-group-'):
         group_round(page, tid, setup[len('m4-group-'):])
         return page.wait_for_timeout(300)
@@ -776,6 +929,30 @@ def check(page, name):
           if (/\\d+[^\\S\\n]*(%|votes?|answers?|people)/i.test(card)) out.push('a number of answers shows');
           return out;
         }""")
+    if name.startswith('m4-wing-'):
+        said = page.evaluate("() => document.querySelector('[data-testid=exchange-xch_1]').innerText")
+        want = {'theirs': ['Obrigada!', 'Ó rẹwà!', 'Well done!'], 'choose': ['Ẹ kú iṣẹ́!'], 'given': ['Tell me more!'], 'back': ['Tell me more!'], 'offer': ['Ó rẹwà!']}[name[len('m4-wing-'):]]
+        out += [f'the phrase is not shown: {p}' for p in want if p not in said.replace('\u2068', '').replace('\u2069', '')]
+        if re.search(r'\d+\s*(reactions|تفاعل)', said, re.I):
+            out.append('a count of reactions shows')
+    if name.startswith('m4-duet-'):
+        out += page.evaluate("""() => {
+          const out = [], el = (id) => document.querySelector('[data-testid="' + id + '"]'), box = (id) => el(id)?.getBoundingClientRect();
+          if (el('duet-recorder')) for (const id of ['duet-close', ...(el('duet-problem') ? [] : ['duet-record'])]) {
+            const b = box(id);
+            if (!b || b.top < -1 || b.bottom > innerHeight + 1 || b.left < -1 || b.right > innerWidth + 1) out.push(id + ' is not whole on the screen');
+          }
+          const a = el('duet-first')?.parentElement.getBoundingClientRect(), b = (el('duet-you') ?? el('duet-camera-off'))?.parentElement.getBoundingClientRect();
+          if (a && el('duet-you') && (Math.abs(a.width - b.width) > 1 || Math.abs(a.height - b.height) > 1)) out.push('one person shows bigger than the other');
+          if (a && a.width < 70) out.push('the pictures have no room: ' + Math.round(a.width));
+          if (/\\d+\\s*(YuhDuets|requests)/i.test(document.querySelector('#root').innerText)) out.push('a count of YuhDuets shows');
+          return out;
+        }""")
+    # A video never runs out of its player, whatever its own pixels are.
+    out += page.evaluate("""() => [...document.querySelectorAll('[data-testid=lesson-player] video, [data-testid=party-video] video')].flatMap((v) => {
+      const a = v.getBoundingClientRect(), b = v.closest('[data-testid=lesson-player], [data-testid=party-video]').getBoundingClientRect();
+      return a.width > b.width + 1 || a.height > b.height + 1 ? ['a video is bigger than its player: ' + Math.round(a.width) + ' in ' + Math.round(b.width)] : [];
+    })""")
     if name in ('m4-spin-landed', 'm4-spin-plain', 'm4-quiz-flag', 'm4-quiz-phone', 'm4-quiz-time', 'm4-quiz-said', 'm4-quiz-end'):
         got = page.evaluate(EVERY_NAME, PLACES)
         if not got['places'] and name != 'm4-quiz-said':
