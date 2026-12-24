@@ -24,7 +24,7 @@ const DAY = 86_400_000;
 export type Said = { id: AdCheck; state: 'ok' | 'fix' | 'team'; why?: string; said?: string };
 export type Ad = {
   id: string; org_id: string | null; maker_id: string | null; name: string; format: AdFormat; thing_kind: AdThing | null; thing_id: string | null; link: string | null; link_host: string | null; link_at: string | Date | null;
-  headline: string; words: string; lang: string; subject: string | null; search_words: string[]; countries: string[]; languages: string[]; topics: string[]; pay_by: AdPay; bid_cents: number; daily_cents: number;
+  headline: string; words: string; lang: string; subject: string | null; search_words: string[]; countries: string[]; languages: string[]; topics: string[]; pay_by: AdPay; bid_cents: number; daily_cents: number; video_id: string | null; tag: string | null; reward: string;
   starts_on: string | Date; ends_on: string | Date | null; state: 'draft' | 'checking' | 'fix' | 'team' | 'declined' | 'running' | 'ended' | 'gone'; checks: Said[]; reason: string | null; note: string | null; paused: boolean; key: string | null;
   sent_at: string | Date | null; decided_at: string | Date | null; created_at: string | Date;
 };
@@ -124,6 +124,16 @@ export async function thingOf(db: Db, kind: AdThing, id: string, now: Date): Pro
   return kind === 'link' ? null : ((await db.query<{ owner: string; title: string; live: boolean }>(sql[kind], [id, at]))[0] ?? null);
 }
 
+/** The moving picture of an ad: the maker's own posted video, watched by everyone, short enough and in the format's shape. */
+export async function videoOf(db: Db, a: Pick<Ad, 'format' | 'maker_id'>, id: string): Promise<{ id: string; title: string; seconds: number; live: boolean; copies: { main: { bytes: number }; small?: { bytes: number } | null }; aspect: number } | null> {
+  const v = (await db.query<{ owner_id: string; title: string; seconds: number; width: number; height: number; live: boolean; copies: { main: { bytes: number }; small?: { bytes: number } | null } }>(
+    "SELECT owner_id, coalesce(title, description, '') AS title, seconds, width, height, copies, (status = 'posted' AND visibility = 'everyone' AND deleted_at IS NULL AND removed_at IS NULL AND format = 'glints') AS live FROM video_posts WHERE id = $1", [id]))[0];
+  if (!v || v.owner_id !== a.maker_id) return null;
+  const aspect = v.width / v.height;
+  const fits = v.seconds >= R.video.minSeconds && v.seconds < R.video.maxSeconds + 1 && (a.format === 'glint' ? aspect < 1 : aspect >= R.video.upright);
+  return { id, title: v.title, seconds: v.seconds, live: v.live && fits, copies: v.copies, aspect };
+}
+
 const PASSWORD = /<input\b[^>]*\btype\s*=\s*["']?password/i;
 /** Opens the web page an ad points at, as a visitor's browser would, and says what is wrong with it. */
 export async function landing(ctx: AppContext, url: string): Promise<{ host: string; why: null | 'blocked' | 'notSafe' | 'closed' | 'password' }> {
@@ -152,13 +162,15 @@ export const adPicture = async (db: Db, adId: string) =>
   (await db.query<{ id: string; user_id: string; status: string; file_key: string | null; sizes: string | null }>("SELECT id, user_id, status, file_key, sizes FROM profile_photos WHERE live_id = $1 AND kind = 'ad' ORDER BY created_at DESC, id DESC LIMIT 1", [adId]))[0] ?? null;
 
 /** What is missing before an ad can be checked at all: the step it is on. */
-export function missing(a: Ad, pictured: boolean): Array<'thing' | 'headline' | 'words' | 'picture' | 'subject' | 'searchWords'> {
+export function missing(a: Ad, pictured: boolean): Array<'thing' | 'headline' | 'words' | 'picture' | 'video' | 'subject' | 'searchWords' | 'tag' | 'reward'> {
   const f = adFormat(a.format);
   return [
-    ...(!a.thing_kind || (a.thing_kind === 'link' ? !a.link : !a.thing_id) ? (['thing'] as const) : []),
+    ...(f.things.length && (!a.thing_kind || (a.thing_kind === 'link' ? !a.link : !a.thing_id)) ? (['thing'] as const) : []),
     ...(f.headline && !a.headline ? (['headline'] as const) : []),
     ...(f.text && !a.words ? (['words'] as const) : []),
-    ...(f.headline && !pictured ? (['picture'] as const) : []),
+    ...(f.video === 'needed' ? (a.video_id ? [] : (['video'] as const)) : f.headline && !pictured && !a.video_id ? (['picture'] as const) : []),
+    ...(f.tag && !a.tag ? (['tag'] as const) : []),
+    ...(f.reward && !a.reward ? (['reward'] as const) : []),
     ...(a.subject ? [] : (['subject'] as const)),
     ...(f.searchWords && !a.search_words.length ? (['searchWords'] as const) : []),
   ];
@@ -168,8 +180,9 @@ export async function checkAd(ctx: AppContext, a: Ad): Promise<{ checks: Said[];
   const { db } = ctx;
   const f = adFormat(a.format);
   const thing = a.thing_kind && a.thing_kind !== 'link' && a.thing_id ? await thingOf(db, a.thing_kind, a.thing_id, ctx.now()) : null;
-  const text = [f.headline ? a.headline : thing?.title, f.text ? a.words : '', ...a.search_words].filter(Boolean).join('. ');
-  const pic = f.headline ? await adPicture(db, a.id) : null;
+  const text = [f.headline ? a.headline : thing?.title, f.text ? a.words : '', a.tag, a.reward, ...a.search_words].filter(Boolean).join('. ');
+  const pic = f.headline && f.video !== 'needed' && !a.video_id ? await adPicture(db, a.id) : null;
+  const moving = a.video_id ? await videoOf(db, a, a.video_id) : null;
   const found = wordProblems(text);
   const labels = labelsForText(text);
   const one = (id: AdCheck, ...x: Array<Omit<Said, 'id'> | false | null>): Said => ({ id, ...(x.find((y): y is Omit<Said, 'id'> => !!y && y.state === 'fix') ?? x.find((y): y is Omit<Said, 'id'> => !!y) ?? { state: 'ok' }) });
@@ -185,14 +198,14 @@ export async function checkAd(ctx: AppContext, a: Ad): Promise<{ checks: Said[];
       (pic?.status === 'held' || pic?.status === 'escalated') && { state: 'team', why: 'picture' },
       !(R.phrases.languages as string[]).includes(a.lang) && { state: 'team', why: 'language' }),
     one('label'),
-    one('sizes'),
+    one('sizes', !!a.video_id && !moving?.live && { state: 'fix', why: 'video' }),
     one('scams', !!found.scams && { state: 'fix', why: 'scam', said: found.scams }, labels.includes('payment-details') && { state: 'fix', why: 'payment' }, labels.includes('contact-details') && { state: 'fix', why: 'contact' }),
     one('landing',
       page?.why ? { state: 'fix', why: page.why } : null,
-      a.thing_kind !== 'link' && (!thing || !thing.live) && { state: 'fix', why: 'gone' },
+      f.things.length > 0 && a.thing_kind !== 'link' && (!thing || !thing.live) && { state: 'fix', why: 'gone' },
       a.thing_kind !== 'link' && !!thing && thing.owner !== a.maker_id && { state: 'fix', why: 'notYours' },
       !!page && !known && { state: 'team', why: 'newPage' }),
-    one('claims', !!found.notAllowed && { state: 'fix', why: 'notAllowed', said: found.notAllowed }, !!found.claims && { state: 'fix', why: 'claim', said: found.claims }, a.subject === 'other' && { state: 'team', why: 'other' }),
+    one('claims', !!found.notAllowed && { state: 'fix', why: 'notAllowed', said: found.notAllowed }, !!found.claims && { state: 'fix', why: 'claim', said: found.claims }, a.subject === 'other' && { state: 'team', why: 'other' }, !!f.reward && { state: 'team', why: 'reward' }),
     one('countries', closed.length > 0 && { state: 'fix', why: 'closed', said: closed.join(',') }),
     one('audience', before === 0 && { state: 'team', why: 'first' }),
   ];
@@ -250,12 +263,12 @@ export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promi
   if (!rows.length) return null;
   const codes = rows.map((r) => whoCode(r.key!, userId));
   const often = new Set((await db.query<{ ad_id: string }>('SELECT r.ad_id FROM ad_reach r JOIN unnest($1::text[], $2::text[]) x (ad_id, who) ON x.ad_id = r.ad_id AND x.who = r.who WHERE r.day = $3::date AND r.n >= $4', [rows.map((r) => r.id), codes, today, R.limits.perPersonADay])).map((r) => r.ad_id));
-  let left = rows.filter((r) => !often.has(r.id)).map((r) => ({ row: r, id: r.id, pay: r.pay_by, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks) }));
+  let left = rows.filter((r) => r.format === 'mission' || !often.has(r.id)).map((r) => ({ row: r, id: r.id, pay: r.pay_by, cents: r.bid_cents, views: Number(r.views), clicks: Number(r.clicks) }));
   while (left.length) {
     const won = auction(left, share, Math.random())!;
     const a = won.ad.row;
     // What it opens was taken down, sold out of view or ended: the ad ends by itself.
-    if (a.thing_kind !== 'link' && !(await thingOf(db, a.thing_kind!, a.thing_id!, now))?.live) {
+    if ((a.thing_kind && a.thing_kind !== 'link' && !(await thingOf(db, a.thing_kind, a.thing_id!, now))?.live) || (a.video_id && !(await videoOf(db, a, a.video_id))?.live)) {
       await db.query("UPDATE ads SET state = 'ended', reason = 'gone' WHERE id = $1 AND state = 'running'", [a.id]);
       left = left.filter((x) => x !== won.ad);
       continue;
@@ -265,6 +278,62 @@ export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promi
     return { show, ad: a, org: a.org };
   }
   return null;
+}
+
+/** Takes a price from a business's money, oldest first; what was taken, or 0 when the day's most or the money doesn't reach. */
+async function takeMoney(tx: Db, a: Ad, milli: number, today: string, now: Date): Promise<number> {
+  const spent = Number((await tx.query<{ milli: string | number }>('SELECT milli FROM ad_days WHERE ad_id = $1 AND day = $2::date', [a.id, today]))[0]?.milli ?? 0);
+  const lots = await tx.query<{ order_id: string; user_id: string; paid_cents: number; left_milli: string | number; told: boolean }>('SELECT order_id, user_id, paid_cents, left_milli, told FROM ad_money WHERE org_id = $1 AND left_milli > 0 ORDER BY at, order_id FOR UPDATE', [a.org_id]);
+  const have = lots.reduce((n, l) => n + Number(l.left_milli), 0);
+  if (!milli || milli > have || spent + milli > a.daily_cents * MILLI || a.state !== 'running') return 0;
+  let need = milli;
+  for (const l of lots) {
+    if (!need) break;
+    const part = Math.min(need, Number(l.left_milli));
+    need -= part;
+    await tx.query('UPDATE ad_money SET left_milli = left_milli - $2 WHERE order_id = $1', [l.order_id, part]);
+  }
+  const last = lots.at(-1);
+  if (last && !last.told && have - milli <= last.paid_cents * MILLI * R.money.nearlyUsed) {
+    await tx.query('UPDATE ad_money SET told = true WHERE order_id = $1', [last.order_id]);
+    await notify(tx, { userId: last.user_id, kind: 'ad-money', subject: `ads:${last.order_id}`, now });
+  }
+  return milli;
+}
+
+/**
+ * Sponsored missions someone finished since the last look: a YuhGlint or YuhYarn on the mission's own YuhTopic that
+ * everyone can watch. Each person counts once, never the business's own people; with the day's most or the money used up,
+ * they are counted (and paid for) on a later day.
+ */
+export async function countMissions(ctx: AppContext): Promise<number> {
+  const now = ctx.now();
+  const today = dayOf(now);
+  let n = 0;
+  for (const a of await ctx.db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.state = 'running' AND a.format = 'mission' AND NOT a.paused AND a.starts_on <= $1::date LIMIT 500`, [today])) {
+    const who = await ctx.db.query<{ id: string; country: string | null }>(
+      `SELECT DISTINCT u.id, u.country FROM video_posts v JOIN users u ON u.id = v.owner_id
+        WHERE lower(v.topic) = lower($1) AND v.format IN ('glints', 'yarns') AND v.status = 'posted' AND v.visibility = 'everyone' AND v.removed_at IS NULL AND v.deleted_at IS NULL AND v.posted_at >= $2 AND v.posted_at < $3
+          AND (cardinality($4::text[]) = 0 OR u.country = ANY($4)) AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = $5 AND p.user_id = u.id)
+        LIMIT 1000`,
+      [a.tag, new Date(a.decided_at ?? a.created_at).toISOString(), a.ends_on ? new Date(Date.parse(dayOf(a.ends_on)) + DAY).toISOString() : new Date(now.getTime() + 1000).toISOString(), a.countries, a.org_id]);
+    for (const p of who) {
+      const price = unitMilli('done', a.bid_cents, priceBands[bandOf(p.country) as PriceBand]);
+      const counted = await ctx.db.transaction(async (tx) => {
+        const f = (await tx.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.id = $1 FOR UPDATE`, [a.id]))[0];
+        if (!f?.key) return false;
+        const code = whoCode(f.key, p.id);
+        if ((await tx.query('SELECT 1 FROM ad_done WHERE ad_id = $1 AND who = $2', [a.id, code])).length) return false;
+        const took = await takeMoney(tx, f, price, today, now);
+        if (!took) return false;
+        await tx.query('INSERT INTO ad_done (ad_id, who) VALUES ($1, $2)', [a.id, code]);
+        await tx.query('INSERT INTO ad_days (ad_id, day, done, milli) VALUES ($1, $2, 1, $3) ON CONFLICT (ad_id, day) DO UPDATE SET done = ad_days.done + 1, milli = ad_days.milli + $3', [a.id, today, took]);
+        return true;
+      });
+      if (counted) n += 1;
+    }
+  }
+  return n;
 }
 
 /** Counts a view or a tap once, and takes its price from the business's money. Free for them when the money or the day is used up. */
@@ -281,23 +350,7 @@ export async function countShow(ctx: AppContext, userId: string, showId: string,
     const clicks = did === 'tap' && !s.tapped_at && !old ? 1 : 0;
     if (!views && !clicks) return a;
     await tx.query('UPDATE ad_shows SET seen_at = coalesce(seen_at, $2), tapped_at = CASE WHEN $3 THEN $2 ELSE tapped_at END WHERE id = $1', [showId, now.toISOString(), clicks > 0]);
-    let take = s.pay_by === 'views' ? views * s.milli : clicks * s.milli;
-    const spent = Number((await tx.query<{ milli: string | number }>('SELECT milli FROM ad_days WHERE ad_id = $1 AND day = $2::date', [a.id, today]))[0]?.milli ?? 0);
-    const lots = await tx.query<{ order_id: string; user_id: string; paid_cents: number; left_milli: string | number; told: boolean }>('SELECT order_id, user_id, paid_cents, left_milli, told FROM ad_money WHERE org_id = $1 AND left_milli > 0 ORDER BY at, order_id FOR UPDATE', [a.org_id]);
-    const have = lots.reduce((n, l) => n + Number(l.left_milli), 0);
-    if (take > have || spent + take > a.daily_cents * MILLI || a.state !== 'running') take = 0;
-    let need = take;
-    for (const l of lots) {
-      if (!need) break;
-      const part = Math.min(need, Number(l.left_milli));
-      need -= part;
-      await tx.query('UPDATE ad_money SET left_milli = left_milli - $2 WHERE order_id = $1', [l.order_id, part]);
-    }
-    const last = lots.at(-1);
-    if (take && last && !last.told && have - take <= last.paid_cents * MILLI * R.money.nearlyUsed) {
-      await tx.query('UPDATE ad_money SET told = true WHERE order_id = $1', [last.order_id]);
-      await notify(tx, { userId: last.user_id, kind: 'ad-money', subject: `ads:${last.order_id}`, now });
-    }
+    const take = await takeMoney(tx, a, s.pay_by === 'views' ? views * s.milli : s.pay_by === 'clicks' ? clicks * s.milli : 0, today, now);
     await tx.query('INSERT INTO ad_days (ad_id, day, views, clicks, milli) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (ad_id, day) DO UPDATE SET views = ad_days.views + $3, clicks = ad_days.clicks + $4, milli = ad_days.milli + $5', [a.id, today, views, clicks, take]);
     if (views) await tx.query('INSERT INTO ad_reach (ad_id, who, day, n) VALUES ($1, $2, $3, 1) ON CONFLICT (ad_id, day, who) DO UPDATE SET n = ad_reach.n + 1', [a.id, s.who, today]);
     return a;
@@ -308,6 +361,7 @@ export async function countShow(ctx: AppContext, userId: string, showId: string,
 export async function sweepAds(ctx: AppContext): Promise<{ checked: number; cleared: number }> {
   const { db } = ctx;
   const now = ctx.now();
+  await countMissions(ctx);
   const ago = (days: number) => new Date(now.getTime() - days * DAY).toISOString();
   for (const l of await db.query<{ order_id: string }>(`SELECT order_id FROM ad_money WHERE paid_cents - back_cents - posted_cents > ceil(left_milli / ${MILLI}.0) LIMIT 500`))
     await db.transaction(async (tx) => {

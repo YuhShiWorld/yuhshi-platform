@@ -8,13 +8,14 @@ export const ads = register;
 export type AdPlace = keyof typeof register.places;
 export type AdFormat = keyof typeof register.formats;
 export type AdThing = 'listing' | 'event' | 'lesson' | 'course' | 'experience' | 'link';
-export type AdPay = 'views' | 'clicks';
+/** What is paid for: 1,000 views, a tap, or a sponsored mission someone finished. */
+export type AdPay = 'views' | 'clicks' | 'done';
 export type AdCheck = (typeof register.checks)[number];
 export const adPlaces = Object.keys(register.places) as AdPlace[];
 export const isAdPlace = (p: unknown): p is AdPlace => typeof p === 'string' && Object.hasOwn(register.places, p);
 export const isAdFormat = (f: unknown): f is AdFormat => typeof f === 'string' && Object.hasOwn(register.formats, f);
-type FormatRules = { shape: string; things: string[]; own?: boolean; headline?: number; text?: number; searchWords?: number; seconds?: number };
-export const adFormat = (f: AdFormat): FormatRules => register.formats[f];
+type FormatRules = { shape: string; things: string[]; own?: boolean; headline?: number; text?: number; searchWords?: number; seconds?: number; /** A moving picture: one of the maker's own posted videos. */ video?: 'needed' | 'optional'; /** A sponsored mission's own YuhTopic, and its reward in words. */ tag?: number; reward?: number; pay?: 'done' };
+export const adFormat = (f: AdFormat): FormatRules => register.formats[f] as FormatRules;
 export const formatsAt = (p: AdPlace): AdFormat[] => register.places[p].formats as AdFormat[];
 /** The places an ad of this kind shows in. A search ad shows in YuhMarket's search and in Search. */
 export const placesOf = (f: AdFormat): AdPlace[] => adPlaces.filter((p) => formatsAt(p).includes(f));
@@ -25,8 +26,10 @@ export const shapeOf = (f: AdFormat): number => {
 };
 
 /** The lowest price where prices are full, in US cents: for 1,000 views, or for one tap. */
-export const lowestCents = (pay: AdPay): number => (pay === 'views' ? ecosystemPrices.ads.cpmFloor : ecosystemPrices.ads.cpcFloor);
-export const highestCents = (pay: AdPay): number => lowestCents(pay) * register.limits.bidMaxTimes;
+export const lowestCents = (pay: AdPay): number => (pay === 'done' ? ecosystemPrices.campaign.sponsoredMission.perCompletion : pay === 'views' ? ecosystemPrices.ads.cpmFloor : ecosystemPrices.ads.cpcFloor);
+/** What a business needs in YuhAds to start a sponsored mission. */
+export const missionFrom = ecosystemPrices.campaign.sponsoredMission.minimum;
+export const highestCents = (pay: AdPay): number => lowestCents(pay) * (pay === 'done' ? 1 : register.limits.bidMaxTimes);
 /** The least a day, at the price level of the advertiser's country. */
 export const leastDaily = (band: PriceBand): number => (band === 'A' ? ecosystemPrices.ads.minDaily : bandPriceUsd(ecosystemPrices.ads.minDaily, band).minor);
 

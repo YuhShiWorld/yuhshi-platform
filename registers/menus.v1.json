@@ -59,7 +59,12 @@
    "reason": "steps"
   },
   {
-   "id": "ad-days",
+   "id": "ad-first-day",
+   "where": "app: screens/AdEdit.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "ad-last-day",
    "where": "app: screens/AdEdit.tsx",
    "reason": "dates"
   },

@@ -7,7 +7,7 @@ export const m5Parts = {
   business: { mark: 60, markRadius: 16, icon: 44, iconRadius: 14, gap: 12, tilePadding: 12, fourFrom: 640, oneBelow: 280 },
   /**
    * YuhAds (approved boards, 2026-12-08): the "Ad" mark, dark in both themes so it reads on any picture; a search ad's
-   * square picture; the campaign list turns into a table from `tableFrom`; a check's round mark.
+   * square picture; a finished step's and a check's washes; a choice's card line; how wide the drawing of a place gets; the campaign list turns into a table from `tableFrom`; a check's round mark.
    */
-  ads: { mark: '#17192A', markText: '#FFFFFF', markRadius: 6, markLine: 'rgba(255, 255, 255, 0.35)', square: 72, squareRadius: 12, tableFrom: 640, check: 26, seenMs: 1000, lookMs: 500 },
+  ads: { mark: '#17192A', markText: '#FFFFFF', markRadius: 6, markLine: 'rgba(255, 255, 255, 0.35)', square: 72, squareRadius: 12, tableFrom: 640, check: 26, doneWash: 'rgba(22, 163, 74, 0.08)', wrongWash: 'rgba(220, 38, 38, 0.1)', pickLine: 2, previewMax: 420, glintPreview: 260, seenMs: 1000, breakWaitMs: 1500, lookMs: 500 },
 } as const;

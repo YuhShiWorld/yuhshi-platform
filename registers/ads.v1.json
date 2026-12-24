@@ -16,21 +16,25 @@
   "events": { "screen": "world.events", "formats": ["event"], "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration"] },
   "learn": { "screen": "home.lessons", "formats": ["lesson"], "topics": ["art", "business", "computers", "cooking", "crafts", "culture", "history", "languages", "maths", "music", "science", "sport", "writing"] },
   "search": { "screen": "search", "formats": ["search"], "topics": [] },
-  "hop": { "screen": "world.now", "formats": ["break"], "topics": [] }
+  "hop": { "screen": "world.now", "formats": ["break"], "topics": [] },
+  "sets": { "screen": "tab.discover", "formats": ["glint"], "topics": [], "maxPerSet": 1 },
+  "missions": { "screen": "discover.missions", "formats": ["mission"], "topics": [] }
  },
  "formats": {
   "listing": { "shape": "4:5", "things": ["listing"], "own": true },
   "event": { "shape": "16:9", "things": ["event"], "own": true },
   "lesson": { "shape": "16:9", "things": ["lesson", "course"], "own": true },
-  "window": { "shape": "16:9", "headline": 40, "text": 125, "things": ["listing", "event", "lesson", "course", "experience", "link"] },
+  "window": { "shape": "16:9", "headline": 40, "text": 125, "things": ["listing", "event", "lesson", "course", "experience", "link"], "video": "optional" },
   "search": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "searchWords": 10 },
-  "break": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "seconds": 6 }
+  "break": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "seconds": 6 },
+  "glint": { "shape": "9:16", "headline": 40, "text": 125, "things": ["listing", "event", "lesson", "course", "experience", "link"], "video": "needed" },
+  "mission": { "shape": "1:1", "headline": 40, "text": 125, "things": [], "tag": 40, "reward": 60, "pay": "done" }
  },
- "later": {
-  "mission": "The sponsored mission is paid for each one finished (US$0.15, from US$500), so it comes with YuhCampaign (session M5, next).",
-  "glint": "The sponsored YuhGlint: about 6 months after launch, only if the numbers show a need; at most one in a set, skippable (registers/video.v1.json ads). A moving picture in a country window comes with it.",
-  "store": "YuhStore never has ads: its ranking is never sold."
- },
+ "launch": "Every format is live from launch day (owner, 2026-12-24: \"All ads formats go live from launch date\"). This replaces the sponsored YuhGlint's wait of about 6 months and brings moving pictures and the sponsored mission in with the rest.",
+ "video": { "rule": "A moving picture is one of the maker's own posted videos that everyone can watch, so it has passed every video check, the copyright check included. It plays with sound where a video is watched; in a country window the still shows with Play.", "minSeconds": 5, "maxSeconds": 30, "upright": 1.15 },
+ "glint": "The sponsored YuhGlint comes only between two sets, never inside one, at most one before a set and never before the first set of a visit. It says \"Ad\" and Skip is there from the first moment; it never replays.",
+ "mission": { "rule": "The sponsored mission sits with YuhShi's own missions and says \"Ad\" and who pays. Taking part is posting a YuhGlint or YuhYarn that everyone can watch on the mission's own new YuhTopic. The business pays for each person who finishes it, once; showing and tapping it are free. The reward is said in words: no money, no ranking and nothing counted for others.", "fromCents": 50000 },
+ "store": "YuhStore never has ads: its ranking is never sold.",
  "limits": { "nameMax": 60, "searchWordMax": 30, "countriesMax": 248, "perPersonADay": 3, "adsPerBusiness": 50, "aheadDays": 90, "bidMaxTimes": 20, "dailyMaxCents": 500000 },
  "picture": { "minWidth": 600, "ratioRoom": 0.03 },
  "money": {

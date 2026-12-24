@@ -19,7 +19,7 @@ const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({
 
 export const m5: LaneScreens = {
   'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },
-  'ads.edit': { title: 'ads.create', show: (nav) => <AdEdit nav={nav} /> },
+  'ads.edit': { title: 'ads.one', show: (nav) => <AdEdit nav={nav} /> },
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },

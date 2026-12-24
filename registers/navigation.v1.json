@@ -2123,7 +2123,7 @@
    "tab": "profile",
    "parent": "ads.home",
    "title": {
-    "en": "Create ad"
+    "en": "Create an ad"
    },
    "back": "pop",
    "needs": [

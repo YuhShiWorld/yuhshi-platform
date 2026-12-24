@@ -97,9 +97,9 @@ export function Ads({ nav }: { nav: Navigate }) {
         ))}
       </Section>
       <Padded>
+        <Text variant="heading.section" accessibilityRole="header">{w.t('ads.whoSees')}</Text>
         <Card testID="ads-who">
           <View style={{ gap: space.xs }}>
-            <Text variant="heading.card" accessibilityRole="header">{w.t('ads.whoSees')}</Text>
             <Text variant="body.primary">{w.t('ads.whoSeesBody')}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t('ads.whoNever')}</Text>
           </View>

@@ -506,7 +506,12 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
         countries    text[]      NOT NULL DEFAULT '{}',
         languages    text[]      NOT NULL DEFAULT '{}',
         topics       text[]      NOT NULL DEFAULT '{}',
-        pay_by       text        NOT NULL DEFAULT 'views' CHECK (pay_by IN ('views', 'clicks')),
+        pay_by       text        NOT NULL DEFAULT 'views' CHECK (pay_by IN ('views', 'clicks', 'done')),
+        -- A moving picture: one of the maker's own posted videos.
+        video_id     text,
+        -- A sponsored mission: its own YuhTopic and the reward in words.
+        tag          text,
+        reward       text        NOT NULL DEFAULT '',
         bid_cents    integer     NOT NULL,
         daily_cents  integer     NOT NULL,
         starts_on    date        NOT NULL,
@@ -576,7 +581,14 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
         views  integer NOT NULL DEFAULT 0,
         clicks integer NOT NULL DEFAULT 0,
         milli  bigint  NOT NULL DEFAULT 0,
+        done   integer NOT NULL DEFAULT 0,
         PRIMARY KEY (ad_id, day)
+      );
+      -- Who finished a sponsored mission, once each, by the ad's own code, never an id.
+      CREATE TABLE ad_done (
+        ad_id text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        who   text NOT NULL,
+        PRIMARY KEY (ad_id, who)
       );
     `,
   },

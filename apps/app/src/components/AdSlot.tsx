@@ -3,27 +3,29 @@
  * draws nothing when there is none. Every ad says "Ad"; tapping that says why it is shown, with Hide and Report. On YuhShi
  * Lite and with less data nothing is asked for. A view counts once half of it was on the screen for a second.
  */
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import type { AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
-import { Button, cardLift, Choice, Row, Text, useTheme } from '@yuhshi/ui';
+import { Button, cardLift, Choice, Icon, Row, Text, useTheme } from '@yuhshi/ui';
 import type { ShownAd } from '../ads';
 import { useApp } from '../context';
 import { openExperience } from '../explore-bus';
 import { openCourse, openLesson } from '../learn-bus';
 import { openListing, type MarketCard } from '../market';
 import { useLocalPrice } from '../local-price';
-import { eventWhen, openEvent, type EventView } from '../screens/Events';
+import { eventWhen, openEvent, type EventView } from '../event-bus';
 import type { Navigate } from '../screens/Shell';
 import { breakable, isolate } from '../text-breaks';
+import { requestCreate, requestWatch } from '../viewer-bus';
+import { AdVideo } from './AdVideo';
 import { AppSheet } from './AppSheet';
 import { LearnCard, LessonCard, stillPath } from './LessonCard';
 import { MarketCardView } from './ListingCard';
-import { PictureImage } from './Still';
+import { PictureImage, StillImage } from './Still';
 
 const A = parts.ads;
 type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null };
@@ -39,28 +41,38 @@ export function AdMark() {
 }
 
 /** One ad for a place, or null. Asked again when what is open changes; a search is asked only once typing rests. */
-export function useAd(ask: Ask): { ad: ShownAd | null; hide: () => void } {
+export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is none (or it was hidden). */ none: boolean; hide: () => void } {
   const { session, lite, platform, snap, w } = useApp();
   const [ad, setAd] = useState<ShownAd | null>(null);
+  const [none, setNone] = useState(false);
   const { place, country = null, topic = null, query = null } = ask;
   const quiet = lite || platform.reducedData?.() === true || snap.connection === 'offline';
   useEffect(() => {
     let live = true;
     setAd(null);
-    if (quiet || (place === 'search' && !query)) return;
+    setNone(false);
+    if (quiet || (place === 'search' && !query)) return setNone(true);
     const t = setTimeout(() => {
-      void session.api.post<{ ad: ShownAd | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang }).then((r) => live && setAd(r.ok ? (r.data.ad ?? null) : null));
+      void session.api.post<{ ad: ShownAd | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang }).then((r) => {
+        if (!live) return;
+        setAd(r.ok ? (r.data.ad ?? null) : null);
+        setNone(!r.ok || !r.data.ad);
+      });
     }, query ? 700 : 0);
     return () => {
       live = false;
       clearTimeout(t);
     };
   }, [session, place, country, topic, query, quiet, w.lang]);
-  return { ad, hide: useCallback(() => setAd(null), []) };
+  const hide = useCallback(() => {
+    setAd(null);
+    setNone(true);
+  }, []);
+  return { ad, none, hide };
 }
 
 /** Counts the view once at least half of it has been on the screen for a second. */
-function useSeen(ad: ShownAd | null) {
+export function useSeen(ad: ShownAd | null): RefObject<ComponentRef<typeof View> | null> {
   const { session } = useApp();
   const ref = useRef<ComponentRef<typeof View>>(null);
   const { height, width } = useWindowDimensions();
@@ -98,12 +110,12 @@ export function useOpenAd(nav: Navigate) {
         if (page) page.location.href = r.data.link;
         else void Linking.openURL(r.data.link).catch(() => undefined);
       });
-    } else if (id) ({ listing: openListing, event: openEvent, lesson: openLesson, course: openCourse, experience: openExperience })[kind](nav, id);
+    } else if (kind && id) ({ listing: openListing, event: openEvent, lesson: openLesson, course: openCourse, experience: openExperience })[kind](nav, id);
   };
 }
 
 /** Why someone sees an ad, in the words of what was used: the place, the country, the language, the topic. */
-function WhySheet({ ad, place, country, open, onClose, onHide }: { ad: ShownAd; place: AdPlace; country: string | null; open: boolean; onClose: () => void; onHide: () => void }) {
+export function WhySheet({ ad, place, country, open, onClose, onHide }: { ad: ShownAd; place: AdPlace; country: string | null; open: boolean; onClose: () => void; onHide: () => void }) {
   const { w, session, country: mine } = useApp();
   const [reporting, setReporting] = useState(false);
   const [done, setDone] = useState(false);
@@ -148,17 +160,17 @@ function WhySheet({ ad, place, country, open, onClose, onHide }: { ad: ShownAd; 
 }
 
 /** The mark over an ad's corner, or on its own line: a tap says why it is shown. */
-function MarkButton({ over = false, onPress }: { over?: boolean; onPress: () => void }) {
+export function MarkButton({ over = false, onPress }: { over?: boolean; onPress: () => void }) {
   const { w } = useApp();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onPress} hitSlop={space.sm} style={over ? { position: 'absolute', top: space.sm, start: space.sm, minWidth: touchTarget.min, minHeight: touchTarget.min, zIndex: 2, padding: space.xs } : { minHeight: touchTarget.min, justifyContent: 'center', alignSelf: 'flex-start' }} testID="ad-mark">
+    <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.markSaid')} onPress={onPress} hitSlop={space.sm} style={over ? { position: 'absolute', top: space.lg, start: space.lg, minWidth: touchTarget.min, minHeight: touchTarget.min, zIndex: 2, padding: space.xs } : { minHeight: touchTarget.min, justifyContent: 'center', alignSelf: 'flex-start' }} testID="ad-mark">
       <AdMark />
     </Pressable>
   );
 }
 
 /** An ad with its own words: a wide picture over them, or a square one beside them. */
-export function AdWords({ ad, picture, wide, onPress }: { ad: Pick<ShownAd, 'by' | 'headline' | 'words' | 'host' | 'lang'>; picture: string | null; wide: boolean; onPress?: () => void }) {
+export function AdWords({ ad, picture, video, wide, bare = false, onPress }: { /** A moving picture in place of the photo. */ video?: string | null; ad: Pick<ShownAd, 'by' | 'headline' | 'words' | 'host' | 'lang'>; picture: string | null; wide: boolean; /** The words alone, under a moving picture. */ bare?: boolean; onPress?: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -172,13 +184,49 @@ export function AdWords({ ad, picture, wide, onPress }: { ad: Pick<ShownAd, 'by'
   );
   const face = (
     <View style={{ flexDirection: stacked ? 'column' : 'row', gap: space.md, alignItems: stacked ? 'stretch' : 'center' }}>
-      <View style={{ ...(wide ? { width: '100%', aspectRatio: 16 / 9 } : { width: A.square, height: A.square }), borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
-        {picture ? <PictureImage path={picture} testID="ad-picture" /> : null}
-      </View>
+      {bare ? null : <View style={{ ...(wide ? { width: '100%', aspectRatio: 16 / 9 } : { width: A.square, height: A.square }), borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
+        {video ? <StillImage id={video} cover /> : picture ? <PictureImage path={picture} testID="ad-picture" /> : null}
+      </View>}
       {words}
     </View>
   );
   return onPress ? <Pressable accessibilityRole="link" accessibilityLabel={`${w.t('ads.mark')}. ${ad.headline}. ${ad.words}. ${ad.by}`} onPress={onPress} testID="ad-open">{face}</Pressable> : face;
+}
+
+/** A country window's moving picture: the still with Play, then the video with its sound. */
+function WindowVideo({ ad }: { ad: ShownAd }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const [go, setGo] = useState(false);
+  const v = ad.video!;
+  return (
+    <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID="ad-video">
+      {go ? <AdVideo id={v.id} copies={v.copies} label={ad.headline ?? ad.by} /> : (
+        <Pressable accessibilityRole="button" accessibilityLabel={w.t('ads.playVideo', { seconds: Math.round(v.seconds) })} onPress={() => setGo(true)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID="ad-video-play">
+          <StillImage id={v.id} cover />
+          <View style={{ width: touchTarget.min, height: touchTarget.min, borderRadius: touchTarget.min, backgroundColor: A.mark, borderWidth: borderWidth.hairline, borderColor: A.markLine, alignItems: 'center', justifyContent: 'center' }}><Icon name="play" color={A.markText} /></View>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+/** A sponsored mission beside YuhShi's own: who pays, what to show, the reward in words, and taking part. */
+function MissionCard({ ad, nav, onOpen }: { ad: ShownAd; nav: Navigate; onOpen: () => void }) {
+  const { w } = useApp();
+  return (
+    <View style={{ gap: space.sm }}>
+      <AdWords ad={ad} picture={`/v1/ads/${ad.id}/picture?w=360`} wide={false} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
+        <Icon name="mission" />
+        <Text variant="body.secondary" style={{ flex: 1, minWidth: 0 }} testID="ad-reward">{w.t('ads.reward', { reward: isolate(ad.reward ?? '') })}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <Button icon="add" label={w.t('missions.takePart')} onPress={() => { onOpen(); requestCreate('glints', ad.tag); }} testID="ad-mission-take" />
+        <Button variant="secondary" icon="play" label={w.t('missions.see')} onPress={() => { onOpen(); requestWatch({ kind: 'topic', topics: [ad.tag!] }); nav.switchTo('discover'); }} testID="ad-mission-see" />
+      </View>
+    </View>
+  );
 }
 
 /** What an ad promotes on YuhShi, as its own card, with its own title, date and price. */
@@ -223,22 +271,23 @@ function ThingCard({ ad, nav, width, open }: { ad: ShownAd; nav: Navigate; width
  */
 export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask & { nav: Navigate; width?: number | undefined; frame?: boolean; onAd?: (there: boolean) => void; footer?: ReactNode }) {
   const { colors } = useTheme();
-  const { ad, hide } = useAd(ask);
+  const { ad, none, hide } = useAd(ask);
   const ref = useSeen(ad);
   const openAd = useOpenAd(nav);
   const [why, setWhy] = useState(false);
   useEffect(() => {
     if (ad) onAd?.(true);
+    else if (none) onAd?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ad]);
+  }, [ad, none]);
   if (!ad) return null;
   const own = ad.headline === undefined;
   const listing = own && ad.thing.kind === 'listing';
   const open = () => openAd(ad);
-  const inside = own ? <ThingCard ad={ad} nav={nav} width={listing ? width : undefined} open={open} /> : <AdWords ad={ad} picture={`/v1/ads/${ad.id}/picture?w=${ad.format === 'window' ? 720 : 360}`} wide={ad.format === 'window'} onPress={open} />;
+  const inside = ad.tag ? <MissionCard ad={ad} nav={nav} onOpen={open} /> : ad.video ? <View style={{ gap: space.sm }}><WindowVideo ad={ad} /><AdWords ad={ad} picture={null} video={null} wide bare onPress={open} /></View> : own ? <ThingCard ad={ad} nav={nav} width={listing ? width : undefined} open={open} /> : <AdWords ad={ad} picture={`/v1/ads/${ad.id}/picture?w=${ad.format === 'window' ? 720 : 360}`} wide={ad.format === 'window'} onPress={open} />;
   return (
-    <View ref={ref} collapsable={false} style={listing ? (width ? { width } : { flexGrow: 1 }) : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
-      <MarkButton over={listing} onPress={() => setWhy(true)} />
+    <View ref={ref} collapsable={false} style={listing ? { flexDirection: 'row', ...(width ? { width } : { flexGrow: 1 }) } : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
+      <MarkButton over={listing || (ad.format === 'window' && !ad.video)} onPress={() => setWhy(true)} />
       {inside}
       {footer}
       <WhySheet ad={ad} place={ask.place} country={ask.country ?? null} open={why} onClose={() => setWhy(false)} onHide={hide} />

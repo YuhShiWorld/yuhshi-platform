@@ -5,7 +5,7 @@ import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { encodePng } from '@yuhshi/scan';
-import { moneyOf, sweepAds } from '../src/ads';
+import { countMissions, moneyOf, sweepAds } from '../src/ads';
 import type { PageResponse } from '../src/safe-fetch';
 import { buildServer, type AppContext } from '../src/server';
 
@@ -331,5 +331,93 @@ describe('the clock', () => {
     expect(await db.query('SELECT 1 FROM ad_shows')).toEqual([]);
     expect(await db.query('SELECT 1 FROM ad_reach')).toEqual([]);
     expect(await db.query('SELECT 1 FROM ad_days WHERE ad_id = $1', [id])).toHaveLength(1);
+  });
+});
+
+/** One posted video, as the posting module leaves it. */
+async function video(w: Who, more: { seconds?: number; wide?: boolean; topic?: string; visibility?: string; format?: string } = {}) {
+  const id = newId('video', clock.getTime() + ++n);
+  await db.query("INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, title, seconds, width, height, copies, created_at, posted_at, topic) VALUES ($1, $2, $3, 'posted', $4, 'everyone', 'Weaving in Lagos', $5, $6, $7, $8, $9, $9, $10)",
+    [id, w.userId, more.format ?? 'glints', more.visibility ?? 'everyone', more.seconds ?? 20, more.wide ? 1280 : 720, more.wide ? 720 : 1280, JSON.stringify({ main: { key: 'secret/main.mp4', bytes: 900000, height: 720 }, small: null }), clock.toISOString(), more.topic ?? null]);
+  return id;
+}
+
+describe('every format from launch day (owner, 2026-12-24)', () => {
+  it('a sponsored YuhGlint uses one of the maker’s own posted videos, 5 to 30 seconds, and stops with it', async () => {
+    const o = await member('owner@example.com');
+    const s = await staff();
+    const g = await org(o);
+    await addMoney(o, g, 5000);
+    const { ad } = (await call(o, 'POST', '/v1/ads', { org: g, format: 'glint', name: 'Weave', lang: 'en' })).json();
+    const put = (video_: string) => call(o, 'PUT', `/v1/ads/${ad.id}`, { headline: 'Cloth made by hand', words: 'Handwoven in Lagos.', subject: 'clothes', link: 'https://okafor.example/shop', video: video_ });
+    const other = await member('other@example.com');
+    for (const bad of [await video(other), await video(o, { seconds: 45 }), await video(o, { seconds: 3 }), await video(o, { wide: true }), await video(o, { visibility: 'keep-ups' })]) expect((await put(bad)).json()).toMatchObject({ field: 'video' });
+    const good = await video(o);
+    expect((await put(good)).json().ad).toMatchObject({ video: { id: good, live: true }, missing: [] });
+    expect((await call(o, 'GET', `/v1/ads/videos?org=${g}&format=glint`)).json().videos.map((v: { id: string }) => v.id)).toEqual([good]);
+    expect(await sendIt(o, ad.id)).toMatchObject({ state: 'team' });
+    expect((await approve(s, ad.id)).statusCode).toBe(200);
+    const shown = await one(other, 'sets');
+    expect(shown).toMatchObject({ format: 'glint', video: { id: good, seconds: 20 } });
+    // Never where the file is kept.
+    expect(JSON.stringify(shown)).not.toContain('secret');
+    expect((await did(other, shown.show, 'seen')).statusCode).toBe(200);
+    await db.query("UPDATE video_posts SET visibility = 'only-me' WHERE id = $1", [good]);
+    expect(await one(other, 'sets')).toBeNull();
+    expect((await call(o, 'GET', `/v1/ads/${ad.id}`)).json().ad).toMatchObject({ state: 'ended', reason: 'gone' });
+  });
+
+  it('a country window can have a moving picture in place of a photo, wide ones only', async () => {
+    const o = await member('owner@example.com');
+    const g = await org(o);
+    const { ad } = (await call(o, 'POST', '/v1/ads', { org: g, format: 'window', name: 'Weave', lang: 'en' })).json();
+    const put = (v: string | null) => call(o, 'PUT', `/v1/ads/${ad.id}`, { headline: 'Cloth made by hand', words: 'Handwoven in Lagos.', subject: 'clothes', link: 'https://okafor.example/shop', video: v });
+    expect((await put(await video(o))).json()).toMatchObject({ field: 'video' });
+    expect((await put(await video(o, { wide: true }))).json().ad.missing).toEqual([]);
+    expect((await put(null)).json().ad.missing).toEqual(['picture']);
+  });
+
+  it('a sponsored mission starts from 500 dollars and is paid for each person who finishes it, once', async () => {
+    const o = await member('owner@example.com');
+    const s = await staff();
+    const g = await org(o);
+    const { ad } = (await call(o, 'POST', '/v1/ads', { org: g, format: 'mission', name: 'Weave', lang: 'en' })).json();
+    expect(ad).toMatchObject({ payBy: 'done', bidCents: 15 });
+    const put = (more: object) => call(o, 'PUT', `/v1/ads/${ad.id}`, { headline: 'Show the cloth you grew up with', words: 'Film the cloth of your home and say what it means.', subject: 'clothes', ...more });
+    const early = await member('early@example.com');
+    await video(early, { topic: 'Grandma’s cloth' });
+    expect((await put({ tag: 'grandma’s cloth', reward: 'A mention from our weavers' })).json()).toMatchObject({ field: 'tag' });
+    expect((await put({ tag: 'What we eat', reward: 'A mention from our weavers' })).json()).toMatchObject({ field: 'tag' });
+    expect((await put({ payBy: 'views' })).json()).toMatchObject({ field: 'payBy' });
+    expect((await put({ tag: '#Cloth of my home', reward: 'A mention from our weavers', dailyCents: 500 })).json().ad.missing).toEqual(['picture']);
+    expect((await call(o, 'POST', `/v1/ads/${ad.id}/picture`, { data: await png(720, 720) })).statusCode).toBe(201);
+    await addMoney(o, g, 5000);
+    expect((await call(o, 'POST', `/v1/ads/${ad.id}/send`, {})).json()).toMatchObject({ field: 'money' });
+    await addMoney(o, g, 50000);
+    expect(await sendIt(o, ad.id)).toMatchObject({ state: 'team' });
+    await approve(s, ad.id);
+    const a = await member('a@example.com');
+    const b = await member('b@example.com', 'NG');
+    const shown = await one(a, 'missions');
+    expect(shown).toMatchObject({ format: 'mission', tag: 'Cloth of my home', reward: 'A mention from our weavers' });
+    // Showing and tapping it are free.
+    await did(a, shown.show, 'tap');
+    const left = async () => (await moneyOf(db, g, clock)).leftMilli;
+    expect(await left()).toBe(55_000_000);
+    clock = new Date(clock.getTime() + 60_000);
+    await video(a, { topic: 'Cloth of my home' });
+    await video(a, { topic: 'Cloth of my home', format: 'yarns' });
+    await video(o, { topic: 'Cloth of my home' });
+    await video(early, { topic: 'Cloth of my home', visibility: 'keep-ups' });
+    expect(await countMissions(ctx())).toBe(1);
+    expect(await left()).toBe(55_000_000 - 15_000);
+    expect(await countMissions(ctx())).toBe(0);
+    // Less where prices are lower.
+    await video(b, { topic: 'Cloth of my home' });
+    await sweepAds(ctx());
+    expect(await left()).toBeGreaterThan(55_000_000 - 30_000);
+    expect((await call(o, 'GET', `/v1/ads/${ad.id}`)).json().ad.results).toMatchObject({ done: 2, views: 1, clicks: 1 });
+    // Counted by the ad's own code, never by who.
+    expect(JSON.stringify(await db.query('SELECT * FROM ad_done'))).not.toContain('usr_');
   });
 });
