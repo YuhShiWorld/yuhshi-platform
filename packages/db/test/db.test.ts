@@ -39,7 +39,8 @@ describe('a prepared copy', () => {
       await slow.close();
       await other.close();
     }
-  });
+    // It runs every migration one by one on purpose, which grows with every join and takes longer than Vitest's 5 seconds on a busy machine.
+  }, 60_000);
 });
 
 describe('event store', () => {
