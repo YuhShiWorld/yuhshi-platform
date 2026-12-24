@@ -345,4 +345,16 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE post_stopped (hash text PRIMARY KEY, why text NOT NULL CHECK (why IN ('bounced', 'complaint')), kind text, country text, at timestamptz NOT NULL);
     `,
   },
+  {
+    // Buttons on alerts, "Remind me in 1 hour" and "Why did I get this?" (registers/push.v1.json actions).
+    id: 'm1_010_alert_buttons',
+    sql: `
+      ALTER TABLE notifications ADD COLUMN remind_at timestamptz;
+      -- It came back because the person asked: it never holds back something new from the same person.
+      ALTER TABLE notifications ADD COLUMN reminded boolean NOT NULL DEFAULT false;
+      -- Which Keep up setting sent it; only its own reader ever sees this.
+      ALTER TABLE notifications ADD COLUMN why jsonb;
+      CREATE INDEX notifications_remind ON notifications (remind_at) WHERE remind_at IS NOT NULL;
+    `,
+  },
 ];

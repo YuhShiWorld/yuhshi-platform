@@ -5,7 +5,7 @@ import { notifications as N } from '@yuhshi/registers/notifications';
 import { clockIn, isQuiet, push, pushPrefs, roundUpAt, type PushPrefs } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
-import { notify, type News } from './notifications';
+import { notify, type News, type Why } from './notifications';
 import { keepUpsOnly, maySee, people, type Post } from './posts';
 
 /**
@@ -74,17 +74,18 @@ export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
       if (onHoliday(p, now)) continue;
       let timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(r.zone, now).hour), now);
       if (!timing) continue;
+      let first = false;
       // The first new thing from someone you just kept up with comes right away, so you feel the Keep up worked.
       if (timing !== 'now' && !away(r, now) && !isQuiet(p, clockIn(r.zone, now).hour)) {
-        const first = (await things(db, new Date(r.since).toISOString(), t.at, [t.owner]))[0];
-        if (first?.id === t.id) timing = 'now';
+        first = (await things(db, new Date(r.since).toISOString(), t.at, [t.owner]))[0]?.id === t.id;
+        if (first) timing = 'now';
       }
       if (timing !== 'now' || !(await maySeeThing(db, r.user_id, t, now))) continue;
       // No floods: several close together are one notice, never a count.
       const lately = new Date(now.getTime() - N.keepUp.noFlood.withinMinutes * MINUTE).toISOString();
-      if ((await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND at > $3 LIMIT 1", [r.user_id, t.owner, lately])).length) continue;
-      await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND read_at IS NULL", [r.user_id, t.owner]);
-      if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, now })) told += 1;
+      if ((await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND at > $3 AND NOT reminded LIMIT 1", [r.user_id, t.owner, lately])).length) continue;
+      await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND read_at IS NULL AND remind_at IS NULL AND NOT reminded", [r.user_id, t.owner]);
+      if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, why: first ? { because: 'first' } : { because: r.setting && r.setting.level !== 'nothing' ? (r.setting.level as Why['because']) : 'choice', what: t.kind }, now })) told += 1;
     }
   }
   return { told };
@@ -117,7 +118,7 @@ export async function sendRoundUps(ctx: AppContext): Promise<{ sent: number }> {
       const fits = timing === 'weekly' ? weekly : timing === 'daily' && now.getTime() - Date.parse(t.at) <= DAY;
       if (fits && news.length < push.roundUp.most && (await maySeeThing(db, u.id, t, now))) news.push([t.what, t.id]);
     }
-    if (news.length && (await notify(db, { userId: u.id, kind: 'keep-up-round-up', subject: `round-up:${local.date}`, link: { news }, now }))) sent += 1;
+    if (news.length && (await notify(db, { userId: u.id, kind: 'keep-up-round-up', subject: `round-up:${local.date}`, link: { news }, why: { because: 'round-up' }, now }))) sent += 1;
   }
   return { sent };
 }
