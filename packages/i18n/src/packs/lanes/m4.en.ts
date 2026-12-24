@@ -892,7 +892,7 @@ export const m4En = {
   "lens.send": "Send",
   "lens.told": "Thank you. Our culture team will look at it.",
   "lens.offline": "You’re offline. Send it when you’re connected.",
-  "lens.gone": "This lens isn’t available any more, so it was taken off.",
+  "lens.gone": "This lens can’t be used right now, so it was taken off.",
   "lens.cameraHint": "You record without it. It comes on in YuhEdit, where you can change it or take it off.",
   "lens.own.confetti": "Confetti",
   "lens.own.evening-lights": "Evening lights",

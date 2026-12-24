@@ -910,7 +910,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "lens.send": "إرسال",
   "lens.told": "شكرًا لك. سينظر فيها فريق الثقافة لدينا.",
   "lens.offline": "أنت غير متصل. أرسلها عندما تتصل.",
-  "lens.gone": "لم تعد هذه العدسة متاحة، لذلك أزيلت.",
+  "lens.gone": "لا يمكن استخدام هذه العدسة الآن، لذلك أزيلت.",
   "lens.cameraHint": "تسجّل من دونها، ثم تظهر في YuhEdit حيث يمكنك تغييرها أو إزالتها.",
   "lens.own.confetti": "قصاصات ملونة",
   "lens.own.evening-lights": "أضواء المساء",
