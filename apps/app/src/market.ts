@@ -2,6 +2,7 @@
  * YuhMarket in the app: what the server sends, which item or order is open, and the words for prices. What may be seen
  * clean, what a price is and who has what are always the server's answers (apps/api/src/modules/market.ts).
  */
+import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
 import { marketCategory, type Prices, type SaleWay } from '@yuhshi/registers/market';
@@ -34,7 +35,13 @@ export type MyListing = {
 };
 export type SellerState = { ageChecked: boolean; rulesRead: boolean; asked: boolean; identity: boolean; payout: boolean; approved: boolean; paused: string | null };
 
-let item: string | null = null;
+/** A link from yuhshi.com opens one thing (app.yuhshi.com/market?id=…): read once, when YuhShi opens on that address. */
+export function fromLink(path: string, prefix: string): string | null {
+  if (typeof window === 'undefined' || window.location?.pathname !== path) return null;
+  const id = new URLSearchParams(window.location.search).get('id');
+  return id && new RegExp(`^${prefix}_[A-Za-z0-9]{1,40}$`).test(id) ? id : null;
+}
+let item: string | null = fromLink('/market', idPrefixes.listing);
 let order: string | null = null;
 let editing: string | null = null;
 export const chosenItem = () => item;

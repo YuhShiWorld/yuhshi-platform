@@ -425,4 +425,13 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Whether people without YuhShi find it on yuhshi.com (registers/market.v1.json publicPages): off until its maker chooses it.
+    id: 'm3_005_public',
+    sql: `
+      ALTER TABLE market_listings ADD COLUMN searchable boolean NOT NULL DEFAULT false;
+      ALTER TABLE store_apps ADD COLUMN searchable boolean NOT NULL DEFAULT false;
+      ALTER TABLE work_services ADD COLUMN searchable boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];

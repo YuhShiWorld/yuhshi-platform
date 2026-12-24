@@ -51,7 +51,8 @@ type Member = { id: string; age_checked_at: string | Date | null; languages: str
 
 const LIVE: ReadonlyArray<keyof Live> = ['category', 'title', 'about', 'languages', 'pictures', 'from_price', 'days'];
 const workingCopy = (s: Service): Live => Object.fromEntries(LIVE.map((k) => [k, s[k]])) as unknown as Live;
-const SHOWN = "s.live IS NOT NULL AND s.paused_at IS NULL AND s.taken_down_at IS NULL AND s.state <> 'removed' AND EXISTS (SELECT 1 FROM market_sellers m WHERE m.user_id = s.owner_id AND m.approved_at IS NOT NULL AND m.paused_at IS NULL)";
+/** People see a service while it is approved, not hidden or taken down, and its seller passed the checks. */
+export const SHOWN = "s.live IS NOT NULL AND s.paused_at IS NULL AND s.taken_down_at IS NULL AND s.state <> 'removed' AND EXISTS (SELECT 1 FROM market_sellers m WHERE m.user_id = s.owner_id AND m.approved_at IS NOT NULL AND m.paused_at IS NULL)";
 const CLEAR = 'can’t share phone numbers, addresses, other apps, links or payment details. Everything stays in the order.';
 const FINISHED = ['received', 'paid-out'];
 

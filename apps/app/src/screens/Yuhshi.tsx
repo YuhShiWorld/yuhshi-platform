@@ -19,6 +19,8 @@ import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
 import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnSound, TurnVideo, VideoButton, type AssetRef, type StartRef } from '../components/TurnMedia';
 import { isolate } from '../text-breaks';
+import { MomentCard } from '../components/MomentCard';
+import { SwapGame, SwapNote, type SwapRound } from '../components/SwapGame';
 import type { Navigate } from './Shell';
 
 /**
@@ -40,6 +42,7 @@ export interface ExchangeView {
   next: 'share' | 'try' | null;
   keepInTouch: { mine: boolean; mutual: boolean };
   feedbackGiven?: boolean;
+  games?: SwapRound[];
 }
 type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
@@ -317,6 +320,15 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
     );
   }
 
+  /** A turn taken as a Swap Game: sent like any turn, with the same 5 seconds to undo. */
+  function sendGame(step: 'share' | 'try', payload: Record<string, unknown>) {
+    setProblem(null);
+    setSent(step);
+    undo.offer(w.t('undo.sending'), async () => {
+      if (!(await op('exchange.turn', { step, ...payload }))) setSent(null);
+    }, () => setSent(null));
+  }
+
   const title =
     x.status === 'matching'
       ? w.t('yuhshi.looking')
@@ -366,6 +378,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 <LinkPreviewFor words={t.words} testID={`turn-link-${t.at}`} />
               </>
             ) : null}
+            <SwapNote x={x} by={t.by} step={t.step} who={who} />
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
             {t.photo ? (
               <TurnPhoto
@@ -426,6 +439,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         <UndoBar state={undo} testID={`turn-undo-${x.id}`} />
         {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
         {x.status === 'active' && next ? (
+          <SwapGame x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
           <TurnComposer
             x={x}
             next={next}
@@ -447,11 +461,13 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             setSaveOk={setSaveOk}
             onSend={() => void send(next)}
           />
+          </SwapGame>
         ) : null}
         {x.status === 'active' && !next ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.waiting')}</Text> : null}
         {x.status === 'completed' ? (
           <View style={{ gap: space.md }}>
             <Text variant="body.primary">{w.t('yuhshi.done', { country: where })}</Text>
+            <MomentCard x={x} />
             <Text variant="body.secondary" tone="secondary">
               {x.keepInTouch.mutual ? w.t('yuhshi.keepMutual') : x.keepInTouch.mine ? w.t('yuhshi.keepMine') : w.t('yuhshi.keepHint')}
             </Text>

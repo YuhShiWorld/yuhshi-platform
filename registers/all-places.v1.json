@@ -77,6 +77,18 @@
      "art": "leaf"
     },
     {
+     "screen": "world.group",
+     "art": "game"
+    },
+    {
+     "screen": "world.quiz",
+     "art": "exam"
+    },
+    {
+     "screen": "world.spin",
+     "art": "desk-globe"
+    },
+    {
      "screen": "world.spaces",
      "art": "high-five"
     }

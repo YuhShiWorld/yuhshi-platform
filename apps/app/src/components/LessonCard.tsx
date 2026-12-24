@@ -9,6 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { brand, cinemaDark, iconSize, neutral, parts, radius, space } from '@yuhshi/tokens';
 import { Flag, Icon, pressStyle, Skeleton, Text, useReducedMotion, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useLocalPrice } from '../local-price';
 import { isolate } from '../text-breaks';
 import { languageName } from './HopChoices';
 import { PictureImage } from './Still';
@@ -21,10 +22,15 @@ export const facts = (list: ReadonlyArray<string | null | undefined | false>) =>
 
 export const teacherName = (w: { t: (k: WordKey) => string }, t: Teacher | null) => t?.displayName ?? (t?.username ? `@${t.username}` : w.t('video.someone'));
 
-/** A price as the person who teaches or hosts set it, in US dollars. The payment door shows the buyer's own money. */
+/** A price as the person who teaches or hosts set it, in US dollars. */
 export function useDollars() {
   const { w } = useApp();
   return (cents: number) => w.number(cents / 100, { style: 'currency', currency: 'USD', minimumFractionDigits: cents % 100 ? 2 : 0 });
+}
+/** A price in the money the reader pays in, as the checkout will say it; the person who teaches or hosts sees the dollars they set. */
+export function usePrice() {
+  const [dollars, local] = [useDollars(), useLocalPrice()];
+  return (cents: number, own = false) => (own ? dollars(cents) : local(cents));
 }
 
 /** A YuhLesson's picture. */

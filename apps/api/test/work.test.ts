@@ -385,3 +385,20 @@ describe('YuhWork: paying in the one checkout', () => {
     expect(await db.query('SELECT 1 FROM market_orders')).toEqual([]);
   });
 });
+
+describe('YuhWork on yuhshi.com', () => {
+  it('shows an approved service without its price or its work, and stops with its seller', async () => {
+    const [ama, staff] = [await seller('ama.designs'), await staffer('staff.one')];
+    const id = await offered(ama, staff);
+    const code = (await db.query<{ code: string }>('SELECT code FROM work_services WHERE id = $1', [id]))[0]!.code;
+    const open = async (url: string) => (await app.inject({ url: `/v1/public/${url}` })).json();
+    const page = await open(`items/work/${code}`);
+    expect(page).toMatchObject({ index: false, canonical: `/work/logos-with-a-story-${code}`, thing: { title: 'Logos with a story', free: null, days: 7, languages: ['en', 'fr'], by: { username: 'ama.designs' } } });
+    expect(JSON.stringify(page)).not.toMatch(/4000|from_price|openJob|userId/);
+    expect((await send(ama, `/v1/shop/work/${id}/on-site`, { on: true }, 'PUT')).json().on).toBe(true);
+    expect((await open('shop/work?category=design')).items).toMatchObject([{ code }]);
+    await db.query("UPDATE market_sellers SET paused_at = now(), paused_reason = 'leaving' WHERE user_id = $1", [ama.userId]);
+    expect((await open('shop/work')).items).toEqual([]);
+    expect((await open(`items/work/${code}`)).private).toBe(true);
+  });
+});
