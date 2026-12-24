@@ -247,8 +247,6 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
     // database notes by itself whose words changed; the server folds them (accents, case) the way `findMatches` does.
     id: 'm1_007_search',
     sql: `
-      -- People can find me by name (owner, 2026-12-24): off means only by the whole @username.
-      ALTER TABLE users ADD COLUMN findable boolean NOT NULL DEFAULT true;
       CREATE TABLE search_terms (kind text NOT NULL CHECK (kind IN ('person', 'video')), id text NOT NULL, term text NOT NULL, PRIMARY KEY (kind, id, term));
       CREATE INDEX search_terms_start ON search_terms (kind, term text_pattern_ops);
       CREATE TABLE search_waiting (kind text NOT NULL, id text NOT NULL, PRIMARY KEY (kind, id));
@@ -299,6 +297,8 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
         at         timestamptz NOT NULL
       );
       CREATE INDEX push_devices_user ON push_devices (user_id);
+      -- People can find me by name (owner, 2026-12-24): off means only by the whole @username.
+      ALTER TABLE users ADD COLUMN findable boolean NOT NULL DEFAULT true;
       ALTER TABLE users ADD COLUMN push_prefs jsonb NOT NULL DEFAULT '{}';
       -- The person's own clock, from their newest device, and when they last opened YuhShi.
       ALTER TABLE users ADD COLUMN push_zone text;
