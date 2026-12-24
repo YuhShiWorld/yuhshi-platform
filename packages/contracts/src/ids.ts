@@ -119,6 +119,9 @@ export const idPrefixes = {
   invite: 'inv',
   /** A Group YuhShi: one round of 3 to 6 people from different countries. */
   group: 'grp',
+  /** Something the host of a live asks the room, and one person's answer to it. */
+  roomAsk: 'ask',
+  roomAnswer: 'ans',
   // M2 (YuhDrop): a whole call kept as a drop.
   drop: 'drp',
 } as const;
