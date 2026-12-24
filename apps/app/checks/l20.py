@@ -1576,7 +1576,9 @@ def settled(page, test_id):
     for _ in range(100):
         box = page.get_by_test_id(test_id).first.bounding_box()
         still = still + 1 if box and box == last else 0
-        if still >= 4:
+        # Longer than the writing bar's own second look at whether it fits (parts.composer.fitCheckMs plus motion.maxShift,
+        # 330 ms): pressed before that, a bar on a very short screen could move under the finger (WebKit, 2026-12-24).
+        if still >= 7:
             return
         last = box
         page.wait_for_timeout(60)
@@ -2815,7 +2817,11 @@ def run():
                     page.get_by_test_id('comment-words-vid_V1').click()
                     settled(page, 'comment-attach-vid_V1')
                     page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
-                    page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                    try:
+                        page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+                    except Exception:
+                        print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
+                        raise
                     # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
                     # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
                     page.wait_for_timeout(300)

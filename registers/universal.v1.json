@@ -412,7 +412,7 @@
   },
   {
    "id": "yuhdrop",
-   "rule": "YuhDrop (owner, 2026-12-23: option A; `registers/video.v1.json` `drops`): a drop is created only by the person who started an ended, unreported call. Each person's own phone records only that person and makes a blurred, silent copy; the server stores the files and never encodes them. Someone's clear picture is never served before their yes; Remove Me deletes it and hides their name and country, and withdraw deletes everything. A YuhHop goes out only when both say yes; never across a block; an undropped one is deleted after 30 days. A whole drop is shown elsewhere only through `DropCard`."
+   "rule": "YuhDrop (owner, 2026-12-23: option A; `registers/video.v1.json` `drops`): a drop is created only by the person who started an ended, unreported call. Each person's own phone records only that person and makes a blurred, silent copy; the server stores the files and never encodes them. Someone's clear picture is never served before their yes; Remove Me deletes it and hides their name and country, and withdraw deletes everything. A YuhHop goes out only when both say yes; never across a block; an undropped one is deleted after 30 days. A whole drop is shown elsewhere only through `DropCard`. Everyone in it is asked by a notice too (`drop-ask`), with one reminder a day later; it goes once they answer or the drop is withdrawn."
   },
   {
    "id": "one-checkout",

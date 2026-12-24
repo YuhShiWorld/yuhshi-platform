@@ -128,6 +128,11 @@
    "what": "YuhHop opened in your country, for people who asked to be told"
   },
   {
+   "id": "drop-ask",
+   "default": true,
+   "what": "Someone dropped a call you were in and asks if you may be shown clearly; once, with one reminder a day later"
+  },
+  {
    "id": "pub-live",
    "default": true,
    "what": "Someone you keep up with started a YuhPub (or invited you to a Private one); follows your Keep up settings and quiet hours"

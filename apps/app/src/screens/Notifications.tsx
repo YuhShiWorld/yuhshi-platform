@@ -28,6 +28,7 @@ import { openCase } from '../support';
 import { openThing, thingName, type Thing } from '../things';
 import { openExperience } from '../explore-bus';
 import { openOrder } from '../market';
+import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
 import { openWork } from '../work';
 import { openEvent } from './Events';
@@ -36,7 +37,7 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
 const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
@@ -101,6 +102,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
+    // YuhDrop: may you be shown clearly? The question opens over wherever you are.
+    else if (n.kind === 'drop-ask' && n.link.dropId) openDropAsk(n.link.dropId);
     else if (n.kind === 'invite-joined') nav.open('profile.invite');
     else if (n.kind === 'group-ready') nav.open('world.group');
     // YuhShi Day: tomorrow, or today.

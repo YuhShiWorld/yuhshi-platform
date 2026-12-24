@@ -21,7 +21,7 @@ export const SEVERAL = 'live';
 
 /** What a Keep up round-up holds: the kind of thing and its id. */
 export type News = [kind: string, id: string, ...what: string[]];
-export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[]; /** A YuhKin, a YuhSpace, a YuhCourse, a shop… (keep-up-things.ts). */ thing?: { target: string; id: string; name: string | null; interest?: string; item?: string }; live?: 'yes' };
+export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** A YuhDrop that asks this person. */ dropId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[]; /** A YuhKin, a YuhSpace, a YuhCourse, a shop… (keep-up-things.ts). */ thing?: { target: string; id: string; name: string | null; interest?: string; item?: string }; live?: 'yes' };
 
 /** Why someone got a Keep up notice: the level they chose then, and the kind of thing; or the first one, or a round-up. */
 export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited' | 'important' | 'event' | 'thing'; what?: string };
