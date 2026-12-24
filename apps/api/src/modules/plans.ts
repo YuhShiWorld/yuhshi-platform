@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { liveHoursFor, type PriceBand } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
+import { placeByCode } from '@yuhshi/registers';
 import { billing as B, planChoice, planPriceCents } from '@yuhshi/registers/billing';
 import { requireUser } from '../auth';
 import { bandOf, familyOf, familyOwner, leaveFamily, runningPlan } from '../billing-plans';
@@ -27,6 +28,15 @@ export function plansModule(ctx: AppContext) {
   const pays = async (d: Db, id: string) => (await planOf(d, id)) === 'fam' && !(await familyOwner(d, id));
 
   return async (app: FastifyInstance) => {
+    /**
+     * For the price pages on yuhshi.com: the money of a country and what one US dollar is in it now, the same as the
+     * checkout uses. Without a fresh rate it says dollars. The prices themselves are in the contracts; nobody signs in.
+     */
+    app.get<{ Params: { country: string } }>('/v1/public/money/:country', async (req, reply) => {
+      const code = req.params.country.toUpperCase();
+      if (!placeByCode(code)) return fail(reply, 'notFound', 'There is no such country.');
+      return reply.header('cache-control', 'public, max-age=900').send({ ok: true, ...(await localMoney(db, ctx.now(), code)) });
+    });
     app.get('/v1/pay/plans', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;

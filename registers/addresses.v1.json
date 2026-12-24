@@ -249,20 +249,20 @@
   },
   {
    "id": "yuhpass",
-   "path": "/plans/pass",
-   "status": "planned",
+   "path": "/pricing/personal",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhorg",
-   "path": "/plans/org",
-   "status": "planned",
+   "path": "/pricing/business",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhaddon",
-   "path": "/plans/addon",
-   "status": "planned",
+   "path": "/pricing/extras",
+   "status": "live",
    "indexable": true
   },
   {
@@ -274,7 +274,7 @@
   {
    "id": "compare-plans",
    "path": "/pricing",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -495,13 +495,28 @@
   },
   {
    "from": "/plans/solo",
-   "to": "/plans/pass",
+   "to": "/pricing/personal",
    "since": "2026-12-08"
   },
   {
    "from": "/plans/home",
-   "to": "/plans/pass",
+   "to": "/pricing/personal",
    "since": "2026-12-08"
+  },
+  {
+   "from": "/plans/pass",
+   "to": "/pricing/personal",
+   "since": "2026-12-24"
+  },
+  {
+   "from": "/plans/org",
+   "to": "/pricing/business",
+   "since": "2026-12-24"
+  },
+  {
+   "from": "/plans/addon",
+   "to": "/pricing/extras",
+   "since": "2026-12-24"
   }
  ],
  "hosts": {
