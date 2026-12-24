@@ -11,7 +11,7 @@ import { safety } from '@yuhshi/registers';
 import { ads as ADS, type AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Button, cardLift, Choice, Icon, Row, Text, TextField, useTheme } from '@yuhshi/ui';
-import { adAllowedNow, adShownNow, type HouseCard, type ShownAd } from '../ads';
+import { adAllowedNow, adShownNow, dropAd, keepShownAd, keptAd, type HouseCard, type ShownAd } from '../ads';
 import { openApp } from '../store';
 import { openService } from '../work';
 import { useApp } from '../context';
@@ -52,11 +52,19 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
   const quiet = lite || platform.reducedData?.() === true || snap.connection === 'offline';
   // A slot that already showed an ad may ask again (what is open changed); the visit's limit is for new places.
   const mine = useRef(false);
+  const who = useRef<string | null>(null);
+  who.current = snap.me?.userId ?? null;
   useEffect(() => {
     let live = true;
     setAd(null);
     setHouse(null);
     setNone(false);
+    const key = JSON.stringify([place, country, topic, query, spaceId, w.lang]);
+    const kept = quiet ? null : keptAd(key, who.current);
+    if (kept) {
+      mine.current = true;
+      return setAd(kept);
+    }
     // One ad in any few minutes of use, across every place (registers/ads.v1.json visit).
     if (quiet || (place === 'search' && !query) || (!mine.current && !adAllowedNow(place))) return setNone(true);
     const t = setTimeout(() => {
@@ -66,6 +74,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
         if (got) {
           mine.current = true;
           adShownNow(place);
+          keepShownAd(key, who.current, got);
         }
         setAd(got);
         setHouse(r.ok && !got ? (r.data.house ?? null) : null);
@@ -78,10 +87,11 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
     };
   }, [session, place, country, topic, query, quiet, w.lang, spaceId]);
   const hide = useCallback(() => {
+    if (ad) dropAd(ad.id);
     setAd(null);
     setHouse(null);
     setNone(true);
-  }, []);
+  }, [ad]);
   return { ad, none, hide, house };
 }
 

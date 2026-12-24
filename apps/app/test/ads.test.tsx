@@ -43,6 +43,15 @@ describe('an ad in its place', () => {
     await waitFor(() => expect(screen.queryByTestId('ad-events')).toBeNull());
     expect(asked.some((a) => a.path === '/v1/ads/adv_1/hide')).toBe(true);
   });
+  it('stays when the list draws itself again, without asking for another one', async () => {
+    const { asked } = start('/world/events', EVENTS);
+    await screen.findByTestId('ad-events');
+    fireEvent.click(screen.getByTestId('events-view-going'));
+    await waitFor(() => expect(screen.queryByTestId('ad-events')).toBeNull());
+    fireEvent.click(screen.getByTestId('events-view-upcoming'));
+    expect(await screen.findByTestId('ad-events')).toBeTruthy();
+    expect(asked.filter((a) => a.path === '/v1/ads/one').length).toBe(1);
+  });
   it('is never even asked for on YuhShi Lite', async () => {
     const { asked } = start('/world/events', EVENTS, { lite: 'on' });
     await screen.findByTestId('event-yev_1');

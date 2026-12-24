@@ -30,8 +30,20 @@ export const adAllowedNow = (place: AdPlace): boolean => visitAllows(lastShown, 
 export const adShownNow = (place: AdPlace): void => {
   if (!visitApart(place)) lastShown = Date.now();
 };
+/**
+ * The ad this place was given for what is open: kept for the visit's minutes, so a list that draws itself again (its
+ * words arrived, a filter went back) shows the same ad and never loses it to the limit above. Never for someone else who signs in.
+ */
+let given: { key: string; who: string | null; at: number; ad: ShownAd } | null = null;
+export const keepShownAd = (key: string, who: string | null, ad: ShownAd): void => void (given = { key, who, at: Date.now(), ad });
+export const keptAd = (key: string, who: string | null): ShownAd | null =>
+  given && given.key === key && (!given.who || !who || given.who === who) && !visitAllows(given.at, Date.now(), 'events') ? given.ad : null;
+export const dropAd = (id: string): void => void (given?.ad.id === id && (given = null));
 /** For tests: a fresh visit. */
-export const resetVisit = (): void => void (lastShown = null);
+export const resetVisit = (): void => {
+  lastShown = null;
+  given = null;
+};
 /** YuhShi's own card for an empty list place (never an ad, never paid for). */
 export type { HouseCard } from '@yuhshi/registers/ads';
 
