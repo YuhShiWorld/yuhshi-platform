@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "source": "Owner, 2026-12-23, 22:04: \"All approved\" (30 days before an account is really deleted; the person goes and other people keep their side; payment records 10 years, serious safety reports and bans 2 years, everything else deleted). Built by session M1.",
+ "waitDays": 30,
+ "wait": "Hidden and signed out everywhere at once. Signing in within these days brings everything back as it was.",
+ "keeps": {
+  "moneyYears": 10,
+  "money": "Payment records: Rwanda's Law 020/2023 on tax procedures, article 15 (books and records, 10 years from 1 January after the tax year). To be confirmed by YuhShi's lawyer before launch.",
+  "safetyYears": 2,
+  "safety": "Serious safety reports and decisions, and bans: a banned person can't delete the account and come back. Usernames too, so nobody can take the name and pretend to be them. To be confirmed by YuhShi's lawyer before launch."
+ },
+ "shared": "Other people keep their side of a YuhChat or a YuhShi; the name becomes Deleted account.",
+ "download": { "keptDays": 7, "againAfterHours": 24, "linkMinutes": 10, "partMegabytes": 50, "what": "Everything YuhShi keeps about you, table by table, and your photos, sounds and videos. Never passwords, codes or keys, and never who reported you or what someone else keeps private." },
+ "reasons": { "ids": ["time", "privacy", "content", "people", "problems", "another", "other"], "rule": "One optional question (YuhFeedback brief, 2026-12-17). Never needed to leave. Kept only as a total for the month, never with who said it; groups under 5 are not shown.", "hideUnder": 5 },
+ "finishFirst": ["orders in YuhMarket still being delivered or decided", "YuhExplore places people have paid for", "YuhPub Lives or calls you are hosting now", "YuhPoints being cashed out", "a YuhShi staff account"],
+ "waitsFor": { "username": "signing in with only the username while an account waits to be deleted (apps/api/src/modules/security.ts findAccount, M); email, phone, passkey, Google, Microsoft and Apple work", "bars": "asking `barred` when someone signs up (security.ts, outside.ts, M)" }
+}

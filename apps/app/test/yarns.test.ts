@@ -17,7 +17,7 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
     expect(discover).not.toMatch(/load\('keep-up', \{ creator: [^}]*format: 'yarns'/);
     expect(discover).toContain("else if (r.kind === 'yarns') openYarns({ user: r.userId });");
     for (const f of [['screens', 'Home.tsx'], ['screens', 'KeepUps.tsx'], ['components', 'Mentions.tsx']]) {
-      expect(src(...f)).toContain('openYarns({ user:');
+      expect(src(...f)).toContain('openYarns({ from:');
       expect(src(...f)).not.toContain("requestWatch({ kind: 'yarns'");
     }
     expect(src('screens', 'Shell.tsx')).toContain('<YarnHost nav={nav} />');
@@ -73,7 +73,7 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
   it('never moves on by itself while a screen reader is on, and offers Next as a button', () => {
     const player = src('screens', 'YarnPlayer.tsx');
     // When a video ends, when the controls circle closes on one that ended, and when a text card's time is up.
-    expect(player.match(/if \(!reader\) step\(1\);/g)?.length).toBe(3);
+    expect(player.match(/if \(!reader\) step\(1, false, true\);/g)?.length).toBe(3);
     expect(player).toContain('testID="yarn-next"');
     expect(player).toContain("w.t('yarn.segmentSaid'");
   });

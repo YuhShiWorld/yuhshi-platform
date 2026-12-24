@@ -164,7 +164,8 @@
       "packages/registers/src/work.ts",
       "registers/work.v1.json",
       "apps/app/src/components/Lists.tsx",
-      "apps/api/src/modules/lists.ts"
+      "apps/api/src/modules/lists.ts",
+      "apps/api/README.store.md"
     ]
   },
   "m4": {
@@ -241,7 +242,12 @@
       "apps/api/src/pay-partners.ts",
       "apps/api/src/rates.ts",
       "apps/api/src/refunds.ts",
-      "apps/app/src/local-price.ts"
+      "apps/app/src/local-price.ts",
+      "apps/api/src/modules/switches.ts",
+      "apps/api/src/switches.ts",
+      "apps/app/src/screens/Receipts.tsx",
+      "packages/registers/src/switches.ts",
+      "registers/switches.v1.json"
     ]
   }
 }

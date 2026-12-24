@@ -1,0 +1,33 @@
+{
+ "id": "work",
+ "version": 1,
+ "decided": "YuhWork (Services): name and plain word from the Master Blueprint; layout approved by the owner on 2026-12-08 (content layouts, page \"All of YuhShi\"); order rules from the Orders and Delivery Framework (L18) and registers/orders.v1.json; seller shares 87/88/89/90% by YuhPass (creatorShares.work, @yuhshi/contracts). Built by session M3.",
+ "rule": "People offer digital services and others ask them for a quote. A person at YuhShi checks every service before anyone sees it. The work, its files and every word about it stay in the order: contact details, outside links and payment details are refused. A quote says the price, the days, the changes included and up to 5 stages; each stage is paid when it starts, held by the licensed partner and released on its own. No public ratings, no counts, no paid places; feedback stays private.",
+ "categories": [
+  { "id": "translation", "label": { "en": "Translation" }, "search": ["localisation", "subtitles", "proofreading", "interpreting notes"] },
+  { "id": "design", "label": { "en": "Design" }, "search": ["logo", "poster", "branding", "illustration", "presentation"] },
+  { "id": "tutoring", "label": { "en": "Tutoring" }, "search": ["study plan", "feedback on practice", "exercises", "teacher"] },
+  { "id": "writing", "label": { "en": "Writing" }, "search": ["editing", "copy", "script", "speech", "cv"] },
+  { "id": "music", "label": { "en": "Music" }, "search": ["mixing", "beat", "jingle", "song", "arrangement"] },
+  { "id": "video", "label": { "en": "Video" }, "search": ["editing", "captions", "animation", "motion"] },
+  { "id": "voice", "label": { "en": "Voice" }, "search": ["voice over", "narration", "dubbing", "audiobook"] },
+  { "id": "coding", "label": { "en": "Coding" }, "search": ["website", "app", "script", "automation", "software"] },
+  { "id": "research", "label": { "en": "Research and advice" }, "search": ["consulting", "market research", "cultural advice", "data"] }
+ ],
+ "categoriesWhy": "The first six and their order are the approved layout's. Voice, coding, and research and advice are the Master Blueprint's other services (section 24), which had no place among the six.",
+ "service": { "titleMin": 5, "titleMax": 80, "aboutMin": 30, "aboutMax": 2000, "maxPictures": 5, "maxServices": 20, "maxLanguages": 20 },
+ "ask": { "briefMin": 20, "briefMax": 3000, "wantedDays": [3, 7, 14, 30], "openAsks": 10, "answerDays": 7 },
+ "quote": { "validDays": 7, "maxStages": 5, "stageTitleMax": 60, "stageWhatMax": 500, "noteMax": 1000, "daysMin": 1, "daysMax": 90, "revisionsMax": 10, "minCents": 500, "maxCents": 200000, "currency": "USD", "placePrices": "A quote is written for one buyer, so it is that buyer's price as it stands: price bands don't change it." },
+ "talk": { "wordsMax": 2000, "refuses": ["contact details", "outside links", "payment details"] },
+ "delivery": { "wordsMax": 1000, "maxFiles": 10, "fileKinds": ["pages", "audio", "image", "video", "sample"], "changesMax": 1000, "changeDays": { "share": 0.5, "min": 2, "max": 7 } },
+ "cancel": {
+  "beforeStart": "full refund, by either side",
+  "afterStart": "the buyer may ask, and the seller may agree: full refund. Otherwise the work goes on",
+  "late": "the buyer may cancel at once: full refund",
+  "bySeller": "at any time before delivery: full refund",
+  "betweenStages": "either side may stop: nothing more is paid"
+ },
+ "order": ["how well the words match", "the person's languages", "newest"],
+ "never": ["public ratings or counts", "paid places", "contact details, outside links or payments outside YuhShi", "homework, essays or exams to hand in", "likes, reviews or people to keep up with for money", "adult content", "fakes of real people", "anything physical or anywhere you have to go"],
+ "waitsFor": ["payments through the one checkout, with a kind for YuhWork stages (M5)", "the identity and payout partners for seller checks", "exchange rates, so a quote can show in the buyer's own currency", "a malware scanning service (every file's type is read from its bytes until then)"]
+}

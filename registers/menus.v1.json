@@ -626,6 +626,21 @@
    "where": "app: components/Drops.tsx",
    "reason": "scale",
    "note": "Cut lengths from shortest to longest (YuhDrop cuts, 2026-12-23)"
+  },
+  {
+   "id": "market-way",
+   "where": "app: components/MarketItemSheet.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "work-report-reason",
+   "where": "app: screens/WorkService.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "work-ask-when",
+   "where": "app: screens/WorkAsk.tsx",
+   "reason": "amounts"
   }
  ],
  "notMenus": [

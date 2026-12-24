@@ -34,14 +34,17 @@
       "minCents": 100,
       "maxCents": 50000,
       "approvals": 2,
-      "share": "creatorShares.market.learnThroughYuhshi (85%), learnOwnLink (90%) through the teacher's own link"
+      "share": "creatorShares.market.learnThroughYuhshi (85%), learnOwnLink (90%) through the teacher's own link",
+      "geo": "each learner pays the teacher's price at the price level of the country on their account (the owner's geo standard, 2026-12-23); the teacher keeps the same share of what was paid",
+      "limits": "US$1 to US$500 (owner, 2026-12-23)",
+      "singleLessons": "free at launch; only whole YuhCourses are sold (owner, 2026-12-23)",
+      "order": "a bought YuhCourse opens at once; its order has the review window of registers/orders.v1.json kind file"
     }
   },
   "teacherTotalsFrom": 5,
   "listMax": 60,
   "waitsFor": {
-    "selling": "the pay and entitlements doors of build session M5, then the owner's payment accounts and the identity partner",
-    "posting": "YuhLessons in registers/video.v1.json posting.formatsOpen (M2's file, asked for in the M4 notes)"
+    "selling": "the owner's payment accounts and the identity partner: until then the checkout runs in test mode and no money moves"
   },
   "never": ["streaks", "leaderboards", "certificates sold as qualifications", "public learner counts", "ads"]
 }

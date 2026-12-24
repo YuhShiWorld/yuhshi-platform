@@ -107,7 +107,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
                       label={w.t('keepups.yarns', { name: nameOf(c) })}
                       disabled={offline}
                       onPress={() => {
-                        openYarns({ user: c.userId });
+                        openYarns({ from: c.userId });
                         nav.switchTo('discover');
                       }}
                       testID={`yarns-${c.userId}`}

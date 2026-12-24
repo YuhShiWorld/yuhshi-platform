@@ -9,7 +9,9 @@ import { market as M, priceIn } from '@yuhshi/registers/market';
 import { decode, encodePng } from '@yuhshi/scan';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { orderMoney } from '../src/market/money';
 import { onOrderMoney, sweepOrders } from '../src/market/orders';
+import { sweepOrders as sweepPayments } from '../src/modules/billing';
 import { fulfilSale, salePrice, sellerCheckPassed, sweepMarket } from '../src/modules/market';
 import { MemoryFileStore } from '@yuhshi/providers';
 import type { WebAuthn } from '../src/webauthn';
@@ -38,6 +40,7 @@ let app: FastifyInstance;
 let mail: TestEmailProvider;
 let age: TestAgeCheckProvider;
 let images: TestImageScanner;
+let pay: TestPaymentsProvider;
 let files: MemoryFileStore;
 let clock = new Date('2026-12-01T10:00:00.000Z');
 
@@ -48,14 +51,16 @@ beforeEach(async () => {
   mail = new TestEmailProvider();
   age = new TestAgeCheckProvider();
   images = new TestImageScanner();
+  pay = new TestPaymentsProvider();
   files = new MemoryFileStore();
   app = await buildServer({
     db,
-    providers: { email: mail, ageCheck: age, payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images },
+    providers: { email: mail, ageCheck: age, payments: pay, textMessages: new TestTextMessageProvider(), imageScan: images },
     siteOrigin: 'https://yuhshi.com',
     now: () => clock,
     webauthn: fakeWebAuthn,
     files,
+    environment: 'test',
   });
 });
 afterEach(async () => {
@@ -418,6 +423,62 @@ describe('YuhMarket: orders', () => {
     expect(paid).toEqual(['release 900']);
     expect((await get(kofi.sessionToken, `/v1/market/orders/${order.id}`)).json().order.steps.map((s: { step: string }) => s.step)).toEqual(expect.arrayContaining(['placed', 'paid', 'delivered', 'received', 'paid-out']));
     expect((await db.query<{ type: string }>("SELECT type FROM events WHERE stream = $1 ORDER BY seq", [`order:${order.id}`])).map((e) => e.type)).toEqual(['order.placed', 'order.delivered', 'order.received']);
+  });
+
+  it('is bought in the one checkout: the server’s price, the item given with the payment, and the seller’s part ready once received', async () => {
+    const { ama, one, id } = await sale();
+    const zuri = await member('zuri@example.com', 'zuri.k');
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [zuri.userId, clock.toISOString()]);
+    const saleId = `${id}:once`;
+    expect((await get(zuri.sessionToken, `/v1/pay/price?kind=listing&id=${saleId}`)).json()).toMatchObject({ owned: false, title: 'Lagos nights', amountMinor: 1000, open: true, missing: [] });
+    expect((await get(ama.sessionToken, `/v1/pay/price?kind=listing&id=${saleId}`)).statusCode).toBe(403);
+    expect((await get(zuri.sessionToken, `/v1/pay/price?kind=listing&id=${id}:monthly`)).statusCode).toBe(403);
+    // In YuhCart first; paying takes it out by itself.
+    const cart = (await post(zuri.sessionToken, '/v1/me/cart/changes', { changes: [{ kind: 'listing', id: saleId, qty: 1, state: 'in', at: clock.toISOString() }] })).json();
+    expect(cart).toMatchObject({ totalMinor: 1000, items: [{ title: 'Lagos nights', option: 'Bought once', seller: { username: 'ama.mensah' } }] });
+    expect((await get(zuri.sessionToken, cart.items[0].picture)).statusCode).toBe(200);
+    const started = (await post(zuri.sessionToken, '/v1/pay/orders', { kind: 'listing', id: saleId, key: 'buy-key-1', seenMinor: 1000 })).json();
+    expect((await get(zuri.sessionToken, '/v1/market/library')).json().items).toEqual([]);
+    pay.succeed((await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [started.orderId]))[0]!.partner_ref);
+    const full = { ...ctx(), environment: 'test', providers: { imageScan: images, payments: pay } } as unknown as AppContext;
+    await sweepPayments(full);
+    await sweepPayments(full);
+    expect((await get(zuri.sessionToken, '/v1/market/library')).json().items).toHaveLength(1);
+    expect((await get(zuri.sessionToken, '/v1/me/cart')).json().items).toEqual([]);
+    const orders = await db.query<{ id: string; seller_gets: number; step: string }>('SELECT * FROM market_orders WHERE buyer_id = $1', [zuri.userId]);
+    expect(orders).toMatchObject([{ seller_gets: 900, step: 'delivered' }]);
+    onOrderMoney(orderMoney);
+    clock = new Date(clock.getTime() + 4 * day);
+    await sweepOrders(full);
+    expect(await db.query('SELECT user_id, amount_minor FROM pay_seller_credits')).toEqual([{ user_id: ama.userId, amount_minor: 900 }]);
+    expect((await get(zuri.sessionToken, `/v1/market/orders/${orders[0]!.id}`)).json().order.step).toBe('paid-out');
+    // Taken off sale while someone is paying: nothing is given and the money goes back by itself.
+    const late = await member('late@example.com', 'late.buyer');
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [late.userId, clock.toISOString()]);
+    const second = (await post(late.sessionToken, '/v1/pay/orders', { kind: 'listing', id: saleId, key: 'buy-key-2', seenMinor: 1000 })).json();
+    await post(one.sessionToken, `/internal/v1/market/listings/${id}/take-down`, { reason: 'Reported as someone else’s book.' });
+    pay.succeed((await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [second.orderId]))[0]!.partner_ref);
+    await sweepPayments(full);
+    expect((await get(late.sessionToken, `/v1/pay/orders/${second.orderId}`)).json()).toMatchObject({ status: 'refunded' });
+    expect((await get(late.sessionToken, '/v1/market/library')).json().items).toEqual([]);
+  });
+
+  it('a monthly pack renews, so it is bought on its own and runs one month', async () => {
+    const { id } = await sale();
+    await db.query(`UPDATE market_listings SET live = jsonb_set(live, '{prices}', '{"monthly": 300}') WHERE id = $1`, [id]);
+    const zuri = await member('zuri@example.com', 'zuri.k');
+    const cart = (await post(zuri.sessionToken, '/v1/me/cart/changes', { changes: [{ kind: 'listing', id: `${id}:monthly`, qty: 1, state: 'in', at: clock.toISOString() }] })).json();
+    expect(cart.items[0].problem.why).toBe('renews');
+  });
+
+  it('keeps saved items inside the person’s lists, and never shows them across a block', async () => {
+    const { ama, kofi, id } = await sale();
+    await post(kofi.sessionToken, `/v1/market/items/${id}/save`, { list: 'favourites' });
+    const fav = () => get(kofi.sessionToken, `/v1/people/${kofi.userId}/lists/favourites`).then((r) => r.json().things);
+    expect((await get(kofi.sessionToken, '/v1/me/lists')).json().lists.map((l: { id: string; things: number }) => [l.id, l.things])).toEqual([['later', 0], ['favourites', 1]]);
+    expect(await fav()).toMatchObject([{ id, title: 'Lagos nights', seller: { username: 'ama.mensah' } }]);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ama.userId, kofi.userId, clock.toISOString()]);
+    expect(await fav()).toEqual([]);
   });
 
   it('a problem holds the money; the seller answers, a reviewer decides, and an appeal goes to someone else', async () => {

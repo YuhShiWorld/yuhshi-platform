@@ -80,7 +80,7 @@ export function ExperienceEdit({ nav }: { nav: Navigate }) {
         {paid === 'paid' ? (
           <>
             <TextField label={w.t('explore.priceField')} hint={priceHint} value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={err('priceCents')} testID="offer-price" />
-            <Banner tone="info" icon="wallet" message={w.t('explore.payingSoonHost')} testID="offer-paying" />
+            <Text variant="meta.footnote" tone="secondary" testID="offer-paying">{w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) })}</Text>
           </>
         ) : null}
       </Padded>

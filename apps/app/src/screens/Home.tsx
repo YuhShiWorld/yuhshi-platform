@@ -854,7 +854,7 @@ function Yarns({ yarns, me }: { yarns: Card[] | null; me: string | null }) {
         const p = y.creator!;
         const name = nameOf(w, p);
         return (
-          <Pressable key={p.userId} accessibilityRole="button" accessibilityLabel={w.t('discover.yarnOf', { name })} onPress={() => openYarns({ user: p.userId })} style={({ pressed }) => [{ ...size, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: tintOf(y, threadHue(p.userId)), padding: space.xs, justifyContent: 'space-between' }, pressStyle(pressed, reduced)]} testID={`home-yarn-${p.userId}`}>
+          <Pressable key={p.userId} accessibilityRole="button" accessibilityLabel={w.t('discover.yarnOf', { name })} onPress={() => openYarns({ from: p.userId })} style={({ pressed }) => [{ ...size, borderRadius: parts.home.cardRadius, overflow: 'hidden', backgroundColor: tintOf(y, threadHue(p.userId)), padding: space.xs, justifyContent: 'space-between' }, pressStyle(pressed, reduced)]} testID={`home-yarn-${p.userId}`}>
             {y.still || y.thumb ? <StillImage id={y.id} cover thumb={!!y.thumb} /> : null}
             {typeof (y.card as { words?: unknown } | undefined)?.words === 'string' ? (
               // A text YuhYarn: its own words on its colour (the agreed design).

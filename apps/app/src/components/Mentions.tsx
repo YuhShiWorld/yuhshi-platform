@@ -192,7 +192,7 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
                 icon="video"
                 label={w.t('mentions.videos')}
                 onPress={() => {
-                  openYarns({ user: p.userId });
+                  openYarns({ from: p.userId });
                   onClose();
                 }}
                 testID="person-videos"

@@ -15,6 +15,7 @@ STATES = [
     ('m1-chat-undo', '/chat', True, 'm1-undo'),
     ('m1-chat-report', '/chat', True, 'm1-report'),
     ('m1-chat-ended', '/chat', True, 'm1-ended'),
+    ('m1-chat-gone', '/chat', True, 'm1-gone'),
     ('m1-chat-signs', '/chat', True, 'm1-signs'),
     ('m1-chat-doing', '/chat', True, 'm1-doing'),
     ('m1-chat-list-doing', '/chat', True, 'm1-list-doing'),
@@ -26,6 +27,13 @@ STATES = [
     ('m1-letter', '/letter-settings', True, None),
     ('m1-letter-on', '/letter-settings', True, 'm1-letter-on'),
     ('m1-letter-none', '/letter-settings', True, 'm1-letter-none'),
+    ('m1-leave', '/settings/delete-account', True, None),
+    ('m1-leave-sure', '/settings/delete-account', True, 'm1-leave-sure'),
+    ('m1-leave-first', '/settings/delete-account', True, 'm1-leave-first'),
+    ('m1-data', '/settings/download-data', True, None),
+    ('m1-data-making', '/settings/download-data', True, 'm1-data-making'),
+    ('m1-data-ready', '/settings/download-data', True, 'm1-data-ready'),
+    ('m1-welcome-back', '/keepups', True, 'm1-welcome-back'),
     ('m1-keepups', '/keepups', True, None),
     ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
     ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
@@ -65,6 +73,12 @@ def messages(can=True):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path == '/v1/me/leaving':
+        parts = [{'name': 'YuhShi-1.zip', 'bytes': 18_400_000, 'kind': 'data'}, {'name': 'Harvest day in Bafoussam with my grandmother and all her sisters.mp4', 'bytes': 62_000_000, 'kind': 'video'}, {'name': 'Market morning.mp4', 'bytes': 9_800_000, 'kind': 'video'}]
+        d = {'m1-data-making': {'id': 'adl_1', 'status': 'making', 'until': None, 'again': False, 'parts': []}, 'm1-data-ready': {'id': 'adl_1', 'status': 'ready', 'until': '2026-12-30T08:00:00.000Z', 'again': False, 'parts': parts}}.get(setup)
+        return 200, {'ok': True, 'leaving': None, 'first': ['orders', 'explore', 'live', 'staff'] if setup == 'm1-leave-first' else [], 'download': d}
+    if path == '/v1/me/leaving/back':
+        return 200, {'ok': True, 'back': setup == 'm1-welcome-back'}
     if path == '/v1/me/letter':
         on = setup == 'm1-letter-on'
         if method == 'PUT':
@@ -95,7 +109,9 @@ def answer(api, method, path, req):
     if setup == 'm1-tips' and path.startswith('/v1/chat/with/') and method == 'GET':
         return 200, {**messages(), 'messages': []}
     if path.startswith('/v1/chat/with/') and method == 'GET' and '/media/' not in path:
-        out = messages(setup != 'm1-ended')
+        out = messages(setup not in ('m1-ended', 'm1-gone'))
+        if setup == 'm1-gone':
+            out['person'] = {**KWAME, 'username': None, 'displayName': None, 'country': None}
         for one in out['messages']:
             if one['mine'] and not one.get('removed'):
                 one['sign'] = 'received' if one['id'] == MSG(8) and setup != 'm1-doing' else 'read'
@@ -177,6 +193,21 @@ def prepare(page, setup):
         page.wait_for_timeout(400)
         return
     if setup == 'm1-none':
+        return
+    if setup == 'm1-welcome-back':
+        page.get_by_test_id('leave-welcome-ok').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup.startswith('m1-data'):
+        page.get_by_test_id(setup.replace('m1-', '')).wait_for()
+        return
+    if setup == 'm1-leave-first':
+        page.get_by_test_id('leave').wait_for()
+        return
+    if setup == 'm1-leave-sure':
+        page.get_by_test_id('leave-sure').click()
+        page.get_by_test_id('leave-go').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
         return
     if setup.startswith('m1-letter'):
         if setup == 'm1-letter-on':

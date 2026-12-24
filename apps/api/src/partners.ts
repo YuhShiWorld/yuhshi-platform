@@ -33,7 +33,7 @@ export interface PartnerContext {
 }
 
 /** Partners switched on for a slot in a country, in the directory's order. */
-export async function switchedOn(p: PartnerContext, slot: 'text-messages' | 'identity-check', country: string): Promise<string[]> {
+export async function switchedOn(p: PartnerContext, slot: 'text-messages' | 'identity-check' | 'card-payments' | 'local-payment-methods' | 'payouts', country: string): Promise<string[]> {
   let order: string[] = [];
   try {
     const entry = coverageFor(country)[slot];
@@ -50,7 +50,8 @@ export async function switchedOn(p: PartnerContext, slot: 'text-messages' | 'ide
   return order.filter((id) => on.has(id));
 }
 
-async function creds(p: PartnerContext, connector: string): Promise<Record<string, string> | null> {
+/** A partner's keys for this environment, from the vault; null when any is missing. */
+export async function creds(p: PartnerContext, connector: string): Promise<Record<string, string> | null> {
   const c = connectors.connectors.find((x) => x.id === connector);
   if (!c) return null;
   const out: Record<string, string> = {};

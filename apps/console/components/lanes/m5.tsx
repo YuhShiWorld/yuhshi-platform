@@ -1,5 +1,9 @@
 /** The Console tabs of build session M5 (plans, money and the Console). Only session M5 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
+import { PaymentsView } from '../PaymentsView';
 import { SwitchesView } from '../SwitchesView';
 import type { LaneTab } from './index';
 
-export const m5: LaneTab[] = [{ id: 'm5-switches', label: 'Switches', role: 'connections', area: 'Connections', show: (announce) => <SwitchesView announce={announce} /> }];
+export const m5: LaneTab[] = [
+  { id: 'm5-payments', label: 'Payments', role: 'connections', area: 'Connections', show: (announce) => <PaymentsView announce={announce} /> },
+  { id: 'm5-switches', label: 'Switches', role: 'connections', area: 'Connections', show: (announce) => <SwitchesView announce={announce} /> },
+];

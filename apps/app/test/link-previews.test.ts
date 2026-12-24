@@ -15,11 +15,14 @@ const files = all(SRC).map((f) => ({ f, text: readFileSync(f, 'utf8') }));
 const composers = (t: string) => (t.match(/<Composer\s/g) ?? []).length;
 const bars = files.filter((x) => composers(x.text) > 0);
 
+/** The one place where a pasted address is refused, not shown: an order's own conversation (L18; registers/work.v1.json talk.refuses). A card would promise what the server then says no to. */
+const REFUSES_LINKS = ['WorkJob.tsx'];
+
 describe('writing bars (owner, 2026-12-18)', () => {
   it('every writing bar passes its link card while writing', () => {
     expect(bars.reduce((n, x) => n + composers(x.text), 0)).toBeGreaterThanOrEqual(7);
     for (const { f, text } of bars) {
-      const count = composers(text);
+      const count = REFUSES_LINKS.some((x) => f.endsWith(x)) ? 0 : composers(text);
       expect((text.match(/\blink=\{linkWhileWriting\(/g) ?? []).length, f).toBe(count);
     }
   });
