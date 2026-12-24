@@ -74,6 +74,14 @@ describe('a call', () => {
     expect([r.camera, r.stream?.getTracks().map((t) => t.kind)]).toEqual(['off', ['audio']]);
     expect(told).toEqual(['camera']);
   });
+  it('says it is blocked once, then only when the person taps for it', async () => {
+    says.camera = 'blocked';
+    await call();
+    await call();
+    expect(told).toEqual(['camera']);
+    await call(true);
+    expect(told).toEqual(['camera', 'camera']);
+  });
   it('never asks a second question right after a no to the browser', async () => {
     gum.mockImplementation(() => no('NotAllowedError'));
     expect(await call()).toEqual({ stream: null, camera: 'off' });

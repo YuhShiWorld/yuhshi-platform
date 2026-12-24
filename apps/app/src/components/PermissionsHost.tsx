@@ -12,7 +12,7 @@ import { permission, type Said } from '@yuhshi/registers/permissions';
 import { brand, cinemaDark, parts, radius, space } from '@yuhshi/tokens';
 import { Button, Icon, IconTile, KeyboardRoom, KeyboardScroll, OnVideo, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { canOpenSettings, hush, onSystemChange, openSettings, pretendSaid, where, type Kind } from '../media-door';
+import { canOpenSettings, hush, onSystemChange, openSettings, pretendSaid, systemSays, where, type Kind } from '../media-door';
 import { NEEDS, setPermissionsHost, tellAllowed, type Answer, type Need } from '../permissions';
 import { AppSheet } from './AppSheet';
 
@@ -52,6 +52,8 @@ export function PermissionsHost() {
     if (kept.current.for !== now.current.me) kept.current = p?.for === now.current.me ? p : { for: now.current.me, said: {} };
     return kept.current;
   };
+  /** Said to be blocked: allowed in the settings since, it opens without asking a second time. */
+  const shut = useRef(new Set<Kind>());
   useEffect(() => {
     setPermissionsHost({
       explain: (need, kinds, name) => new Promise((done) => setAsking({ need, kinds, done, ...(name ? { name } : {}) })),
@@ -60,7 +62,10 @@ export function PermissionsHost() {
         kept.current = { for: now.current.me, said: { ...mine().said, ...Object.fromEntries(ids.map((id) => [id, { answer, at: Date.now() }])) } };
         now.current.setPrefs({ permissions: kept.current });
       },
-      blocked: (kind, need) => setBlocked({ kind, need }),
+      blocked: (kind, need) => {
+        shut.current.add(kind);
+        setBlocked({ kind, need });
+      },
       waiting: (need, name) => {
         let sound = () => undefined as void;
         const chosen = new Promise<'sound'>((r) => (sound = () => r('sound')));
@@ -73,8 +78,14 @@ export function PermissionsHost() {
   useEffect(
     () =>
       onSystemChange(() => {
-        setBlocked(null);
-        tellAllowed();
+        for (const kind of [...shut.current])
+          void systemSays(kind).then((says) => {
+            if (says !== 'granted' || !shut.current.delete(kind)) return;
+            kept.current = { for: now.current.me, said: { ...mine().said, [kind]: { answer: 'yes', at: Date.now() } } };
+            now.current.setPrefs({ permissions: kept.current });
+            setBlocked(null);
+            tellAllowed();
+          });
       }),
     [],
   );

@@ -33,7 +33,17 @@ export interface PermissionsHostApi {
   waiting: (need: Need, name?: string) => { sound: Promise<'sound'>; done: () => void };
 }
 let host: PermissionsHostApi | null = null;
-export const setPermissionsHost = (h: PermissionsHostApi | null): void => void (host = h);
+/** What was said to be blocked since the app opened: said once, then only when the person taps for it. */
+const told = new Set<Kind>();
+export const setPermissionsHost = (h: PermissionsHostApi | null): void => {
+  host = h;
+  told.clear();
+};
+const tellBlocked = (kind: Kind, need: Need, again: boolean): void => {
+  if (told.has(kind) && !again) return;
+  told.add(kind);
+  host?.blocked(kind, need);
+};
 
 const listeners = new Set<() => void>();
 /** Allowed after all (in the settings, or by a new answer): screens waiting for the camera try again. */
@@ -60,7 +70,7 @@ export async function mayUse(need: Need, o: { again?: boolean; name?: string } =
     if (a !== 'no') await askSystem([...ok]);
   }
   const shut = steps.find((s) => s.step === 'blocked');
-  if (shut) h.blocked(shut.kind, need);
+  if (shut) tellBlocked(shut.kind, need, Boolean(o.again));
   return { camera: ok.has('camera'), microphone: ok.has('microphone') };
 }
 
@@ -111,7 +121,7 @@ export async function openMedia(need: 'call' | 'stage' | 'film', o: { video: Med
       return soundOnly('none');
     }
     host?.remember(['camera'], 'no');
-    host?.blocked('camera', need);
+    tellBlocked('camera', need, true);
     // Sound only when the browser already allows it: never a second question right after a no.
     return (await systemSays('microphone')) === 'granted' ? soundOnly('off') : { stream: null, camera: 'off' };
   } finally {

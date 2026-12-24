@@ -42,6 +42,7 @@ export function useCallMedia(o: { on: boolean; need: 'call' | 'stage'; height: n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, need, height, hidden, tries]);
   const retry = useCallback(() => setTries((n) => n + 1), []);
-  useEffect(() => (on && camera !== 'on' && camera !== 'asking' ? onAllowed(retry) : undefined), [on, camera, retry]);
+  // Someone who chose to go on without is never asked again by itself; only a blocked or missing camera is tried again.
+  useEffect(() => (on && (camera === 'off' || camera === 'none') ? onAllowed(retry) : undefined), [on, camera, retry]);
   return { local, camera, settled, retry };
 }
