@@ -641,7 +641,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "notice.done.remind": "سيصلك هذا مجددًا في {time}",
   "notice.done.remindQuiet": "سيعود إلى قائمتك في {time}. ستكون ساعات الهدوء مفعّلة حينها، فلن يرنّ شيء.",
   "notice.done.watch-later": "حُفظ في المشاهدة لاحقًا",
-  "notice.done.pause": "أُوقف {name} مؤقتًا ليوم. ويعود من تلقاء نفسه.",
+  "notice.done.pause": "أُوقف {name} مؤقتًا ليوم، ثم يعود من تلقاء نفسه.",
   "notice.why": "لماذا وصلني هذا؟",
   "notice.change": "تغيير ما يصلك",
   "notice.why.everything": "أنت تتابع {name} واخترت كل شيء.",
