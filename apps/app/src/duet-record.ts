@@ -52,9 +52,10 @@ export async function recordDuet(o: { first: HTMLVideoElement; camera: HTMLVideo
     const c = cover(v.videoWidth, v.videoHeight, b);
     g.drawImage(v, c.x, c.y, c.w, c.h, b.x, b.y, b.w, b.h);
   };
+  // Painted once: a picture that is late for a moment keeps its last frame instead of turning black.
+  g.fillStyle = stage.night;
+  g.fillRect(0, 0, frame.width, frame.height);
   const tick = () => {
-    g.fillStyle = stage.night;
-    g.fillRect(0, 0, frame.width, frame.height);
     draw(o.first, frame.first);
     draw(o.camera, frame.you);
   };
@@ -63,7 +64,13 @@ export async function recordDuet(o: { first: HTMLVideoElement; camera: HTMLVideo
   const parts: Blob[] = [];
   rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
   o.first.pause();
-  o.first.currentTime = 0;
+  // Back at the start with its first frame there, so the recording never opens on an empty half.
+  if (o.first.currentTime > 0 || o.first.readyState < 2)
+    await new Promise<void>((done) => {
+      const late = setTimeout(done, 1500);
+      o.first.addEventListener('seeked', () => (clearTimeout(late), done()), { once: true });
+      o.first.currentTime = 0;
+    });
   tick();
   try {
     await o.first.play();

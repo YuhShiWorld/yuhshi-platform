@@ -291,9 +291,9 @@ function Watching({ lesson, path, kind, startAt, next, onStep, onWatched, onNext
   const label = (k: number) => (steps.length > 1 ? w.t('learn.stepOf', { n: k + 1, of: steps.length }) : (kind ?? w.t('video.kind.lessons')));
   return (
     <>
-      {/* The video whole on its own picture, never black bars. */}
+      {/* The video whole on its own picture, never black bars. Its size is said outright: a browser's video keeps its own pixels otherwise. */}
       {lesson.still ? <View pointerEvents="none" style={[fill, { opacity: 0.35 }]}><PictureImage path={`${path}/still`} /></View> : null}
-      <VideoView ref={view} player={player} nativeControls={false} allowsPictureInPicture contentFit="contain" accessibilityLabel={name} style={fill} testID={`video-player-${lesson.id}`} />
+      <VideoView ref={view} player={player} nativeControls={false} allowsPictureInPicture contentFit="contain" accessibilityLabel={name} style={[fill, { width: '100%', height: '100%' }]} testID={`video-player-${lesson.id}`} />
       <OnVideo>
         <PassThroughScrims />
         <View

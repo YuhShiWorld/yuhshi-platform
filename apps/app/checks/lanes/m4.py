@@ -665,7 +665,9 @@ def pictures(page):
         return route.fulfill(status=206, content_type='video/webm', headers={'Accept-Ranges': 'bytes', 'Content-Range': f'bytes {first}-{last}/{len(data)}'}, body=data[first:last + 1])
 
     page.route('**/v1/learn/lessons/*/file*', file)
-    page.route('**/v1/duets/*/file*', file)
+    # Bigger than a phone's screen, like real videos.
+    big = open(os.path.join(HERE, '..', 'fixtures', 'wide.webm'), 'rb').read()
+    page.route('**/v1/duets/*/file*', lambda r: r.fulfill(status=200, content_type='video/webm', body=big))
     page.route('**/v1/duets/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
     page.route('**/v1/explore/experiences/*/cover*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
     page.route('**/v1/learn/lessons/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=still))
@@ -895,6 +897,11 @@ def check(page, name):
           if (/\\d+\\s*(YuhDuets|requests)/i.test(document.querySelector('#root').innerText)) out.push('a count of YuhDuets shows');
           return out;
         }""")
+    # A video never runs out of its player, whatever its own pixels are.
+    out += page.evaluate("""() => [...document.querySelectorAll('[data-testid=lesson-player] video, [data-testid=party-video] video')].flatMap((v) => {
+      const a = v.getBoundingClientRect(), b = v.closest('[data-testid=lesson-player], [data-testid=party-video]').getBoundingClientRect();
+      return a.width > b.width + 1 || a.height > b.height + 1 ? ['a video is bigger than its player: ' + Math.round(a.width) + ' in ' + Math.round(b.width)] : [];
+    })""")
     if name in ('m4-spin-landed', 'm4-spin-plain', 'm4-quiz-flag', 'm4-quiz-phone', 'm4-quiz-time', 'm4-quiz-said', 'm4-quiz-end'):
         got = page.evaluate(EVERY_NAME, PLACES)
         if not got['places'] and name != 'm4-quiz-said':
