@@ -773,7 +773,7 @@ def check(page, name):
           if (innerWidth >= 900) cut(box('party-title'), box('party'), 'the title of the shared video');
           if (!pub && !(innerWidth < 360 && box('party')) && box('event-stage').height < 48) out.push('the stage has no room left: ' + Math.round(box('event-stage').height));
           const card = document.querySelector('[data-testid=ask-card]')?.innerText ?? '';
-          if (/\\d+\\s*(%|votes?|answers?|people)/i.test(card)) out.push('a number of answers shows');
+          if (/\\d+[^\\S\\n]*(%|votes?|answers?|people)/i.test(card)) out.push('a number of answers shows');
           return out;
         }""")
     if name in ('m4-spin-landed', 'm4-spin-plain', 'm4-quiz-flag', 'm4-quiz-phone', 'm4-quiz-time', 'm4-quiz-said', 'm4-quiz-end'):

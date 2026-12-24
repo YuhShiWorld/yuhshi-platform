@@ -1427,8 +1427,11 @@ CHECK = r"""
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();
       range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
-      if (tops.size > 1) problems.push('word broken: ' + m[0].slice(0, 30));
+      // On two lines, not only measured apart: in Firefox the Arabic and the Latin letters of one word (وYuhGlints) have
+      // tops a pixel or two from each other on the same line. A real second line starts at least half a letter lower.
+      const bits = [...range.getClientRects()].filter((q) => q.width > 0);
+      const high = Math.min(...bits.map((q) => q.top)), low = Math.max(...bits.map((q) => q.top));
+      if (bits.length > 1 && low - high > Math.min(...bits.map((q) => q.height)) / 2) problems.push('word broken: ' + m[0].slice(0, 30) + ' ' + bits.map((q) => `${Math.round(q.left)},${Math.round(q.top)} ${Math.round(q.width)}x${Math.round(q.height)}`).join(' | '));
     }
   }
   // A writing bar is never cut (owner's screenshot, 2026-12-23: the box cut at the top of its sheet): nothing that
