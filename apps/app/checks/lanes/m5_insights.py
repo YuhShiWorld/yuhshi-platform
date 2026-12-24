@@ -5,7 +5,7 @@ C = 'm5-ins'
 HOME = '/profile/business/insights'
 SURVEYS = '/profile/surveys'
 DOWN = (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'})
-OWNER = ['', '-list', '-quarter', '-quiet', '-read', '-table', '-custom', '-keep', '-share', '-share-none', '-empty', '-none', '-error', '-admin', '-member', '-biz', '-report', '-report-foot', '-report-delete', '-results', '-results-words', '-results-few', '-results-wrong', '-edit', '-edit-foot', '-edit-declined', '-edit-ready', '-edit-problem', '-trends', '-trends-foot', '-trends-closed']
+OWNER = ['', '-list', '-quarter', '-quiet', '-read', '-table', '-custom', '-keep', '-share', '-share-none', '-empty', '-none', '-error', '-admin', '-member', '-biz', '-report', '-report-foot', '-report-delete', '-results', '-results-words', '-results-few', '-results-wrong', '-edit', '-edit-foot', '-edit-declined', '-edit-ready', '-edit-opened', '-edit-problem', '-trends', '-trends-foot', '-trends-closed']
 TAKER = ['-s', '-s-empty', '-s-error', '-s-one', '-s-one-foot', '-s-cannot', '-s-ask', '-s-ask-foot', '-s-needs', '-s-stop', '-s-sent', '-s-refused', '-s-appeal', '-s-paid', '-s-report']
 STATES = [(C + n, '/profile/business' if n == '-biz' else HOME, True, C + n) for n in OWNER] + [(C + n, SURVEYS, True, C + n) for n in TAKER]
 
@@ -104,7 +104,7 @@ def said(st, method, path):
     if path == '/v1/surveys' and method == 'GET':
         return DOWN if k == '-s-error' else (200, {'ok': True, 'items': [] if k == '-s-empty' else [card(1), card(2)]})
     if path.endswith('/edit'):
-        return 200, {'ok': True, 'survey': draft('declined', reason='unclear', note='Say what “easy to find” means: near you, or for a fair price?') if k == '-edit-declined' else draft('ready') if k == '-edit-ready' else draft()}
+        return 200, {'ok': True, 'survey': draft('declined', reason='unclear', note='Say what “easy to find” means: near you, or for a fair price?') if k == '-edit-declined' else draft('ready') if k == '-edit-ready' else draft('open') if k == '-edit-opened' else draft()}
     if path == '/v1/surveys' or (path.startswith('/v1/surveys/') and method == 'PUT'):
         return 422, {'ok': False, 'code': 'invalid', 'field': 'questions', 'message': 'Question 1 can’t ask for or share phone numbers, addresses, other apps, links or payment details.'}
     if path.startswith('/v1/surveys/') and method == 'GET':
@@ -201,7 +201,7 @@ def prepare(page, setup):
         if k.startswith('-edit'):
             show(page, 'ins-new-survey' if k in ('-edit', '-edit-problem') else 'ins-row-svy_2')
             tap('ins-new-survey' if k in ('-edit', '-edit-problem') else 'ins-row-svy_2')
-            tid('survey-title').wait_for()
+            tid('survey-results' if k == '-edit-opened' else 'survey-title').wait_for()
             if k == '-edit':
                 show(page, 'survey-q-0')
             if k == '-edit-foot':

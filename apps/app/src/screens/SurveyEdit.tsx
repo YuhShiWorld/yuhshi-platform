@@ -58,6 +58,21 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
   if (loading || !org || (chosenSurvey() && !s)) return <Page testID="screen-insights.edit"><Padded>{loading ? <Skeleton shape="record" /> : <Banner tone="info" icon="offline" message={problem?.message ?? w.t('ins.gone')} action={{ label: 'YuhInsights', onPress: () => openInsights(nav, null) }} testID="survey-gone" />}</Padded></Page>;
+  // Once it is open nothing in it can change: this page only leads to its answers.
+  if (s && (s.state === 'open' || s.state === 'closed'))
+    return (
+      <Page testID="screen-insights.edit">
+        <Padded>
+          <Card testID="survey-state">
+            <View style={{ gap: space.sm }}>
+              <Text variant="heading.card" accessibilityRole="header">{isolate(s.title)}</Text>
+              <Text variant="body.primary">{`${w.t(`ins.state.${s.state}`)}. ${w.t('ins.opened')}`}</Text>
+              <View style={{ alignItems: 'flex-start' }}><Button label={w.t('ins.seeResults')} onPress={() => openResults(nav, s.id)} testID="survey-results" /></View>
+            </View>
+          </Card>
+        </Padded>
+      </Page>
+    );
   const set = (x: Partial<Fields>) => {
     setSaved(false);
     setF((o) => ({ ...o, ...x }));

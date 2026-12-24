@@ -1398,6 +1398,8 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ins.reason.length': "يستغرق وقتًا أطول مما يقول.",
   'ins.reason.unclear': "بعض الأسئلة صعبة الفهم.",
   'ins.reason.words': "بعض الكلمات تخالف Kind Words.",
+  'ins.opened': "لا يمكن تغيير الاستبيان بعد فتحه، حتى يجيب الجميع عن الأسئلة نفسها.",
+  'ins.seeResults': "شاهد النتائج",
   'ins.payOpen': "ادفع {price} وافتحه",
   'ins.f.title': "العنوان",
   'ins.f.titleHint': "هو أول ما يراه الناس.",

@@ -1288,6 +1288,8 @@ export const m5En = {
   'ins.reason.length': "It takes longer than it says.",
   'ins.reason.unclear': "Some questions are hard to understand.",
   'ins.reason.words': "Some words break Kind Words.",
+  'ins.opened': "A survey can’t change once it is open, so everyone answers the same questions.",
+  'ins.seeResults': "See the results",
   'ins.payOpen': "Pay {price} and open it",
   'ins.f.title': "Title",
   'ins.f.titleHint': "People see it first.",

@@ -57,6 +57,13 @@ describe('YuhInsights', () => {
     fireEvent.click(pay);
     await waitFor(() => expect(asked.some((a) => a.key === 'GET /v1/pay/price' && a.url.includes('kind=survey'))).toBe(true));
   });
+  it('leads from the writing page of an open survey to its answers, with nothing left to change', async () => {
+    const open = { id: 'svy_1', orgId: 'org_1', title: 'How you cook', purpose: CARD.purpose, lang: 'en', countries: [], questions: ASK, minutes: 5, hourCents: 1200, people: 100, openDays: 14, registered: '', state: 'open', reason: null, note: null, payCents: 100, feeCents: 35, totalCents: 13500, lowFee: false, missing: [], closesAt: null };
+    start('/profile/business/insights', { 'GET /v1/orgs': ORGS, 'GET /v1/insights': { ...HOME, list: [{ id: 'svy_1', kind: 'survey', name: 'How you cook', at: '2026-12-24T09:00:00.000Z', state: 'ready', sharedWith: [] }] }, 'GET /v1/surveys/svy_1/edit': { survey: open } });
+    fireEvent.click(await screen.findByTestId('ins-row-svy_1'));
+    expect(await screen.findByTestId('survey-results')).toBeTruthy();
+    expect(screen.queryByTestId('survey-title')).toBeNull();
+  });
 });
 
 describe('YuhSurvey', () => {
