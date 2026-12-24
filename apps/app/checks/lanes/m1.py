@@ -6,6 +6,14 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 
 STATES = [
+    ('m1-notice-several', '/notifications', True, 'm1-notice-several'),
+    ('m1-notice-more', '/notifications', True, 'm1-notice-more'),
+    ('m1-notice-live', '/notifications', True, 'm1-notice-live'),
+    ('m1-notice-done', '/notifications', True, 'm1-notice-done'),
+    ('m1-notice-offline', '/notifications', True, 'm1-notice-offline'),
+    ('m1-notice-why', '/notifications', True, 'm1-notice-why'),
+    ('m1-push-sounds', '/settings/notifications', True, 'm1-push-sounds'),
+    ('m1-keep-up-sound', '/keepups', True, 'm1-keep-up-sound'),
     ('m1-push-off', '/settings/notifications', True, 'm1-push-off'),
     ('m1-push-on', '/settings/notifications', True, 'm1-push-on'),
     ('m1-push-more', '/settings/notifications', True, 'm1-push-more'),
@@ -115,6 +123,20 @@ def answer(api, method, path, req):
                      'call': {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'ended': None, 'makesOffer': True}}
     if path == '/v1/passkeys' and setup.startswith('m1-permissions'):
         return 200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Phone', 'createdAt': '2026-12-01T10:00:00.000Z', 'lastUsedAt': None}]}
+    if setup.startswith('m1-notice') and path == '/v1/notifications':
+        kwame = {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}
+        several = {'id': 'live', 'kind': 'pub-live', 'subject': 'live', 'at': '2026-12-24T09:50:00.000Z', 'unread': True, 'others': 0, 'several': True, 'link': {}, 'person': None, 'actions': [], 'why': None, 'remindAt': None}
+        one = {'id': 'evt_l1', 'kind': 'pub-live', 'subject': 'pub_9', 'at': '2026-12-24T09:50:00.000Z', 'unread': True, 'others': 0, 'link': {'pubId': 'pub_9'}, 'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'actions': ['join', 'remind-1h', 'pause'], 'why': {'because': 'live-only', 'what': 'live'}, 'remindAt': None}
+        return 200, {'ok': True, 'unread': 2, 'items': [several if setup == 'm1-notice-several' else one,
+            {'id': 'evt_n1', 'kind': 'keep-up-new', 'subject': 'usr_k1', 'at': '2026-12-24T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': kwame, 'actions': ['watch-later', 'pause', 'remind-1h'], 'why': {'because': 'choice', 'what': 'glints'}, 'remindAt': None},
+            {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': False, 'others': 0, 'link': {}, 'person': None, 'actions': ['remind-1h'], 'why': {'because': 'round-up'}, 'remindAt': '2026-12-24T11:15:00.000Z'},
+            {'id': 'evt_c1', 'kind': 'reply', 'subject': 'cmt_3', 'at': '2026-12-22T09:20:00.000Z', 'unread': False, 'others': 2, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_3'}, 'person': kwame, 'actions': [], 'why': None, 'remindAt': None}]}
+    if setup.startswith('m1-notice') and path.endswith('/act'):
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}) if setup == 'm1-notice-offline' else (200, {'ok': True, 'said': 'Saved to Watch later'})
+    if setup == 'm1-keep-up-sound' and path == '/v1/me/keep-up':
+        return 200, {'ok': True, 'withYou': None, 'keepingUpWith': [{'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}]}
+    if setup == 'm1-keep-up-sound' and path == '/v1/me/keep-up-settings':
+        return 200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_k1', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': True, 'sound': 'tine'}}]}
     if path == '/v1/notifications' and setup.startswith('m1-keep-up-news'):
         return 200, {'ok': True, 'unread': 1, 'items': [
             {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': None},
@@ -125,8 +147,8 @@ def answer(api, method, path, req):
             {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}, 'things': [thing('vid_k1', 'glints', 'Weaving kente with my uncle, from the first thread to the last'), thing('vid_k2', 'glints', None), thing('vid_k3', 'yarns', None)]},
             {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
-        on = setup in ('m1-push-on', 'm1-push-more')
-        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
+        on = setup in ('m1-push-on', 'm1-push-more', 'm1-push-sounds')
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'sounds': True, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
                      'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}, {'id': 'dev_2', 'kind': 'android', 'name': 'Samsung Galaxy A14', 'here': False}] if on else []}
     if path == '/v1/me/push/here':
         return 200, {'ok': True}
@@ -248,12 +270,14 @@ def prepare(page, setup):
     if not setup:
         return
     if setup.startswith('m1-push'):
-        want = {'m1-push-on': 'on', 'm1-push-more': 'on', 'm1-push-install': 'install', 'm1-push-blocked': 'blocked'}.get(setup, 'off')
+        want = {'m1-push-on': 'on', 'm1-push-sounds': 'on', 'm1-push-more': 'on', 'm1-push-install': 'install', 'm1-push-blocked': 'blocked'}.get(setup, 'off')
         page.add_init_script(f"window.__yuhPush = '{want}'")
         page.reload()
         page.get_by_test_id('push-card' if setup == 'm1-push-card' else f'push-{want}').wait_for()
         if setup == 'm1-push-more':
             page.get_by_test_id('push-holiday-until').scroll_into_view_if_needed()
+        if setup == 'm1-push-sounds':
+            page.get_by_test_id('push-hear-message').scroll_into_view_if_needed()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-perm'):
@@ -290,6 +314,25 @@ def prepare(page, setup):
                 page.get_by_test_id('permission-continue').click()
                 page.get_by_test_id('now-call').wait_for()
         page.wait_for_timeout(500)
+        return
+    if setup.startswith('m1-notice'):
+        more = {'m1-notice-several': None, 'm1-notice-live': 'evt_l1', 'm1-notice-why': 'evt_c1'}.get(setup, 'evt_n1')
+        page.get_by_test_id('note-evt_n1').wait_for()
+        if more:
+            page.get_by_test_id(f'note-more-{more}').click()
+            page.get_by_test_id('notice-why').wait_for()
+        if setup in ('m1-notice-done', 'm1-notice-offline'):
+            page.get_by_test_id('notice-do-watch-later').click()
+            (page.get_by_test_id('notice-problem') if setup.endswith('offline') else page.get_by_text('Watch later').or_(page.get_by_text('لاحقًا')).first).wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm1-keep-up-sound':
+        page.locator('[data-testid^=keepup-settings-]').first.click()
+        page.get_by_test_id('keepup-alerts-choice').click()
+        page.get_by_test_id('keepup-level-fold-row').click()
+        page.get_by_test_id('keepup-level-live-only').click()
+        page.get_by_test_id('keepup-sound').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
         return
     if setup.startswith('m1-keep-up-news'):
         page.get_by_test_id('note-evt_r1').click()

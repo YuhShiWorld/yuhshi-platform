@@ -1,9 +1,10 @@
 /** Alerts while YuhShi is closed, quiet hours and Keep up news (registers/push.v1.json; build session M1). */
 import { createECDH, createVerify, createPublicKey, generateKeyPairSync, createDecipheriv, createHmac } from 'node:crypto';
 import { newKeepUp } from '@yuhshi/registers/keepup';
-import { clockIn, isPushAddress, isQuiet, pushPrefs, roundUpAt } from '@yuhshi/registers/push';
+import { actionSet, actionSets, clockIn, isPushAddress, isQuiet, pushPrefs, roundUpAt, soundOf } from '@yuhshi/registers/push';
 import { sendRoundUps, tellKeepUps } from '../src/modules/keep-up-news';
 import { notify } from '../src/modules/notifications';
+import { sendReminders } from '../src/modules/notice-actions';
 import { sendAlerts } from '../src/modules/push';
 import { apns, fcm } from '../src/push/phones';
 import { sealed, webKeys } from '../src/push/web';
@@ -122,11 +123,14 @@ describe('the standards', () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
     const seen: { url: string; body: string }[] = [];
     const g = fcm({ client_email: 'a@b', private_key: privateKey, project_id: 'yuh' }, async (url, i) => (seen.push({ url, body: i.body }), { status: url.includes('token') ? 200 : 404, json: async () => ({ access_token: 'tok', expires_in: 3600 }) }), () => clock);
-    const a = { id: 'n1', title: 'Kofi wrote to you in YuhChat', tag: 'chat:1', url: '/notifications?open=n1', lang: 'en', live: false };
+    const a = { id: 'n1', title: 'Kofi wrote to you in YuhChat', tag: 'chat:1', url: '/notifications?open=n1', lang: 'en', live: false, sound: 'message' as const, actions: [{ id: 'join' as const, title: 'Join' }, { id: 'remind-1h' as const, title: 'Remind me in 1 hour' }] };
     expect(await g('device-token', a)).toBe('gone');
     await g('device-token', a);
     expect(seen.map((x) => x.url)).toEqual(['https://oauth2.googleapis.com/token', 'https://fcm.googleapis.com/v1/projects/yuh/messages:send', 'https://fcm.googleapis.com/v1/projects/yuh/messages:send']);
-    expect(JSON.parse(seen[1]!.body).message).toMatchObject({ token: 'device-token', notification: { title: a.title }, data: { url: a.url } });
+    expect(JSON.parse(seen[1]!.body).message.notification).toBeUndefined();
+    const m = JSON.parse(seen[1]!.body).message;
+    expect(m).toMatchObject({ token: 'device-token', data: { title: a.title, tag: a.tag, channelId: 'yuhshi-message', categoryId: 'yuhshi_join_remind_1h' } });
+    expect(JSON.parse(m.data.body)).toEqual({ id: 'n1', url: a.url });
     const ec = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
     const got: Record<string, string>[] = [];
     const i = apns({ keyId: 'K', teamId: 'T', key: ec.privateKey }, () => clock, async (host, headers) => (got.push({ host, ...headers }), got.length > 1 ? { status: 400, reason: 'BadDeviceToken' } : { status: 200 }));
@@ -139,7 +143,7 @@ describe('the standards', () => {
     expect(roundUpAt(p)).toBe(7);
     expect(clockIn('Asia/Tokyo', new Date('2026-12-24T16:30:00Z'))).toEqual({ date: '2026-12-25', weekday: 'friday', hour: 1 });
     expect(clockIn('Nowhere/Land', new Date('2026-12-24T16:30:00Z')).hour).toBe(16);
-    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, roundUpHour: 18, holidayUntil: null });
+    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, sounds: true, roundUpHour: 18, holidayUntil: null });
     expect(['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://db5p.notify.windows.com/w/?token=x'].every(isPushAddress)).toBe(true);
     expect(['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.com/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8080/x', 'https://169.254.169.254/x'].some(isPushAddress)).toBe(false);
   });
@@ -274,6 +278,7 @@ describe('news from Keep ups', () => {
     await video(kofi, 'yarns');
     later(1);
     expect(await tellKeepUps(ctx)).toEqual({ told: 1 });
+    expect((await call('GET', '/v1/notifications', ama.token)).json().items[0].why).toEqual({ because: 'first' });
     later(1);
     const second = await video(kofi, 'yarns', { card: true });
     later(1);
@@ -338,5 +343,158 @@ describe('news from Keep ups', () => {
     await sendAlerts(ctx);
     expect(calls).toHaveLength(1);
     expect((await call('GET', '/v1/notifications', ama.token)).json().unread).toBe(0);
+  });
+});
+
+describe('buttons on alerts, why a notice came, and the sounds', () => {
+  type Item = { id: string; kind: string; several?: boolean; actions: string[]; why: { because: string; what?: string } | null; remindAt: string | null; unread: boolean };
+  const items = async (w: Who): Promise<Item[]> => (await call('GET', '/v1/notifications', w.token)).json().items;
+  const act = (w: Who, id: string, action: string, lang = 'en') => call('POST', `/v1/notifications/${id}/act`, w.token, { action, lang });
+  const live = async (host: Who, id: string) => {
+    await db.query("INSERT INTO pub_streams (id, host_id, audience, except_ids, invited_ids, keep_replay, started_at, counted_at) VALUES ($3, $1, 'everyone', '{}', '{}', false, $2, $2)", [host.id, clock.toISOString(), id]);
+  };
+  const told = (to: Who, host: Who, id: string) => notify(db, { userId: to.id, kind: 'pub-live', subject: id, actorId: host.id, link: { pubId: id }, now: clock });
+
+  it('a new YuhGlint: Save to Watch later and Pause, each done without opening YuhShi, by its own reader only', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const b = browser('one');
+    await on(ama, b);
+    await tellKeepUps(ctx);
+    await keepUp(ama, kofi, { liveThroughQuiet: true });
+    later(1);
+    const v = await video(kofi);
+    later(1);
+    await tellKeepUps(ctx);
+    await sendAlerts(ctx);
+    const a = b.read(calls[0]!.body) as unknown as { id: string; actions: { id: string; title: string }[]; silent?: boolean };
+    expect(a.actions).toEqual([{ id: 'watch-later', title: 'Save to Watch later' }, { id: 'pause', title: 'Pause Kofi for a day' }, { id: 'remind-1h', title: 'Remind me in 1 hour' }]);
+    expect(a.silent).toBeUndefined();
+    const n = (await items(ama))[0]!;
+    expect(n).toMatchObject({ id: a.id, actions: ['watch-later', 'pause', 'remind-1h'], why: { because: 'choice', what: 'glints' }, unread: true });
+    expect((await act(kofi, a.id, 'watch-later')).statusCode).toBe(404);
+    expect((await act(ama, a.id, 'watch-later')).json()).toMatchObject({ ok: true, said: 'Saved to Watch later' });
+    expect(await db.query("SELECT i.video_id FROM saved_list_items i JOIN saved_lists l ON l.id = i.list_id WHERE l.owner_id = $1 AND l.kind = 'later'", [ama.id])).toEqual([{ video_id: v }]);
+    expect((await act(ama, a.id, 'pause')).json().said).toContain('Kofi');
+    const s = (await db.query<{ setting: { pausedUntil: string; liveThroughQuiet: boolean } }>('SELECT setting FROM keep_up_settings'))[0]!.setting;
+    expect(s).toMatchObject({ pausedUntil: new Date(clock.getTime() + DAY).toISOString(), liveThroughQuiet: true });
+    expect((await items(ama))[0]!.unread).toBe(false);
+    expect((await act(ama, a.id, 'join')).statusCode).toBe(409);
+    expect((await act(ama, a.id, 'delete')).statusCode).toBe(409);
+    // With names off, no button names anyone.
+    await call('POST', '/v1/me/push/prefs', ama.token, { names: false, sounds: false });
+    await db.query("UPDATE keep_up_settings SET setting = setting || '{\"pausedUntil\": null}'::jsonb");
+    later(70);
+    await video(kofi);
+    later(1);
+    await tellKeepUps(ctx);
+    await sendAlerts(ctx);
+    const quiet = b.read(calls[1]!.body) as unknown as { actions: { title: string }[]; silent?: boolean };
+    expect(quiet.actions.map((x) => x.title)).toContain('Pause for a day');
+    expect(JSON.stringify(quiet)).not.toContain('Kofi');
+    expect(quiet.silent).toBe(true);
+    expect((await items(ama))[0]!.why).toEqual({ because: 'choice', what: 'glints' });
+  });
+
+  it('never keeps a YuhYarn for later, and offers no Pause for someone you don’t keep up with', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const y = await video(kofi, 'yarns');
+    await notify(db, { userId: ama.id, kind: 'keep-up-new', subject: kofi.id, actorId: kofi.id, link: { news: [['video', y]] }, now: clock });
+    await tell(ama, kofi);
+    expect((await items(ama)).map((i) => i.actions)).toEqual(expect.arrayContaining([['remind-1h'], []]));
+  });
+
+  it('comes back after an hour as new, says so in quiet hours, and not at all once the Live has ended', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await on(ama, browser('one'));
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'Africa/Douala' });
+    await keepUp(ama, kofi, {});
+    await live(kofi, 'pub_1');
+    await told(ama, kofi, 'pub_1');
+    await sendAlerts(ctx);
+    const n = (await items(ama))[0]!;
+    expect(n.actions).toEqual(['join', 'remind-1h', 'pause']);
+    // 10:00 UTC is 11:00 in Douala, so an hour later is 12:00 there.
+    expect((await act(ama, n.id, 'remind-1h')).json().said).toMatch(/12:00/);
+    expect((await items(ama))[0]!).toMatchObject({ unread: false, remindAt: new Date(clock.getTime() + 3600_000).toISOString() });
+    later(59);
+    expect(await sendReminders(ctx)).toEqual({ back: 0 });
+    later(1);
+    expect(await sendReminders(ctx)).toEqual({ back: 1 });
+    expect(await sendReminders(ctx)).toEqual({ back: 0 });
+    await sendAlerts(ctx);
+    expect(calls).toHaveLength(2);
+    expect((await items(ama))[0]!).toMatchObject({ unread: true, remindAt: null, id: n.id });
+    await call('POST', '/v1/me/push/prefs', ama.token, { quiet: { from: 13, to: 15 } });
+    expect((await act(ama, n.id, 'remind-1h')).json().said).toContain('Quiet hours');
+    await db.query('UPDATE pub_streams SET ended_at = $1', [clock.toISOString()]);
+    expect((await act(ama, n.id, 'remind-1h')).statusCode).toBe(409);
+    later(60);
+    expect(await sendReminders(ctx)).toEqual({ back: 0 });
+    expect(await items(ama)).toEqual([]);
+  });
+
+  it('a reminder never holds back something new from the same person', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await tellKeepUps(ctx);
+    await keepUp(ama, kofi, {});
+    later(1);
+    await video(kofi);
+    later(1);
+    expect(await tellKeepUps(ctx)).toEqual({ told: 1 });
+    await act(ama, (await items(ama))[0]!.id, 'remind-1h');
+    later(60);
+    await sendReminders(ctx);
+    later(1);
+    await video(kofi);
+    later(1);
+    expect(await tellKeepUps(ctx)).toEqual({ told: 1 });
+    expect((await notes(ama)).filter((n) => n.kind === 'keep-up-new')).toHaveLength(2);
+  });
+
+  it('several Keep ups Live at once are one alert and one line, never how many', async () => {
+    const [ama, kofi, efua] = [await person('ama', 'Ama'), await person('kofi', 'Kofi'), await person('efua', 'Efua')];
+    const b = browser('one');
+    await on(ama, b);
+    for (const p of [kofi, efua]) await keepUp(ama, p, {});
+    await live(kofi, 'pub_1');
+    await told(ama, kofi, 'pub_1');
+    await sendAlerts(ctx);
+    expect(b.read(calls[0]!.body)).toMatchObject({ tag: 'pub-live', title: 'Kofi is live on YuhPub' });
+    later(5);
+    await live(efua, 'pub_2');
+    await told(ama, efua, 'pub_2');
+    await sendAlerts(ctx);
+    expect(calls).toHaveLength(2);
+    // The same place on the screen, so it takes over from the first.
+    expect(b.read(calls[1]!.body)).toMatchObject({ tag: 'pub-live', title: 'Some of your keep ups are live', url: '/notifications?open=live' });
+    const list = await items(ama);
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: 'live', several: true, unread: true, actions: [] });
+    await call('POST', '/v1/notifications/read', ama.token, { subject: 'live' });
+    expect((await items(ama))[0]!.unread).toBe(false);
+    // One of them ends: the other is an ordinary line again.
+    await db.query("UPDATE pub_streams SET ended_at = $1 WHERE id = 'pub_1'", [clock.toISOString()]);
+    expect((await items(ama)).filter((i) => i.several)).toEqual([]);
+  });
+
+  it('says which setting sent a Live, or that it was an invitation', async () => {
+    const [ama, kofi, efua] = [await person('ama', 'Ama'), await person('kofi', 'Kofi'), await person('efua', 'Efua')];
+    await keepUp(ama, kofi, { level: 'live-only' });
+    await live(kofi, 'pub_1');
+    await told(ama, kofi, 'pub_1');
+    expect((await items(ama))[0]!.why).toEqual({ because: 'live-only', what: 'live' });
+    await db.query('UPDATE pub_streams SET ended_at = $1', [clock.toISOString()]);
+    await live(efua, 'pub_2');
+    await told(ama, efua, 'pub_2');
+    expect((await items(ama))[0]!).toMatchObject({ why: { because: 'invited' }, actions: ['join', 'remind-1h'] });
+  });
+
+  it('gives each kind its own sound, and a person’s own only when their Live comes through quiet hours', async () => {
+    expect([soundOf('pub-live'), soundOf('keep-up-new'), soundOf('keep-up-new', true), soundOf('event-reminder'), soundOf('chat')]).toEqual(['live', 'video', 'event', 'event', 'message']);
+    // Every set of buttons an alert can have is one the phones prepared, with a name iPhones accept.
+    const names = actionSets().map(actionSet);
+    expect(names).toContain(actionSet(['watch-later', 'remind-1h']));
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.every((n) => /^[a-z0-9_]+$/.test(n))).toBe(true);
   });
 });

@@ -9,8 +9,10 @@ import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
 import { applyPreset, keepUp, kindsFor, newKeepUp, presetOf, presetsFor, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { space } from '@yuhshi/tokens';
-import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
+import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, Choice, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { isPersonSound, push as P, type AlertSound } from '@yuhshi/registers/push';
+import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { UndoBar, useUndo } from './Undo';
@@ -150,6 +152,7 @@ export function KeepUpSettingsHost() {
             liveThroughAllowed
           />
         ) : null}
+        {value && view === 'details' && value.level !== 'nothing' && value.liveThroughQuiet ? <PersonSound value={value as WithSound} onChange={(v) => save(open, v)} /> : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
         {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
       </AppSheet> : null}
@@ -254,6 +257,34 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
       bold
       testID={testID}
     />
+  );
+}
+
+/** A sound of their own for someone whose Live comes through quiet hours (improvement 27); choosing one plays it. */
+type WithSound = KeepUpSetting & { sound?: AlertSound };
+function PersonSound({ value, onChange }: { value: WithSound; onChange: (v: WithSound) => void }) {
+  const { w } = useApp();
+  useEffect(() => stopSound, []);
+  const same = 'live';
+  return (
+    <View style={{ gap: space.xs, paddingTop: space.sm }} testID="keepup-sound">
+      <Text variant="label.control" aria-hidden>{w.t('push.sound.theirs')}</Text>
+      <Choice
+        flush
+        layout="menu"
+        label={w.t('push.sound.theirs')}
+        first={[same]}
+        options={[{ value: same, label: w.t('push.sound.same') }, ...(P.sounds.people as AlertSound[]).map((s) => ({ value: s as string, label: w.t(`push.sound.${s}` as WordKey) }))]}
+        value={value.sound ?? same}
+        onChange={(s) => {
+          const { sound: _was, ...rest } = value;
+          hearSound(s as AlertSound);
+          onChange(isPersonSound(s) ? { ...rest, sound: s } : rest);
+        }}
+        testID="keepup-sound-choice"
+      />
+      <Text variant="meta.footnote" tone="secondary">{w.t('push.sound.where')}</Text>
+    </View>
   );
 }
 

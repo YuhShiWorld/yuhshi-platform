@@ -6,12 +6,12 @@
 import { useEffect, useRef } from 'react';
 import { useApp } from '../context';
 import { setUnread } from '../dots';
-import { onAlerts, pushNow, pushOff } from '../push';
+import { onAlerts, preparePush, pushNow, pushOff } from '../push';
 import { openNote } from '../push-open';
 import type { Navigate } from '../screens/Shell';
 
 export function PushHost({ nav }: { nav: Navigate }) {
-  const { session, snap, lang } = useApp();
+  const { w, session, snap, lang } = useApp();
   const me = snap.status === 'signed-in' ? (snap.me?.userId ?? null) : null;
   const online = snap.connection !== 'offline';
   useEffect(() => {
@@ -24,6 +24,8 @@ export function PushHost({ nav }: { nav: Navigate }) {
       if (r.ok && r.data.devices.some((d) => d.here)) void session.api.post('/v1/me/push/devices', { ...a, lang });
     });
   }, [session, me, online, lang]);
+  // The phone's names for each sound, and the words on the buttons, in the app's language.
+  useEffect(() => void preparePush((k, v) => w.t(k, v)).catch(() => undefined), [w]);
   // Signed out here: this device forgets its address too, so nothing about anyone can show on it.
   const was = useRef<string | null>(null);
   useEffect(() => {
@@ -35,11 +37,17 @@ export function PushHost({ nav }: { nav: Navigate }) {
     return onAlerts(
       (t) => {
         if (!t.url.startsWith('/notifications')) return nav.open('settings.notifications');
-        openNote(t.id);
+        openNote(t.id, t.url.includes('more=1'));
         nav.open('notifications');
       },
+      (id, action) => void session.api.post(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
+        if (r.ok) return;
+        // Not done: the notice opens with the same buttons, and says why when tapped there.
+        openNote(id, true);
+        nav.open('notifications');
+      }),
       () => void session.api.get<{ unread: number }>('/v1/notifications').then((r) => r.ok && setUnread(r.data.unread)),
     );
-  }, [me, nav, session]);
+  }, [me, nav, session, lang]);
   return null;
 }

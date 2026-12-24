@@ -4,10 +4,11 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { push as P, type PushPrefs } from '@yuhshi/registers/push';
+import { push as P, type AlertSound, type PushPrefs } from '@yuhshi/registers/push';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
@@ -78,6 +79,7 @@ export function PushSettings() {
   const push = usePush();
   const [tested, setTested] = useState<string | null>(null);
   const { state, data } = push;
+  useEffect(() => stopSound, []);
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const set = (x: object) => void push.send('/v1/me/push/prefs', x);
@@ -118,6 +120,14 @@ export function PushSettings() {
           return <Row key={d.id} icon={d.kind === 'web' ? 'world' : 'notifications'} title={name} trailing={<Button size="sm" variant="ghost" label={w.t('push.stop')} accessibilityLabel={w.t('push.removeFrom', { name })} onPress={() => void push.send('/v1/me/push/devices/remove', { id: d.id })} testID={`push-remove-${d.id}`} />} testID={`push-device-${d.id}`} />;
         })}
         <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
+        <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
+        {p.sounds ? (
+          <Padded>
+            <View accessibilityRole="toolbar" accessibilityLabel={w.t('push.soundsHear')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md }}>
+              {(P.sounds.kinds as AlertSound[]).map((s) => <Button key={s} size="sm" variant="secondary" icon="play" label={w.t(`push.sound.${s}` as WordKey)} accessibilityLabel={w.t('push.soundPlay', { sound: w.t(`push.sound.${s}` as WordKey) })} onPress={() => hearSound(s)} testID={`push-hear-${s}`} />)}
+            </View>
+          </Padded>
+        ) : null}
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (
           <Padded>

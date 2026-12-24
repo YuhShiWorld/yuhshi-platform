@@ -17,6 +17,30 @@
  "liveKinds": ["pub-live", "pub-guest", "missed-call", "event-live", "explore-live"],
  "quietHours": { "suggested": { "from": 22, "to": 7 }, "through": "Only Live from the people chosen in Keep up settings (at most 5)." },
  "names": { "default": true, "off": "The alert says only that there is something new in YuhShi." },
+ "actions": {
+  "what": "Buttons on the alert itself, and under More on the same notice in YuhShi (Keep up settings, improvement 21). Computers and Android browsers show the first two; each works without opening YuhShi where the device allows it.",
+  "of": {
+   "pub-live": ["join", "remind-1h", "pause"],
+   "pub-guest": ["join"],
+   "event-live": ["join", "remind-1h"],
+   "explore-live": ["join", "remind-1h"],
+   "keep-up-new": ["watch-later", "pause", "remind-1h"],
+   "keep-up-round-up": ["remind-1h"]
+  },
+  "webMost": 2,
+  "remindMinutes": 60,
+  "pauseDays": 1
+ },
+ "severalLive": { "withinMinutes": 60, "what": "When two or more Keep ups are Live, one alert says so, never how many, and opens who is Live now." },
+ "sounds": {
+  "what": "YuhShi's own sounds, made by scripts/alert-sounds.py: one gentle sound for each kind. The phone apps play them; browsers only allow their own sound.",
+  "of": { "live": ["pub-live", "pub-guest", "missed-call", "event-live", "explore-live"], "video": ["keep-up-new", "keep-up-round-up", "spotlight"], "event": ["event-reminder", "event-changed", "explore-reminder", "explore-changed", "day-reminder", "day-started"] },
+  "rest": "message",
+  "kinds": ["live", "video", "event", "message"],
+  "people": ["tine", "breath", "bell", "drum"],
+  "peopleRule": "Someone whose Live comes through quiet hours (at most 5) can have a sound of their own.",
+  "default": true
+ },
  "roundUp": { "hour": 18, "weeklyDay": "sunday", "most": 60, "late": "In quiet hours it waits for their end." },
  "holidayDays": [7, 14, 30],
  "waitsFor": ["Android alerts: the owner's Firebase project (part of the Google Cloud account)", "iPhone app alerts: the owner's Apple developer account", "Both: the phone builds"]
