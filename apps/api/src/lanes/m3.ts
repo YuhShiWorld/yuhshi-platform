@@ -1,12 +1,18 @@
 /** The server modules and timed jobs of build session M3 (YuhMarket, YuhStore and YuhWork). Only session M3 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
+import { marketMoneyModule } from '../market/money';
 import { sweepOrders } from '../market/orders';
 import { marketModule, sweepMarket } from '../modules/market';
+import { storeModule, sweepStore } from '../modules/store';
+import { sweepWork, workModule } from '../modules/work';
+import { connectModule } from '../store/connect';
 import type { Lane } from './index';
 
 export const m3: Lane = {
-  modules: [marketModule],
+  modules: [marketModule, storeModule, connectModule, workModule, marketMoneyModule],
   jobs: [
     { name: 'market-previews', every: 60_000, run: sweepMarket },
     { name: 'market-orders', every: 5 * 60_000, run: sweepOrders },
+    { name: 'store-apps', every: 60 * 60_000, run: sweepStore },
+    { name: 'work', every: 5 * 60_000, run: sweepWork },
   ],
 };

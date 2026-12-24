@@ -1,11 +1,11 @@
 /** YuhCart and one payment for several things (owner, 2026-12-23; registers/billing.v1.json cart). */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { CantGive, onPaid, onPrice } from '../src/entitlements';
 import { sweepOrders } from '../src/modules/billing';
-import { sweepCarts } from '../src/modules/cart';
+import { cartData, clearCart, sweepCarts } from '../src/modules/cart';
 import { buildServer, type AppContext } from '../src/server';
 
 let db: Db;
@@ -15,18 +15,21 @@ let pay: TestPaymentsProvider;
 let clock: Date;
 const ctx = () => ({ db, now: () => clock, providers: { payments: pay }, environment: 'test' }) as unknown as AppContext;
 
+// YuhMarket's own prices stay out of this file, so the stand-ins below can take their place.
+vi.mock('../src/market/money', () => ({ marketMoneyModule: () => async () => undefined }));
 // Stand-ins for M3's listings, M4's courses and paid tickets.
 let cents = 1000;
+let startsAt = '2026-12-24T18:00:00.000Z';
 let forSale = true;
 let soldOut = false;
 let breaks = false;
 const given: string[] = [];
-onPrice('listing', async (_c, id) => (!forSale ? { refuse: 'This isn’t for sale any more.', code: 'notFound' } : { title: `Pattern ${id.split('|')[0]}`, option: 'Personal licence', picture: `/v1/p/${id}`, amountMinor: cents, sellerId: id.split('|')[1]!, sellerShare: 0.9, renews: id.startsWith('pack') }));
+onPrice('listing', async (_c, id) => (!forSale ? { refuse: 'This isn’t for sale any more.', code: 'notFound', why: 'gone' } : { title: `Pattern ${id.split('|')[0]}`, option: 'Personal licence', picture: `/v1/p/${id}`, amountMinor: cents, sellerId: id.split('|')[1]!, sellerShare: 0.9, renews: id.startsWith('pack') }));
 onPrice('course', async (_c, id) => ({ title: 'Kinyarwanda, step 1', amountMinor: 2500, sellerId: id.split('|')[1]!, sellerShare: 0.8 }));
-onPrice('ticket', async (_c, id) => ({ title: 'Drum night', amountMinor: 500, sellerId: id.split('|')[1]!, sellerShare: 0.9, maxQty: 4 }));
+onPrice('ticket', async (_c, id) => ({ title: 'Drum night', amountMinor: 500, sellerId: id.split('|')[1]!, sellerShare: 0.9, maxQty: 4, when: new Date(startsAt) }));
 for (const kind of ['listing', 'course', 'ticket'] as const)
   onPaid(kind, async ({ order }) => {
-    if (kind === 'ticket' && soldOut) throw new CantGive('The last ticket has just been sold.');
+    if (kind === 'ticket' && soldOut) throw new CantGive('The last ticket has just been sold.', 'soldOut');
     if (kind === 'course' && breaks) throw new Error('the library is down');
     given.push(`${kind} ${order.qty} ${order.sellerMinor}`);
   });
@@ -34,13 +37,17 @@ for (const kind of ['listing', 'course', 'ticket'] as const)
 beforeEach(async () => {
   clock = new Date('2026-12-01T10:00:00.000Z');
   given.length = 0;
+  startsAt = '2026-12-24T18:00:00.000Z';
   [cents, forSale, soldOut, breaks] = [1000, true, false, false];
   db = await pgliteDb();
   await migrate(db);
   mail = new TestEmailProvider();
   pay = new TestPaymentsProvider();
-  app = await buildServer({ db, providers: { email: mail, ageCheck: new TestAgeCheckProvider(), payments: pay, textMessages: new TestTextMessageProvider(), imageScan: new TestImageScanner() }, siteOrigin: 'https://yuhshi.com', now: () => clock, environment: 'test' });
+  await serve('test');
 });
+async function serve(environment: 'test' | 'live') {
+  app = await buildServer({ ownerUserIds: [], db, providers: { email: mail, ageCheck: new TestAgeCheckProvider(), payments: pay, textMessages: new TestTextMessageProvider(), imageScan: new TestImageScanner() }, siteOrigin: 'https://yuhshi.com', now: () => clock, environment });
+}
 afterEach(async () => {
   await app.close();
   await db.close();
@@ -88,7 +95,7 @@ describe('YuhCart', () => {
     expect(await why()).toEqual({ 'course c': 'fine', 'listing 1': 'fine', 'listing 2': 'blocked', 'listing pack': 'renews', 'ticket t': 'tooMany', 'course mine': 'yours', 'app x': 'notYet' });
     expect((await cart(u)).totalMinor).toBe(3500);
     forSale = false;
-    expect((await cart(u)).items[1]).toMatchObject({ title: 'Pattern 1', problem: { why: 'refused', message: 'This isn’t for sale any more.' } });
+    expect((await cart(u)).items[1]).toMatchObject({ title: 'Pattern 1', problem: { why: 'gone', message: 'This isn’t for sale any more.' } });
   });
 
   it('takes only what the register allows, up to 20, and the newest change wins', async () => {
@@ -105,6 +112,37 @@ describe('YuhCart', () => {
     await change(u, [{ kind: 'listing', id, at: '2027-05-01T00:00:00.000Z' }]);
     clock = new Date('2026-12-01T10:05:00.000Z');
     expect((await change(u, [{ kind: 'listing', id, state: 'gone', at: clock.toISOString() }])).items).toHaveLength(19);
+  });
+
+  it('shows a changed price and time once, old beside new', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    await change(u, [{ kind: 'listing', id: `1|${s.userId}` }, { kind: 'ticket', id: `t|${s.userId}` }]);
+    cents = 1200;
+    startsAt = '2026-12-25T18:00:00.000Z';
+    const opened = async () => (await app.inject({ url: '/v1/me/cart?opened=1', headers: u.h })).json().items;
+    // A look in the background doesn't use it up.
+    await cart(u);
+    expect((await opened())[0]).toMatchObject({ unitMinor: 1200, wasMinor: 1000 });
+    const again = await opened();
+    expect(again[0].wasMinor).toBeUndefined();
+    expect(again[1].wasWhen).toBeUndefined();
+  });
+
+  it('a seller YuhShi stopped shows only No longer available', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    await change(u, [{ kind: 'listing', id: `1|${s.userId}` }]);
+    // Only the decision matters here, not the report behind it.
+    await db.query('ALTER TABLE decisions DROP CONSTRAINT decisions_report_id_fkey');
+    await db.query("INSERT INTO decisions (id, report_id, reviewer_id, target_id, outcome, rule, decided_at) VALUES ('dec_1', 'rpt_1', $1, $1, 'removal', 'no-scams', $2)", [s.userId, clock.toISOString()]);
+    expect((await cart(u)).items[0].problem).toEqual({ why: 'gone', message: 'No longer available.' });
+  });
+
+  it('is ready for Download your data and Delete account', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    await change(u, [{ kind: 'ticket', id: `t|${s.userId}`, qty: 2, state: 'later' }, { kind: 'listing', id: `x|${s.userId}` }, { kind: 'listing', id: `x|${s.userId}`, state: 'gone' }]);
+    expect(await cartData(db, u.userId)).toMatchObject([{ kind: 'ticket', title: 'Drum night', howMany: 2, savedForLater: true }]);
+    await clearCart(db, u.userId);
+    expect((await cart(u)).items).toEqual([]);
   });
 
   it('is cleared 90 days after the last change', async () => {
@@ -164,21 +202,63 @@ describe('one payment for several things', () => {
     expect((await app.inject({ url: '/v1/pay/price?kind=plan&id=plus:monthly', headers: u.h })).json().missing).toEqual([]);
   });
 
-  it('gives back only what sold out in the last second, says why, and gives the rest', async () => {
+  it('takes only what was given: what sold out in the last second is never charged', async () => {
     const [u, s] = [await member('a@example.com'), await member('s@example.com')];
     await change(u, three(s));
     const id = (await start(u, three(s), 4500)).json().orderId as string;
     soldOut = true;
     pay.succeed(await refOf(id));
-    const r = await look(u, id);
-    expect(r).toMatchObject({ status: 'paid', items: [{ status: 'paid' }, { status: 'paid' }, { status: 'refunded', note: 'The last ticket has just been sold.' }] });
+    expect(await look(u, id)).toMatchObject({ status: 'paid', amountMinor: 3500, items: [{ status: 'paid' }, { status: 'paid' }, { status: 'released', note: 'The last ticket has just been sold.', why: 'soldOut' }] });
     await sweepOrders(ctx());
-    expect(pay.refunded(await refOf(id))).toBe(1000);
+    expect(pay.took(await refOf(id))).toBe(3500);
+    expect(pay.refunded(await refOf(id))).toBe(0);
     expect(given).toHaveLength(2);
     expect(await account('provider:holding')).toBe(3500);
-    expect(await account('yuhshi:to-give-back')).toBe(0);
     // It stays in YuhCart, so the person sees what happened to it.
     expect((await cart(u)).items).toHaveLength(1);
+    const [r] = (await app.inject({ url: '/v1/me/receipts', headers: u.h })).json().receipts;
+    expect(r).toMatchObject({ id, amountMinor: 3500, backMinor: 0 });
+    expect(r.items).toHaveLength(3);
+    expect(r.items.find((i: Item) => i.kind === 'listing')).toMatchObject({ option: 'Personal licence', taxMinor: 0, amountMinor: 1000, orderId: expect.stringMatching(/^ord_/) });
+  });
+
+  it('charges nothing when nothing could be given', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    soldOut = true;
+    const id = (await start(u, [three(s)[2]!], 1000)).json().orderId as string;
+    pay.succeed(await refOf(id));
+    expect(await look(u, id)).toMatchObject({ status: 'released', amountMinor: 0 });
+    expect(pay.took(await refOf(id))).toBe(0);
+    expect((await app.inject({ url: '/v1/me/receipts', headers: u.h })).json().receipts).toEqual([]);
+  });
+
+  it('gives the money back instead where a way of paying can’t hold it', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    pay.canHold = false;
+    const id = (await start(u, three(s), 4500)).json().orderId as string;
+    soldOut = true;
+    pay.succeed(await refOf(id));
+    expect(await look(u, id)).toMatchObject({ status: 'paid', items: [{ status: 'paid' }, { status: 'paid' }, { status: 'refunded' }] });
+    await sweepOrders(ctx());
+    expect(pay.refunded(await refOf(id))).toBe(1000);
+    expect(await account('provider:holding')).toBe(3500);
+    expect(await account('yuhshi:to-give-back')).toBe(0);
+  });
+
+  it('waits for the partner to take the money, and a refusal goes to a person', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    const id = (await start(u, three(s), 4500)).json().orderId as string;
+    pay.takes = 'pending';
+    pay.succeed(await refOf(id));
+    expect(await look(u, id)).toMatchObject({ status: 'waiting', asked: false });
+    pay.takes = 'succeeded';
+    await sweepOrders(ctx());
+    expect((await look(u, id)).status).toBe('paid');
+    expect(given).toHaveLength(3);
+    const two = (await start(u, [{ kind: 'ticket', id: `t2|${s.userId}` }], 500)).json().orderId as string;
+    pay.takes = 'failed';
+    pay.succeed(await refOf(two));
+    expect((await look(u, two)).status).toBe('needs-attention');
   });
 
   it('a fault in one thing never holds up the others, and it is tried again', async () => {
@@ -193,14 +273,62 @@ describe('one payment for several things', () => {
     expect(given).toHaveLength(3);
   });
 
+  it('a thing that keeps failing is let go after a day, so the others are never held up for long', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    const id = (await start(u, three(s), 4500)).json().orderId as string;
+    breaks = true;
+    pay.succeed(await refOf(id));
+    await sweepOrders(ctx());
+    expect(pay.took(await refOf(id))).toBeNull();
+    clock = new Date(clock.getTime() + 25 * 3_600_000);
+    await sweepOrders(ctx());
+    expect(pay.took(await refOf(id))).toBe(2000);
+    expect(await look(u, id)).toMatchObject({ status: 'paid', amountMinor: 2000 });
+  });
+
+  it('a second device paying for the same things finds the first payment', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    const a = (await start(u, three(s), 4500)).json().orderId;
+    expect((await start(u, [...three(s)].reverse(), 4500)).json().orderId).toBe(a);
+    // Other things are another payment.
+    expect((await start(u, three(s).slice(1), 3500)).json().orderId).not.toBe(a);
+    expect(await db.query('SELECT 1 FROM pay_bundles')).toHaveLength(2);
+  });
+
+  it('pauses paying after many failed payments, and says so', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    for (let i = 0; i < 5; i++) await start(u, [{ kind: 'ticket', id: `f${i}|${s.userId}` }], 500);
+    await db.query("UPDATE pay_bundles SET status = 'failed'");
+    expect((await start(u, three(s), 4500)).json()).toMatchObject({ ok: false, code: 'rateLimited', field: 'paused' });
+    const one = await app.inject({ method: 'POST', url: '/v1/pay/orders', headers: u.h, payload: { kind: 'course', id: `c|${s.userId}`, key: 'single-key', seenMinor: 2500 } });
+    expect(one.json()).toMatchObject({ field: 'paused' });
+    clock = new Date(clock.getTime() + 61 * 60_000);
+    expect((await start(u, three(s), 4500)).statusCode).toBe(200);
+  });
+
+  it('a very small price is paid together with something else, never on its own', async () => {
+    const [u, s] = [await member('a@example.com'), await member('s@example.com')];
+    cents = 20;
+    const id = `1|${s.userId}`;
+    expect((await app.inject({ url: `/v1/pay/price?kind=listing&id=${encodeURIComponent(id)}`, headers: u.h })).json()).toMatchObject({ amountMinor: 20, small: true });
+    const one = await app.inject({ method: 'POST', url: '/v1/pay/orders', headers: u.h, payload: { kind: 'listing', id, key: 'small-key', seenMinor: 20 } });
+    expect(one.json()).toMatchObject({ field: 'small' });
+    expect(await change(u, [{ kind: 'listing', id }])).toMatchObject({ small: true });
+    expect((await start(u, [{ kind: 'listing', id }], 20)).json()).toMatchObject({ field: 'small' });
+    expect((await start(u, three(s), 3520)).statusCode).toBe(200);
+  });
+
   it('gives a second payment for the same thing back', async () => {
     const [u, s] = [await member('a@example.com'), await member('s@example.com')];
-    const one = [three(s)[0]!];
-    const [a, b] = [(await start(u, one, 1000)).json().orderId, (await start(u, one, 1000)).json().orderId];
-    for (const id of [a, b]) pay.succeed(await refOf(id));
+    const one = three(s)[0]!;
+    const id = (await start(u, [one], 1000)).json().orderId as string;
+    const single = (await app.inject({ method: 'POST', url: '/v1/pay/orders', headers: u.h, payload: { ...one, key: 'single-key', seenMinor: 1000 } })).json().orderId as string;
+    const ref = (await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [single]))[0]!.partner_ref;
+    pay.succeed(ref);
+    pay.succeed(await refOf(id));
     await sweepOrders(ctx());
     expect(given).toHaveLength(1);
-    expect(pay.refunded(await refOf(a)) + pay.refunded(await refOf(b))).toBe(1000);
+    expect(pay.took(await refOf(id))! + 1000 - pay.refunded(ref)).toBe(1000);
   });
 
   it('runs out after a day, and still counts if it was paid after all', async () => {
@@ -211,5 +339,42 @@ describe('one payment for several things', () => {
     expect(await look(u, id)).toMatchObject({ status: 'expired', items: [{ status: 'expired' }, { status: 'expired' }, { status: 'expired' }] });
     pay.succeed(await refOf(id));
     expect((await look(u, id)).status).toBe('paid');
+  });
+});
+
+describe('YuhCart’s switches', () => {
+  async function staff(email: string): Promise<Who> {
+    const w = await member(email);
+    await db.query('INSERT INTO staff (user_id, roles, added_at) VALUES ($1, $2, $3)', [w.userId, ['connections'], clock.toISOString()]);
+    await db.query("UPDATE sessions SET method = 'passkey' WHERE user_id = $1", [w.userId]);
+    return w;
+  }
+  const flip = async (w: Who, on: boolean, place = '*', note?: string) => app.inject({ method: 'POST', url: '/internal/v1/switches', headers: w.h, payload: { feature: 'yuhcart', place, on, note } });
+
+  it('stop paying together, everywhere or in one place, and leave the cart and single buying as they are', async () => {
+    const [u, s, a] = [await member('a@example.com'), await member('s@example.com'), await staff('staff@example.com')];
+    const items = [{ kind: 'ticket', id: `t|${s.userId}` }];
+    await change(u, items);
+    expect((await flip(u, false, '*', 'x')).statusCode).toBe(404);
+    expect((await flip(a, false)).json()).toMatchObject({ ok: false, field: 'note' });
+    expect((await flip(a, false, 'US', 'The partner has a fault.')).statusCode).toBe(200);
+    expect(await cart(u)).toMatchObject({ together: false, totalMinor: 500 });
+    expect((await start(u, items, 500)).json()).toMatchObject({ field: 'together' });
+    expect((await app.inject({ method: 'POST', url: '/v1/pay/orders', headers: u.h, payload: { ...items[0], key: 'single-key', seenMinor: 500 } })).statusCode).toBe(200);
+    await flip(a, true, 'US');
+    await flip(a, false, '*', 'Everywhere for now.');
+    expect((await cart(u)).together).toBe(false);
+  });
+
+  it('switching on in the live system needs a second staff member, and everything is logged', async () => {
+    const [a, b] = [await staff('one@example.com'), await staff('two@example.com')];
+    await app.close();
+    await serve('live');
+    await flip(a, false, 'NG', 'Not yet.');
+    expect((await flip(a, true, 'NG')).json().features[0]).toMatchObject({ set: [{ place: 'NG', on: false }], asks: [{ place: 'NG', mine: true }] });
+    expect((await flip(a, true, 'NG')).statusCode).toBe(409);
+    const done = (await flip(b, true, 'NG')).json().features[0];
+    expect(done).toMatchObject({ set: [{ place: 'NG', on: true }], asks: [] });
+    expect(done.steps.map((x: { step: string }) => x.step)).toEqual(['on', 'asked', 'off']);
   });
 });

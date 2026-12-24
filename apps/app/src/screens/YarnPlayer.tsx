@@ -14,8 +14,13 @@
  *
  * Tap the end 65% for the next one and the start 35% for the one before; hold to pause (everything hides); swipe
  * sideways to change person; swipe down to close. With a mouse, keyboard or TV: arrows, Close and the keys ← → Space M
- * Esc. With a screen reader it never moves on by itself. It ends with "You're up to date" and never plays on into
- * anything else.
+ * Esc, and N for the next person. With a screen reader it never moves on by itself. It ends with "You're up to date"
+ * and never plays on into anything else.
+ *
+ * The next person (owner, 2026-12-24; registers/video.v1.json `yarns.nextPerson`): wherever someone's YuhYarns are
+ * opened, the round is everyone you keep up with, starting with them; the last YuhYarn of one person goes straight
+ * to the next person with new ones. For the last seconds Up next shows who it is, with Later; another country gets a
+ * short hop from flag to flag; the colour and the sound flow across; You're up to date shows today's trail of flags.
  *
  * Replies, quick reactions and answers go to the creator alone, in YuhChat (owner approved, 2026-12-23): there are no
  * public YuhComments on a YuhYarn, and nobody but the creator sees who sent anything.
@@ -27,7 +32,7 @@ import { Animated, Modal, PanResponder, PixelRatio, Platform, Pressable, Share, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
 import { video } from '@yuhshi/registers/video';
-import { cinemaFor, iconSize, motion, neutral, parts, radius, space, stage, touchTarget } from '@yuhshi/tokens';
+import { cinemaFor, iconSize, motion, neutral, parts, promptMs, radius, space, stage, touchTarget } from '@yuhshi/tokens';
 import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
@@ -56,11 +61,12 @@ import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, S
 import { AskAnswers, AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, replyGuess, SentNote, useYarnReplies, WhoSheet, type YarnAsk } from '../components/YarnReplies';
 import { canChat, openChat } from '../chat';
 import { sendChat, takeBack, UNDO_MS, useOutgoing, type ChatBody, type ChatReaction } from '../chat-store';
-import { ControlsCircle, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
+import { ControlsCircle, fixedVolume, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { ChatHost } from '../components/ChatHost';
+import { LeaveHost } from '../components/LeaveHost';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
-import { firstUnwatched, onYarnRequest, openYarns, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
+import { addToTrail, firstUnwatched, laterInRound, nextInRound, onYarnRequest, openYarns, previousInRound, readTrail, roundFrom, shortAgo, tapZone, textSeconds, upNextNow, yarnOrder, yarnQuery, yarnsAhead, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest, type YarnTrail } from '../yarns';
 
 const Y = parts.yarn;
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -77,6 +83,7 @@ export function YarnHost({ nav }: { nav: Navigate }) {
     <>
       {/* `openChat` from anywhere (YuhChat, build session M1) is listened to here, beside the YuhYarns. */}
       <ChatHost nav={nav} />
+      <LeaveHost />
       {req ? <YarnPlayer key={req.key} request={req.r} nav={nav} onClose={() => setReq(null)} /> : null}
     </>
   );
@@ -102,22 +109,32 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const [paused, setPaused] = useState<string[]>([]);
   const [live, setLive] = useState<Record<string, string>>({});
   const [offline, setOffline] = useState(false);
+  // The round (yarns.nextPerson): the people in the order they come, starting with the one opened; `all` when it
+  // started on someone already watched, so it goes through everyone rather than only people with new YuhYarns.
+  const [round, setRound] = useState<{ order: number[]; all: boolean }>({ order: [0], all: false });
+  // Today's trail of places (on this device only, until midnight).
+  const [trail, setTrail] = useState<YarnTrail>(() => readTrail(platform.prefs.get('yuh_yarn_trail'), new Date()));
   // Where to start a YuhYarn chosen by a tap on its segment, or opened from a reply (0 to 1), until its player is here.
   const seekTo = useRef<number | null>(null);
   const load = useCallback(async () => {
     setProblem(null);
-    const r = await session.api.get<{ yarns: Yarn[]; paused: string[] }>(yarnQuery(request));
-    // No connection: the YuhYarns kept ready on this phone still play (yarns.offline).
+    let r = await session.api.get<{ yarns: Yarn[]; paused: string[] }>(yarnQuery(request));
+    // Someone you don't keep up with (a mention, a chat): their YuhYarns alone.
+    if (r.ok && request.from && !r.data.yarns.some((y) => y.creator?.userId === request.from)) r = await session.api.get<{ yarns: Yarn[]; paused: string[] }>(yarnQuery({ user: request.from }));
+    // No connection: the YuhYarns kept ready on this phone still play (yarns.offline), the whole round with `from`.
     const kept = r.ok ? null : (await offlineYarns<Yarn>(me)).filter((y) => !request.user || y.creator?.userId === request.user);
     if (!r.ok && !kept?.length) return setProblem('offline');
     setOffline(!r.ok);
     const data = r.ok ? r.data : { yarns: kept!, paused: [] };
     const order = yarnOrder(data.yarns);
     if (!order.length) return setProblem('none');
-    const person = request.one ? Math.max(0, order.findIndex((p) => p.items.some((y) => y.id === request.one))) : 0;
+    const person = request.one ? Math.max(0, order.findIndex((p) => p.items.some((y) => y.id === request.one))) : request.from ? Math.max(0, order.findIndex((p) => p.userId === request.from)) : 0;
     const at = request.one ? Math.max(0, order[person]!.items.findIndex((y) => y.id === request.one)) : firstUnwatched(order[person]!.items);
     setPeople(order);
     setPaused(data.paused);
+    // One YuhYarn from a link or a chat, and a collection, stay on their own; everything else is a round.
+    const alone = Boolean(request.one || request.collection || request.user);
+    setRound({ order: alone ? [person] : roundFrom(order.length, person), all: order[person]!.items.every((y) => y.seen) });
     // A reply in YuhChat opens the YuhYarn at the moment it answers.
     const opened = order[person]?.items[at];
     if (request.at && opened?.seconds) seekTo.current = Math.min(0.98, request.at / opened.seconds);
@@ -206,34 +223,109 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     if (!item || waitsForPlay || hiddenPicture) return;
     if (!item.seen) void session.api.post(`/v1/videos/${item.id}/seen`);
     item.seen = true;
+    setTrail((t) => {
+      const next = addToTrail(t, item.country, new Date());
+      if (next !== t) platform.prefs.set('yuh_yarn_trail', JSON.stringify(next));
+      return next;
+    });
     announcePlayback(w.t('yarn.segmentSaid', { n: place.at + 1, of: person?.items.length ?? 1, name: who }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item?.id, waitsForPlay, hiddenPicture]);
 
+  // Who comes next in the round: never a paused person, and never a Live one by itself (its coral ring stays a choice).
+  const nextOf = useCallback(
+    (byItself: boolean) => (people ? nextInRound(people, round.order, place.person, { all: round.all, skip: (id) => paused.includes(id) || (byItself && Boolean(live[id])) }) : null),
+    [people, round, place.person, paused, live],
+  );
   const step = useCallback(
-    (way: 1 | -1, whole = false) => {
+    (way: 1 | -1, whole = false, byItself = false) => {
       if (!people) return;
-      const from: YarnPlace = whole ? { person: place.person, at: way > 0 ? (people[place.person]?.items.length ?? 1) - 1 : 0 } : place;
-      const to = yarnStep(people, from, way);
-      if (to === 'start') return setPlace({ person: place.person, at: 0 });
-      if (to === 'end') return setEnded(true);
-      // Live now: their picture opens the Live, never an old YuhYarn (coral ring).
-      const next = people[to.person]!;
-      if (to.person !== place.person && live[next.userId]) {
+      const here = people[place.person];
+      const at = place.at + way;
+      if (!whole && here && at >= 0 && at < here.items.length) return setPlace({ person: place.person, at });
+      if (way < 0) {
+        const back = previousInRound(round.order, place.person);
+        if (back === null) return setPlace({ person: place.person, at: 0 });
+        turnPage(-1);
+        return setPlace({ person: back, at: whole ? firstUnwatched(people[back]!.items) : people[back]!.items.length - 1 });
+      }
+      const to = nextOf(byItself);
+      if (to === null) return setEnded(true);
+      // Live now: their picture opens the Live, never an old YuhYarn (coral ring), and only when chosen.
+      const next = people[to]!;
+      if (live[next.userId]) {
         onClose();
         return watchPub(live[next.userId]!);
       }
-      if (to.person !== place.person) turnPage(way);
-      setPlace(to);
+      arrive(place.person, to);
+      setPlace({ person: to, at: firstUnwatched(next.items) });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [people, place, live],
+    [people, place, live, round, nextOf],
   );
+
+  // Arriving at the next person: the page turns (a fade with reduced motion), another country gets its hop, the colour
+  // of a text card shows under the next one while the page turns, the sound comes up, and screen readers hear who it is.
+  const [hop, setHop] = useState<{ key: number; from: string; to: string; fromCountry: string; toCountry: string } | null>(null);
+  const [under, setUnder] = useState<Yarn['card'] | null>(null);
+  const rampNext = useRef(false);
+  const arrive = (from: number, to: number) => {
+    turnPage(1);
+    const a = people?.[from]?.items[place.at];
+    const b = people?.[to]?.items[firstUnwatched(people[to]!.items)];
+    setUnder(a?.card ?? null);
+    rampNext.current = true;
+    const placeOf = (y: Yarn | undefined) => y?.place || (y?.country ? regionName(y.country, w.lang) : '');
+    if (a?.country && b?.country && a.country !== b.country) setHop({ key: Date.now(), from: placeOf(a), to: placeOf(b), fromCountry: a.country, toCountry: b.country });
+    const name = b?.creator?.displayName ?? (b?.creator?.username ? `@${b.creator.username}` : w.t('video.someone'));
+    const there = placeOf(b);
+    announcePlayback(there ? w.t('yarn.arrived', { name, place: there }) : w.t('yarn.nextPerson', { name }));
+  };
+  useEffect(() => {
+    if (!under) return;
+    const t = setTimeout(() => setUnder(null), motion.screen);
+    return () => clearTimeout(t);
+  }, [under]);
+  useEffect(() => {
+    if (!hop) return;
+    const t = setTimeout(() => setHop(null), promptMs);
+    return () => clearTimeout(t);
+  }, [hop]);
+  // The sound comes up over the page-turn rather than starting at full (where the page may set the level at all).
+  useEffect(() => {
+    if (!handle || !rampNext.current) return;
+    rampNext.current = false;
+    const p = handle.player;
+    if (fixedVolume || p.muted) return;
+    const target = p.volume ?? 1;
+    const start = Date.now();
+    p.volume = 0;
+    const t = setInterval(() => {
+      const k = Math.min(1, (Date.now() - start) / motion.screen);
+      p.volume = target * k;
+      if (k >= 1) clearInterval(t);
+    }, motion.fast);
+    return () => {
+      clearInterval(t);
+      p.volume = target;
+    };
+  }, [handle]);
+  // Later: that person goes after everyone else in this round (nobody is told).
+  const later = (person: number) => {
+    setRound((r) => ({ ...r, order: laterInRound(r.order, person) }));
+    const y = people?.[person]?.items[0];
+    announcePlayback(w.t('yarn.laterSaid', { name: y?.creator?.displayName ?? (y?.creator?.username ? `@${y.creator.username}` : w.t('video.someone')) }));
+  };
 
   // Changing person turns the page about 14° (none with reduced motion), inside the one speed rule.
   const turn = useRef(new Animated.Value(0)).current;
+  // With reduced motion the new person fades in instead.
+  const fade = useRef(new Animated.Value(1)).current;
   const turnPage = (way: 1 | -1) => {
-    if (reduced) return;
+    if (reduced) {
+      fade.setValue(0);
+      return Animated.timing(fade, { toValue: 1, duration: motion.screen, useNativeDriver: Platform.OS !== 'web' }).start();
+    }
     turn.setValue(way);
     Animated.timing(turn, { toValue: 0, duration: motion.screen, useNativeDriver: Platform.OS !== 'web' }).start();
   };
@@ -256,7 +348,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         endPending.current = true;
         return;
       }
-      if (!reader) step(1);
+      if (!reader) step(1, false, true);
     });
     return () => sub?.remove();
   }, [handle, item, reader, step]);
@@ -264,7 +356,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     setCircle(false);
     if (endPending.current) {
       endPending.current = false;
-      if (!reader) step(1);
+      if (!reader) step(1, false, true);
     }
   }, [reader, step]);
   // A YuhYarn opened by a tap on its segment starts at the moment tapped.
@@ -296,7 +388,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       setTextShare(share);
       if (share >= 1) {
         clearInterval(t);
-        if (!reader) step(1);
+        if (!reader) step(1, false, true);
       }
     }, tick);
     return () => clearInterval(t);
@@ -493,11 +585,15 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     const rest = (people ?? []).filter((p) => p.userId !== item.creator!.userId);
     if (!rest.length) return onClose();
     setPeople(rest);
-    setPlace({ person: Math.min(place.person, rest.length - 1), at: firstUnwatched(rest[Math.min(place.person, rest.length - 1)]!.items) });
+    const k = Math.min(place.person, rest.length - 1);
+    setRound((r) => ({ ...r, order: r.order.length > 1 ? roundFrom(rest.length, k) : [k] }));
+    setPlace({ person: k, at: firstUnwatched(rest[k]!.items) });
   };
   const again = () => {
     if (!people) return;
-    setPlace({ person: 0, at: 0 });
+    const first = round.order[0] ?? 0;
+    setRound((r) => ({ ...r, all: true }));
+    setPlace({ person: first, at: 0 });
     setEnded(false);
   };
 
@@ -591,6 +687,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   // Keys (computers and TVs): ← → move, Space pause, M sound, Esc close.
   const keys = useRef({ step, toggleSound, onClose, sheet, nudge });
   keys.current = { step, toggleSound, onClose, sheet, nudge };
+  // N: the next person (yarns.nextPerson.keys; no other key on this screen means it).
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const on = (e: KeyboardEvent) => {
@@ -604,6 +701,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       else if (e.key === 'j' || e.key === 'J') k.nudge(-1);
       else if (e.key === 'l' || e.key === 'L') k.nudge(1);
       else if (e.key === 'm' || e.key === 'M') k.toggleSound();
+      else if (e.key === 'n' || e.key === 'N') k.step(1, true);
       else if (e.key === 'Escape') k.onClose();
       else return;
       e.preventDefault();
@@ -620,10 +718,11 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const ahead = useMemo(() => {
     if (!people || !person) return [] as Yarn[];
     const n = yarnsAhead({ metered: platform.meteredData(), saver: prefs.videoQuality === 'data-saver', lite });
-    const next = [...person.items.slice(place.at + 1), ...(people[place.person + 1] ? [people[place.person + 1]!.items[firstUnwatched(people[place.person + 1]!.items)]!] : [])];
+    const after = nextOf(true);
+    const next = [...person.items.slice(place.at + 1), ...(after !== null ? [people[after]!.items[firstUnwatched(people[after]!.items)]!] : [])];
     return next.filter((y) => !y.card).slice(0, n);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [people, place.person, place.at]);
+  }, [people, place.person, place.at, nextOf]);
 
   const chrome = !held;
   const writing = sheet === 'reply' || sheet === 'answer';
@@ -663,7 +762,33 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
         <OnVideo>
           <YarnRing state="watched"><View style={{ width: Y.face, height: Y.face, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" color={cinema.ink} /></View></YarnRing>
           <Text variant="heading.card" color={cinema.ink} align="center" accessibilityRole="header">{w.t('yarn.upToDate')}</Text>
-          <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t(request.user || request.one || request.collection ? 'yarn.upToDateOne' : 'yarn.upToDateBody')}</Text>
+          <Text variant="body.primary" color={cinema.inkSoft} align="center" style={{ maxWidth: parts.page.readingWidth }}>{w.t(round.order.length < 2 ? 'yarn.upToDateOne' : 'yarn.upToDateBody')}</Text>
+          {/* Today's trail: the places the round went through, joined by the thread; no numbers, no streak. */}
+          {round.order.length > 1 && trail.places.length ? (
+            <View style={{ alignItems: 'center', gap: space.xs }} testID="yarn-trail">
+              <View accessible accessibilityLabel={w.t('yarn.trailSaid', { places: trail.places.map((c) => regionName(c, w.lang)).join(', ') })} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', rowGap: space.xs, maxWidth: parts.page.readingWidth }}>
+                {trail.places.map((c, i) => (
+                  <View key={c} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {i ? <View style={{ width: space.md, height: Y.thread, backgroundColor: cinema.rim }} /> : null}
+                    <Pressable
+                      accessibilityRole="link"
+                      accessibilityLabel={w.t('yarn.trailPlace', { place: regionName(c, w.lang) })}
+                      onPress={() => {
+                        choosePlace(c);
+                        onClose();
+                        nav.open('world.country');
+                      }}
+                      style={{ minWidth: touchTarget.min, minHeight: touchTarget.min, alignItems: 'center', justifyContent: 'center' }}
+                      testID={`yarn-trail-${c}`}
+                    >
+                      <Flag code={c} size={iconSize.md} ring={neutral.white} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+              <Text variant="meta.footnote" color={cinema.inkSoft} align="center">{w.t('yarn.trail')}</Text>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
             <Button size="sm" variant="secondary" label={w.t('yarn.again')} onPress={again} testID="yarn-again" />
             <Button size="sm" label={w.t('yarn.back')} onPress={onClose} testID="yarn-end-back" />
@@ -689,8 +814,11 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   const label = w.t('yarn.segmentSaid', { n: place.at + 1, of: person.items.length, name: who });
   const tilt = turn.interpolate({ inputRange: [-1, 0, 1], outputRange: [`${-Y.turnDegrees}deg`, '0deg', `${Y.turnDegrees}deg`] });
   const slide = turn.interpolate({ inputRange: [-1, 0, 1], outputRange: [-cardWidth * 0.25, 0, cardWidth * 0.25] });
+  const after = nextOf(true);
+  const before = previousInRound(round.order, place.person);
   const beside = (way: 1 | -1) => {
-    const p = people[place.person + way];
+    const k = way > 0 ? after : before;
+    const p = k === null ? undefined : people[k];
     if (!desk || !p) return null;
     const y = p.items[0]!;
     const name = y.creator?.displayName ?? (y.creator?.username ? `@${y.creator.username}` : '');
@@ -707,7 +835,9 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     <View style={[frame, desk ? { flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg } : null]} accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={w.t('discover.yarns')} testID="yarn-player" {...({ dataSet: { kind: item.card ? 'text' : item.aspect >= parts.watchPage.wideFrom ? 'wide' : 'upright', held: held ? 'true' : 'false' } } as object)}>
       {desk ? <View style={{ width: Math.round(cardWidth * Y.peekScale * 0.5), alignItems: 'center' }}>{beside(-1)}</View> : null}
       {desk && input.buttons ? <RailButton icon="back" size={iconSize.md} accessibilityLabel={w.t('yarn.previous')} onPress={() => step(-1)} testID="yarn-previous" /> : null}
-      <Animated.View style={[{ width: cardWidth, height: cardHeight, overflow: 'hidden', backgroundColor: stage.night }, desk ? { borderRadius: Y.wideRadius } : null, reduced ? null : { transform: [{ perspective: 900 }, { translateX: slide }, { rotateY: tilt }] }]} testID="yarn-card">
+      {/* The colour flows across: while the page turns, the last text card's colour shows under the next person. */}
+      {under ? <View pointerEvents="none" style={[fill, desk ? { left: (win.width - cardWidth) / 2, right: undefined, width: cardWidth, height: cardHeight, top: (win.height - cardHeight) / 2, borderRadius: Y.wideRadius, overflow: 'hidden' } : null]} testID="yarn-under"><CardFill card={under.card} /></View> : null}
+      <Animated.View style={[{ width: cardWidth, height: cardHeight, overflow: 'hidden', backgroundColor: stage.night, opacity: fade }, desk ? { borderRadius: Y.wideRadius } : null, reduced ? null : { transform: [{ perspective: 900 }, { translateX: slide }, { rotateY: tilt }] }]} testID="yarn-card">
         {item.card ? (
           <View pointerEvents="none" style={fill}><CardFill card={item.card.card} /></View>
         ) : waitsForPlay || hiddenPicture ? (
@@ -816,9 +946,20 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             />
           ) : null}
 
+          {/* The hop to another country: flag to flag with the places' names, for the one prompt timing. */}
+          {hop ? <YarnHop key={hop.key} hop={hop} lang={w.lang} label={w.t('yarn.hop', { from: hop.from, to: hop.to })} reduced={reduced} top={Math.round(cardHeight * 0.38)} /> : null}
+
           {/* Captions in the reader's language, straight above the bar. */}
           <View pointerEvents="box-none" style={[{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: (desk ? 0 : insets.bottom) + Y.edge, paddingHorizontal: edge, gap: space.sm }, chrome && !writing ? null : { opacity: 0 }]} testID="yarn-bottom">
             {prefs.captions && !item.card ? <View pointerEvents="none"><Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed></View> : null}
+            {/* Up next, for the last seconds of this person's last YuhYarn: who comes next, with Later. */}
+            {!reader && after !== null && place.at === person.items.length - 1 && chrome && sheet === null && !circle && !waiting ? (
+              item.card ? (
+                <UpNext person={people[after]!} left={(1 - textShare) * textLength} canLater={round.order.indexOf(after) < round.order.length - 1} onGo={() => step(1, true)} onLater={() => later(after)} />
+              ) : (
+                <Timed handle={handle}>{(t) => <UpNext person={people[after]!} left={t.length > 0 ? t.length - t.time : 0} canLater={round.order.indexOf(after) < round.order.length - 1} onGo={() => step(1, true)} onLater={() => later(after)} />}</Timed>
+              )
+            ) : null}
             <ReactionSeal cue={seal} above compact />
             <PlayPrompt cue={prompt} above />
             {sent && !fly ? (
@@ -832,7 +973,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             {reader || (input.buttons && !desk) ? (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Button size="sm" variant="secondary" label={w.t('yarn.previous')} onPress={() => step(-1)} testID="yarn-previous" />
-                <Button size="sm" variant="secondary" label={w.t('yarn.next')} onPress={() => step(1)} testID="yarn-next" />
+                <Button size="sm" variant="secondary" label={place.at === person.items.length - 1 && after !== null ? w.t('yarn.nextPersonButton', { name: nameOf(people[after]!.items[0]) }) : w.t('yarn.next')} onPress={() => step(1)} testID="yarn-next" />
               </View>
             ) : null}
             <View pointerEvents={chrome ? 'box-none' : 'none'} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -979,5 +1120,74 @@ function YarnLayer({ children, onClose, reduced }: { children: ReactNode; onClos
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={onClose} statusBarTranslucent>
       <KeyboardRoom style={{ backgroundColor: stage.night }} testID="yarn-room">{children}</KeyboardRoom>
     </Modal>
+  );
+}
+
+/** A person's name as the player shows it. */
+function nameOf(y: Yarn | undefined): string {
+  return y?.creator?.displayName ?? (y?.creator?.username ? `@${y.creator.username}` : '');
+}
+
+/** A country's name in the reader's language (the code itself where the device has no names). */
+function regionName(code: string, lang: string): string {
+  try {
+    return new Intl.DisplayNames([lang], { type: 'region' }).of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * Up next (yarns.nextPerson): for the last seconds of a person's last YuhYarn, the next person's ring and name with
+ * their place, and a line that fills as the seconds run out; a tap goes now, Later puts them after everyone else.
+ */
+function UpNext({ person, left, canLater, onGo, onLater }: { person: YarnPerson<Yarn>; left: number; canLater: boolean; onGo: () => void; onLater: () => void }) {
+  const { w } = useApp();
+  const cinema = cinemaFor('dark');
+  if (!upNextNow(left, true)) return null;
+  const y = person.items[firstUnwatched(person.items)] ?? person.items[0]!;
+  const name = nameOf(y);
+  const first = name.split(' ')[0] ?? name;
+  const there = y.place || (y.country ? regionName(y.country, w.lang) : '');
+  const share = Math.max(0, Math.min(1, 1 - left / YARN_RULES.nextPerson.upNextSeconds));
+  return (
+    <View style={{ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%', padding: space.xxs, borderRadius: radius.full, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="yarn-up-next">
+      <Pressable accessibilityRole="button" accessibilityLabel={there ? w.t('yarn.upNextSaid', { name, place: there }) : w.t('yarn.upNext', { name })} onPress={onGo} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: touchTarget.min, flexShrink: 1, paddingEnd: space.xs }} testID="yarn-up-next-go">
+        <YarnRing state={person.seen ? 'watched' : 'new'}><Avatar name={name} size={Y.face} hue={threadHue(person.userId)} /></YarnRing>
+        <View style={{ flexShrink: 1, gap: space.xxs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.xxs }}>
+            <Text variant="body.secondary" color={cinema.ink} style={{ fontWeight: '700', flexShrink: 1 }}>{w.t('yarn.upNext', { name: first })}</Text>
+            {y.country ? <Flag code={y.country} size={iconSize.xs} ring={neutral.white} /> : null}
+          </View>
+          {there ? <Text variant="meta.footnote" color={cinema.inkSoft} style={{ flexShrink: 1 }}>{there}</Text> : null}
+          <View style={{ height: Y.thread, borderRadius: radius.full, backgroundColor: cinema.glassBorder, overflow: 'hidden' }}>
+            <View style={{ width: `${share * 100}%`, height: '100%', backgroundColor: cinema.ink }} />
+          </View>
+        </View>
+      </Pressable>
+      {canLater ? <Button size="sm" variant="secondary" label={w.t('yarn.later')} onPress={onLater} testID="yarn-later" /> : null}
+    </View>
+  );
+}
+
+/** The hop between countries: flag to flag joined by the thread, the places' names under it; gone after the one prompt timing. */
+function YarnHop({ hop, label, reduced, top }: { hop: { from: string; to: string; fromCountry: string; toCountry: string }; lang: string; label: string; reduced: boolean; top: number }) {
+  const cinema = cinemaFor('dark');
+  const grow = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) return;
+    Animated.timing(grow, { toValue: 1, duration: motion.screen, useNativeDriver: false }).start();
+  }, [grow, reduced]);
+  return (
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, right: 0, top, alignItems: 'center', gap: space.xs }} testID="yarn-hop">
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: space.xs, borderRadius: radius.full, backgroundColor: cinema.glassStrong }}>
+        <Flag code={hop.fromCountry} size={iconSize.md} ring={neutral.white} />
+        <View style={{ width: space.xl * 2, height: Y.thread, marginHorizontal: space.xs, backgroundColor: cinema.glassBorder, overflow: 'hidden', borderRadius: radius.full }}>
+          <Animated.View style={{ height: '100%', backgroundColor: cinema.ink, width: grow.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+        </View>
+        <Flag code={hop.toCountry} size={iconSize.md} ring={neutral.white} />
+      </View>
+      {hop.from && hop.to ? <Text variant="body.secondary" color={cinema.ink} align="center" style={[{ fontWeight: '700' }, parts.rail.textShadowStrong]}>{label}</Text> : null}
+    </View>
   );
 }

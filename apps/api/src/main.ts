@@ -1,6 +1,7 @@
 /** Starts the API. DATABASE_URL selects PostgreSQL; without it a temporary in-memory database is used (laptop only). */
 import { migrate, pgliteDb, postgresDb } from '@yuhshi/db';
 import { CloudStorageFileStore, googleTranslator, MemoryVault, SecretManagerVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { partnerPayments } from './pay-partners';
 import { partnerIdentityCheck, partnerTextMessages } from './partners';
 import { scanAwaiting, YuhshiImageScanner } from '@yuhshi/scan';
 import { dbFingerprintStore } from './fingerprint-store';
@@ -56,7 +57,8 @@ const app = await buildServer({
   providers: {
     email: new TestEmailProvider(),
     ageCheck: new TestAgeCheckProvider(),
-    payments: new TestPaymentsProvider(),
+    // The partners' own payments once they are switched on; the test payments until then (M5, pay-partners).
+    payments: partners ? partnerPayments(partners) : new TestPaymentsProvider(),
     textMessages: partners ? partnerTextMessages(partners) : new TestTextMessageProvider(),
     identityCheck: partners ? partnerIdentityCheck(partners) : new TestIdentityCheckProvider(),
     imageScan,

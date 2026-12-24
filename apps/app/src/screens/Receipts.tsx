@@ -1,0 +1,98 @@
+/**
+ * Receipts (owner, 2026-12-23; registers/billing.v1.json cart.receipt): one for each payment, with every thing in it, who
+ * sold it, its price, the tax in it and its own order number for a refund or an appeal. Only the buyer sees them.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { formatMoney } from '@yuhshi/registers';
+import { space } from '@yuhshi/tokens';
+import { Banner, Row, Skeleton, Text } from '@yuhshi/ui';
+import { noteWords } from '../components/Checkout';
+import { AppSheet } from '../components/AppSheet';
+import { Padded, Page, Section } from '../components/Chrome';
+import { useApp } from '../context';
+import type { PayOrder } from '../pay';
+import { isolate } from '../text-breaks';
+import { asPrice } from '../price-words';
+
+type Item = PayOrder & { option: string | null; taxMinor: number; seller: { username: string | null; displayName: string | null } | null };
+export type Receipt = { id: string; at: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[] };
+
+/** The order's number in groups of four, so it can be read out, and breaks between groups at very large text. */
+export const orderNumber = (id: string) => (id.replace(/^ord_/, '').match(/.{1,4}/g) ?? []).join(' ');
+
+export function Receipts() {
+  const { w, session } = useApp();
+  const [list, setList] = useState<Receipt[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [open, setOpen] = useState<Receipt | null>(null);
+  const load = useCallback(async () => {
+    const r = await session.api.get<{ receipts: Receipt[] }>('/v1/me/receipts');
+    if (r.ok) setList(r.data.receipts);
+    setProblem(r.ok ? null : r.kind === 'offline' ? w.t('receipts.offline') : (r.message ?? w.t('common.somethingWrong')));
+  }, [session, w]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+  const money = (minor: number, currency: string) => (minor ? asPrice(formatMoney(minor, currency, w.lang as never)) : w.t('receipts.free'));
+  const nameOf = (r: Receipt) => {
+    const first = isolate(r.items[0]?.title ?? '');
+    return r.items.length > 1 ? w.t('receipts.more', { title: first, n: w.number(r.items.length - 1) }) : first;
+  };
+  return (
+    <Page testID="screen-profile.receipts">
+      {!list ? (
+        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="receipts-problem" /> : <Skeleton shape="record" />}</Padded>
+      ) : list.length ? (
+        <Section>
+          {list.map((r) => (
+            <Row key={r.id} icon="check" title={nameOf(r)} detail={[money(r.amountMinor, r.currency), w.date(r.at)].join(' · ')} onPress={() => setOpen(r)} testID={`receipt-${r.id}`} />
+          ))}
+        </Section>
+      ) : (
+        <Padded>
+          <Text variant="body.primary" tone="secondary" testID="receipts-empty">{w.t('receipts.empty')}</Text>
+        </Padded>
+      )}
+      {open ? (
+        <AppSheet open title={w.date(open.at)} onClose={() => setOpen(null)} testID="receipt">
+          <View style={{ gap: space.lg }}>
+            {open.items.map((i) => {
+              const by = i.seller?.displayName ?? (i.seller?.username ? `@${i.seller.username}` : null);
+              const back = i.status === 'refunded' || i.status === 'refunding';
+              return (
+                <View key={i.orderId} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }} testID={`receipt-item-${i.orderId}`}>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xxs }}>
+                    <Text variant="body.primary">{(i.qty ?? 1) > 1 ? w.t('cart.times', { title: isolate(i.title ?? ''), n: w.number(i.qty!) }) : i.title}</Text>
+                    {by ? <Text variant="body.secondary" tone="secondary">{w.t('cart.by', { name: isolate(by) })}</Text> : null}
+                    {i.option ? <Text variant="body.secondary" tone="secondary">{i.option}</Text> : null}
+                    {i.note ? <Text variant="body.secondary">{noteWords(w, i)}</Text> : null}
+                    {i.status === 'released' ? <Text variant="body.secondary">{w.t('cart.notCharged')}</Text> : null}
+                    {back ? <Text variant="body.secondary">{w.t(i.status === 'refunded' ? 'pay.itemBack' : 'pay.itemGoingBack', { price: money(i.amountMinor, i.currency) })}</Text> : null}
+                    {i.taxMinor ? <Text variant="meta.footnote" tone="secondary">{w.t('receipts.tax', { price: money(i.taxMinor, i.currency) })}</Text> : null}
+                    {i.status === 'released' ? null : <Text variant="meta.footnote" tone="secondary" selectable>{w.t('receipts.order', { id: isolate(orderNumber(i.orderId)) })}</Text>}
+                  </View>
+                  {i.status === 'released' ? null : <Text variant="body.primary">{money(i.amountMinor, i.currency)}</Text>}
+                </View>
+              );
+            })}
+            <View style={{ gap: space.xs }}>
+              <Total label={w.t('receipts.paid')} value={money(open.amountMinor, open.currency)} testID="receipt-paid" />
+              {open.backMinor ? <Total label={w.t('receipts.back')} value={money(open.backMinor, open.currency)} testID="receipt-back" /> : null}
+            </View>
+            {open.test ? <Text variant="meta.footnote" tone="secondary" testID="receipt-test">{w.t('receipts.test')}</Text> : null}
+          </View>
+        </AppSheet>
+      ) : null}
+    </Page>
+  );
+}
+
+function Total({ label, value, testID }: { label: string; value: string; testID: string }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }} testID={testID}>
+      <Text variant="heading.card">{label}</Text>
+      <Text variant="heading.card">{value}</Text>
+    </View>
+  );
+}

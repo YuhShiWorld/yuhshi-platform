@@ -1,12 +1,18 @@
 /** The server modules and timed jobs of build session M5 (plans, money and the Console). Only session M5 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
 import { billingModule, sweepOrders, sweepPlans } from '../modules/billing';
 import { cartModule, sweepCarts } from '../modules/cart';
+import { payNoticesModule } from '../modules/pay-notices';
+import { payDeskModule } from '../modules/pay-desk';
 import { plansModule } from '../modules/plans';
+import { switchesModule } from '../modules/switches';
+import { refreshRates } from '../rates';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule],
   jobs: [
+    // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
+    { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
     // Payments finished after the app was closed, asked of the partner every minute.
     { name: 'pay-orders', every: 60_000, run: sweepOrders },
     // Paid plan periods that are over.

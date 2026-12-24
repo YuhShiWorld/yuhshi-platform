@@ -5,6 +5,7 @@ import { billing as B, planChoice, planPriceCents } from '@yuhshi/registers/bill
 import { requireUser } from '../auth';
 import { bandOf, familyOf, familyOwner, leaveFamily, runningPlan } from '../billing-plans';
 import { priceSource } from '../entitlements';
+import { inLocal, localMoney } from '../rates';
 import { fail, type AppContext } from '../server';
 import { moneyOpen } from './billing';
 import { mutualsOf } from './calls-shared';
@@ -36,11 +37,13 @@ export function plansModule(ctx: AppContext) {
       const invites = await db.query<{ owner_id: string }>("SELECT owner_id FROM pay_family WHERE member_id = $1 AND state = 'invited' ORDER BY at DESC", [userId]);
       const who = await people(db, [...(owner ? [owner] : []), ...(family ?? []).map((f) => f.memberId), ...invites.map((i) => i.owner_id)], now);
       const band: PriceBand = bandOf(u.country);
+      // Shown in the money they pay in, the same as in the checkout.
+      const m = await localMoney(db, now, u.country);
       const items = [];
       for (const id of CHOICES) {
         const p = await priceSource('plan')!(ctx, id, userId);
         const [tier, period = 'once'] = id.split(':');
-        items.push('refuse' in p ? { id, tier, period, note: p.refuse, fullMinor: planPriceCents(planChoice(id)!, band) } : { id, tier, period, amountMinor: p.amountMinor, fullMinor: p.details!.price, extend: p.details!.extend === true, founders: p.details!.founders === true });
+        items.push('refuse' in p ? { id, tier, period, note: p.refuse, fullMinor: inLocal(planPriceCents(planChoice(id)!, band), m) } : { id, tier, period, amountMinor: inLocal(p.amountMinor, m), fullMinor: inLocal(Number(p.details!.price), m), extend: p.details!.extend === true, founders: p.details!.founders === true });
       }
       return reply.send({
         ok: true,
@@ -50,7 +53,7 @@ export function plansModule(ctx: AppContext) {
         familyOf: owner ? (who.get(owner) ?? null) : null,
         family: family ? { seats: B.plans.family.seats, people: family.map((f) => ({ ...(who.get(f.memberId) ?? { userId: f.memberId, username: null, displayName: null, country: null }), state: f.state })) } : null,
         invites: invites.map((i) => who.get(i.owner_id)).filter(Boolean),
-        currency: 'USD',
+        currency: m.currency,
         items,
         // YuhPub hours follow the country's price band, so they are said for this person's country.
         pubHours: Object.fromEntries((['plus', 'pro', 'max', 'fam', 'life'] as const).map((t) => [t, liveHoursFor(t, band)])),

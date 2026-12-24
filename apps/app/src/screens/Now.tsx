@@ -27,7 +27,9 @@ import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
-import { CallCheck, sendWhenBack } from '../calls/CallCheck';
+import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
+import { useDropRecording } from '../calls/drop-record';
+import { loadChecker, useNudityGuard } from '../calls/nudity-check';
 import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
@@ -64,6 +66,19 @@ export function handOverHopEnd(how: HopEnd) {
 }
 
 export function Now({ nav }: { nav: Navigate }) {
+  // Whether this phone can run YuhHop's on-phone nudity check (about 21 MB once, then kept by the browser): loaded
+  // quietly as YuhHop opens on Wi-Fi; on mobile data only once Start is tapped.
+  const { platform: device } = useApp();
+  const [checkable, setCheckable] = useState<boolean | null>(null);
+  const [wantCheck, setWantCheck] = useState(() => !device.meteredData());
+  useEffect(() => {
+    if (!wantCheck) return;
+    let live = true;
+    void loadChecker().then((c) => live && setCheckable(c !== null));
+    return () => {
+      live = false;
+    };
+  }, [wantCheck]);
   const { w, session, snap, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
   const { edge, cardPadding } = useSpacing();
@@ -233,8 +248,21 @@ export function Now({ nav }: { nav: Navigate }) {
               <BetweenAd onDone={() => setStage('finding')} />
             ) : stage === 'confirm' ? (
               <Text variant="body.primary" color={colors.brand.onFill} testID="now-confirm-lead">{w.t('now.confirmLead')}</Text>
+            ) : checkable === false && !PREVIEW ? (
+              // YuhHop needs its on-phone nudity check on every phone (registers/now.v1.json safety.onPhoneNudityCheck).
+              <Text variant="body.primary" color={colors.brand.onFill} testID="now-no-check">{w.t('nudity.cantStart')}</Text>
             ) : (
-              <Button variant="connection" fullWidth icon="video" label={w.t('now.start')} onPress={() => setStage('confirm')} testID="now-start" />
+              <Button
+                variant="connection"
+                fullWidth
+                icon="video"
+                label={w.t('now.start')}
+                onPress={() => {
+                  setWantCheck(true);
+                  setStage('confirm');
+                }}
+                testID="now-start"
+              />
             )}
             {status.callsLeftToday !== null ? <Text variant="meta.footnote" color={colors.brand.onFill} testID="now-cap">{w.tn('now.callsLeft', status.callsLeftToday)}</Text> : null}
           </View>
@@ -446,6 +474,25 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const videoOut = (go && view.videoSecondsLeft === 0) || soundOnly;
   // YuhCheck counts from the moment the call is really on: both clear (YuhHop) or answered (YuhGo).
   const [since, setSince] = useState<number | null>(null);
+  // Recording for YuhDrop (open build list B8, B9): in a YuhGo the caller records; in a YuhHop Record together shows
+  // after 2 minutes and records only once both tap it. Each phone records only its own person.
+  const callSeconds = useCallSeconds(since);
+  const rec = useDropRecording({ api: session.api, kind: go ? 'yuhgo' : 'yuhhop', ref: call.id, stream: local, starter: go ? Boolean(view.youCalled) : true, active: since !== null });
+  const recordTile = !rec.stopped && since !== null && (go ? Boolean(view.youCalled) : callSeconds >= 120);
+  // YuhHop's on-phone nudity check: the other picture as it reaches this phone; two high scores in a row blur both
+  // pictures, turn your camera off and open Report; the call ends when the sheet closes. Nothing is sent or kept.
+  const [unsafe, setUnsafe] = useState(false);
+  useNudityGuard({
+    active: !go && !ringing && !unsafe,
+    picture: () => (typeof document === 'undefined' ? null : document.querySelector<HTMLVideoElement>('video[data-now-tile="now-remote"]')),
+    onFlag: () => {
+      setUnsafe(true);
+      setCamOn(false);
+      setSoundOn(false);
+      setReason('sexual');
+      setSheet('report');
+    },
+  });
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
   }, [both, ringing, since]);
@@ -662,7 +709,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
             and the menus sit straight on it, white on dark glass in both themes, with soft scrims top and bottom. */}
         <OnVideo>
           {remote || sampleSrc ? (
-            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing} label={w.t('now.theirPicture', { name })} testID="now-remote" />
+            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing || unsafe} label={w.t('now.theirPicture', { name })} testID="now-remote" />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
               <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
@@ -720,6 +767,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                       <PassThroughPill icon="video" label={w.t('call.videoAgain')} accessibilityLabel={w.t('call.videoAgainLabel')} onPress={() => void tellWeak(false)} testID="call-video-again" />
                     ) : null}
                     {videoOut && !soundOnly ? <PassThroughPill icon="camera-off" label={w.t('go.videoUsed')} testID="go-video-used" /> : null}
+                {rec.on ? <PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /> : null}
+                {!go && !rec.on && !rec.stopped && rec.state?.otherWants && !rec.state.youWant ? (
+                  <PassThroughPill icon="live" label={w.t('drops.theyWant', { name })} onPress={() => void rec.toggle(true)} testID="call-record-asked" />
+                ) : null}
                 {view.wrapUntil ? <WrapNote until={view.wrapUntil} waiting={wrapWaiting} /> : null}
                     <CallCheck kind={go ? 'go' : 'hop'} since={since} deferred={sheet !== null || !both || ringing || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
                   </View>
@@ -752,14 +803,34 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
+                {recordTile ? (
+                  <PassThroughTile
+                    icon="live"
+                    label={w.t(rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether', { name })}
+                    accessibilityLabel={w.t(rec.on ? 'drops.stop' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })}
+                    onPress={() => void rec.toggle(!(rec.on || rec.state?.youWant))}
+                    compactIcon
+                    testID="call-record"
+                  />
+                ) : null}
                 {go ? null : <PassThroughTile icon="skip-forward" main label={w.t('now.next')} onPress={() => void leave('next')} compactIcon testID="now-next" />}
               </PassThroughTools>
             </View>
           </View>
         </OnVideo>
 
-        <AppSheet open={sheet === 'report'} title={w.t('now.reportTitle', { name })} onClose={() => setSheet(null)} testID="now-report-sheet">
+        <AppSheet
+          open={sheet === 'report'}
+          title={w.t('now.reportTitle', { name })}
+          onClose={() => {
+            setSheet(null);
+            // After the nudity check stepped in, closing Report ends the call.
+            if (unsafe) void leave('end');
+          }}
+          testID="now-report-sheet"
+        >
           <View style={{ gap: space.md }}>
+            {unsafe ? <Text variant="body.primary" accessibilityLiveRegion="polite" testID="now-nudity-note">{w.t('nudity.blurred')}</Text> : null}
             <Text variant="body.secondary" tone="secondary">{w.tn('now.evidenceNote', EVIDENCE)}</Text>
             <Choice order={{ fixed: 'scale' }}
               layout="list"

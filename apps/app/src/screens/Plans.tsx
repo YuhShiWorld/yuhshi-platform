@@ -14,11 +14,11 @@ import { points as POINTS } from '@yuhshi/registers/points';
 import { iconSize, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Icon, Row, Segmented, Skeleton, Text, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
-import { CheckoutHost } from '../components/Checkout';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { buy, type PayOrder } from '../pay';
 import { isolate } from '../text-breaks';
+import { asPrice } from '../price-words';
 import type { Navigate } from './Shell';
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
@@ -156,7 +156,7 @@ export function Plans({ nav }: { nav: Navigate }) {
               testID="plans-period"
             />
             {shown.map((i) => (
-              <PlanCard key={i.id} item={i} hours={data.pubHours[i.tier]} seats={data.family?.seats ?? planPrices.pass.fam.seats} onGet={() => void get(i.id)} />
+              <PlanCard currency={data.currency} key={i.id} item={i} hours={data.pubHours[i.tier]} seats={data.family?.seats ?? planPrices.pass.fam.seats} onGet={() => void get(i.id)} />
             ))}
             <Text variant="meta.footnote" tone="secondary">{w.t('plans.openNote')}</Text>
           </View>
@@ -166,7 +166,7 @@ export function Plans({ nav }: { nav: Navigate }) {
       {bought.length ? (
         <Section title={w.t('plans.boughtTitle')}>
           {bought.map((o) => (
-            <Row key={o.orderId} icon={o.status === 'needs-attention' ? 'pending' : 'check'} title={o.title ?? ''} detail={[isolate(formatMoney(o.amountMinor, o.currency, w.lang as never)), w.date(o.paidAt)].join(' · ')} testID={`plans-order-${o.orderId}`} />
+            <Row key={o.orderId} icon={o.status === 'needs-attention' ? 'pending' : 'check'} title={o.title ?? ''} detail={[asPrice(formatMoney(o.amountMinor, o.currency, w.lang as never)), w.date(o.paidAt)].join(' · ')} testID={`plans-order-${o.orderId}`} />
           ))}
         </Section>
       ) : null}
@@ -189,7 +189,6 @@ export function Plans({ nav }: { nav: Navigate }) {
       >
         <Text variant="body.primary">{sure ? w.t(SURE[sure.kind].body, { name: sureName }) : ''}</Text>
       </AppSheet>
-      <CheckoutHost nav={nav} />
     </Page>
   );
 }
@@ -216,11 +215,11 @@ export function planPoints(w: ReturnType<typeof useApp>['w'], tier: Paid, hours:
   }
 }
 
-function PlanCard({ item, hours, seats, onGet }: { item: Item; hours: number; seats: number; onGet: () => void }) {
+function PlanCard({ item, currency, hours, seats, onGet }: { item: Item; currency: string; hours: number; seats: number; onGet: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const name = planNames.pass[item.tier];
-  const price = item.fullMinor === undefined ? null : isolate(formatMoney(item.fullMinor, 'USD', w.lang as never));
+  const price = item.fullMinor === undefined ? null : asPrice(formatMoney(item.fullMinor, currency, w.lang as never));
   const per: Record<Item['period'], WordKey> = { monthly: 'plans.aMonth', yearly: 'plans.aYear', once: 'plans.once' };
   return (
     <Card testID={`plan-${item.id}`}>

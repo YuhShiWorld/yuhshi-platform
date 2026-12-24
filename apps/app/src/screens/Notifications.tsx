@@ -18,6 +18,7 @@ import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
 import { openExperience } from '../explore-bus';
 import { openOrder } from '../market';
+import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
 import { openKin } from './Kin';
@@ -76,6 +77,12 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update') nav.open('discover.market-library');
     else if (n.kind === 'order-moved') openOrder(nav, n.subject);
+    // YuhStore: an app you made was checked, or an app's access changed or was switched off.
+    else if (n.kind === 'app-answered') nav.open('discover.store-making');
+    else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
+    // YuhWork: a service was checked, or something moved in a piece of work.
+    else if (n.kind === 'work-answered') nav.open('discover.work-mine');
+    else if (n.kind === 'work-moved') (n.subject ? openWork(nav, n.subject) : nav.open('discover.work-mine'));
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');

@@ -167,4 +167,262 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm3_003_store',
+    sql: `
+      -- YuhStore (registers/store.v1.json). People who make apps read the developer rules first; who they are is checked
+      -- by the partner, as for YuhMarket sellers (market_sellers.identity_at).
+      CREATE TABLE store_developers (
+        user_id        text        PRIMARY KEY REFERENCES users (id),
+        name           text        NOT NULL,
+        rules_at       timestamptz NOT NULL,
+        paused_at      timestamptz,
+        paused_reason  text
+      );
+      -- An app. The columns are the developer's working copy; "live" is what people see and run, copied at each approval.
+      CREATE TABLE store_apps (
+        id             text        PRIMARY KEY,
+        owner_id       text        NOT NULL REFERENCES users (id),
+        code           text        NOT NULL UNIQUE,
+        kind           text        NOT NULL,
+        category       text        NOT NULL,
+        name           text        NOT NULL,
+        line           text        NOT NULL DEFAULT '',
+        about          text        NOT NULL DEFAULT '',
+        uses           text[]      NOT NULL DEFAULT '{}',
+        keeps          text        NOT NULL DEFAULT '',
+        languages      text[]      NOT NULL DEFAULT '{}',
+        lite           boolean     NOT NULL DEFAULT false,
+        offline        text        NOT NULL DEFAULT 'no' CHECK (offline IN ('yes', 'partly', 'no')),
+        price          jsonb       NOT NULL DEFAULT '{}',
+        family         boolean     NOT NULL DEFAULT false,
+        address        text,
+        returns        text[]      NOT NULL DEFAULT '{}',
+        code_key       text,
+        code_bytes     integer,
+        icon           text,
+        pictures       text[]      NOT NULL DEFAULT '{}',
+        whats_new      text,
+        state          text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'waiting', 'listed', 'declined', 'removed')),
+        decline_reason text,
+        checked_by     text        REFERENCES users (id),
+        live           jsonb,
+        version        integer     NOT NULL DEFAULT 0,
+        secret_hash    text,
+        picked_at      timestamptz,
+        paused_at      timestamptz,
+        -- Switched off by the safety team for everyone at once: only a new approval brings it back.
+        off_at         timestamptz,
+        off_reason     text,
+        created_at     timestamptz NOT NULL,
+        sent_at        timestamptz,
+        listed_at      timestamptz,
+        updated_at     timestamptz NOT NULL
+      );
+      CREATE INDEX store_apps_owner ON store_apps (owner_id, created_at);
+      CREATE INDEX store_apps_live ON store_apps (listed_at) WHERE live IS NOT NULL;
+      CREATE TABLE store_pictures (
+        id           text        PRIMARY KEY,
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        status       text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason       text,
+        storage_key  text        NOT NULL,
+        sizes        text        NOT NULL,
+        width        integer     NOT NULL,
+        height       integer     NOT NULL,
+        created_at   timestamptz NOT NULL
+      );
+      CREATE INDEX store_pictures_checking ON store_pictures (created_at) WHERE status = 'checking';
+      -- An app one person has: what they switched on, what they were asked about, and when they last opened it.
+      CREATE TABLE store_installs (
+        user_id      text        NOT NULL REFERENCES users (id),
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        allowed      text[]      NOT NULL DEFAULT '{}',
+        asked        text[]      NOT NULL DEFAULT '{}',
+        added_at     timestamptz NOT NULL,
+        first_opened timestamptz,
+        opened_at    timestamptz NOT NULL,
+        warned_at    timestamptz,
+        ended_at     timestamptz,
+        trial_until  timestamptz,
+        trial_told   timestamptz,
+        order_id     text,
+        paid_until   timestamptz,
+        removed_at   timestamptz,
+        PRIMARY KEY (user_id, app_id)
+      );
+      CREATE INDEX store_installs_opened ON store_installs (opened_at) WHERE removed_at IS NULL AND ended_at IS NULL;
+      -- What an app keeps for one person (the "save" use); deleted with the app.
+      CREATE TABLE store_saves (
+        user_id      text        NOT NULL REFERENCES users (id),
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        data         jsonb       NOT NULL,
+        at           timestamptz NOT NULL,
+        PRIMARY KEY (user_id, app_id)
+      );
+      CREATE TABLE store_reviews (
+        id           text        PRIMARY KEY,
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        user_id      text        NOT NULL REFERENCES users (id),
+        stars        integer     NOT NULL CHECK (stars BETWEEN 1 AND 5),
+        words        text        NOT NULL DEFAULT '',
+        used_days    integer     NOT NULL,
+        at           timestamptz NOT NULL,
+        reply        text,
+        reply_at     timestamptz,
+        removed_at   timestamptz,
+        UNIQUE (app_id, user_id)
+      );
+      -- Sign in with YuhShi: one-time codes and the app's keys for one person. Only fingerprints are kept, never a key.
+      CREATE TABLE store_keys (
+        hash         text        PRIMARY KEY,
+        kind         text        NOT NULL CHECK (kind IN ('code', 'access', 'refresh')),
+        app_id       text        NOT NULL REFERENCES store_apps (id),
+        user_id      text        NOT NULL REFERENCES users (id),
+        challenge    text,
+        return_to    text,
+        ends_at      timestamptz,
+        used_at      timestamptz,
+        created_at   timestamptz NOT NULL
+      );
+      CREATE INDEX store_keys_person ON store_keys (app_id, user_id);
+      CREATE TABLE store_calls (
+        app_id       text        NOT NULL,
+        user_id      text        NOT NULL,
+        slot         text        NOT NULL,
+        n            integer     NOT NULL,
+        PRIMARY KEY (app_id, user_id, slot)
+      );
+    `,
+  },
+  {
+    id: 'm3_004_work',
+    sql: `
+      -- YuhWork (registers/work.v1.json). People who offer services read its rules; who they are is checked by the
+      -- partner, as for YuhMarket sellers (market_sellers).
+      CREATE TABLE work_sellers (
+        user_id  text        PRIMARY KEY REFERENCES users (id),
+        rules_at timestamptz NOT NULL
+      );
+      -- What a person offers. "live" is the approved version people see; the columns are the working copy.
+      CREATE TABLE work_services (
+        id             text        PRIMARY KEY,
+        owner_id       text        NOT NULL REFERENCES users (id),
+        code           text        NOT NULL UNIQUE,
+        category       text        NOT NULL,
+        title          text        NOT NULL DEFAULT '',
+        about          text        NOT NULL DEFAULT '',
+        languages      text[]      NOT NULL DEFAULT '{}',
+        pictures       text[]      NOT NULL DEFAULT '{}',
+        from_price     integer,
+        days           integer,
+        state          text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'waiting', 'listed', 'declined', 'removed')),
+        decline_reason text,
+        live           jsonb,
+        checked_by     text        REFERENCES users (id),
+        paused_at      timestamptz,
+        taken_down_at  timestamptz,
+        listed_at      timestamptz,
+        sent_at        timestamptz,
+        created_at     timestamptz NOT NULL,
+        updated_at     timestamptz NOT NULL
+      );
+      CREATE INDEX work_services_owner ON work_services (owner_id);
+      CREATE INDEX work_services_listed ON work_services (listed_at) WHERE live IS NOT NULL;
+      CREATE TABLE work_pictures (
+        id          text        PRIMARY KEY,
+        service_id  text        NOT NULL REFERENCES work_services (id),
+        status      text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason      text,
+        storage_key text        NOT NULL,
+        sizes       text        NOT NULL,
+        width       integer     NOT NULL,
+        height      integer     NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX work_pictures_checking ON work_pictures (created_at) WHERE status = 'checking';
+      -- One piece of work between two people, from the first question to its end. Closed to everyone else.
+      CREATE TABLE work_jobs (
+        id             text        PRIMARY KEY,
+        service_id     text        NOT NULL REFERENCES work_services (id),
+        buyer_id       text        NOT NULL REFERENCES users (id),
+        seller_id      text        NOT NULL REFERENCES users (id),
+        title          text        NOT NULL,
+        category       text        NOT NULL,
+        brief          text        NOT NULL,
+        wanted_days    integer,
+        budget         integer,
+        state          text        NOT NULL DEFAULT 'asked' CHECK (state IN ('asked', 'quoted', 'agreed', 'done', 'closed')),
+        closed_why     text,
+        quote_note     text,
+        quote_until    timestamptz,
+        -- Something new since they last opened it.
+        buyer_new      boolean     NOT NULL DEFAULT false,
+        seller_new     boolean     NOT NULL DEFAULT false,
+        moved_at       timestamptz NOT NULL,
+        created_at     timestamptz NOT NULL
+      );
+      CREATE INDEX work_jobs_buyer ON work_jobs (buyer_id, moved_at);
+      CREATE INDEX work_jobs_seller ON work_jobs (seller_id, moved_at);
+      -- The stages of the quote. Each one that is paid becomes its own order (market_orders, kind service).
+      CREATE TABLE work_stages (
+        id             text        PRIMARY KEY,
+        job_id         text        NOT NULL REFERENCES work_jobs (id),
+        n              integer     NOT NULL,
+        title          text        NOT NULL,
+        what           text        NOT NULL DEFAULT '',
+        amount         integer     NOT NULL,
+        days           integer     NOT NULL,
+        revisions      integer     NOT NULL,
+        revisions_used integer     NOT NULL DEFAULT 0,
+        order_id       text        UNIQUE REFERENCES market_orders (id),
+        due_at         timestamptz,
+        started_at     timestamptz,
+        late_at        timestamptz,
+        new_due_at     timestamptz,
+        cancel_asked   text,
+        UNIQUE (job_id, n)
+      );
+      CREATE INDEX work_stages_due ON work_stages (due_at) WHERE order_id IS NOT NULL AND late_at IS NULL;
+      -- The order conversation: what they write, and what happened, in one line of time.
+      CREATE TABLE work_notes (
+        id      text        PRIMARY KEY,
+        job_id  text        NOT NULL REFERENCES work_jobs (id),
+        user_id text        REFERENCES users (id),
+        event   text,
+        words   text        NOT NULL DEFAULT '',
+        at      timestamptz NOT NULL
+      );
+      CREATE INDEX work_notes_job ON work_notes (job_id, at);
+      -- What was handed over, round by round. Files stay with the order as proof.
+      CREATE TABLE work_deliveries (
+        id       text        PRIMARY KEY,
+        stage_id text        NOT NULL REFERENCES work_stages (id),
+        n        integer     NOT NULL,
+        words    text        NOT NULL,
+        changes  text,
+        at       timestamptz NOT NULL,
+        UNIQUE (stage_id, n)
+      );
+      CREATE TABLE work_files (
+        id          text        PRIMARY KEY,
+        job_id      text        NOT NULL REFERENCES work_jobs (id),
+        owner_id    text        NOT NULL REFERENCES users (id),
+        delivery_id text        REFERENCES work_deliveries (id),
+        with_brief  boolean     NOT NULL DEFAULT false,
+        name        text        NOT NULL,
+        ext         text        NOT NULL,
+        bytes       bigint      NOT NULL,
+        storage_key text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX work_files_job ON work_files (job_id);
+      -- Each time a staff member opens someone's work to settle a problem or a report.
+      CREATE TABLE work_looks (
+        staff_id text        NOT NULL REFERENCES users (id),
+        job_id   text        NOT NULL REFERENCES work_jobs (id),
+        at       timestamptz NOT NULL
+      );
+    `,
+  },
 ];

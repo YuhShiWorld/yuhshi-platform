@@ -30,6 +30,8 @@ import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub'
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
 import { CallCheck } from './CallCheck';
+import { useDropRecording } from './drop-record';
+import { DropHost } from './DropHost';
 
 const CAPTIONS = CALLS_REG.liveCaptions;
 const POLL = NOW.calls.signalPollMs;
@@ -41,7 +43,13 @@ type How = 'left' | 'ended' | 'report' | 'block' | 'removed';
 export function PubHost() {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => onPubRequest(setId), []);
-  return id ? <PubStage key={id} pubId={id} onDone={() => setId(null)} /> : null;
+  return (
+    <>
+      {id ? <PubStage key={id} pubId={id} onDone={() => setId(null)} /> : null}
+      {/* YuhDrop after a recorded call: the starter's offer and everyone else's ask (open build list B8). */}
+      <DropHost />
+    </>
+  );
 }
 
 export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) => void }) {
@@ -78,6 +86,9 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [onBreak, setOnBreak] = useState(false);
   const [hostWrap, setHostWrap] = useState<string | null>(null);
   const [checkShown, setCheckShown] = useState(false);
+  // Recording for YuhDrop (open build list B8): the host turns it on and off; the people on screen see it and their own
+  // phones record only them. Viewers are never in a drop.
+  const rec = useDropRecording({ api: session.api, kind: 'yuhpub', ref: pubId, stream: local, starter: Boolean(pub?.youAreHost), active: Boolean(pub?.live && (pub.youAreHost || pub.youOnScreen) && !gone) });
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
   const [notSent, setNotSent] = useState<string | null>(null);
@@ -400,6 +411,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                   </View>
                 ) : null}
                 {pub?.counts?.warn && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /></View> : null}
+                {rec.on && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /></View> : null}
                 {pub?.youAreHost && pub.live && !gone ? (
                   // Its own scrolling space: on the smallest screens at 200% text every choice can still be reached and
                   // nothing spills over the tools (YuhCheck improvements, 2026-12-23).
@@ -472,6 +484,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     {sends && !compact ? null : captionsTile}
                     {pub?.youAreHost ? <PassThroughTile icon="friends" label={w.t('pub.people')} accessibilityLabel={w.t('pub.peopleLabel')} onPress={() => openSheet('people', null)} compactIcon testID="pub-people" /> : null}
                     {pub?.youOnScreen && !pub.youAreHost ? <PassThroughTile icon="hide" label={w.t('pub.offScreen')} accessibilityLabel={w.t('pub.offScreenLabel')} onPress={() => void post('off').then(() => setPub((v) => (v ? { ...v, youOnScreen: false } : v)))} compactIcon testID="pub-off" /> : null}
+                    {pub?.youAreHost && pub.live && !gone && !rec.stopped ? <PassThroughTile icon="live" label={w.t(rec.on ? 'drops.stop' : 'drops.record')} accessibilityLabel={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => void rec.toggle(!rec.on)} compactIcon testID="call-record" /> : null}
                     <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="pub-small" />
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('pub.reportLabel')} onPress={() => openSheet('report', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-report" />
                     <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('pub.blockLabel')} onPress={() => openSheet('block', pub?.youAreHost ? (others.length === 1 ? others[0]!.userId : null) : (pub?.host.userId ?? null))} compactIcon testID="now-block" />

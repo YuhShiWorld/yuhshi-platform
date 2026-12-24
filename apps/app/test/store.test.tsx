@@ -1,0 +1,156 @@
+/** YuhStore in the app (session M3; approved preview 2026-12-08; registers/store.v1.json). */
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { words } from '@yuhshi/i18n';
+import { store as S } from '@yuhshi/registers/store';
+import { parts } from '@yuhshi/tokens';
+import { App } from '../src/App';
+import { ALLOW_PATH, appPriceWords, readAllowAsk, starWords, usedWords } from '../src/store';
+import { fakeApi, fakeDevice } from './fakes';
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
+const dev = { id: 'usr_dev', name: 'LinguaWorks', verified: true };
+const card = (over: object = {}) => ({ id: 'app_1', code: 'a7m2p9q1', name: 'PhraseQuest', line: 'A phrase game', kind: 'mini-app', category: 'learning', lite: true, icon: null, stars: null, reviews: null, price: null, currency: 'USD', monthly: false, trialDays: 0, dev, has: false, mine: false, pick: false, ...over });
+const install = (over: object = {}) => ({ allowed: [], toAsk: ['languages', 'save'], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, ...over });
+const full = (over: object = {}) => ({ ...card(), about: 'Match phrases with their meaning.', uses: ['languages', 'save'], keeps: 'Your game progress', languages: ['en'], offline: 'yes', bytes: 9000, family: false, age: 18, version: 1, whatsNew: null, site: null, priceCountry: null, running: true, offReason: null, pictures: [], install: null, refundUntil: null, reviewList: [], canReview: false, ...over });
+
+async function open(path: string, answers: Record<string, unknown>) {
+  const api = fakeApi();
+  api.signedIn = true;
+  api.ageChecked = true;
+  const plain = api.handle.bind(api);
+  api.handle = async (url, init) => {
+    const at = new URL(url).pathname;
+    const said = answers[`${init?.method ?? 'GET'} ${at}`];
+    if (said === undefined) return plain(url, init);
+    api.calls.push({ method: init?.method ?? 'GET', path: at + new URL(url).search, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    const { status = 200, ...body } = said as { status?: number };
+    return new Response(JSON.stringify({ ok: status < 400, ...body }), { status, headers: { 'content-type': 'application/json' } });
+  };
+  render(<App platform={fakeDevice(api, { path, prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
+  return { api };
+}
+const box = (u: string) => { const e = screen.getByTestId(`store-use-${u}`); return (e.matches('input') ? e : e.querySelector('input')) as HTMLInputElement; };
+const slow = { timeout: 5000 };
+const market = { 'GET /v1/market': { items: [], more: false, elsewhere: null } };
+const list = (over: object = {}) => ({ ...market, 'GET /v1/store': { picks: [], items: [card(over)], more: false } });
+async function openApp(answers: Record<string, unknown>) {
+  const r = await open('/market', Object.assign(answers, { ...list(), ...answers }));
+  fireEvent.click(await screen.findByTestId('market-tab-apps', {}, slow));
+  fireEvent.click(await screen.findByTestId('store-app-app_1', {}, slow));
+  await screen.findByTestId('store-facts', {}, slow);
+  return r;
+}
+
+describe('YuhStore', () => {
+  it('sits under Apps: New until there are enough reviews, its price, and picks labelled as never paid', async () => {
+    await open('/market', { ...market, 'GET /v1/store': { picks: [card({ pick: true })], items: [card(), card({ id: 'app_2', name: 'TutorBridge', kind: 'connected-app', price: 499, monthly: true, stars: 4.4, reviews: 41 })], more: false } });
+    fireEvent.click(await screen.findByTestId('market-tab-apps', {}, slow));
+    expect((await screen.findByTestId('store-app-app_1', {}, slow)).textContent).toMatch(/New · Mini app · Works on YuhShi Lite.*Free/);
+    expect(screen.getByTestId('store-app-app_2').textContent).toContain('★ 4.4 (41)');
+    expect(screen.getByTestId('store-app-app_2').textContent).toContain('$4.99 a month');
+    expect(screen.getByTestId('store-picks').textContent).toContain('never paid');
+  }, 15000);
+
+  it('asks for each thing on its own after getting an app, everything off at the start', async () => {
+    const answers: Record<string, unknown> = { 'GET /v1/store/apps/app_1': { app: full() }, 'POST /v1/store/apps/app_1/add': {}, 'POST /v1/store/apps/app_1/allow': { install: install({ allowed: ['save'], toAsk: [] }) } };
+    const { api } = await openApp(answers);
+    answers['GET /v1/store/apps/app_1'] = { app: full({ has: true, install: install() }) };
+    fireEvent.click(screen.getByTestId('store-get'));
+    const sheet = await screen.findByTestId('store-uses-never', {}, slow);
+    expect(sheet.textContent).toContain('never');
+    for (const u of ['languages', 'save']) expect(box(u).checked).toBe(false);
+    expect(screen.getByTestId('store-uses-allow').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(box('save'));
+    fireEvent.click(screen.getByTestId('store-uses-allow'));
+    await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/allow'))?.body).toEqual({ allow: ['save'] }), slow);
+    expect((await screen.findByTestId('store-app-note', {}, slow)).textContent).toContain('Settings › Connected apps');
+  }, 20000);
+
+  it('a priced app offers its trial and Buy; one bought by the month never goes into YuhCart', async () => {
+    await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, monthly: true, trialDays: 7, priceCountry: 'NG' }) } });
+    expect(screen.getByTestId('store-trial').textContent).toContain('Try free for 7 days');
+    expect(screen.getByTestId('store-buy').textContent).toContain('a month');
+    expect(screen.queryByTestId('store-cart')).toBeNull();
+    expect(screen.queryByTestId('store-get')).toBeNull();
+    expect(screen.queryByTestId('store-open')).toBeNull();
+  }, 15000);
+
+  it('runs a mini app in a sealed frame and hears only that frame', async () => {
+    const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ has: true, install: install({ allowed: ['languages'], toAsk: [] }) }) }, 'POST /v1/store/apps/app_1/opened': {}, 'POST /v1/store/apps/app_1/use': { answer: { ok: true, value: ['en'] } } });
+    fireEvent.click(screen.getByTestId('store-open'));
+    const frame = (await screen.findByTestId('store-frame', {}, slow)) as HTMLIFrameElement;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.getAttribute('allow')).toBe('');
+    expect(frame.src).toContain('/v1/store/apps/app_1/run');
+    const asked = () => api.calls.filter((c) => c.path.endsWith('/use')).length;
+    window.dispatchEvent(new MessageEvent('message', { data: { yuhshi: 1, id: 1, use: 'languages' }, source: window }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(asked()).toBe(0);
+    window.dispatchEvent(new MessageEvent('message', { data: { yuhshi: 1, id: 1, use: 'languages' }, source: frame.contentWindow }));
+    await waitFor(() => expect(asked()).toBe(1), slow);
+  }, 20000);
+
+  it('Connected apps shows what each app can use, warns before access ends, and asks before removing', async () => {
+    const mine = { ...card({ has: true }), uses: ['languages'], keeps: 'Nothing', running: true, offReason: null, install: install({ allowed: ['languages'], toAsk: [], openedAt: new Date(Date.now() - 83 * 86_400_000).toISOString(), endsAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }) };
+    const { api } = await open('/settings/apps', { 'GET /v1/store/mine': { items: [mine] }, 'POST /v1/store/apps/app_1/remove': {} });
+    const row = await screen.findByTestId('store-connected-app_1', {}, slow);
+    expect(row.textContent).toContain('The languages you speak');
+    expect(within(row).getByTestId('store-state-app_1').textContent).toContain('Not opened for 83 days. Its access ends in 7 days unless you open it.');
+    fireEvent.click(within(row).getByTestId('store-remove-app_1'));
+    expect(api.calls.some((c) => c.path.endsWith('/remove'))).toBe(false);
+    fireEvent.click(await screen.findByTestId('store-remove-yes-app_1', {}, slow));
+    await waitFor(() => expect(api.calls.some((c) => c.path.endsWith('/remove'))).toBe(true), slow);
+  }, 20000);
+
+  it('reads a sign-in request only from its own address, and shows nothing without one', async () => {
+    expect(readAllowAsk({ pathname: '/market', search: '?app=app_1&back=https%3A%2F%2Fa.com' })).toBeNull();
+    expect(readAllowAsk({ pathname: ALLOW_PATH, search: '?app=app_1' })).toBeNull();
+    expect(readAllowAsk({ pathname: `${ALLOW_PATH}/`, search: '?app=app_1&back=https%3A%2F%2Fa.com%2Fb&want=name&state=s&challenge=c' })).toEqual({ app: 'app_1', back: 'https://a.com/b', want: 'name', state: 's', challenge: 'c' });
+    await open(ALLOW_PATH, {});
+    expect((await screen.findByTestId('store-allow-problem', {}, slow)).textContent).toContain('try again');
+    expect(screen.queryByTestId('store-allow-go')).toBeNull();
+  }, 15000);
+
+  it('Back from trying an app returns to its form, with what was typed', async () => {
+    const mine = { id: 'app_9', code: 'a9', kind: 'mini-app', category: 'tools', name: 'Dice', line: 'Two dice for any table', about: '', uses: [], keeps: 'Nothing', languages: ['en'], lite: true, offline: 'yes', price: { free: true }, family: false, address: null, returns: [], codeBytes: 137, icon: null, pictures: [], whatsNew: null, state: 'draft', reason: null, off: false, paused: false, hasLive: false, version: 0, running: false, hasSecret: false, missing: [], keepsOfPrice: null, people: null };
+    const { api } = await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: true, name: 'Ama Makes', paused: null, verified: false, maySell: false }, apps: [mine] }, 'PUT /v1/store/making/apps/app_9': { app: mine } });
+    fireEvent.click(await screen.findByTestId('store-made-app_9', {}, slow));
+    fireEvent.click(await screen.findByTestId('store-edit-try', {}, slow));
+    // What was typed is kept first, so nothing is lost by trying it.
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true), slow);
+    expect(((await screen.findByTestId('store-frame', {}, slow)) as HTMLIFrameElement).src).toContain('/v1/store/making/apps/app_9/try');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Back/ })[0]!);
+    expect(((await screen.findByTestId('store-edit-name', {}, slow)) as HTMLInputElement).value).toBe('Dice');
+  }, 20000);
+
+  it('developers read the rules and choose a name before anything else', async () => {
+    const { api } = await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: false, name: null, paused: null, verified: false, maySell: false }, apps: [] }, 'POST /v1/store/making/rules': {} });
+    const go = await screen.findByTestId('store-rules-go', {}, slow);
+    expect(go.getAttribute('aria-disabled')).toBe('true');
+    expect(screen.queryByTestId('store-new')).toBeNull();
+    fireEvent.change(screen.getByTestId('store-dev-name'), { target: { value: 'LinguaWorks' } });
+    fireEvent.click(screen.getByTestId('store-rules-read'));
+    fireEvent.click(screen.getByTestId('store-rules-go'));
+    await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/rules'))?.body).toEqual({ name: 'LinguaWorks' }), slow);
+  }, 15000);
+
+  it('has words for every use, category, kind and missing part, and says prices, stars and time in the reader’s way', () => {
+    for (const lang of ['en', 'ar']) {
+      const w = words(lang);
+      const has = (k: string) => expect(w.t(k as never), `${lang} ${k}`).toBeTruthy();
+      S.uses.forEach((u) => (has(`store.use.${u.id}`), has(`store.useHint.${u.id}`)));
+      S.categories.forEach((c) => has(`store.cat.${c}`));
+      S.kinds.filter((k) => !('opens' in k)).forEach((k) => has(`store.kind.${k.id}`));
+      ['name', 'line', 'about', 'icon', 'keeps', 'languages', 'price', 'code', 'address', 'returns'].forEach((m) => has(`store.missing.${m}`));
+    }
+    const w = words('en');
+    expect(appPriceWords(w, { price: null, currency: 'USD', monthly: false })).toBe('Free');
+    expect(starWords(w, { stars: 4, reviews: 10 })).toBe('★ 4.0 (10)');
+    expect([1, 21, 90].map((d) => usedWords(w, d))).toEqual(['Used for 1 day', 'Used for 3 weeks', 'Used for 3 months']);
+    expect(Object.keys(parts.store.colors).sort()).toEqual([...S.categories].sort());
+  });
+});

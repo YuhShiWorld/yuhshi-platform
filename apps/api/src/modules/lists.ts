@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { savedCounts, savedThings } from '../market/saved';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { labelsForText } from '@yuhshi/scan';
@@ -130,6 +131,7 @@ export async function applyListOp(ctx: AppContext, tx: Db, userId: string, op: {
   if (type === 'list.deleted') {
     if (list.kind !== 'own') return no('invalid', 'Watch later and Favourites can be emptied, not deleted.');
     await tx.query('DELETE FROM saved_list_items WHERE list_id = $1', [list.id]);
+    await tx.query('DELETE FROM market_list_items WHERE list_id = $1', [list.id]);
     await tx.query('UPDATE saved_lists SET deleted_at = $2, updated_at = $2 WHERE id = $1', [list.id, now.toISOString()]);
     return { payload: {} };
   }
@@ -150,19 +152,20 @@ export async function applyListOp(ctx: AppContext, tx: Db, userId: string, op: {
   return { payload: {} };
 }
 
-type ListOut = { id: string; kind: ListKind; name: string | null; visibility: 'private' | 'public'; count: number; cover: string | null; updatedAt: string; sort: 'newest' | 'oldest'; code: string | null };
+type ListOut = { id: string; kind: ListKind; name: string | null; visibility: 'private' | 'public'; count: number; cover: string | null; updatedAt: string; sort: 'newest' | 'oldest'; code: string | null; /** YuhMarket items kept beside the videos. */ things: number };
 
 /** Lists as one person may see them: the owner all of theirs (built-ins first), others only public ones. */
 async function listsOf(db: Db, ownerId: string, viewerId: string): Promise<ListOut[]> {
   const mine = ownerId === viewerId;
   const rows = await db.query<ListRow>(`SELECT * FROM saved_lists WHERE owner_id = $1 AND deleted_at IS NULL ${mine ? '' : "AND visibility = 'public'"} ORDER BY CASE kind WHEN 'later' THEN 0 WHEN 'favourites' THEN 1 ELSE 2 END, position, created_at LIMIT $2`, [ownerId, L.maxLists]);
+  const things = rows.length ? await savedCounts(db, rows.map((r) => r.id), viewerId) : new Map<string, number>();
   const out: ListOut[] = [];
   for (const r of rows) {
     const videos = await visibleItems(db, r.id, viewerId, 100, r.sort);
-    out.push({ id: r.kind === 'own' ? r.id : r.kind, kind: r.kind, name: r.name, visibility: r.visibility, count: videos.length, cover: videos[0]?.id ?? null, updatedAt: new Date(r.updated_at).toISOString(), sort: r.sort, code: r.visibility === 'public' ? r.code : null });
+    out.push({ id: r.kind === 'own' ? r.id : r.kind, kind: r.kind, name: r.name, visibility: r.visibility, count: videos.length, cover: videos[0]?.id ?? null, updatedAt: new Date(r.updated_at).toISOString(), sort: r.sort, code: r.visibility === 'public' ? r.code : null, things: things.get(r.id) ?? 0 });
   }
   // Watch later and Favourites always show for their owner, even before the first save.
-  if (mine) for (const kind of BUILT_IN as ListKind[]) if (!out.some((l) => l.kind === kind)) out.splice(kind === 'later' ? 0 : 1, 0, { id: kind, kind, name: null, visibility: 'private', count: 0, cover: null, updatedAt: new Date(0).toISOString(), sort: 'newest', code: null });
+  if (mine) for (const kind of BUILT_IN as ListKind[]) if (!out.some((l) => l.kind === kind)) out.splice(kind === 'later' ? 0 : 1, 0, { id: kind, kind, name: null, visibility: 'private', count: 0, cover: null, updatedAt: new Date(0).toISOString(), sort: 'newest', code: null, things: 0 });
   return out;
 }
 
@@ -244,6 +247,7 @@ export function listsModule(ctx: AppContext) {
         list: { id: req.params.list, kind: list?.kind ?? req.params.list, name: list?.name ?? null, visibility: list?.visibility ?? 'private', sort: list?.sort ?? 'newest', mine: owner === userId, link: list?.visibility === 'public' && list.code && username ? listLink(username, list.code) : null },
         items: (await withCodes(ctx.db, videos)).map((v) => item(v, who.get(v.owner_id))),
         unavailable,
+        things: list ? await savedThings(ctx.db, list.id, userId, ctx.now()) : [],
       });
     });
   };

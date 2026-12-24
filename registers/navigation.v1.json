@@ -329,6 +329,291 @@
    "path": "/market/selling/item"
   },
   {
+   "id": "discover.store-app",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "App"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/app"
+  },
+  {
+   "id": "discover.store-run",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.store-app",
+   "title": {
+    "en": "App"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/app/run"
+  },
+  {
+   "id": "discover.store-making",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Your apps in YuhStore"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/apps/making"
+  },
+  {
+   "id": "discover.store-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.store-making",
+   "title": {
+    "en": "App details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/apps/making/app"
+  },
+  {
+   "id": "discover.store-try",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.store-edit",
+   "title": {
+    "en": "Try it"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/apps/making/app/try"
+  },
+  {
+   "id": "discover.store-allow",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Sign in with YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/apps/allow"
+  },
+  {
+   "id": "discover.work",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.home",
+   "title": {
+    "en": "YuhWork"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work"
+  },
+  {
+   "id": "discover.work-service",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Service"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/service"
+  },
+  {
+   "id": "discover.work-ask",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-service",
+   "title": {
+    "en": "Ask for a quote"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/service/ask"
+  },
+  {
+   "id": "discover.work-mine",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Your work"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/mine"
+  },
+  {
+   "id": "discover.work-job",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-mine",
+   "title": {
+    "en": "Work"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/mine/work"
+  },
+  {
+   "id": "discover.work-quote",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-job",
+   "title": {
+    "en": "Your quote"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/mine/work/quote"
+  },
+  {
+   "id": "discover.work-offers",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Your services"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/services"
+  },
+  {
+   "id": "discover.work-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work-offers",
+   "title": {
+    "en": "Service details"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/services/service"
+  },
+  {
+   "id": "settings.apps",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Connected apps"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/apps"
+  },
+  {
    "id": "discover.exchanges",
    "kind": "screen",
    "tab": "world",
@@ -1662,6 +1947,25 @@
    "path": "/profile/cart"
   },
   {
+   "id": "profile.receipts",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Receipts"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/receipts"
+  },
+  {
    "id": "profile.plans",
    "kind": "screen",
    "tab": "profile",
@@ -1793,6 +2097,44 @@
    "offline": "device",
    "status": "live",
    "path": "/assist"
+  },
+  {
+   "id": "settings.my-data",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Download my data"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/download-data"
+  },
+  {
+   "id": "settings.leave",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Delete my account"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/delete-account"
   },
   {
    "id": "profile.letter",

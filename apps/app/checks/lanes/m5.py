@@ -20,6 +20,13 @@ STATES = [
     ('m5-pay-paid', '/profile/wallet?order=ord_1', True, 'm5-pay-paid'),
     ('m5-pay-failed', '/profile/wallet?order=ord_1', True, 'm5-pay-failed'),
     ('m5-pay-person', '/profile/wallet?order=ord_1', True, 'm5-pay-person'),
+    # In the buyer's own money, with its long amounts: the same screens, each price at 16,250 rupiah a dollar.
+    ('m5-pay-founders-local', '/profile/wallet', True, 'm5-pay-founders-local'),
+    ('m5-pay-paid-local', '/profile/wallet?order=ord_1', True, 'm5-pay-paid-local'),
+    ('m5-plans-free-local', '/profile/plans', True, 'm5-plans-free-local'),
+    ('m5-cart-local', '/profile/cart', True, 'm5-cart-local'),
+    ('m5-cart-pay-local', '/profile/cart', True, 'm5-cart-pay-local'),
+    ('m5-receipts-one-local', '/profile/receipts', True, 'm5-receipts-one-local'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -39,19 +46,54 @@ STATES = [
     ('m5-cart-pay', '/profile/cart', True, 'm5-cart-pay'),
     ('m5-cart-age', '/profile/cart', True, 'm5-cart-age'),
     ('m5-cart-done', '/profile/wallet?order=pay_1', True, 'm5-cart-done'),
+    ('m5-cart-one', '/profile/cart', True, 'm5-cart-one'),
+    ('m5-cart-twenty', '/profile/cart', True, 'm5-cart-twenty'),
+    ('m5-cart-reasons', '/profile/cart', True, 'm5-cart-reasons'),
+    ('m5-cart-all', '/profile/cart', True, 'm5-cart-all'),
+    ('m5-cart-apart', '/profile/cart', True, 'm5-cart-apart'),
+    ('m5-cart-small', '/profile/cart', True, 'm5-cart-small'),
+    ('m5-cart-paused', '/profile/cart', True, 'm5-cart-paused'),
+    ('m5-cart-paying', '/profile/wallet?order=pay_1', True, 'm5-cart-paying'),
+    ('m5-cart-released', '/profile/wallet?order=pay_1', True, 'm5-cart-released'),
+    ('m5-receipts', '/profile/receipts', True, 'm5-receipts'),
+    ('m5-receipts-one', '/profile/receipts', True, 'm5-receipts-one'),
+    ('m5-receipts-empty', '/profile/receipts', True, 'm5-receipts-empty'),
 ]
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
-    {'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Drum night, live from Kigali', 'option': None, 'picture': None, 'seller': {'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze'}, 'unitMinor': 500, 'amountMinor': 1000, 'maxQty': 4},
+    {'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Drum night, live from Kigali', 'option': None, 'picture': None, 'seller': {'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze'}, 'unitMinor': 500, 'amountMinor': 1000, 'maxQty': 4, 'when': '2026-12-27T18:00:00.000Z'},
     {'kind': 'course', 'id': 'crs_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kinyarwanda, step 1', 'problem': {'why': 'owned', 'message': 'You already have this.'}},
     {'kind': 'listing', 'id': 'lst_2', 'qty': 1, 'state': 'later', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Rain on a tin roof, 20 field recordings', 'option': 'Commercial licence', 'picture': None, 'seller': {'username': 'lena.k', 'displayName': 'Lena Kowalska'}, 'unitMinor': 1250, 'amountMinor': 1250, 'maxQty': 1},
 ]
 
 
+WHY = ['owned', 'yours', 'blocked', 'renews', 'tooMany', 'notYet', 'gone', 'soldOut', 'country', 'cancelled']
+
+
+def cart_items(st):
+    if st == 'm5-cart-one':
+        return CART[:1]
+    if st == 'm5-cart-twenty':
+        return [{**CART[i % 2], 'id': f'x{i}'} for i in range(20)]
+    if st == 'm5-cart-reasons':
+        # A changed price and a changed time, then every reason something can't be bought.
+        return [{**CART[0], 'wasMinor': 1499}, {**CART[1], 'wasWhen': '2026-12-26T18:00:00.000Z'}] + [{'kind': 'listing', 'id': w, 'qty': 1, 'state': 'in', 'at': CART[0]['at'], 'title': 'Harmattan colour set', 'problem': {'why': w, 'message': w}} for w in WHY]
+    if st == 'm5-cart-small':
+        return [{**CART[0], 'unitMinor': 20, 'amountMinor': 20}]
+    return CART
+
+
+RECEIPT = [
+    {'orderId': 'ord_01JD3Z8K7Q2M4N5P6R7S8TORD1', 'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'title': CART[0]['title'], 'option': 'Personal licence', 'taxMinor': 150, 'amountMinor': 1999, 'currency': 'USD', 'status': 'paid', 'next': None, 'test': True, 'seller': CART[0]['seller']},
+    {'orderId': 'ord_01JD3Z8K7Q2M4N5P6R7S8TORD2', 'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'title': CART[1]['title'], 'option': None, 'taxMinor': 0, 'amountMinor': 1000, 'currency': 'USD', 'status': 'refunded', 'note': 'The host cancelled this event.', 'why': 'cancelled', 'next': None, 'test': True, 'seller': CART[1]['seller']},
+    {'orderId': 'ord_01JD3Z8K7Q2M4N5P6R7S8TORD3', 'kind': 'listing', 'id': 'lst_2', 'qty': 1, 'title': CART[3]['title'], 'option': 'Commercial licence', 'taxMinor': 0, 'amountMinor': 1250, 'currency': 'USD', 'status': 'released', 'note': 'The last licence has just been sold.', 'why': 'soldOut', 'next': None, 'test': True, 'seller': CART[3]['seller']},
+]
+
+
 def cart(st, items=None):
-    items = CART if items is None else items
-    return {'ok': True, 'items': items, 'totalMinor': sum(i.get('amountMinor', 0) for i in items if i['state'] == 'in'), 'currency': 'USD', 'open': True, 'test': st != 'm5-cart-age', 'missing': ['age'] if st == 'm5-cart-age' else [], 'refused': []}
+    items = cart_items(st) if items is None else items
+    return {'ok': True, 'items': items, 'totalMinor': sum(i.get('amountMinor', 0) for i in items if i['state'] == 'in'), 'currency': 'USD', 'open': True, 'test': st != 'm5-cart-age', 'missing': ['age'] if st == 'm5-cart-age' else [], 'refused': [], 'together': st != 'm5-cart-apart', 'small': st == 'm5-cart-small'}
 
 KOFI = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 ADAEZE = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze', 'country': 'NG'}
@@ -77,8 +119,33 @@ def plans(st):
 
 
 
+LOCAL = '-local'
+
+
+def local(x):
+    """An answer with every amount in rupiah, and what it is in dollars beside a total."""
+    if isinstance(x, list):
+        return [local(i) for i in x]
+    if not isinstance(x, dict):
+        return x
+    out = {k: v * 16250 if k.endswith('Minor') and v is not None else local(v) for k, v in x.items()}
+    if 'currency' in x:
+        out['currency'] = 'IDR'
+        total = x.get('totalMinor', x.get('amountMinor'))
+        if total and ('open' in x):
+            out['usdMinor'] = total
+    return out
+
+
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
+    if st.endswith(LOCAL):
+        r = said(st[: -len(LOCAL)], method, path)
+        return r and (r[0], local(r[1]))
+    return said(st, method, path)
+
+
+def said(st, method, path):
     if not st.startswith('m5-'):
         return None
     if path.startswith('/v1/me/cart'):
@@ -89,12 +156,22 @@ def answer(api, method, path, req):
         # A change made on the phone stays 'saved here' in the pictures: the server doesn't answer it.
         return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if method == 'POST' else (200, cart(st))
     if path == '/v1/pay/price' and method == 'POST':
-        return 200, cart(st, [i for i in CART if i['state'] == 'in'])
+        return 200, cart(st, [i for i in cart_items(st) if i['state'] == 'in'])
+    if path == '/v1/pay/orders' and method == 'POST' and st == 'm5-cart-paused':
+        return 429, {'ok': False, 'code': 'rateLimited', 'field': 'paused', 'message': 'Several payments didn’t go through, so paying is paused for an hour. Try again later, or ask for help.'}
+    if path == '/v1/me/receipts':
+        return 200, {'ok': True, 'receipts': [] if st == 'm5-receipts-empty' else [
+            {'id': 'pay_1', 'at': '2026-12-23T10:05:00.000Z', 'currency': 'USD', 'test': True, 'amountMinor': 2999, 'backMinor': 1000, 'items': RECEIPT},
+            {'id': 'ord_9', 'at': '2026-12-17T10:05:00.000Z', 'currency': 'USD', 'test': True, 'amountMinor': 4999, 'backMinor': 0, 'items': [{**RECEIPT[0], 'orderId': 'ord_9', 'kind': 'plan', 'title': 'YuhPass Fam', 'option': None, 'seller': None, 'amountMinor': 4999, 'taxMinor': 0}]}]}
     if path == '/v1/pay/orders/pay_1':
+        if st == 'm5-cart-paying':
+            return 200, {'ok': True, 'orderId': 'pay_1', 'title': None, 'amountMinor': 2999, 'currency': 'USD', 'status': 'waiting', 'next': 'https://checkout.example/1', 'test': False, 'asked': True, 'paidAt': None, 'items': [{**i, 'status': 'waiting', 'note': None} for i in RECEIPT[:2]]}
+        if st == 'm5-cart-released':
+            return 200, {'ok': True, 'orderId': 'pay_1', 'title': None, 'amountMinor': 0, 'currency': 'USD', 'status': 'released', 'next': None, 'test': False, 'asked': True, 'paidAt': None, 'items': [RECEIPT[2]]}
         one = {'currency': 'USD', 'next': None, 'test': False, 'status': 'paid'}
-        return 200, {'ok': True, 'orderId': 'pay_1', 'title': None, 'amountMinor': 2999, 'currency': 'USD', 'status': 'paid', 'next': None, 'test': False, 'asked': True, 'paidAt': '2026-12-23T10:05:00.000Z', 'items': [
+        return 200, {'ok': True, 'orderId': 'pay_1', 'title': None, 'amountMinor': 1999, 'currency': 'USD', 'status': 'paid', 'next': None, 'test': False, 'asked': True, 'paidAt': '2026-12-23T10:05:00.000Z', 'items': [
             {**one, 'orderId': 'ord_1', 'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'title': CART[0]['title'], 'amountMinor': 1999},
-            {**one, 'orderId': 'ord_2', 'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'title': CART[1]['title'], 'amountMinor': 1000, 'status': 'refunded', 'note': 'The last ticket has just been sold.'}]}
+            {**one, 'orderId': 'ord_2', 'kind': 'ticket', 'id': 'evt_1', 'qty': 2, 'title': CART[1]['title'], 'amountMinor': 1000, 'status': 'released', 'note': 'The last ticket has just been sold.', 'why': 'soldOut'}]}
     if path == '/v1/me/points':
         return 200, {'ok': True, 'plan': 'plus', 'giftChoice': 'points', 'cashOut': {'minimumPoints': None, 'pointsPer10Usd': None, 'open': False, 'thisMonth': None}, 'canEarn': True, 'spending': 5250, 'cashable': 0, 'pointsPerUsd': 1000, 'week': {'days': 2, 'needed': 3, 'earned': False}, 'schedule': [{'id': 'daily-visit', 'points': 10, 'per': 'day'}], 'history': [{'id': 'pts_1', 'amount': 500, 'source': 'bonus', 'rule': 'plan-bonus-plus', 'at': '2026-12-16T09:00:00.000Z', 'cashable': False}]}
     if path == '/v1/pay/plans':
@@ -126,10 +203,19 @@ def answer(api, method, path, req):
 
 
 def prepare(page, setup):
+    if setup.endswith(LOCAL):
+        setup = setup[: -len(LOCAL)]
     if setup == 'm5-wallet-extras':
         page.get_by_test_id('wallet-hours').scroll_into_view_if_needed()
         return
-    if setup.startswith('m5-cart') and setup != 'm5-cart-done':
+    if setup.startswith('m5-receipts'):
+        page.get_by_test_id('receipts-empty' if setup == 'm5-receipts-empty' else 'receipt-pay_1').wait_for()
+        if setup == 'm5-receipts-one':
+            page.get_by_test_id('receipt-pay_1').click()
+            page.get_by_test_id('receipt-paid').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup.startswith('m5-cart') and setup not in ('m5-cart-done', 'm5-cart-paying', 'm5-cart-released'):
         page.get_by_test_id({'m5-cart-empty': 'cart-empty', 'm5-cart-failed': 'cart-problem'}.get(setup, 'cart-summary')).wait_for()
         if setup == 'm5-cart-changed':
             page.get_by_test_id('cart-item-ticket-evt_1-more').click()
@@ -138,9 +224,15 @@ def prepare(page, setup):
         if setup == 'm5-cart-offline':
             page.context.set_offline(True)
             page.get_by_test_id('cart-offline').wait_for()
-        if setup in ('m5-cart-pay', 'm5-cart-age'):
+        if setup == 'm5-cart-all':
+            page.get_by_test_id('cart-all').click()
+            page.get_by_test_id('cart-all-sure').scroll_into_view_if_needed()
+        if setup in ('m5-cart-pay', 'm5-cart-age', 'm5-cart-paused'):
             page.get_by_test_id('cart-pay').click()
             page.get_by_test_id('pay-items').wait_for()
+        if setup == 'm5-cart-paused':
+            page.get_by_test_id('pay-go').click()
+            page.get_by_test_id('pay-problem').wait_for()
         page.wait_for_timeout(400)
         return
     if setup.startswith('m5-plans'):

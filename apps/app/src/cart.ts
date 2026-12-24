@@ -20,7 +20,7 @@ import type { AppSession } from './session';
 
 export type CartItem = PricedItem & { state: 'in' | 'later'; /** Changed here and not sent yet. */ waiting?: boolean };
 type Change = { kind: CartKind; id: string; qty: number; state: 'in' | 'later' | 'gone'; at: string; title?: string };
-type View = { items: CartItem[]; open: boolean; test: boolean; missing: Missing[] };
+type View = { items: CartItem[]; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean; currency?: string; usdMinor?: number; smallestMinor?: number };
 type Kept = { view: View | null; changes: Change[]; changedAt: number };
 export type Cart = {
   items: CartItem[];
@@ -29,6 +29,14 @@ export type Cart = {
   open: boolean;
   test: boolean;
   missing: Missing[];
+  /** The money every price here is in, its total in US dollars where that is another currency, and the least a partner takes. */
+  currency: string;
+  usdMinor?: number;
+  smallestMinor?: number;
+  /** The whole total is too small for any payment partner. */
+  small: boolean;
+  /** Off when staff switched paying together off: each thing is then bought on its own. */
+  together: boolean;
   /** Nothing is known yet: neither from this device nor from YuhShi. */
   loading: boolean;
   /** Changes made here still have to reach YuhShi. */
@@ -38,7 +46,7 @@ export type Cart = {
 
 const KEY = 'cart';
 const keyOf = (i: { kind: string; id: string }) => `${i.kind}:${i.id}`;
-const EMPTY: Cart = { items: [], totalMinor: 0, open: true, test: false, missing: [], loading: true, waiting: false, problem: null };
+const EMPTY: Cart = { items: [], totalMinor: 0, open: true, test: false, missing: [], currency: 'USD', small: false, together: true, loading: true, waiting: false, problem: null };
 
 let session: AppSession | null = null;
 let platform: Platform | null = null;
@@ -77,6 +85,12 @@ function show(): void {
     open: view?.open ?? true,
     test: view?.test ?? false,
     missing: view?.missing ?? [],
+    currency: view?.currency ?? 'USD',
+    // Of the server's total, so only while nothing has changed here since.
+    ...(changes.length ? {} : { usdMinor: view?.usdMinor }),
+    smallestMinor: view?.smallestMinor,
+    small: !changes.length && !!view?.small,
+    together: view?.together !== false,
     loading: !view && !changes.length && !problem,
     waiting: changes.length > 0,
     problem,
@@ -88,7 +102,9 @@ function keep(): void {
 }
 
 /** Sends what changed here, or asks how the cart stands. One at a time; what changes meanwhile goes next. */
-function talk(): Promise<void> {
+function talk(opened = false): Promise<void> {
+  // Asked while another answer is on its way: what changed since the last look comes with the next one.
+  if (sending && opened) return sending.then(() => talk(true));
   if (sending) return sending;
   const run = (async () => {
     await restored;
@@ -97,10 +113,10 @@ function talk(): Promise<void> {
     if (!s || !who) return;
     for (;;) {
       const sent = [...changes];
-      const r = sent.length ? await s.api.post<View & { refused: Array<{ kind: CartKind; id: string }> }>('/v1/me/cart/changes', { changes: sent.map(({ title: _title, ...c }) => c) }) : await s.api.get<View>('/v1/me/cart');
+      const r = sent.length ? await s.api.post<View & { refused: Array<{ kind: CartKind; id: string }> }>('/v1/me/cart/changes', { changes: sent.map(({ title: _title, ...c }) => c) }) : await s.api.get<View>(opened ? '/v1/me/cart?opened=1' : '/v1/me/cart');
       if (me !== who) return;
       if (r.ok) {
-        view = { items: r.data.items, open: r.data.open, test: r.data.test, missing: r.data.missing };
+        view = { items: r.data.items, open: r.data.open, test: r.data.test, missing: r.data.missing, small: r.data.small, together: r.data.together, currency: r.data.currency, usdMinor: r.data.usdMinor, smallestMinor: r.data.smallestMinor };
         changes = changes.filter((c) => !sent.includes(c));
         problem = null;
       } else {
@@ -207,7 +223,13 @@ export function setHowMany(kind: CartKind, id: string, qty: number): void {
 }
 export const inCart = (kind: CartKind, id: string): boolean => find(kind, id)?.state === 'in';
 export const cartCount = (): number => now.items.filter((i) => i.state === 'in').length;
-export const refreshCart = (): Promise<void> => talk();
+/** `opened`: the person is looking at it, so what changed is shown now and not again. */
+export const refreshCart = (opened = false): Promise<void> => talk(opened);
+export function emptyCart(): CartItem[] {
+  const all = now.items;
+  for (const i of all) removeFromCart(i.kind, i.id);
+  return all;
+}
 
 const subscribe = (l: () => void) => {
   listeners.add(l);

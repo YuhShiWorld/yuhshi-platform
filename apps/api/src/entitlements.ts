@@ -30,6 +30,10 @@ export type Priced = {
   option?: string;
   /** Where YuhShi's server shows its picture, a path of this API ("/v1/market/items/…"). */
   picture?: string;
+  /** When it happens (an event), so a changed time is shown to whoever has it in YuhCart. */
+  when?: Date;
+  /** The tax inside the price of one, for the receipt. 0 until a tax partner works it out. */
+  taxMinor?: number;
   /** How many one person may buy at once (tickets, up to the event's limit). 1 when left out. */
   maxQty?: number;
   /** It renews (a monthly pack, a subscription): bought on its own, never through YuhCart. */
@@ -38,7 +42,14 @@ export type Priced = {
   details?: Record<string, unknown>;
 };
 /** Why something can't be bought by this person now, in plain words. */
-export type NotSold = { refuse: string; code?: ErrorCode };
+export type NotSold = {
+  refuse: string;
+  code?: ErrorCode;
+  /**
+   * Lets the app say it in the person's language. `gone` is also for what moderation took down: never say why.
+   */
+  why?: 'gone' | 'soldOut' | 'country' | 'cancelled';
+};
 export type PriceSource = (ctx: AppContext, id: string, buyerId: string) => Promise<Priced | NotSold>;
 
 export type PaidOrder = {
@@ -66,7 +77,15 @@ export type PaidHandler = (e: { ctx: AppContext; tx: Db; order: PaidOrder }) => 
  * that order is kept, its buyer gets the money for it back by itself and is told why (`message`, in plain words), and
  * anything else paid for in the same payment goes through.
  */
-export class CantGive extends Error {}
+export class CantGive extends Error {
+  /** `why`, where one fits, lets the app say it in the person's own language. */
+  constructor(
+    message: string,
+    readonly why: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven' | 'undone' | null = null,
+  ) {
+    super(message);
+  }
+}
 
 const prices = new Map<PayKind, PriceSource>();
 const paid = new Map<PayKind, PaidHandler[]>();

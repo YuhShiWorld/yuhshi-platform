@@ -88,6 +88,24 @@ async function finish(tx: Db, now: Date, o: Order, side: 'seller' | 'buyer'): Pr
   await tx.query('UPDATE market_orders SET money = $2, review_until = NULL, fix_by = NULL, updated_at = $3 WHERE id = $1', [o.id, side === 'seller' ? 'release' : 'refund', now.toISOString()]);
 }
 
+/** Money back without a reason, while the review window of a YuhStore app runs (14 days, yuhstoreRules.refundDays). */
+export async function askRefund(tx: Db, now: Date, orderId: string, buyerId: string | null): Promise<boolean> {
+  const o = (await tx.query<Order>(`SELECT * FROM market_orders WHERE id = $1 ${buyerId ? 'AND buyer_id = $2' : ''} FOR UPDATE`, buyerId ? [orderId, buyerId] : [orderId]))[0];
+  if (!o || o.kind !== 'app' || o.step !== 'delivered' || o.money !== 'held' || !o.review_until || new Date(o.review_until) <= now) return false;
+  await tx.query("UPDATE market_orders SET money = 'refund', review_until = NULL, updated_at = $2 WHERE id = $1", [o.id, now.toISOString()]);
+  await notify(tx, { userId: o.seller_id, kind: 'order-moved', subject: o.id, now });
+  return true;
+}
+
+/** Stopped before it was delivered: the whole payment goes back. Whether this person may stop it is the caller's to say. */
+export async function cancelOrder(tx: Db, now: Date, orderId: string, by: 'buyer' | 'seller' | 'yuhshi', actorId: string | null): Promise<boolean> {
+  const o = (await tx.query<Order>('SELECT * FROM market_orders WHERE id = $1 FOR UPDATE', [orderId]))[0];
+  if (!o || o.money !== 'held' || !['placed', 'paid', 'accepted', 'in-progress'].includes(o.step)) return false;
+  await recordStep(tx, now, o.id, 'cancelled', by, actorId);
+  await finish(tx, now, o, 'buyer');
+  return true;
+}
+
 /** The buyer has it and is happy: the partner may pay the seller. */
 export async function receive(ctx: AppContext, orderId: string, buyerId: string): Promise<Moved> {
   const now = ctx.now();
