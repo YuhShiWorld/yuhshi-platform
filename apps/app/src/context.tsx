@@ -48,8 +48,11 @@ export function AppProvider({ platform, session, initial, children }: { platform
   const [hidden, setHidden] = useState(false);
   const lowMemory = useMemo(() => platform.lowMemory(), [platform]);
 
+  // Made again only for another language. Made with the rest, it was new at every change of the session (each sync, the
+  // connection), and every list that loads "when the words change" emptied and loaded again: it blinked, and a tap in that
+  // moment was lost (2026-12-24, seen as lost taps in Firefox and WebKit).
+  const w = useMemo(() => words(lang), [lang]);
   const value = useMemo<AppContextValue>(() => {
-    const w = words(lang);
     return {
       platform,
       session,
@@ -95,7 +98,7 @@ export function AppProvider({ platform, session, initial, children }: { platform
         if (platform.applyLanguage(fresh.lang, directionOf(fresh.lang))) setRestart(true);
       },
     };
-  }, [platform, session, snap, lang, country, prefs, lowMemory, lastSignIn, restartNeeded, hidden]);
+  }, [platform, session, snap, w, lang, country, prefs, lowMemory, lastSignIn, restartNeeded, hidden]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

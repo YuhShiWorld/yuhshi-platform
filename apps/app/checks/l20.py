@@ -1427,8 +1427,11 @@ CHECK = r"""
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();
       range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
-      if (tops.size > 1) problems.push('word broken: ' + m[0].slice(0, 30));
+      // On two lines, not only measured apart: in Firefox the Arabic and the Latin letters of one word (وYuhGlints) have
+      // tops a pixel or two from each other on the same line. A real second line starts at least half a letter lower.
+      const bits = [...range.getClientRects()].filter((q) => q.width > 0);
+      const high = Math.min(...bits.map((q) => q.top)), low = Math.max(...bits.map((q) => q.top));
+      if (bits.length > 1 && low - high > Math.min(...bits.map((q) => q.height)) / 2) problems.push('word broken: ' + m[0].slice(0, 30) + ' ' + bits.map((q) => `${Math.round(q.left)},${Math.round(q.top)} ${Math.round(q.width)}x${Math.round(q.height)}`).join(' | '));
     }
   }
   // A writing bar is never cut (owner's screenshot, 2026-12-23: the box cut at the top of its sheet): nothing that
@@ -1573,7 +1576,9 @@ def settled(page, test_id):
     for _ in range(100):
         box = page.get_by_test_id(test_id).first.bounding_box()
         still = still + 1 if box and box == last else 0
-        if still >= 4:
+        # Longer than the writing bar's own second look at whether it fits (parts.composer.fitCheckMs plus motion.maxShift,
+        # 330 ms): pressed before that, a bar on a very short screen could move under the finger (WebKit, 2026-12-24).
+        if still >= 7:
             return
         last = box
         page.wait_for_timeout(60)
@@ -2812,7 +2817,11 @@ def run():
                     page.get_by_test_id('comment-words-vid_V1').click()
                     settled(page, 'comment-attach-vid_V1')
                     page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
-                    page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                    try:
+                        page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+                    except Exception:
+                        print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
+                        raise
                     # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
                     # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
                     page.wait_for_timeout(300)
