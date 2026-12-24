@@ -23,7 +23,7 @@ export default function Personal(props: PriceProps) {
         return (
           <>
             <ul className={styles.cards}>
-              <PriceCard name={planNames.pass.free} prices={['Free, for as long as you like']} points={['Exchanges, videos, chat and calls', 'YuhLessons to watch', `Keep ${w.number(POINTS.gifts.receiverShare.free, { style: 'percent' })} of every YuhGift you receive`, 'Ads, never chosen by anything about you']} />
+              <PriceCard name={planNames.pass.free} prices={['Free, for as long as you like']} points={['Exchanges, videos, chat and calls', 'YuhLessons to watch', `Keep ${w.number(POINTS.gifts.receiverShare.free, { style: 'percent' })} of every YuhGift you receive, as YuhPoints to spend`, 'Ads, never chosen by anything about you']} />
               {(['plus', 'pro', 'max', 'fam'] as const).map((tier) => (
                 <PriceCard key={tier} name={planNames.pass[tier]} prices={[w.t('plans.aMonth', { price: p.say(cents(tier, 'monthly')) }), w.t('plans.aYear', { price: p.say(cents(tier, 'yearly')) })]} points={planPoints(w, tier, p.hours(tier), B.plans.family.seats)} />
               ))}

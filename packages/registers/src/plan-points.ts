@@ -27,7 +27,8 @@ export function planPoints(w: PlanWords, tier: PaidTier, hours: number, seats: n
     case 'plus':
       return [t('f.hopHd'), t('f.goVideo'), pub, bonus];
     case 'pro':
-      // Pro keeps a smaller part of a gift than Free and Plus (registers/points.v1.json), so it is said before anyone pays.
+      // 80% on Pro, which can turn gifts into cash; 85% on Free and Plus, as points to spend (owner, 2026-12-08 and
+      // 2026-12-17). It is said before anyone pays.
       return [all('plus'), t('f.cash'), share('pro'), pub, bonus];
     case 'max':
       return [all('pro'), share('max'), pub, bonus];

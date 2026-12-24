@@ -22,7 +22,7 @@ import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 type Case = { id: string; number: string; user_id: string | null; open_key: string | null; email: string | null; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null; taken_by: string | null; taken_at: string | Date | null; merged_into: string | null; follows: string | null; first_answer_at: string | Date | null; solved_by: string | null };
 type Message = { id: string; case_id: string; staff_id: string | null; words: string; translated: string | null; photo_id: string | null; at: string | Date; received_at: string | Date | null; read_at: string | Date | null };
 const DAY = 86_400_000;
-const ROLE = 'feedback'; // "support" once the Console has that role (waitsFor.role).
+const ROLE = 'support';
 const iso = (d: string | Date) => new Date(d).toISOString();
 const NUMBERS = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 const caseNumber = () => `YS-${Array.from({ length: 6 }, () => NUMBERS[randomInt(NUMBERS.length)]).join('')}`;

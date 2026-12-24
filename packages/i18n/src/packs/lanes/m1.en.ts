@@ -863,7 +863,7 @@ export const m1En = {
   "post.why.learning": "it is about a YuhCourse you joined. These emails are always sent.",
   "post.why.support": "it is about a message you sent to YuhSupport. These emails are always sent.",
   "post.why.safety": "it is about safety. These emails are always sent.",
-  "post.why.business": "it is about a plan or an app you belong to. These emails are always sent.",
+  "post.why.business": "it is about a plan, an app or a business you belong to. These emails are always sent.",
   "post.why.legal": "the law asks us to tell you. These emails are always sent.",
   "post.why.choice.keep-ups": "you chose a summary of what you missed.",
   "post.why.choice.bookings": "you booked this and reminders are on.",

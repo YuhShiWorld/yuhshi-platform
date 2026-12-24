@@ -1,6 +1,8 @@
 import { brand } from '@yuhshi/tokens';
 import { editColour, hexToRgb } from './color';
 import { cropRect, ratio, type Edit, type TextItem } from './edits';
+import { lenses } from '@yuhshi/registers/lenses';
+import { drawLens } from './lens';
 import { itemPicture } from './item-pictures';
 import { lookOf, paintOf } from './text-layer';
 
@@ -76,6 +78,7 @@ export function renderEdit(src: Source, e: Edit, maxSide: number): HTMLCanvasEle
     }
     ctx.putImageData(area, x, y);
   }
+  drawLens(ctx, e.lens, outW, outH, lenses.motion.stillAt);
   for (const t of e.texts) drawText(ctx, t, outW, outH);
   return canvas;
 }

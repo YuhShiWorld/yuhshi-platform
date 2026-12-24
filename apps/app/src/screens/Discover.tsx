@@ -43,6 +43,7 @@ import { canShareOut, makeShareFiles, shareOut } from '../save/share-out';
 import { connectAccount, disconnectAccount, finished, postDirect, useDirectPosts, useShareLinks, type DirectPost, type ShareLink, type TikTokCreator } from '../share-direct';
 import { accountName, directFor, partsFor, platformsFor, type AccountId } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { openOutside } from '../outside';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
 import { AdSlot } from '../components/AdSlot';
@@ -4237,7 +4238,6 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
 }
 
 /** A post's address opens in a new tab on the web (YuhShi stays where it was) and in the platform's app on phones. */
-const openOutside = (url: string) => (Platform.OS === 'web' && typeof window !== 'undefined' ? void window.open(url, '_blank', 'noopener') : void Linking.openURL(url).catch(() => undefined));
 
 /** One post sent straight to a platform: where, its state in words, and what can be done next. */
 function DirectPostRow({ post, place, onAgain, onConnect }: { post: DirectPost; place: string; onAgain: () => void; onConnect: () => void }) {
@@ -4250,7 +4250,7 @@ function DirectPostRow({ post, place, onAgain, onConnect }: { post: DirectPost; 
         <Text variant="body.secondary">{`${where} · ${said}`}</Text>
         {post.problem && finished(post) && post.state !== 'posted' ? <Text variant="meta.footnote" tone="secondary">{post.problem}</Text> : null}
       </View>
-      {post.state === 'posted' && post.link ? <Button size="sm" variant="secondary" label={w.t('share.direct.open')} accessibilityLabel={w.t('share.direct.openLabel', { place })} onPress={() => openOutside(post.link!)} testID={`share-post-open-${post.id}`} /> : null}
+      {post.state === 'posted' && post.link ? <Button size="sm" variant="secondary" label={w.t('share.direct.open')} accessibilityLabel={w.t('share.direct.openLabel', { place })} onPress={() => openOutside(post.link!, 'page')} testID={`share-post-open-${post.id}`} /> : null}
       {post.state === 'failed' ? <Button size="sm" variant="secondary" label={w.t('common.tryAgain')} onPress={onAgain} testID={`share-post-again-${post.id}`} /> : null}
       {post.state === 'attention' ? <Button size="sm" variant="secondary" label={w.t('share.direct.signIn')} onPress={onConnect} testID={`share-post-connect-${post.id}`} /> : null}
     </View>

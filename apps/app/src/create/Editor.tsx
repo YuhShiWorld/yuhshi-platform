@@ -12,6 +12,8 @@ import { EditorFrame, FiltersPanel, LightPanel } from './frame';
 import { TextLayer } from './TextLayer';
 import { TextPanel } from './TextTools';
 import { readyItems } from './item-pictures';
+import { readyLens } from './lens';
+import { LensPanel } from '../components/LensPanel';
 
 /**
  * The photo editor (L27): crop and turn, light, YuhShi filters, text and blurred areas, one tool at a time on the
@@ -52,12 +54,12 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
     onDone(data);
   }
 
-  const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', blur: 'hide' };
+  const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', blur: 'hide', lens: 'fusion' };
   const tools = create.editor.tools.map((t) => ({
     id: t as Tool,
     label: w.t(`editor.tool.${t}` as WordKey),
     icon: icons[t as Tool] ?? 'edit',
-    marked: (t === 'crop' && (e.rotate !== 0 || e.flip || e.straighten !== 0 || e.zoom !== 1)) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'blur' && e.blurs.length > 0),
+    marked: (t === 'crop' && (e.rotate !== 0 || e.flip || e.straighten !== 0 || e.zoom !== 1)) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'blur' && e.blurs.length > 0),
   }));
   const S = create.editor.straighten;
   const Z = create.editor.zoom;
@@ -85,6 +87,8 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
       <LightPanel light={e.light} onChange={(light) => set({ light })} testPrefix="editor" />
     ) : tool === 'filters' ? (
       <FiltersPanel filters={FILTERS} filter={e.filter} strength={e.strength} previews={previews} onFilter={(filter) => set({ filter })} onStrength={(strength) => set({ strength })} testPrefix="editor" />
+    ) : tool === 'lens' ? (
+      <LensPanel value={e.lens ?? null} onChange={(lens) => void readyLens(lens).then((ok) => set({ lens: ok ? lens : null }))} testPrefix="editor" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} />
     ) : tool === 'blur' ? (

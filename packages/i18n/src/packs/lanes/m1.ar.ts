@@ -862,7 +862,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "post.why.learning": "تخص دورة YuhCourse انضممت إليها. تُرسل هذه الرسائل دائمًا.",
   "post.why.support": "تخص رسالة أرسلتها إلى YuhSupport. تُرسل هذه الرسائل دائمًا.",
   "post.why.safety": "تخص السلامة. تُرسل هذه الرسائل دائمًا.",
-  "post.why.business": "تخص خطة أو تطبيقًا أنت جزء منه. تُرسل هذه الرسائل دائمًا.",
+  "post.why.business": "تخص خطة أو تطبيقًا أو نشاطًا تجاريًا أنت جزء منه. تُرسل هذه الرسائل دائمًا.",
   "post.why.legal": "يطلب منا القانون إخبارك. تُرسل هذه الرسائل دائمًا.",
   "post.why.choice.keep-ups": "اخترت ملخصًا لما فاتك.",
   "post.why.choice.bookings": "حجزت هذا والتذكيرات مفعّلة.",

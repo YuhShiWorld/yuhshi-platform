@@ -33,6 +33,10 @@
    "on": false
   },
   {
+   "id": "business",
+   "on": true
+  },
+  {
    "id": "yuhshi-day",
    "on": true
   }
@@ -481,6 +485,129 @@
    "by": "finder"
   },
   {
+   "id": "ad-decided",
+   "area": "business",
+   "send": "must",
+   "sender": "notifications",
+   "what": "An ad was checked, or has to change",
+   "when": "at-once",
+   "opens": "/profile/business/ads",
+   "by": "finder"
+  },
+  {
+   "id": "ad-money",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "The money for ads is almost used",
+   "when": "at-once",
+   "opens": "/profile/business/ads",
+   "by": "finder"
+  },
+  {
+   "id": "ad-question",
+   "area": "business",
+   "send": "choose",
+   "choice": "business",
+   "sender": "notifications",
+   "what": "A question from an ad, unanswered for 10 minutes, once a day",
+   "when": "at-once",
+   "opens": "/profile/business/ads",
+   "by": "finder"
+  },
+  {
+   "id": "ad-week",
+   "area": "business",
+   "send": "choose",
+   "choice": "business",
+   "sender": "notifications",
+   "what": "What the ads of a business did last week",
+   "when": "weekly",
+   "opens": "/profile/business/ads",
+   "by": "finder"
+  },
+  {
+   "id": "campaign-decided",
+   "area": "business",
+   "send": "must",
+   "sender": "notifications",
+   "what": "A brief was checked",
+   "when": "at-once",
+   "opens": "/profile/business/briefs",
+   "by": "finder"
+  },
+  {
+   "id": "campaign-applied",
+   "area": "business",
+   "send": "choose",
+   "choice": "business",
+   "sender": "notifications",
+   "what": "Someone applied to a brief, once a day, never how many",
+   "when": "at-once",
+   "opens": "/profile/business/briefs",
+   "by": "finder"
+  },
+  {
+   "id": "campaign-step",
+   "area": "orders",
+   "send": "must",
+   "sender": "bookings",
+   "what": "A paid campaign moved on",
+   "when": "at-once",
+   "opens": "/profile/campaigns",
+   "by": "finder"
+  },
+  {
+   "id": "survey-decided",
+   "area": "business",
+   "send": "must",
+   "sender": "notifications",
+   "what": "A survey was checked",
+   "when": "at-once",
+   "opens": "/profile/business/insights",
+   "by": "finder"
+  },
+  {
+   "id": "survey-results",
+   "area": "business",
+   "send": "must",
+   "sender": "notifications",
+   "what": "A survey is finished",
+   "when": "at-once",
+   "opens": "/profile/business/insights",
+   "by": "finder"
+  },
+  {
+   "id": "survey-answers",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "A person decided about the pay for answers",
+   "when": "at-once",
+   "opens": "/profile/surveys",
+   "by": "finder"
+  },
+  {
+   "id": "bank-asked",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "A payment the buyer's bank asks back: opened, and how it ended",
+   "when": "at-once",
+   "opens": "/profile/receipts",
+   "by": "finder"
+  },
+  {
+   "id": "sale-asked",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "The same, to the seller",
+   "when": "at-once",
+   "opens": "/profile/getting-paid",
+   "by": "finder"
+  },
+  {
    "id": "day-soon",
    "area": "day",
    "send": "choose",
@@ -536,7 +663,6 @@
   }
  ],
  "waitsFor": {
-  "ads": "Ad approved or needs changes, budget almost used and weekly results come with YuhAds (M5).",
   "api-keys": "API key created or revoked and service status come with YuhDev keys.",
   "keep-up-requests": "YuhShi has no Keep up requests; new Keep ups and replies are in the summary.",
   "partner": "Real sending waits for the owner's email company (SMTP settings) and its signed notices of bounces and complaints.",

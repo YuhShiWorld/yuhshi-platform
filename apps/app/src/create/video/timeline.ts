@@ -1,4 +1,5 @@
 import { create } from '@yuhshi/registers';
+import type { LensPick } from '@yuhshi/registers/lenses';
 import { NO_LIGHT, type FilterId, type Light } from '../color';
 import type { TextItem } from '../edits';
 
@@ -54,6 +55,8 @@ export interface VideoEdit {
   light: Light;
   filter: FilterId;
   strength: number;
+  /** A lens over the picture (registers/lenses.v1.json); left out means none. */
+  lens?: LensPick | null;
   texts: TextItem[];
   /** False when muted (Mute, one tap). */
   sound: boolean;
@@ -202,7 +205,7 @@ export function outputTime(e: VideoEdit, index: number, t: number): number | nul
 /** Whether the edit changes anything, so an untouched video can be sent as chosen. */
 export function isUntouched(e: VideoEdit, seconds: number): boolean {
   const p = e.parts[0];
-  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.turn && !e.flip && !e.quiet?.length && Object.values(e.light).every((v) => v === 0);
+  return e.parts.length === 1 && !!p && p.start <= 0.001 && p.end >= seconds - 0.05 && e.speed === 1 && e.filter === 'original' && e.texts.length === 0 && e.sound && e.volume === 1 && !e.crop && !e.added && !e.enhance && !e.lens && !e.turn && !e.flip && !e.quiet?.length && Object.values(e.light).every((v) => v === 0);
 }
 
 export interface VideoHistory {

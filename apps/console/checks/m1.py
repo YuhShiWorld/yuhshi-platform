@@ -43,7 +43,7 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['connections' if state.startswith('emails') else 'feedback']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['connections' if state.startswith('emails') else 'support']}
                 elif url.endswith('/preview?lang=en'):
                     data = LOOK
                 elif url.endswith('/internal/v1/emails'):

@@ -6,6 +6,7 @@ import type { Db } from '@yuhshi/db';
 import { choiceOn, emailPrefs, emails as E, isPaused, type EmailId } from '@yuhshi/registers/emails';
 import { yuhshiDay as D, dayDate, worldTimes } from '@yuhshi/registers/yuhshi-day';
 import type { AppContext } from '../server';
+import { businessFinders } from '../business-mail';
 import { people } from '../modules/posts';
 import { line } from '../modules/push';
 import { localDay, post, type Said } from './send';
@@ -19,6 +20,8 @@ const rows = <T>(db: Db, sql: string, p: unknown[]) => db.query<T>(sql, p);
 type Titled = { id: string; user_id: string; title: string; at: string | Date };
 
 const finders: Partial<Record<EmailId, Find>> = {
+  // YuhAds, YuhCampaign, YuhSurvey and payments a bank asks back (session M5).
+  ...businessFinders,
   // Not the first way in, and not a device this account has used before.
   'new-device': async (db, a, b) =>
     (await rows<{ id: string; user_id: string; device_name: string | null; created_at: string | Date }>(db, `SELECT s.id, s.user_id, s.device_name, s.created_at FROM sessions s JOIN users u ON u.id = s.user_id
@@ -28,9 +31,10 @@ const finders: Partial<Record<EmailId, Find>> = {
     (await rows<{ id: string; name: string; at: string | Date }>(db, "SELECT u.id, n.name, u.username_undo_until AS at FROM users u JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.username_undo_until > $1::timestamptz + interval '1 day' AND u.username_undo_until <= $2::timestamptz + interval '1 day'", [a, b])).map((r) => ({ key: `${r.id}:${iso(r.at)}`, user: r.id, said: { vars: { name: `@${r.name}` } } })),
   refund: async (db, a, b) =>
     (await rows<Titled & { minor: string | number; currency: string }>(db, "SELECT id, user_id, title, back_since AS at, COALESCE(back_minor, charge_minor, amount_minor) AS minor, COALESCE(back_currency, charge_currency, currency) AS currency FROM pay_orders WHERE status = 'refunded' AND back_since > $1::timestamptz - interval '14 days' AND back_since <= $2", [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: { vars: { title: r.title }, facts: [['post.fact.amount', `p:${r.currency}:${r.minor}`], ['post.fact.order', r.id]] } })),
-  // Each step, to the side that didn't make it; both when YuhShi or the partner did. The first: to the two of them.
+  // Each step, to the side that didn't make it; both when YuhShi or the partner did. The first: to the two of them. A
+  // paid campaign has its own emails (business-mail.ts); only how its money ended by itself is told here.
   order: async (db, a, b) =>
-    (await rows<{ id: string; number: string; title: string; buyer_id: string; seller_id: string; step: string; by_who: string }>(db, "SELECT o.id, o.number, o.title, o.buyer_id, o.seller_id, s.step, s.by_who FROM market_order_steps s JOIN market_orders o ON o.id = s.order_id WHERE s.at > $1 AND s.at <= $2 AND s.step NOT IN ('paid', 'paid-out')", [a, b])).flatMap((o) =>
+    (await rows<{ id: string; number: string; title: string; buyer_id: string; seller_id: string; step: string; by_who: string }>(db, "SELECT o.id, o.number, o.title, o.buyer_id, o.seller_id, s.step, s.by_who FROM market_order_steps s JOIN market_orders o ON o.id = s.order_id WHERE s.at > $1 AND s.at <= $2 AND s.step NOT IN ('paid', 'paid-out') AND (o.way <> 'campaign' OR s.step = 'refunded' OR (s.step = 'received' AND s.by_who = 'yuhshi'))", [a, b])).flatMap((o) =>
       (o.step === 'placed' || !['buyer', 'seller'].includes(o.by_who) ? [o.buyer_id, o.seller_id] : [o.by_who === 'buyer' ? o.seller_id : o.buyer_id]).map((user) => ({ key: `${o.id}:${o.step}:${user}`, user, said: { vars: { title: o.title }, facts: [['post.fact.order', o.number], ['post.fact.now', `t:market.step.${o.step}`]] } as Said }))),
   booked: async (db, a, b) =>
     (await rows<Titled & { starts_at: string | Date; path: string }>(db, `SELECT e.id, p.user_id, e.title, p.going_at AS at, e.starts_at, '/world/events' AS path FROM yuh_event_people p JOIN yuh_events e ON e.id = p.event_id WHERE p.going_at > $1 AND p.going_at <= $2 AND e.host_id <> p.user_id AND e.cancelled_at IS NULL AND e.starts_at > $2

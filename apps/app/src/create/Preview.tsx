@@ -22,7 +22,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
     void loadImage(uri).then((i) => {
       if (!live) return;
       img.current = i;
-      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
+      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', lens: null, texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
     });
     return () => {
       live = false;
@@ -36,7 +36,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
     // picture has them painted in (export).
     const t = setTimeout(() => setShown(renderEdit(img.current!, { ...edit, texts: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8)), 40);
     return () => clearTimeout(t);
-  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.blurs, plain]);
+  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.lens, edit.blurs, plain]);
   useImperativeHandle(ref, () => ({
     async export(maxSide: number) {
       const i = img.current ?? (await loadImage(uri));

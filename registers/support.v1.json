@@ -115,8 +115,7 @@
   ]
  },
  "waitsFor": {
-  "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: an email account (apps/api/src/smtp.ts is ready for any)",
-  "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback"
+  "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: an email account (apps/api/src/smtp.ts is ready for any)"
  },
  "desk": {
   "source": "Owner, 2026-12-24: \"Apply all recommendations and any other improvements to make this more better\" and \"Put YuhAssist into consideration\".",

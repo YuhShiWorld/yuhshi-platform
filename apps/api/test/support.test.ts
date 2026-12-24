@@ -71,16 +71,24 @@ async function signIn(email: string) {
   const token = mail.last()!.text.match(/#token=([A-Za-z0-9_-]+)/)![1]!;
   return (await post('/v1/auth/email/finish', { token })).json() as { userId: string; sessionToken: string };
 }
-async function staff(email: string) {
+async function staff(email: string, role = 'support') {
   const first = await signIn(email);
   const id = `cred-${email}`;
   const reg = (await post('/v1/passkeys/register/options', {}, first.sessionToken)).json();
   await post('/v1/passkeys/register/verify', { challengeId: reg.challengeId, response: { id, challenge: reg.options.challenge }, name: 'Laptop' }, first.sessionToken);
   const opts = (await post('/v1/auth/passkey/options', {})).json();
   const done = (await post('/v1/auth/passkey/finish', { challengeId: opts.challengeId, response: { id, challenge: opts.options.challenge }, deviceName: 'Laptop' })).json();
-  await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{feedback}', now())", [first.userId]);
+  await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, $2, now())", [first.userId, [role]]);
   return done.sessionToken as string;
 }
+it('opens for the support role alone: YuhFeedback’s readers don’t see what people write to YuhSupport', async () => {
+  const at = (token: string) => app.inject({ url: '/internal/v1/support', headers: { authorization: `Bearer ${token}` } });
+  expect((await at(await staff('reader@example.com', 'feedback'))).statusCode).toBe(404);
+  const desk = await staff('desk@example.com');
+  expect((await at(desk)).statusCode).toBe(200);
+  expect((await app.inject({ url: '/internal/v1/feedback', headers: { authorization: `Bearer ${desk}` } })).statusCode).toBe(404);
+  expect((await app.inject({ url: '/internal/v1/whoami', headers: { authorization: `Bearer ${desk}` } })).json()).toMatchObject({ staff: true, roles: ['support'] });
+});
 const open = (t: string, more: object = {}) => post('/v1/me/support', { topic: 'videos', words: 'My video stays at Checking since this morning', lang: 'en', details: { device: 'web', country: 'CM', secret: 'x' }, ...more }, t);
 const later = (minutes: number) => (clock = new Date(clock.getTime() + minutes * 60_000));
 

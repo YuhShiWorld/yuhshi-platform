@@ -10,6 +10,8 @@ import { EditorFrame, FiltersPanel, LightPanel } from '../frame';
 import { TextLayer } from '../TextLayer';
 import { TextPanel } from '../TextTools';
 import { readyItems } from '../item-pictures';
+import { readyLens } from '../lens';
+import { LensPanel } from '../../components/LensPanel';
 import { SoundCheck } from './SoundCheck';
 import { TrimPanel } from './Trim';
 import { CropOverlay, CropPanel, wholePicture } from './Crop';
@@ -88,6 +90,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const [room, setRoom] = useState({ w: 0, h: 0 });
   const [making, setMaking] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  // A culture lens taken down since it was chosen: it comes off, and the editor says so.
+  const [lensGone, setLensGone] = useState(false);
   // Enhance: measuring the frames, or the note when the video already looks its best.
   const [enhancing, setEnhancing] = useState(false);
   const [enhanceNote, setEnhanceNote] = useState<'good' | 'failed' | null>(null);
@@ -121,7 +125,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         // A track chosen in the ＋ camera's Add sound comes in added, with the video's own sound muted (the camera
         // played the track while recording); unmute it here.
         const track = preset?.sound && isTrack(preset.sound) ? { added: libraryTrack(preset.sound), sound: false } : {};
-        setH(videoHistoryOf(fitToLimit({ ...first, ...(speed ? { speed } : {}), ...track })));
+        setH(videoHistoryOf(fitToLimit({ ...first, ...(speed ? { speed } : {}), ...track, ...(preset?.lens ? { lens: preset.lens } : {}) })));
       }
     });
     return () => {
@@ -131,6 +135,14 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const e = h?.now ?? null;
   editRef.current = e;
+  const lens = e?.lens ?? null;
+  useEffect(() => {
+    if (!lens) return;
+    void readyLens(lens).then((ok) => {
+      setLensGone(!ok);
+      if (!ok) setH((old) => (old ? changeVideo(old, { ...old.now, lens: null }) : old));
+    });
+  }, [lens]);
   // Every change is handed back half a second after the last one, so a camera draft keeps the edit (never lost).
   const onEdit = preset?.onEdit;
   useEffect(() => {
@@ -381,14 +393,14 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
 
   const tools = V.tools.map((t) => ({
     id: t as Tool | 'mute' | 'enhance',
-    label: w.t((t === 'light' || t === 'filters' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
-    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: 'music' } as Record<string, IconName>)[t] ?? 'edit',
-    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'text' && e.texts.length > 0) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
+    label: w.t((t === 'light' || t === 'filters' || t === 'lens' || t === 'text' ? `editor.tool.${t}` : `videoEditor.tool.${t}`) as WordKey),
+    icon: ({ parts: 'trim', crop: 'crop', speed: 'speed', light: 'light', filters: 'filters', text: 'text', sound: 'music', lens: 'fusion' } as Record<string, IconName>)[t] ?? 'edit',
+    marked: !!e && ((t === 'crop' && (!!e.crop || !!e.turn || !!e.flip)) || (t === 'speed' && e.speed !== 1) || (t === 'light' && LIGHT_KEYS.some((k) => e.light[k] !== 0)) || (t === 'filters' && e.filter !== 'original') || (t === 'lens' && !!e.lens) || (t === 'text' && e.texts.length > 0) || (t === 'sound' && (!!e.added || e.volume !== 1)) || (t === 'parts' && e.parts.length > 1)),
   }));
   // Mute: one tap turns the video's own sound off and on (owner, 2026-12-09).
   const mute = { id: 'mute' as const, label: w.t(e && !e.sound ? 'videoEditor.muted' : 'videoEditor.mute'), icon: (e && !e.sound ? 'sound-off' : 'sound') as IconName, marked: !!e && !e.sound };
   const everyTool = [...tools, mute, { id: 'enhance' as const, label: w.t(e?.enhance ? 'videoEditor.enhanced' : 'videoEditor.enhance'), icon: 'enhance' as const, marked: !!e?.enhance, disabled: enhancing }];
-  const QUICK = ['parts', 'crop', 'filters', 'mute'];
+  const QUICK = ['parts', 'crop', 'filters', 'lens', 'mute'];
   const allTools = full ? everyTool : [...everyTool.filter((t) => QUICK.includes(t.id)), { id: 'full' as const, label: w.t('studio.moreTools'), icon: 'more' as IconName, marked: false }];
   const speeds = V.speeds as readonly number[];
 
@@ -437,6 +449,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       </Text>
       {cut ? <Text variant="meta.footnote" color={colors.state.warning.text} align="center">{w.t('videoEditor.tooLong', { minutes: Math.round(V.maxSeconds / 60) })}</Text> : null}
       {making !== null ? <Text variant="body.secondary" align="center" accessibilityLiveRegion="polite" testID="video-editor-making">{w.t('videoEditor.making', { percent: making })}</Text> : null}
+      {lensGone ? <Text variant="meta.footnote" tone="secondary" align="center" accessibilityLiveRegion="polite">{w.t('lens.gone')}</Text> : null}
       {failed ? (
         <Banner tone="error" icon="failed" message={w.t('videoEditor.failed')} action={{ label: w.t('videoEditor.sendAsIs'), onPress: () => onDone('as-chosen') }} />
       ) : null}
@@ -486,6 +499,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       <LightPanel light={e.light} onChange={(light) => set({ light })} testPrefix="video" />
     ) : tool === 'filters' ? (
       <FiltersPanel filters={FILTERS} filter={e.filter} strength={e.strength} previews={previews} onFilter={(filter) => set({ filter })} onStrength={(strength) => set({ strength })} testPrefix="video" />
+    ) : tool === 'lens' ? (
+      <LensPanel value={lens} onChange={(next) => { setLensGone(false); set({ lens: next }); }} testPrefix="video" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} video={{ now, length: total }} />
     ) : tool === 'sound' ? (

@@ -22,7 +22,7 @@ import { laneTabs, type LaneTab } from './lanes/index';
 
 type Phase = 'loading' | Gate | 'ready';
 type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights' | LaneTab['id'];
-export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation';
+export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation' | 'culture';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
