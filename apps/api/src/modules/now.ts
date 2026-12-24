@@ -3,7 +3,9 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { reportReason, safety } from '@yuhshi/registers';
-import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, nowOpen, type Gender, type GenderPreference, type Seeker } from '@yuhshi/registers/now';
+import { featureOnFor } from '../switches';
+import { launchBarMissing } from '@yuhshi/registers/launch-bar';
+import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, type Gender, type GenderPreference, type Seeker } from '@yuhshi/registers/now';
 import { calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -60,8 +62,8 @@ async function me(db: Db, id: string): Promise<Me | null> {
   return (await db.query<Me>('SELECT id, country, gender, pass_plan AS plan, created_at, age_checked_at, languages FROM users WHERE id = $1', [id]))[0] ?? null;
 }
 
-/** Open in this country: in tests and previews always; live only when the whole launch bar is met there. */
-const isOpen = (ctx: AppContext, country: string | null) => ctx.environment !== 'live' || nowOpen(country);
+/** In tests and previews always; live only when the whole launch bar is met. Which countries: Console, Switches. */
+const isOpen = async (ctx: AppContext, country: string | null) => (ctx.environment !== 'live' || (country !== null && launchBarMissing().length === 0)) && (await featureOnFor(ctx, 'yuhhop', country));
 
 /** The notice when YuhHop opens in your country (B9); its kind joins the notifications register through M. */
 const HOP_OPEN = 'hop-open';
@@ -72,7 +74,7 @@ const hopOpenKind = (): NotificationKind | null => ((NOTIFICATION_KINDS as reado
  * hour. A person whose country changed is told only if their country now is open. Until the notice kind is in the
  * register, nobody is dropped from the list, so nobody misses it.
  */
-export async function hopOpenSweep(ctx: AppContext, open: (country: string | null) => boolean = (c) => isOpen(ctx, c)): Promise<{ told: number }> {
+export async function hopOpenSweep(ctx: AppContext, open: (country: string | null) => boolean | Promise<boolean> = (c) => isOpen(ctx, c)): Promise<{ told: number }> {
   const kind = hopOpenKind();
   if (!kind) return { told: 0 };
   const rows = await ctx.db.query<{ user_id: string; country: string | null }>(
@@ -81,7 +83,7 @@ export async function hopOpenSweep(ctx: AppContext, open: (country: string | nul
   const t = ctx.now();
   let told = 0;
   for (const r of rows) {
-    if (!open(r.country)) continue;
+    if (!(await open(r.country))) continue;
     if (await notify(ctx.db, { userId: r.user_id, kind, subject: `hop-open:${r.country}`, actorId: null, link: r.country ? { country: r.country } : {}, now: t })) told++;
     await ctx.db.query('DELETE FROM now_waitlist WHERE user_id = $1', [r.user_id]);
   }
@@ -241,8 +243,8 @@ export function nowModule(ctx: AppContext) {
       if (!m) return reply;
       const t = ctx.now();
       const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
-      const genderOpen = isPreview(ctx) || (m.country !== null && (NOW.gender.openCountries as readonly string[]).includes(m.country));
-      const open = isOpen(ctx, m.country);
+      const genderOpen = await featureOnFor(ctx, 'hop-gender', m.country);
+      const open = await isOpen(ctx, m.country);
       // "We'll tell you when": the person is kept on the list for their country until it opens there (B9).
       if (!open && m.country) {
         await ctx.db.query('INSERT INTO now_waitlist (user_id, country, asked_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET country = $2', [m.id, m.country, t.toISOString()]);
@@ -295,7 +297,7 @@ export function nowModule(ctx: AppContext) {
       const t = ctx.now();
       if (!m.age_checked_at) return fail(reply, 'forbidden', 'Check your age first. YuhHop is for adults only.');
       if (!m.country) return fail(reply, 'invalid', 'Choose your country first.');
-      if (!isOpen(ctx, m.country)) return fail(reply, 'notOpenYet', 'YuhHop opens in your country soon. We will tell you when.');
+      if (!(await isOpen(ctx, m.country))) return fail(reply, 'notOpenYet', 'YuhHop opens in your country soon. We will tell you when.');
       const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
       if (left === 0) return fail(reply, 'rateLimited', 'New accounts can meet a set number of people a day. You can meet more tomorrow.');
       const open = await currentCall(ctx.db, m.id, ctx.now());
@@ -304,7 +306,7 @@ export function nowModule(ctx: AppContext) {
 
       const b = req.body ?? {};
       const asked = typeof b.wants === 'string' && WANTS.has(b.wants) ? (b.wants as GenderPreference) : 'anyone';
-      const wants = allowedPreference({ asked, gender: m.gender, plus: plusOf(m), country: m.country, preview: isPreview(ctx) });
+      const wants = allowedPreference({ asked, gender: m.gender, plus: plusOf(m), open: await featureOnFor(ctx, 'hop-gender', m.country) });
       const countries = Array.isArray(b.countries) ? b.countries.filter((c): c is string => typeof c === 'string' && /^[A-Z]{2}$/.test(c)).slice(0, 20) : [];
       const learning = typeof b.learning === 'string' && LANG.test(b.learning) ? b.learning : null;
       const self: Seeker = { userId: m.id, gender: m.gender, wants, countries, country: m.country, learning, speaks: m.languages };

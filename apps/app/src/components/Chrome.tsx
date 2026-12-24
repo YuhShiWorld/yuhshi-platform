@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { borderWidth, brand, cinema, gradients, iconSize, neutral, radius, space, toCssGradient, touchTarget, parts } from '@yuhshi/tokens';
 import { navigation } from '@yuhshi/registers';
 import { Banner, cardLift, CreateMark, move, useOnVideoShadow, GlassButton, RailButton, Icon, IconButton, Text, useReducedMotion, useTheme, useSpacing, type IconName, Logo, KeyboardScroll, NewSpark, useKeyboardOpen } from '@yuhshi/ui';
+import { ClosedHere } from '../closed-here';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
 import { useUnread } from '../dots';
@@ -472,7 +473,10 @@ export function Page({ children, testID, footer, onScrollY }: { children: ReactN
       contentContainerStyle={{ flexGrow: 1, paddingVertical: edge }}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: parts.page.sectionGap }}>{children}</View>
+      <View style={{ width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', gap: parts.page.sectionGap }}>
+        {testID ? <ClosedHere testID={testID} /> : null}
+        {children}
+      </View>
     </KeyboardScroll>
   );
   if (!footer) return scroll;

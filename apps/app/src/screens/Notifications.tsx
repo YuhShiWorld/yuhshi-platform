@@ -84,6 +84,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
+    else if (n.kind === 'invite-joined') nav.open('profile.invite');
     // YuhShi Day: tomorrow, or today.
     else if (n.kind.startsWith('day-')) nav.open('day.home');
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.

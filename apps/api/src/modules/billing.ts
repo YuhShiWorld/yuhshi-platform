@@ -37,7 +37,7 @@ type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' |
 const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself, back_minor';
 const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at, charge_minor, charge_currency, took_minor';
 /** Things people sell each other: bought once each, after the age check. */
-const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app'];
+const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app', 'work'];
 
 /** Whether payments are taken here: in test mode always (no money moves), live only where the country is open to money. */
 export function moneyOpen(ctx: Pick<AppContext, 'environment'>, country: string | null): boolean {

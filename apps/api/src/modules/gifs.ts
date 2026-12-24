@@ -12,6 +12,7 @@ import type { Db } from '@yuhshi/db';
 import { mayLandHard } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { partnersOn } from '../switches';
 import { offPlatform } from './posts';
 
 const PER_PAGE = 24;
@@ -20,6 +21,7 @@ const PER_PAGE = 24;
 export async function gifPartner(ctx: AppContext): Promise<GifPartner | null> {
   if (ctx.providers.gifs) return ctx.providers.gifs;
   const key = await ctx.vault.get(vaultName('klipy', ctx.environment, 'apiKey')).catch(() => undefined);
+  if (key && !(await partnersOn(ctx.db, ['klipy'], null)).length) return null;
   return key ? klipyGifs({ apiKey: key, fetch: ctx.fetch as never }) : null;
 }
 

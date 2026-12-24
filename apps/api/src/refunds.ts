@@ -91,6 +91,14 @@ export async function takeBack(ctx: AppContext, orderId: string, because: { mess
     if (credit && credit.status !== 'ready') return true;
     await tx.query("UPDATE pay_orders SET status = 'refunding', note = $2, note_why = $3 WHERE id = $1", [o.id, because.message, because.why]);
     await tx.query('UPDATE pay_owned SET removed_at = $2 WHERE order_id = $1 AND removed_at IS NULL', [o.id, now]);
+    // What renews ends where the time still paid for ends; with nothing left it is over, so it is never charged again.
+    await tx.query(
+      `UPDATE pay_renewals r SET ends_at = p.until, price_minor = NULL, charge_minor = NULL, charge_currency = NULL, told_at = NULL, charge_from = NULL, tries = 0, tried_at = NULL, order_id = NULL
+         FROM (SELECT user_id, kind, item_id, max(until) AS until FROM pay_owned WHERE removed_at IS NULL AND until > $2 GROUP BY user_id, kind, item_id) p, pay_owned gone
+        WHERE gone.order_id = $1 AND r.user_id = gone.user_id AND r.kind = gone.kind AND r.item_id = gone.item_id AND p.user_id = r.user_id AND p.kind = r.kind AND p.item_id = r.item_id`, [o.id, now]);
+    await tx.query(
+      `DELETE FROM pay_renewals r USING pay_owned gone WHERE gone.order_id = $1 AND r.user_id = gone.user_id AND r.kind = gone.kind AND r.item_id = gone.item_id
+          AND NOT EXISTS (SELECT 1 FROM pay_owned p WHERE p.user_id = r.user_id AND p.kind = r.kind AND p.item_id = r.item_id AND p.removed_at IS NULL AND (p.until IS NULL OR p.until > $2))`, [o.id, now]);
     await tx.query("UPDATE pay_seller_credits SET status = 'back' WHERE order_id = $1", [o.id]);
     const ready = credit?.amount_minor ?? 0;
     const at = (account: string, minor: number) => (minor ? [{ account, amount: money(minor, o.currency) }] : []);

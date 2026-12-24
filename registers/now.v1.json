@@ -120,7 +120,7 @@
    "humanReview24x7": false,
    "newAccountCap": true
   },
-  "openCountries": [],
+  "openCountries": "switched on one country at a time in the Console (registers/switches.v1.json yuhhop)",
   "onPhoneNudityCheckNote": "Built 2026-12-23. Turns true once it is checked on real phones (claude/real-phone-checks.md) and the phone apps have it; until then YuhHop stays preview only."
  },
  "subtitles": {
@@ -147,7 +147,7 @@
   "shown": "never publicly, never searchable",
   "promise": "a preference, not a promise: when nobody fits, the person waits; nobody else is forced on them",
   "status": "off in every country until counsel clears equal-treatment and consumer rules there (owner, 2026-12-09)",
-  "openCountries": [],
+  "openCountries": "switched on one country at a time in the Console, with a note saying which lawyer cleared it (registers/switches.v1.json hop-gender)",
   "exception": "the one exception to no pay-to-connect (owner approved)"
  },
  "never": [

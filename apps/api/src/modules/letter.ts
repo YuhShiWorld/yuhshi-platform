@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import { switches } from '@yuhshi/registers/switches';
+import { offFor } from '../switches';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { languageInfo, words, type WordKey } from '@yuhshi/i18n';
@@ -23,7 +25,7 @@ interface Issue {
   id: string; status: 'draft' | 'review' | 'approved'; note: string; notes: Record<string, string>; post_ids: string[]; made_by: string; submitted_by: string | null;
   approved_by: string | null; approved_at: string | Date | null; returned: string | null; created_at: string | Date; sent: number; opened: number; unsubscribed: number;
 }
-type Post = { cover: { id: string; alt: string } | null; id: string; slug: string; title: string; summary: string; inShort: string[]; topics: string[]; translated: boolean };
+type Post = { cover: { id: string; alt: string } | null; id: string; slug: string; title: string; summary: string; inShort: string[]; topics: string[]; translated: boolean; feature: string | null };
 
 const HOUR = 3_600_000;
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
@@ -41,7 +43,7 @@ const page = (ctx: AppContext, lang: string, path: string) => `${ctx.siteOrigin}
 
 /** The issue's posts as they are now, in one language: a correction shows corrected, an unpublished post is gone. */
 async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: string): Promise<Post[]> {
-  const rows = await ctx.db.query<{ id: string; slug: string; status: string; live_title: string | null; live_summary: string | null; live_in_short: string[] | null; live_topics: string[] | null; live_cover_id: string | null; live_cover_alt: string | null; publish_at: string | Date | null; embargo_until: string | Date | null; t_title: string | null; t_summary: string | null; t_in_short: string[] | null }>(
+  const rows = await ctx.db.query<{ id: string; slug: string; status: string; live_title: string | null; live_summary: string | null; live_in_short: string[] | null; live_topics: string[] | null; live_feature: string | null; live_cover_id: string | null; live_cover_alt: string | null; publish_at: string | Date | null; embargo_until: string | Date | null; t_title: string | null; t_summary: string | null; t_in_short: string[] | null }>(
     `SELECT p.*, t.title AS t_title, t.summary AS t_summary, t.in_short AS t_in_short
        FROM blog_posts p LEFT JOIN blog_translations t ON t.post_id = p.id AND t.lang = $2 AND t.passed
       WHERE p.id = ANY($1)`,
@@ -51,7 +53,7 @@ async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: st
   return issue.post_ids.flatMap((id) => {
     const r = by.get(id);
     if (!r || r.live_title === null || r.status === 'unpublished' || !isPublic({ status: 'published', publishAt: iso(r.publish_at), embargoUntil: iso(r.embargo_until) }, ctx.now())) return [];
-    return [{ cover: r.live_cover_id ? { id: r.live_cover_id, alt: r.live_cover_alt ?? '' } : null, id: r.id, slug: r.slug, title: r.t_title ?? r.live_title, summary: r.t_summary ?? r.live_summary ?? '', inShort: r.t_title ? (r.t_in_short ?? []) : (r.live_in_short ?? []), topics: r.live_topics ?? [], translated: lang === 'en' || r.t_title !== null }];
+    return [{ cover: r.live_cover_id ? { id: r.live_cover_id, alt: r.live_cover_alt ?? '' } : null, id: r.id, slug: r.slug, title: r.t_title ?? r.live_title, summary: r.t_summary ?? r.live_summary ?? '', inShort: r.t_title ? (r.t_in_short ?? []) : (r.live_in_short ?? []), topics: r.live_topics ?? [], translated: lang === 'en' || r.t_title !== null, feature: r.live_feature }];
   });
 }
 
@@ -133,9 +135,14 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
       [issue.id, iso(issue.approved_at)],
     );
     const inLang = new Map<string, Post[]>();
+    const closedIn = new Map<string | null, Set<string>>();
     for (const s of people.filter((x) => isDue({ day: x.day, hour: x.hour, timeZone: x.time_zone }, now))) {
       if (!inLang.has(s.lang)) inLang.set(s.lang, await postsOf(ctx, issue, s.lang));
-      const posts = postsFor(s.topics, inLang.get(s.lang)!);
+      // Nothing about a service that isn't open where they are, except Safety, which goes to everyone: the country on their account; without one, only what is off everywhere.
+      const country = s.user_id ? ((await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [s.user_id]))[0]?.country ?? null) : null;
+      if (!closedIn.has(country)) closedIn.set(country, new Set((await offFor(ctx, switches.features, country)).map((f) => f.id)));
+      const closed = closedIn.get(country)!;
+      const posts = postsFor(s.topics, inLang.get(s.lang)!).filter((p) => !p.feature || !closed.has(p.feature) || p.topics.includes('safety'));
       const first = await ctx.db.query('INSERT INTO letter_sends (issue_id, subscriber_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING issue_id', [issue.id, s.id, now.toISOString()]);
       if (!first.length || !posts.length) continue;
       try {

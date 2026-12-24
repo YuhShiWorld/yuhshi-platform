@@ -14,6 +14,7 @@ STATES = [
     ('m1-push-card', '/notifications', True, 'm1-push-card'),
     ('m1-keep-up-news', '/notifications', True, 'm1-keep-up-news'),
     ('m1-keep-up-news-none', '/notifications', True, 'm1-keep-up-news-none'),
+    ('m1-find-me', '/settings/safety', True, 'm1-find-me'),
     ('m1-search', '/settings', True, 'm1-search'),
     ('m1-search-more', '/settings', True, 'm1-search-more'),
     ('m1-search-none', '/settings', True, 'm1-search-none'),
@@ -231,6 +232,10 @@ def prepare(page, setup):
         page.get_by_test_id('note-evt_r1').click()
         page.get_by_test_id('news-none' if setup.endswith('none') else 'news-vid_k1').wait_for()
         page.wait_for_timeout(300)
+        return
+    if setup == 'm1-find-me':
+        page.get_by_test_id('find-me').scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
         return
     if setup.startswith('m1-search'):
         page.keyboard.press('Control+k')

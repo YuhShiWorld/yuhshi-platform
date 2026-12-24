@@ -528,6 +528,8 @@ describe('YuhMarket: orders', () => {
     await sweepOrders(full).catch(() => undefined);
     expect(pay.refunded(again)).toBe(300);
     expect(await until()).toBe(month(1));
+    const renews = async () => (await db.query<{ ends_at: string | Date }>('SELECT ends_at FROM pay_renewals WHERE user_id = $1', [zuri.userId])).map((r) => new Date(r.ends_at).toISOString());
+    expect(await renews()).toEqual([month(1)]);
     // Tickets never fill a seller's hands: one event sells many at once.
     await db.query("UPDATE market_orders SET kind = 'ticket' WHERE id LIKE 'ord_x%'");
     expect(await salePrice(db, id, 'monthly', late.userId)).not.toBeNull();
