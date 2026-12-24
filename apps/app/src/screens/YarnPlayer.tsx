@@ -58,6 +58,7 @@ import { canChat, openChat } from '../chat';
 import { sendChat, takeBack, UNDO_MS, useOutgoing, type ChatBody, type ChatReaction } from '../chat-store';
 import { ControlsCircle, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
 import { ChatHost } from '../components/ChatHost';
+import { LeaveHost } from '../components/LeaveHost';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
 import { firstUnwatched, onYarnRequest, openYarns, shortAgo, tapZone, textSeconds, yarnOrder, yarnQuery, yarnsAhead, yarnStep, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest } from '../yarns';
@@ -77,6 +78,7 @@ export function YarnHost({ nav }: { nav: Navigate }) {
     <>
       {/* `openChat` from anywhere (YuhChat, build session M1) is listened to here, beside the YuhYarns. */}
       <ChatHost nav={nav} />
+      <LeaveHost />
       {req ? <YarnPlayer key={req.key} request={req.r} nav={nav} onClose={() => setReq(null)} /> : null}
     </>
   );

@@ -32,7 +32,9 @@ export async function pickItemFile(endings: readonly string[]): Promise<ChosenFi
 
 type Sent = { listing: MyListing };
 const TRIES = 3;
-export async function sendItemFile(api: Api, listingId: string, file: ChosenFile, role: 'item' | 'clip', onProgress: (share: number) => void): Promise<ApiResult<Sent>> {
+export const sendItemFile = (api: Api, listingId: string, file: ChosenFile, role: 'item' | 'clip', onProgress: (share: number) => void): Promise<ApiResult<Sent>> => sendInPieces<Sent>(api, `/v1/market/listings/${listingId}`, file, { role }, onProgress);
+/** Sends a file in pieces to `${base}/pieces`, then has it put together at `${base}/files` (YuhWork uses it too). */
+export async function sendInPieces<T>(api: Api, base: string, file: ChosenFile, more: Record<string, unknown>, onProgress: (share: number) => void): Promise<ApiResult<T>> {
   const total = Math.max(1, Math.ceil(file.size / F.pieceBytes));
   const set = `set-${Date.now().toString(36)}-${Math.floor(Math.random() * 0xffffffff).toString(36)}`;
   const send = async (have: ReadonlySet<number>): Promise<ApiResult<{ n: number }> | null> => {
@@ -41,7 +43,7 @@ export async function sendItemFile(api: Api, listingId: string, file: ChosenFile
       if (have.has(n)) continue;
       const part = file.blob.slice(n * F.pieceBytes, Math.min(file.size, (n + 1) * F.pieceBytes));
       let r: ApiResult<{ n: number }> | null = null;
-      for (let i = 0; i < TRIES && !(r?.ok || r?.kind === 'refused' || r?.kind === 'signed-out'); i++) r = await api.upload<{ n: number }>(`/v1/market/listings/${listingId}/pieces?set=${set}&n=${n}`, part, 'application/x-yuhshi-piece');
+      for (let i = 0; i < TRIES && !(r?.ok || r?.kind === 'refused' || r?.kind === 'signed-out'); i++) r = await api.upload<{ n: number }>(`${base}/pieces?set=${set}&n=${n}`, part, 'application/x-yuhshi-piece');
       if (!r!.ok) return r;
       onProgress(++done / total);
     }
@@ -49,7 +51,7 @@ export async function sendItemFile(api: Api, listingId: string, file: ChosenFile
   };
   const failed = await send(new Set());
   if (failed && !failed.ok) return failed;
-  const finish = () => api.post<Sent>(`/v1/market/listings/${listingId}/files`, { set, count: total, name: file.name, role });
+  const finish = () => api.post<T>(`${base}/files`, { set, count: total, name: file.name, ...more });
   const r = await finish();
   if (r.ok || r.field !== 'pieces') return r;
   const again = await send(new Set());

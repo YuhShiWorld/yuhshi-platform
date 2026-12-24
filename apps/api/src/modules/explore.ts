@@ -9,6 +9,7 @@ import { canOpen, endsBy, explore as X, overlaps, remindersDue, timeAllowed, typ
 import { NOTIFICATION_KINDS, type NotificationKind } from '@yuhshi/registers/notifications';
 import { now as NOW } from '@yuhshi/registers/now';
 import { requireSession } from '../auth';
+import { backUntil, cancelOrder, priceHere } from '../learn-sales';
 import { livePicture, pruneLive, sendLivePicture, sendPicture } from '../live-pictures';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
@@ -23,8 +24,8 @@ import { blockedEitherWay } from './safety';
  * move to another or give it up until it starts. The room is a YuhEvent's (the same stage, hands, passes and safety,
  * at `/v1/explore/sessions/:id`): guests are seen and heard only after the host asks and they say yes.
  *
- * A paid place is never given by booking: the payment door (build session M5) calls `giveSeat` once a payment is
- * confirmed. No numbers for anyone but the host.
+ * A paid place is never given by booking: it comes from a confirmed payment (../learn-sales.ts), and its money goes back
+ * when the time is cancelled or the guest gives it up early enough. No numbers for anyone but the host.
  */
 const DAY = 86_400_000;
 const MIN = 60_000;
@@ -35,7 +36,7 @@ export type Experience = {
   ready: string[]; price_cents: number | null; audience: ExploreAudience; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null;
 };
 type Session = { id: string; experience_id: string; starts_at: string | Date; started_at: string | Date | null; ended_at: string | Date | null; cancelled_at: string | Date | null };
-type Person = { session_id: string; user_id: string; booked_at: string | Date | null; paid: boolean; reminded: string[]; joined_at: string | Date | null; left_at: string | Date | null; on_stage: boolean; invited_at: string | Date | null; hand_at: string | Date | null; removed_at: string | Date | null };
+type Person = { session_id: string; user_id: string; booked_at: string | Date | null; paid: boolean; order_id: string | null; back_until: string | Date | null; reminded: string[]; joined_at: string | Date | null; left_at: string | Date | null; on_stage: boolean; invited_at: string | Date | null; hand_at: string | Date | null; removed_at: string | Date | null };
 type Member = { id: string; age_checked_at: string | Date | null };
 
 const NO_CONTACT = 'This can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.';
@@ -54,7 +55,9 @@ const SEATED = `booked_at IS NOT NULL AND removed_at IS NULL AND NOT EXISTS (SEL
 async function seatsTaken(db: Db, sessionId: string, hostId: string): Promise<number> {
   return Number((await db.query<{ n: number | string }>(`SELECT count(*) AS n FROM explore_people p WHERE session_id = $1 AND ${SEATED}`, [sessionId, hostId]))[0]?.n ?? 0);
 }
-const over = (x: Experience, s: Session, now: Date) => Boolean(s.ended_at) || now > endsBy({ startsAt: new Date(s.starts_at), minutes: x.minutes });
+/** When a session is over at the latest, whether or not anyone closed it. */
+export const overBy = (s: { starts_at: string | Date; minutes: number }) => endsBy({ startsAt: new Date(s.starts_at), minutes: s.minutes });
+const over = (x: Experience, s: Session, now: Date) => Boolean(s.ended_at) || now > overBy({ starts_at: s.starts_at, minutes: x.minutes });
 const isLive = (x: Experience, s: Session, now: Date) => Boolean(s.started_at && !s.cancelled_at && !over(x, s, now));
 
 /** The host; anyone for public; people who keep up both ways for Keep ups only; never across a block. */
@@ -72,27 +75,30 @@ async function maySee(db: Db, x: Experience, userId: string): Promise<boolean> {
  * confirmed payment. The session's row is held while the places are counted, so two people never get the last one.
  * 'full', 'over' or 'removed' mean no place was given (a paid one is then paid back by the payment door).
  */
-export async function giveSeat(db: Db, userId: string, sessionId: string, paid: boolean, now: Date): Promise<'given' | 'full' | 'over' | 'removed'> {
-  return db.transaction(async (tx) => {
-    const s = (await tx.query<Session>('SELECT * FROM explore_sessions WHERE id = $1 FOR UPDATE', [sessionId]))[0];
-    const x = s ? await experienceOf(tx, s.experience_id) : null;
-    if (!s || !x || s.cancelled_at || over(x, s, now)) return 'over';
-    const me = await personOf(tx, s.id, userId);
-    if (me?.removed_at) return 'removed';
-    if (!me?.booked_at && (await seatsTaken(tx, s.id, x.host_id)) >= x.group_size) return 'full';
-    await tx.query(
-      `INSERT INTO explore_people (session_id, user_id, booked_at, paid) VALUES ($1, $2, $3, $4)
-       ON CONFLICT (session_id, user_id) DO UPDATE SET booked_at = coalesce(explore_people.booked_at, $3), paid = explore_people.paid OR $4`,
-      [s.id, userId, now.toISOString(), paid],
-    );
-    return 'given';
-  });
+export type Seated = 'given' | 'full' | 'over' | 'removed';
+export const giveSeat = (db: Db, userId: string, sessionId: string, paid: boolean, now: Date): Promise<Seated> => db.transaction((tx) => giveSeatIn(tx, userId, sessionId, paid, now));
+/** The same, inside a transaction that is already open (the payment's). */
+export async function giveSeatIn(tx: Db, userId: string, sessionId: string, paid: boolean, now: Date): Promise<Seated> {
+  const s = (await tx.query<Session>('SELECT * FROM explore_sessions WHERE id = $1 FOR UPDATE', [sessionId]))[0];
+  const x = s ? await experienceOf(tx, s.experience_id) : null;
+  if (!s || !x || s.cancelled_at || over(x, s, now)) return 'over';
+  const me = await personOf(tx, s.id, userId);
+  if (me?.removed_at) return 'removed';
+  if (!me?.booked_at && (await seatsTaken(tx, s.id, x.host_id)) >= x.group_size) return 'full';
+  await tx.query(
+    `INSERT INTO explore_people (session_id, user_id, booked_at, paid) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (session_id, user_id) DO UPDATE SET booked_at = coalesce(explore_people.booked_at, $3), paid = explore_people.paid OR $4`,
+    [s.id, userId, now.toISOString(), paid],
+  );
+  return 'given';
 }
 /** The price of one place, for the payment door: US dollar cents, or null when free, full, over or not for this person. */
 export async function seatPrice(db: Db, userId: string, sessionId: string, now: Date): Promise<{ cents: number; hostId: string; title: string } | null> {
   const s = await sessionOf(db, sessionId);
   const x = s ? await experienceOf(db, s.experience_id) : null;
   if (!s || !x || !x.price_cents || s.cancelled_at || s.started_at || new Date(s.starts_at) <= now || x.host_id === userId || !(await maySee(db, x, userId))) return null;
+  const me = await personOf(db, s.id, userId);
+  if (me?.booked_at || me?.removed_at) return null;
   return (await seatsTaken(db, s.id, x.host_id)) < x.group_size ? { cents: x.price_cents, hostId: x.host_id, title: x.title } : null;
 }
 
@@ -125,6 +131,8 @@ async function sessionView(ctx: AppContext, x: Experience, s: Session, userId: s
     ended: !s.cancelled_at && over(x, s, now),
     booked: Boolean(me?.booked_at && !me.removed_at),
     removed: Boolean(me?.removed_at),
+    // Their own payment: its order, until when giving up brings the money back, and whether it is going back.
+    ...(me?.order_id ? { orderId: me.order_id, backUntil: me.back_until ? new Date(me.back_until).toISOString() : null, moneyBack: (await ctx.db.query("SELECT 1 FROM market_orders WHERE id = $1 AND money IN ('refund', 'refunded')", [me.order_id])).length > 0 } : {}),
     // Full is said in words, never as a count, to everyone but the host.
     full: !me?.booked_at && taken >= x.group_size,
     // Who has a place: only the host sees this.
@@ -155,7 +163,8 @@ async function view(ctx: AppContext, x: Experience, userId: string, only?: 'book
     minutes: x.minutes,
     groupSize: x.group_size,
     ready: x.ready,
-    priceCents: x.price_cents,
+    // The host's own price; everyone else sees what they would pay where they live.
+    priceCents: own || !x.price_cents ? x.price_cents : await priceHere(ctx.db, userId, x.price_cents),
     audience: x.audience,
     host: host ? { userId: host.userId, username: host.username, displayName: host.displayName, country: host.country } : null,
     youHost: own,
@@ -330,8 +339,12 @@ export function exploreModule(ctx: AppContext) {
     });
 
     async function cancelSession(x: Experience, s: Session) {
-      const now = ctx.now().toISOString();
-      await ctx.db.query('UPDATE explore_sessions SET cancelled_at = $2, ended_at = CASE WHEN started_at IS NOT NULL THEN coalesce(ended_at, $2::timestamptz) END WHERE id = $1', [s.id, now]);
+      const now = ctx.now();
+      // Everyone who paid for this time gets all of it back, in the same step.
+      await ctx.db.transaction(async (tx) => {
+        await tx.query('UPDATE explore_sessions SET cancelled_at = $2, ended_at = CASE WHEN started_at IS NOT NULL THEN coalesce(ended_at, $2::timestamptz) END WHERE id = $1', [s.id, now.toISOString()]);
+        for (const p of await tx.query<{ order_id: string }>('SELECT order_id FROM explore_people WHERE session_id = $1 AND order_id IS NOT NULL', [s.id])) await cancelOrder(tx, now, p.order_id, 'seller', x.host_id);
+      });
       await tellGuests(ctx, 'explore-changed', x, s);
       if (s.started_at) await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(s.id) });
     }
@@ -362,7 +375,8 @@ export function exploreModule(ctx: AppContext) {
       if (!startsAt) return reply;
       if (startsAt.getTime() !== new Date(r.s.starts_at).getTime()) {
         await ctx.db.query('UPDATE explore_sessions SET starts_at = $2 WHERE id = $1', [r.s.id, startsAt.toISOString()]);
-        await ctx.db.query(`UPDATE explore_people SET reminded = '{}' WHERE session_id = $1`, [r.s.id]);
+        // It isn't the time they paid for any more: the money can come back until it starts.
+        await ctx.db.query(`UPDATE explore_people SET reminded = '{}', back_until = CASE WHEN order_id IS NOT NULL THEN $2::timestamptz END WHERE session_id = $1`, [r.s.id, startsAt.toISOString()]);
         await tellGuests(ctx, 'explore-changed', r.x, r.s);
       }
       return send(reply, r.x.id, r.m.id);
@@ -377,20 +391,29 @@ export function exploreModule(ctx: AppContext) {
 
     const REFUSED = { full: 'This time is full. Try another one.', over: 'This time has finished or been cancelled.', removed: 'The host took you out of this one.' } as const;
     // Book a free place, or give up a place (until it starts).
-    app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/explore/sessions/:id/book', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { on?: unknown; noMoney?: unknown } }>('/v1/explore/sessions/:id/book', async (req, reply) => {
       const r = await on(req, reply);
       if (!r) return reply;
       if (r.x.host_id === r.m.id) return fail(reply, 'conflict', 'You are hosting this.');
       if (req.body?.on === false) {
         if (r.s.started_at && !r.s.cancelled_at) return fail(reply, 'conflict', 'This has already started. You can leave the room at any time.');
         const me = await personOf(ctx.db, r.s.id, r.m.id);
-        // A paid place is given back through the order, so the money is never forgotten.
-        if (me?.paid && !r.s.cancelled_at) return fail(reply, 'conflict', 'You paid for this place. Cancel it from your order.');
+        if (me?.order_id && !r.s.cancelled_at) {
+          const inTime = me.back_until !== null && new Date(me.back_until) > ctx.now();
+          // Too late for the money: only when they say they know. The place stays paid, so they can take it again.
+          if (!inTime && req.body?.noMoney !== true) return fail(reply, 'conflict', 'It’s too late to get your money back for this time. You can still move to another one.', { field: 'noMoney' });
+          if (inTime) {
+            await ctx.db.transaction(async (tx) => {
+              if (await cancelOrder(tx, ctx.now(), me.order_id!, 'buyer', r.m.id, 'seller')) await tx.query('UPDATE explore_people SET booked_at = NULL, paid = false, order_id = NULL, back_until = NULL WHERE session_id = $1 AND user_id = $2', [r.s.id, r.m.id]);
+            });
+            return send(reply, r.x.id, r.m.id);
+          }
+        }
         await ctx.db.query('UPDATE explore_people SET booked_at = NULL WHERE session_id = $1 AND user_id = $2', [r.s.id, r.m.id]);
         return reply.send({ ok: true });
       }
       if (!r.m.age_checked_at) return fail(reply, 'ageCheckNeeded', AGE);
-      if (r.x.price_cents && !(await personOf(ctx.db, r.s.id, r.m.id))?.paid) return fail(reply, 'unavailable', 'This one is paid. Booking opens when payments do.');
+      if (r.x.price_cents && !(await personOf(ctx.db, r.s.id, r.m.id))?.paid) return fail(reply, 'conflict', 'This one is paid. Buy your place from its page.');
       const said = await giveSeat(ctx.db, r.m.id, r.s.id, false, ctx.now());
       if (said !== 'given') return fail(reply, said === 'removed' ? 'forbidden' : 'conflict', REFUSED[said]);
       return send(reply, r.x.id, r.m.id);
@@ -404,9 +427,17 @@ export function exploreModule(ctx: AppContext) {
       if (r.s.started_at && !r.s.cancelled_at) return fail(reply, 'conflict', 'This has already started.');
       const to = await sessionOf(ctx.db, String(req.body?.to ?? ''));
       if (!to || to.id === r.s.id || to.experience_id !== r.x.id || new Date(to.starts_at) <= ctx.now()) return fail(reply, 'invalid', 'Choose another time of this experience.', { field: 'to' });
-      const said = await giveSeat(ctx.db, r.m.id, to.id, me.paid, ctx.now());
+      if (me.order_id && r.s.cancelled_at) return fail(reply, 'conflict', 'This time was cancelled and your money is on its way back. Buy a place at another time.');
+      // The payment moves with the place. Moving never brings back a money-back time that has passed.
+      const back = me.order_id ? (me.back_until && new Date(me.back_until) > ctx.now() ? backUntil(to.starts_at) : (me.back_until && new Date(me.back_until))) : null;
+      const said = await ctx.db.transaction(async (tx) => {
+        const s = await giveSeatIn(tx, r.m.id, to.id, me.paid, ctx.now());
+        if (s !== 'given') return s;
+        await tx.query('UPDATE explore_people SET booked_at = NULL, paid = false, order_id = NULL, back_until = NULL WHERE session_id = $1 AND user_id = $2', [r.s.id, r.m.id]);
+        if (me.order_id) await tx.query('UPDATE explore_people SET order_id = $3, back_until = $4 WHERE session_id = $1 AND user_id = $2', [to.id, r.m.id, me.order_id, back ? back.toISOString() : null]);
+        return s;
+      });
       if (said !== 'given') return fail(reply, said === 'removed' ? 'forbidden' : 'conflict', REFUSED[said]);
-      await ctx.db.query('UPDATE explore_people SET booked_at = NULL, paid = false WHERE session_id = $1 AND user_id = $2', [r.s.id, r.m.id]);
       return send(reply, r.x.id, r.m.id);
     });
 

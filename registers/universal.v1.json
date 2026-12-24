@@ -416,7 +416,7 @@
   },
   {
    "id": "one-checkout",
-   "rule": "Paying (`registers/billing.v1.json`): everything sold in YuhShi goes through the one checkout, `buy()` in `apps/app/src/pay.ts` (`CheckoutHost`, mounted once in the shell), and the server doors in `apps/api/src/entitlements.ts`. No screen draws its own checkout, types a price or works one out. The server works out every price; what the button says is what is charged. An order is paid only when the payment partner says so and the amount matches, and is then given, written in the double-entry ledger and handed to its seller in one transaction. A seller's part stays with the partner until the buyer has received what they bought."
+   "rule": "Paying (`registers/billing.v1.json`): everything sold in YuhShi goes through the one checkout, `buy()` in `apps/app/src/pay.ts` (`CheckoutHost`, mounted once in the shell), and the server doors in `apps/api/src/entitlements.ts`. No screen draws its own checkout, types a price or works one out. The server works out every price; what the button says is what is charged. An order is paid only when the payment partner says so and the amount matches, and is then given, written in the double-entry ledger and handed to its seller in one transaction. A seller's part stays with the partner until the buyer has received what they bought. An amount's decimals come only from `currencyDigits` (`registers/currency-digits.v1.json`), never from the device."
   },
   {
    "id": "yuhcart",
@@ -433,6 +433,14 @@
   {
    "id": "yuhexplore",
    "rule": "YuhExplore (`registers/explore.v1.json`): experiences are live and online only, for up to 9 guests, so the whole group fits on the stage. A guest never sees who or how many booked. Nobody is seen or heard before saying yes. A paid place (US$1 to US$500; owner, 2026-12-23) is only given by `giveSeat` after a confirmed payment. The app promises reminders only when they can be sent."
+  },
+  {
+   "id": "yuhstore",
+   "rule": "YuhStore (`registers/store.v1.json`): an app can use only what a member switched on, one by one, through `useFor`; what is never reachable has no name to ask by. Mini apps run only through `framePage` and `MiniAppFrame`. A person approves every version. Ranking is never sold and YuhShi picks are labelled. `apps/app/checks/m3_frame.py` must pass."
+  },
+  {
+   "id": "leaving",
+   "rule": "Leaving and your data (`registers/leave.v1.json`): every table says in `apps/api/src/leave/tables.ts` what happens to a person's rows when their account is deleted and whether they are in Download my data; a new table, or a column holding a person's id, is added there in the same pull request, and `apps/api/test/leave.test.ts` refuses one that is not. What other people have stays, as \"Deleted account\"."
   }
  ]
 }

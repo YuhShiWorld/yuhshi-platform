@@ -53,7 +53,7 @@ type Member = { id: string; age_checked_at: string | Date | null; country: strin
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const previewOf = (category: string) => marketCategory(category).category.preview as 'pages' | 'image' | 'sample' | 'video' | 'audio';
 /** People see an item while it is live, not paused or removed, and its seller is not paused. */
-const SHOWN = "l.live IS NOT NULL AND l.paused_at IS NULL AND l.taken_down_at IS NULL AND l.state <> 'removed' AND NOT EXISTS (SELECT 1 FROM market_sellers ms WHERE ms.user_id = l.owner_id AND ms.paused_at IS NOT NULL)";
+export const SHOWN = "l.live IS NOT NULL AND l.paused_at IS NULL AND l.taken_down_at IS NULL AND l.state <> 'removed' AND NOT EXISTS (SELECT 1 FROM market_sellers ms WHERE ms.user_id = l.owner_id AND ms.paused_at IS NOT NULL)";
 
 /** What a working copy would put on sale. Prices are compared apart: changing only a price needs no new check. */
 const workingCopy = (l: Listing): Live => ({ category: l.category, title: l.title, about: l.about, languages: l.languages, offline: l.offline, prices: l.prices, sample: l.sample, pictures: l.pictures, files: l.files, clip: l.clip });
@@ -62,7 +62,7 @@ const sorted = (v: Record<string, unknown>) => JSON.stringify(Object.keys(v).sor
 const spelled = (v: Live) => sorted({ ...v, prices: sorted(v.prices) });
 const sameButPrice = (a: Live, b: Live) => spelled({ ...a, prices: {} }) === spelled({ ...b, prices: {} });
 
-async function listingOf(db: Db, id: string, ownerId?: string): Promise<Listing | null> {
+export async function listingOf(db: Db, id: string, ownerId?: string): Promise<Listing | null> {
   const row = (await db.query<Listing>(`SELECT * FROM market_listings WHERE id = $1 AND state <> 'removed' ${ownerId ? 'AND owner_id = $2' : ''}`, ownerId ? [id, ownerId] : [id]))[0];
   return row ?? null;
 }
@@ -83,13 +83,13 @@ export async function salePrice(db: Db, listingId: string, way: SaleWay, buyerId
  * A paid sale (`onPaid('listing', …)`): makes the order and gives the item, once per payment. A monthly pack runs to
  * `until`, and each renewal moves that date on.
  */
-export async function fulfilSale(ctx: AppContext, s: { userId: string; listingId: string; way: SaleWay; amount: number; currency: string; paymentRef: string; until?: Date | null }): Promise<Order> {
+export async function fulfilSale(ctx: AppContext, s: { userId: string; listingId: string; way: SaleWay; amount: number; currency: string; paymentRef: string; sellerGets?: number; until?: Date | null }): Promise<Order> {
   const now = ctx.now();
   return ctx.db.transaction(async (tx) => {
     const l = await listingOf(tx, s.listingId);
     if (!l?.live) throw new Error('This item is not on sale');
     const terms = M.licenceTypes.find((t) => t.id === s.way)?.allows ?? null;
-    const { order } = await placePaidOrder(tx, now, { kind: orderKindOf(s.way), subjectId: l.id, buyerId: s.userId, sellerId: l.owner_id, title: l.live.title, way: s.way, terms, amount: s.amount, currency: s.currency, sellerGets: keptOf(s.amount, s.way), paymentRef: s.paymentRef });
+    const { order } = await placePaidOrder(tx, now, { kind: orderKindOf(s.way), subjectId: l.id, buyerId: s.userId, sellerId: l.owner_id, title: l.live.title, way: s.way, terms, amount: s.amount, currency: s.currency, sellerGets: s.sellerGets ?? keptOf(s.amount, s.way), paymentRef: s.paymentRef });
     await tx.query(
       `INSERT INTO market_owned (user_id, listing_id, way, order_id, at, until) VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (user_id, listing_id, way) DO UPDATE SET order_id = EXCLUDED.order_id, until = EXCLUDED.until, ended_at = NULL`,

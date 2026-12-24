@@ -13,9 +13,13 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { MarketCardView, MarketThumb } from '../components/ListingCard';
 import { useMediaHeaders } from '../components/MarketItemSheet';
 import { useApp } from '../context';
+import { openExperience } from '../explore-bus';
+import { openCourse } from '../learn-bus';
 import { chosenOrder, isolate, money, openListing, openOrder, problemWords, sellerName, type LibraryItem, type MarketCard, type OrderView } from '../market';
 import { saveFile } from '../save/save-file';
+import { openApp } from '../store';
 import { breakable } from '../text-breaks';
+import { openWork } from '../work';
 import type { Navigate } from './Shell';
 
 type Tab = 'items' | 'saved' | 'orders';
@@ -198,7 +202,8 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           {asking === 'problem' ? (
             <>
-              <Choice order={{ fixed: 'steps' }} layout="list" label={w.t('market.order.whatHappened')} value={kind} onChange={setKind} options={['does-not-open', 'not-as-described', 'not-delivered'].map((k) => ({ value: k, label: w.t(`market.problem.${k}` as WordKey) }))} testID="market-problem-kind" flush />
+              <Text variant="heading.card" accessibilityRole="header">{w.t('market.order.whatHappened')}</Text>
+              <Choice order={{ fixed: 'steps' }} layout="list" label={w.t('market.order.whatHappened')} value={kind} onChange={setKind} options={(o.kind === 'session' ? ['did-not-happen', 'not-as-described'] : ['does-not-open', 'not-as-described', 'not-delivered']).map((k) => ({ value: k, label: w.t(`market.problem.${k}` as WordKey) }))} testID="market-problem-kind" flush />
               {field('market.order.tellSeller', () => (kind ? void act('problem', { kind, note: words }, 'market.order.problemSent') : setNote(w.t('market.order.chooseKind'))), 'market.order.sendProblem', 'market-problem')}
               <Button fullWidth variant="secondary" label={w.t('common.cancel')} onPress={() => setAsking(null)} testID="market-problem-cancel" />
             </>
@@ -218,7 +223,7 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
                 </>
               ) : null}
               {p?.canAppeal ? <Button fullWidth variant="secondary" label={w.t('market.order.appeal')} onPress={() => setAsking('appeal')} testID="market-appeal" /> : null}
-              {buyer ? <Button fullWidth variant="secondary" icon="download" label={w.t('market.openLibrary')} onPress={() => { keptTab = 'items'; nav.open('discover.market-library'); }} testID="market-order-library" /> : null}
+              {o.kind === 'service' ? <Button fullWidth variant="secondary" icon="services" label={w.t('work.seeWork')} onPress={() => openWork(nav, o.listingId)} testID="market-order-work" /> : o.kind === 'app' ? <Button fullWidth variant="secondary" label={w.t('store.seePage')} onPress={() => openApp(nav, o.listingId)} testID="market-order-app" /> : o.way === 'course' ? <Button fullWidth variant="secondary" icon="learn" label={w.t('learn.course')} onPress={() => openCourse(nav, o.listingId)} testID="market-order-course" /> : o.way === 'place' ? <Button fullWidth variant="secondary" icon="events" label={w.t('explore.page')} onPress={() => openExperience(nav, o.listingId)} testID="market-order-experience" /> : buyer ? <Button fullWidth variant="secondary" icon="download" label={w.t('market.openLibrary')} onPress={() => { keptTab = 'items'; nav.open('discover.market-library'); }} testID="market-order-library" /> : null}
             </>
           )}
         </View>

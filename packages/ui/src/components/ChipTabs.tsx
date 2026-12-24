@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { useSpacing } from '../spacing';
@@ -17,10 +17,23 @@ export function ChipTabs<T extends string>({ label, tabs, value, onChange, wrap 
   const { edge } = useSpacing();
   const row = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null);
   const spots = useRef(new Map<string, number>());
+  const nodes = useRef(new Map<string, unknown>());
+  const { rtl } = useTheme();
   useEffect(() => {
+    if (wrap) return;
+    const view = (row.current as unknown as { getScrollableNode?: () => HTMLElement } | null)?.getScrollableNode?.();
+    const chip = value === null ? null : (nodes.current.get(value) as HTMLElement | undefined);
+    if (Platform.OS === 'web' && view && typeof chip?.getBoundingClientRect === 'function') {
+      // Browsers count sideways scrolling from the start of the line, which is the right in right-to-left languages:
+      // moving by what is seen on the screen is right in both.
+      const v = view.getBoundingClientRect();
+      const c = chip.getBoundingClientRect();
+      view.scrollLeft += rtl ? c.right - v.right + space.xl : c.left - v.left - space.xl;
+      return;
+    }
     const x = value === null ? 0 : spots.current.get(value);
-    if (!wrap && x !== undefined) row.current?.scrollTo({ x: Math.max(0, x - space.xl), animated: false });
-  }, [value, wrap]);
+    if (x !== undefined) row.current?.scrollTo({ x: Math.max(0, x - space.xl), animated: false });
+  }, [value, wrap, rtl]);
   const height = quiet ? parts.optionRow.chipMinHeight - space.xs : parts.optionRow.chipMinHeight;
   const reach = Math.max(0, (touchTarget.min - height) / 2);
   const chips = tabs.map((t) => {
@@ -28,6 +41,7 @@ export function ChipTabs<T extends string>({ label, tabs, value, onChange, wrap 
     return (
       <Pressable
         key={t.value}
+        ref={(n: unknown) => void (n ? nodes.current.set(t.value, n) : nodes.current.delete(t.value))}
         onLayout={(e: LayoutChangeEvent) => spots.current.set(t.value, e.nativeEvent.layout.x)}
         accessibilityRole="button"
         accessibilityLabel={t.label}

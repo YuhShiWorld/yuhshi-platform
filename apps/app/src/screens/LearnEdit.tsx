@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import { creatorShares } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { clockOf, learn as L, lessonRules, secondsFrom, stepProblem, stepsMost, type Step } from '@yuhshi/registers/learn';
 import { space } from '@yuhshi/tokens';
@@ -147,6 +148,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
   const [audience, setAudience] = useState<'everyone' | 'connected'>(was?.audience ?? 'everyone');
   const [paid, setPaid] = useState<'free' | 'paid'>(was?.priceCents ? 'paid' : 'free');
   const [price, setPrice] = useState(was?.priceCents ? String(was.priceCents / 100) : '');
+  const priceHint = w.t('learn.priceHint', { from: L.course.paid.minCents / 100, to: L.course.paid.maxCents / 100, share: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }) });
   const [chosen, setChosen] = useState<string[]>((was?.lessons ?? []).map((x) => x.id));
   const [preview, setPreview] = useState<string>(was?.previewId ?? NONE);
   const [mine, setMine] = useState<LessonCardView[] | null>(null);
@@ -166,7 +168,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
   };
   const cents = paid === 'free' ? null : Math.round(Number(price.replace(',', '.')) * 100);
   const send = async () => {
-    if (paid === 'paid' && (!price.trim() || !Number.isFinite(cents))) return setProblem({ field: 'priceCents', message: w.t('learn.priceHint', { from: L.course.paid.minCents / 100, to: L.course.paid.maxCents / 100 }) });
+    if (paid === 'paid' && (!price.trim() || !Number.isFinite(cents))) return setProblem({ field: 'priceCents', message: priceHint });
     setBusy(true);
     setProblem(null);
     const body = { title, about, subject, level, language: language === NONE ? null : language, outcomes, audience, priceCents: cents, lessons: chosen, previewId: paid === 'paid' && preview !== NONE && chosen.includes(preview) ? preview : null };
@@ -223,7 +225,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
         <Choice order={{ fixed: 'pairs' }} label={w.t('learn.price')} value={paid} onChange={setPaid} options={[{ value: 'free', label: w.t('learn.free') }, { value: 'paid', label: w.t('learn.paid') }]} flush testID="course-paid" />
         {paid === 'paid' ? (
           <>
-            <TextField label={w.t('learn.priceField')} hint={w.t('learn.priceHint', { from: L.course.paid.minCents / 100, to: L.course.paid.maxCents / 100 })} value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={err('priceCents')} testID="course-price-field" />
+            <TextField label={w.t('learn.priceField')} hint={priceHint} value={price} onChangeText={setPrice} keyboardType="decimal-pad" error={err('priceCents')} testID="course-price-field" />
             {chosen.length ? <Choice first={[NONE]} label={w.t('learn.freePreview')} value={chosen.includes(preview) ? preview : NONE} onChange={setPreview} options={[{ value: NONE, label: w.t('learn.noPreview') }, ...chosen.map((id) => ({ value: id, label: nameOf(id) }))]} layout="menu" flush testID="course-preview-choice" /> : null}
             <Text variant="meta.footnote" tone="secondary">{w.t('learn.paidNote')}</Text>
           </>

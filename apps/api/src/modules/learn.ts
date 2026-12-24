@@ -8,6 +8,7 @@ import { addWatched, cleanChapters, courseReady, learn as L, shownAverage, stepP
 import { newCode, shareLink } from '@yuhshi/registers/links';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { requireUser } from '../auth';
+import { priceHere, sellLearning } from '../learn-sales';
 import { serveStored } from '../large-files';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -53,7 +54,7 @@ async function courseOf(db: Db, id: string): Promise<Course | null> {
   if (!isId(id, 'course')) return null;
   return (await db.query<Course>('SELECT * FROM learn_courses WHERE id = $1 AND deleted_at IS NULL', [id]))[0] ?? null;
 }
-const enrolled = async (db: Db, courseId: string, userId: string) => (await db.query<{ finished_at: string | Date | null; paid: boolean }>('SELECT finished_at, paid FROM learn_enrolments WHERE course_id = $1 AND user_id = $2', [courseId, userId]))[0] ?? null;
+const enrolled = async (db: Db, courseId: string, userId: string) => (await db.query<{ finished_at: string | Date | null; paid: boolean; order_id: string | null }>('SELECT finished_at, paid, order_id FROM learn_enrolments WHERE course_id = $1 AND user_id = $2', [courseId, userId]))[0] ?? null;
 
 /** Who may open a course's page: its teacher; people who have it, always; others while it is open and meant for them. */
 async function maySeeCourse(db: Db, userId: string, c: Course): Promise<boolean> {
@@ -75,13 +76,14 @@ export async function lessonAccess(db: Db, userId: string, v: Post): Promise<Acc
 }
 
 /** Gives someone a course: free ones when they join; paid ones only from the payment door, after a confirmed payment. */
-export async function giveCourse(db: Db, userId: string, courseId: string, paid: boolean, now: Date): Promise<void> {
-  await db.query('INSERT INTO learn_enrolments (course_id, user_id, paid, at) VALUES ($1, $2, $3, $4) ON CONFLICT (course_id, user_id) DO UPDATE SET paid = learn_enrolments.paid OR EXCLUDED.paid', [courseId, userId, paid, now.toISOString()]);
+export async function giveCourse(db: Db, userId: string, courseId: string, paid: boolean, now: Date, orderId: string | null = null): Promise<void> {
+  await db.query('INSERT INTO learn_enrolments (course_id, user_id, paid, at, order_id) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (course_id, user_id) DO UPDATE SET paid = learn_enrolments.paid OR EXCLUDED.paid, order_id = coalesce(EXCLUDED.order_id, learn_enrolments.order_id)', [courseId, userId, paid, now.toISOString(), orderId]);
 }
-/** The course's price for the payment door (build session M5): US dollar cents before price bands, or null when free or not open. */
-export async function coursePrice(db: Db, courseId: string): Promise<{ cents: number; teacherId: string; title: string } | null> {
+/** The course's price for the checkout (../learn-sales.ts): US dollar cents before price bands. Null when free, not open or not for this person; 'has' when they have it already. */
+export async function coursePrice(db: Db, courseId: string, buyerId: string): Promise<{ cents: number; teacherId: string; title: string } | 'has' | null> {
   const c = await courseOf(db, courseId);
-  return c && c.status === 'open' && c.price_cents ? { cents: c.price_cents, teacherId: c.teacher_id, title: c.title } : null;
+  if (!c || c.status !== 'open' || !c.price_cents || !(await maySeeCourse(db, buyerId, c))) return null;
+  return (await enrolled(db, c.id, buyerId)) ? 'has' : { cents: c.price_cents, teacherId: c.teacher_id, title: c.title };
 }
 
 async function ratingOf(db: Db, kind: 'lesson' | 'course', id: string, userId: string) {
@@ -144,6 +146,7 @@ const STEP_WORDS = {
 } as const;
 
 export function learnModule(ctx: AppContext) {
+  sellLearning();
   return async (app: FastifyInstance) => {
     const db = ctx.db;
     const user = (req: FastifyRequest, reply: FastifyReply) => requireUser(db, ctx.now(), req, reply);
@@ -517,7 +520,8 @@ export function learnModule(ctx: AppContext) {
         language: c.language,
         outcomes: c.outcomes,
         audience: c.audience,
-        priceCents: c.price_cents,
+        // The teacher's own price; everyone else sees what they would pay where they live.
+        priceCents: own || !c.price_cents ? c.price_cents : await priceHere(db, userId, c.price_cents),
         link: shareLink('course', { code: c.code, title: c.title }),
         teacher: t ? { userId: t.userId, username: t.username, displayName: t.displayName, country: t.country } : null,
         youTeach: own,
@@ -529,6 +533,8 @@ export function learnModule(ctx: AppContext) {
         // The first lesson's picture stands for the course.
         still: lessons.find((x) => x.still)?.id ?? null,
         joined: Boolean(has),
+        bought: Boolean(has?.paid),
+        orderId: has?.order_id ?? null,
         finished: Boolean(has?.finished_at),
         share: lessons.length ? finished / lessons.length : 0,
         rating: (await ratingOf(db, 'course', c.id, userId)).average,
@@ -735,7 +741,7 @@ export function learnModule(ctx: AppContext) {
       if (!c || !(await maySeeCourse(db, userId, c))) return fail(reply, 'notFound', 'This YuhCourse isn’t available.');
       if (c.teacher_id === userId) return fail(reply, 'forbidden', 'This is your own YuhCourse.');
       if (!(await enrolled(db, c.id, userId))) {
-        if (c.price_cents) return fail(reply, 'unavailable', 'Buying YuhCourses opens soon. You can watch the free preview now.');
+        if (c.price_cents) return fail(reply, 'conflict', 'This YuhCourse is paid. Buy it from its page.');
         if (c.status !== 'open') return fail(reply, 'conflict', 'This YuhCourse is closed to new people.');
         await giveCourse(db, userId, c.id, false, ctx.now());
       }

@@ -13,13 +13,17 @@ import { people } from './posts';
  */
 
 // YuhMarket's orders (M3): received means the seller's part is ready to pay out; decided for the buyer, it goes back.
-onOrderMoney({
-  release: async (ctx, o) => {
-    await entitlements(ctx).creditSeller({ userId: o.seller_id, kind: o.kind as 'listing', id: o.payment_ref, amount: o.seller_gets, currency: o.currency });
-    return true;
-  },
-  refund: async (ctx, o) => (await takeBack(ctx, o.payment_ref, { message: 'This order was cancelled.', why: 'undone' })) === 'back',
-});
+// Connected when the module starts, not when this file is read: the two files reach each other through the lanes, and
+// connecting at once ran before YuhMarket's orders were ready ("Cannot access 'money' before initialization").
+function connectOrderMoney(): void {
+  onOrderMoney({
+    release: async (ctx, o) => {
+      await entitlements(ctx).creditSeller({ userId: o.seller_id, kind: o.kind as 'listing', id: o.payment_ref, amount: o.seller_gets, currency: o.currency });
+      return true;
+    },
+    refund: async (ctx, o) => (await takeBack(ctx, o.payment_ref, { message: 'This order was cancelled.', why: 'undone' })) === 'back',
+  });
+}
 
 type Row = {
   id: string; user_id: string; title: string | null; n: number | string; amount_minor: number; currency: string; charge_minor: number | string | null; charge_currency: string | null; status: string;
@@ -39,6 +43,7 @@ const DAY = 86_400_000;
 const iso = (d: string | Date) => new Date(d).toISOString();
 
 export function payDeskModule(ctx: AppContext) {
+  connectOrderMoney();
   return async (app: FastifyInstance) => {
     const list = () => ctx.db.query<Row>(LIST, [new Date(ctx.now().getTime() - DAY).toISOString()]);
     async function look() {

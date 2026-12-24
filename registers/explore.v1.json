@@ -19,11 +19,15 @@
     "minCents": 100,
     "maxCents": 50000,
     "share": "creatorShares.explore (85%)",
-    "note": "The lowest and highest price are M4's (the same as a YuhCourse) and wait for the owner"
+    "note": "The lowest and highest price are the owner's (2026-12-23), the same as a YuhCourse",
+    "geo": "each guest pays the host's price at the price level of the country on their account (the owner's geo standard, 2026-12-23); the host keeps the same share of what was paid",
+    "moneyBackHoursBefore": 24,
+    "moneyBack": "All of it, by itself: when the host cancels or never opens the room, when a block takes the place away before it starts, and when a guest gives up their place at least moneyBackHoursBefore before the start. After the host changes a time, until it starts. Later than that a guest can still move to another time, but giving up brings nothing back, and the app says so before and after paying. (24 hours was chosen by build session M4 and waits for the owner.)",
+    "received": "A place counts as received when its session has happened; the guest then has the review window of registers/orders.v1.json kind session to report a problem"
   },
   "listMax": 60,
   "waitsFor": {
-    "selling": "the pay and entitlements doors of build session M5, then the owner's payment accounts and the identity partner",
+    "selling": "the owner's payment accounts and the identity partner: until then the checkout runs in test mode and no money moves",
     "room": "YuhShi's own room server (registers/hosting.v1.json), like YuhEvents"
   },
   "never": ["travel", "physical goods", "public counts", "public ratings", "recording"]

@@ -76,12 +76,40 @@ describe('YuhExplore', () => {
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ path: '/v1/explore/sessions/exs_1/book', body: { on: false } }));
   });
 
-  it('a paid one says booking opens with payments and offers no Book', async () => {
+  it('a paid one is bought from its time, never booked, and says when the money comes back', async () => {
     await openAt('/world/explore', () => cook({ priceCents: 1200 }));
     await openCard();
-    expect((await screen.findByTestId('experience-paying')).textContent).toContain('Booking opens when payments open');
+    expect((await screen.findByTestId('experience-paying')).textContent).toContain('at least 24 hours before');
     expect(screen.getByTestId('experience-facts').textContent).toContain('$12');
     expect(screen.queryByTestId('time-book-exs_1')).toBeNull();
+    expect(screen.getByTestId('time-buy-exs_1').getAttribute('aria-label')).toContain('Buy a place');
+    // Full offers nothing to press; the cart is only for YuhCourses.
+    expect(screen.queryByTestId('time-buy-exs_2')).toBeNull();
+    expect(screen.queryByTestId('cart-add')).toBeNull();
+  });
+
+  it('giving up a paid place: the money back in time, a clear question when it is too late', async () => {
+    const paid = (backUntil: string) => cook({ priceCents: 1200, sessions: [time('exs_1', 2, { booked: true, orderId: 'ord_1', backUntil, moneyBack: false }), time('exs_3', 4)] });
+    let until = '2100-01-01T00:00:00.000Z';
+    const calls = await openAt('/world/explore', () => paid(until));
+    await openCard();
+    fireEvent.click(await screen.findByTestId('time-exs_1'));
+    expect(await screen.findByTestId('place-order')).toBeTruthy();
+    expect(screen.getByTestId('place-money').textContent).toContain('all your money back');
+    fireEvent.click(screen.getByTestId('place-give-up'));
+    await waitFor(() => expect(calls.at(-1)?.body).toEqual({ on: false }));
+    expect((await screen.findByTestId('experience-note')).textContent).toContain('on its way back');
+    cleanup();
+    window.history.replaceState(null, '', '/');
+    until = '2020-01-01T00:00:00.000Z';
+    const late = await openAt('/world/explore', () => paid(until));
+    await openCard();
+    fireEvent.click(await screen.findByTestId('time-exs_1'));
+    fireEvent.click(await screen.findByTestId('place-give-up'));
+    expect(await screen.findByTestId('late-move')).toBeTruthy();
+    expect(late).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('late-yes'));
+    await waitFor(() => expect(late.at(-1)?.body).toEqual({ on: false, noMoney: true }));
   });
 
   it('the host sees who booked, opens the room and cancels a time only after a clear question', async () => {

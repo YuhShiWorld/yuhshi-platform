@@ -15,6 +15,7 @@ export const idPrefixes = {
   chat: 'cht',
   letterSubscriber: 'lsb',
   letterIssue: 'lti',
+  accountDownload: 'adl',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',
@@ -64,6 +65,15 @@ export const idPrefixes = {
   /** A YuhKin group members proposed, and its posts. */
   kin: 'kin',
   kinPost: 'kpo',
+  /** A YuhStore app, and a review of one (M3). */
+  app: 'app',
+  appReview: 'arv',
+  // YuhWork (session M3): a service, one piece of work between two people, its stages, words and deliveries.
+  workService: 'wsv',
+  workJob: 'wjb',
+  workStage: 'wst',
+  workNote: 'wnt',
+  workDelivery: 'wdl',
   /** A line in the YuhPoints ledger. */
   points: 'pts',
   /** A YuhGift reaching one person (a room gift is two). */

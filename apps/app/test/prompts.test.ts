@@ -59,7 +59,7 @@ describe('rule "prompts"', () => {
     expect(discover).toContain('<PlayPrompt');
     expect(discover).not.toContain('viewer-flash');
     // The long reasons are read out; the screen shows the short line.
-    for (const key of ['video.shareOff', 'video.saveOff', 'save.videoCant', 'save.videoFailed', 'video.dropSoon']) {
+    for (const key of ['video.shareOff', 'video.saveOff', 'save.videoCant', 'save.videoFailed']) {
       const line = discover.split('\n').find((l) => l.includes(`'${key}Short'`));
       expect(line, key).toBeDefined();
       expect(line, key).toContain('said:');

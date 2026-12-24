@@ -75,4 +75,4 @@ export function priceWords(w: Words, c: Pick<MarketCard, 'from' | 'currency' | '
 }
 export const problemWords = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('market.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** Services, tickets and the rest live elsewhere: the screen that opens them, or null where it isn't built yet. */
-export const ELSEWHERE: Readonly<Record<string, string | null>> = { YuhWork: null, YuhExplore: null, YuhStore: null, YuhLearn: 'home.lessons', YuhEvents: 'world.events' };
+export const ELSEWHERE: Readonly<Record<string, string | null>> = { YuhWork: 'discover.work', YuhExplore: null, YuhStore: null, YuhLearn: 'home.lessons', YuhEvents: 'world.events' };

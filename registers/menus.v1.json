@@ -629,6 +629,43 @@
    "id": "gift-break-months",
    "where": "app: screens/Gifts.tsx",
    "reason": "amounts"
+  },
+  {
+   "id": "store-report-reason",
+   "where": "app: screens/StoreApp.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "store-edit-trial",
+   "where": "app: screens/StoreMake.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "drop-audience",
+   "where": "app: calls/DropHost.tsx",
+   "reason": "scale",
+   "note": "Everyone on YuhShi, then Keep ups only: from widest to narrowest, like every other audience choice (YuhDrop, 2026-12-23)"
+  },
+  {
+   "id": "drop-cut-length",
+   "where": "app: components/Drops.tsx",
+   "reason": "scale",
+   "note": "Cut lengths from shortest to longest (YuhDrop cuts, 2026-12-23)"
+  },
+  {
+   "id": "market-way",
+   "where": "app: components/MarketItemSheet.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "work-report-reason",
+   "where": "app: screens/WorkService.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "work-ask-when",
+   "where": "app: screens/WorkAsk.tsx",
+   "reason": "amounts"
   }
  ],
  "notMenus": [

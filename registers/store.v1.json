@@ -1,0 +1,32 @@
+{
+ "id": "store",
+ "version": 1,
+ "decided": "YuhStore (Apps): the owner approved the design with all improvements on 2026-12-08 (reviews option A) and the name the same evening; YuhShi keeps 10% from the first sale since 2026-12-17 (ecosystemPrices.dev.appSales). Numbers that are money or time rules live in yuhstoreRules (@yuhshi/contracts); this register holds the rest. Built by session M3.",
+ "rule": "Members find, get and manage apps made by outside developers under YuhMarket › Apps. A person at YuhShi checks every app and every new version before anyone sees it. An app can use only what the member switched on, one by one, and never the things in yuhstoreRules.neverReachable, for which there is no way to ask. Ranking is never sold; YuhShi picks are chosen by people and always labelled.",
+ "kinds": [
+  { "id": "mini-app", "what": "runs inside YuhShi in a sealed frame: one file, no network, no camera, microphone, files or storage of its own" },
+  { "id": "connected-app", "what": "lives outside YuhShi and links with Sign in with YuhShi" },
+  { "id": "business-tool", "what": "for YuhOrg teams", "opens": false, "why": "YuhOrg teams come with YuhBusiness (session M5)" }
+ ],
+ "categories": ["learning", "calls", "business", "tools"],
+ "uses": [
+  { "id": "name", "kinds": ["mini-app", "connected-app"], "gives": "display name and @username" },
+  { "id": "languages", "kinds": ["mini-app", "connected-app"], "gives": "the languages on the person's profile" },
+  { "id": "phrases", "kinds": ["mini-app", "connected-app"], "gives": "the phrases they saved in their Phrasebook" },
+  { "id": "save", "kinds": ["mini-app", "connected-app"], "gives": "a small place to keep its own progress for this person, deleted when they remove the app" },
+  { "id": "market-sales", "kinds": ["connected-app"], "gives": "their own YuhMarket sales: item, amount, what they get and the day; never who bought" }
+ ],
+ "usesLater": ["who is in a G-YuhGo while it lasts, and showing something to everyone in it (session M2's calls)", "YuhOrg team names and YuhCampaign briefs (session M5's YuhBusiness)"],
+ "listing": { "nameMin": 2, "nameMax": 30, "lineMin": 10, "lineMax": 80, "aboutMin": 30, "aboutMax": 2000, "keepsMax": 200, "whatsNewMax": 300, "maxPictures": 5, "maxApps": 20, "ages": [18], "agesNote": "YuhShi is for adults (Master Blueprint 13)", "offline": ["yes", "partly", "no"] },
+ "miniApp": { "maxBytes": 2097152, "type": "text/html", "saveMaxBytes": 65536, "asksPerMinute": 60, "policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'",
+  "inner": "trusted-types default; require-trusted-types-for 'script'",
+  "innerWhy": "Added for the developer's own page: words turned into HTML while it runs pass YuhShi's helper, which refuses a frame with a page of its own inside (srcdoc). Such a frame would have WebRTC back, the one way to the network that these rules can't close by name." },
+ "connectedApp": { "maxReturnAddresses": 5, "codeMinutes": 5, "accessMinutes": 60, "callsPerDay": 2000, "proof": "PKCE with S256, and the app's own secret, always both" },
+ "price": { "currency": "USD", "minCents": 99, "maxCents": 50000, "ways": ["once", "monthly"], "trialDays": [0, 7, 14, 30], "places": "Each buyer pays their own place's band. A developer may set lower prices for Bands B to D, never higher ones (geo pricing, LOCKED 2026-12-10)." },
+ "reviews": { "wordsMax": 600, "replyMax": 400, "stars": [1, 5] },
+ "picksMax": 3,
+ "checks": ["rules", "privacy", "accessibility", "works"],
+ "order": ["how well the words match", "the person's languages", "works on YuhShi Lite, for people on Lite", "stars, once there are enough reviews", "newest"],
+ "never": ["selling visibility, ranking or matching", "gambling or loot boxes", "selling or sharing members' data", "dark patterns", "ads aimed with YuhShi data", "asking people to pay outside YuhShi"],
+ "waitsFor": ["payments through the one checkout (M5's pay.ts and entitlements.ts)", "saved payment methods, for monthly apps that renew by themselves", "YuhPass Fam sharing of a purchase (M5's family)", "YuhOrg's allow list and one bill (YuhBusiness)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
+}
