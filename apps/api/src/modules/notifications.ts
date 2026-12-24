@@ -20,11 +20,11 @@ const DAY = 86_400_000;
 export const SEVERAL = 'live';
 
 /** What a Keep up round-up holds: the kind of thing and its id. */
-export type News = [kind: string, id: string];
-export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[] };
+export type News = [kind: string, id: string, ...what: string[]];
+export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[]; /** A YuhKin, a YuhSpace, a YuhCourse, a shop… (keep-up-things.ts). */ thing?: { target: string; id: string; name: string | null; interest?: string; item?: string }; live?: 'yes' };
 
 /** Why someone got a Keep up notice: the level they chose then, and the kind of thing; or the first one, or a round-up. */
-export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited' | 'important' | 'event'; what?: string };
+export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited' | 'important' | 'event' | 'thing'; what?: string };
 
 /** Which of an event's own kinds a notice is. The reminder a day before and the one just before are one notice elsewhere. */
 async function eventKind(db: Db, kind: string, eventId: string, now: Date): Promise<string> {
@@ -36,7 +36,7 @@ async function eventKind(db: Db, kind: string, eventId: string, now: Date): Prom
 }
 
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
-export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; /** The one Live a week its host marked as important (modules/important-live.ts). */ important?: boolean; now: Date }): Promise<boolean> {
+export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; /** The one Live a week its host marked as important (modules/important-live.ts). */ important?: boolean; /** Where it goes, when the sender has the setting already. */ where?: readonly string[]; now: Date }): Promise<boolean> {
   if (o.actorId && o.actorId === o.userId) return false;
   const u = (await db.query<{ notify: Record<string, boolean> | null; push_prefs: unknown }>('SELECT notify, push_prefs FROM users WHERE id = $1', [o.userId]))[0];
   if (!u || !wants(u.notify, o.kind)) return false;
@@ -48,6 +48,8 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
   let inApp = true;
   let alert = true;
   let why = o.why ?? null;
+  if (o.where) [inApp, alert] = [o.where.includes('app'), o.where.includes('phone')];
+  if (!inApp && !alert) return false;
   // A YuhEvent they are going to follows its own alerts (improvement 10); no setting: as every event starts.
   if (o.link?.eventId && o.kind.startsWith('event-')) {
     const what = why?.what ?? (await eventKind(db, o.kind, o.link.eventId, o.now));
