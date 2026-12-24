@@ -48,7 +48,10 @@ def mounted(screen, part):
 
 # These are looked at once M's own screens show them (claude/patches/m4-day-doors.patch and m4-invite-doors.patch).
 if mounted('World.tsx', '<DayCard'):
-    STATES += [('m4-day-card-world', '/world', True, 'm4-day-card-world'), ('m4-day-card-home', '/home', True, 'm4-day-card-home')]
+    STATES += [('m4-day-card-world', '/world', True, 'm4-day-card-world')]
+# YuhHome is locked: only if the owner says yes.
+if mounted('Home.tsx', '<DayCard'):
+    STATES += [('m4-day-card-home', '/home', True, 'm4-day-card-home')]
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
