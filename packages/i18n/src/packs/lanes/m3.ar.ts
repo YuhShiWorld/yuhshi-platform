@@ -187,7 +187,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'market.check.payout': "حساب لاستلام المال باسمك",
   'market.check.people': "يوافق شخصان في YuhShi",
   'market.checkPassed': "تم الاجتياز",
-  'market.checkGo': "أكمل هذا في «استلام المال»",
+  'market.checkGo': "لم يكتمل بعد. افتحه لإكماله.",
   'store.checksGo': "لم تكتمل بعد",
   'market.order.sent': "دُفع لك",
   'market.checkPeopleHint': "بعد الفحصين أعلاه",

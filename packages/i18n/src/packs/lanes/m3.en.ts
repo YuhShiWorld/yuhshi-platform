@@ -185,7 +185,7 @@ export const m3En = {
   'market.check.payout': "A payout account in your own name",
   'market.check.people': "Two people at YuhShi approve",
   'market.checkPassed': "Passed",
-  'market.checkGo': "Do this in Getting paid",
+  'market.checkGo': "Not done yet. Open it to finish.",
   'store.checksGo': "Not finished yet",
   'market.order.sent': "Paid to you",
   'market.checkPeopleHint': "After the two checks above",
