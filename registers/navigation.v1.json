@@ -2175,6 +2175,82 @@
    "path": "/settings/delete-account"
   },
   {
+   "id": "profile.support",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhSupport"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/support"
+  },
+  {
+   "id": "profile.support.write",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.support",
+   "title": {
+    "en": "Write to us"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/support/write"
+  },
+  {
+   "id": "profile.support.case",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.support",
+   "title": {
+    "en": "Your conversation"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/support/case"
+  },
+  {
+   "id": "profile.help",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.support",
+   "title": {
+    "en": "Help centre"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/help"
+  },
+  {
    "id": "profile.letter",
    "kind": "screen",
    "tab": "profile",

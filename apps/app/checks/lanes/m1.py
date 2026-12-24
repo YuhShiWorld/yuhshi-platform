@@ -34,6 +34,16 @@ STATES = [
     ('m1-data-making', '/settings/download-data', True, 'm1-data-making'),
     ('m1-data-ready', '/settings/download-data', True, 'm1-data-ready'),
     ('m1-welcome-back', '/keepups', True, 'm1-welcome-back'),
+    ('m1-support', '/support', True, None),
+    ('m1-support-here', '/support', True, 'm1-support-here'),
+    ('m1-support-first', '/support', True, 'm1-support-first'),
+    ('m1-support-write', '/support/write', True, 'm1-support-write'),
+    ('m1-support-danger', '/support/write', True, 'm1-support-danger'),
+    ('m1-support-case', '/support', True, 'm1-support-case'),
+    ('m1-support-closed', '/support', True, 'm1-support-closed'),
+    ('m1-help', '/help', True, None),
+    ('m1-help-answer', '/help', True, 'm1-help-answer'),
+    ('m1-help-find', '/help', True, 'm1-help-find'),
     ('m1-keepups', '/keepups', True, None),
     ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
     ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
@@ -79,6 +89,18 @@ def answer(api, method, path, req):
         return 200, {'ok': True, 'leaving': None, 'first': ['orders', 'explore', 'live', 'staff'] if setup == 'm1-leave-first' else [], 'download': d}
     if path == '/v1/me/leaving/back':
         return 200, {'ok': True, 'back': setup == 'm1-welcome-back'}
+    if path == '/v1/me/support':
+        case = lambda n, topic, state, last, theirs, unread, at: {'id': f'sup_{n}', 'number': f'YS-4K7QW{n}', 'topic': topic, 'state': state, 'at': at, 'unread': unread, 'last': last, 'theirs': theirs}
+        return 200, {'ok': True, 'here': setup == 'm1-support-here', 'cases': [] if setup == 'm1-support-first' else [
+            case(2, 'videos', 'answered', 'Your video is checked now. Please look again and tell me if you can see it.', True, True, '2026-12-23T07:20:00.000Z'),
+            case(3, 'account', 'closed', 'Thank you, it works', False, False, '2026-12-20T10:00:00.000Z')]}
+    if path.startswith('/v1/me/support/sup_') and method == 'GET':
+        closed = setup == 'm1-support-closed'
+        m = lambda n, mine, at, words, **more: {'id': f'spm_{n}', 'mine': mine, 'words': words, 'translated': False, 'photo': None, 'checking': False, 'at': at, 'fresh': False, **more}
+        return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed' if closed else 'answered', 'stars': None, 'here': True, 'writing': not closed, 'messages': [
+            m(1, True, '2026-12-23T07:00:00.000Z', 'My video about the harvest in Bafoussam stays at Checking since this morning. I tried again twice.', sign='read'),
+            m(2, True, '2026-12-23T07:01:00.000Z', '', photo='pho_1', checking=True, sign='read'),
+            m(3, False, '2026-12-23T07:20:00.000Z', 'Thank you for telling us. Your video is checked now. Please look again and tell me if you can see it.', fresh=True)]}
     if path == '/v1/me/letter':
         on = setup == 'm1-letter-on'
         if method == 'PUT':
@@ -207,6 +229,34 @@ def prepare(page, setup):
     if setup == 'm1-leave-sure':
         page.get_by_test_id('leave-sure').click()
         page.get_by_test_id('leave-go').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        return
+    if setup in ('m1-support-here', 'm1-support-first'):
+        page.get_by_test_id('support-write').wait_for()
+        return
+    if setup in ('m1-support-write', 'm1-support-danger'):
+        page.get_by_test_id('support-words').click()
+        arabic = page.evaluate("document.documentElement.dir") == 'rtl'
+        said = {'m1-support-danger': ('Someone is threatening me and I am scared', 'أنا في خطر'), 'm1-support-write': ('I want to change my username but the button is grey', 'أريد تغيير اسم المستخدم')}[setup]
+        page.get_by_test_id('support-words').fill(said[arabic])
+        page.get_by_test_id('support-urgent' if setup == 'm1-support-danger' else 'help-username').wait_for()
+        page.wait_for_timeout(600)
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(600)
+        return
+    if setup in ('m1-support-case', 'm1-support-closed'):
+        page.get_by_test_id('support-case-sup_2').click()
+        page.get_by_test_id('support-closed' if setup == 'm1-support-closed' else 'support-writing').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm1-help-answer':
+        page.get_by_test_id('help-block').click()
+        page.get_by_test_id('help-answer-block').wait_for()
+        return
+    if setup == 'm1-help-find':
+        page.get_by_test_id('help-find').click()
+        page.get_by_test_id('help-find').fill('مفاتيح' if page.evaluate("document.documentElement.dir") == 'rtl' else 'pass')
+        page.get_by_test_id('help-security').wait_for()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-letter'):

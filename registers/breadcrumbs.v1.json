@@ -9,6 +9,8 @@
   "cookies": "home",
   "privacy-choices": "home",
   "feedback": "home",
+  "yuhsupport": "home",
+  "yuhfaq": "yuhsupport",
   "yuhletter": "home",
   "yuhevents": "home"
  },
@@ -33,6 +35,12 @@
   },
   "feedback": {
    "en": "YuhFeedback"
+  },
+  "yuhsupport": {
+   "en": "YuhSupport"
+  },
+  "yuhfaq": {
+   "en": "Help centre"
   },
   "yuhletter": {
    "en": "YuhLetter"

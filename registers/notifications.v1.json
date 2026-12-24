@@ -113,6 +113,11 @@
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
   },
   {
+   "id": "support",
+   "default": true,
+   "what": "A person from YuhShi answered you in YuhSupport (one row for each case, never a count)"
+  },
+  {
    "id": "chat",
    "default": true,
    "what": "Someone who keeps up with you wrote to you in YuhChat, or replied to your YuhYarn (one row for each person, never a count)"

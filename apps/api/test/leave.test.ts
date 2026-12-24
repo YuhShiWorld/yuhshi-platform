@@ -267,7 +267,10 @@ describe('download my data', () => {
     const { ama, kofi } = await world();
     await db.query("UPDATE users SET password_hash = 'argon-secret', totp_sealed = 'totp-secret' WHERE id = $1", [ama.id]);
     await db.query("INSERT INTO reports (id, reporter_id, target_id, subject_kind, reason, queue, status, created_at) VALUES ($1, $2, $3, 'person', 'spam', 'standard', 'open', $4)", [newId('report'), kofi.id, ama.id, at()]);
+    await db.query("INSERT INTO support_cases (id, number, user_id, topic, lang, details, urgent, state, created_at, updated_at) VALUES ('sup_1', 'YS-ABCDEF', $1, 'videos', 'en', '{}', false, 'open', now(), now())", [ama.id]);
+    await db.query("INSERT INTO support_messages (id, case_id, staff_id, words, at) VALUES ('spm_1', 'sup_1', NULL, 'It stays at Checking', now()), ('spm_2', 'sup_1', $1, 'It is checked now', now())", [kofi.id]);
     const all = await gather(db, ama.id);
+    expect(all.support_messages!.map((m) => m.written_by).sort()).toEqual(['YuhShi', 'you']);
     const text = JSON.stringify(all);
     for (const no of ['argon-secret', 'totp-secret', hashToken(ama.token), kofi.id, kofi.email]) expect(text).not.toContain(no);
     expect(all.reports).toBeUndefined();

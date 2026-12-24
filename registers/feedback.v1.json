@@ -51,6 +51,7 @@
   { "id": "yuhshi-turns", "name": "YuhShi", "screens": ["world.yuhshi"] },
   { "id": "keepups", "name": "Keep Ups", "screens": ["tab.keepups", "keepups.chat", "keepups.chat.with"] },
   { "id": "assist", "name": "YuhAssist", "screens": ["profile.assist"] },
+  { "id": "yuhsupport", "name": "YuhSupport", "screens": ["profile.support", "profile.support.write", "profile.support.case", "profile.help"] },
   { "id": "yuhletter", "name": "YuhLetter", "screens": ["profile.letter"] },
   { "id": "profile", "name": "Profile", "screens": ["tab.profile", "profile.yarns", "profile.replays", "profile.names", "profile.username", "profile.picture", "profile.cover", "profile.avatar"] },
   { "id": "yuhwallet", "name": "YuhWallet", "screens": ["profile.wallet", "profile.getting-paid", "profile.gifts"] },
