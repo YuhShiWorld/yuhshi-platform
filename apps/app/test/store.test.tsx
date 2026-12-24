@@ -127,6 +127,15 @@ describe('YuhStore', () => {
     expect(screen.queryByTestId('team-app-pay')).toBeNull();
   }, 30000);
 
+  it('shows what its developer wrote in the reader’s language, with the one line that says so and gives the original back', async () => {
+    await openApp({ 'GET /v1/store/apps/app_1': { app: full({ about: 'Un jeu de phrases.' }) }, 'POST /v1/store/apps/app_1/translate': { said: [{ id: 'app_1', kind: 'market-listings', from: 'fr', texts: { about: 'A game of phrases.' }, improved: false }] } });
+    await waitFor(() => expect(screen.getByTestId('store-about').textContent).toContain('A game of phrases.'), slow);
+    const line = screen.getByTestId('shop-translated-app_1');
+    expect(line.textContent).toContain('Translated from French');
+    fireEvent.click(screen.getByTestId('shop-translated-app_1-toggle'));
+    await waitFor(() => expect(screen.getByTestId('store-about').textContent).toContain('Un jeu de phrases.'), slow);
+  }, 20000);
+
   it('runs a mini app in a sealed frame and hears only that frame', async () => {
     const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ has: true, install: install({ allowed: ['languages'], toAsk: [] }) }) }, 'POST /v1/store/apps/app_1/opened': {}, 'POST /v1/store/apps/app_1/use': { answer: { ok: true, value: ['en'] } } });
     fireEvent.click(screen.getByTestId('store-open'));

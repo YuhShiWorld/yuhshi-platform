@@ -15,6 +15,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { Picker } from '../components/Picker';
 import { FileLine, NoteView, PersonLine } from '../components/WorkParts';
+import { useShopWords } from '../components/ShopWords';
 import { useApp } from '../context';
 import { isolate, money, openOrder, useSay } from '../market';
 import { pickItemFile, sendInPieces } from '../market-upload';
@@ -54,6 +55,8 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
     const t = setInterval(() => void load(), 15_000);
     return () => clearInterval(t);
   }, [j?.state, load]);
+  // Asked again only when something was written or handed over, not each time the page looks for news.
+  const words = useShopWords(j ? `/v1/work/jobs/${j.id}` : null, j ? `${j.quoteNote ?? ''}|${j.notes.length}|${j.stages.map((s) => `${s.what}${s.deliveries.map((d) => `${d.id}${d.changes ?? ''}`).join()}`).join()}` : '');
   const act = async (what: string, path: string, body: Record<string, unknown> = {}): Promise<string | null> => {
     setBusy(what);
     setNote(null);
@@ -192,7 +195,9 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.xxs }}>
               <Text variant="heading.card" accessibilityRole="header">{w.t(j.state === 'quoted' ? 'work.quote' : many ? 'work.stages' : 'work.quote')}</Text>
               {j.quoteUntil ? <Text variant="body.secondary" tone="secondary" testID="work-quote-until">{w.t('work.quoteUntil', { day: day(j.quoteUntil) })}</Text> : null}
-              {j.quoteNote ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(j.quoteNote)}</Text> : null}
+              {j.quoteNote ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(words.say(`${j.id}-quote`, 'note', j.quoteNote))}</Text> : null}
+              {words.line(`${j.id}-quote`)}
+              {words.has([`${j.id}-quote`, ...j.stages.map((s) => s.id)]) ? <Text variant="body.secondary" tone="secondary" testID="work-original">{w.t('work.originalCounts')}</Text> : null}
             </View>
             {j.stages.map((s) => (
               <Card key={s.id} testID={`work-stage-${s.n}`}>
@@ -200,18 +205,21 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
                   <View style={{ gap: space.xxs }}>
                     {many ? <Text variant="meta.footnote" tone="secondary">{`${w.t('work.stage', { n: w.number(s.n) })}${j.state === 'agreed' || s.step ? ` · ${stageState(w, s, j.role)}` : ''}`}</Text> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, justifyContent: 'space-between' }}>
-                      <Text variant="heading.card" style={{ flexShrink: 1 }} {...({ dir: 'auto' } as object)}>{isolate(s.title)}</Text>
+                      <Text variant="heading.card" style={{ flexShrink: 1 }} {...({ dir: 'auto' } as object)}>{isolate(words.say(s.id, 'title', s.title))}</Text>
                       <Text variant="heading.card" testID={`work-price-${s.n}`}>{shown(s.amount)}</Text>
                     </View>
-                    {s.what ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(s.what)}</Text> : null}
+                    {s.what ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(words.say(s.id, 'what', s.what))}</Text> : null}
+                    {words.line(s.id)}
                     <Text variant="body.secondary" tone="secondary">{[w.tn('work.days', s.days), roundsWords(w, s.revisions), s.youGet !== undefined ? w.t('work.youGet', { price: money(w, s.youGet, j.currency) }) : null].filter(Boolean).join(' · ')}</Text>
                   </View>
                   {s.deliveries.map((d) => (
                     <View key={d.id} style={{ gap: space.sm }} testID={`work-delivery-${s.n}-${d.n}`}>
                       <Text variant="label.control">{`${w.t('work.delivery', { n: w.number(d.n) })} · ${w.ago(d.at).short}`}</Text>
-                      {d.words ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(d.words)}</Text> : null}
+                      {d.words ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(words.say(d.id, 'words', d.words))}</Text> : null}
+                      {words.line(d.id)}
                       {d.files.map((f) => <FileLine key={f.id} jobId={j.id} file={f} onProblem={bad} />)}
-                      {d.changes ? <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{w.t('work.changesAsked', { words: isolate(d.changes) })}</Text> : null}
+                      {d.changes ? <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{w.t('work.changesAsked', { words: isolate(words.say(`${d.id}-changes`, 'changes', d.changes)) })}</Text> : null}
+                      {words.line(`${d.id}-changes`)}
                     </View>
                   ))}
                   {open ? actions(s) : null}
@@ -225,8 +233,9 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
         </Padded>
       ) : null}
       <Section title={w.t('work.asked')}>
-        <Row title={isolate(j.brief)} detail={[j.wantedDays ? w.t('work.wanted', { n: w.number(j.wantedDays) }) : null, j.budget ? w.t('work.budgetIs', { price: money(w, j.budget, j.currency) }) : null, w.ago(j.at).short].filter(Boolean).join(' · ')} testID="work-brief" />
+        <Row title={isolate(words.say(j.id, 'brief', j.brief))} detail={[j.wantedDays ? w.t('work.wanted', { n: w.number(j.wantedDays) }) : null, j.budget ? w.t('work.budgetIs', { price: money(w, j.budget, j.currency) }) : null, w.ago(j.at).short].filter(Boolean).join(' · ')} testID="work-brief" />
       </Section>
+      {words.has([j.id]) ? <Padded>{words.line(j.id)}</Padded> : null}
       {j.briefFiles.length || (buyer && open) ? (
         <Padded>
           <View style={{ gap: space.sm }} testID="work-brief-files">
@@ -238,7 +247,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: space.md }} testID="work-talk">
           <Text variant="heading.card" accessibilityRole="header">{w.t('work.talk')}</Text>
-          {j.notes.map((n) => <NoteView key={n.id} note={n} other={j.other} />)}
+          {j.notes.map((n) => <NoteView key={n.id} note={n} other={j.other} words={words} />)}
           {j.notes.some((n) => !n.event) ? null : <Text variant="body.secondary" tone="secondary">{w.t('work.talkNone')}</Text>}
           {j.closedToWords ? <Text variant="body.secondary" tone="secondary" testID="work-talk-closed">{w.t('work.talkClosed')}</Text> : null}
         </View>
@@ -247,10 +256,20 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
         {open && (j.state !== 'agreed' || between) ? <Row action icon="close" title={w.t(between ? 'work.stopRest' : buyer && j.state === 'quoted' ? 'work.sayNo' : 'work.declineAsk')} onPress={() => setAsking({ what: 'stop', stage: null })} testID="work-stop" /> : null}
         <Row danger action icon="report" title={w.t('work.reportWork')} onPress={() => setReporting(true)} testID="work-report" />
       </Section>
+      {words.sheet((id) => written(j, id))}
       <ActSheet asking={asking} job={j} busy={busy} share={share} onClose={() => setAsking(null)} onAct={act} onFile={() => void addFile()} onTakeOut={takeOut} />
       <ReportSheet open={reporting} title={w.t('work.reportWork')} onClose={() => setReporting(false)} onSend={(reason) => void session.api.post(`/v1/work/jobs/${j.id}/report`, { reason }).then((r) => { setReporting(false); setNote(r.ok ? { words: w.t('work.reported'), good: true } : { words: workProblem(w, r)!, good: false }); })} />
     </Page>
   );
+}
+
+/** What was written, for the sheet that rates its translation. */
+function written(j: Job, id: string): string {
+  if (id === j.id) return j.brief;
+  if (id === `${j.id}-quote`) return j.quoteNote ?? '';
+  const stage = j.stages.find((s) => s.id === id);
+  const handed = j.stages.flatMap((s) => s.deliveries).find((d) => id.startsWith(d.id));
+  return stage?.what ?? (handed ? (id === handed.id ? handed.words : (handed.changes ?? '')) : (j.notes.find((n) => n.id === id)?.words ?? ''));
 }
 
 /** One question before something that sends money back, closes work, or needs a few words. */

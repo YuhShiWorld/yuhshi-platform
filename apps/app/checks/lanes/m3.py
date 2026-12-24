@@ -16,6 +16,8 @@ STATES = [
     ('m3-market-offline', '/market', True, 'm3-offline'),
     ('m3-item', '/market', True, 'm3-item'),
     ('m3-item-zoom', '/market', True, 'm3-item-zoom'),
+    ('m3-item-words', '/market', True, 'm3-item-words'),
+    ('m3-item-words-rate', '/market', True, 'm3-item-words-rate'),
     ('m3-item-licence', '/market', True, 'm3-item-licence'),
     ('m3-item-sound', '/market', True, 'm3-item-sound'),
     ('m3-item-save', '/market', True, 'm3-item-save'),
@@ -65,6 +67,7 @@ STATES = [
     ('m3-work-mine', '/work/mine', True, 'm3-work'),
     ('m3-work-mine-none', '/work/mine', True, 'm3-work-none'),
     ('m3-work-quoted', '/work/mine', True, 'm3-work-quoted'),
+    ('m3-work-words', '/work/mine', True, 'm3-work-words'),
     ('m3-work-late', '/work/mine', True, 'm3-work-late'),
     ('m3-work-delivered', '/work/mine', True, 'm3-work-delivered'),
     ('m3-work-changes', '/work/mine', True, 'm3-work-changes'),
@@ -229,7 +232,7 @@ def job(setup):
     asked = setup == 'm3-work-quote'
     note = lambda i, by, words='', event=None: {'id': f'wnt_{i}', 'mine': by == who, 'by': by, 'event': event, 'words': words, 'at': f'2026-12-2{i % 4}T10:00:00.000Z'}
     return {'id': 'wjb_1', 'serviceId': 'wsv_1', 'title': 'Logos with a story behind them', 'category': 'design', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it, for the sign and the paper bags. We open in February.', 'wantedDays': 14, 'budget': 15000, 'currency': 'USD',
-            'state': 'asked' if asked else 'quoted' if setup in ('m3-work-quoted', 'm3-work-typing') else 'agreed', 'closedWhy': None, 'role': who, 'other': KOFI if who == 'seller' else LONG, 'quoteNote': None if asked else 'I can start on Monday, and I’ll show you the first idea early.', 'quoteUntil': '2026-12-30T10:00:00.000Z' if setup in ('m3-work-quoted', 'm3-work-typing') else None,
+            'state': 'asked' if asked else 'quoted' if setup in ('m3-work-quoted', 'm3-work-typing', 'm3-work-words') else 'agreed', 'closedWhy': None, 'role': who, 'other': KOFI if who == 'seller' else LONG, 'quoteNote': None if asked else 'I can start on Monday, and I’ll show you the first idea early.', 'quoteUntil': '2026-12-30T10:00:00.000Z' if setup in ('m3-work-quoted', 'm3-work-typing', 'm3-work-words') else None,
             'at': '2026-12-19T10:00:00.000Z', 'briefFiles': [{'id': 'fil_3', 'name': 'The shop front.jpg', 'bytes': 840000, 'ext': 'jpg'}], 'drafts': [], 'closedToWords': False, 'stages': [] if asked else [first, second],
             'notes': [note(1, 'buyer', event='asked'), note(2, 'seller', 'Lovely. Is the loaf a real one you bake, or any loaf?'), note(3, 'buyer', 'A real one! I’ll add a picture of it from the shop.'), note(4, 'buyer', event='file')] + ([] if asked else [note(5, 'seller', event='quoted')])}
 
@@ -266,6 +269,11 @@ def answer(api, method, path, req):
     if m and setup.startswith('m3'):
         at = {'market': 'market', 'app': 'apps', 'work': 'work'}[m.group(1)]
         return 200, {'ok': True, 'on': True, 'link': f'https://yuhshi.com/{at}/the-night-market-of-onitsha-a-graphic-story-in-six-parts-k7fq2m9x'}
+    if path.endswith('/translate') and '-words' in setup:
+        say = lambda i, kind, **t: {'id': i, 'kind': kind, 'from': 'fr', 'texts': t, 'improved': False}
+        return 200, {'ok': True, 'said': [say('lst_1', 'market-listings', about='Six short stories from one night at the Onitsha market, drawn stall by stall. Read it on any phone or e-reader.')] if '/market/' in path else [
+            say('wjb_1-quote', 'messages', note='I can start on Monday, and I’ll show you the first idea early.'), say('wst_1', 'messages', title='First ideas', what='Three ideas on paper, with notes on where each one comes from.'),
+            say('wnt_2', 'messages', words='Good morning! Is the loaf the kind you bake, or any loaf?')]}
     if path.startswith('/v1/work') and api.signed_in:
         return work(setup, method, path, parse_qs(urlparse(req.url).query))
     if path == '/v1/orgs' and setup.startswith('m3-store-team'):
@@ -452,6 +460,12 @@ def prepare(page, setup):
         which = {'m3-item-pay': 'lst_4', 'm3-item-month': 'lst_6', 'm3-item-licence': 'lst_4', 'm3-item-sound': 'lst_2', 'm3-item-zoom': 'lst_3'}.get(setup, 'lst_1')
         tap(f'market-item-{which}')
         page.get_by_test_id('market-facts').wait_for()
+        if setup.startswith('m3-item-words'):
+            page.get_by_test_id('shop-translated-lst_1').wait_for()
+            if setup.endswith('rate'):
+                page.get_by_test_id('shop-translated-lst_1-rate').click()
+                page.get_by_test_id('translation-sheet').wait_for()
+                page.wait_for_timeout(300)
         if setup == 'm3-item-zoom':
             tap('market-zoom')
             page.get_by_test_id('market-view-zoomed').wait_for(state='attached')

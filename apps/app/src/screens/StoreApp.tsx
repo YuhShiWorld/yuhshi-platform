@@ -18,6 +18,7 @@ import { MarketTag } from '../components/ListingCard';
 import { PictureImage } from '../components/Still';
 import { AddToCart } from '../components/CartButton';
 import { AppIcon, NeverUses, UseSwitch, UsesSheet } from '../components/StoreParts';
+import { useShopWords } from '../components/ShopWords';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { isolate, openOrder, useSay } from '../market';
@@ -53,6 +54,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
     } else setError(storeProblem(w, r));
   }, [id, session, w]);
   useEffect(() => void load(), [load]);
+  const words = useShopWords(a && !a.mine ? `/v1/store/apps/${a.id}` : null, `${a?.version ?? 0}`);
   const day = (at: string) => w.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
   const say = (words: string | null, good = true) => setNote(words ? { words, good } : null);
   const post = async (what: string, path: string, body: Record<string, unknown> = {}): Promise<boolean> => {
@@ -120,7 +122,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
             <AppIcon app={a} size={parts.store.iconLarge} />
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: space.xxs }}>
               <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{appName(a)}</Text>
-              <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{a.line}</Text>
+              <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{words.say(a.id, 'line', a.line)}</Text>
               <Text variant="body.secondary" testID="store-app-dev">{`${isolate(a.dev.name)}${a.dev.verified ? ` · ${w.t('store.verified')}` : ''}`}</Text>
               <Text variant="meta.footnote" tone="secondary" accessibilityLabel={`${starSpoken(w, a)}. ${kindWords(w, a.kind)}`} testID="store-app-stars">{`${starWords(w, a)} · ${kindWords(w, a.kind)}`}</Text>
             </View>
@@ -169,8 +171,9 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
           ) : null}
           {a.canShare ? <Check flush label={w.t('store.family.share')} hint={w.t('store.family.shareHint')} checked={Boolean(i?.shared)} onChange={(on) => void share(on)} testID="store-family-share" /> : null}
           {note ? <Banner tone={note.good ? 'success' : 'warning'} icon={note.good ? 'check' : 'failed'} message={note.words} testID="store-app-note" /> : null}
-          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="store-about">{isolate(a.about)}</Text>
-          {a.whatsNew ? <Text variant="body.secondary" testID="store-new">{`${w.t('store.whatsNew')} · ${isolate(a.whatsNew)}`}</Text> : null}
+          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="store-about">{isolate(words.say(a.id, 'about', a.about))}</Text>
+          {a.whatsNew ? <Text variant="body.secondary" testID="store-new">{`${w.t('store.whatsNew')} · ${isolate(words.say(a.id, 'whatsNew', a.whatsNew))}`}</Text> : null}
+          {words.line(a.id)}
           <View style={{ gap: space.xs }} testID="store-facts">
             {facts.map(([k, v]) => <Fact key={k} name={k} value={v} />)}
           </View>
@@ -198,7 +201,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
         </View>
         <View style={{ gap: space.xs }} testID="store-privacy">
           <Text variant="heading.card" accessibilityRole="header">{w.t('store.privacy')}</Text>
-          <Fact name={w.t('store.keeps')} value={isolate(a.keeps)} />
+          <Fact name={w.t('store.keeps')} value={isolate(words.say(a.id, 'keeps', a.keeps))} />
           <Fact name={w.t('store.sold')} value={w.t('store.neverWord')} />
         </View>
         <View style={{ gap: space.md }} testID="store-reviews">
@@ -243,6 +246,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
         ) : null}
       </Padded>
       {a.mine ? null : <Section><Row danger action icon="report" title={w.t('store.report')} onPress={() => { setAbout(null); setPanel('report'); }} testID="store-report" /></Section>}
+      {words.sheet(() => a.about)}
       {team ? <TeamAppSheet org={team} appId={a.id} nav={nav} onClose={() => { setTeam(null); void load(); }} /> : null}
       <UsesSheet app={asking ? a : null} first={!i || i.toAsk.length > 0} onClose={() => setAsking(false)} onDone={(install) => { setAsking(false); setApp({ ...a, install }); say(readyWords(install)); }} />
       <ReviewSheet app={a} reply={panel === 'review' ? about : null} open={panel === 'review'} onClose={() => setPanel(null)} onDone={(words) => { setPanel(null); say(words); void load(); }} />

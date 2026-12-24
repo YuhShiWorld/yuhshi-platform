@@ -17,6 +17,7 @@ import { appKept, appPriceIn, appPriceProblem, appScore, openKinds, readUses, sa
 import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { askRefund, orderById, placePaidOrder, stillPaid, type Order } from '../market/orders';
+import { readLang, sayIn } from '../market/words';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -292,6 +293,16 @@ export function storeModule(ctx: AppContext) {
         trialUntil: i.order_id ? null : iso(i.trial_until), mayUse: mayUse(a, i, now), paidUntil: iso(i.paid_until), orderId: i.order_id,
       };
     };
+    // What its developer wrote, in the reader's language; the app's name stays as it is.
+    app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/store/apps/:id/translate', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const a = await open(req.params.id, m);
+      if (!a) return fail(reply, 'notFound', 'This app isn’t available.');
+      return reply.send({ ok: true, said: await sayIn(ctx, m.id, to, [{ id: a.id, kind: 'market-listings', owner: a.owner_id, texts: { line: a.live!.line, about: a.live!.about, keeps: a.live!.keeps, whatsNew: a.version > 1 ? a.whats_new : null }, keep: [a.live!.name] }]) });
+    });
     app.get<{ Params: { id: string } }>('/v1/store/apps/:id', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;

@@ -470,4 +470,27 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX store_installs_org ON store_installs (org_id, app_id) WHERE org_id IS NOT NULL;
     `,
   },
+  {
+    // What people write in YuhMarket, YuhStore and YuhWork, in other languages (apps/api/src/market/words.ts).
+    id: 'm3_008_words',
+    sql: `
+      CREATE TABLE shop_translations (
+        text_id     text        NOT NULL,
+        field       text        NOT NULL,
+        lang        text        NOT NULL,
+        owner_id    text        NOT NULL REFERENCES users (id),
+        kind        text        NOT NULL,
+        from_lang   text        NOT NULL,
+        words       text        NOT NULL,
+        -- The words it was made from, and the ones its writer keeps as written: changed ones are translated again.
+        source      text        NOT NULL,
+        kept        text        NOT NULL DEFAULT '',
+        at          timestamptz NOT NULL,
+        improved_at timestamptz,
+        looked_at   timestamptz,
+        PRIMARY KEY (text_id, field, lang)
+      );
+      CREATE INDEX shop_translations_owner ON shop_translations (owner_id);
+    `,
+  },
 ];

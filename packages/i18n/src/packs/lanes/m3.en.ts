@@ -751,6 +751,7 @@ export const m3En = {
   'work.jobGone': "This work isn’t here. Open it from Your work.",
   'work.with': "With {name}",
   'work.quote': "The quote",
+  'work.originalCounts': "What was written first is what counts, not its translation.",
   'work.quoteUntil': "Good until {day}",
   'work.stages': "Stages",
   'work.stage': "Stage {n}",

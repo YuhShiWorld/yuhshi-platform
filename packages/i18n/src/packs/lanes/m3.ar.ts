@@ -793,6 +793,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'work.jobGone': "هذا العمل ليس هنا. افتحه من أعمالك.",
   'work.with': "مع {name}",
   'work.quote': "عرض السعر",
+  'work.originalCounts': "ما كُتب أولًا هو المعتمد، لا ترجمته.",
   'work.quoteUntil': "صالح حتى {day}",
   'work.stages': "المراحل",
   'work.stage': "المرحلة {n}",
