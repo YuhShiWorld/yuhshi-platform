@@ -64,6 +64,7 @@ export const plans: Record<string, Plan> = {
   rights_songs: safety('sent_by', 'created_at', { others: ['decided_by'] }),
 
   // People
+  keep_up_happenings: del('target_id', { notGiven: 'What was new in a YuhCourse or a shop, when, and how it was before.' }),
   blocks: del(['blocker_id', 'blocked_id'], { others: [] }), keep_up: del(['user_id', 'creator_id']), keep_up_settings: del(['user_id', 'target_id']), keep_in_touch: del(['user_id', 'other_id']),
   notifications: del(['user_id', 'actor_id']), blog_follows: del('user_id'), letter_subscribers: del('user_id'), letter_sends: none('Goes with the address.'),
   chats: shared(['a_id', 'b_id']), chat_messages: shared('sender_id', { why: 'The other person keeps the conversation.' }), chat_sign_settings: del('user_id'),

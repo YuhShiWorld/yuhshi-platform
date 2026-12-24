@@ -2,12 +2,13 @@ import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { deliveryFor, isPaused, presetOf, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
 import { notifications as N } from '@yuhshi/registers/notifications';
-import { clockIn, isQuiet, push, pushPrefs, roundUpAt, saves, startSetting, type PushPrefs } from '@yuhshi/registers/push';
+import { clockIn, isQuiet, isThing, push, pushPrefs, roundUpAt, saves, startSetting, type PushPrefs } from '@yuhshi/registers/push';
 import { words } from '@yuhshi/i18n';
 import { appOrigin, requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { post } from '../post/send';
 import { maySeePub } from './pub';
+import { thingNames, thingsFor, thingsNow, type ThingName } from './keep-up-things';
 import { notify, type News, type Why } from './notifications';
 import { item, keepUpsOnly, maySee, people, type Post } from './posts';
 
@@ -109,7 +110,30 @@ export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
       if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, why: first ? { because: 'first' } : { because: (r.setting ?? startSetting(p.start)).level as Why['because'], what: t.kind }, now })) told += 1;
     }
   }
+  // More than people: a YuhSpace's live room, a YuhCourse, a shop… (keep-up-things.ts), one notice an hour for each.
+  const readers = new Map<string, Awaited<ReturnType<typeof readerOf>>>();
+  told += await thingsNow(db, from.toISOString(), now, async (k, h) => {
+    const subject = `${k.target}:${k.id}`;
+    const lately = new Date(now.getTime() - N.keepUp.noFlood.withinMinutes * MINUTE).toISOString();
+    if ((await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'keep-up-thing' AND subject = $2 AND at > $3 AND NOT reminded AND link->>'live' IS NOT DISTINCT FROM $4 LIMIT 1", [k.user_id, subject, lately, h.kind === 'live' ? 'yes' : null])).length) return false;
+    const n = (await thingNames(db, k.user_id, [k], now)).get(subject);
+    if (!n) return false;
+    await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'keep-up-thing' AND subject = $2 AND read_at IS NULL AND remind_at IS NULL AND NOT reminded", [k.user_id, subject]);
+    const where = k.setting?.where ?? ['phone', 'app'];
+    return notify(db, { userId: k.user_id, kind: 'keep-up-thing', subject, link: { thing: n, ...(h.kind === 'live' ? { live: 'yes' as const } : {}) }, why: { because: 'thing', what: h.kind }, where, now });
+  }, async (id) => {
+    if (!readers.has(id)) readers.set(id, await readerOf(db, id, now));
+    return readers.get(id)!;
+  });
   return { told };
+}
+
+/** Someone's own clock, quiet hours and choices; null while on holiday from Keep up news. */
+async function readerOf(db: Db, id: string, now: Date) {
+  const u = (await db.query<{ prefs: unknown; zone: string | null; saver: boolean; seen: string | Date | null }>('SELECT push_prefs AS prefs, push_zone AS zone, push_saver AS saver, push_seen_at AS seen FROM users WHERE id = $1', [id]))[0];
+  if (!u) return null;
+  const prefs = pushPrefs(u.prefs);
+  return onHoliday(prefs, now) ? null : { prefs, zone: u.zone, saver: u.saver, away: away(u, now) };
 }
 
 /** What a person's round-up holds at this moment: the day's things, and on the weekly day the week's. */
@@ -131,6 +155,8 @@ async function roundUp(db: Db, u: { id: string; zone: string | null }, p: PushPr
     const fits = timing === 'weekly' ? weekly : timing === 'daily' && now.getTime() - Date.parse(t.at) <= DAY;
     if (fits && news.length < push.roundUp.most && (await maySeeThing(db, u.id, t, now))) news.push([t.what, t.id]);
   }
+  const me = await readerOf(db, u.id, now);
+  if (me) for (const t of await thingsFor(db, u.id, me, { days, weekly, now })) if (news.length < push.roundUp.most) news.push([t.target, t.id, ...t.kinds]);
   return news;
 }
 
@@ -168,7 +194,9 @@ async function weekLetter(ctx: AppContext, u: { id: string }, calm: Thing[], dat
     if (t.at < new Date(r.since).toISOString() || t.kind === 'yarns' || t.kind === 'text-yarns' || list.some((x) => x.id === t.id)) continue;
     if (list.length < push.week.most && deliveryFor(r.setting!, t.kind, { now, quietHours: false, teen: false }) && (await maySeeThing(db, u.id, t, now))) list.push(t);
   }
-  if (!list.length) return false;
+  const me = await readerOf(db, u.id, now);
+  const more_ = me ? await thingsFor(db, u.id, me, { days: push.week.days, weekly: true, letter: true, now }) : [];
+  if (!list.length && !more_.length) return false;
   const my = (await db.query<{ email_lang: string | null; push_zone: string | null }>('SELECT email_lang, push_zone FROM users WHERE id = $1', [u.id]))[0]!;
   const lang = my.email_lang ?? 'en';
   const w = words(lang);
@@ -190,8 +218,17 @@ async function weekLetter(ctx: AppContext, u: { id: string }, calm: Thing[], dat
     const when = w.date(new Date(f?.at ?? t.at).toISOString(), { dateStyle: 'medium', timeStyle: 'short', timeZone: my.push_zone ?? 'UTC' });
     return w.t(`week.line.${f?.title ? t.what : `${t.what}Plain`}` as never, { name, title: f?.title ?? '', when } as never);
   });
+  const names = await thingNames(db, u.id, more_, now);
+  for (const t of more_) {
+    const n = names.get(`${t.target}:${t.id}`);
+    if (n && lines.length < push.week.most) lines.push(`${thingWords(w, n)}: ${t.kinds.map((k) => w.t(`keepUpSettings.kind.${k}` as never)).join(', ')}`);
+  }
+  if (!lines.length) return false;
   return (await post(ctx, { kind: 'week', key: `${u.id}:${date}`, userId: u.id, lang, said: { lines } })) !== 'already';
 }
+
+/** A YuhKin's interest and a place in the reader's own language; anything else by its name. */
+export const thingWords = (w: ReturnType<typeof words>, n: ThingName): string => (n.interest ? w.t(`interest.${n.interest}` as never) : n.target === 'place' ? w.country(n.id) : (n.name ?? w.t('video.someone')));
 
 /** Every minute: an hour before a YuhEvent, for who chose that, and once a recording can be watched. */
 export async function tellEvents(ctx: AppContext): Promise<{ told: number }> {
@@ -217,7 +254,7 @@ export async function sendRoundUps(ctx: AppContext): Promise<{ sent: number }> {
   const now = ctx.now();
   let sent = 0;
   // 20 hours, not 24, so an hour chosen earlier or a flight east never skips a day.
-  const due = await db.query<{ id: string; prefs: unknown; zone: string | null; last: string | Date | null }>('SELECT u.id, u.push_prefs AS prefs, u.push_zone AS zone, u.push_round_up_at AS last FROM users u WHERE (u.push_round_up_at IS NULL OR u.push_round_up_at < $1) AND EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = u.id) LIMIT 5000', [new Date(now.getTime() - 20 * 3600_000).toISOString()]);
+  const due = await db.query<{ id: string; prefs: unknown; zone: string | null; last: string | Date | null }>('SELECT u.id, u.push_prefs AS prefs, u.push_zone AS zone, u.push_round_up_at AS last FROM users u WHERE (u.push_round_up_at IS NULL OR u.push_round_up_at < $1) AND (EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = u.id) OR EXISTS (SELECT 1 FROM kin_members k WHERE k.user_id = u.id) OR EXISTS (SELECT 1 FROM yuh_space_members k WHERE k.user_id = u.id) OR EXISTS (SELECT 1 FROM learn_enrolments k WHERE k.user_id = u.id) OR EXISTS (SELECT 1 FROM keep_up_settings k WHERE k.user_id = u.id)) LIMIT 5000', [new Date(now.getTime() - 20 * 3600_000).toISOString()]);
   for (const u of due) {
     const p = pushPrefs(u.prefs);
     const local = clockIn(u.zone, now);
@@ -310,7 +347,7 @@ export function keepUpNewsModule(ctx: AppContext) {
       const now = ctx.now();
       const n = (await db.query<{ link: { news?: News[] }; at: string | Date }>("SELECT link, at FROM notifications WHERE id = $1 AND user_id = $2 AND kind IN ('keep-up-new', 'keep-up-round-up', 'keep-up-week')", [req.params.id, me]))[0];
       if (!n) return fail(reply, 'notFound', 'This round-up isn’t available any more.');
-      const ids = (what: string) => (n.link.news ?? []).filter((x) => x[0] === what).map((x) => x[1]);
+      const ids = (what: string) => (n.link.news ?? []).filter((x) => x[0] === what && x.length === 2).map((x) => x[1]);
       const videos = await db.query<Post>('SELECT * FROM video_posts WHERE id = ANY($1)', [ids('video')]);
       const events = await db.query<{ id: string; host_id: string; title: string; starts_at: string | Date; created_at: string | Date }>('SELECT id, host_id, title, starts_at, created_at FROM yuh_events WHERE id = ANY($1)', [ids('event')]);
       const listings = await db.query<{ id: string; owner_id: string; live: { title?: string }; listed_at: string | Date }>('SELECT id, owner_id, live, listed_at FROM market_listings WHERE id = ANY($1) AND live IS NOT NULL', [ids('listing')]);
@@ -329,7 +366,9 @@ export function keepUpNewsModule(ctx: AppContext) {
       for (const t of all) if (await maySeeThing(db, me, 'row' in t ? { ...t, id: t.row } : t, now)) shown.push(t);
       const who = await people(db, [...new Set(shown.map((t) => t.owner))], now);
       const groups = [...new Set(shown.map((t) => t.owner))].map((o) => ({ person: who.get(o) ?? null, things: shown.filter((t) => t.owner === o).map((t) => ({ what: t.what, id: t.id, format: t.format, title: t.title, wide: t.wide, startsAt: t.startsAt, at: t.at })) }));
-      return reply.send({ ok: true, at: new Date(n.at).toISOString(), groups });
+      const more_ = (n.link.news ?? []).flatMap(([target, id, ...kinds]) => (isThing(target) && kinds.length ? [{ target, id, kinds }] : []));
+      const names = await thingNames(db, me, more_, now);
+      return reply.send({ ok: true, at: new Date(n.at).toISOString(), groups, things: more_.flatMap((t) => { const x = names.get(`${t.target}:${t.id}`); return x ? [{ ...x, kinds: t.kinds }] : []; }) });
     });
   };
 }

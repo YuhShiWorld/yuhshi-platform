@@ -11,12 +11,13 @@ import { applyPreset, keepUp, kindsFor, newKeepUp, presetOf, presetsFor, type Ke
 import { space } from '@yuhshi/tokens';
 import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, Choice, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
-import { eventStart, isPersonSound, push as P, startSetting, type AlertSound } from '@yuhshi/registers/push';
+import { eventStart, isPersonSound, isThing, push as P, startSetting, stoppedThing, thingStart, type AlertSound } from '@yuhshi/registers/push';
 import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { EventAlerts } from './EventAlerts';
 import { LetterNote } from './LetterNote';
+import { ThingAlerts } from './ThingAlerts';
 import { UndoBar, useUndo } from './Undo';
 
 /**
@@ -43,6 +44,17 @@ export function setKnown(target: KeepUpTarget, id: string, s: KeepUpSetting): vo
 export function onKeepUpSettings(f: () => void): () => void {
   heard.add(f);
   return () => void heard.delete(f);
+}
+/** What is set for everything, read once for a sign-in where a button needs to know (a shop, a place). */
+let read: { session: unknown; at: number } | null = null;
+export async function hydrateKeepUps(session: ReturnType<typeof useApp>['session']): Promise<void> {
+  if (read?.session === session && Date.now() - read.at < 60_000) return;
+  read = { session, at: Date.now() };
+  const r = await session.api.get<{ settings: { target: string; targetId: string; setting: KeepUpSetting }[] }>('/v1/me/keep-up-settings');
+  if (!r.ok) return void (read = null);
+  // What was changed here meanwhile stands: it may still be on its way.
+  for (const x of r.data.settings) if (!known.has(`${x.target}:${x.targetId}`)) known.set(`${x.target}:${x.targetId}`, x.setting);
+  heard.forEach((f) => f());
 }
 /** Settings › Notifications › Keep ups, from any place without its own way there. */
 let everyone: (() => void) | null = null;
@@ -101,7 +113,7 @@ export function KeepUpSettingsHost() {
     if (!open) return;
     setView('alerts');
     const key = `${open.target}:${open.targetId}`;
-    const begin = open.target === 'person' ? startSetting(prefs.keepUpStart) : open.target === 'event' ? eventStart() : newKeepUp(open.target);
+    const begin = open.target === 'person' ? startSetting(prefs.keepUpStart) : open.target === 'event' ? eventStart() : isThing(open.target) ? thingStart(open.target) : newKeepUp(open.target);
     if (open.fresh) known.set(key, begin);
     setValue(known.get(key) ?? begin);
     void session.api.get<{ settings: { target: string; targetId: string; setting: KeepUpSetting }[] }>('/v1/me/keep-up-settings').then((r) => {
@@ -157,16 +169,32 @@ export function KeepUpSettingsHost() {
         // A sheet that turns into another person or event starts at its top.
         key={`${open.target}:${open.targetId}`}
         open
-        title={w.t(open.target === 'event' ? 'eventAlerts.title' : view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
+        title={w.t(open.target === 'event' ? 'eventAlerts.title' : isThing(open.target) ? 'keepUpAlerts.title' : view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
         onClose={() => setOpen(null)}
         // In the details, Stop keeping up is always whole on the screen, a full-width danger button in the footer
         // (owner, 2026-12-22); in the short list it is the last row.
-        footer={value && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : value && open.proposed ? <Button fullWidth label={w.t('assist.keep.keep')} onPress={() => { save(open, applyPreset(open.target, open.proposed!, value)); setOpen(null); }} testID="keepup-keep" /> : undefined}
+        footer={value && open.target !== 'event' && !isThing(open.target) && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : value && open.target === 'person' && open.proposed ? <Button fullWidth label={w.t('assist.keep.keep')} onPress={() => { save(open, applyPreset(open.target, open.proposed!, value)); setOpen(null); }} testID="keepup-keep" /> : undefined}
         testID="keepup-sheet"
       >
         {value && open.target === 'event' ? <EventAlerts key={open.targetId} id={open.targetId} name={open.name} value={value} onChange={(s) => save(open, s)} onClose={() => setOpen(null)} /> : null}
+        {value && isThing(open.target) ? (
+          <ThingAlerts
+            target={open.target}
+            name={open.name}
+            value={value}
+            onChange={(s) => save(open, s)}
+            onClose={() => setOpen(null)}
+            onStop={() => {
+              if (!isThing(open.target)) return;
+              save(open, stoppedThing(open.target));
+              setOpen(null);
+              open.hide();
+              AccessibilityInfo.announceForAccessibility(w.t('video.stoppedKeepingUp', { name: open.name }));
+            }}
+          />
+        ) : null}
         {value && view === 'alerts' && open.proposed ? <Text variant="body.secondary" tone="secondary" style={{ paddingBottom: space.sm }} testID="keepup-proposed">{w.t('assist.keep.check')}</Text> : null}
-        {value && view === 'alerts' && open.target !== 'event' ? (
+        {value && view === 'alerts' && open.target === 'person' ? (
           <KeepUpAlerts
             choices={presetsFor(open.target) as KeepUpAlert[]}
             value={(open.proposed ?? presetOf(open.target, value)) as KeepUpAlert}
@@ -196,7 +224,7 @@ export function KeepUpSettingsHost() {
             liveThroughAllowed
           />
         ) : null}
-        {value && view === 'details' && value.level !== 'nothing' && value.where.includes('letter') ? <LetterNote words={w.t('keepUpSettings.letterHint', { name: open.name })} onLeave={() => setOpen(null)} /> : null}
+        {value && (view === 'details' || isThing(open.target)) && value.level !== 'nothing' && value.where.includes('letter') ? <LetterNote words={w.t('keepUpSettings.letterHint', { name: open.name })} onLeave={() => setOpen(null)} /> : null}
         {value && view === 'details' && value.level !== 'nothing' && value.liveThroughQuiet ? <PersonSound value={value as WithSound} onChange={(v) => save(open, v)} /> : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
         {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}

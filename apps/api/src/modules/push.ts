@@ -59,6 +59,12 @@ async function sendOne(ctx: AppContext, d: Device, a: Alert): Promise<Sent> {
 export function line(lang: string, n: Pick<Waiting, 'kind' | 'link'>, name: string | null, names: boolean): string {
   const w = words(lang);
   if (!names) return w.t('push.something');
+  // More than people: its own name, and a live room said as such.
+  if (n.kind === 'keep-up-thing' && n.link.thing) {
+    const t = n.link.thing;
+    const thing = t.interest ? w.t(`interest.${t.interest}` as never) : t.target === 'place' ? w.country(t.id) : (t.name ?? w.t('video.someone'));
+    return w.t((n.link.live ? 'notice.thingLive' : 'notifications.keep-up-thing') as never, { name: thing } as never);
+  }
   const who = name ?? w.t('video.someone');
   if (n.kind === 'mention' && !n.link.commentId) return w.t('notifications.mentionVideo', { name: who });
   // Where a host chose to say they are (improvement 25).
