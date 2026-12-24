@@ -114,13 +114,13 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
     await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4 WHERE id = $1", [row.id, d.rule, by, now.toISOString()]);
     return { status: 'held' };
   }
-  // A new profile or cover photo replaces the one shown. Every other picture belongs to its own turn, comment, post,
-  // event, business or ad, so a person's second event or ad never takes the picture of the first.
-  if ((KINDS as string[]).includes(row.kind)) {
-    for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
-      await removePhoto(ctx, old);
-    }
-  }
+  // A new profile or cover photo replaces the one shown, and a new picture of an event, a live, a business or an ad the
+  // older one of that same event or business: a person's second event never takes the picture of the first. Every other
+  // picture belongs to its own turn, comment or post.
+  const older = (KINDS as string[]).includes(row.kind)
+    ? await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])
+    : await ctx.db.query<PhotoRow>("SELECT p.id, p.user_id, p.kind, p.file_key, p.sizes FROM profile_photos p JOIN profile_photos n ON n.id = $1 AND n.live_id = p.live_id WHERE p.kind = n.kind AND p.status = 'shown' AND p.id <> n.id", [row.id]);
+  for (const old of older) await removePhoto(ctx, old);
   await ctx.db.query("UPDATE profile_photos SET status = 'shown', scanned_by = $2, checked_at = $3 WHERE id = $1", [row.id, by, now.toISOString()]);
   return { status: 'shown' };
 }

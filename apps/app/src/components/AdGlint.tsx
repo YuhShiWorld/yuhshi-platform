@@ -20,6 +20,8 @@ import { playPlan } from '../video-data';
 import { MarkButton, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { BarVideo, useBarOverVideo } from './Chrome';
 
+/** The shade behind the words, as tall as they are. */
+const FOOT: object = Platform.OS === 'web' ? { backgroundImage: parts.ads.footShade } : { backgroundColor: parts.ads.footTint };
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** Asked once between two sets; resolves when there is an answer, or after a moment without one. */
@@ -116,7 +118,7 @@ export function AdGlint({ ad, nav, active, onDone }: { ad: ShownAd; nav: Navigat
           </View>
           {blocked ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="sound-off" label={w.t('viewer.tapForSound')} onPress={() => allowSound()} testID="ad-glint-sound" /></View> : null}
         </View>
-        <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: side, right: side, padding: space.lg, paddingBottom: space.lg + under, gap: space.xs }}>
+        <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: side, right: side, padding: space.lg, paddingTop: space.giant, paddingBottom: space.lg + under, gap: space.xs, ...FOOT }}>
           <Words ad={ad} short={PixelRatio.getFontScale() > 1.4 || size.width < 300} />
           <View style={{ alignItems: 'flex-start', paddingTop: space.xs }}><Button size="sm" label={w.t(`ads.open.${ad.thing.kind ?? 'link'}` as WordKey)} onPress={() => { setStopped(true); openIt(ad); }} testID="ad-glint-open" /></View>
         </View>

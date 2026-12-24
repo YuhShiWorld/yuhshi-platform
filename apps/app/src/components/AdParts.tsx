@@ -1,5 +1,5 @@
 /** The parts of making an ad (approved boards, 2026-12-08): the six steps, the choices as cards, and where the ad will show. */
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { menuSort } from '@yuhshi/registers/menu-order';
 import type { AdFormat, AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
@@ -123,9 +123,9 @@ function GlintWords({ by, headline, words, open }: { by: string; headline: strin
   const { w } = useApp();
   const cinema = useCinema();
   return (
-    <View style={{ flex: 1, justifyContent: 'space-between', padding: space.md }}>
-      <AdMark />
-      <View style={{ gap: space.xxs }}>
+    <View style={{ flex: 1, justifyContent: 'space-between' }}>
+      <View style={{ padding: space.md }}><AdMark /></View>
+      <View style={{ gap: space.xxs, padding: space.md, paddingTop: space.xxl, ...(Platform.OS === 'web' ? { backgroundImage: A.footShade } : { backgroundColor: A.footTint }) }}>
         <Text variant="meta.footnote" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]}>{isolate(by)}</Text>
         <Text variant="body.primary" color={cinema.ink} style={[{ fontWeight: '700' }, parts.rail.textShadow]}>{headline}</Text>
         <Text variant="meta.footnote" color={cinema.ink} style={parts.rail.textShadow}>{words}</Text>

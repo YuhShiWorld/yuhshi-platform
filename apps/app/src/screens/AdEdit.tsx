@@ -278,7 +278,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture }
           <TextField label={w.t('ads.f.reward')} hint={w.t('ads.f.rewardHint')} value={f.reward} onChangeText={(reward) => set({ reward })} maxLength={spec.reward!} counter {...err('reward')} testID="ad-reward-words" />
         </>
       ) : null}
-      {spec.searchWords ? <TextField label={w.t('ads.f.search')} hint={w.t('ads.f.searchHint', { n: w.number(spec.searchWords) })} value={f.search} onChangeText={(search) => set({ search })} maxLength={spec.searchWords * (R.limits.searchWordMax + 2)} {...err('searchWords')} testID="ad-search-words" /> : null}
+      {spec.searchWords ? <TextField label={w.t('ads.f.keywords')} hint={w.t('ads.f.keywordsHint', { n: w.number(spec.searchWords) })} value={f.search} onChangeText={(search) => set({ search })} maxLength={spec.searchWords * (R.limits.searchWordMax + 2)} {...err('searchWords')} testID="ad-search-words" /> : null}
       <View style={{ gap: space.sm }}>
         <Text variant="label.control" aria-hidden>{w.t('ads.f.subject')}</Text>
         <Choice flush label={w.t('ads.f.subject')} layout="menu" value={ad.subject} onChange={(subject) => onChoose({ subject })} options={R.subjects.map((s) => ({ value: s, label: w.t(`ads.subject.${s}` as WordKey) }))} testID="ad-subject" />
