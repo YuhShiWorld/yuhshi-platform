@@ -154,4 +154,16 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   // Tips from YuhAssist in a call.
   "now.phrasesNewTip": "عبارات، نصيحة جديدة من YuhAssist",
   "now.phrasesHear": "اضغط على عبارة لتسمعها. تعرض الترجمة النصية كلماتهم أثناء حديثهم.",
+  // YuhShi's own camera in a writing bar.
+  "quickCamera.recording": "جارٍ التسجيل · {seconds} ث",
+  "quickCamera.phoneCamera": "استخدم كاميرا الهاتف",
+  "quickCamera.hint": "اضغط لالتقاط صورة، واضغط مطولًا لتسجيل فيديو",
+  "quickCamera.hintButtons": "التقط صورة أو سجّل فيديو",
+  "quickCamera.flip": "قلب",
+  "quickCamera.photo": "صورة",
+  "quickCamera.video": "فيديو",
+  "quickCamera.record": "سجّل فيديو",
+  "quickCamera.shutter": "التقط صورة",
+  "quickCamera.recordHint": "يسجّل حتى توقفه.",
+  "quickCamera.shutterHint": "اضغط لالتقاط صورة، واضغط مطولًا لتسجيل فيديو.",
 };

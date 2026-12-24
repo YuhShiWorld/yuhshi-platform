@@ -39,6 +39,9 @@ STATES = [
     ('m2-hop-tip', '/now', True, 'm2-hop-tip'),
     # Message signs in YuhTurns: your newest turn Read, and the other person adding a photo or video.
     ('m2-turn-signs', '/yuhshi', True, 'm2-turn-signs'),
+    # YuhShi's own camera from a held camera icon (owner, 2026-12-24): open, and recording.
+    ('m2-quick-camera', '/yuhshi', True, 'm2-quick-camera'),
+    ('m2-quick-camera-rec', '/yuhshi', True, 'm2-quick-camera-rec'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
@@ -181,6 +184,25 @@ def prepare(page, setup):
         page.get_by_test_id('now-phrases').click()
         page.get_by_test_id('now-tip').wait_for()
         page.wait_for_timeout(400)
+        return
+    if setup in ('m2-quick-camera', 'm2-quick-camera-rec'):
+        cam = page.get_by_test_id('photo-xch_2')
+        cam.scroll_into_view_if_needed()
+        b = cam.bounding_box()
+        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(900)
+        page.mouse.up()
+        page.get_by_test_id('quick-camera').wait_for()
+        page.get_by_test_id('quick-camera-tools').wait_for()
+        page.wait_for_timeout(800)
+        if setup == 'm2-quick-camera-rec':
+            # Held: it records for as long as the finger stays down (the picture is taken while still held).
+            b = page.get_by_test_id('quick-camera-shutter').bounding_box()
+            page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+            page.mouse.down()
+            page.get_by_test_id('quick-camera-recording').wait_for()
+            page.wait_for_timeout(1300)
         return
     if setup == 'm2-turn-signs':
         page.get_by_test_id('turn-doing-xch_3-photo').wait_for()
@@ -378,11 +400,22 @@ POST_ROWS = """(name) => {
 }"""
 
 
+QUICK = """(name) => {
+  const out = [];
+  if (!document.querySelector('[data-testid="quick-camera-shutter"]')) out.push('the shutter is missing');
+  if (!document.querySelector('[data-testid="quick-camera-close"]')) out.push('there is no way to close the camera');
+  if (name === 'm2-quick-camera-rec' && !document.querySelector('[data-testid="quick-camera-recording"]')) out.push('recording is not said on the screen');
+  return out;
+}"""
+
+
 def check(page, name):
     if name in ('m2-post-rows', 'm2-post-who'):
         return page.evaluate(POST_ROWS, name)
     if name == 'm2-hop-tip':
         return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"now-phrases-sheet\"] [data-testid=\"now-tip\"]') && !document.querySelector('[data-testid=\"now-tip-new\"]')") else ['the tip is not first in Phrases, or the spark stayed after it was read']
+    if name in ('m2-quick-camera', 'm2-quick-camera-rec'):
+        return page.evaluate(QUICK, name)
     if name == 'm2-turn-signs':
         return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"turn-state-xch_3-share\"] [data-testid=\"sign-read\"]') && !!document.querySelector('[data-testid=\"turn-doing-xch_3-photo\"] [data-testid=\"doing-ring\"]')") else ['the newest turn has no sign, or the spark round their picture is missing']
     if name == 'm2-hop-from':
