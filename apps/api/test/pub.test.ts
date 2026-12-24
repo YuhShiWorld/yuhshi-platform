@@ -319,3 +319,36 @@ describe('YuhPub replays (registers/pub.v1.json replay)', () => {
     expect(await files.has(`pub-replays/${ama.userId}/${id2}.mp4`)).toBe(false);
   });
 });
+
+describe('YuhPub hours in YuhPass Fam, and bought hours that carry on (M2)', () => {
+  it('pools the family on the owner\'s plan, spends bought minutes only past the included ones, and carries them into the next month', async () => {
+    clock = new Date('2026-12-05T10:00:00.000Z');
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'fam' });
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH', { plan: 'fam' });
+    const efua = await person('efua@example.com', 'efua.a', 'GH', { plan: 'fam' });
+    const yaw = await person('yaw@example.com', 'yaw.d', 'GH', { plan: 'plus' });
+    for (const m of [kofi, efua]) await db.query("INSERT INTO pay_family (owner_id, member_id, state, at) VALUES ($1, $2, 'in', $3)", [ama.userId, m.userId, clock.toISOString()]);
+    // Ghana is price band C: 30% of Fam's 40 hours is 12 hours, one pool for all three.
+    for (const m of [ama, kofi, efua]) expect((await get(m.sessionToken, '/v1/pub/me')).json()).toMatchObject({ minutesLeft: 720, shared: true });
+    expect((await get(yaw.sessionToken, '/v1/pub/me')).json()).toMatchObject({ minutesLeft: 180, shared: false });
+    // Kofi used 600 minutes this month: 120 left for the whole family. Efua buys 10 hours.
+    await db.query("INSERT INTO pub_streams (id, host_id, audience, country, keep_replay, started_at, ended_at, counted_at, used_minutes) VALUES ('pub_old', $1, 'public', 'GH', false, $2, $2, $2, 600)", [kofi.userId, clock.toISOString()]);
+    expect((await get(efua.sessionToken, '/v1/pub/me')).json().minutesLeft).toBe(120);
+    await db.query("INSERT INTO pub_hour_credits (id, user_id, minutes, source, at) VALUES ('ord_h1', $1, 600, 'addon', $2)", [efua.userId, clock.toISOString()]);
+    expect((await get(ama.sessionToken, '/v1/pub/me')).json().minutesLeft).toBe(720);
+    // Kofi goes live for 200 minutes: 120 included, then 80 of the bought ones.
+    const id = (await post(kofi.sessionToken, '/v1/pub', { audience: 'public' })).json().pub.id as string;
+    tick(200);
+    await get(kofi.sessionToken, `/v1/pub/${id}`);
+    expect((await get(ama.sessionToken, '/v1/pub/me')).json().minutesLeft).toBe(520);
+    await post(kofi.sessionToken, `/v1/pub/${id}/end`, {});
+    // A new month: the included 720 are back, and the 520 bought minutes carry on.
+    clock = new Date('2027-01-02T10:00:00.000Z');
+    expect((await get(efua.sessionToken, '/v1/pub/me')).json().minutesLeft).toBe(1240);
+    // Leaving the family takes what is left of your own bought minutes with you: the family used 80 of Efua's.
+    await db.query('DELETE FROM pay_family WHERE member_id = $1', [efua.userId]);
+    await db.query("UPDATE users SET pass_plan = 'plus' WHERE id = $1", [efua.userId]);
+    expect((await get(ama.sessionToken, '/v1/pub/me')).json()).toMatchObject({ minutesLeft: 720, shared: true });
+    expect((await get(efua.sessionToken, '/v1/pub/me')).json()).toMatchObject({ minutesLeft: 180 + 520, shared: false });
+  });
+});

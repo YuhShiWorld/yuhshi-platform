@@ -106,4 +106,16 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
     id: 'm2_005_turn_received',
     sql: `ALTER TABLE exchange_turns ADD COLUMN received_at timestamptz;`,
   },
+  {
+    // YuhPub hours a YuhPass Fam shares, and bought YuhAddon YuhPub Hours that carry into the next month: how many of
+    // each person's bought minutes have been used beyond the included minutes, so what is left of them never runs out at the
+    // month's end. Counted against whoever bought them. Removed with the account (ON DELETE CASCADE).
+    id: 'm2_006_pub_hours_spent',
+    sql: `
+      CREATE TABLE pub_hour_spent (
+        user_id  text    PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        minutes  numeric NOT NULL DEFAULT 0
+      );
+    `,
+  },
 ];

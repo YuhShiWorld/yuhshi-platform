@@ -1011,3 +1011,34 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Risk | Who | What is done |
 | --- | --- | --- |
 | Someone else taps a button on a locked screen | Everyone | No button opens a chat, pays, or changes anything that can't be undone in Settings; alerts stay off on shared devices |
+
+## Safety risk assessment (S1): the tenth join
+
+### YuhCampaign
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Hidden advertising | Everyone | The label goes on with the video and stays; the creator can't post for the campaign without adding the video there |
+| Bought opinions, likes or reviews | Everyone | Refused in every brief by a person; the page says the opinion stays the creator's own |
+| Work without pay | Creators | The money is held before the creator starts; silence counts as accepted after 7 days |
+| Pay without work | Businesses | The review days start only when everyone can watch; taken down early, the money stays held |
+| Moving people to other apps to cheat them | Both | Contact details, links and payment details are refused in briefs, applications and messages |
+| Children | Young people | Age-checked adults only |
+
+### Keep ups, Important Lives and event reminders
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Creators pressing people with alerts | Everyone | One Important Live a week, never past Nothing, a pause or Live switched off; no counts |
+| Learning who has gone quiet | Everyone | Nothing about anyone's choices is ever shown to the other person |
+| Giving away where a host is | Hosts | Countries only, chosen each time, "Don't say" at the start |
+| Missing a changed time that was paid for | Ticket holders | Changes always reach them |
+
+### Mini apps over a call, YuhAssist's games in lives, YuhShi's own camera
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A mini app listens to or films a call | Everyone in it | It is never told about the call; the seal is tried over a call too, with the camera already allowed for YuhShi |
+| A game shames someone for a wrong answer | Everyone | Nobody, the host included, is told who was right or how many |
+| A question offends or is disputed | Everyone | Only facts YuhShi already shows; places whose status people disagree on are never asked about |
+| The camera stays on after Quick hide | Everyone | Quick hide closes it at once and leaves nothing half taken |

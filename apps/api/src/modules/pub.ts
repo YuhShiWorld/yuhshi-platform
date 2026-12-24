@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { liveHoursFor, liveRules, newId, planAllowances } from '@yuhshi/contracts';
+import { familyOwner } from '../billing-plans';
 import type { Db } from '@yuhshi/db';
 import { placeByCode, reportReason, safety } from '@yuhshi/registers';
 import { now as NOW } from '@yuhshi/registers/now';
@@ -63,15 +64,57 @@ export async function maySeePub(db: Db, s: Stream, viewer: Member): Promise<bool
   return (await mutualsOf(db, viewer.id)).includes(s.host_id);
 }
 
-/** YuhPub minutes for this calendar month: included by plan and band, plus YuhAddon YuhPub Hours, less what was used. */
-export async function minutesLeft(db: Pick<Db, 'query'>, m: Member, now: Date): Promise<number> {
-  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const tier = (m.plan in planAllowances ? m.plan : ['team', 'business', 'enterprise'].includes(m.plan) ? 'org' : 'free') as keyof typeof planAllowances | 'org';
-  const band = ((m.country && placeByCode(m.country)?.priceBand) || 'A') as keyof typeof liveRules.hoursShareByBand;
+/**
+ * Whose minutes these are (YuhPub hours in YuhPass Fam, M's list 2026-12-23): a family's YuhPub hours belong to the
+ * family together, so the pool is the family's owner and everyone in it; anyone else is a pool of one.
+ */
+export async function pubPool(db: Pick<Db, 'query'>, userId: string): Promise<{ owner: string; people: string[] }> {
+  const owner = (await familyOwner(db as Db, userId)) ?? userId;
+  const members = (await db.query<{ member_id: string }>("SELECT member_id FROM pay_family WHERE owner_id = $1 AND state = 'in'", [owner])).map((r) => r.member_id);
+  return { owner, people: [...new Set([owner, ...members])] };
+}
+
+/** The pool's YuhPub minutes for this calendar month: what its plan includes, what it used, and bought minutes left. */
+async function poolMinutes(db: Pick<Db, 'query'>, userId: string, now: Date): Promise<{ included: number; usedMonth: number; bought: number; people: string[] }> {
+  const pool = await pubPool(db, userId);
+  const owner = (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [pool.owner]))[0];
+  const plan = owner?.plan ?? 'free';
+  const tier = (plan in planAllowances ? plan : ['team', 'business', 'enterprise'].includes(plan) ? 'org' : 'free') as keyof typeof planAllowances | 'org';
+  const band = ((owner?.country && placeByCode(owner.country)?.priceBand) || 'A') as keyof typeof liveRules.hoursShareByBand;
   const included = tier === 'org' ? liveRules.orgHoursPerSeat * 60 : liveHoursFor(tier, band) * 60;
-  const extra = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(minutes), 0) AS n FROM pub_hour_credits WHERE user_id = $1 AND at >= $2', [m.id, monthStart]))[0]?.n ?? 0);
-  const used = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(used_minutes), 0) AS n FROM pub_streams WHERE host_id = $1 AND started_at >= $2', [m.id, monthStart]))[0]?.n ?? 0);
-  return Math.max(0, Math.floor(included + extra - used));
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const usedMonth = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(used_minutes), 0) AS n FROM pub_streams WHERE host_id = ANY($1) AND started_at >= $2', [pool.people, monthStart]))[0]?.n ?? 0);
+  // Bought minutes never end with the month: everything bought by the pool's people, less what they used of it.
+  const boughtAll = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(minutes), 0) AS n FROM pub_hour_credits WHERE user_id = ANY($1)', [pool.people]))[0]?.n ?? 0);
+  const spent = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(minutes), 0) AS n FROM pub_hour_spent WHERE user_id = ANY($1)', [pool.people]))[0]?.n ?? 0);
+  return { included, usedMonth, bought: Math.max(0, boughtAll - spent), people: pool.people };
+}
+
+/** YuhPub minutes left for this member: the included minutes left this month, plus the bought minutes still unused. */
+export async function minutesLeft(db: Pick<Db, 'query'>, m: Member, now: Date): Promise<number> {
+  const p = await poolMinutes(db, m.id, now);
+  return Math.max(0, Math.floor(Math.max(0, p.included - p.usedMonth) + p.bought));
+}
+
+/** Counts minutes a host used: those past the month's included minutes come out of the bought minutes, which carry on. */
+async function spend(db: Pick<Db, 'query'>, hostId: string, used: number, now: Date): Promise<void> {
+  if (used <= 0) return;
+  const p = await poolMinutes(db, hostId, now);
+  const past = Math.max(0, p.usedMonth + used - p.included) - Math.max(0, p.usedMonth - p.included);
+  let take = Math.min(past, p.bought);
+  // Spent from whoever bought them, oldest first, so someone who leaves a family takes only what is left of theirs.
+  const owners = await db.query<{ user_id: string; bought: number | string; spent: number | string }>(
+    `SELECT c.user_id, sum(c.minutes) AS bought, coalesce(max(s.minutes), 0) AS spent FROM pub_hour_credits c LEFT JOIN pub_hour_spent s ON s.user_id = c.user_id
+      WHERE c.user_id = ANY($1) GROUP BY c.user_id ORDER BY min(c.at), c.user_id`,
+    [p.people],
+  );
+  for (const o of owners) {
+    if (take <= 0) break;
+    const mine = Math.min(take, Math.max(0, Number(o.bought) - Number(o.spent)));
+    if (mine <= 0) continue;
+    await db.query('INSERT INTO pub_hour_spent (user_id, minutes) VALUES ($1, $2) ON CONFLICT (user_id) DO UPDATE SET minutes = pub_hour_spent.minutes + $2', [o.user_id, mine]);
+    take -= mine;
+  }
 }
 
 async function watchingNow(db: Pick<Db, 'query'>, s: Stream, now: Date): Promise<number> {
@@ -103,6 +146,8 @@ export function pubModule(ctx: AppContext) {
       const since = (t.getTime() - new Date(s.counted_at).getTime()) / 60_000;
       if (since > 0) {
         const used = since * minutesUsed(await watchingNow(db, s, t), liveRules.viewersPerHour);
+        // Bought minutes are spent first only past the month's included ones, before this count is added.
+        await spend(db, s.host_id, used, t);
         await db.query('UPDATE pub_streams SET used_minutes = used_minutes + $2, counted_at = $3 WHERE id = $1', [s.id, used, t.toISOString()]);
       }
       const host = (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [s.host_id]))[0]!;
@@ -165,7 +210,7 @@ export function pubModule(ctx: AppContext) {
       if (!m) return reply;
       const can = planCanGoLive(m.plan);
       const live = (await db.query<{ id: string }>('SELECT id FROM pub_streams WHERE host_id = $1 AND ended_at IS NULL LIMIT 1', [m.id]))[0]?.id ?? null;
-      return reply.send({ ok: true, plan: can ? 'ok' : 'needs-plus', ageChecked: Boolean(m.age_checked_at), minutesLeft: can ? await minutesLeft(db, m, ctx.now()) : 0, live, roomsOpen: Boolean(await roomServer(ctx)) });
+      return reply.send({ ok: true, plan: can ? 'ok' : 'needs-plus', ageChecked: Boolean(m.age_checked_at), minutesLeft: can ? await minutesLeft(db, m, ctx.now()) : 0, shared: can ? (await pubPool(db, m.id)).people.length > 1 : false, live, roomsOpen: Boolean(await roomServer(ctx)) });
     });
 
     // Go live.

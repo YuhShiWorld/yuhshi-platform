@@ -3210,6 +3210,8 @@ def run():
                     page.get_by_test_id('caption-add').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-more-languages').click()
+                    # The short list turns into a drop-down here: asked before it had, a slow machine tapped a choice that was leaving.
+                    page.get_by_test_id('caption-second-menu').wait_for()
                     open_menu(page, 'caption-second')
                     page.get_by_test_id('caption-second').get_by_role('radio').nth(1).click()
                     page.get_by_test_id('caption-second-0').scroll_into_view_if_needed()
