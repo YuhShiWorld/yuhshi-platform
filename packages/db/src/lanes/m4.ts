@@ -284,4 +284,49 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Asking the room and watch parties (registers/live-moments.v1.json): what the host asked, the answers, and what plays.
+    id: 'm4_010_live_moments',
+    sql: `
+      CREATE TABLE room_asks (
+        id text PRIMARY KEY,
+        room text NOT NULL,
+        room_id text NOT NULL,
+        host_id text NOT NULL REFERENCES users (id),
+        kind text NOT NULL,
+        words text,
+        options text[] NOT NULL DEFAULT '{}',
+        opened_at timestamptz NOT NULL,
+        outcome jsonb,
+        shown_id text,
+        closed_at timestamptz
+      );
+      CREATE UNIQUE INDEX room_asks_open ON room_asks (room, room_id) WHERE closed_at IS NULL;
+      CREATE TABLE room_answers (
+        id text PRIMARY KEY,
+        ask_id text NOT NULL REFERENCES room_asks (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        choice integer,
+        words text,
+        meaning text,
+        lang text,
+        at timestamptz NOT NULL,
+        UNIQUE (ask_id, user_id)
+      );
+      CREATE TABLE watch_parties (
+        event_id text PRIMARY KEY REFERENCES yuh_events (id) ON DELETE CASCADE,
+        video_id text NOT NULL REFERENCES video_posts (id) ON DELETE CASCADE,
+        playing boolean NOT NULL,
+        at_seconds double precision NOT NULL,
+        since timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    // The light games YuhAssist hosts in a live: the round, its answer included, stays here.
+    id: 'm4_011_live_games',
+    sql: `
+      ALTER TABLE room_asks ADD COLUMN game jsonb;
+    `,
+  },
 ];

@@ -14,8 +14,14 @@ BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m1'
 os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(HERE, '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
-CASE = {'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'lang': 'fr', 'urgent': True, 'signedIn': False, 'at': '2026-12-23T07:20:00.000Z'}
-OPEN = {**CASE, 'state': 'answered', 'stars': None, 'details': {'device': 'web', 'language': 'fr', 'country': 'CM'}, 'username': 'amara.ngozi.okafor', 'writing': True, 'translates': False, 'cart': True, 'messages': [
+CASE = {'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'lang': 'fr', 'urgent': True, 'signedIn': False, 'state': 'open', 'at': '2026-12-23T07:20:00.000Z', 'taken': 'other', 'stars': None}
+TOTALS = {'ok': True, 'days': 30, 'waiting': 14, 'urgent': 1, 'untaken': 9, 'oldestMinutes': 1820, 'firstAnswerMinutes': 95, 'opened': 412, 'solvedByAssist': 57,
+          'byTopic': [{'id': 'payments', 'n': 6}, {'id': 'videos', 'n': 5}, {'id': 'other', 'n': 3}], 'byLang': [{'id': 'en', 'n': 8}, {'id': 'fr', 'n': 6}], 'byCountry': [{'id': 'CM', 'n': 7}, {'id': 'other', 'n': 7}]}
+REPLIES = {'ok': True, 'lang': 'fr', 'replies': [{'id': 'wallet', 'fits': True, 'question': 'YuhWallet', 'words': 'Your YuhWallet shows what you have and what you bought.', 'theirs': None},
+           {'id': 'signOut', 'fits': False, 'question': 'Sign out', 'words': 'Before you sign out, YuhShi tells you if anything is still waiting to be sent.', 'theirs': None}]}
+OPEN = {**CASE, 'state': 'answered', 'stars': None, 'details': {'device': 'web', 'language': 'fr', 'country': 'CM'}, 'username': 'amara.ngozi.okafor', 'writing': True, 'translates': False, 'cart': True, 'taken': 'you', 'mergedInto': None, 'solvedBy': None,
+        'notes': [{'id': 'n1', 'you': False, 'words': 'The cart service was slow at 07:00. Asked the payments team to look.', 'at': '2026-12-23T07:10:00.000Z'}],
+        'linked': [{'id': 'sup_9', 'number': 'YS-9RTW4M', 'state': 'closed', 'why': 'follows'}], 'joinable': [], 'messages': [
     {'id': 'a', 'staff': False, 'you': False, 'words': 'Mon panier est vide depuis ce matin et quelqu’un me menace.', 'translated': 'My cart is empty since this morning and someone is threatening me.', 'photo': None, 'at': '2026-12-23T07:00:00.000Z'},
     {'id': 'b', 'staff': True, 'you': True, 'words': 'Thank you for telling us. I am looking at it now.', 'translated': None, 'photo': None, 'at': '2026-12-23T07:20:00.000Z', 'sign': 'read'}]}
 MAIL = lambda i, area, what, **m: {'id': i, 'area': area, 'send': 'must', 'what': what, 'kept': True, 'sent': 0, 'waiting': 0, 'out': 0, 'bounced': 0, 'complaint': 0, 'paused': None, 'preview': True, 'places': [], **m}
@@ -28,7 +34,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'case', 'empty', 'error', 'emails', 'emails-open', 'emails-error'):
+        for state in ('waiting', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -44,8 +50,14 @@ with sync_playwright() as p:
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'emails-error' else MAILS
                 elif url.endswith('/cart'):
                     data = {'ok': True, 'items': [{'kind': 'listing', 'title': 'Basket patterns from Bamenda', 'qty': 1, 'later': False}]}
+                elif url.endswith('/support/totals'):
+                    data = TOTALS if state != 'empty' else {**TOTALS, 'waiting': 0, 'urgent': 0, 'untaken': 0, 'oldestMinutes': None, 'byTopic': [], 'byLang': [], 'byCountry': []}
+                elif url.endswith('/replies'):
+                    data = REPLIES
                 elif url.endswith('/support/sup_1'):
-                    data = {'ok': True, **OPEN}
+                    data = {'ok': True, **OPEN} if state != 'case-other' else {'ok': True, **OPEN, 'signedIn': True, 'urgent': False, 'taken': 'other', 'cart': False, 'joinable': [{'id': 'sup_4', 'number': 'YS-HX3P7Q', 'topic': 'payments'}]}
+                elif '/support?view=low' in url:
+                    data = {'ok': True, 'here': False, 'totals': {'open': 1, 'closed': 12, 'mine': 1}, 'rating': {'cases': 12, 'mean': 4.4}, 'cases': [{**CASE, 'urgent': False, 'state': 'closed', 'taken': None, 'stars': 1}]}
                 elif '/support?' in url:
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else {'ok': True, 'here': False, 'totals': {'open': 1, 'closed': 12} if state != 'empty' else {}, 'rating': {'cases': 12, 'mean': 4.4} if state != 'empty' else None, 'cases': [CASE] if state != 'empty' else []}
                 else:
@@ -63,6 +75,15 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='See their YuhCart (logged)').click()
                 page.get_by_text('Basket patterns').wait_for()
+                page.get_by_label('Start from a saved reply').select_option('wallet')
+                page.get_by_role('button', name='Hand back').wait_for()
+            if state == 'case-other':
+                page.get_by_role('button', name='Open YS-4K7QW2').click()
+                page.get_by_role('button', name='Take over').wait_for()
+                page.get_by_role('button', name='Join into this case').wait_for()
+            if state == 'low':
+                page.get_by_role('button', name='Rated low').click()
+                page.get_by_text('rated 1 of 5').wait_for()
             if state == 'emails-open':
                 page.get_by_role('button', name='See it').first.click()
                 page.get_by_role('button', name='Show it dark').wait_for()

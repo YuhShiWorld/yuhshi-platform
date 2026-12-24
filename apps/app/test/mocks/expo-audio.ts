@@ -18,3 +18,6 @@ export function useAudioPlayer() {
 export function useAudioPlayerStatus() {
   return { playing: false, didJustFinish: false, duration: 0, currentTime: 0 };
 }
+export function createAudioPlayer() {
+  return { play() {}, pause() {}, remove() {} };
+}

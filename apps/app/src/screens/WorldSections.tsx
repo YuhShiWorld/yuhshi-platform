@@ -11,6 +11,7 @@ import { places } from '@yuhshi/registers';
 import { discoveriesFor, world, type WorldArea } from '@yuhshi/registers/world';
 import { space } from '@yuhshi/tokens';
 import { Choice, Flag, Row, Skeleton, Text, MenuGroup } from '@yuhshi/ui';
+import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
 import { FromYuhBlog } from '../components/FromYuhShi';
 import { toSentenceCase } from '@yuhshi/registers';
@@ -82,6 +83,8 @@ export function CountryPage({ nav }: { nav: Navigate }) {
             <Text variant="heading.screen" accessibilityRole="header" testID="country-name">{w.country(p.code)}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t(p.kind === 'territory' ? 'atlas.territory' : 'atlas.country')}</Text>
           </View>
+          {/* The country window (YuhAds, registers/ads.v1.json). */}
+          <AdSlot nav={nav} place="country" country={p.code} />
         </View>
       </Padded>
       <Section title={w.t('atlas.overview')}>

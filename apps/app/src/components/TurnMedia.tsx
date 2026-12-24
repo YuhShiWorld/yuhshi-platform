@@ -16,6 +16,7 @@ import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
+import { QuickCamera, type QuickDoing } from '../create/camera/QuickCamera';
 import type { EndKind } from '../create/video/paint';
 import { useSaveRing } from '../save/use-save-ring';
 import { secondsOf } from '../video-length';
@@ -270,9 +271,12 @@ export function TurnSound({ exchangeId, id, loudness = null, base, seconds }: { 
  * chosen file goes to the photo or the video tool, which check and send it as before. Browsers show their own choice
  * (the gallery, files or the camera) for the same picker.
  */
-export function MediaButton({ start, camera, photo, video }: { start: StartRef; camera?: StartRef; photo: AssetRef; video: AssetRef }) {
+export function MediaButton({ start, camera, photo, video, onDoing }: { start: StartRef; camera?: StartRef; photo: AssetRef; video: AssetRef; onDoing?: (d: QuickDoing) => void }) {
   const { w, snap, lite } = useApp();
   const [note, setNote] = useState<string | null>(null);
+  // Held, the camera icon opens YuhShi's own camera (owner, 2026-12-24): tap for a photo, hold for a video, and the
+  // people you write to see "recording" only while you really record. The phone's own camera is one tap away in it.
+  const [own, setOwn] = useState(false);
   const offline = snap.connection === 'offline';
   async function pick(from: 'library' | 'camera') {
     setNote(null);
@@ -293,8 +297,21 @@ export function MediaButton({ start, camera, photo, video }: { start: StartRef; 
     (isVideo ? video : photo).current?.(a);
   }
   start.current = offline ? null : () => void pick('library');
-  if (camera) camera.current = offline ? null : () => void pick('camera');
-  return note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null;
+  if (camera) camera.current = offline ? null : () => setOwn(true);
+  return (
+    <>
+      {camera ? (
+        <QuickCamera
+          open={own}
+          onClose={() => setOwn(false)}
+          onDoing={onDoing}
+          onPhoneCamera={() => void pick('camera')}
+          onTaken={(t) => (t.type === 'video' ? video : photo).current?.(t as unknown as ImagePicker.ImagePickerAsset)}
+        />
+      ) : null}
+      {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
+    </>
+  );
 }
 
 /**

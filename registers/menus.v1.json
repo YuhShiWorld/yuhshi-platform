@@ -49,6 +49,26 @@
  ],
  "fixed": [
   {
+   "id": "ad-amounts",
+   "where": "app: screens/Ads.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-states",
+   "where": "app: screens/Ads.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "ad-first-day",
+   "where": "app: screens/AdEdit.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "ad-last-day",
+   "where": "app: screens/AdEdit.tsx",
+   "reason": "dates"
+  },
+  {
    "id": "business-role",
    "where": "app: screens/BusinessTeam.tsx",
    "reason": "scale"
@@ -61,6 +81,16 @@
   {
    "id": "push-quiet-hours",
    "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "keep-all",
+   "where": "app: screens/KeepUpsAll.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "keep-all-week",
+   "where": "app: screens/KeepUpsAll.tsx",
    "reason": "scale"
   },
   {
@@ -123,6 +153,16 @@
    "id": "yarn-ask-kind",
    "where": "app: components/YarnReplies.tsx",
    "reason": "pairs"
+  },
+  {
+   "id": "ask-options",
+   "where": "app: components/LiveMoments.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ask-report-reason",
+   "where": "app: components/LiveMoments.tsx",
+   "reason": "scale"
   },
   {
    "id": "report-reason",
@@ -714,6 +754,30 @@
    "id": "work-report-reason",
    "where": "app: screens/WorkService.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "campaign-count",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "amounts",
+   "note": "How many to post, from one up (YuhCampaign, 2026-12-24)"
+  },
+  {
+   "id": "campaign-days",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "amounts",
+   "note": "Days to make it, from fewest to most (YuhCampaign, 2026-12-24)"
+  },
+  {
+   "id": "campaign-changes",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "amounts",
+   "note": "Rounds of changes, from none up (YuhCampaign, 2026-12-24)"
+  },
+  {
+   "id": "campaign-by",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "dates",
+   "note": "The last day to apply, in the order of the days (YuhCampaign, 2026-12-24)"
   },
   {
    "id": "work-ask-when",

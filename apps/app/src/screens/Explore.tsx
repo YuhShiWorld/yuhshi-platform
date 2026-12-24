@@ -17,6 +17,8 @@ import { iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Check, Choice, EmptyState, Flag, Icon, Row, Skeleton, Text, threadHue, useTheme } from '@yuhshi/ui';
 import { HeldRoom } from '../calls/held';
 import { useApp } from '../context';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
@@ -146,7 +148,11 @@ export function ExploreHome({ nav }: { nav: Navigate }) {
           testID="explore-none"
         />
       ) : null}
-      {list?.length ? <Padded><View>{list.map((x) => <ExperienceCard key={x.id} x={x} nav={nav} />)}</View></Padded> : null}
+      {list?.length ? <Padded><View>{list.map((x, k) => [
+        // One promoted experience after the first (registers/ads.v1.json places.explore).
+        adSpots('explore', list.length).includes(k) ? <View key="ad" style={{ paddingVertical: space.sm, width: '100%', minWidth: 0 }}><AdSlot nav={nav} place="explore" /></View> : null,
+        <ExperienceCard key={x.id} x={x} nav={nav} />,
+      ])}</View></Padded> : null}
       <AppSheet open={filtering} title={w.t('learn.filter')} onClose={() => setFiltering(false)} testID="explore-filter-sheet">
         <View style={{ gap: space.md }}>
           <Choice first={[ANY]} label={w.t('explore.kind')} value={filters.kind} onChange={(kind) => set({ kind })} options={[{ value: ANY, label: w.t('explore.anyKind') }, ...X.kinds.map((k) => ({ value: k, label: w.t(`explore.kind.${k}` as WordKey) }))]} layout="menu" flush testID="explore-kind" />

@@ -60,7 +60,7 @@ export function preferredLanguage(accept: string | null): string {
 
 export const API_ORIGIN = process.env.YUHSHI_API_ORIGIN ?? null;
 
-export type PublicItem = { ok: true; kind: string; code: string; private: boolean; title?: string | null; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
+export type PublicItem = { ok: true; kind: string; code: string; private: boolean; title?: string | null; /** The business that paid for it (YuhCampaign). */ paidBy?: string; creator?: { displayName: string | null; username: string | null } | null; index?: boolean; canonical: string };
 export type PublicList = {
   ok: true;
   moved?: string;

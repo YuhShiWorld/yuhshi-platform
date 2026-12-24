@@ -83,6 +83,19 @@ function question(kind: QuizQuestion['kind'], now: Date, random: Random, used: S
   return { kind, ask: kind === 'flag' ? answer.code : kind === 'phone' ? answer.phoneCode! : answer.timeZones[0]!, answer: answer.code, choices: shuffled([answer.code, ...others.map((p) => p.code)], random) };
 }
 
+/** One question of a kind, for a room (registers/live-moments.v1.json games): never about a place or language already asked. */
+export const oneQuestion = (kind: QuizQuestion['kind'], now: Date, random: Random, used: ReadonlySet<string>): QuizQuestion | null => question(kind, now, random, new Set(used), 'en');
+
+/** A place to guess from clues, with others that differ from it in every clue: the time, the phone code and the flag. */
+export function placeToGuess(now: Date, random: Random, used: ReadonlySet<string>, count: number): { answer: Place; choices: string[] } | null {
+  const all = shuffled(ASKED.filter((p) => p.timeZones.length === 1 && ownCode(p)), random);
+  const answer = all.find((p) => !used.has(p.code));
+  if (!answer) return null;
+  const at = offsetOf(answer.timeZones[0]!, now);
+  const others = all.filter((p) => p !== answer && !alike(p.code, answer.code) && Math.abs(offsetOf(p.timeZones[0]!, now) - at) >= 120).slice(0, count - 1);
+  return others.length < count - 1 ? null : { answer, choices: shuffled([answer.code, ...others.map((p) => p.code)], random) };
+}
+
 /** One round: every kind of question once before any comes again, no place or language asked twice, and never the reader's own language. */
 export function quizRound(now: Date, random: Random, reads = 'en'): QuizQuestion[] {
   const out: QuizQuestion[] = [];

@@ -1427,8 +1427,11 @@ CHECK = r"""
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();
       range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
-      const tops = new Set([...range.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top)));
-      if (tops.size > 1) problems.push('word broken: ' + m[0].slice(0, 30));
+      // On two lines, not only measured apart: in Firefox the Arabic and the Latin letters of one word (وYuhGlints) have
+      // tops a pixel or two from each other on the same line. A real second line starts at least half a letter lower.
+      const bits = [...range.getClientRects()].filter((q) => q.width > 0);
+      const high = Math.min(...bits.map((q) => q.top)), low = Math.max(...bits.map((q) => q.top));
+      if (bits.length > 1 && low - high > Math.min(...bits.map((q) => q.height)) / 2) problems.push('word broken: ' + m[0].slice(0, 30) + ' ' + bits.map((q) => `${Math.round(q.left)},${Math.round(q.top)} ${Math.round(q.width)}x${Math.round(q.height)}`).join(' | '));
     }
   }
   // A writing bar is never cut (owner's screenshot, 2026-12-23: the box cut at the top of its sheet): nothing that
@@ -1573,7 +1576,9 @@ def settled(page, test_id):
     for _ in range(100):
         box = page.get_by_test_id(test_id).first.bounding_box()
         still = still + 1 if box and box == last else 0
-        if still >= 4:
+        # Longer than the writing bar's own second look at whether it fits (parts.composer.fitCheckMs plus motion.maxShift,
+        # 330 ms): pressed before that, a bar on a very short screen could move under the finger (WebKit, 2026-12-24).
+        if still >= 7:
             return
         last = box
         page.wait_for_timeout(60)
@@ -1666,6 +1671,12 @@ def run():
                 # What the browser and this person already said about the camera and microphone (rule "permissions"): yes, so every
                 # call and camera state opens as before; M1's own states look at the asking.
                 page.add_init_script("window.__yuhPermissions = { camera: 'granted', microphone: 'granted', keep: 'granted', said: 'yes' };")
+                # A browser without a camera (WebKit here; L20_NO_CAMERA=1 tries the same in Chromium): YuhShi's card about it opens
+                # over a call, and is closed as a person would before the next tap. The states about that card look at it instead.
+                if os.environ.get('L20_NO_CAMERA'):
+                    page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));")
+                if not str(setup).startswith('m1-perm'):
+                    page.add_locator_handler(page.get_by_test_id('permission-blocked'), lambda: page.get_by_test_id('permission-blocked-close').click(), no_wait_after=True)
                 if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
                     # These states look at the in-app window; the computer window has its own state (float-desktop).
                     page.add_init_script("try { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true }); } catch (e) {}")
@@ -2806,7 +2817,11 @@ def run():
                     page.get_by_test_id('comment-words-vid_V1').click()
                     settled(page, 'comment-attach-vid_V1')
                     page.get_by_test_id('comment-attach-vid_V1').click(delay=150)  # a finger's press, not an instant one
-                    page.get_by_test_id('comment-picker-vid_V1-grid').wait_for()
+                    try:
+                        page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+                    except Exception:
+                        print(f'{name} {width} {scheme} {lang} x{zoom}: ' + page.evaluate(PICKER_STATE), flush=True)
+                        raise
                     # The picker opens in the keyboard's place over about 200 ms (rule 35); a tab tapped while it still
                     # moves can miss on a slow CI machine (seen once: the search box never came), so wait for it to settle.
                     page.wait_for_timeout(300)
@@ -3210,6 +3225,8 @@ def run():
                     page.get_by_test_id('caption-add').click()
                     page.get_by_test_id('caption-line-0').wait_for()
                     page.get_by_test_id('caption-more-languages').click()
+                    # The short list turns into a drop-down here: asked before it had, a slow machine tapped a choice that was leaving.
+                    page.get_by_test_id('caption-second-menu').wait_for()
                     open_menu(page, 'caption-second')
                     page.get_by_test_id('caption-second').get_by_role('radio').nth(1).click()
                     page.get_by_test_id('caption-second-0').scroll_into_view_if_needed()
@@ -3785,6 +3802,9 @@ def run():
                 # Your own small picture in a call: its words and button stay inside it (2026-12-24: at 360 px, 200% text they ran out of it).
                 if page.evaluate("""() => [...document.querySelectorAll('[data-testid^="now-camera-"]:not([data-testid="now-camera-retry"])')].some((t) => { const b = t.getBoundingClientRect(); return b.width > 0 && [...t.querySelectorAll('*')].some((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1); }); })"""):
                     problems.append('the words in your own picture run out of it')
+                # The ＋ never lies over the tabs beside it (2026-12-24: over a video at 360 px, 200% text it covered half of two).
+                if page.evaluate("""() => { const m = document.querySelector('[data-testid="create-mark"]')?.getBoundingClientRect(); if (!m || !m.width) return false; return [...document.querySelectorAll('[data-testid^="tab-"]:not([data-testid="tab-create"]):not([data-testid^="tab-dot-"]) svg')].some((e) => { if (e.closest('[data-testid^="tab-dot-"], [data-testid="tab-create"]')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(m.right, r.right) - Math.max(m.left, r.left) > 1 && Math.min(m.bottom, r.bottom) - Math.max(m.top, r.top) > 1; }); }"""):
+                    problems.append('the ＋ button covers a tab beside it')
                 errs = [e for e in errors if 'Failed to load resource' not in e]
                 if problems or errs:
                     report.append({'state': tag, 'problems': problems, 'console': errs[:3]})

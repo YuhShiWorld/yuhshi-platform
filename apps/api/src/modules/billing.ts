@@ -37,7 +37,7 @@ type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' |
 const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself, back_minor';
 const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at, charge_minor, charge_currency, took_minor';
 /** Things people sell each other: bought once each, after the age check. */
-const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app', 'work'];
+const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app', 'work', 'campaign'];
 
 /** Whether payments are taken here: in test mode always (no money moves), live only where the country is open to money. */
 export function moneyOpen(ctx: Pick<AppContext, 'environment'>, country: string | null): boolean {
@@ -96,7 +96,7 @@ export async function quote(ctx: AppContext, kind: PayKind, id: string, buyerId:
   const qty = opts.qty ?? 1;
   if (qty > maxQty) return no('tooMany', 'conflict', maxQty === 1 ? 'You can buy this once.' : `You can buy up to ${maxQty} of these.`);
   const amountMinor = p.amountMinor * qty;
-  return { ok: true, priced: p, unitMinor: p.amountMinor, amountMinor, sellerMinor: p.sellerShare === undefined ? 0 : sellerPart(amountMinor, p.sellerShare), maxQty };
+  return { ok: true, priced: p, unitMinor: p.amountMinor, amountMinor, sellerMinor: p.sellerShare === undefined ? 0 : p.sellerGets !== undefined ? p.sellerGets * qty : sellerPart(amountMinor, p.sellerShare), maxQty };
 }
 
 async function endsSoon(ctx: AppContext, userId: string, kind: string, id: string): Promise<boolean> {
@@ -377,7 +377,7 @@ export function billingModule(ctx: AppContext) {
       if (!isPayKind(kind) || !id) return fail(reply, 'invalid', 'Say what you would like to buy.');
       // A plan counts as theirs only when it is the very one they have; other things when they hold a paid order.
       // Having it already doesn't stop a plan from being bought again: that adds time after the running period.
-      const owned = kind === 'plan' ? (await doors.planOf(userId)) === id.split(':')[0] : kind === 'hours' || kind === 'gift' || kind === 'org' ? false : await doors.owns(userId, kind, id);
+      const owned = kind === 'plan' ? (await doors.planOf(userId)) === id.split(':')[0] : kind === 'hours' || kind === 'gift' || kind === 'org' || kind === 'ads' ? false : await doors.owns(userId, kind, id);
       const p = await quote(ctx, kind, id, userId);
       if (!p.ok) return owned ? reply.send({ ok: true, owned: true, kind, id, note: p.message }) : fail(reply, p.code, p.message);
       const d = p.priced.details ?? {};

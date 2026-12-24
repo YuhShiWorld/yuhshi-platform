@@ -16,6 +16,7 @@ import { events as E, type EventAudience } from '@yuhshi/registers/events';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { AdSlot } from '../components/AdSlot';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
@@ -26,38 +27,15 @@ import { languageName } from '../components/HopChoices';
 import type { Navigate } from './Shell';
 import { reportedKey } from '../calls/keep-safety';
 import { creatorShares } from '@yuhshi/contracts';
+import { EventAlertsButton } from '../components/EventAlerts';
 import { HostPart, RecordingPart, TicketPart, type TicketFacts } from '../components/EventTickets';
+import { chooseEvent, chosenEventId, eventWhen, openEvent, type EventView } from '../event-bus';
 import { useLocalPrice } from '../local-price';
 
+export { chosenEventId, eventWhen, openEvent, type EventView } from '../event-bus';
 
-export type EventView = {
-  id: string;
-  title: string;
-  about: string | null;
-  topic: string;
-  place: string | null;
-  language: string | null;
-  startsAt: string;
-  minutes: number;
-  audience: EventAudience | 'space';
-  spaceId: string | null;
-  host: { userId: string; username: string | null; displayName: string | null; country: string | null } | null;
-  youAreHost: boolean;
-  youAreGoing: boolean;
-  full: boolean;
-  live: boolean;
-  canOpen: boolean;
-  cancelled: boolean;
-  ended: boolean;
-  removed: boolean;
-  counts: { going: number; attended: number; capacity: number } | null;
-  /** A cover chosen by the host (owner, 2026-12-19); only whether there is one. */
-  cover?: boolean;
-} & Pick<TicketFacts, 'priceCents' | 'ticket' | 'sales' | 'record' | 'extras' | 'recording'>;
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
-// The event a screen shows (one at a time, like the YuhAtlas place).
-let chosenEvent: string | null = null;
 /** An event id in the web address (from a public event page's Open in YuhShi), checked before use. */
 export function eventFromAddress(): string | null {
   if (typeof window === 'undefined' || !window.location) return null;
@@ -72,22 +50,11 @@ export function hostInSpace(nav: Navigate, spaceId: string): void {
   inSpace = spaceId;
   nav.open('world.event-new');
 }
-export function openEvent(nav: Navigate, id: string): void {
-  chosenEvent = id;
-  nav.open('world.event');
-}
-export function chosenEventId(): string | null {
-  return chosenEvent;
-}
 
 const EVERYWHERE = '__everywhere';
 /** The host's own words keep their own direction inside any screen (an English description in an Arabic page). */
 const AUTO_DIR = { dir: 'auto' } as object;
 
-/** When it starts, on this device's own clock and time zone ("Sat 20 Dec, 19:00"). */
-export function eventWhen(w: { date: (d: Date | string, o?: Intl.DateTimeFormatOptions) => string }, startsAt: string): string {
-  return w.date(startsAt, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-}
 function zoneName(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' ');
@@ -148,6 +115,8 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
           <Skeleton shape="list" rows={3} />
         </Padded>
       ) : list.length ? (
+        <>
+        {view === 'upcoming' ? <Padded><AdSlot nav={nav} place="events" country={where === EVERYWHERE ? null : where} /></Padded> : null}
         <Section>
           {list.map((e) => (
             <Row
@@ -160,6 +129,7 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
             />
           ))}
         </Section>
+        </>
       ) : (
         <Padded>
           <Text variant="body.secondary" tone="secondary" testID="events-none">{w.t(view === 'going' ? 'events.noneGoing' : view === 'hosting' ? 'events.noneHosting' : view === 'recordings' ? 'recordings.none' : 'events.none')}</Text>
@@ -172,7 +142,7 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
 export function EventPage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   // Chosen in the app, or opened from its public page on yuhshi.com (app.yuhshi.com/world/events/event?id=…).
-  const id = chosenEvent ?? eventFromAddress();
+  const id = chosenEventId() ?? eventFromAddress();
   const [ev, setEv] = useState<EventView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -318,7 +288,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
           )}
           {ev.record && !finished && !ev.youAreHost ? <Banner tone="info" icon="video" message={w.t('extras.recorded')} testID="event-recorded" /> : null}
           {(ev.priceCents || ev.ticket) && !ev.youAreHost ? <TicketPart ev={ev} nav={nav} when={(iso) => eventWhen(w, iso)} onChanged={load} onSay={setNote} /> : null}
-          {ev.youAreGoing && !ev.live && !finished ? <Text variant="meta.footnote" tone="secondary" testID="event-reminders">{w.t('events.reminders')}</Text> : null}
+          {ev.youAreGoing && !ev.live && !finished ? <EventAlertsButton id={ev.id} title={ev.title} /> : null}
           {ev.counts ? <Text variant="meta.footnote" tone="secondary" testID="event-counts">{w.t('events.counts', { going: w.number(ev.counts.going), capacity: w.number(ev.counts.capacity), came: w.number(ev.counts.attended) })}</Text> : null}
         </View>
       </Padded>
@@ -428,7 +398,7 @@ export function HostEvent({ nav }: { nav: Navigate }) {
     if (r.ok && r.data.event) {
       editing = null;
       inSpace = null;
-      chosenEvent = r.data.event.id;
+      chooseEvent(r.data.event.id);
       nav.back();
       if (!was) nav.open('world.event');
       return;

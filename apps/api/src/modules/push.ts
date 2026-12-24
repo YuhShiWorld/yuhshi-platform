@@ -2,13 +2,15 @@ import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { LANGUAGES, words } from '@yuhshi/i18n';
 import type { KeepUpSetting } from '@yuhshi/registers/keepup';
+import { choiceOn, emailPrefs } from '@yuhshi/registers/emails';
 import { knownTimeZone } from '@yuhshi/registers/letter';
-import { clockIn, isPushAddress, isQuiet, push as P, pushPrefs, type PushDeviceKind } from '@yuhshi/registers/push';
+import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, soundOf, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
 import { apns, fcm, said, type Alert, type ApnsKey, type FcmKey, type Sent } from '../push/phones';
 import { sealed, vapid, webKeys } from '../push/web';
 import { fail, type AppContext } from '../server';
-import type { Link } from './notifications';
+import { actionsFor, actionWords } from './notice-actions';
+import { SEVERAL, type Link } from './notifications';
 import { people } from './posts';
 
 /**
@@ -40,7 +42,7 @@ async function sendOne(ctx: AppContext, d: Device, a: Alert): Promise<Sent> {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions } : {}), ...(a.sound === null ? { silent: true } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.live ? P.keepSeconds.live : P.keepSeconds.other), urgency: a.live ? 'high' : 'normal' },
@@ -59,6 +61,8 @@ export function line(lang: string, n: Pick<Waiting, 'kind' | 'link'>, name: stri
   if (!names) return w.t('push.something');
   const who = name ?? w.t('video.someone');
   if (n.kind === 'mention' && !n.link.commentId) return w.t('notifications.mentionVideo', { name: who });
+  // Where a host chose to say they are (improvement 25).
+  if (n.kind === 'pub-live' && n.link.country) return w.t('notice.liveFrom' as never, { name: who, place: w.country(n.link.country) } as never);
   return w.t(`notifications.${n.kind}` as never, { name: who, country: n.link.country ? w.country(n.link.country) : '' } as never);
 }
 
@@ -74,6 +78,9 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
   const who = await people(db, [...new Set(list.map((n) => n.actor_id).filter((x): x is string => !!x))], now);
   // Several about the same thing at once are one alert: the newest.
   const newest = new Map(list.sort((a, b) => +new Date(a.at) - +new Date(b.at)).map((n) => [`${n.user_id}:${n.kind}:${n.subject}`, n]));
+  const may = new Map<string, Awaited<ReturnType<typeof actionsFor>>>();
+  for (const u of users.keys()) may.set(u, await actionsFor(db, u, [...newest.values()].filter((n) => n.user_id === u).map((n) => ({ id: n.id, kind: n.kind, actor: n.actor_id, link: n.link }))));
+  const toldSeveral = new Set<string>();
   let sent = 0;
   for (const n of newest.values()) {
     const to = devices.filter((d) => d.user_id === n.user_id);
@@ -82,13 +89,35 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     if (n.read_at && +new Date(n.read_at) !== +new Date(n.at)) continue;
     const u = users.get(n.user_id)!;
     const prefs = pushPrefs(u.push_prefs);
-    if (isQuiet(prefs, clockIn(u.push_zone, now).hour) && !(await through(ctx, n))) continue;
+    const own = n.kind === 'pub-live' && n.actor_id ? (await db.query<{ setting: KeepUpSetting & { sound?: unknown } }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [n.user_id, n.actor_id]))[0]?.setting : undefined;
+    // "Let Live through quiet hours", for the at most 5 people chosen.
+    const quiet = isQuiet(prefs, clockIn(u.push_zone, now).hour);
+    if (quiet && !own?.liveThroughQuiet) continue;
     // Live that has ended stays quiet.
     if (n.link.pubId && !(await db.query('SELECT 1 FROM pub_streams WHERE id = $1 AND ended_at IS NULL', [n.link.pubId])).length) continue;
     const p = n.actor_id ? who.get(n.actor_id) : null;
     const name = p?.displayName ?? (p?.username ? `@${p.username}` : null);
+    // Several Keep ups Live close together are one alert, never how many: it opens who is Live now.
+    let several = false;
+    if (n.kind === 'pub-live' && !quiet) {
+      if (toldSeveral.has(n.user_id)) continue;
+      several = (await db.query("SELECT DISTINCT n.link->>'pubId' FROM notifications n JOIN pub_streams p ON p.id = n.link->>'pubId' AND p.ended_at IS NULL WHERE n.user_id = $1 AND n.kind = 'pub-live' AND n.at > $2", [n.user_id, new Date(now.getTime() - P.severalLive.withinMinutes * 60_000).toISOString()])).length > 1;
+      if (several) toldSeveral.add(n.user_id);
+    }
+    const sound = !prefs.sounds ? null : own?.liveThroughQuiet && !several && isPersonSound(own.sound) ? own.sound : soundOf(n.kind, n.kind === 'keep-up-new' && n.link.news?.[0]?.[0] === 'event');
+    const actions = several ? [] : (may.get(n.user_id)?.get(n.id) ?? []);
     const results = await Promise.all(to.map(async (d) => {
-      const r = await sendOne(ctx, d, { id: n.id, title: line(d.lang, n, name, prefs.names), tag: `${n.kind}:${n.subject}`, url: `/notifications?open=${encodeURIComponent(n.id)}`, lang: d.lang, live: LIVE.includes(n.kind) });
+      const r = await sendOne(ctx, d, {
+        id: several ? SEVERAL : n.id,
+        title: several && prefs.names ? words(d.lang).t('notice.severalLive' as never) : line(d.lang, n, name, prefs.names),
+        // All Live alerts share one place on the screen, so "several" takes the place of the first.
+        tag: n.kind === 'pub-live' ? 'pub-live' : `${n.kind}:${n.subject}`,
+        url: `/notifications?open=${encodeURIComponent(several ? SEVERAL : n.id)}`,
+        lang: d.lang,
+        live: LIVE.includes(n.kind),
+        sound,
+        actions: actions.map((id) => ({ id, title: actionWords(d.lang, id, prefs.names ? name : null) })),
+      });
       if (r === 'gone') await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
       return r;
     }));
@@ -98,21 +127,15 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
   }
   return { sent };
 }
-/** "Let Live through quiet hours", for the at most 5 people chosen. */
-async function through(ctx: AppContext, n: Waiting): Promise<boolean> {
-  if (n.kind !== 'pub-live' || !n.actor_id) return false;
-  return (await ctx.db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [n.user_id, n.actor_id]))[0]?.setting.liveThroughQuiet === true;
-}
-
 export function pushModule(ctx: AppContext) {
   const { db } = ctx;
   const langOf = (x: unknown) => (typeof x === 'string' && LANGUAGES.some((l) => l.code === x) ? x : 'en');
   return async (app: FastifyInstance) => {
     const view = async (userId: string, sessionId: string) => {
-      const u = (await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [userId]))[0];
+      const u = (await db.query<{ push_prefs: unknown; email_prefs: unknown; confirmed: boolean }>('SELECT push_prefs, email_prefs, email_confirmed_at IS NOT NULL AS confirmed FROM users WHERE id = $1', [userId]))[0];
       const s = (await db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [sessionId]))[0];
       const list = await db.query<Device & { device_name: string | null; session_id: string }>(`${DEVICES.replace('d.*', 'd.*, s.device_name')} AND d.user_id = $1 ORDER BY d.at DESC`, [userId, ctx.now().toISOString()]);
-      return { ok: true, key: (await webKeys(ctx.vault)).publicKey, shared: s?.shared === true, prefs: pushPrefs(u?.push_prefs), devices: list.map((d) => ({ id: d.id, kind: d.kind, name: d.device_name, here: d.session_id === sessionId })) };
+      return { ok: true, key: (await webKeys(ctx.vault)).publicKey, shared: s?.shared === true, prefs: pushPrefs(u?.push_prefs), letter: !u?.confirmed ? 'no-email' : choiceOn(emailPrefs(u.email_prefs), 'keep-ups') ? 'on' : 'off', devices: list.map((d) => ({ id: d.id, kind: d.kind, name: d.device_name, here: d.session_id === sessionId })) };
     };
     app.get('/v1/me/push', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
@@ -120,11 +143,12 @@ export function pushModule(ctx: AppContext) {
     });
 
     // YuhShi was opened: the person's clock follows them when they travel, and this device's language stays right.
-    app.post<{ Body: { zone?: unknown; lang?: unknown } }>('/v1/me/push/here', async (req, reply) => {
+    app.post<{ Body: { zone?: unknown; lang?: unknown; saver?: unknown } }>('/v1/me/push/here', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;
       const zone = knownTimeZone(req.body?.zone) ? (req.body!.zone as string) : null;
       await db.query('UPDATE users SET push_seen_at = $2, push_zone = COALESCE($3, push_zone) WHERE id = $1', [s.userId, ctx.now().toISOString(), zone]);
+      if (typeof req.body?.saver === 'boolean') await db.query('UPDATE users SET push_saver = $2 WHERE id = $1', [s.userId, req.body.saver]);
       if (req.body?.lang !== undefined) await db.query('UPDATE users SET email_lang = $2 WHERE id = $1', [s.userId, langOf(req.body.lang)]);
       if (req.body?.lang !== undefined) await db.query('UPDATE push_devices SET lang = $2 WHERE session_id = $1', [s.sessionId, langOf(req.body.lang)]);
       return reply.send({ ok: true });
@@ -172,7 +196,8 @@ export function pushModule(ctx: AppContext) {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;
       const d = (await db.query<Device>(`${DEVICES} AND d.session_id = $1`, [s.sessionId, ctx.now().toISOString()]))[0];
-      const r = d ? await sendOne(ctx, d, { id: 'test', title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true }) : 'gone';
+      const u = (await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [s.userId]))[0];
+      const r = d ? await sendOne(ctx, d, { id: 'test', title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: pushPrefs(u?.push_prefs).sounds ? 'message' : null }) : 'gone';
       if (r === 'gone' && d) await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
       return r === 'ok' ? reply.send({ ok: true }) : fail(reply, r === 'later' ? 'unavailable' : 'conflict', r === 'later' ? 'The alert couldn’t be sent just now. Try again in a moment.' : 'Alerts are off on this device. Turn them on again.');
     });

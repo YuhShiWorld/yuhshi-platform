@@ -36,6 +36,7 @@ import { cinemaFor, iconSize, motion, neutral, parts, promptMs, radius, space, s
 import { announcePlayback, Avatar, Button, Flag, gestureEnd, Icon, KeyboardRoom, OnVideo, PassThroughScrims, PlayPill, PlayPrompt, PlayResting, type PlayPillValue, RailButton, ReactionSeal, Row, Text, threadHue, useInputKind, useScreenReader, useSpacing, YarnProgress, YarnRing, type IconName, type PromptCue, type SealCue } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useReducedMotion } from '../reduced-motion';
+import { PaidLabel } from '../components/PaidLabel';
 import { CardFill, TextCardWords } from '../components/TextCard';
 import { StillImage } from '../components/Still';
 import { SaveToSheet } from '../components/Lists';
@@ -876,6 +877,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
             </View>
             {/* In very little room the name has its own line, so it never meets Sound and More. */}
             {compact ? <View pointerEvents={chrome ? 'box-none' : 'none'}>{nameLine}</View> : null}
+            {item.paidBy ? <PaidLabel brand={item.paidBy} color={cinema.ink} style={parts.rail.textShadowStrong} /> : null}
             {item.place ? (
               <Pressable
                 accessibilityRole="link"

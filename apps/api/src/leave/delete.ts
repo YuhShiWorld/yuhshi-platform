@@ -12,6 +12,8 @@ import { notify } from '../modules/notifications';
 import { sizeKey, widths } from '../modules/photos';
 import { post } from '../post/send';
 import { forgetPayee } from '../payouts';
+import { dropAds } from '../ads';
+import { leaveCampaigns } from '../campaigns';
 import { leaveAllOrgs } from '../orgs';
 import { forgetWays } from '../renewals';
 import { seal } from '../seal';
@@ -202,7 +204,9 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     if (sealed) await tx.query('INSERT INTO account_kept (user_id, sealed, gone_at) VALUES ($1, $2, $3)', [me, sealed, now.toISOString()]);
 
     // A business they own goes on with its next admin, or closes and gives everyone their own plan back.
+    await dropAds(tx, { makerId: me }, now);
     for (const h of await leaveAllOrgs(tx, me, now)) await notify(tx, { userId: h.to, kind: 'org-owner', subject: `org:${h.orgId}:owner:${now.getTime()}`, now });
+    await leaveCampaigns(tx, me, now);
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);

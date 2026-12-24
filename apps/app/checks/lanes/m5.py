@@ -4,9 +4,15 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm5-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import json
+import os
 import re
 
+from . import m5_campaign as camp
+
 PAY = 'm5-pay-'
+HERE = os.path.dirname(os.path.abspath(__file__))
+ADS = '/profile/business/ads'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
@@ -82,6 +88,27 @@ STATES = [
     ('m5-team-hand', '/profile/business/team', True, 'm5-team-hand'),
     ('m5-team-close', '/profile/business/team', True, 'm5-team-close'),
     ('m5-team-member', '/profile/business/team', True, 'm5-team-member'),
+    # YuhAds: the home, making an ad step by step, and what its checks say.
+    ('m5-ads', ADS, True, 'm5-ads'),
+    ('m5-ads-new', ADS, True, 'm5-ads-new'),
+    ('m5-ads-none', ADS, True, 'm5-ads-none'),
+    ('m5-ads-error', ADS, True, 'm5-ads-error'),
+    ('m5-ads-money', ADS, True, 'm5-ads-money'),
+    ('m5-ads-money-back', ADS, True, 'm5-ads-money-back'),
+    ('m5-ads-filter', ADS, True, 'm5-ads-filter'),
+    ('m5-ad-where', ADS, True, 'm5-ad-where'),
+    ('m5-ad-format', ADS, True, 'm5-ad-format'),
+    ('m5-ad-content', ADS, True, 'm5-ad-content'),
+    ('m5-ad-content-foot', ADS, True, 'm5-ad-content-foot'),
+    ('m5-ad-audience', ADS, True, 'm5-ad-audience'),
+    ('m5-ad-budget', ADS, True, 'm5-ad-budget'),
+    ('m5-ad-checks', ADS, True, 'm5-ad-checks'),
+    ('m5-ad-running', ADS, True, 'm5-ad-running'),
+    ('m5-ad-delete', ADS, True, 'm5-ad-delete'),
+    ('m5-ad-glint', ADS, True, 'm5-ad-glint'),
+    ('m5-ad-glint-foot', ADS, True, 'm5-ad-glint-foot'),
+    ('m5-ad-mission', ADS, True, 'm5-ad-mission'),
+    ('m5-ad-mission-budget', ADS, True, 'm5-ad-mission-budget'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -136,6 +163,38 @@ STATES = [
     ('m5-tickets-recording-failed', EVENT, True, 'm5-tickets-recording-failed'),
     ('m5-tickets-buy-local', EVENT, True, 'm5-tickets-buy-local'),
 ]
+
+
+
+def shows(screen):
+    """Whether another session's screen has its ad place yet (claude/patches/m5-ad-places.patch); looked at once it has."""
+    text = open(os.path.join(HERE, '..', '..', 'src', screen), encoding='utf-8').read()
+    return '<AdSlot' in text or '<AdGlint' in text
+
+
+# An ad in each place. YuhLearn's list comes from M4's own answers, so its setup is named like theirs.
+STATES += [(n, p, True, s) for n, p, s, f in (
+    ('m5-slot-events', '/world/events', 'm5-slot-events', 'screens/Events.tsx'),
+    ('m5-slot-why', '/world/events', 'm5-slot-why', 'screens/Events.tsx'),
+    ('m5-slot-report', '/world/events', 'm5-slot-report', 'screens/Events.tsx'),
+    ('m5-slot-market', '/market', 'm5-slot-market', 'screens/MarketHome.tsx'),
+    ('m5-slot-market-search', '/market', 'm5-slot-market-search', 'screens/MarketHome.tsx'),
+    ('m5-slot-country', '/world/countries', 'm5-slot-country', 'screens/WorldSections.tsx'),
+    ('m5-slot-country-video', '/world/countries', 'm5-slot-country-video', 'screens/WorldSections.tsx'),
+    ('m5-slot-missions', '/discover/missions', 'm5-slot-missions', 'screens/DiscoverMore.tsx'),
+    ('m5-slot-sets', '/discover', 'm5-slot-sets', 'screens/Discover.tsx'),
+    ('m5-slot-learn', '/home/lessons', 'm4-learn-ads', 'screens/Learn.tsx'),
+    ('m5-slot-search', '/settings', 'm5-slot-search', 'components/SearchResults.tsx'),
+    ('m5-slot-hop', '/now', 'm5-slot-hop', 'screens/Now.tsx'),
+    # More places (owner, 2026-12-24): the end of a set, YuhStore, YuhShi's own card, Ask the business.
+    ('m5-slot-end', '/discover', 'm5-slot-end', 'screens/Discover.tsx'),
+    ('m5-slot-store', '/market', 'm5-slot-store', 'components/StoreList.tsx'),
+    ('m5-slot-house', '/world/events', 'm5-slot-house', 'components/AdSlot.tsx'),
+    ('m5-slot-ask', '/world/events', 'm5-slot-ask', 'components/AdSlot.tsx'),
+) if shows(f)]
+
+# YuhCampaign keeps its own answers and pictures beside this file.
+STATES += camp.STATES
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
@@ -263,6 +322,64 @@ def org(st):
                 need('problem', 'ord_1', 'Adire pattern pack, 40 seamless tiles', PEOPLE[2]), need('send', 'ord_2', 'Logo for a family bakery', PEOPLE[3], True), need('ask', 'job_1', 'Translate a menu from Yoruba to German', PEOPLE[1], True)]}})}
 
 
+def ad(i, name, **more):
+    return {'id': f'adv_{i}', 'orgId': 'org_1', 'name': name, 'format': 'window', 'thing': {'kind': 'link', 'id': None, 'title': None, 'live': True}, 'link': 'https://okafordaughters.example/workshops', 'headline': 'Weave your own adire scarf', 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.', 'lang': 'en',
+            'subject': 'clothes', 'searchWords': [], 'countries': ['GH', 'NG', 'DE'], 'languages': ['en', 'de'], 'topics': [], 'payBy': 'views', 'bidCents': 800, 'dailyCents': 1000, 'startsOn': '2026-12-20', 'endsOn': None, 'state': 'running', 'paused': False,
+            'checks': [{'id': c, 'state': 'ok'} for c in CHECKS], 'reason': None, 'note': None, 'mine': True, 'picture': 'pho_ad1', 'pictureRefused': False, 'missing': [], 'video': None, 'tag': None, 'reward': '', 'results': {'done': 0, 'views': 18420, 'clicks': 312, 'reached': 7904, 'spentCents': 3684, 'todayCents': 412}, **more}
+
+
+CHECKS = ['words', 'label', 'sizes', 'scams', 'landing', 'claims', 'countries', 'audience']
+NOTHING = {'done': 0, 'views': 0, 'clicks': 0, 'reached': None, 'spentCents': 0, 'todayCents': 0}
+
+
+def the_ad(st):
+    """The ad each state opens."""
+    if st == 'm5-ad-checks':
+        said = {'scams': {'state': 'fix', 'why': 'contact'}, 'claims': {'state': 'fix', 'why': 'claim', 'said': 'guaranteed'}}
+        return ad('1', 'Workshop, country window', state='fix', results=NOTHING, checks=[{'id': c, 'state': 'ok', **said.get(c, {})} for c in CHECKS])
+    if st in ('m5-ad-running', 'm5-ad-delete'):
+        return ad('1', 'Workshop, country window')
+    if st.startswith('m5-ad-glint'):
+        return ad('1', 'Workshop, YuhGlint', format='glint', state='draft', results=NOTHING, checks=[], picture=None, video={'id': 'vid_V1', 'title': 'Weaving adire by hand', 'seconds': 18, 'live': True})
+    if st.startswith('m5-ad-mission'):
+        return ad('1', 'Cloth mission', format='mission', state='draft', results=NOTHING, checks=[], thing=None, link=None, payBy='done', bidCents=15, dailyCents=5000, headline='Show the cloth you grew up with', words='Film the cloth of your home and say what it means to your family.', tag='Cloth of my home', reward='A mention from our weavers in Lagos')
+    # The search ad shows every field there is.
+    return ad('1', 'Adire workshop, search', format='search', state='draft', results=NOTHING, checks=[], searchWords=['adire', 'textile workshop', 'scarf'], words='A two-hour online workshop with our weavers in Lagos.')
+
+
+def ads_home(st):
+    if st == 'm5-ads-new':
+        return {'ok': True, 'orgId': 'org_1', 'name': org(st)['name'], 'totals': {'spentCents': 0, 'reached': None, 'clicks': 0, 'costPerResultCents': None}, 'money': {'leftCents': 0, 'backCents': 0}, 'leastDaily': 500, 'test': True, 'ads': []}
+    first = the_ad(st) if st.startswith('m5-ad-') else ad('1', 'Workshop, country window')
+    return {'ok': True, 'orgId': 'org_1', 'name': org(st)['name'], 'totals': {'spentCents': 6210, 'reached': 12480, 'clicks': 541, 'costPerResultCents': 11}, 'money': {'leftCents': 2350, 'backCents': 2350}, 'leastDaily': 500, 'test': True, 'ads': [
+        first, ad('2', 'Kente and kitenge cloth patterns, 48 seamless designs', format='listing', results={**NOTHING, 'views': 9120, 'clicks': 229}, dailyCents=2500, endsOn='2026-12-31'), ad('3', 'New Year market, search', state='team', results=NOTHING, startsOn='2026-12-28', endsOn='2027-01-03'), ad('4', 'Harmattan sale', state='ended', results={**NOTHING, 'views': 4210, 'clicks': 61}, startsOn='2026-12-01', endsOn='2026-12-10')]}
+
+
+def one_ad(st, body):
+    """The one ad a place is given."""
+    place = body.get('place')
+    show = {'show': 'ash_1', 'id': 'adv_1', 'by': org(st)['name'], 'lang': 'en', 'why': {'country': True, 'language': True, 'topic': None, 'search': False}}
+    if place == 'market' and not body.get('query'):
+        return {**show, 'format': 'listing', 'thing': {'kind': 'listing', 'id': 'lst_5'}, 'host': None}
+    if place == 'events':
+        return {**show, 'format': 'event', 'thing': {'kind': 'event', 'id': 'yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'}, 'host': None}
+    if place == 'learn':
+        return {**show, 'format': 'lesson', 'thing': {'kind': 'course', 'id': 'crs_1'}, 'host': None}
+    words = {'headline': 'Weave your own adire scarf', 'thing': {'kind': 'link', 'id': None}, 'host': 'okafordaughters.example'}
+    clip = {'id': 'vid_V1', 'seconds': 18, 'aspect': 0.563, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}}
+    if place == 'sets':
+        return {**show, **words, 'format': 'glint', 'video': clip, 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
+    if place == 'store':
+        return {**show, 'format': 'app', 'thing': {'kind': 'app', 'id': 'app_m1', 'title': 'Phrase Match: learn with a friend'}, 'host': None}
+    if place == 'end':
+        return {**show, **words, 'format': 'window', 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
+    if place == 'missions':
+        return {**show, 'format': 'mission', 'thing': {'kind': None, 'id': None}, 'host': None, 'headline': 'Show the cloth you grew up with', 'words': 'Film the cloth of your home and say what it means to your family.', 'tag': 'Cloth of my home', 'reward': 'A mention from our weavers in Lagos'}
+    if place == 'country':
+        return {**show, **words, **({'video': {**clip, 'aspect': 1.778}} if st == 'm5-slot-country-video' else {}), 'format': 'window', 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
+    return {**show, **words, 'format': 'break' if place == 'hop' else 'search', 'words': 'A two-hour online workshop with our weavers in Lagos.'}
+
+
 def org_plans(st):
     seats = org(st)['seatsNext']
     items = []
@@ -294,6 +411,20 @@ def local(x):
 
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
+    if path == '/v1/ads/one':
+        body = json.loads(req.post_data or '{}')
+        if st == 'm5-slot-house':
+            return 200, {'ok': True, 'ad': None, 'house': 'pass'}
+        # One ad in any few minutes of use: each state asks only for its own place's ad.
+        mine = {'m5-slot-sets': 'sets', 'm5-slot-end': 'end', 'm5-slot-store': 'store'}.get(st)
+        if mine and body.get('place') != mine:
+            return 200, {'ok': True, 'ad': None}
+        # Search: the list before it had no ad, so this is the first of the visit.
+        if st == 'm5-slot-market-search' and not body.get('query'):
+            return 200, {'ok': True, 'ad': None}
+        return 200, {'ok': True, 'ad': one_ad(st, body) if st.startswith('m5-slot') or st == 'm4-learn-ads' else None}
+    if path == '/v1/ads/shows/ash_1/ask':
+        return 200, {'ok': True, 'id': 'aak_1'}
     if st.endswith(LOCAL):
         r = said(st[: -len(LOCAL)], method, path)
         return r and (r[0], local(r[1]))
@@ -303,6 +434,26 @@ def answer(api, method, path, req):
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if st.startswith(camp.C):
+        r = camp.said(st, method, path)
+        if r:
+            return r
+    if st == 'm5-slot-hop' and path in ('/v1/now', '/v1/now/queue'):
+        other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
+        call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': False, 'theyReady': False, 'ended': None, 'makesOffer': True}
+        if path == '/v1/now/queue':
+            return 200, {'ok': True, 'state': 'matched', 'call': call}
+        return 200, {'ok': True, 'open': True, 'preview': True, 'ageChecked': True, 'plus': False, 'gender': None, 'genderMatching': {'open': False, 'womenOnlyFree': False}, 'callsLeftToday': 14, 'quality': {'wifi': 360, 'mobile': 360}, 'ads': True, 'call': None}
+    if st in ('m5-slot-events', 'm5-slot-why', 'm5-slot-report'):
+        st = 'm5-tickets-list'
+    if path.startswith('/v1/ads'):
+        if st == 'm5-ads-error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}
+        if path == '/v1/ads/videos':
+            return 200, {'ok': True, 'videos': [{'id': 'vid_V1', 'title': 'Weaving adire by hand', 'seconds': 18}, {'id': 'vid_V2', 'title': 'Our dye pots at dawn', 'seconds': 27}]}
+        if path == '/v1/ads/things':
+            return 200, {'ok': True, 'things': [{'kind': 'listing', 'id': 'lst_1', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs'}, {'kind': 'event', 'id': 'yev_1', 'title': 'Drum night, live from Kigali'}]}
+        return 200, ads_home(st) if path == '/v1/ads' and method == 'GET' else {'ok': True, 'ad': the_ad(st)}
     if st.startswith('m5-closed'):
         if path == '/v1/closed':
             return 200, {'ok': True, 'closed': ['yuhgifts', 'yuhevents']}
@@ -328,7 +479,7 @@ def said(st, method, path):
         if path == '/v1/orgs':
             one = {'id': 'org_1', 'name': org(st)['name'], 'role': org(st)['role'], 'asked': False, 'owner': PEOPLE[0]}
             asked = {'id': 'org_2', 'name': 'Boateng Film Company', 'role': 'member', 'asked': True, 'owner': PEOPLE[1]}
-            return 200, {'ok': True, 'orgs': [] if st in ('m5-biz-start', 'm5-biz-form') else [asked] if st == 'm5-biz-invite' else [one, {**asked, 'asked': False}] if st == 'm5-biz-choose' else [one]}
+            return 200, {'ok': True, 'orgs': [] if st in ('m5-biz-start', 'm5-biz-form', 'm5-ads-none') else [asked] if st == 'm5-biz-invite' else [one, {**asked, 'asked': False}] if st == 'm5-biz-choose' else [one]}
         return 200, org_plans(st) if path.endswith('/plans') else org(st)
     if path == '/v1/me/paying':
         return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-paying-error' else (200, paying(st))
@@ -436,7 +587,128 @@ def tickets(setup, method, path):
     return None
 
 
+def ad_pictures(page):
+    data = {k: open(os.path.join(HERE, '..', 'fixtures', f'ad-{k}.jpg'), 'rb').read() for k in ('wide', 'square')}
+    page.route('**/v1/ads/*/picture?*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=data['wide' if 'w=720' in r.request.url else 'square']))
+    page.route('**/v1/events/*/cover?*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=data['wide']))
+
+
+def ads(page, setup):
+    ad_pictures(page)
+    tid = page.get_by_test_id
+    if setup == 'm5-ads-none':
+        tid('ads-none').wait_for()
+    elif setup == 'm5-ads-error':
+        tid('ads-problem').wait_for()
+    else:
+        tid('ads-create').wait_for()
+    if setup.startswith('m5-ads-money'):
+        tid('ads-billing').click()
+        tid('ads-left').wait_for()
+        if setup == 'm5-ads-money-back':
+            tid('ads-back').scroll_into_view_if_needed()
+            tid('ads-back').click()
+            tid('ads-back-yes').wait_for()
+    if setup == 'm5-ads-filter':
+        tid('ads-filter').click()
+        tid('ads-filter-choice').wait_for()
+    if setup in ('m5-ad-where', 'm5-ad-format'):
+        tid('ads-create').click()
+        tid('ad-place').wait_for()
+        tid('ad-place').get_by_role('radio').nth(1).click()
+        if setup == 'm5-ad-format':
+            tid('ad-next').click()
+            tid('ad-format').wait_for()
+    elif setup.startswith('m5-ad-'):
+        tid('ad-row-adv_1').click()
+        tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
+        for step in {'m5-ad-audience': ['ad-next'], 'm5-ad-budget': ['ad-next', 'ad-next'], 'm5-ad-mission-budget': ['ad-next', 'ad-next']}.get(setup, []):
+            tid(step).click()
+            page.wait_for_timeout(300)
+        if setup == 'm5-ad-glint-foot':
+            tid('ad-glint-preview').scroll_into_view_if_needed()
+        if setup == 'm5-ad-content-foot':
+            tid('ad-preview').scroll_into_view_if_needed()
+        if setup == 'm5-ad-delete':
+            tid('ad-delete').click()
+            tid('ad-delete-yes').wait_for()
+    page.wait_for_timeout(700)
+
+
+def slot(page, setup):
+    ad_pictures(page)
+    # Asked for again, so the first picture isn't one the page asked for before it was ready.
+    if setup not in ('m5-slot-sets', 'm5-slot-hop'):
+        page.reload()
+        page.wait_for_timeout(500)
+    tid = page.get_by_test_id
+    if setup in ('m5-slot-market-search',):
+        tid('market-query').fill('scarf')
+    if setup == 'm5-slot-end':
+        tid('video-end-set').first.wait_for()
+        page.wait_for_timeout(600)
+        tid('video-end-set').first.click()
+        tid('video-end').wait_for()
+        tid('ad-end').wait_for(timeout=8000)
+        tid('ad-end').scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
+        return
+    if setup == 'm5-slot-store':
+        tid('market-tab-apps').click()
+        tid('ad-store').first.wait_for(timeout=8000)
+        page.wait_for_timeout(700)
+        return
+    if setup == 'm5-slot-house':
+        tid('ad-house-events').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm5-slot-sets':
+        tid('video-end-set').first.wait_for()
+        page.wait_for_timeout(600)
+        tid('video-end-set').first.click()
+        tid('video-end').wait_for()
+        tid('video-again').first.click()
+        tid('ad-glint').wait_for(timeout=8000)
+        page.wait_for_timeout(900)
+        return
+    if setup.startswith('m5-slot-country'):
+        tid('countries-query').fill('Ghana')
+        page.get_by_text(re.compile('^(Ghana|غانا)$')).last.click()
+    if setup == 'm5-slot-search':
+        page.keyboard.press('Control+k')
+        page.wait_for_timeout(300)
+        tid('jump-query').fill('cul')
+    if setup == 'm5-slot-hop':
+        # One match first: an ad only ever comes between two.
+        tid('now-start').click()
+        tid('now-confirm-start').click()
+        tid('now-tools').wait_for()
+        tid('now-next').click()
+        tid('now-confirm-start').click()
+    where = {'why': 'events', 'report': 'events', 'market-search': 'market', 'country-video': 'country'}.get(setup[len('m5-slot-'):], setup[len('m5-slot-'):])
+    tid(f'ad-{where}').first.wait_for(timeout=8000)
+    if setup == 'm5-slot-ask':
+        tid('ad-events').wait_for(timeout=8000)
+        tid('ad-ask').click()
+        tid('ad-ask-words').fill('Do you send the cloth to Ghana before the workshop?')
+        page.wait_for_timeout(400)
+    if setup in ('m5-slot-why', 'm5-slot-report'):
+        tid('ad-mark').first.click()
+        tid('ad-why').wait_for()
+        if setup == 'm5-slot-report':
+            tid('ad-report').click()
+    page.wait_for_timeout(700)
+
+
 def prepare(page, setup):
+    if setup == 'm4-learn-ads':
+        setup = 'm5-slot-learn'
+    if setup.startswith(camp.C):
+        return camp.prepare(page, setup)
+    if setup.startswith('m5-ad'):
+        return ads(page, setup)
+    if setup.startswith('m5-slot'):
+        return slot(page, setup)
     if setup.startswith('m5-closed'):
         page.get_by_test_id('closed-here').wait_for()
         page.wait_for_timeout(600)
@@ -609,4 +881,6 @@ FOOT = """() => {
 
 
 def check(page, name):
+    if name.startswith('m5-camp-label'):
+        return page.evaluate(camp.LABEL)
     return page.evaluate(FOOT) if name.startswith(PAY) else []

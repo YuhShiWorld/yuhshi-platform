@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
+import { isPersonSound } from '@yuhshi/registers/push';
 import { keepUp, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { cultureNotesIn, retranslationChecks, translation as T } from '@yuhshi/registers/translation';
 import { newId, isId } from '@yuhshi/contracts';
@@ -49,7 +50,7 @@ function cleanSetting(target: KeepUpTarget, v: unknown): KeepUpSetting | null {
   const roundUp = s.roundUp === 'weekly' ? 'weekly' : 'daily';
   const where = Array.isArray(s.where) ? (s.where.filter((w) => (keepUp.where as readonly string[]).includes(w as string)) as KeepUpSetting['where']) : ['phone', 'app'];
   const pausedUntil = typeof s.pausedUntil === 'string' && !Number.isNaN(Date.parse(s.pausedUntil)) ? new Date(s.pausedUntil).toISOString() : null;
-  return { level: s.level as KeepUpSetting['level'], kinds, roundUp, where, pausedUntil, liveThroughQuiet: s.liveThroughQuiet === true };
+  return { level: s.level as KeepUpSetting['level'], kinds, roundUp, where, pausedUntil, liveThroughQuiet: s.liveThroughQuiet === true, ...(s.liveThroughQuiet === true && isPersonSound(s.sound) ? { sound: s.sound } : {}) };
 }
 
 export async function applyRatingOp(ctx: AppContext, tx: Db, userId: string, op: { type: string; subject: string; payload: Record<string, unknown>; opId: string }): Promise<{ refused: OpResult } | { payload: Record<string, unknown> }> {

@@ -8,19 +8,26 @@ import { View } from 'react-native';
 import type { PluralKey, WordKey } from '@yuhshi/i18n';
 import { watchPub } from '../calls/pub';
 import { notifications as N, type NotificationKind } from '@yuhshi/registers/notifications';
-import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, EmptyState, NewSpark, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
+import type { AlertAction } from '@yuhshi/registers/push';
+import { borderWidth, space } from '@yuhshi/tokens';
+import { Banner, Button, Check, EmptyState, IconButton, NewSpark, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { openAd } from '../ads';
+import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
 import { setUnread } from '../dots';
-import { chooseNews, onNote, takeNote } from '../push-open';
+import { useKeptRoundUp } from '../components/KeptRoundUp';
+import { Quieter } from '../components/Quieter';
+import { NoticeMore } from '../components/NoticeMore';
+import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
 import { openCase } from '../support';
 import { openExperience } from '../explore-bus';
 import { openOrder } from '../market';
+import { openCampaignNews } from '../campaign';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
@@ -28,16 +35,21 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; supportId?: string }; person: Person | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; supportId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
+  const { colors } = useTheme();
   const [items, setItems] = useState<Note[] | null>(null);
   const [error, setError] = useState(false);
+  const kept = useKeptRoundUp();
   const [thread, setThread] = useState<string | null>(null);
+  const [more, setMore] = useState<Note | null>(null);
+  // A business's answer to a question asked from its ad (YuhAds, Ask the business).
+  const [answer, setAnswer] = useState<string | null>(null);
   const load = useCallback(async () => {
     const r = await session.api.get<{ items: Note[]; unread: number }>('/v1/notifications');
     if (r.ok) {
@@ -59,6 +71,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
   };
   const go = (n: Note) => {
     void read(n);
+    // Several Keep ups Live at once: Keep ups opens, with who is Live now at the top.
+    if (n.several) return nav.switchTo('keepups');
     // A mention in a video's own words opens the video; in a YuhComment, its comments.
     if (n.kind === 'mention' && n.link.videoId && !n.link.commentId) {
       requestWatch({ kind: 'video', id: n.link.videoId });
@@ -72,7 +86,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhChat, and a reaction to your YuhYarn, which lands there.
     else if ((n.kind === 'chat' || n.kind === 'yarn-reaction') && n.link.chatWith) openChat({ with: n.link.chatWith });
     // New from your Keep ups, or their round-up: its own page.
-    else if (n.kind === 'keep-up-new' || n.kind === 'keep-up-round-up') {
+    else if (n.kind === 'keep-up-new' || n.kind === 'keep-up-round-up' || n.kind === 'keep-up-week') {
       chooseNews(n.id);
       nav.open('keep-up-news');
     }
@@ -105,11 +119,18 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
     else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
+    // YuhAds: an answer opens that ad, the money opens the home of the business's ads.
+    else if (n.kind === 'ad-answered' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-asked' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
+    else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');
     // A YuhPub: opens over everything; an ended one says so.
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
+    // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
+    else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
@@ -117,11 +138,14 @@ export function Notifications({ nav }: { nav: Navigate }) {
   };
   // An alert that was tapped: what it was about opens as if tapped here.
   const alert = useRef<string | null>(null);
+  const withMore = useRef(false);
   const [, look] = useState(0);
   useEffect(() => {
     alert.current = platform.location.takeQuery('open') ?? takeNote() ?? alert.current;
+    withMore.current = takeMore() || platform.location.takeQuery('more') === '1';
     return onNote(() => {
       alert.current = takeNote();
+      withMore.current = takeMore();
       look((n) => n + 1);
       void load();
     });
@@ -130,14 +154,17 @@ export function Notifications({ nav }: { nav: Navigate }) {
     if (!alert.current || !items) return;
     const n = items.find((x) => x.id === alert.current);
     alert.current = null;
-    if (n) go(n);
+    const showMore = withMore.current;
+    withMore.current = false;
+    if (n) (showMore ? setMore(n) : go(n));
   });
+  const nameOf = (n: Note) => n.person?.displayName ?? (n.person?.username ? `@${n.person.username}` : w.t('video.someone'));
   const unread = (items ?? []).filter((n) => n.unread).length;
 
   return (
     <Page testID="notifications">
       <Section>
-        <PushCard />
+        <PushCard><Quieter /></PushCard>
         <Padded>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingTop: space.md }}>
             <Text variant="body.secondary" tone="secondary" style={{ flexGrow: 1, flexShrink: 1 }} accessibilityLiveRegion="polite" testID="notifications-unread">
@@ -164,6 +191,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
           error ? (
             <Padded>
               <Banner tone="warning" icon="offline" message={w.t('notifications.needsConnection')} action={{ label: w.t('storage.retry'), onPress: () => void load() }} />
+              {/* Kept on this device: the round-up opens without a connection too. */}
+              {kept.length ? <Row icon="time-capsule" title={w.t('news.keptRow')} onPress={() => { chooseNews(KEPT); nav.open('keep-up-news'); }} testID="notifications-kept" /> : null}
             </Padded>
           ) : (
             <Skeleton shape="list" />
@@ -172,30 +201,42 @@ export function Notifications({ nav }: { nav: Navigate }) {
           <EmptyState kind="first-use" icon="notifications" title={w.t('notifications.noneTitle')} body={w.t('notifications.noneBody')} testID="notifications-none" />
         ) : (
           items.map((n) => {
-            const name = n.person?.displayName ?? (n.person?.username ? `@${n.person.username}` : w.t('video.someone'));
+            const name = nameOf(n);
             const many = MANY[n.kind];
             // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".
             const inVideo = n.kind === 'mention' && !n.link.commentId;
-            const title = inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
+            const title = n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : n.kind === 'pub-live' && n.link.country ? w.t('notice.liveFrom', { name, place: w.country(n.link.country) }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
             const when = w.date(n.at, { dateStyle: 'medium', timeStyle: 'short' });
             return (
-              <Row
-                key={n.id}
-                icon={ICONS[n.kind]}
-                title={title}
-                detail={n.unread ? `${w.t('notifications.new')} · ${when}` : when}
-                trailing={n.unread ? <NewSpark testID="unread-spark" /> : undefined}
-                onPress={() => go(n)}
-                accessibilityHint={w.t(inVideo ? 'notifications.open.mentionVideo' : (`notifications.open.${n.kind}` as WordKey))}
-                testID={`note-${n.id}`}
-              />
+              <View key={n.id} style={{ flexDirection: 'row', alignItems: 'stretch' }}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Row
+                    icon={ICONS[n.kind]}
+                    title={title}
+                    detail={n.remindAt ? w.t('notice.done.remind', { time: w.date(n.remindAt, { timeStyle: 'short' }) }) : n.unread ? `${w.t('notifications.new')} · ${when}` : when}
+                    trailing={n.unread ? <NewSpark testID="unread-spark" /> : undefined}
+                    // More sits at the end of the row instead of the arrow, so the words keep their room.
+                    action={!n.several}
+                    onPress={() => go(n)}
+                    accessibilityHint={w.t(n.several ? 'notice.open.severalLive' : inVideo ? 'notifications.open.mentionVideo' : (`notifications.open.${n.kind}` as WordKey))}
+                    testID={`note-${n.id}`}
+                  />
+                </View>
+                {n.several ? null : (
+                  <View style={{ justifyContent: 'center', borderBottomWidth: borderWidth.hairline, borderBottomColor: colors.border.subtle }}>
+                    <IconButton icon="more" accessibilityLabel={w.t('notice.moreAbout', { title })} onPress={() => setMore(n)} testID={`note-more-${n.id}`} />
+                  </View>
+                )}
+              </View>
             );
           })
         )}
       </Section>
+      {more ? <NoticeMore note={more} name={nameOf(more)} nav={nav} onOpen={() => { const n = more; setMore(null); go(n); }} onDone={() => void load()} onClose={() => setMore(null)} /> : null}
       {thread ? (
         <CommentsSheet videoId={thread} owner={false} onClose={() => { setThread(null); void load(); }} testID="notifications-thread" />
       ) : null}
+      <AskAnswer id={answer} onClose={() => setAnswer(null)} />
     </Page>
   );
 }
@@ -241,5 +282,27 @@ export function NotificationSettings() {
         </Padded>
       </Section>
     </Page>
+  );
+}
+
+/** What a business answered to a question asked from its ad; the business never saw who asked. */
+function AskAnswer({ id, onClose }: { id: string | null; onClose: () => void }) {
+  const { w, session } = useApp();
+  const [got, setGot] = useState<{ words: string; answer: string | null; by: string } | null>(null);
+  useEffect(() => {
+    setGot(null);
+    if (id) void session.api.get<{ ask: { words: string; answer: string | null; by: string } }>(`/v1/ads/asks/${id}`).then((r) => r.ok && setGot(r.data.ask));
+  }, [id, session]);
+  return (
+    <AppSheet open={id !== null} title={got ? w.t('ads.reply', { business: got.by }) : w.t('ads.asks')} onClose={onClose} testID="ad-reply-sheet">
+      {got ? (
+        <View style={{ gap: space.sm }}>
+          <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{got.words}</Text>
+          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="ad-reply-words">{got.answer ?? w.t('ads.replyWaiting')}</Text>
+        </View>
+      ) : (
+        <Skeleton shape="list" rows={2} />
+      )}
+    </AppSheet>
   );
 }

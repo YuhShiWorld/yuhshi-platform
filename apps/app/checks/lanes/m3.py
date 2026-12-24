@@ -43,6 +43,11 @@ STATES = [
     ('m3-store-ask', '/market', True, 'm3-store-ask'),
     ('m3-store-review', '/market', True, 'm3-store-review'),
     ('m3-store-run', '/market', True, 'm3-store-run'),
+    # Mini apps over a G-YuhGo: l20.py starts the call for every state whose set-up starts with "group-".
+    ('m3-store-call', '/discover', True, 'group-m3-apps'),
+    ('m3-store-call-none', '/discover', True, 'group-m3-none'),
+    ('m3-store-call-ask', '/discover', True, 'group-m3-ask'),
+    ('m3-store-call-app', '/discover', True, 'group-m3-app'),
     ('m3-store-connected', '/settings/apps', True, 'm3-store'),
     ('m3-store-remove', '/settings/apps', True, 'm3-store-remove'),
     ('m3-store-connected-none', '/settings/apps', True, 'm3-store-empty'),
@@ -175,7 +180,9 @@ def store(setup, method, path, q):
         full = lambda a, **i: {**a, 'has': True, 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'install': {**HAS, **i}, 'running': True, 'offReason': None}
         if setup == 'm3-store-family':
             return 200, {'ok': True, 'family': [APPS[1]], 'items': [full(APPS[0], allowed=['languages'], fromFamily=True), full(APPS[3], allowed=[], mayUse=False)]}
-        return 200, {'ok': True, 'items': [] if setup == 'm3-store-empty' else [
+        if setup == 'group-m3-ask':
+            return 200, {'ok': True, 'items': [full(APPS[0], allowed=[], toAsk=USES['app_1'])]}
+        return 200, {'ok': True, 'items': [] if setup in ('m3-store-empty', 'group-m3-none') else [
             full(APPS[0], allowed=['languages', 'phrases', 'save']), full(APPS[1], allowed=['name'], trialUntil='2099-01-04T10:00:00.000Z'), full(APPS[2], allowed=['languages'], openedAt='2026-10-01T10:00:00.000Z', endsAt='2099-12-30T10:00:00.000Z'),
             {**full(APPS[4], allowed=[]), 'running': False, 'offReason': 'It asked people for their passwords.'}]}
     if path == '/v1/store/allow':
@@ -188,7 +195,7 @@ def store(setup, method, path, q):
     m = re.match(r'^/v1/store/apps/(app_\d)(/\w+)?$', path)
     if m:
         a = next(x for x in APPS if x['id'] == m.group(1))
-        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
+        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'group-m3-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
         if m.group(2) == '/allow':
             return 200, {'ok': True, 'install': HAS}
         if m.group(2):
@@ -427,7 +434,28 @@ def prepare_work(page, setup):
     page.wait_for_timeout(500)
 
 
+def prepare_call(page, setup):
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    page.route('**/v1/store/**/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    # On small screens and large text the button sits in More (rule 63).
+    if page.get_by_test_id('group-apps').count() == 0:
+        page.get_by_test_id('group-more').click()
+    page.get_by_test_id('group-apps').click()
+    see('call-apps-none' if setup == 'group-m3-none' else 'store-app-app_1')
+    if setup == 'group-m3-ask':
+        page.get_by_test_id('store-app-app_1').click()
+        see('store-uses-never')
+    if setup == 'group-m3-app':
+        # Lost connection, as in m3-store-run: a running app is looked at by m3_frame.py.
+        page.route('**/v1/store/apps/app_1', lambda route: route.fulfill(status=503, json={'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}))
+        page.get_by_test_id('store-app-app_1').click()
+        see('store-run-problem')
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if setup.startswith('group-m3'):
+        return prepare_call(page, setup)
     if setup.startswith('m3-work'):
         return prepare_work(page, setup)
     if setup.startswith('m3-store'):
@@ -490,6 +518,11 @@ def prepare(page, setup):
 
 def check(page, name):
     problems = []
+    if name in ('m3-store-call', 'm3-store'):
+        # An app's card is as tall as its words (the shared card stretches when it isn't in a row).
+        empty = page.eval_on_selector_all('[data-part="store-row"]', "els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.bottom - Math.max(...[...e.querySelectorAll('*')].filter(x => !x.children.length).map(x => x.getBoundingClientRect().bottom))); })")
+        if any(x > 48 for x in empty):
+            problems.append(f'store: a card with empty room under its words {empty}')
     if name.startswith('m3-market') and name not in ('m3-market-empty', 'm3-market-offline', 'm3-market-elsewhere'):
         # Cards in a row are one width, and no card runs past the page.
         widths = page.eval_on_selector_all('[data-part="market-card"]', 'els => els.map(e => Math.round(e.getBoundingClientRect().width))')

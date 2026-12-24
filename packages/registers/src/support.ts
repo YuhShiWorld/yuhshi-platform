@@ -18,3 +18,37 @@ export function helpFind(query: string, w: AssistWords): AssistFact[] {
   const titles = findMatches(here, query, { name: (f) => w(`assist.q.${f.id}`) });
   return [...new Set([...titles, ...assistFind(query, w).filter((f) => here.includes(f))])];
 }
+
+const DAY = 86_400_000;
+/** A closed case the person can still reopen (`desk.reopenDays`); a joined case never. */
+export function canReopen(c: { state: CaseState; closedAt: string | Date | null; merged?: boolean }, now: Date): boolean {
+  if (c.merged || c.state !== 'closed') return false;
+  return !c.closedAt || now.getTime() - new Date(c.closedAt).getTime() <= support.desk.reopenDays * DAY;
+}
+
+/** The answers YuhAssist found for what someone wrote, without the ones about danger or about support itself. */
+export function assistAnswers(words: string, w: AssistWords, max = 2, also?: AssistWords): AssistFact[] {
+  if (!words.trim()) return [];
+  // People often mix languages: with nothing found in their own, the English words are tried too (`also`).
+  const own = assistFind(words, w);
+  const found = own.length || !also ? own : assistFind(words, also);
+  if (found[0]?.id === 'safety') return [];
+  return found.filter((f) => f.id !== 'safety' && !support.helpCentre.notHere.includes(f.id)).slice(0, max);
+}
+
+/** The topic YuhAssist thinks fits; only ever offered, never chosen for the person. */
+export function topicGuess(words: string, w: AssistWords, also?: AssistWords): SupportTopic | null {
+  const topics = support.assist.topics as Record<string, string>;
+  for (const f of assistAnswers(words, w, 3, also)) if (topics[f.id] && isTopic(topics[f.id])) return topics[f.id]!;
+  return null;
+}
+
+/**
+ * Saved replies for the desk: the answers of the YuhAssist register (the Help centre's words), those that fit the
+ * person's words first, then A–Z by question (rule 42). `fits` marks the ones YuhAssist found.
+ */
+export function savedReplies(words: string, w: AssistWords, collate: (a: string, b: string) => number = (a, b) => a.localeCompare(b)): Array<{ id: string; fits: boolean }> {
+  const fit = assistAnswers(words, w, 3).map((f) => f.id);
+  const rest = helpGroups.flatMap((g) => g.facts).filter((f) => !fit.includes(f.id) && f.id !== 'safety').sort((a, b) => collate(w(`assist.q.${a.id}`), w(`assist.q.${b.id}`)));
+  return [...fit.map((id) => ({ id, fits: true })), ...rest.map((f) => ({ id: f.id, fits: false }))];
+}

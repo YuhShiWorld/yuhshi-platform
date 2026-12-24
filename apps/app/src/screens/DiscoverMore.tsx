@@ -11,6 +11,7 @@ import { meet } from '@yuhshi/registers/meet';
 import { control, space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { Banner, Button, Card, Check, Choice, Flag, handleText, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
 import { ReportSheet } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -324,6 +325,8 @@ export function YuhMissions({ nav }: { nav: Navigate }) {
       </Padded>
       <Padded>
         <View style={{ gap: space.md, paddingBottom: space.md }}>
+          {/* A sponsored mission, when there is one: it says "Ad" and who pays (registers/ads.v1.json). */}
+          <AdSlot nav={nav} place="missions" />
           {meet.missions.list.map((m) => (
             <Card key={m.id} testID={`mission-${m.id}`}>
               <View style={{ gap: space.xs }}>

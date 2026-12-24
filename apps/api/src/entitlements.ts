@@ -26,6 +26,8 @@ export type Priced = {
   /** Who sells it, and the part they keep (creatorShares); leave both out for what YuhShi itself sells. */
   sellerId?: string;
   sellerShare?: number;
+  /** What they receive for one, where it isn't that part of the whole price (YuhCampaign: the business's fee comes on top). */
+  sellerGets?: number;
   /** What kind it is, in the thing's own words: the licence, the ticket. Shown under the name. */
   option?: string;
   /** Where YuhShi's server shows its picture, a path of this API ("/v1/market/items/…"). */
