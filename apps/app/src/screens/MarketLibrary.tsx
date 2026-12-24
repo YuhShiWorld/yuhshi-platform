@@ -30,7 +30,7 @@ export function orderLine(w: Words, o: OrderView): string {
   if (o.step === 'in-dispute' && o.problem?.decision) return w.t(o.money === 'refund' ? 'market.order.refunding' : 'market.order.settled');
   if (o.step === 'in-dispute') return w.t('market.order.problemOpen');
   if (o.step === 'delivered' && o.reviewUntil) return w.t(o.role === 'seller' ? 'market.order.buyerUntil' : 'market.order.untilDay', { day: day(w, o.reviewUntil) });
-  return w.t(`market.step.${o.step}` as WordKey);
+  return w.t(o.step === 'paid-out' && o.sent ? 'market.order.sent' : (`market.step.${o.step}` as WordKey));
 }
 
 export function MarketLibrary({ nav }: { nav: Navigate }) {
@@ -183,7 +183,7 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
         </View>
       </Padded>
       <Section title={w.t('market.order.steps')}>
-        {steps.map((s) => <Row key={s.step} icon={s.step === 'in-dispute' ? 'report' : 'check'} title={w.t(`market.step.${s.step}` as WordKey)} detail={w.when(s.at)} testID={`market-step-${s.step}`} />)}
+        {steps.map((s) => <Row key={s.step} icon={s.step === 'in-dispute' ? 'report' : 'check'} title={w.t(s.step === 'paid-out' && o.sent ? 'market.order.sent' : (`market.step.${s.step}` as WordKey))} detail={w.when(s.at)} testID={`market-step-${s.step}`} />)}
       </Section>
       <Section title={w.t('market.order.about')}>
         <Row icon="wallet" title={o.charged ? money(w, o.charged.minor, o.charged.currency) : money(w, o.amount, o.currency)} detail={w.t(`market.way.${o.way}` as WordKey)} />

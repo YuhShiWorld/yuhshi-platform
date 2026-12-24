@@ -6,7 +6,7 @@
 import type { Db } from '@yuhshi/db';
 import { ecosystemPrices } from '@yuhshi/contracts';
 import { readSaleId, shareOf, type SaleWay } from '@yuhshi/registers/market';
-import { periodEnd, type PayKind } from '@yuhshi/registers/billing';
+import type { PayKind } from '@yuhshi/registers/billing';
 import { CantGive, onPaid, onPrice, type PaidOrder } from '../entitlements';
 import { fulfilSale, listingOf, salePrice } from '../modules/market';
 import { appOf, appSalePrice, fulfilApp } from '../modules/store';
@@ -35,13 +35,14 @@ onPrice('listing', async (ctx, id, buyerId) => {
 /** How it is sold, said under its name at the checkout and in YuhCart. */
 const WAY: Record<SaleWay, string> = { once: 'Bought once', personal: 'Personal licence', commercial: 'Commercial licence', extended: 'Extended licence', monthly: 'Monthly pack' };
 
-const paid = (ctx: AppContext, tx: Db, o: PaidOrder, monthly: boolean) => ({ ctx: within(ctx, tx), buy: { userId: o.userId, amount: o.amountMinor, currency: o.currency, paymentRef: o.orderId, sellerGets: o.sellerMinor, until: monthly ? periodEnd(o.paidAt, 'monthly') : null } });
+/** What renews runs until the day the checkout worked out, time already paid for included, at every renewal alike. */
+const paid = (ctx: AppContext, tx: Db, o: PaidOrder) => ({ ctx: within(ctx, tx), buy: { userId: o.userId, amount: o.amountMinor, currency: o.currency, paymentRef: o.orderId, sellerGets: o.sellerMinor, until: o.until ?? null } });
 onPaid('listing', async ({ ctx, tx, order }) => {
   const sale = readSaleId(order.id);
   // Taken off sale in the last second: the money goes back by itself.
   const l = sale && (await listingOf(tx, sale.listingId));
   if (!sale || !l?.live || l.taken_down_at || l.state === 'removed') throw new CantGive('This item was taken off sale just before you paid.');
-  const p = paid(ctx, tx, order, sale.way === 'monthly');
+  const p = paid(ctx, tx, order);
   await fulfilSale(p.ctx, { ...p.buy, listingId: sale.listingId, way: sale.way });
 });
 
@@ -53,7 +54,7 @@ onPrice('app', async (ctx, id, buyerId) => {
 onPaid('app', async ({ ctx, tx, order }) => {
   const a = await appOf(tx, order.id);
   if (!a?.live || a.off_at) throw new CantGive('This app was switched off just before you paid.');
-  const p = paid(ctx, tx, order, a.live.price.way === 'monthly');
+  const p = paid(ctx, tx, order);
   await fulfilApp(p.ctx, { ...p.buy, appId: a.id });
 });
 

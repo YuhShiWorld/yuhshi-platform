@@ -22,7 +22,7 @@ export type MarketItem = MarketCard & {
 };
 export type LibraryItem = MarketCard & { way: string; gotAt: string; until: string | null; orderId: string | null; files: { id: string; name: string; bytes: number; ext: string }[]; whatsNew: { note: string; at: string } | null };
 export type OrderView = {
-  id: string; number: string; kind: string; listingId: string; title: string; way: string; terms: string | null; amount: number; currency: string; role: 'buyer' | 'seller'; sellerGets?: number; charged?: { minor: number; currency: string };
+  id: string; number: string; kind: string; listingId: string; title: string; way: string; terms: string | null; amount: number; currency: string; role: 'buyer' | 'seller'; sellerGets?: number; /** The partner has sent it to the seller. */ sent?: boolean; charged?: { minor: number; currency: string };
   step: string; money: string; steps: { step: string; at: string }[]; at: string; reviewUntil: string | null;
   problem: { kind: string; note: string; at: string; fixBy: string | null; answer: string | null; decision: 'buyer' | 'seller' | null; decisionNote: string | null; appealed: boolean; canAppeal: boolean } | null;
 };

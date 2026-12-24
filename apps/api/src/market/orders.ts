@@ -82,10 +82,20 @@ export async function placePaidOrder(tx: Db, now: Date, o: { kind: string; subje
   return { order: (await orderById(tx, id))!, isNew: true };
 }
 
-/** A new seller takes up to 10 open orders at a time until 5 of theirs have been received (orders.v1.json newSellers). */
+/** A new seller takes up to 10 open orders at a time until 5 of theirs have been received (orders.v1.json newSellers). Tickets don't count: one event sells many at once. */
 export async function sellerFull(db: Db, sellerId: string): Promise<boolean> {
-  const n = (await db.query<{ open: string | number; done: string | number }>("SELECT count(*) FILTER (WHERE step NOT IN ('received', 'paid-out', 'refunded', 'cancelled')) AS open, count(*) FILTER (WHERE step IN ('received', 'paid-out')) AS done FROM market_orders WHERE seller_id = $1", [sellerId]))[0]!;
+  const n = (await db.query<{ open: string | number; done: string | number }>("SELECT count(*) FILTER (WHERE step NOT IN ('received', 'paid-out', 'refunded', 'cancelled')) AS open, count(*) FILTER (WHERE step IN ('received', 'paid-out')) AS done FROM market_orders WHERE seller_id = $1 AND kind <> 'ticket'", [sellerId]))[0]!;
   return Number(n.done) < O.newSellers.until && Number(n.open) >= O.newSellers.openOrders;
+}
+
+/** Money back for a renewal takes that time away and no more: the order before it, where its time still runs, and until when. */
+export async function stillPaid(tx: Db, now: Date, o: Pick<Order, 'payment_ref'>): Promise<{ orderId: string; until: string | Date } | null> {
+  const r = (await tx.query<{ id: string; until: string | Date }>(
+    `SELECT m.id, p.until FROM pay_owned gone JOIN pay_owned p ON p.user_id = gone.user_id AND p.kind = gone.kind AND p.item_id = gone.item_id AND p.order_id <> gone.order_id
+       JOIN market_orders m ON m.payment_ref = p.order_id WHERE gone.order_id = $1 AND p.removed_at IS NULL AND p.until > $2 AND m.money NOT IN ('refund', 'refunded') ORDER BY p.until DESC LIMIT 1`,
+    [o.payment_ref, now.toISOString()],
+  ))[0];
+  return r ? { orderId: r.id, until: r.until } : null;
 }
 
 export type Moved = { ok: true } | { ok: false; code: 'notFound' | 'conflict' | 'invalid'; message: string; field?: string };
@@ -233,7 +243,11 @@ export async function sweepOrders(ctx: AppContext): Promise<{ received: number; 
     await ctx.db.transaction(async (tx) => {
       await recordStep(tx, now, o.id, back ? 'refunded' : 'paid-out', 'partner', null);
       await tx.query('UPDATE market_orders SET money = $2 WHERE id = $1', [o.id, back ? 'refunded' : 'released']);
-      if (back) await tx.query('UPDATE market_owned SET ended_at = $2 WHERE order_id = $1', [o.id, now.toISOString()]);
+      if (back) {
+        const before = await stillPaid(tx, now, o);
+        if (before) await tx.query('UPDATE market_owned SET order_id = $2, until = $3 WHERE order_id = $1', [o.id, before.orderId, new Date(before.until).toISOString()]);
+        else await tx.query('UPDATE market_owned SET ended_at = $2 WHERE order_id = $1', [o.id, now.toISOString()]);
+      }
       await notify(tx, { userId: back ? o.buyer_id : o.seller_id, kind: 'order-moved', subject: o.id, now });
     });
     moved += 1;
@@ -251,7 +265,7 @@ export async function orderView(db: Db, o: Order, viewerId: string) {
   const charge = buyer ? (await db.query<{ minor: string | number | null; currency: string | null }>('SELECT charge_minor AS minor, charge_currency AS currency FROM pay_orders WHERE id = $1', [o.payment_ref]))[0] : undefined;
   return {
     id: o.id, number: o.number, kind: o.kind, listingId: o.subject_id, title: o.title, way: o.way, terms: o.terms, amount: o.amount, currency: o.currency,
-    role: buyer ? ('buyer' as const) : ('seller' as const), ...(buyer ? (charge?.minor != null && charge.currency ? { charged: { minor: Number(charge.minor), currency: charge.currency } } : {}) : { sellerGets: o.seller_gets }), step: o.step, money: o.money,
+    role: buyer ? ('buyer' as const) : ('seller' as const), ...(buyer ? (charge?.minor != null && charge.currency ? { charged: { minor: Number(charge.minor), currency: charge.currency } } : {}) : { sellerGets: o.seller_gets, sent: (await db.query("SELECT 1 FROM pay_seller_credits WHERE order_id = $1 AND status = 'paid'", [o.payment_ref])).length > 0 }), step: o.step, money: o.money,
     steps: steps.map((s) => ({ step: s.step, at: iso(s.at) })), at: iso(o.created_at), reviewUntil: iso(o.review_until),
     problem: o.problem ? { kind: o.problem, note: o.problem_note, at: iso(o.problem_at), fixBy: iso(o.fix_by), answer: o.seller_answer, decision: o.decision, decisionNote: o.decision_note, appealed: Boolean(o.appealed_at), canAppeal: Boolean(o.decided_by) && !o.appeal_note && o.money !== 'released' && o.money !== 'refunded' } : null,
   };
