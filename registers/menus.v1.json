@@ -292,6 +292,11 @@
    "first": "[NONE]"
   },
   {
+   "id": "group-report-reason",
+   "where": "app: screens/GroupYuhshi.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "explore-kind",
    "where": "app: screens/Explore.tsx",
    "reason": "own-first",

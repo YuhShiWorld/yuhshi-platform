@@ -632,7 +632,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "notifications.group-ready": "مجموعتك في Group YuhShi جاهزة لك",
   "notifications.setting.group-ready": "Group YuhShi",
   "notifications.settingHint.group-ready": "عندما تبدأ مجموعتك، وعندما تصل التلميحات، وعندما تنتهي الجولة.",
-  "notifications.open.group-ready": "يفتح Group YuhShi",
+  "notifications.open.group-ready": "يفتح مجموعتك",
   "invite.title": "ادعُ أصدقاءك",
   "invite.rowHint": "جواز سفر فارغ مع كلمة منك",
   "invite.about": "أرسل إلى شخص ما جواز سفر فارغًا مع كلمة منك. وعندما ينضم إلى YuhShi، يبدأ عالمه من عالمك.",

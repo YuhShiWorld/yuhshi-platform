@@ -614,7 +614,7 @@ export const m4En = {
   "notifications.group-ready": "Your Group YuhShi is ready for you",
   "notifications.setting.group-ready": "Group YuhShi",
   "notifications.settingHint.group-ready": "When your group starts, when the clues are in, and when the round is over.",
-  "notifications.open.group-ready": "Opens Group YuhShi",
+  "notifications.open.group-ready": "Opens your group",
   "invite.title": "Invite friends",
   "invite.rowHint": "A blank passport with a note from you",
   "invite.about": "Send someone a blank passport with a note from you. When they join YuhShi, their world starts from yours.",
