@@ -76,9 +76,9 @@ export function openInsightNews(nav: Navigate, kind: string, subject: string): v
 export const periodQuery = (p: Period) => ('days' in p ? `days=${p.days}` : `from=${p.from}&to=${p.to}`);
 export const insightsProblem = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('ins.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** "Last 30 days", or "3 Nov to 12 Nov". */
-export const periodWords = (w: Words, x: { days: number | null; from: string; to: string }) => (x.days ? w.t('ins.lastDays', { n: w.number(x.days) }) : w.t('ads.fromTo', { from: dayWords(w, x.from), to: dayWords(w, x.to) }));
+export const periodWords = (w: Words, x: { days: number | null; from: string; to: string }) => (x.days ? w.tn('ins.lastDays', x.days, { count: w.number(x.days) }) : w.t('ads.fromTo', { from: dayWords(w, x.from), to: dayWords(w, x.to) }));
 /** "Your business, last 30 days", under each number. */
-export const underWords = (w: Words, x: { days: number | null; from: string; to: string }) => (x.days ? w.t('ins.underLast', { n: w.number(x.days) }) : w.t('ins.under', { days: periodWords(w, x) }));
+export const underWords = (w: Words, x: { days: number | null; from: string; to: string }) => (x.days ? w.tn('ins.underLast', x.days, { count: w.number(x.days) }) : w.t('ins.under', { days: periodWords(w, x) }));
 export const fewOr = (w: Words, n: number | null) => (n === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(n));
 /** Which page a line of "Reports and surveys" opens. */
 export function openListed(nav: Navigate, orgId: string, x: Listed): void {

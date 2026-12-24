@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { insights as R, type Question, type Total } from '@yuhshi/registers/insights';
 import { borderWidth, iconSize, parts, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Card, Flag, Row, Text, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
+import { Avatar, Banner, Button, Card, Flag, IconButton, Row, Text, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
 import { dayWords } from '../ads';
 import { orgPersonName } from '../business';
 import { useApp } from '../context';
@@ -28,7 +28,7 @@ export function NumberTiles({ numbers: n, under }: { numbers: Numbers; under: st
           {all.slice(i * across, (i + 1) * across).map(([what, v]) => (
             <View key={what} accessible accessibilityLabel={`${what}: ${v}. ${under}`} style={{ flex: 1, minWidth: 0, gap: space.xxs, padding: parts.business.tilePadding, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius }}>
               <Text variant="body.secondary" tone="secondary">{what}</Text>
-              <Text variant="heading.section">{v}</Text>
+              <Text variant={/^\P{N}/u.test(v) ? 'heading.card' : 'heading.section'}>{v}</Text>
               <Text variant="meta.footnote" tone="secondary">{under}</Text>
             </View>
           ))}
@@ -101,7 +101,7 @@ export function OrdersChart({ series }: { series: Numbers['series'] }) {
             </View>
           </View>
         )}
-        {most ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon={table ? 'rising' : 'text'} label={w.t(table ? 'ins.asChart' : 'ins.asTable')} onPress={() => setTable(!table)} testID="ins-chart-turn" /></View> : null}
+        {most ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" label={w.t(table ? 'ins.asChart' : 'ins.asTable')} onPress={() => setTable(!table)} testID="ins-chart-turn" /></View> : null}
       </View>
     </Card>
   );
@@ -110,11 +110,13 @@ export function OrdersChart({ series }: { series: Numbers['series'] }) {
 /** One line of a bar list: its name, how many, and a bar against the largest. */
 function BarLine({ name, value, share, leading, label }: { name: string; value: string; share: number; leading?: React.ReactNode; label: string }) {
   const { colors } = useTheme();
+  // Very large text: the name has the whole line, so a long country is never broken.
+  const big = PixelRatio.getFontScale() > 1.6;
   return (
     <View accessible accessibilityLabel={label} style={{ gap: space.xs }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: big ? space.xxs : space.sm }}>
         {leading}
-        <Text variant="body.primary" style={{ flex: 1, minWidth: 0 }}>{name}</Text>
+        <Text variant="body.primary" style={big ? {} : { flex: 1, minWidth: 0 }}>{name}</Text>
         <Text variant="body.primary" style={{ fontWeight: '700' }}>{value}</Text>
       </View>
       <View aria-hidden style={{ height: P.track, borderRadius: P.barRadius, backgroundColor: colors.background.secondary, overflow: 'hidden' }}>
@@ -174,9 +176,9 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
         {q.kind === 'words' ? (
           <View>
             {shown.map((x, i) => (
-              <View key={i} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, paddingVertical: space.sm, borderTopWidth: borderWidth.hairline, borderColor: colors.border.subtle }}>
-                <Text variant="body.primary" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 }} {...({ dir: 'auto' } as object)}>{isolate(x)}</Text>
-                {onReport ? <Button size="sm" variant="ghost" label={w.t('ins.notRight')} accessibilityLabel={`${w.t('ins.notRight')}: ${x}`} onPress={() => onReport(x)} testID={`ins-not-right-${i}`} /> : null}
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, borderTopWidth: borderWidth.hairline, borderColor: colors.border.subtle }}>
+                <Text variant="body.primary" style={{ flex: 1, minWidth: 0 }} {...({ dir: 'auto' } as object)}>{isolate(x)}</Text>
+                {onReport ? <IconButton icon="report" accessibilityLabel={`${w.t('ins.notRight')}: ${x}`} onPress={() => onReport(x)} testID={`ins-not-right-${i}`} /> : null}
               </View>
             ))}
             {t.words.length > shown.length ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('ins.allWords', { n: w.number(t.words.length) })} onPress={() => setAll(true)} testID="ins-all-words" /></View> : null}

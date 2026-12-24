@@ -76,13 +76,13 @@ export function Insights({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: parts.business.gap, paddingTop: space.md }}>
           <Text variant="body.secondary" tone="secondary" testID="ins-business">{isolate(data.name)}</Text>
-          {own ? <ChipTabs label={w.t('ins.days')} wrap value={chosen} onChange={(v) => (v === null || v === 'custom' ? setSheet('days') : choose({ days: Number(v) }))} tabs={[...R.ranges.map((n, i) => ({ value: String(n), label: i ? w.t('ins.daysN', { n: w.number(n) }) : w.t('ins.lastDays', { n: w.number(n) }) })), { value: 'custom', label: chosen === 'custom' ? periodWords(w, data) : w.t('ins.custom') }]} testID="ins-days" /> : null}
+          {own ? <ChipTabs label={w.t('ins.days')} wrap value={chosen} onChange={(v) => (v === null || v === 'custom' ? setSheet('days') : choose({ days: Number(v) }))} tabs={[...R.ranges.map((n, i) => ({ value: String(n), label: w.tn(i ? 'ins.daysN' : 'ins.lastDays', n, { count: w.number(n) }) })), { value: 'custom', label: chosen === 'custom' ? periodWords(w, data) : w.t('ins.custom') }]} testID="ins-days" /> : null}
           {problem ? <Banner tone="warning" icon="failed" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="ins-problem" /> : null}
           {data.numbers ? (
             <>
               <NumberTiles numbers={data.numbers} under={under} />
               <Charts numbers={data.numbers} />
-              <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="saved-locally" label={w.t('ins.keepReport')} onPress={() => setSheet('save')} testID="ins-keep" /></View>
+              <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="rail-save" label={w.t('ins.keepReport')} onPress={() => setSheet('save')} testID="ins-keep" /></View>
             </>
           ) : (
             <Card testID="ins-not-owner"><Text variant="body.primary">{w.t(manage ? 'ins.adminSees' : 'ins.memberSees')}</Text></Card>

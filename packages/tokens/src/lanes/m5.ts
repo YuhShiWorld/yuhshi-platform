@@ -20,5 +20,5 @@ export const m5Parts = {
    * bars, how much the other bars step back while one is read; the two charts side by side from `twoFrom`; the reports as
    * a table from `tableFrom`; a point of a survey's 1 to 5.
    */
-  insights: { chart: 160, barMax: 24, barRadius: 4, barGap: 2, back: 0.4, track: 10, twoFrom: 860, tableFrom: 560, point: 48 },
+  insights: { chart: 160, barMax: 24, barRadius: 4, barGap: 2, back: 0.4, track: 10, twoFrom: 640, tableFrom: 560, point: 48 },
 } as const;

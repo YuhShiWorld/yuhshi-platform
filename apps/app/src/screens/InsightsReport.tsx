@@ -143,7 +143,7 @@ export function InsightsResults({ nav }: { nav: Navigate }) {
         <View style={{ gap: parts.business.gap, paddingTop: space.sm }}>
           <View style={{ gap: space.xxs }}>
             <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto', lang: s.lang } as object)}>{isolate(s.title)}</Text>
-            <Text variant="body.primary" testID="results-state">{[w.t(`ins.state.${s.state}` as WordKey), w.t('ins.answeredOf', { n: w.number(r.answered), of: w.number(s.people) }), s.state === 'open' && s.closesAt ? w.t('ins.closes', { day: dayWords(w, s.closesAt.slice(0, 10)) }) : null].filter(Boolean).join(' · ')}</Text>
+            <Text variant="body.primary" testID="results-state">{[s.state === 'open' ? null : w.t(`ins.state.${s.state}` as WordKey), w.t('ins.answeredOf', { n: w.number(r.answered), of: w.number(s.people) }), s.state === 'open' && s.closesAt ? w.t('ins.closes', { day: dayWords(w, s.closesAt.slice(0, 10)) }) : null].filter(Boolean).join(' · ')}</Text>
           </View>
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="ins-problem" /> : note ? <Banner tone="success" icon="check" message={note} testID="results-note" /> : null}
           {r.countries.length ? (
