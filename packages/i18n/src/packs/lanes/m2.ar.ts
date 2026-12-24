@@ -147,4 +147,18 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "quickCamera.shutter": "التقط صورة",
   "quickCamera.recordHint": "يسجّل حتى توقفه.",
   "quickCamera.shutterHint": "اضغط لالتقاط صورة، واضغط مطولًا لتسجيل فيديو.",
+  // YuhPub hours in YuhPass Fam.
+  "pub.minutesLeftNow.zero": "لم تبقَ دقائق YuhPub",
+  "pub.minutesLeftNow.one": "بقيت دقيقة YuhPub واحدة",
+  "pub.minutesLeftNow.two": "بقيت دقيقتا YuhPub",
+  "pub.minutesLeftNow.few": "بقيت {count} دقائق YuhPub",
+  "pub.minutesLeftNow.many": "بقيت {count} دقيقة YuhPub",
+  "pub.minutesLeftNow.other": "بقيت {count} دقيقة YuhPub",
+  "pub.minutesShared.zero": "لم تبقَ دقائق YuhPub، مشتركة مع عائلتك",
+  "pub.minutesShared.one": "بقيت دقيقة YuhPub واحدة، مشتركة مع عائلتك",
+  "pub.minutesShared.two": "بقيت دقيقتا YuhPub، مشتركتان مع عائلتك",
+  "pub.minutesShared.few": "بقيت {count} دقائق YuhPub، مشتركة مع عائلتك",
+  "pub.minutesShared.many": "بقيت {count} دقيقة YuhPub، مشتركة مع عائلتك",
+  "pub.minutesShared.other": "بقيت {count} دقيقة YuhPub، مشتركة مع عائلتك",
+  "pub.addHours": "أضف ساعات YuhPub",
 };

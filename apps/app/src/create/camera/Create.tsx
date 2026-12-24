@@ -25,6 +25,8 @@ import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { GROUP_MAX_CHOSEN, GroupStage, roomEndWords, type RoomView } from '../../calls/GroupStage';
 import { watchPub, type PubMe } from '../../calls/pub';
+import { buy } from '../../pay';
+import { pub as PUB } from '@yuhshi/registers/pub';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
@@ -1190,6 +1192,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
   const [pubMe, setPubMe] = useState<PubMe | null>(null);
   const [replay, setReplay] = useState(false);
   const [starting, setStarting] = useState(false);
+  const refreshPubMe = useCallback(() => session.api.get<PubMe>('/v1/pub/me').then((r) => r.ok && setPubMe(r.data)), [session]);
   useEffect(() => {
     if (way !== 'live' || offline) return;
     let on = true;
@@ -1355,7 +1358,13 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
           />
           <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
           {pubMe?.plan === 'ok' ? <Check label={w.t('pub.replay')} hint={w.t('pub.replayHint')} checked={replay} onChange={setReplay} testID="create-live-replay" flush /> : null}
-          {pubMe?.plan === 'ok' ? <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.t('pub.minutes', { n: String(pubMe.minutesLeft) })}</Text> : null}
+          {pubMe?.plan === 'ok' ? (
+            <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
+              {/* A YuhPass Fam's minutes are the family's together; bought minutes carry on past the month (pub.v1.json hours). */}
+              <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.tn(pubMe.shared ? 'pub.minutesShared' : 'pub.minutesLeftNow', pubMe.minutesLeft)}</Text>
+              {pubMe.minutesLeft <= PUB.warnMinutesLeft ? <Button size="sm" variant="secondary" icon="live" label={w.t('pub.addHours')} disabled={offline} onPress={() => void buy({ kind: 'hours', id: 'liveHours' }).then(() => void refreshPubMe())} testID="create-live-add-hours" /> : null}
+            </View>
+          ) : null}
           {pubMe?.plan === 'ok' && !pubMe.roomsOpen ? <Banner tone="info" icon="time-capsule" message={w.t('pub.serverOff')} testID="create-live-server-off" /> : null}
           {pubMe?.plan === 'ok' && !pubMe.ageChecked ? <Banner tone="info" icon="safety" message={w.t('pub.ageFirst')} testID="create-live-age-note" /> : null}
           <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.after')}</Text>

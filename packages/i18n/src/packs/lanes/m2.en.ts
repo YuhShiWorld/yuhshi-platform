@@ -146,4 +146,10 @@ export const m2En = {
   "quickCamera.shutter": "Take a photo",
   "quickCamera.recordHint": "Records until you stop it.",
   "quickCamera.shutterHint": "Tap for a photo, hold to record a video.",
+  // YuhPub hours in YuhPass Fam: one pool for the family; bought minutes carry on.
+  "pub.minutesLeftNow.one": "{count} YuhPub minute left",
+  "pub.minutesLeftNow.other": "{count} YuhPub minutes left",
+  "pub.minutesShared.one": "{count} YuhPub minute left, shared with your family",
+  "pub.minutesShared.other": "{count} YuhPub minutes left, shared with your family",
+  "pub.addHours": "Add YuhPub hours",
 } as const;
