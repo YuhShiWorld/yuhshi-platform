@@ -414,6 +414,9 @@ def answer(api, method, path, req):
         mine = {'m5-slot-sets': 'sets', 'm5-slot-end': 'end', 'm5-slot-store': 'store'}.get(st)
         if mine and body.get('place') != mine:
             return 200, {'ok': True, 'ad': None}
+        # Search: the list before it had no ad, so this is the first of the visit.
+        if st == 'm5-slot-market-search' and not body.get('query'):
+            return 200, {'ok': True, 'ad': None}
         return 200, {'ok': True, 'ad': one_ad(st, body) if st.startswith('m5-slot') or st == 'm4-learn-ads' else None}
     if path == '/v1/ads/shows/ash_1/ask':
         return 200, {'ok': True, 'id': 'aak_1'}
