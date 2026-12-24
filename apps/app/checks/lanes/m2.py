@@ -44,8 +44,16 @@ STATES = [
     ('m2-quick-camera-rec', '/yuhshi', True, 'm2-quick-camera-rec'),
     # YuhPub hours in YuhPass Fam: the Go live panel with the family's shared minutes running low, and Add YuhPub Hours.
     ('m2-live-fam', '/discover', True, 'm2-live-fam'),
+    # Share Out, posting straight (L22, owner 2026-12-24): Connect TikTok; TikTok connected with who can see it and the
+    # posts sent from here; and WhatsApp Status, which no app may post to, saying so and using the share screen.
+    ('m2-share-connect', '/discover/mine', True, 'm2-share-connect'),
+    ('m2-share-tiktok', '/discover/mine', True, 'm2-share-tiktok'),
+    ('m2-share-screen', '/discover/mine', True, 'm2-share-screen'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
+_ACCOUNTS = ['tiktok', 'instagram', 'facebook', 'youtube', 'x', 'linkedin', 'threads']
+_ACCOUNT_NAMES = {'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook', 'youtube': 'YouTube', 'x': 'X', 'linkedin': 'LinkedIn', 'threads': 'Threads'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -85,6 +93,19 @@ def answer(api, method, path, req):
         return (200, {'doing': None, 'sign': None})
     if getattr(api, 'setup', None) == 'm2-live-fam' and path == '/v1/pub/me':
         return (200, {'plan': 'ok', 'ageChecked': True, 'minutesLeft': 4, 'shared': True, 'live': None, 'roomsOpen': True})
+    if mine in SHARE_SETUPS:
+        if path == '/v1/share/links':
+            on = mine == 'm2-share-tiktok'
+            return (200, {'accounts': [{'account': a, 'name': _ACCOUNT_NAMES[a], 'state': ('connected' if on and a in ('tiktok', 'instagram') else 'off'), 'handle': ('ama.mensah' if on and a in ('tiktok', 'instagram') else None), 'onlyFor': None} for a in _ACCOUNTS]})
+        if path == '/v1/share/links/tiktok/creator':
+            return (200, {'creator': {'nickname': 'Ama Mensah', 'privacy': ['PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'], 'commentOff': False, 'duetOff': False, 'stitchOff': True, 'maxSeconds': 600}})
+        if path == '/v1/share/posts' and method == 'GET':
+            posts = [] if mine != 'm2-share-tiktok' else [
+                {'id': 'shp_1', 'destination': 'instagram-stories', 'place': 'story', 'part': 1, 'parts': 1, 'state': 'posted', 'link': 'https://www.instagram.com/stories/ama.mensah/', 'problem': None},
+                {'id': 'shp_2', 'destination': 'tiktok', 'place': 'post', 'part': 1, 'parts': 2, 'state': 'processing', 'link': None, 'problem': None},
+                {'id': 'shp_3', 'destination': 'instagram-reels', 'place': 'reels', 'part': 1, 'parts': 1, 'state': 'failed', 'link': None, 'problem': 'Instagram could not read the video. Try again in a few minutes.'},
+            ]
+            return (200, {'posts': posts})
     if mine in DROP_SETUPS:
         if path == '/v1/drops/available':
             return (200, {'available': True})
@@ -165,6 +186,20 @@ def _text_photo(page):
 
 
 def prepare(page, setup):
+    if setup in SHARE_SETUPS:
+        page.get_by_test_id('mine-share-vid_M2').click()
+        page.get_by_test_id('share-panel-vid_M2').wait_for()
+        if setup == 'm2-share-screen':
+            page.get_by_test_id('share-platform-vid_M2-menu').click()
+            page.get_by_role('radio', name=re.compile('^WhatsApp Status')).click()
+            page.get_by_test_id('share-screen-hint-vid_M2').wait_for()
+        elif setup == 'm2-share-connect':
+            page.get_by_test_id('share-connect-vid_M2').wait_for()
+        else:
+            page.get_by_test_id('share-tiktok-who-vid_M2').wait_for()
+            page.get_by_test_id('share-posts-vid_M2').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
+        return
     if setup in ('m2-post-rows', 'm2-post-who'):
         with page.expect_file_chooser() as fc:
             page.get_by_test_id('post-choose').click()
@@ -430,6 +465,8 @@ QUICK = """(name) => {
 
 
 def check(page, name):
+    if name in SHARE_SETUPS:
+        return page.evaluate(SHARE_CHECK, name)
     if name in ('m2-post-rows', 'm2-post-who'):
         return page.evaluate(POST_ROWS, name)
     if name == 'm2-hop-tip':
@@ -462,3 +499,32 @@ def check(page, name):
     if name == 'm2-yuhcheck-event-host':
         return page.evaluate(CHOICES, 'end-everyone')
     return []
+
+
+# Share Out, posting straight: each state shows what it must, the post button waits for who can see it on TikTok
+# (TikTok's rule: no default), and every post row is whole on the screen.
+SHARE_CHECK = r"""
+(name) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const problems = [];
+  if (name === 'm2-share-connect' && !q('share-connect-vid_M2')) problems.push('Connect TikTok is missing');
+  if (name === 'm2-share-screen') {
+    if (!q('share-screen-hint-vid_M2')) problems.push('WhatsApp Status does not say it uses the share screen');
+    if (!q('share-go-vid_M2')) problems.push('the share screen button is missing');
+  }
+  if (name === 'm2-share-tiktok') {
+    const post = q('share-post-vid_M2');
+    if (!post) problems.push('Post to TikTok is missing');
+    else if (post.getAttribute('aria-disabled') !== 'true') problems.push('Post to TikTok can be tapped before choosing who can see it');
+    if (!q('share-tiktok-who-vid_M2')) problems.push('who can see it on TikTok is missing');
+    if (q('share-tiktok-stitch-vid_M2')) problems.push('Stitch is offered though the account has it off');
+    for (const id of ['share-post-open-shp_1', 'share-post-again-shp_3']) if (!q(id)) problems.push(`${id} is missing`);
+    const vw = document.documentElement.clientWidth;
+    for (const el of document.querySelectorAll('[data-testid^="share-post-row-"]')) {
+      const r = el.getBoundingClientRect();
+      if (r.left < -1 || r.right > vw + 1) problems.push(`${el.getAttribute('data-testid')} runs off the screen`);
+    }
+  }
+  return problems;
+}
+"""

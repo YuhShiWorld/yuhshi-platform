@@ -118,4 +118,56 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Share Out, direct posting (owner, 2026-12-24): the member's connected accounts on other platforms (tokens
+    // sealed, never shown or sent to the app), the few minutes' state of a sign-in that is under way, and each post
+    // sent to a platform with its state and the address it got there. All go with the account.
+    id: 'm2_007_share_direct',
+    sql: `
+      CREATE TABLE share_links (
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        account     text        NOT NULL,
+        external_id text        NOT NULL,
+        handle      text,
+        sealed      text        NOT NULL,
+        state       text        NOT NULL,
+        expires_at  timestamptz,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL,
+        PRIMARY KEY (user_id, account)
+      );
+      CREATE TABLE share_asks (
+        state      text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        account    text        NOT NULL,
+        verifier   text        NOT NULL,
+        created_at timestamptz NOT NULL
+      );
+      CREATE TABLE share_posts (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        video_id    text        NOT NULL,
+        destination text        NOT NULL,
+        account     text        NOT NULL,
+        place       text        NOT NULL,
+        part        integer     NOT NULL,
+        parts       integer     NOT NULL,
+        caption     text        NOT NULL DEFAULT '',
+        title       text        NOT NULL DEFAULT '',
+        options     jsonb       NOT NULL DEFAULT '{}',
+        file_key    text,
+        state       text        NOT NULL,
+        remote      text,
+        remote_id   text,
+        link        text,
+        problem     text,
+        tries       integer     NOT NULL DEFAULT 0,
+        next_at     timestamptz NOT NULL,
+        created_at  timestamptz NOT NULL,
+        done_at     timestamptz
+      );
+      CREATE INDEX share_posts_due ON share_posts (next_at) WHERE done_at IS NULL;
+      CREATE INDEX share_posts_video ON share_posts (user_id, video_id);
+    `,
+  },
 ];

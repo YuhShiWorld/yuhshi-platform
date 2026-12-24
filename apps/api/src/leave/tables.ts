@@ -91,6 +91,7 @@ export const plans: Record<string, Plan> = {
 
   // YuhStore (M3), recording and cuts (M2), switches (M5)
   drop_recordings: shared('started_by', { notGiven: 'Only that a call was recorded for a YuhDrop, and when.' }), drop_record_wants: del('user_id'), drop_cuts: none('Goes with its video; a cut that shows the person clearly is taken down, as Remove me does.'),
+  share_links: del('user_id', { notGiven: 'Which platforms you connected and their names there; the keys to them are never given.' }), share_asks: del('user_id'), share_posts: del('user_id', { notGiven: 'Which of your videos you posted where, the platform and the address it got.' }),
   feature_switches: none('Which features are open where.'), feature_switch_asks: none('Staff steps.', ['asked_by']), feature_switch_steps: none('Staff steps.', ['by_id']),
 
   // Money
