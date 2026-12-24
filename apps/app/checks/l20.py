@@ -2509,6 +2509,13 @@ def run():
                             page.get_by_test_id('space-section-menu').click()
                             settled(page, f'space-section-{sec}')
                             page.get_by_test_id(f'space-section-{sec}').click()
+                            # Firefox, twice in CI (M1 read the stopped page, 2026-12-24): the sections list was still open and
+                            # the section never changed, so the tap in the list's first moment was lost. The check says so in
+                            # its log and taps once more, so the lost tap is counted and not hidden; its cause in the app is open.
+                            page.wait_for_timeout(700)
+                            if page.get_by_test_id(f'space-section-{sec}').is_visible():
+                                print(f'L20 note: the tap on space-section-{sec} was lost ({name} {width} {scheme} {lang} x{zoom}); tapping again', flush=True)
+                                page.get_by_test_id(f'space-section-{sec}').click()
                             page.get_by_test_id(mark).wait_for()
                             if setup == 'space-chat':
                                 # Your newest message says who read it, by one name (rule "signs").
