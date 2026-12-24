@@ -39,6 +39,10 @@ export const idPrefixes = {
   adShow: 'ash',
   /** A question to a business from its ad (YuhAds, Ask the business). */
   adAsk: 'aak',
+  /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */
+  campaign: 'cmp',
+  campaignPlace: 'cpl',
+  campaignNote: 'cpn',
   event: 'evt',
   operation: 'op',
   file: 'fil',

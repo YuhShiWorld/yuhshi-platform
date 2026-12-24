@@ -156,7 +156,7 @@ export function orgsModule(ctx: AppContext) {
       const s = await me(req, reply);
       if (!s) return reply;
       const p = (await logos(req.params.id)).find((x) => x.status === 'shown');
-      const seen = p && ((await roleIn(db, req.params.id, s.userId)) || (await db.query("SELECT 1 FROM ads WHERE org_id = $1 AND state = 'running' LIMIT 1", [req.params.id])).length);
+      const seen = p && ((await roleIn(db, req.params.id, s.userId)) || (await db.query("SELECT 1 FROM ads WHERE org_id = $1 AND state = 'running' UNION ALL SELECT 1 FROM campaigns WHERE org_id = $1 AND state IN ('open', 'closed') LIMIT 1", [req.params.id])).length);
       return (seen ? await sendPicture(ctx, reply, p, Number(req.query.w)) : null) ?? fail(reply, 'notFound', 'There is nothing here.');
     });
 

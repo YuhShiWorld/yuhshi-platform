@@ -18,10 +18,12 @@ import { endOrgPlans } from '../orgs';
 import { orgsModule } from '../modules/orgs';
 import { adsModule } from '../modules/ads';
 import { sweepAds } from '../ads';
+import { campaignsModule } from '../modules/campaigns';
+import { sweepCampaigns } from '../campaigns';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule],
   jobs: [
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
@@ -45,6 +47,8 @@ export const m5: Lane = {
     { name: 'org-plans', every: 60 * 60_000, run: (ctx) => endOrgPlans(ctx.db, ctx.now()) },
     // YuhAds: what was used is booked, waiting ads are checked, pages looked at again, old counts removed.
     { name: 'ads', every: 5 * 60_000, run: sweepAds },
+    // YuhCampaign: videos that went public, days that passed, work that ended, briefs whose time is over.
+    { name: 'campaigns', every: 5 * 60_000, run: sweepCampaigns },
     // YuhCarts nobody changed for 90 days, cleared without a notice.
     { name: 'pay-carts', every: 60 * 60_000, run: sweepCarts },
   ],

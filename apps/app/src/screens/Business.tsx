@@ -14,6 +14,7 @@ import { iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Card, cardLift, Choice, Icon, pressStyle, Row, Skeleton, Text, TextField, threadHue, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { chooseOrg, openTeam, orgInitials, orgPersonName, orgProblem, orgToShow, type Org, type OrgLine, type OrgNeed } from '../business';
 import { openAds } from '../ads';
+import { openBrand } from '../campaign';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
@@ -113,6 +114,7 @@ export function Business({ nav }: { nav: Navigate }) {
                 {org.role !== 'member' ? <Tile icon="link" title={w.t('store.team.title')} line="YuhStore" onPress={() => { chooseOrg(org.id); nav.open('business.apps'); }} testID="biz-apps" /> : null}
                 <Tile icon="friends" title={w.t('biz.team')} line={org.role === 'owner' ? (org.plan ? w.t('biz.seatsUsed', { used: w.number(org.used), n: w.number(org.plan.seats) }) : w.t('biz.seatsLine')) : w.tn('biz.peopleN', org.people.length, { count: w.number(org.people.length) })} onPress={() => openTeam(nav, org.id)} testID="biz-team" />
                 {org.role !== 'member' ? <Tile icon="rising" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
+                {org.role !== 'member' ? <Tile icon="mission" title={w.t('biz.campaigns')} line={w.t('biz.campaignsLine')} onPress={() => openBrand(nav, org.id)} testID="biz-campaigns" /> : null}
                 {s ? <Tile icon="wallet" title={w.t('biz.payments')} line="YuhMPay" onPress={() => nav.open('profile.getting-paid')} testID="biz-payments" /> : null}
               </Tiles>
               {org.role !== 'owner' ? <Text variant="body.secondary" tone="secondary" testID="biz-member-note">{w.t(org.plan ? 'biz.memberSeat' : 'biz.memberNoPlan')}</Text> : null}

@@ -9,6 +9,7 @@ import { orgItem, orgPlanId, seatPriceCents, seatRange, type OrgKind, type OrgPe
 import { bandOf, NeedsAPerson } from './billing-plans';
 import { onPaid, onPrice } from './entitlements';
 import { dropAds } from './ads';
+import { closeCampaigns } from './campaigns';
 import { settlePass } from './pass';
 
 const DAY = 86_400_000;
@@ -134,6 +135,7 @@ export async function closeOrg(tx: Db, orgId: string, now: Date): Promise<void> 
   await tx.query("DELETE FROM pay_renewals WHERE kind = 'org' AND item_id LIKE $1", [`${orgId}|%`]);
   // Its ads stop and unused ad money goes back the way it came.
   await dropAds(tx, { orgId }, now);
+  await closeCampaigns(tx, orgId, now);
   await tx.query('DELETE FROM orgs WHERE id = $1', [orgId]);
   for (const p of people) await settlePass(tx, p.user_id, now);
 }

@@ -248,6 +248,28 @@
    ]
   },
   {
+   "id": "yuhcampaign",
+   "name": "YuhCampaign",
+   "what": "Posting briefs, applying to them and choosing creators there. Off: no new briefs, applications or creators; work already paid for goes on to its end.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "campaign.home",
+    "campaign.brief",
+    "campaign.brand",
+    "campaign.edit",
+    "campaign.creators"
+   ],
+   "stops": [
+    "POST /v1/campaigns",
+    "POST /v1/campaigns/:id/send",
+    "POST /v1/campaigns/:id/apply"
+   ],
+   "kinds": [
+    "campaign"
+   ]
+  },
+  {
    "id": "yuhbusiness",
    "name": "YuhBusiness",
    "what": "Making a business, asking people in and paying for a YuhOrg plan. Off: a plan that is paid runs on, and everyone keeps their seat until its day.",

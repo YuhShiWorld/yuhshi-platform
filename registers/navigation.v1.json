@@ -2251,6 +2251,120 @@
    "path": "/profile/business/ads/ad"
   },
   {
+   "id": "campaign.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhCampaign"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/campaigns"
+  },
+  {
+   "id": "campaign.brief",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "campaign.home",
+   "title": {
+    "en": "The brief"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/campaigns/brief"
+  },
+  {
+   "id": "campaign.place",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "campaign.home",
+   "title": {
+    "en": "Campaign"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/campaigns/campaign"
+  },
+  {
+   "id": "campaign.brand",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "Your briefs"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/briefs"
+  },
+  {
+   "id": "campaign.creators",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "campaign.brand",
+   "title": {
+    "en": "The brief"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/briefs/brief"
+  },
+  {
+   "id": "campaign.edit",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "campaign.brand",
+   "title": {
+    "en": "The brief"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/briefs/new"
+  },
+  {
    "id": "profile.gifts",
    "kind": "screen",
    "tab": "profile",

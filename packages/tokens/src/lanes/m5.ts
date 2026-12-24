@@ -10,4 +10,9 @@ export const m5Parts = {
    * square picture; a finished step's and a check's washes; a choice's card line; how wide the drawing of a place gets; the shade behind a sponsored YuhGlint's words, so they read on a bright picture; the campaign list turns into a table from `tableFrom`; a check's round mark.
    */
   ads: { mark: '#17192A', markText: '#FFFFFF', markRadius: 6, markLine: 'rgba(255, 255, 255, 0.35)', square: 72, squareRadius: 12, tableFrom: 640, check: 26, doneWash: 'rgba(22, 163, 74, 0.08)', wrongWash: 'rgba(220, 38, 38, 0.1)', pickLine: 2, previewMax: 420, glintPreview: 260, footShade: 'linear-gradient(0deg, rgba(14, 15, 23, 0.82) 0%, rgba(14, 15, 23, 0.6) 65%, rgba(14, 15, 23, 0) 100%)', footTint: 'rgba(14, 15, 23, 0.5)', seenMs: 1000, breakWaitMs: 1500, lookMs: 500 },
+  /**
+   * YuhCampaign (approved boards, 2026-12-08): tabs with a line under the chosen one; the business's place on a brief's
+   * card; cards 2 and 3 across from these widths; what is to post turns into a table from `tableFrom`; a video to look at.
+   */
+  campaign: { tabLine: 2, brand: 70, mark: 36, gap: 12, twoFrom: 560, threeFrom: 860, tableFrom: 520, still: 200, stillWide: 320, say: 0.86 },
 } as const;
