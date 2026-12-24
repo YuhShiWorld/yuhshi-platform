@@ -35,6 +35,9 @@ STATES = [
     ('m1-things-topic', '/settings/notifications/keep-ups', True, 'm1-things-topic'),
     ('m1-things-blog', '/settings/notifications/keep-ups', True, 'm1-things-blog'),
     ('m1-things-news', '/notifications', True, 'm1-things-news'),
+    ('m1-watch-topic', '/discover', True, 'm1-watch-topic'),
+    ('m1-watch-topic-sheet', '/discover', True, 'm1-watch-topic-sheet'),
+    ('m1-watch-topic-on', '/discover', True, 'm1-watch-topic-on'),
     ('m1-event-alerts', '/notifications', True, 'm1-event-alerts'),
     ('m1-event-quiet', '/notifications', True, 'm1-event-quiet'),
     ('m1-event-offline', '/notifications', True, 'm1-event-offline'),
@@ -166,6 +169,16 @@ def answer(api, method, path, req):
         if path == '/v1/me/keep-up-settings':
             one = lambda i, **x: {'target': 'person', 'targetId': f'usr_a{i}', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': False, **x}}
             return 200, {'ok': True, 'settings': [one(1), one(3, pausedUntil='2099-01-03T08:00:00.000Z'), one(4, level='nothing'), one(5, level='everything')]}
+    if setup.startswith('m1-watch-topic'):
+        if path == '/v1/me/keep-up-settings':
+            return 200, {'ok': True, 'settings': []}
+        if path == '/v1/videos/sets':
+            # One YuhGlint with a YuhTopic: Keep up is in its details, never over the video (owner, 2026-12-24).
+            v = {'id': 'vid_V1', 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': 'Party jollof over firewood', 'description': 'Smoky party jollof cooked over firewood.', 'language': 'en', 'country': 'NG', 'topic': 'Food',
+                 'creator': {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VV1', 'displayName': 'Amara Obi', 'username': 'amara.obi', 'country': 'NG'}, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}},
+                 'comments': 'everyone', 'engagement': {'like': 'treasured', 'comment': 'thought-provoking', 'date': 'enduring', 'mineral': 'diamond'}, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False},
+                 'loudness': None, 'captions': None, 'hashtags': ['jollof'], 'saveable': False, 'still': {'bytes': 18000}}
+            return 200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 1, 'countries': 1, 'complete': False, 'items': [v]}}
     if setup.startswith('m1-things'):
         THINGS = [{'target': 'kin', 'id': 'kin_music', 'name': None, 'interest': 'music'}, {'target': 'space', 'id': 'spc_1', 'name': 'Weavers of Bonwire and the friends who learn from them'}, {'target': 'course', 'id': 'crs_1', 'name': 'Kente weaving, from the first thread to the last'}, {'target': 'shop', 'id': 'usr_s1', 'name': '@amara.ngozi.prints', 'item': 'lst_1'}, {'target': 'place', 'id': 'BA', 'name': None}, {'target': 'topic', 'id': 'street food', 'name': 'Street food'}, {'target': 'blog-topic', 'id': 'safety', 'name': 'Safety'}]
         if path == '/v1/me/keep-up':
@@ -449,6 +462,23 @@ def prepare(page, setup):
         page.get_by_test_id('push-card-no').click()
         page.get_by_test_id('quieter').wait_for()
         page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-watch-topic'):
+        title = page.get_by_test_id('video-title').first
+        title.click()
+        try:
+            page.get_by_test_id('sheet-details').wait_for(timeout=1500)
+        except Exception:
+            title.click()
+        keep = page.get_by_test_id('thing-keep-topic')
+        keep.scroll_into_view_if_needed()
+        if setup != 'm1-watch-topic':
+            keep.click()
+            page.get_by_test_id('thing-alerts').wait_for()
+        if setup == 'm1-watch-topic-on':
+            page.keyboard.press('Escape')
+            page.get_by_test_id('thing-alerts').wait_for(state='detached')
+        page.wait_for_timeout(500)
         return
     if setup == 'm1-things-news':
         page.get_by_test_id('note-evt_t1').wait_for()

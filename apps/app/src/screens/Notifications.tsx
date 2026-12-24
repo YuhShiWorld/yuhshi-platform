@@ -30,6 +30,7 @@ import { openExperience } from '../explore-bus';
 import { openOrder } from '../market';
 import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
+import { openInsightNews } from '../insights';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
@@ -110,7 +111,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind.startsWith('day-')) nav.open('day.home');
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
-    else if (n.kind === 'market-update') nav.open('discover.market-library');
+    else if (n.kind === 'market-update' || n.kind === 'market-harmful') nav.open('discover.market-library');
     else if (n.kind === 'order-moved') openOrder(nav, n.subject);
     // YuhStore: an app you made was checked, or an app's access changed or was switched off.
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
@@ -137,6 +138,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
     // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
     else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
+    // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
+    else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');

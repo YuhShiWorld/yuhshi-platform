@@ -1850,6 +1850,32 @@
    "coverage": "worldwide",
    "note": "Free GIF partner, no ads (owner, 2026-12-17: \"Add all free partners. No paid\", then \"Only free and no ads\"); KLIPY's Ads API is never called. YuhShi's server asks KLIPY on people's behalf with an opaque id, so KLIPY never learns who searches; the content filter is set to PG and YuhShi's own blocked words apply; KLIPY ads stay off; \"Powered by KLIPY\" shows in the GIF tab.",
    "countries": "global"
+  },
+  {
+   "id": "metadefender",
+   "name": "MetaDefender Cloud (OPSWAT)",
+   "roles": [
+    "file-check"
+   ],
+   "status": "ready",
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true,
+     "hint": "From your account page at metadefender.opswat.com. It must be a paid account: only those have the private mode, and YuhShi sends no file without it"
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://metadefender.opswat.com",
+   "docs": "https://www.opswat.com/docs/mdcloud",
+   "test": "metadefender-account",
+   "coverage": "worldwide",
+   "note": "The virus check on files sold in YuhMarket, handed over in YuhWork and run as mini apps. Files go only in private mode, without their name or whose they are. Built and tested; the owner chooses the service and opens the account.",
+   "countries": "global"
   }
  ],
  "webhookBase": "https://api.yuhshi.com/webhooks"

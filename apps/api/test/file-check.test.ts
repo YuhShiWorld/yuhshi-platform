@@ -130,6 +130,7 @@ describe('The virus check: YuhMarket', () => {
     expect((await get(kofi, '/v1/market/library')).json().items[0].files[0].check).toBe('harmful');
     expect((await get(kofi, `/v1/market/library/${id}/files/${file.id}`)).statusCode).toBe(403);
     expect(await mine(ama, id)).toMatchObject({ state: 'declined', takenDown: true });
+    expect(await kinds(kofi)).toContain('market-harmful');
   });
 
   it('tries a service that is down again and again, says so after a day, and still checks when it is back', async () => {

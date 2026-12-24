@@ -173,6 +173,11 @@
    "what": "Something you have from YuhMarket has a new version, free for you, with what changed"
   },
   {
+   "id": "market-harmful",
+   "default": true,
+   "what": "The virus check found something harmful in a file you have from YuhMarket: don't open it, and delete it"
+  },
+  {
    "id": "order-moved",
    "default": true,
    "what": "An order of yours moved on (sold, received, a problem raised, answered or decided)"

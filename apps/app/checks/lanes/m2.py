@@ -46,6 +46,8 @@ STATES = [
     ('m2-live-fam', '/discover', True, 'm2-live-fam'),
     # A G-YuhGo with live captions in the grid: the caption line sits above the pictures' names, never over one.
     ('m2-group-names', '/discover', True, 'm2-group-names'),
+    # Notices that ask something or warn: a dropped call you were in, a harmful file, numbers shared with you, a survey.
+    ('m2-notice-new', '/notifications', True, 'm2-notice-new'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
@@ -89,6 +91,10 @@ def answer(api, method, path, req):
         mine = api.m2_setup = api.setup
         api.setup = LIKE[mine]
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
+    if getattr(api, 'setup', None) == 'm2-notice-new' and path == '/v1/notifications':
+        n = lambda i, kind, subject, link=None, person=None: {'id': f'ntf_w{i}', 'kind': kind, 'subject': subject, 'at': f'2026-12-24T0{9 - i}:40:00.000Z', 'unread': i < 3, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None}
+        kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+        return (200, {'ok': True, 'unread': 3, 'items': [n(0, 'drop-ask', 'drp_1', {'dropId': 'drp_1'}, kofi), n(1, 'market-harmful', 'lst_1'), n(2, 'report-shared', 'irp_1'), n(3, 'survey-answered', 'svy_1'), n(4, 'survey-moved', 'svy_2')]})
     if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
         mine = api.m2_setup = api.setup
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
