@@ -1365,7 +1365,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ins.closeSure': "لن يبدأ أحد جديد. يُدفع لكل من أجاب، ويعود إليك مال الأماكن التي لم يملأها أحد.",
   'ins.trendsWhat': "ما يفعله المزيد من الناس على YuhShi في آخر {n} يومًا مقارنة بالـ{n} قبلها. ترى ترتيبًا واتجاهًا، لا رقمًا ولا شخصًا.",
   'ins.trendsPrice': "{price} في الشهر",
-  'ins.trendsNot': "نشاطك ليس لديه Trends بعد",
+  'ins.trendsNot': "لم يُشغَّل لنشاطك بعد",
   'ins.trendsBuy': "هو جزء من YuhOrg Business. أو ادفع مقابله وحده بالشهر. لا يتجدد إلا إذا طلبت ذلك.",
   'ins.trendsAsk': "يمكن لمالك النشاط تشغيله.",
   'ins.trendsStart': "ادفع بالشهر",
