@@ -3782,6 +3782,9 @@ def run():
                     }""")
                 tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
                 page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
+                # Your own small picture in a call: its words and button stay inside it (2026-12-24: at 360 px, 200% text they ran out of it).
+                if page.evaluate("""() => [...document.querySelectorAll('[data-testid^="now-camera-"]:not([data-testid="now-camera-retry"])')].some((t) => { const b = t.getBoundingClientRect(); return b.width > 0 && [...t.querySelectorAll('*')].some((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1); }); })"""):
+                    problems.append('the words in your own picture run out of it')
                 errs = [e for e in errors if 'Failed to load resource' not in e]
                 if problems or errs:
                     report.append({'state': tag, 'problems': problems, 'console': errs[:3]})

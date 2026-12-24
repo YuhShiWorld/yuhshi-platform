@@ -10,7 +10,7 @@
 import { holdHop, useHeldHop } from '../calls/held';
 import { CallWindow } from '../calls/CallWindow';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -915,6 +915,8 @@ function Phrase({ line, lang, meaning }: { line: string; lang: string; meaning: 
 
 /** Below this width the small picture of you shows only the short words; the full line is still read out. */
 export const SELF_ROOMY = 150;
+/** Narrower than this a tile has no room for words at all. */
+const SELF_WORDS = 80;
 
 /**
  * Your small picture when the camera is not on (owner, 2026-12-11, "Ok" to: say the camera was blocked and offer Try
@@ -928,15 +930,31 @@ export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'of
   const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : state === 'quiet' ? w.t('perm.self.quiet') : w.t('now.noCamera');
   const line = state === 'off' ? w.t('now.cameraBlockedLine') : state === 'none' ? w.t('now.noCameraLine') : null;
   const settings = state === 'off' && canOpenSettings;
+  const action = w.t(settings ? 'create.openSettings' : state === 'quiet' ? 'perm.self.turnOn' : 'create.tryAgain');
+  const press = settings ? openSettings : onRetry;
+  // On a small screen at very large text the tile has no room for words: the icon alone, the whole tile the button, everything read out.
+  const { width, height } = useWindowDimensions();
+  const [room, setRoom] = useState(Math.round(Math.min(width, height) * 0.28));
+  const measure = (e: LayoutChangeEvent) => setRoom((was) => e.nativeEvent.layout.width || was);
+  if (room > 0 && room < SELF_WORDS) {
+    const said = line ? `${title}. ${line}` : title;
+    return (
+      <View style={{ flex: 1 }} onLayout={measure} testID={`now-camera-${state}`}>
+        <Pressable accessible accessibilityRole={state === 'asking' ? 'image' : 'button'} accessibilityLabel={state === 'asking' ? said : `${said}. ${action}`} disabled={state === 'asking'} onPress={press} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID={state === 'asking' ? undefined : 'now-camera-retry'}>
+          <Icon name="camera-off" color={cinema.ink} />
+        </Pressable>
+      </View>
+    );
+  }
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }} testID={`now-camera-${state}`}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }} onLayout={measure} testID={`now-camera-${state}`}>
       <View accessible accessibilityLabel={line ? `${title}. ${line}` : title} style={{ alignItems: 'center', gap: space.xxs }}>
         <Icon name="camera-off" color={cinema.inkSoft} />
         <Text variant="meta.footnote" color={cinema.ink} style={{ textAlign: 'center', fontWeight: '600' }}>{title}</Text>
         {line && roomy ? <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{line}</Text> : null}
       </View>
       {state === 'asking' ? null : (
-        <PassThroughPill label={w.t(settings ? 'create.openSettings' : state === 'quiet' ? 'perm.self.turnOn' : 'create.tryAgain')} onPress={settings ? openSettings : onRetry} testID="now-camera-retry" />
+        <PassThroughPill label={action} onPress={press} testID="now-camera-retry" />
       )}
     </View>
   );
