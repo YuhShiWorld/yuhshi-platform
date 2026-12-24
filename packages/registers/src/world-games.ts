@@ -41,9 +41,13 @@ export function greetingOf(code: string): { lang: string; words: string } | null
 /** `ask`: the flag's place, the phone code, the greeting's words or the time zone. `choices` are place codes, or languages for a greeting. */
 export type QuizQuestion = { kind: 'flag' | 'phone' | 'greeting' | 'time'; ask: string; answer: string; choices: string[] };
 
+const clocks = new Map<string, Intl.DateTimeFormat>();
 /** How far a zone is from UTC at a moment, in minutes. */
 export function offsetOf(zone: string, at: Date): number {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(at).map((x) => [x.type, Number(x.value)]));
+  // Making a formatter is slow on small phones: each zone's is made once.
+  let clock = clocks.get(zone);
+  if (!clock) clocks.set(zone, (clock = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })));
+  const p = Object.fromEntries(clock.formatToParts(at).map((x) => [x.type, Number(x.value)]));
   return Math.round((Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!) - Math.floor(at.getTime() / 60_000) * 60_000) / 60_000);
 }
 
@@ -66,13 +70,15 @@ function question(kind: QuizQuestion['kind'], now: Date, random: Random, used: S
   }
   if (!answer) return null;
   const at = kind === 'time' ? offsetOf(answer.timeZones[0]!, now) : 0;
-  const others = countries.filter((p) => {
+  const fits = (p: Place) => {
     if (p.code === answer.code) return false;
     if (kind === 'flag') return !alike(p.code, answer.code);
     if (kind === 'phone') return !!p.phoneCode && p.phoneCode !== answer.phoneCode;
     // At least two hours apart in every zone the other country has, so only one answer can be right.
     return p.timeZones.length > 0 && p.timeZones.every((z) => Math.abs(offsetOf(z, now) - at) >= 120);
-  }).slice(0, n);
+  };
+  const others: Place[] = [];
+  for (const p of countries) if (others.length < n && fits(p)) others.push(p);
   if (others.length < n) return null;
   return { kind, ask: kind === 'flag' ? answer.code : kind === 'phone' ? answer.phoneCode! : answer.timeZones[0]!, answer: answer.code, choices: shuffled([answer.code, ...others.map((p) => p.code)], random) };
 }
