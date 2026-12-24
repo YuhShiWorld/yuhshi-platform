@@ -164,6 +164,10 @@ def prepare(page, setup):
         page.get_by_test_id('now-tools').wait_for()
         page.get_by_test_id('call-captions-lines').wait_for(timeout=10000)
         page.get_by_test_id('now-tip-new').wait_for()
+        # WebKit has no pretend camera: the card that says it is off opens over the call, and is closed as a person would.
+        if page.get_by_test_id('permission-blocked').count():
+            assert page.get_by_test_id('yuhcheck').count() == 0, 'a check-in shows under the card about the camera'
+            page.get_by_test_id('permission-blocked-close').click()
         page.get_by_test_id('now-phrases').click()
         page.get_by_test_id('now-tip').wait_for()
         page.wait_for_timeout(400)

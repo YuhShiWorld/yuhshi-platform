@@ -14,6 +14,7 @@ import { Button, Icon, IconTile, KeyboardRoom, KeyboardScroll, OnVideo, Text, us
 import { useApp } from '../context';
 import { canOpenSettings, hush, onSystemChange, openSettings, pretendSaid, systemSays, where, type Kind } from '../media-door';
 import { NEEDS, setPermissionsHost, tellAllowed, type Answer, type Need } from '../permissions';
+import { setPermissionCard } from '../permission-card';
 import { AppSheet } from './AppSheet';
 
 const P = parts.permission;
@@ -90,6 +91,11 @@ export function PermissionsHost() {
     [],
   );
   useEffect(() => (hidden ? hush() : undefined), [hidden]);
+  const cardOpen = !hidden && Boolean(asking || blocked);
+  useEffect(() => {
+    setPermissionCard(cardOpen);
+    return () => setPermissionCard(false);
+  }, [cardOpen]);
   const answer = (a: Answer) => {
     asking?.done(a);
     setAsking(null);
