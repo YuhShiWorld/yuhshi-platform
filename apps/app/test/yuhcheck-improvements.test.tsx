@@ -4,13 +4,14 @@
  * Report, and choices that need the server sent when the connection comes back.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
 import { AppProvider } from '../src/context';
 import { AppSession } from '../src/session';
 import { readSettings } from '../src/settings';
 import { CallCheck, PREVIEW_SPEED, sendWhenBack } from '../src/calls/CallCheck';
+import { setPermissionCard } from '../src/permission-card';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(() => {
@@ -44,6 +45,14 @@ describe('YuhCheck improvements', () => {
     expect(labels()).toEqual(['Take a break', 'Wrap up in 5 minutes', 'End YuhPub']);
     fireEvent.click(screen.getByTestId('yuhcheck-end-live'));
     expect(onChoice).toHaveBeenCalledWith('end-live');
+  });
+
+  it('waits while the card about a blocked camera is open: never two notices at once', async () => {
+    setPermissionCard(true);
+    await withApp(<CallCheck kind="group-member" since={ago(15 * 60 + 5)} deferred={false} onChoice={() => undefined} />);
+    expect(screen.queryByTestId('yuhcheck')).toBeNull();
+    act(() => setPermissionCard(false));
+    expect(await screen.findByTestId('yuhcheck')).toBeTruthy();
   });
 
   it("an event room's host is asked at the planned end, and only then", async () => {
