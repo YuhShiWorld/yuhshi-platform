@@ -101,8 +101,8 @@ describe('rule "video" (L28)', () => {
     expect(video.encoding.encoder.name).toBe('OpenH264');
     expect(video.plans.priceChange).toBe(false);
     expect(video.plans.freeForEveryone).toEqual(expect.arrayContaining(['posting', 'reach', 'data-saver']));
-    expect(video.ads.atLaunch).toBe(false);
-    expect(video.ads.later.never).toEqual(expect.arrayContaining(['lessons', 'lite', 'data-saver', 'personal-data']));
+    expect(video.ads.atLaunch).toBe(true);
+    expect(video.ads.sponsored.never).toEqual(expect.arrayContaining(['lessons', 'lite', 'data-saver', 'personal-data']));
   });
 
   it('names every format in the names register and reserves its words as usernames', () => {

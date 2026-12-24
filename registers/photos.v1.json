@@ -267,6 +267,28 @@
         "image/jpeg",
         "image/webp"
       ]
+    },
+    "ad": {
+      "who": "a business, for an ad (YuhAds)",
+      "shape": "square to wide",
+      "aspect": "1:1",
+      "maxWideAspect": 1.7778,
+      "minSidePx": 320,
+      "maxSidePx": 1920,
+      "maxSidePxLite": 720,
+      "maxBytes": 409600,
+      "kept": [
+        360,
+        720,
+        1280
+      ],
+      "count": 1,
+      "placeholder": "the ad doesn't run until YuhShi's own scan and the ad's checks have passed",
+      "types": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
     }
   },
   "visibility": {

@@ -2,7 +2,8 @@
 import type { Navigate } from './screens/Shell';
 
 let openId: string | null = null;
-let start: { topic?: string; words?: string } = {};
+/** `follows`: a new conversation after an old one that can't be reopened any more. */
+let start: { topic?: string; words?: string; follows?: string } = {};
 const listeners = new Set<() => void>();
 export const supportCase = () => openId;
 export function onSupportCase(l: () => void): () => void {
@@ -15,11 +16,11 @@ export function openCase(nav: Navigate, id: string): void {
   nav.open('profile.support.case');
 }
 /** Opens "Write to us", filled in if something is known; the person checks it and sends it. */
-export function writeToSupport(nav: Navigate, with_: { topic?: string; words?: string } = {}): void {
+export function writeToSupport(nav: Navigate, with_: { topic?: string; words?: string; follows?: string } = {}): void {
   start = with_;
   nav.open('profile.support.write');
 }
-export function takeStart(): { topic?: string; words?: string } {
+export function takeStart(): { topic?: string; words?: string; follows?: string } {
   const s = start;
   start = {};
   return s;

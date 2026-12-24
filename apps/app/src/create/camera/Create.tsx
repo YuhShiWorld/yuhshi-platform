@@ -24,7 +24,11 @@ import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../..
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { GROUP_MAX_CHOSEN, GroupStage, roomEndWords, type RoomView } from '../../calls/GroupStage';
+import { LivePlace } from '../../components/LivePlace';
+import { ImportantLive } from '../../components/ImportantLive';
 import { watchPub, type PubMe } from '../../calls/pub';
+import { buy } from '../../pay';
+import { pub as PUB } from '@yuhshi/registers/pub';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
 import { AppSheet } from '../../components/AppSheet';
@@ -62,12 +66,12 @@ const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.rand
 const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
 const RAIL_ICON: Record<string, IconName> = { text: 'text-card', flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
 
-export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
+export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: string) => void }) {
   if (!open) return null;
   return <CameraScreen onClose={onClose} onOpenScreen={onOpenScreen} />;
 }
 
-function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
+function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: string) => void }) {
   const { w, hidden, prefs, setPrefs, session, snap, country } = useApp();
   const isRtl = w.dir === 'rtl';
   const { width, height } = useWindowDimensions();
@@ -531,6 +535,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                       onClose();
                       onOpenScreen('world.events');
                     }}
+                    onOpen={(id) => {
+                      onClose();
+                      onOpenScreen(id);
+                    }}
                     offline={offline}
                   /> : null}
               </View>
@@ -790,7 +798,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
 }
 
 /** Full screen on phones; a centred 9:16 column on wide screens, the space around it dark. */
-function CameraFrame({ column, children }: { column: number; children: ReactNode }) {
+export function CameraFrame({ column, children }: { column: number; children: ReactNode }) {
   const cinema = useCinema();
   return (
     <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 50, backgroundColor: neutral.deepUniverse, alignItems: 'center' }} testID="create">
@@ -885,7 +893,7 @@ function Countdown({ n }: { n: number }) {
   );
 }
 
-function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => void }) {
+export function CameraOff({ state, onRetry }: { state: 'off' | 'none'; onRetry: () => void }) {
   const { w } = useApp();
   const cinema = useCinema();
   const { edge } = useSpacing();
@@ -1012,7 +1020,7 @@ function Bottom(props: {
 }
 
 /** Tap to start and stop, or hold to record while pressed; the inner colour is the format's, a ring fills as the length is used. */
-function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'; recording: boolean; fraction: number; disabled: boolean; onPress: () => void; onHoldStart: () => void; onHoldEnd: () => void; modeName: string; used: number; length: number }) {
+export function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'; recording: boolean; fraction: number; disabled: boolean; onPress: () => void; onHoldStart: () => void; onHoldEnd: () => void; modeName: string; used: number; length: number; label?: string; hint?: string; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const size = parts.camera.record;
@@ -1022,15 +1030,15 @@ function RecordButton(props: { colour: 'horizon' | 'connection' | 'brand' | 'pul
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={props.recording ? w.t('create.stop') : w.t('create.record', { name: props.modeName })}
-      accessibilityHint={w.t('create.recordHint', { used: clock(props.used), length: clock(props.length) })}
+      accessibilityLabel={props.recording ? w.t('create.stop') : (props.label ?? w.t('create.record', { name: props.modeName }))}
+      accessibilityHint={props.hint ?? w.t('create.recordHint', { used: clock(props.used), length: clock(props.length) })}
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}
       onLongPress={props.onHoldStart}
       onPressOut={props.onHoldEnd}
       delayLongPress={350}
-      testID="create-record"
+      testID={props.testID ?? 'create-record'}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: props.disabled ? 0.5 : 1 }}
     >
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
@@ -1191,7 +1199,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
 const HOP_POLL = NOW_REGISTER.calls.signalPollMs;
 
-function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; onSchedule: () => void; offline: boolean; note?: string | null }) {
+function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, note }: { /** A tapped ad opens its screen, and ＋ closes. */ onOpen: (id: string) => void; onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; onSchedule: () => void; offline: boolean; note?: string | null }) {
   const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
@@ -1202,6 +1210,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
   const [pubMe, setPubMe] = useState<PubMe | null>(null);
   const [replay, setReplay] = useState(false);
   const [starting, setStarting] = useState(false);
+  const refreshPubMe = useCallback(() => session.api.get<PubMe>('/v1/pub/me').then((r) => r.ok && setPubMe(r.data)), [session]);
   useEffect(() => {
     if (way !== 'live' || offline) return;
     let on = true;
@@ -1210,13 +1219,15 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
       on = false;
     };
   }, [way, offline, session]);
+  const [important, setImportant] = useState(false);
+  const [place, setPlace] = useState<string | null>(null);
   const goLive = async () => {
     if (!pubMe) return;
     if (pubMe.live) return watchPub(pubMe.live);
     if (pubMe.plan !== 'ok') return setLocked(w.t('create.live.plus'));
     if (!pubMe.ageChecked) return onAge();
     setStarting(true);
-    const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay });
+    const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay, important: important && audience !== 'private', place });
     setStarting(false);
     if (r.ok) watchPub(r.data.pub.id);
     else setLocked(r.kind === 'offline' ? w.t('create.live.offline') : (r.message ?? w.t('pub.chatFailed')));
@@ -1325,6 +1336,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
       {way === 'now' && !offline && nowGate === 'ready' && hopStatus ? (
         ad ? (
           <BetweenAd
+            nav={{ open: onOpen }}
             onDone={() => {
               setAd(false);
               setFinding(true);
@@ -1367,7 +1379,15 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
           />
           <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
           {pubMe?.plan === 'ok' ? <Check label={w.t('pub.replay')} hint={w.t('pub.replayHint')} checked={replay} onChange={setReplay} testID="create-live-replay" flush /> : null}
-          {pubMe?.plan === 'ok' ? <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.t('pub.minutes', { n: String(pubMe.minutesLeft) })}</Text> : null}
+          {pubMe?.plan === 'ok' ? <LivePlace value={place} onChange={setPlace} /> : null}
+          {pubMe?.plan === 'ok' && audience !== 'private' ? <ImportantLive value={important} onChange={setImportant} /> : null}
+          {pubMe?.plan === 'ok' ? (
+            <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
+              {/* A YuhPass Fam's minutes are the family's together; bought minutes carry on past the month (pub.v1.json hours). */}
+              <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.tn(pubMe.shared ? 'pub.minutesShared' : 'pub.minutesLeftNow', pubMe.minutesLeft)}</Text>
+              {pubMe.minutesLeft <= PUB.warnMinutesLeft ? <Button size="sm" variant="secondary" icon="live" label={w.t('pub.addHours')} disabled={offline} onPress={() => void buy({ kind: 'hours', id: 'liveHours' }).then(() => void refreshPubMe())} testID="create-live-add-hours" /> : null}
+            </View>
+          ) : null}
           {pubMe?.plan === 'ok' && !pubMe.roomsOpen ? <Banner tone="info" icon="time-capsule" message={w.t('pub.serverOff')} testID="create-live-server-off" /> : null}
           {pubMe?.plan === 'ok' && !pubMe.ageChecked ? <Banner tone="info" icon="safety" message={w.t('pub.ageFirst')} testID="create-live-age-note" /> : null}
           <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('create.live.after')}</Text>

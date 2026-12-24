@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { cinemaFor, parts, space } from '@yuhshi/tokens';
-import { Text } from '@yuhshi/ui';
+import { Text, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import type { CaptionState, TheirLine } from './live-captions';
@@ -15,6 +15,8 @@ import type { CaptionState, TheirLine } from './live-captions';
 export function CallCaptions({ state, lines, nameOf, compact = false }: { state: CaptionState; lines: readonly TheirLine[]; nameOf: (from: string) => string; compact?: boolean }) {
   const { w } = useApp();
   const cinema = cinemaFor('dark');
+  // On small screens and at large text the name sits above the words, so they take fewer lines.
+  const stacked = useSpacing().compact;
   const note = state === 'no-speech' ? w.t('call.captionsNoSpeech') : state === 'no-mic' ? w.t('call.captionsMicOff') : null;
   if (!lines.length && !note) return null;
   return (
@@ -25,9 +27,9 @@ export function CallCaptions({ state, lines, nameOf, compact = false }: { state:
           <View key={l.from} style={{ gap: space.xxs }} testID={i === 0 ? 'call-captions-theirs-line' : `call-captions-line-${i}`}>
             {compact ? (
               // The name and the words side by side, each keeping its own direction (a speaker's English in an Arabic room).
-              <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'flex-start' }}>
-                <Text variant="body.secondary" color={cinema.inkSoft} bold numberOfLines={1} style={{ flexShrink: 0, maxWidth: '40%' }}>{name}</Text>
-                <Text variant="body.secondary" color={cinema.ink} style={{ flex: 1 }} {...(l.translated ? {} : ({ lang: l.lang } as object))} testID={i === 0 ? 'call-captions-theirs' : undefined}>{l.translated ? l.text : isolate(l.text)}</Text>
+              <View style={stacked ? {} : { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start' }}>
+                <Text variant="body.secondary" color={cinema.inkSoft} bold numberOfLines={1} style={stacked ? {} : { flexShrink: 0, maxWidth: '40%' }}>{name}</Text>
+                <Text variant="body.secondary" color={cinema.ink} style={stacked ? {} : { flex: 1 }} {...(l.translated ? {} : ({ lang: l.lang } as object))} testID={i === 0 ? 'call-captions-theirs' : undefined}>{l.translated ? l.text : isolate(l.text)}</Text>
               </View>
             ) : (
               <>

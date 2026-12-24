@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
+import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { isCountryCode } from '@yuhshi/geo';
 import { business as R, isOrgKind, orgPlanId, seatPriceCents, seatRange, type OrgRole } from '@yuhshi/registers/business';
 import { requireSession } from '../auth';
@@ -12,8 +13,10 @@ import { inLocal, localMoney } from '../rates';
 import { fail, type AppContext } from '../server';
 import { requireConfirmed } from '../sign-in';
 import { moneyOpen } from './billing';
+import { sendPicture } from '../live-pictures';
 import { mutualsOf } from './calls-shared';
 import { notify } from './notifications';
+import { removePhoto, uploadPicture } from './photos';
 import { offPlatform, people } from './posts';
 import { cleanText } from './spaces';
 
@@ -26,6 +29,8 @@ const CHOICES = (['team', 'business'] as const).flatMap((tier) => (['monthly', '
 
 export function orgsModule(ctx: AppContext) {
   const { db } = ctx;
+  const scanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
+  const logos = (orgId: string) => db.query<{ id: string; user_id: string; status: string; file_key: string | null; sizes: string | null }>("SELECT id, user_id, status, file_key, sizes FROM profile_photos WHERE live_id = $1 AND kind = 'logo' ORDER BY created_at DESC, id DESC", [orgId]);
   return async (app: FastifyInstance) => {
     const me = async (req: FastifyRequest, reply: FastifyReply) => requireSession(db, ctx.now(), req, reply);
     /** The business, when this person may do this in it. Someone who isn't in it hears only that nothing is here. */
@@ -70,7 +75,7 @@ export function orgsModule(ctx: AppContext) {
       const seen = role === 'member' ? team.filter((p) => p.state === 'in') : team;
       return {
         ok: true,
-        id: org.id, name: org.name, kind: org.kind, country: org.country, about: org.about, role,
+        id: org.id, name: org.name, logo: (await logos(org.id)).find((p) => p.status === 'shown')?.id ?? null, kind: org.kind, country: org.country, about: org.about, role,
         people: seen.map((p) => ({ ...(who.get(p.user_id) ?? { userId: p.user_id, username: null, displayName: null, country: null }), role: p.role, state: p.state })),
         plan: plan ? { tier: plan.tier, period: plan.period, seats: plan.seats, ...(role === 'owner' ? { endsAt: plan.endsAt.toISOString(), laterSeats: plan.laterSeats, laterFrom: plan.laterFrom?.toISOString() ?? null } : {}) } : null,
         used: team.length,
@@ -130,6 +135,29 @@ export function orgsModule(ctx: AppContext) {
       if (!f) return reply;
       await db.query('UPDATE orgs SET name = $2, kind = $3, country = $4, about = $5 WHERE id = $1', [m.org.id, f.name, f.kind, f.country, f.about]);
       return reply.send(await view({ ...m.org, ...f, kind: f.kind as Org['kind'] }, m.role, m.userId));
+    });
+
+    // Its logo: checked like every picture; until there is one, its initials show. Seen by its team and beside its ads.
+    app.put<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/orgs/:id/logo', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      const m = await mayIn(req, reply, 'admin');
+      if (!m) return reply;
+      const old = await logos(m.org.id);
+      const sent = await uploadPicture(ctx, scanner, reply, m.userId, 'logo', req.body?.data, null, null, m.org.id);
+      if (reply.statusCode < 300) for (const p of old) if (p.status !== 'escalated') await removePhoto(ctx, p);
+      return sent;
+    });
+    app.delete<{ Params: { id: string } }>('/v1/orgs/:id/logo', async (req, reply) => {
+      const m = await mayIn(req, reply, 'admin');
+      if (!m) return reply;
+      for (const p of await logos(m.org.id)) if (p.status !== 'escalated') await removePhoto(ctx, p);
+      return reply.send(await view(m.org, m.role, m.userId));
+    });
+    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/orgs/:id/logo', async (req, reply) => {
+      const s = await me(req, reply);
+      if (!s) return reply;
+      const p = (await logos(req.params.id)).find((x) => x.status === 'shown');
+      const seen = p && ((await roleIn(db, req.params.id, s.userId)) || (await db.query("SELECT 1 FROM ads WHERE org_id = $1 AND state = 'running' UNION ALL SELECT 1 FROM campaigns WHERE org_id = $1 AND state IN ('open', 'closed') LIMIT 1", [req.params.id])).length);
+      return (seen ? await sendPicture(ctx, reply, p, Number(req.query.w)) : null) ?? fail(reply, 'notFound', 'There is nothing here.');
     });
 
     // The business ends for everyone in it, with what is left of its plan.

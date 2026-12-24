@@ -197,6 +197,9 @@ describe('YuhEvents', () => {
     expect((await act(ama.sessionToken, id, 'cover', { data: await pic(640, 360) })).json()).toMatchObject({ ok: true, status: 'shown' });
     expect((await act(ama.sessionToken, id, 'cover', { data: await pic(1280, 720) })).json()).toMatchObject({ ok: true, status: 'shown' });
     expect((await db.query("SELECT id FROM profile_photos WHERE live_id = $1 AND kind = 'event'", [id])).length).toBe(1);
+    // Another event of the same host keeps its own cover, and takes nothing from this one.
+    const second = (await host(ama.sessionToken, { ...night, startsAt: later(80) })).json().event.id;
+    expect((await act(ama.sessionToken, second, 'cover', { data: await pic(640, 360) })).json()).toMatchObject({ ok: true, status: 'shown' });
     expect((await get(kofi.sessionToken, id)).json().event.cover).toBe(true);
     const cover = await app.inject({ method: 'GET', url: `/v1/events/${id}/cover?w=360`, headers: auth(kofi.sessionToken) });
     expect(cover.statusCode).toBe(200);

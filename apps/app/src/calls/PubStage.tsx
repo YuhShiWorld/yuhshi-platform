@@ -20,6 +20,7 @@ import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
 import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
+import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
 import { Picker } from '../components/Picker';
 import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
@@ -117,6 +118,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const nameOf = (p: Pick<PubPerson, 'displayName' | 'username'> | undefined | null) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
   const sends = Boolean(pub?.youAreHost || pub?.youOnScreen);
   const live = Boolean(pub?.live);
+  // Asking the room (registers/live-moments.v1.json): a poll, questions or Teach me a word, one at a time.
+  const moments = useLiveMoments('pub', pubId, live && !gone);
 
   // The YuhPub, every couple of seconds (it also says you are here); its end keeps the screen with a short note.
   useEffect(() => {
@@ -380,7 +383,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             </View>
             <PassThroughScrims />
             <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-              <PassThroughBar start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />}>
+              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}</View>}>
                 <PassThroughPill icon="live" label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
               </PassThroughBar>
 
@@ -394,6 +397,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     </View>
                   </View>
                 ) : null}
+                {gone ? null : <AskCard m={moments} host={nameOf(pub?.host)} />}
                 {pub?.counts?.warn && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /></View> : null}
                 {rec.on && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /></View> : null}
                 {pub?.youAreHost && pub.live && !gone ? (
@@ -403,7 +407,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     {hostWrap ? <View style={{ alignItems: 'center' }}><WrapNote until={hostWrap} /></View> : null}
                     {onBreak ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="play" label={w.t('call.back')} detail={w.t('call.breakTitle')} onPress={() => takeBreak(false)} testID="pub-break-back" /></View> : null}
                     {/* Host only; never two notices at once: it waits while the 5-minute warning, a break or Wrap up shows. */}
-                    <CallCheck kind="pub-host" since={Date.parse(pub.startedAt)} deferred={sheet !== null || camera === 'asking' || Boolean(pub.counts?.warn) || serverOff || onBreak || hostWrap !== null} onChoice={hostCheck} onShown={setCheckShown} />
+                    <CallCheck kind="pub-host" since={Date.parse(pub.startedAt)} deferred={sheet !== null || moments.open || camera === 'asking' || Boolean(pub.counts?.warn) || serverOff || onBreak || hostWrap !== null} onChoice={hostCheck} onShown={setCheckShown} />
                   </KeyboardScroll>
                 ) : null}
                 {serverOff && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.serverOff')} testID="pub-server-off" /></View> : null}
@@ -501,6 +505,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
           ) : null}
         </OnVideo>
 
+        {pub && !gone ? <MomentSheets m={moments} room="pub" host={nameOf(pub.host)} /> : null}
         {/* The host's people: who is on screen (take off) and who is watching (ask on screen, take out). */}
         <AppSheet open={sheet === 'people'} title={w.t('pub.people')} onClose={() => setSheet(null)} testID="pub-people-sheet">
           <View>

@@ -21,6 +21,7 @@ rules are in `registers/store.v1.json` and `yuhstoreRules` (`@yuhshi/contracts`)
 | Staff deciding for themselves | Nobody checks, picks or switches off their own app | `test/store.test.ts` |
 | Harmful pictures | YuhShi's own scan on every icon and picture; anything about a child stops the account and is kept only as the law requires | same path as YuhMarket |
 | Minors | Getting, making and connecting apps need the age check | `test/store.test.ts` |
+| An app opened during a G-YuhGo sees, hears or learns about the call | It has no camera, microphone or network, and nothing tells it that a call is on or who is in it. `m3_frame.py` tries every way out over a call too, where YuhShi itself already has the camera | `m3_frame.py`, `apps/app/test/call-apps.test.tsx` |
 
 **What remains.** A browser without Trusted Types (older than about 2025 to 2026, by engine) relies on the server's
 refusal and the staff check alone against a hidden WebRTC frame; the most such an app could send is what the member

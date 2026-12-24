@@ -6,6 +6,33 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 
 STATES = [
+    ('m1-keep-all', '/settings/notifications/keep-ups', True, 'm1-keep-all'),
+    ('m1-keep-all-list', '/settings/notifications/keep-ups', True, 'm1-keep-all-list'),
+    ('m1-keep-all-pick', '/settings/notifications/keep-ups', True, 'm1-keep-all-pick'),
+    ('m1-keep-all-sheet', '/settings/notifications/keep-ups', True, 'm1-keep-all-sheet'),
+    ('m1-keep-all-undo', '/settings/notifications/keep-ups', True, 'm1-keep-all-undo'),
+    ('m1-keep-all-nobody', '/settings/notifications/keep-ups', True, 'm1-keep-all-nobody'),
+    ('m1-keep-all-offline', '/settings/notifications/keep-ups', True, 'm1-keep-all-offline'),
+    ('m1-round-up-kept', '/notifications', True, 'm1-round-up-kept'),
+    ('m1-notice-quieter', '/notifications', True, 'm1-notice-quieter'),
+    ('m1-assist-keep', '/assist', True, 'm1-assist-keep'),
+    ('m1-assist-keep-sheet', '/assist', True, 'm1-assist-keep-sheet'),
+    ('m1-notice-several', '/notifications', True, 'm1-notice-several'),
+    ('m1-notice-more', '/notifications', True, 'm1-notice-more'),
+    ('m1-notice-live', '/notifications', True, 'm1-notice-live'),
+    ('m1-notice-done', '/notifications', True, 'm1-notice-done'),
+    ('m1-notice-offline', '/notifications', True, 'm1-notice-offline'),
+    ('m1-notice-why', '/notifications', True, 'm1-notice-why'),
+    ('m1-notice-event', '/notifications', True, 'm1-notice-event'),
+    ('m1-event-alerts', '/notifications', True, 'm1-event-alerts'),
+    ('m1-event-quiet', '/notifications', True, 'm1-event-quiet'),
+    ('m1-event-offline', '/notifications', True, 'm1-event-offline'),
+    ('m1-event-gone', '/notifications', True, 'm1-event-gone'),
+    ('m1-keep-all-week', '/settings/notifications/keep-ups', True, 'm1-keep-all-week'),
+    ('m1-keep-letter', '/keepups', True, 'm1-keep-letter'),
+    ('m1-keep-up-news-week', '/notifications', True, 'm1-keep-up-news-week'),
+    ('m1-push-sounds', '/settings/notifications', True, 'm1-push-sounds'),
+    ('m1-keep-up-sound', '/keepups', True, 'm1-keep-up-sound'),
     ('m1-push-off', '/settings/notifications', True, 'm1-push-off'),
     ('m1-push-on', '/settings/notifications', True, 'm1-push-on'),
     ('m1-push-more', '/settings/notifications', True, 'm1-push-more'),
@@ -67,6 +94,10 @@ STATES = [
     ('m1-support-danger', '/support/write', True, 'm1-support-danger'),
     ('m1-support-case', '/support', True, 'm1-support-case'),
     ('m1-support-closed', '/support', True, 'm1-support-closed'),
+    ('m1-support-old', '/support', True, 'm1-support-old'),
+    ('m1-support-merged', '/support', True, 'm1-support-merged'),
+    ('m1-support-assist', '/support', True, 'm1-support-assist'),
+    ('m1-support-guess', '/support/write', True, 'm1-support-guess'),
     ('m1-help', '/help', True, None),
     ('m1-help-answer', '/help', True, 'm1-help-answer'),
     ('m1-help-find', '/help', True, 'm1-help-find'),
@@ -115,18 +146,63 @@ def answer(api, method, path, req):
                      'call': {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'ended': None, 'makesOffer': True}}
     if path == '/v1/passkeys' and setup.startswith('m1-permissions'):
         return 200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Phone', 'createdAt': '2026-12-01T10:00:00.000Z', 'lastUsedAt': None}]}
+    if setup.startswith(('m1-keep-all', 'm1-assist-keep')):
+        kept = [('Ama Owusu', 'ama.owusu', 'GH'), ('Bilal Haddad', 'bilal', 'LB'), ('Chiara Rossi', 'chiara', 'IT'), ('Kwame Mensah', 'kwame.walks', 'GH'), ('Lucía Torres', 'lucia.torres', 'ES'), ('Mei Lin', 'mei', 'SG'), ('Noor', 'noor', 'MA'), ('Priya Raman', 'priya', 'IN'), ('Sofía Ramírez', 'sofia.r', 'MX'), ('Tomás Silva', 'tomas', 'BR'), ('Yuki Tanaka', 'yuki', 'JP'), ('Zanele Dlamini', 'zanele', 'ZA')]
+        if path == '/v1/me/keep-up':
+            if setup.endswith('offline'):
+                return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
+            return 200, {'ok': True, 'withYou': None, 'keepingUpWith': [] if setup.endswith('nobody') else [{'userId': f'usr_a{i}', 'displayName': n, 'username': u, 'country': c} for i, (n, u, c) in enumerate(kept)]}
+        if path == '/v1/me/keep-up-settings':
+            one = lambda i, **x: {'target': 'person', 'targetId': f'usr_a{i}', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': False, **x}}
+            return 200, {'ok': True, 'settings': [one(1), one(3, pausedUntil='2099-01-03T08:00:00.000Z'), one(4, level='nothing'), one(5, level='everything')]}
+    if path == '/v1/me/important-live':
+        return 200, {'ok': True, 'from': None}
+    if path == '/v1/me/keep-ups/ready':
+        return 200, {'ok': True, 'items': []}
+    if setup == 'm1-round-up-kept' and (path == '/v1/notifications' or path.startswith('/v1/me/keep-up-news')):
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
+    if path == '/v1/me/keep-ups/quieter':
+        return 200, {'ok': True, 'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'} if setup == 'm1-notice-quieter' and req.method == 'GET' else None}
+    if setup.startswith('m1-event') and path.startswith('/v1/me/event-alerts/'):
+        if setup in ('m1-event-offline', 'm1-event-gone'):
+            return (503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}) if setup == 'm1-event-offline' else (404, {'ok': False, 'code': 'notFound', 'message': 'This event isn’t available.'})
+        quiet = setup == 'm1-event-quiet'
+        return 200, {'ok': True, 'title': 'Sunday drawing together', 'about': None, 'startsAt': '2099-01-04T22:30:00.000Z', 'minutes': 60, 'link': 'https://app.yuhshi.com/world/events/yev_1', 'recorded': quiet, 'spaceId': 'spc_1', 'ticket': not quiet, 'quiet': quiet, 'host': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'keepsUp': False}
+    if setup.startswith(('m1-notice', 'm1-event')) and path == '/v1/notifications':
+        kwame = {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}
+        several = {'id': 'live', 'kind': 'pub-live', 'subject': 'live', 'at': '2026-12-24T09:50:00.000Z', 'unread': True, 'others': 0, 'several': True, 'link': {}, 'person': None, 'actions': [], 'why': None, 'remindAt': None}
+        one = {'id': 'evt_l1', 'kind': 'pub-live', 'subject': 'pub_9', 'at': '2026-12-24T09:50:00.000Z', 'unread': True, 'others': 0, 'link': {'pubId': 'pub_9', **({'country': 'ES'} if setup.startswith('m1-event') or setup == 'm1-notice-event' else {})}, 'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'actions': ['join', 'remind-1h', 'pause'], 'why': {'because': 'live-only', 'what': 'live'}, 'remindAt': None}
+        return 200, {'ok': True, 'unread': 2, 'items': [several if setup == 'm1-notice-several' else one,
+            {'id': 'evt_n1', 'kind': 'keep-up-new', 'subject': 'usr_k1', 'at': '2026-12-24T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': kwame, 'actions': ['watch-later', 'pause', 'remind-1h'], 'why': {'because': 'choice', 'what': 'glints'}, 'remindAt': None},
+            *([{'id': 'evt_e9', 'kind': 'event-reminder', 'subject': 'yev_1', 'at': '2026-12-24T09:20:00.000Z', 'unread': True, 'others': 0, 'link': {'eventId': 'yev_1'}, 'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'actions': [], 'why': {'because': 'event', 'what': 'day-before'}, 'remindAt': None},
+               {'id': 'evt_e8', 'kind': 'event-recording', 'subject': 'yev_2', 'at': '2026-12-24T08:20:00.000Z', 'unread': False, 'others': 0, 'link': {'eventId': 'yev_2'}, 'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'actions': [], 'why': {'because': 'event', 'what': 'recordings'}, 'remindAt': None},
+               {'id': 'evt_w1', 'kind': 'keep-up-week', 'subject': 'week:2026-12-20', 'at': '2026-12-20T17:00:00.000Z', 'unread': False, 'others': 0, 'link': {}, 'person': None, 'actions': ['remind-1h'], 'why': {'because': 'round-up'}, 'remindAt': None}] if setup.startswith('m1-event') or setup == 'm1-notice-event' else []),
+            {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': False, 'others': 0, 'link': {}, 'person': None, 'actions': ['remind-1h'], 'why': {'because': 'round-up'}, 'remindAt': '2026-12-24T11:15:00.000Z'},
+            {'id': 'evt_c1', 'kind': 'reply', 'subject': 'cmt_3', 'at': '2026-12-22T09:20:00.000Z', 'unread': False, 'others': 2, 'link': {'videoId': 'vid_V1', 'commentId': 'cmt_3'}, 'person': kwame, 'actions': [], 'why': None, 'remindAt': None}]}
+    if setup.startswith('m1-notice') and path.endswith('/act'):
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}) if setup == 'm1-notice-offline' else (200, {'ok': True, 'said': 'Saved to Watch later'})
+    if setup in ('m1-keep-up-sound', 'm1-keep-letter') and path == '/v1/me/keep-up':
+        return 200, {'ok': True, 'withYou': None, 'keepingUpWith': [{'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}]}
+    if setup == 'm1-keep-letter' and path == '/v1/me/keep-up-settings':
+        return 200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_k1', 'setting': {'level': 'everything', 'kinds': {}, 'roundUp': 'daily', 'where': ['letter'], 'pausedUntil': None, 'liveThroughQuiet': False}}]}
+    if setup == 'm1-keep-up-sound' and path == '/v1/me/keep-up-settings':
+        return 200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_k1', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': True, 'sound': 'tine'}}]}
     if path == '/v1/notifications' and setup.startswith('m1-keep-up-news'):
         return 200, {'ok': True, 'unread': 1, 'items': [
             {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': None},
             {'id': 'evt_r2', 'kind': 'keep-up-new', 'subject': 'usr_k1', 'at': '2026-12-23T12:00:00.000Z', 'unread': False, 'others': 0, 'link': {}, 'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}}]}
     if path.startswith('/v1/me/keep-up-news/'):
         thing = lambda i, fmt, title, what='video', at=None: {'what': what, 'id': i, 'format': fmt, 'title': title, 'wide': False, 'startsAt': at}
+        if setup == 'm1-keep-up-news-week':
+            return 200, {'ok': True, 'at': '2026-12-20T17:00:00.000Z', 'groups': [
+                {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}, 'things': [thing('crs_1', 'course', 'Kente weaving, from the first thread to the last', 'course'), thing('pub_8', 'missed', None, 'missed', '2026-12-18T19:00:00.000Z')]},
+                {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('pub_7', 'missed', 'Painting the harbour at sunset', 'missed', '2026-12-19T17:30:00.000Z')]}]}
         return 200, {'ok': True, 'at': '2026-12-23T17:00:00.000Z', 'groups': [] if setup == 'm1-keep-up-news-none' else [
             {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}, 'things': [thing('vid_k1', 'glints', 'Weaving kente with my uncle, from the first thread to the last'), thing('vid_k2', 'glints', None), thing('vid_k3', 'yarns', None)]},
-            {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
+            {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('svl_1', 'list', 'Songs my grandmother sang while the bread was rising', 'list'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
-        on = setup in ('m1-push-on', 'm1-push-more')
-        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
+        on = setup in ('m1-push-on', 'm1-push-more', 'm1-push-sounds')
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': {'m1-keep-all-week': 'off', 'm1-keep-letter': 'no-email'}.get(setup, 'on'), 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'letter' if setup == 'm1-keep-all-week' else 'off', 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
                      'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}, {'id': 'dev_2', 'kind': 'android', 'name': 'Samsung Galaxy A14', 'here': False}] if on else []}
     if path == '/v1/me/push/here':
         return 200, {'ok': True}
@@ -168,9 +244,14 @@ def answer(api, method, path, req):
             case(2, 'videos', 'answered', 'Your video is checked now. Please look again and tell me if you can see it.', True, True, '2026-12-23T07:20:00.000Z'),
             case(3, 'account', 'closed', 'Thank you, it works', False, False, '2026-12-20T10:00:00.000Z')]}
     if path.startswith('/v1/me/support/sup_') and method == 'GET':
-        closed = setup == 'm1-support-closed'
+        closed = setup in ('m1-support-closed', 'm1-support-old')
         m = lambda n, mine, at, words, **more: {'id': f'spm_{n}', 'mine': mine, 'words': words, 'translated': False, 'photo': None, 'checking': False, 'at': at, 'fresh': False, **more}
-        return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed' if closed else 'answered', 'stars': None, 'here': True, 'writing': not closed, 'messages': [
+        if setup == 'm1-support-merged':
+            return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': {'id': 'sup_3', 'number': 'YS-4K7QW3'}, 'messages': []}
+        if setup == 'm1-support-assist':
+            return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'account', 'state': 'open', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': None, 'follows': 'YS-4K7QW3', 'messages': [
+                m(1, True, '2026-12-23T07:00:00.000Z', 'How do I sign out of YuhShi on my sister’s tablet? I used it at her house in Bafoussam yesterday.', sign='received')]}
+        return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed' if closed else 'answered', 'stars': None, 'here': True, 'writing': not closed, 'reopen': setup == 'm1-support-closed', 'merged': None, 'messages': [
             m(1, True, '2026-12-23T07:00:00.000Z', 'My video about the harvest in Bafoussam stays at Checking since this morning. I tried again twice.', sign='read'),
             m(2, True, '2026-12-23T07:01:00.000Z', '', photo='pho_1', checking=True, sign='read'),
             m(3, False, '2026-12-23T07:20:00.000Z', 'Thank you for telling us. Your video is checked now. Please look again and tell me if you can see it.', fresh=True)]}
@@ -248,12 +329,14 @@ def prepare(page, setup):
     if not setup:
         return
     if setup.startswith('m1-push'):
-        want = {'m1-push-on': 'on', 'm1-push-more': 'on', 'm1-push-install': 'install', 'm1-push-blocked': 'blocked'}.get(setup, 'off')
+        want = {'m1-push-on': 'on', 'm1-push-sounds': 'on', 'm1-push-more': 'on', 'm1-push-install': 'install', 'm1-push-blocked': 'blocked'}.get(setup, 'off')
         page.add_init_script(f"window.__yuhPush = '{want}'")
         page.reload()
         page.get_by_test_id('push-card' if setup == 'm1-push-card' else f'push-{want}').wait_for()
         if setup == 'm1-push-more':
             page.get_by_test_id('push-holiday-until').scroll_into_view_if_needed()
+        if setup == 'm1-push-sounds':
+            page.get_by_test_id('push-hear-message').scroll_into_view_if_needed()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-perm'):
@@ -291,8 +374,93 @@ def prepare(page, setup):
                 page.get_by_test_id('now-call').wait_for()
         page.wait_for_timeout(500)
         return
+    if setup.startswith('m1-keep-all'):
+        page.get_by_test_id({'m1-keep-all-nobody': 'keep-all-nobody', 'm1-keep-all-offline': 'keep-all-offline'}.get(setup, 'keep-all-usr_a0')).wait_for()
+        if setup in ('m1-keep-all-pick', 'm1-keep-all-sheet', 'm1-keep-all-undo'):
+            page.get_by_test_id('keep-all-many').click()
+            for i in (0, 2, 3):
+                page.get_by_test_id(f'keep-all-usr_a{i}').click()
+        if setup in ('m1-keep-all-sheet', 'm1-keep-all-undo'):
+            page.get_by_test_id('keep-all-change').click()
+            page.get_by_test_id('keep-all-to-weekly').wait_for()
+        if setup == 'm1-keep-all-undo':
+            page.get_by_test_id('keep-all-to-weekly').click()
+            page.get_by_test_id('keep-all-undo').wait_for()
+        if setup == 'm1-keep-all-week':
+            page.get_by_test_id('letter-note-off').scroll_into_view_if_needed()
+        if setup in ('m1-keep-all-list', 'm1-keep-all-pick', 'm1-keep-all-undo'):
+            page.get_by_test_id('keep-all-search').evaluate('e => e.scrollIntoView({block: "start"})')
+        page.wait_for_timeout(400)
+        return
+    if setup.startswith('m1-assist-keep'):
+        page.get_by_test_id('assist').wait_for()
+        page.wait_for_timeout(500)
+        page.get_by_test_id('assist-words').fill('نبهني فقط عند بث Ama المباشر' if page.locator('html').get_attribute('lang') == 'ar' else 'Notify me only when Ama goes live')
+        page.get_by_test_id('assist-send').click()
+        page.get_by_test_id('assist-keep-open').wait_for()
+        if setup.endswith('sheet'):
+            page.get_by_test_id('assist-keep-open').click()
+            page.get_by_test_id('keepup-keep').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm1-round-up-kept':
+        page.evaluate('''async () => {
+          const me = (await (await fetch('/v1/me')).json()).userId ?? null;
+          const db = await new Promise((ok, no) => { const r = indexedDB.open('yuh_video_downloads', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta'); r.result.createObjectStore('files'); }; r.onsuccess = () => ok(r.result); r.onerror = no; });
+          const t = db.transaction(['meta'], 'readwrite'); const at = new Date().toISOString();
+          [['vid_a', 'Weaving kente with my uncle, from the first thread to the last', 'Kwame Mensah'], ['vid_b', null, 'Lucía Torres']].forEach(([id, title, creator]) => t.objectStore('meta').put({ id, ownerId: window.__me ?? me, format: 'glints', title, creator, seconds: 24, aspect: 0.5625, bytes: 0, savedAt: at, openedAt: at, from: 'round-up' }, id));
+          await new Promise((ok) => (t.oncomplete = ok)); db.close();
+        }''')
+        page.reload()
+        page.get_by_test_id('notifications-kept').click()
+        page.get_by_test_id('news-kept').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm1-notice-quieter':
+        page.get_by_test_id('push-card-no').click()
+        page.get_by_test_id('quieter').wait_for()
+        page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-event'):
+        page.get_by_test_id('note-more-evt_e9').click()
+        page.get_by_test_id('notice-change').click()
+        page.get_by_test_id('event-alerts-gone' if setup == 'm1-event-gone' else 'event-alert-starting').wait_for()
+        if setup == 'm1-event-quiet':
+            page.get_by_test_id('event-alerts-later').click()
+            page.get_by_test_id('event-alerts-later-on').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup.startswith('m1-notice'):
+        more = {'m1-notice-several': None, 'm1-notice-live': 'evt_l1', 'm1-notice-why': 'evt_c1', 'm1-notice-event': 'evt_e9'}.get(setup, 'evt_n1')
+        page.get_by_test_id('note-evt_n1').wait_for()
+        if more:
+            page.get_by_test_id(f'note-more-{more}').click()
+            page.get_by_test_id('notice-why').wait_for()
+        if setup in ('m1-notice-done', 'm1-notice-offline'):
+            page.get_by_test_id('notice-do-watch-later').click()
+            (page.get_by_test_id('notice-problem') if setup.endswith('offline') else page.get_by_text('Watch later').or_(page.get_by_text('لاحقًا')).first).wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm1-keep-letter':
+        page.locator('[data-testid^=keepup-settings-]').first.click()
+        page.get_by_test_id('keepup-alerts-choice').click()
+        page.get_by_test_id('letter-note-no-email').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm1-keep-up-sound':
+        page.locator('[data-testid^=keepup-settings-]').first.click()
+        page.get_by_test_id('keepup-alerts-choice').click()
+        page.get_by_test_id('keepup-level-fold-row').click()
+        page.get_by_test_id('keepup-level-live-only').click()
+        page.get_by_test_id('keepup-sound').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
+        return
     if setup.startswith('m1-keep-up-news'):
         page.get_by_test_id('note-evt_r1').click()
+        if setup.endswith('week'):
+            page.get_by_test_id('news-crs_1').wait_for()
+            page.wait_for_timeout(300)
+            return
         page.get_by_test_id('news-none' if setup.endswith('none') else 'news-vid_k1').wait_for()
         page.wait_for_timeout(300)
         return
@@ -393,9 +561,17 @@ def prepare(page, setup):
         page.evaluate("document.activeElement.blur()")
         page.wait_for_timeout(600)
         return
-    if setup in ('m1-support-case', 'm1-support-closed'):
+    if setup == 'm1-support-guess':
+        page.get_by_test_id('support-words').click()
+        arabic = page.evaluate("document.documentElement.dir") == 'rtl'
+        page.get_by_test_id('support-words').fill('تسجيل الخروج من YuhShi على جهاز أختي' if arabic else 'How do I sign out of YuhShi on my sister’s tablet?')
+        page.get_by_test_id('support-topic-guess').wait_for()
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(600)
+        return
+    if setup in ('m1-support-case', 'm1-support-closed', 'm1-support-old', 'm1-support-merged', 'm1-support-assist'):
         page.get_by_test_id('support-case-sup_2').click()
-        page.get_by_test_id('support-closed' if setup == 'm1-support-closed' else 'support-writing').wait_for()
+        page.get_by_test_id({'m1-support-closed': 'support-reopen', 'm1-support-old': 'support-start-new', 'm1-support-merged': 'support-merged-open', 'm1-support-assist': 'support-assist-solved'}.get(setup, 'support-writing')).wait_for()
         page.wait_for_timeout(500)
         return
     if setup == 'm1-help-answer':

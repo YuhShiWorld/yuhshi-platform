@@ -6,6 +6,7 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 import datetime
 import os
+import re
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -36,6 +37,13 @@ STATES = [
     ('m2-post-who', '/discover/post', True, 'm2-post-who'),
     # Tips from YuhAssist in a call: the spark on Phrases, then the tip first in the Phrases sheet.
     ('m2-hop-tip', '/now', True, 'm2-hop-tip'),
+    # Message signs in YuhTurns: your newest turn Read, and the other person adding a photo or video.
+    ('m2-turn-signs', '/yuhshi', True, 'm2-turn-signs'),
+    # YuhShi's own camera from a held camera icon (owner, 2026-12-24): open, and recording.
+    ('m2-quick-camera', '/yuhshi', True, 'm2-quick-camera'),
+    ('m2-quick-camera-rec', '/yuhshi', True, 'm2-quick-camera-rec'),
+    # YuhPub hours in YuhPass Fam: the Go live panel with the family's shared minutes running low, and Add YuhPub Hours.
+    ('m2-live-fam', '/discover', True, 'm2-live-fam'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
@@ -68,6 +76,15 @@ def answer(api, method, path, req):
     if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
         mine = api.m2_setup = api.setup
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
+    if re.match(r'^/v1/exchanges/[^/]+/(now|doing)$', path):
+        # Message signs in YuhTurns: nothing doing and no sign, except in M2's own state.
+        if path.endswith('/doing'):
+            return (200, {})
+        if getattr(api, 'setup', None) == 'm2-turn-signs' and '/xch_3/' in path:
+            return (200, {'doing': 'photo', 'sign': 'read'})
+        return (200, {'doing': None, 'sign': None})
+    if getattr(api, 'setup', None) == 'm2-live-fam' and path == '/v1/pub/me':
+        return (200, {'plan': 'ok', 'ageChecked': True, 'minutesLeft': 4, 'shared': True, 'live': None, 'roomsOpen': True})
     if mine in DROP_SETUPS:
         if path == '/v1/drops/available':
             return (200, {'available': True})
@@ -172,6 +189,33 @@ def prepare(page, setup):
         page.get_by_test_id('now-tip').wait_for()
         page.wait_for_timeout(400)
         return
+    if setup in ('m2-quick-camera', 'm2-quick-camera-rec'):
+        cam = page.get_by_test_id('photo-xch_2')
+        cam.scroll_into_view_if_needed()
+        b = cam.bounding_box()
+        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+        page.mouse.down()
+        page.wait_for_timeout(900)
+        page.mouse.up()
+        page.get_by_test_id('quick-camera').wait_for()
+        page.get_by_test_id('quick-camera-tools').wait_for()
+        page.wait_for_timeout(800)
+        if setup == 'm2-quick-camera-rec':
+            # No camera in this browser: it says so, with Try again and the phone's own camera, and there is nothing to record.
+            if page.get_by_test_id('create-camera-off').count():
+                return page.get_by_test_id('quick-camera-phone').wait_for()
+            # Held: it records for as long as the finger stays down (the picture is taken while still held).
+            b = page.get_by_test_id('quick-camera-shutter').bounding_box()
+            page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+            page.mouse.down()
+            page.get_by_test_id('quick-camera-recording').wait_for()
+            page.wait_for_timeout(1300)
+        return
+    if setup == 'm2-turn-signs':
+        page.get_by_test_id('turn-doing-xch_3-photo').wait_for()
+        page.get_by_test_id('exchange-xch_3').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
+        return
     if setup == 'm2-hop-from':
         page.get_by_test_id('now-start').click()
         page.get_by_test_id('now-choices-from-menu').click()
@@ -236,6 +280,19 @@ def prepare(page, setup):
     if setup == 'm2-drop-ask':
         page.get_by_test_id('drop-ask').wait_for(timeout=15000)
         page.wait_for_timeout(500)
+        return
+    if setup == 'm2-live-fam':
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if page.get_by_test_id('create-live-way-menu').count():
+            page.get_by_test_id('create-live-way-menu').first.click()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(1).click()
+        page.get_by_test_id('create-live-add-hours').wait_for()
+        page.get_by_test_id('create-live-add-hours').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
         return
     if setup == 'm2-call-recording':
         page.get_by_test_id('tab-create').click()
@@ -363,11 +420,27 @@ POST_ROWS = """(name) => {
 }"""
 
 
+QUICK = """(name) => {
+  const out = [];
+  if (!document.querySelector('[data-testid="quick-camera-shutter"]')) out.push('the shutter is missing');
+  if (!document.querySelector('[data-testid="quick-camera-close"]')) out.push('there is no way to close the camera');
+  if (name === 'm2-quick-camera-rec' && !document.querySelector('[data-testid="create-camera-off"]') && !document.querySelector('[data-testid="quick-camera-recording"]')) out.push('recording is not said on the screen');
+  return out;
+}"""
+
+
 def check(page, name):
     if name in ('m2-post-rows', 'm2-post-who'):
         return page.evaluate(POST_ROWS, name)
     if name == 'm2-hop-tip':
         return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"now-phrases-sheet\"] [data-testid=\"now-tip\"]') && !document.querySelector('[data-testid=\"now-tip-new\"]')") else ['the tip is not first in Phrases, or the spark stayed after it was read']
+    if name in ('m2-quick-camera', 'm2-quick-camera-rec'):
+        return page.evaluate(QUICK, name)
+    if name == 'm2-turn-signs':
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"turn-state-xch_3-share\"] [data-testid=\"sign-read\"]') && !!document.querySelector('[data-testid=\"turn-doing-xch_3-photo\"] [data-testid=\"doing-ring\"]')") else ['the newest turn has no sign, or the spark round their picture is missing']
+    if name == 'm2-live-fam':
+        words = page.evaluate("() => document.querySelector('[data-testid=\"create-live-minutes\"]')?.textContent ?? ''")
+        return [] if words and ('family' in words or 'عائلتك' in words) else [f'the shared minutes are not said: {words!r}']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
     if name in ('m2-text-photo', 'm2-text-drag'):

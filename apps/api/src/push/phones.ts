@@ -1,18 +1,19 @@
 import { createSign } from 'node:crypto';
 import { connect } from 'node:http2';
-import { push } from '@yuhshi/registers/push';
+import { actionSet, push, type AlertAction, type AlertSound } from '@yuhshi/registers/push';
 import { es256 } from './web';
 
 /**
  * Alerts for the phone apps, ready for the device builds: Android through Firebase Cloud Messaging, iPhone through
  * Apple. Each needs its key in the vault (registers/push.v1.json waitsFor); without it nothing is sent and nothing fails.
  */
-export type Alert = { id: string; title: string; tag: string; url: string; lang: string; live: boolean };
+export type Alert = { id: string; title: string; tag: string; url: string; lang: string; live: boolean; /** Buttons, with their words. */ actions?: { id: AlertAction; title: string }[]; /** YuhShi's own sound; null: without any sound. */ sound?: AlertSound | null };
 /** `gone`: the device no longer takes alerts and is forgotten. `later`: tried again soon. */
 export type Sent = 'ok' | 'gone' | 'later' | 'refused';
 type Http = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ status: number; json(): Promise<unknown> }>;
 
 const ttl = (a: Alert) => (a.live ? push.keepSeconds.live : push.keepSeconds.other);
+const setOf = (a: Alert) => actionSet((a.actions ?? []).map((x) => x.id));
 export const said = (status: number): Sent => (status >= 200 && status < 300 ? 'ok' : status === 404 || status === 410 ? 'gone' : status === 429 || status >= 500 ? 'later' : 'refused');
 
 /** The service account file Google gives: client_email, private_key, project_id. */
@@ -35,7 +36,8 @@ export function fcm(key: FcmKey, http: Http, now: () => Date) {
     const r = await http(`https://fcm.googleapis.com/v1/projects/${key.project_id}/messages:send`, {
       method: 'POST',
       headers: { authorization: `Bearer ${await access()}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ message: { token: to, notification: { title: a.title }, data: { id: a.id, url: a.url }, android: { priority: a.live ? 'HIGH' : 'NORMAL', ttl: `${ttl(a)}s`, collapse_key: a.tag.slice(0, 60), notification: { tag: a.tag, channel_id: 'yuhshi' } } } }),
+      // Only data, so the app shows it itself with its buttons; Android plays the sound of the channel it names.
+      body: JSON.stringify({ message: { token: to, data: { title: a.title, tag: a.tag, channelId: `yuhshi-${a.sound ?? 'quiet'}`, body: JSON.stringify({ id: a.id, url: a.url }), ...(a.actions?.length ? { categoryId: setOf(a) } : {}) }, android: { priority: a.live ? 'HIGH' : 'NORMAL', ttl: `${ttl(a)}s`, collapse_key: a.tag.slice(0, 60) } } }),
     });
     return said(r.status);
   };
@@ -81,7 +83,7 @@ export function apns(key: ApnsKey, now: () => Date, send: Apple = apple) {
       'apns-priority': a.live ? '10' : '5',
       'apns-expiration': String(Math.floor(now().getTime() / 1000) + ttl(a)),
       'apns-collapse-id': a.tag.slice(0, 60),
-    }, JSON.stringify({ aps: { alert: { title: a.title }, sound: 'default', 'thread-id': a.tag.slice(0, 60) }, id: a.id, url: a.url }));
+    }, JSON.stringify({ aps: { alert: { title: a.title }, ...(a.sound ? { sound: `yuhshi_${a.sound}.wav` } : {}), ...(a.actions?.length ? { category: setOf(a) } : {}), 'thread-id': a.tag.slice(0, 60) }, id: a.id, url: a.url }));
     return r.reason === 'BadDeviceToken' || r.reason === 'Unregistered' ? 'gone' : said(r.status);
   };
 }

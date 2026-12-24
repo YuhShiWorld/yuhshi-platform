@@ -64,7 +64,7 @@ describe('Keep up settings (rule 40)', () => {
   });
   it('a new Keep up keeps its starting setting and says so once', () => {
     const keep = all.find(({ p }) => p.endsWith('components/KeepUp.tsx'))!.s;
-    expect(keep).toMatch(/newKeepUp\('person'\)/);
+    expect(keep).toMatch(/startSetting\(prefs\.keepUpStart\)/);
     // No card or line over the video after it (owner, 2026-12-22: "No noise"); since 2026-12-23 Keep up opens Alerts,
     // the short list, so the person chooses what to hear ("when you click Keep up, you should choose your alert options").
     expect(keep).not.toMatch(/FirstLine|keepUpSettings\.firstLine/);

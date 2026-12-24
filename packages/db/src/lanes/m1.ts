@@ -345,4 +345,68 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE post_stopped (hash text PRIMARY KEY, why text NOT NULL CHECK (why IN ('bounced', 'complaint')), kind text, country text, at timestamptz NOT NULL);
     `,
   },
+  {
+    // Buttons on alerts, "Remind me in 1 hour" and "Why did I get this?" (registers/push.v1.json actions).
+    id: 'm1_010_alert_buttons',
+    sql: `
+      ALTER TABLE notifications ADD COLUMN remind_at timestamptz;
+      -- It came back because the person asked: it never holds back something new from the same person.
+      ALTER TABLE notifications ADD COLUMN reminded boolean NOT NULL DEFAULT false;
+      -- Which Keep up setting sent it; only its own reader ever sees this.
+      ALTER TABLE notifications ADD COLUMN why jsonb;
+      CREATE INDEX notifications_remind ON notifications (remind_at) WHERE remind_at IS NOT NULL;
+    `,
+  },
+  {
+    // Every Keep up in one place (Keep up settings, improvements 7, 9 and 12).
+    id: 'm1_011_keep_ups',
+    sql: `
+      -- Data Saver on the device used last, so round-ups can take the place of alerts for those who chose that.
+      ALTER TABLE users ADD COLUMN push_saver boolean NOT NULL DEFAULT false;
+      -- "Make it quieter?": who was suggested last and when, so it comes once a month at most.
+      ALTER TABLE users ADD COLUMN push_quieter jsonb;
+      -- The one Live a week its host marked as important.
+      ALTER TABLE pub_streams ADD COLUMN important boolean NOT NULL DEFAULT false;
+      -- When a list became public, noted by the database itself, so whoever keeps up can hear of it once.
+      ALTER TABLE saved_lists ADD COLUMN public_at timestamptz;
+      CREATE FUNCTION saved_lists_public() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF NEW.visibility = 'public' AND (TG_OP = 'INSERT' OR OLD.visibility <> 'public') THEN NEW.public_at := COALESCE(NEW.public_at, NEW.updated_at); END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER saved_lists_public BEFORE INSERT OR UPDATE ON saved_lists FOR EACH ROW EXECUTE FUNCTION saved_lists_public();
+    `,
+  },
+  {
+    // YuhEvent alerts, "Live from {place}" and the calm week (Keep up settings, improvements 10, 24, 25 and 29).
+    id: 'm1_012_event_alerts',
+    sql: `
+      -- Told once that a recording can be watched; events before today are not told about again.
+      ALTER TABLE yuh_event_people ADD COLUMN recording_told boolean NOT NULL DEFAULT false;
+      UPDATE yuh_event_people p SET recording_told = true FROM yuh_events e WHERE e.id = p.event_id AND e.starts_at < now();
+      -- The YuhAtlas place a host chose to show with a Live; never found out, only chosen.
+      ALTER TABLE pub_streams ADD COLUMN place text;
+    `,
+  },
+  {
+    // YuhSupport's desk (owner, 2026-12-24): one person takes a case, notes only staff see, reopening, joining two
+    // cases of the same person, a case that follows an old one, and cases YuhAssist's answer solved.
+    id: 'm1_013_support_desk',
+    sql: `
+      ALTER TABLE support_cases ADD COLUMN taken_by text REFERENCES users (id);
+      ALTER TABLE support_cases ADD COLUMN taken_at timestamptz;
+      ALTER TABLE support_cases ADD COLUMN merged_into text REFERENCES support_cases (id) ON DELETE SET NULL;
+      ALTER TABLE support_cases ADD COLUMN follows text REFERENCES support_cases (id) ON DELETE SET NULL;
+      ALTER TABLE support_cases ADD COLUMN first_answer_at timestamptz;
+      ALTER TABLE support_cases ADD COLUMN solved_by text CHECK (solved_by IN ('assist'));
+      CREATE INDEX support_cases_taken ON support_cases (taken_by, state) WHERE taken_by IS NOT NULL;
+      CREATE TABLE support_notes (
+        id text PRIMARY KEY,
+        case_id text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE,
+        staff_id text NOT NULL REFERENCES users (id),
+        words text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX support_notes_case ON support_notes (case_id, at);
+    `,
+  },
 ];

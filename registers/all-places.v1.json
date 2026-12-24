@@ -135,6 +135,14 @@
      "art": "boarding-pass"
     },
     {
+     "screen": "ads.home",
+     "art": "speaker"
+    },
+    {
+     "screen": "campaign.home",
+     "art": "idea"
+    },
+    {
      "screen": "business.home",
      "art": "briefcase"
     },

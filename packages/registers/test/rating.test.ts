@@ -49,7 +49,8 @@ describe('Keep up settings (LOCKED under RATING)', () => {
     expect(deliveryFor(paused, 'live', { now, quietHours: false, teen: false, important: true })).toBeNull();
     expect(deliveryFor(paused, 'live', { now: new Date('2026-12-19T00:00:00Z'), quietHours: false, teen: false })).toBe('now');
     expect(deliveryFor({ ...s, level: 'live-only' }, 'glints', { now, quietHours: false, teen: false })).toBeNull();
-    expect(deliveryFor({ ...s, kinds: { ...s.kinds, live: 'off' } }, 'live', { now, quietHours: false, teen: false, important: true })).toBe('now');
+    expect(deliveryFor({ ...s, kinds: { ...s.kinds, live: 'off' } }, 'live', { now, quietHours: false, teen: false, important: true })).toBeNull();
+    expect(deliveryFor({ ...s, kinds: { ...s.kinds, live: 'daily' } }, 'live', { now, quietHours: false, teen: false, important: true })).toBe('now');
     expect(mayLetLiveThrough(4, false)).toBe(true);
     expect(mayLetLiveThrough(5, false)).toBe(false);
     expect(mayLetLiveThrough(0, true)).toBe(false);

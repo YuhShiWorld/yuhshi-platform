@@ -48,6 +48,11 @@
    "what": "The host changed the time of, or cancelled, an event you're going to"
   },
   {
+   "id": "event-recording",
+   "default": true,
+   "what": "The host shared the recording of a YuhEvent you were going to"
+  },
+  {
    "id": "explore-reminder",
    "default": true,
    "what": "An experience you booked in YuhExplore is coming up (a day before and 10 minutes before)"
@@ -223,6 +228,36 @@
    "what": "A business you are in was handed over to you"
   },
   {
+   "id": "ad-answered",
+   "default": true,
+   "what": "An ad of your business was checked, or its web page changed"
+  },
+  {
+   "id": "ad-money",
+   "default": true,
+   "what": "The money you added for ads is almost used"
+  },
+  {
+   "id": "ad-asked",
+   "default": true,
+   "what": "Someone asked your business a question from one of your ads"
+  },
+  {
+   "id": "ad-reply",
+   "default": true,
+   "what": "A business answered the question you asked from its ad"
+  },
+  {
+   "id": "campaign-answered",
+   "default": true,
+   "what": "A brief of your business was checked"
+  },
+  {
+   "id": "campaign-moved",
+   "default": true,
+   "what": "Someone applied to your brief, or something new in a campaign you are part of; never how many"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"
@@ -261,6 +296,11 @@
    "id": "keep-up-round-up",
    "default": true,
    "what": "Once a day or once a week, one calm notice that opens what is new from your Keep ups, at your hour on your own clock"
+  },
+  {
+   "id": "keep-up-week",
+   "default": true,
+   "what": "This week from your Keep ups, only for who chose it: once a week, new YuhCourses, YuhEvents coming up and Lives missed"
   }
  ],
  "never": [

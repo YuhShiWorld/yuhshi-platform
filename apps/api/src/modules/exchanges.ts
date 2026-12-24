@@ -21,6 +21,8 @@ import { media } from '@yuhshi/registers/media';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { checkSound, matchWords } from './rights';
 import { planSwapGame, swapRoundsFor } from '../swap-games';
+import { signChoices } from './chat-signs';
+import { turnSign, turnSignRoutes } from './turn-signs';
 
 /**
  * A YuhShi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
@@ -418,6 +420,8 @@ async function person(db: Db, id: string) {
 
 export function exchangesModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
+    // Message signs in YuhTurns: what the other person is doing now, and the sign on your newest turn.
+    turnSignRoutes(app, ctx, (id) => exchangeFor(ctx.db, id));
     app.get('/v1/exchanges', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
@@ -428,14 +432,16 @@ export function exchangesModule(ctx: AppContext) {
         [userId, OPEN, since],
       );
       const out = [];
+      // This device now has the other person's turns: their writer sees Received (registers/chat.v1.json signs).
+      if (rows.length) await ctx.db.query('UPDATE exchange_turns SET received_at = $3 WHERE exchange_id = ANY($1) AND user_id <> $2 AND received_at IS NULL', [rows.map((r) => r.id), userId, ctx.now().toISOString()]);
       for (const x of rows) {
         const role = x.asker_id === userId ? 'asker' : 'partner';
         const otherId = role === 'asker' ? (x.partner_id ?? x.asked_to) : x.asker_id;
         const blocked = otherId ? await blockedEitherWay(ctx.db, userId, otherId) : false;
         const turns = blocked
           ? []
-          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; edits: number; opened_at: string | Date | null; removed_at: string | Date | null; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_kind: string | null; voice_seconds: number | null }>(
-              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.edits, t.opened_at, t.removed_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
+          : await ctx.db.query<{ user_id: string; step: string; words: string | null; card: string | null; created_at: string | Date; edits: number; opened_at: string | Date | null; received_at: string | Date | null; removed_at: string | Date | null; photo_id: string | null; photo_status: string | null; media_id: string | null; save_ok: boolean; video_id: string | null; video_status: string | null; seconds: number | null; width: number | null; height: number | null; signed: boolean; video_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_loudness: { integrated: number | null; shortTerm: number[]; stepSeconds: number } | null; voice_kind: string | null; voice_seconds: number | null }>(
+              `SELECT t.user_id, t.step, t.words, t.card, t.created_at, t.edits, t.opened_at, t.received_at, t.removed_at, t.photo_id, p.status AS photo_status, t.media_id, t.save_ok,
                       t.video_id, v.status AS video_status, v.seconds, v.width, v.height, t.signed, v.loudness AS video_loudness, a.loudness AS voice_loudness, a.kind AS voice_kind, a.seconds AS voice_seconds
                  FROM exchange_turns t LEFT JOIN profile_photos p ON p.id = t.photo_id LEFT JOIN media_items v ON v.id = t.video_id LEFT JOIN media_items a ON a.id = t.media_id
                 WHERE t.exchange_id = $1 ORDER BY t.created_at`,
@@ -450,6 +456,8 @@ export function exchangesModule(ctx: AppContext) {
               ? !has('asker', 'share') ? 'share' : has('partner', 'share') ? 'try' : null
               : has('asker', 'share') ? (!has('partner', 'try') ? 'try' : 'share') : null;
         const reportedHere = otherId ? await turnsReported(ctx.db, x.id, userId) : false;
+        // Read shows only when both people share Read; it works both ways, like YuhChat's.
+        const shareRead = otherId && !blocked ? [...(await signChoices(ctx.db, [userId, otherId])).values()].every((c) => c.read) : false;
         const yes = otherId ? (await ctx.db.query<{ user_id: string }>('SELECT user_id FROM keep_in_touch WHERE (user_id = $1 AND other_id = $2) OR (user_id = $2 AND other_id = $1)', [userId, otherId])).map((k) => k.user_id) : [];
         out.push({
           id: x.id,
@@ -476,7 +484,7 @@ export function exchangesModule(ctx: AppContext) {
                   const now = ctx.now();
                   const e = canEditTurn({ sentAt: iso(t.created_at)!, openedAt: t.opened_at ? iso(t.opened_at) : null, edits: t.edits, at: now });
                   const r = canRemoveTurn({ sentAt: iso(t.created_at)!, at: now, reported: reportedHere, finished: x.status === 'completed' });
-                  return { opened: !!t.opened_at, editSeconds: e.ok ? Math.max(0, Math.ceil((new Date(t.created_at).getTime() + EDITS.turns.editMinutes * 60_000 - now.getTime()) / 1000)) : 0, editsLeft: Math.max(0, EDITS.turns.maxEdits - t.edits), removable: r.ok };
+                  return { opened: !!t.opened_at, sign: turnSign(t, shareRead), editSeconds: e.ok ? Math.max(0, Math.ceil((new Date(t.created_at).getTime() + EDITS.turns.editMinutes * 60_000 - now.getTime()) / 1000)) : 0, editsLeft: Math.max(0, EDITS.turns.maxEdits - t.edits), removable: r.ok };
                 })()
               : {}),
             words: t.words,

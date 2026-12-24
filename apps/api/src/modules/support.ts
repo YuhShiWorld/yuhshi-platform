@@ -6,7 +6,7 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { siteLanguages } from '@yuhshi/registers';
 import { assistFind } from '@yuhshi/registers/assist';
 import { edits } from '@yuhshi/registers/edits';
-import { helpGroups, isTopic, support as S, type CaseState } from '@yuhshi/registers/support';
+import { canReopen, helpGroups, isTopic, savedReplies, support as S, type CaseState } from '@yuhshi/registers/support';
 import { labelsForText, sizeFor } from '@yuhshi/scan';
 import { randomToken, requireUser } from '../auth';
 import { post } from '../post/send';
@@ -19,7 +19,7 @@ import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
  * YuhSupport and live help (registers/support.v1.json; build session M1): a case is a conversation with a person from
  * YuhShi. Live help is only that person being there now, switched on in the Console; nobody there is said plainly.
  */
-type Case = { id: string; number: string; user_id: string | null; open_key: string | null; email: string | null; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null };
+type Case = { id: string; number: string; user_id: string | null; open_key: string | null; email: string | null; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null; taken_by: string | null; taken_at: string | Date | null; merged_into: string | null; follows: string | null; first_answer_at: string | Date | null; solved_by: string | null };
 type Message = { id: string; case_id: string; staff_id: string | null; words: string; translated: string | null; photo_id: string | null; at: string | Date; received_at: string | Date | null; read_at: string | Date | null };
 const DAY = 86_400_000;
 const ROLE = 'feedback'; // "support" once the Console has that role (waitsFor.role).
@@ -148,6 +148,12 @@ export function supportModule(ctx: AppContext) {
       await fail(reply, 'rateLimited', 'That is a lot of messages in a short time. Try again in a little while.');
       return true;
     };
+    const mayReopen = async (me: string, c: Case, reply: FastifyReply) => {
+      if (c.merged_into) return missing(reply), false;
+      if (!canReopen({ state: c.state, closedAt: c.closed_at }, ctx.now())) return fail(reply, 'conflict', `This conversation closed more than ${S.desk.reopenDays} days ago. Start a new one; it will follow this one.`), false;
+      if ((await db.query("SELECT 1 FROM support_cases WHERE user_id = $1 AND state <> 'closed'", [me])).length >= S.limits.openCases) return fail(reply, 'conflict', `You have ${S.limits.openCases} open cases. Write in one of them, or close one first.`), false;
+      return true;
+    };
 
     app.get('/v1/me/support', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
@@ -155,12 +161,12 @@ export function supportModule(ctx: AppContext) {
       const rows = await db.query<Case & { words: string | null; theirs: boolean | null; unread: boolean }>(
         `SELECT c.*, l.words, l.staff_id IS NOT NULL AS theirs, EXISTS (SELECT 1 FROM support_messages u WHERE u.case_id = c.id AND u.staff_id IS NOT NULL AND u.read_at IS NULL) AS unread
            FROM support_cases c LEFT JOIN LATERAL (SELECT COALESCE(CASE WHEN staff_id IS NOT NULL THEN translated END, words) AS words, staff_id FROM support_messages WHERE case_id = c.id ORDER BY at DESC, id DESC LIMIT 1) l ON true
-          WHERE c.user_id = $1 ORDER BY c.updated_at DESC LIMIT 100`, [me]);
+          WHERE c.user_id = $1 AND c.merged_into IS NULL ORDER BY c.updated_at DESC LIMIT 100`, [me]);
       await db.query('UPDATE support_messages m SET received_at = $2 FROM support_cases c WHERE c.id = m.case_id AND c.user_id = $1 AND m.staff_id IS NOT NULL AND m.received_at IS NULL', [me, ctx.now().toISOString()]);
       return reply.send({ ok: true, here: someoneHere(ctx.now().getTime()), cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, state: c.state, at: iso(c.updated_at), unread: c.unread, last: c.words ?? '', theirs: c.theirs === true })) });
     });
 
-    app.post<{ Body: { topic?: unknown; words?: unknown; photo?: unknown; lang?: unknown; details?: unknown } }>('/v1/me/support', async (req, reply) => {
+    app.post<{ Body: { topic?: unknown; words?: unknown; photo?: unknown; lang?: unknown; details?: unknown; follows?: unknown } }>('/v1/me/support', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
       const b = req.body ?? {};
@@ -174,7 +180,9 @@ export function supportModule(ctx: AppContext) {
       const now = ctx.now().toISOString();
       const urgent = looksUrgent(m.words, lang);
       const c = { id: newId('supportCase', ctx.now().getTime()), number: caseNumber(), lang };
-      await db.query("INSERT INTO support_cases (id, number, user_id, topic, lang, details, urgent, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $8)", [c.id, c.number, me, b.topic, lang, JSON.stringify(details), urgent, now]);
+      // A new conversation can follow one of the person's own old ones, so staff see both (desk.reopen).
+      const follows = typeof b.follows === 'string' ? ((await db.query<{ id: string }>('SELECT id FROM support_cases WHERE id = $1 AND user_id = $2', [b.follows, me]))[0]?.id ?? null) : null;
+      await db.query("INSERT INTO support_cases (id, number, user_id, topic, lang, details, urgent, state, created_at, updated_at, follows) VALUES ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $8, $9)", [c.id, c.number, me, b.topic, lang, JSON.stringify(details), urgent, now, follows]);
       await add(c, { staff: null, ...m });
       return reply.status(201).send({ ok: true, id: c.id, number: c.number, urgent });
     });
@@ -192,9 +200,16 @@ export function supportModule(ctx: AppContext) {
       const list = await thread(p.c.id);
       await db.query('UPDATE support_messages SET received_at = COALESCE(received_at, $2), read_at = COALESCE(read_at, $2) WHERE case_id = $1 AND staff_id IS NOT NULL AND read_at IS NULL', [p.c.id, now]);
       await db.query("UPDATE notifications SET read_at = $3 WHERE user_id = $1 AND subject = $2 AND kind = 'support' AND read_at IS NULL", [p.me, p.c.id, now]);
+      // A joined case only says where everything went.
+      if (p.c.merged_into) {
+        const into = (await db.query<{ id: string; number: string }>('SELECT id, number FROM support_cases WHERE id = $1', [p.c.merged_into]))[0];
+        if (into) return reply.send({ ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, state: 'closed', stars: null, here: false, writing: false, merged: into, reopen: false, messages: [] });
+      }
       const waiting = new Set((await db.query<{ id: string }>("SELECT id FROM profile_photos WHERE user_id = $1 AND video_id = 'support' AND status = 'checking'", [p.me])).map((r) => r.id));
+      const follows = p.c.follows ? ((await db.query<{ number: string }>('SELECT number FROM support_cases WHERE id = $1 AND user_id = $2', [p.c.follows, p.me]))[0]?.number ?? null) : null;
       return reply.send({
         ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, state: p.c.state, stars: p.c.stars, here: someoneHere(ctx.now().getTime()), writing: doing(p.c.id, 'staff'),
+        reopen: canReopen({ state: p.c.state, closedAt: p.c.closed_at }, ctx.now()), solvedBy: p.c.solved_by, follows, merged: null,
         messages: list.map((m) => ({ id: m.id, mine: !m.staff_id, words: m.staff_id ? (m.translated ?? m.words) : m.words, translated: Boolean(m.staff_id && m.translated), photo: m.photo_id, checking: m.photo_id ? waiting.has(m.photo_id) : false, at: iso(m.at), fresh: Boolean(m.staff_id && !m.read_at), ...(m.staff_id ? {} : { sign: m.read_at ? 'read' : m.received_at ? 'received' : 'sent' }) })),
       });
     });
@@ -206,14 +221,24 @@ export function supportModule(ctx: AppContext) {
     app.post<{ Params: { id: string }; Body: { words?: unknown; photo?: unknown } }>('/v1/me/support/:id/messages', async (req, reply) => {
       const p = await mine(req, reply);
       if (!p) return reply;
+      if (p.c.state === 'closed' && !(await mayReopen(p.me, p.c, reply))) return reply;
       const m = await checked(reply, p.me, req.body);
       if (!m || (await busy(p.me, reply))) return reply;
       setDoing(p.c.id, 'you', false);
       const id = await add(p.c, { staff: null, ...m });
       const urgent = looksUrgent(m.words, p.c.lang);
       // Writing in a closed case opens it again.
-      await db.query("UPDATE support_cases SET state = 'open', closed_at = NULL, stars = NULL, updated_at = $2, urgent = urgent OR $3 WHERE id = $1", [p.c.id, ctx.now().toISOString(), urgent]);
+      await db.query("UPDATE support_cases SET state = 'open', closed_at = NULL, stars = NULL, solved_by = NULL, updated_at = $2, urgent = urgent OR $3 WHERE id = $1", [p.c.id, ctx.now().toISOString(), urgent]);
       return reply.status(201).send({ ok: true, id, urgent });
+    });
+    // Reopen: the problem came back (desk.reopenDays), within the open-case limit.
+    app.post<{ Params: { id: string } }>('/v1/me/support/:id/reopen', async (req, reply) => {
+      const p = await mine(req, reply);
+      if (!p) return reply;
+      if (p.c.state !== 'closed') return reply.send({ ok: true, state: p.c.state });
+      if (!(await mayReopen(p.me, p.c, reply))) return reply;
+      await db.query("UPDATE support_cases SET state = 'open', closed_at = NULL, stars = NULL, solved_by = NULL, updated_at = $2 WHERE id = $1", [p.c.id, ctx.now().toISOString()]);
+      return reply.send({ ok: true, state: 'open' });
     });
     app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/me/support/:id/writing', async (req, reply) => {
       const p = await mine(req, reply);
@@ -221,12 +246,15 @@ export function supportModule(ctx: AppContext) {
       setDoing(p.c.id, 'you', req.body?.on === true);
       return reply.send({ ok: true });
     });
-    app.post<{ Params: { id: string }; Body: { stars?: unknown } }>('/v1/me/support/:id/close', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { stars?: unknown; solvedBy?: unknown } }>('/v1/me/support/:id/close', async (req, reply) => {
       const p = await mine(req, reply);
       if (!p) return reply;
       const stars = req.body?.stars;
       if (stars !== undefined && !(Number.isInteger(stars) && (stars as number) >= 1 && (stars as number) <= 5)) return fail(reply, 'invalid', 'Choose 1 to 5 stars.', { field: 'stars' });
-      await db.query("UPDATE support_cases SET state = 'closed', closed_at = COALESCE(closed_at, $2), stars = COALESCE($3, stars) WHERE id = $1", [p.c.id, ctx.now().toISOString(), stars ?? null]);
+      if (p.c.merged_into) return missing(reply);
+      // "Yes, this solved it" under YuhAssist's answer: only before YuhSupport answered, and never rated as YuhSupport's help.
+      const assist = req.body?.solvedBy === 'assist' && !p.c.first_answer_at && p.c.state === 'open';
+      await db.query("UPDATE support_cases SET state = 'closed', closed_at = COALESCE(closed_at, $2), stars = CASE WHEN $4 THEN NULL ELSE COALESCE($3, stars) END, solved_by = CASE WHEN $4 THEN 'assist' ELSE solved_by END, taken_by = CASE WHEN $4 THEN NULL ELSE taken_by END WHERE id = $1", [p.c.id, ctx.now().toISOString(), assist ? null : (stars ?? null), assist]);
       return reply.send({ ok: true });
     });
 
@@ -238,17 +266,57 @@ export function supportModule(ctx: AppContext) {
       const c = await caseOf(req.params.id);
       return c ? { staff, c } : (missing(reply), null);
     };
+    const note = async (caseId: string, staff: string, words: string) => {
+      const id = newId('supportNote', ctx.now().getTime());
+      await db.query('INSERT INTO support_notes (id, case_id, staff_id, words, at) VALUES ($1, $2, $3, $4, $5)', [id, caseId, staff, words, ctx.now().toISOString()]);
+      return id;
+    };
     const looked = (staff: string, c: Case, what: 'case' | 'cart') => db.query('INSERT INTO support_looks (staff_id, case_id, what, at) SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM support_looks WHERE staff_id = $1 AND case_id = $2 AND what = $3 AND at > $5)', [staff, c.id, what, ctx.now().toISOString(), new Date(ctx.now().getTime() - 600_000).toISOString()]);
 
-    app.get<{ Querystring: { state?: string } }>('/internal/v1/support', async (req, reply) => {
+    // `view`: the cases taken by me, or closed ones rated low (desk.lowRatingFrom), besides the three states.
+    app.get<{ Querystring: { state?: string; view?: string } }>('/internal/v1/support', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, ROLE);
       if (!staff) return reply;
       const state = ['open', 'answered', 'closed'].includes(req.query.state ?? '') ? req.query.state! : 'open';
-      const rows = await db.query<Case>("SELECT * FROM support_cases WHERE state = $1 ORDER BY urgent DESC, CASE WHEN $1 = 'open' THEN updated_at END, updated_at DESC LIMIT 200", [state]);
-      const totals = Object.fromEntries((await db.query<{ state: string; n: number }>('SELECT state, count(*)::int AS n FROM support_cases GROUP BY state')).map((r) => [r.state, r.n]));
+      const view = req.query.view === 'mine' || req.query.view === 'low' ? req.query.view : null;
+      const rows = view === 'mine'
+        ? await db.query<Case>("SELECT * FROM support_cases WHERE taken_by = $1 AND state <> 'closed' AND merged_into IS NULL ORDER BY urgent DESC, state, updated_at LIMIT 200", [staff])
+        : view === 'low'
+          ? await db.query<Case>('SELECT * FROM support_cases WHERE stars <= $1 AND merged_into IS NULL ORDER BY closed_at DESC LIMIT 200', [S.desk.lowRatingFrom])
+          : await db.query<Case>("SELECT * FROM support_cases WHERE state = $1 AND merged_into IS NULL ORDER BY urgent DESC, CASE WHEN $1 = 'open' THEN updated_at END, updated_at DESC LIMIT 200", [state]);
+      const totals = Object.fromEntries((await db.query<{ state: string; n: number }>('SELECT state, count(*)::int AS n FROM support_cases WHERE merged_into IS NULL GROUP BY state')).map((r) => [r.state, r.n]));
+      const mineN = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM support_cases WHERE taken_by = $1 AND state <> 'closed' AND merged_into IS NULL", [staff]))[0]!.n;
       const stars = (await db.query<{ n: number; mean: number | null }>('SELECT count(stars)::int AS n, avg(stars)::float AS mean FROM support_cases'))[0]!;
       // The list holds no words: opening a case is what is logged.
-      return reply.send({ ok: true, here: (here.get(staff) ?? 0) > ctx.now().getTime(), totals, rating: stars.n >= 5 ? { cases: stars.n, mean: stars.mean } : null, cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, lang: c.lang, urgent: c.urgent, signedIn: c.user_id !== null, at: iso(c.updated_at) })) });
+      return reply.send({ ok: true, here: (here.get(staff) ?? 0) > ctx.now().getTime(), totals: { ...totals, mine: mineN }, rating: stars.n >= 5 ? { cases: stars.n, mean: stars.mean } : null, cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, lang: c.lang, urgent: c.urgent, signedIn: c.user_id !== null, state: c.state, at: iso(c.updated_at), taken: !c.taken_by ? null : c.taken_by === staff ? 'you' : 'other', stars: view === 'low' ? c.stars : null })) });
+    });
+    // How the desk is doing (desk.totals): waiting cases and how long, by topic, language and country, small groups as
+    // Other; how quickly first answers came and how many YuhAssist solved in the last 30 days. Never per staff member.
+    app.get('/internal/v1/support/totals', async (req, reply) => {
+      const staff = await requireStaffRole(ctx, req, reply, ROLE);
+      if (!staff) return reply;
+      const now = ctx.now();
+      const since = new Date(now.getTime() - S.desk.totals.days * DAY).toISOString();
+      const waiting = await db.query<{ topic: string; lang: string; country: string | null; urgent: boolean; taken: boolean; at: string | Date }>("SELECT topic, lang, details->>'country' AS country, urgent, taken_by IS NOT NULL AS taken, updated_at AS at FROM support_cases WHERE state = 'open' AND merged_into IS NULL");
+      const group = (key: (r: (typeof waiting)[number]) => string | null) => {
+        const n = new Map<string, number>();
+        for (const r of waiting) n.set(key(r) ?? 'other', (n.get(key(r) ?? 'other') ?? 0) + 1);
+        const out: Array<{ id: string; n: number }> = [];
+        let other = 0;
+        for (const [id, c] of n) if (c >= S.desk.totals.groupsFrom && id !== 'other') out.push({ id, n: c }); else other += c;
+        out.sort((a, b) => b.n - a.n || a.id.localeCompare(b.id));
+        return other ? [...out, { id: 'other', n: other }] : out;
+      };
+      const minutes = (d: string | Date) => Math.max(0, Math.round((now.getTime() - new Date(d).getTime()) / 60_000));
+      const firsts = (await db.query<{ m: number }>("SELECT extract(epoch FROM first_answer_at - created_at)::float / 60 AS m FROM support_cases WHERE first_answer_at IS NOT NULL AND created_at > $1 ORDER BY 1", [since])).map((r) => r.m);
+      const month = (await db.query<{ opened: number; assist: number }>("SELECT count(*)::int AS opened, count(*) FILTER (WHERE solved_by = 'assist')::int AS assist FROM support_cases WHERE created_at > $1 AND merged_into IS NULL", [since]))[0]!;
+      return reply.send({
+        ok: true, days: S.desk.totals.days, waiting: waiting.length, urgent: waiting.filter((r) => r.urgent).length, untaken: waiting.filter((r) => !r.taken).length,
+        oldestMinutes: waiting.length ? Math.max(...waiting.map((r) => minutes(r.at))) : null,
+        firstAnswerMinutes: firsts.length ? Math.round(firsts[Math.floor((firsts.length - 1) / 2)]!) : null,
+        opened: month.opened, solvedByAssist: month.assist,
+        byTopic: group((r) => r.topic), byLang: group((r) => r.lang), byCountry: group((r) => r.country),
+      });
     });
     // "I'm here": repeated while the desk is open; it ends by itself when the desk is closed.
     app.post<{ Body: { on?: unknown } }>('/internal/v1/support/here', async (req, reply) => {
@@ -265,8 +333,18 @@ export function supportModule(ctx: AppContext) {
       const list = await thread(p.c.id);
       await db.query('UPDATE support_messages SET received_at = COALESCE(received_at, $2), read_at = $2 WHERE case_id = $1 AND staff_id IS NULL AND read_at IS NULL', [p.c.id, ctx.now().toISOString()]);
       const username = !p.c.user_id ? null : (await db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [p.c.user_id]))[0]?.name ?? null;
+      const notes = await db.query<{ id: string; staff_id: string; words: string; at: string | Date }>('SELECT id, staff_id, words, at FROM support_notes WHERE case_id = $1 ORDER BY at, id', [p.c.id]);
+      const linked = await db.query<{ id: string; number: string; state: string; why: string }>(
+        `SELECT id, number, state, 'follows' AS why FROM support_cases WHERE id = $1
+         UNION ALL SELECT id, number, state, 'followed' FROM support_cases WHERE follows = $2
+         UNION ALL SELECT id, number, state, 'joined' FROM support_cases WHERE merged_into = $2`, [p.c.follows, p.c.id]);
+      // Other open cases of the same person, which can be joined into this one.
+      const others = p.c.user_id ? await db.query<{ id: string; number: string; topic: string }>("SELECT id, number, topic FROM support_cases WHERE user_id = $1 AND id <> $2 AND merged_into IS NULL AND state <> 'closed' ORDER BY updated_at DESC LIMIT 10", [p.c.user_id, p.c.id]) : [];
       return reply.send({
         ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, lang: p.c.lang, urgent: p.c.urgent, state: p.c.state, stars: p.c.stars, details: p.c.details, username, signedIn: p.c.user_id !== null, writing: doing(p.c.id, 'you'), translates: Boolean(T()), cart: p.c.topic === 'cart' && p.c.user_id !== null,
+        taken: !p.c.taken_by ? null : p.c.taken_by === p.staff ? 'you' : 'other', mergedInto: p.c.merged_into, solvedBy: p.c.solved_by,
+        notes: notes.map((n) => ({ id: n.id, you: n.staff_id === p.staff, words: n.words, at: iso(n.at) })),
+        linked, joinable: others,
         messages: list.map((m) => ({ id: m.id, staff: Boolean(m.staff_id), you: m.staff_id === p.staff, words: m.words, translated: m.translated, photo: m.photo_id, at: iso(m.at), ...(m.staff_id ? { sign: m.read_at ? 'read' : m.received_at ? 'received' : 'sent' } : {}) })),
       });
     });
@@ -285,18 +363,83 @@ export function supportModule(ctx: AppContext) {
     app.post<{ Params: { id: string }; Body: { words?: unknown } }>('/internal/v1/support/:id/messages', async (req, reply) => {
       const p = await desk(req, reply);
       if (!p) return reply;
+      if (p.c.merged_into) return fail(reply, 'conflict', 'This case was joined into another. Answer there.');
+      if (p.c.taken_by && p.c.taken_by !== p.staff) return fail(reply, 'conflict', 'Someone else has taken this case. Take it over first.');
       const m = await checked(reply, null, { words: req.body?.words });
       if (!m) return reply;
       setDoing(p.c.id, 'staff', false);
       const id = await add(p.c, { staff: p.staff, ...m });
       const now = ctx.now();
-      await db.query("UPDATE support_cases SET state = 'answered', closed_at = NULL, updated_at = $2, mailed_at = NULL WHERE id = $1", [p.c.id, now.toISOString()]);
+      // Answering a case nobody has taken takes it (desk.taking).
+      await db.query("UPDATE support_cases SET state = 'answered', closed_at = NULL, updated_at = $2, mailed_at = NULL, taken_by = $3, taken_at = COALESCE(taken_at, $2), first_answer_at = COALESCE(first_answer_at, $2) WHERE id = $1", [p.c.id, now.toISOString(), p.staff]);
       // One waiting notice for each case; with the case open in front of them it is read at once.
       if (p.c.user_id) {
         await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'support' AND subject = $2 AND read_at IS NULL", [p.c.user_id, p.c.id]);
         await notify(db, { userId: p.c.user_id, kind: 'support', subject: p.c.id, link: { supportId: p.c.id }, now });
       }
       return reply.status(201).send({ ok: true, id });
+    });
+    // Take a case, take it over from someone else (recorded in its notes), or hand it back.
+    app.post<{ Params: { id: string }; Body: { over?: unknown } }>('/internal/v1/support/:id/take', async (req, reply) => {
+      const p = await desk(req, reply);
+      if (!p) return reply;
+      if (p.c.merged_into || p.c.state === 'closed') return fail(reply, 'conflict', 'Only a case that is still open can be taken.');
+      if (p.c.taken_by === p.staff) return reply.send({ ok: true, taken: 'you' });
+      if (p.c.taken_by && req.body?.over !== true) return fail(reply, 'conflict', 'Someone else has taken this case. Take it over only if they can’t carry on.');
+      const now = ctx.now().toISOString();
+      const changed = await db.query('UPDATE support_cases SET taken_by = $2, taken_at = $3 WHERE id = $1 AND taken_by IS NOT DISTINCT FROM $4 RETURNING id', [p.c.id, p.staff, now, p.c.taken_by]);
+      if (!changed.length) return fail(reply, 'conflict', 'Someone took this case just now. Look again.');
+      if (p.c.taken_by) await note(p.c.id, p.staff, 'Took this case over.');
+      return reply.send({ ok: true, taken: 'you' });
+    });
+    app.post<{ Params: { id: string } }>('/internal/v1/support/:id/release', async (req, reply) => {
+      const p = await desk(req, reply);
+      if (!p) return reply;
+      if (p.c.taken_by !== p.staff) return fail(reply, 'conflict', 'Only the person who took this case can hand it back.');
+      await db.query('UPDATE support_cases SET taken_by = NULL, taken_at = NULL WHERE id = $1', [p.c.id]);
+      return reply.send({ ok: true, taken: null });
+    });
+    // Notes only staff see (desk.notes), checked like every message: no card or account numbers.
+    app.post<{ Params: { id: string }; Body: { words?: unknown } }>('/internal/v1/support/:id/notes', async (req, reply) => {
+      const p = await desk(req, reply);
+      if (!p) return reply;
+      const words = typeof req.body?.words === 'string' ? req.body.words.trim() : '';
+      if (!words) return fail(reply, 'invalid', 'Write the note.', { field: 'words' });
+      if ([...words].length > S.desk.notes.maxChars) return fail(reply, 'invalid', `Write up to ${S.desk.notes.maxChars} characters.`, { field: 'words' });
+      if (holdsNumbers(words)) return fail(reply, 'invalid', 'Take out card and account numbers. Notes never hold them.', { field: 'words' });
+      return reply.status(201).send({ ok: true, id: await note(p.c.id, p.staff, words) });
+    });
+    // Saved replies: YuhShi's approved answers, the ones YuhAssist finds for the person's words first. Each in the
+    // language staff write in (English) and in the person's, for when translation isn't connected.
+    app.get<{ Params: { id: string } }>('/internal/v1/support/:id/replies', async (req, reply) => {
+      const p = await desk(req, reply);
+      if (!p) return reply;
+      const theirs = (await db.query<{ words: string }>('SELECT words FROM support_messages WHERE case_id = $1 AND staff_id IS NULL ORDER BY at, id', [p.c.id])).map((m) => m.words).join(' ');
+      const vars = { minutes: edits.words.editMinutes, times: edits.words.maxEdits, hours: edits.deleting.forEveryoneHours } as never;
+      const lang = siteLanguages.includes(p.c.lang) ? p.c.lang : 'en';
+      const en = (k: string) => wordsIn('en').t(k as never, vars);
+      const own = (k: string) => wordsIn(lang).t(k as never, vars);
+      const order = savedReplies(theirs, own, new Intl.Collator('en').compare);
+      return reply.send({ ok: true, lang, replies: order.map((r) => ({ id: r.id, fits: r.fits, question: en(`assist.q.${r.id}`), words: en(`assist.a.${r.id}`), theirs: lang === 'en' ? null : own(`assist.a.${r.id}`) })) });
+    });
+    // Join another open case of the same signed-in person into this one (desk.merge): nothing is lost.
+    app.post<{ Params: { id: string }; Body: { from?: unknown } }>('/internal/v1/support/:id/merge', async (req, reply) => {
+      const p = await desk(req, reply);
+      if (!p) return reply;
+      const from = typeof req.body?.from === 'string' ? await caseOf(req.body.from) : null;
+      if (!from || from.id === p.c.id) return fail(reply, 'invalid', 'Choose the case to join into this one.', { field: 'from' });
+      if (!p.c.user_id || from.user_id !== p.c.user_id) return fail(reply, 'forbidden', 'Only two cases of the same signed-in person can be joined.');
+      if (p.c.merged_into || from.merged_into) return fail(reply, 'conflict', 'One of these cases was already joined into another.');
+      const now = ctx.now().toISOString();
+      await db.transaction(async (tx) => {
+        await tx.query('UPDATE support_messages SET case_id = $2 WHERE case_id = $1', [from.id, p.c.id]);
+        await tx.query('UPDATE support_notes SET case_id = $2 WHERE case_id = $1', [from.id, p.c.id]);
+        await tx.query("UPDATE support_cases SET merged_into = $2, state = 'closed', closed_at = $3, taken_by = NULL, updated_at = $3 WHERE id = $1", [from.id, p.c.id, now]);
+        await tx.query("UPDATE support_cases SET urgent = urgent OR $2, state = CASE WHEN $3 = 'open' THEN 'open' ELSE state END, closed_at = CASE WHEN $3 = 'open' THEN NULL ELSE closed_at END, updated_at = $4 WHERE id = $1", [p.c.id, from.urgent, from.state, now]);
+        await tx.query('INSERT INTO support_notes (id, case_id, staff_id, words, at) VALUES ($1, $2, $3, $4, $5)', [newId('supportNote', ctx.now().getTime()), p.c.id, p.staff, `Joined ${from.number} into this case.`, now]);
+      });
+      if (from.user_id) await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'support' AND subject = $2", [from.user_id, from.id]);
+      return reply.send({ ok: true });
     });
     app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/internal/v1/support/:id/writing', async (req, reply) => {
       const p = await desk(req, reply);
@@ -308,6 +451,7 @@ export function supportModule(ctx: AppContext) {
       const p = await desk(req, reply);
       if (!p) return reply;
       if (p.c.state === 'open') return fail(reply, 'conflict', 'Answer this case before you close it.');
+      if (p.c.taken_by && p.c.taken_by !== p.staff) return fail(reply, 'conflict', 'Someone else has taken this case. Take it over first.');
       await db.query("UPDATE support_cases SET state = 'closed', closed_at = COALESCE(closed_at, $2) WHERE id = $1", [p.c.id, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });
