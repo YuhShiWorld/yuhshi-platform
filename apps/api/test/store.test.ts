@@ -320,7 +320,7 @@ describe('YuhStore: money, trials, reviews and switching off', () => {
     const id = await listed(d, s, { price: { amount: 499, way: 'monthly' } });
     const [first, second] = ['2027-01-02T10:00:00.000Z', '2027-02-02T10:00:00.000Z'];
     for (const [n, until] of [first, second].entries()) {
-      await db.query("INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, details, status, environment, created_at, key) VALUES ($1, $2, 'app', $3, 'App', 499, 'USD', '{}', 'paid', 'test', $4, $1)", [`pay-m${n}`, kofi.userId, id, clock.toISOString()]);
+      await db.query("INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, seller_id, seller_minor, details, status, environment, partner, client_key, created_at) VALUES ($1, $2, 'app', $3, 'App', 499, 'USD', $5, 449, '{}', 'paid', 'test', 'test', $1, $4)", [`pay-m${n}`, kofi.userId, id, clock.toISOString(), d.userId]);
       await db.query("INSERT INTO pay_owned (order_id, user_id, kind, item_id, at, until) VALUES ($1, $2, 'app', $3, $4, $5)", [`pay-m${n}`, kofi.userId, id, clock.toISOString(), until]);
       await fulfilApp(ctx(), { userId: kofi.userId, appId: id, amount: 499, currency: 'USD', paymentRef: `pay-m${n}`, until: new Date(until) });
     }
