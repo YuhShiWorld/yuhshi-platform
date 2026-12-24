@@ -275,7 +275,7 @@ function useCalendar(year: number) {
 /** The days before: what is left, one reminder if they want it, and what to have ready. */
 function Countdown({ at, now, wide, nav, onRemind }: { at: At; now: Date; wide: boolean; nav: Navigate; onRemind: (on: boolean) => void }) {
   const { w, snap } = useApp();
-  const { edge, cardPadding } = useSpacing();
+  const { edge, cardPadding, compact } = useSpacing();
   const left = leftUntil(at.startsAt, now);
   const cal = useCalendar(at.year);
   const name = snap.me?.displayName?.split(' ')[0];
@@ -296,13 +296,14 @@ function Countdown({ at, now, wide, nav, onRemind }: { at: At; now: Date; wide: 
               <Text variant="body.secondary" tone="secondary">{dateOf(w, at.date)}</Text>
             </View>
           </View>
-          <View accessible accessibilityRole="timer" accessibilityLabel={w.t('day.countSaid', { days: w.number(left.days), hours: w.number(left.hours), minutes: w.number(left.minutes) })} style={{ flexDirection: 'row', gap: space.sm, maxWidth: 460 }} testID="day-count">
+          <View accessible accessibilityRole="timer" accessibilityLabel={w.t('day.countSaid', { days: w.number(left.days), hours: w.number(left.hours), minutes: w.number(left.minutes) })} style={{ flexDirection: compact ? 'column' : 'row', gap: space.sm, maxWidth: 460 }} testID="day-count">
             {([['days', left.days], ['hours', left.hours], ['minutes', left.minutes]] as const).map(([unit, n]) => (
-              <View key={unit} style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-                <View style={[{ borderRadius: radius.md, backgroundColor: Y.glass, paddingVertical: space.sm, alignItems: 'center' }, image(Y.tileImage)]}>
+              // On small screens and large text each unit is one line (the number, then its word), so no word is squeezed into a third of the width and broken.
+              <View key={unit} style={compact ? { flexDirection: 'row', alignItems: 'center', gap: space.sm } : { flex: 1, minWidth: 0, gap: space.xxs }}>
+                <View style={[{ borderRadius: radius.md, backgroundColor: Y.glass, paddingVertical: space.sm, alignItems: 'center' }, compact ? { paddingHorizontal: space.md } : null, image(Y.tileImage)]}>
                   <Text variant="heading.section" color={neutral.white} {...({ accessibilityRole: undefined } as object)}>{two(n)}</Text>
                 </View>
-                <Text variant="meta.footnote" tone="secondary" align="center">{w.t(`day.${unit}` as WordKey)}</Text>
+                <Text variant="meta.footnote" tone="secondary" align={compact ? undefined : 'center'} style={compact ? { flexShrink: 1 } : undefined}>{w.t(`day.${unit}` as WordKey)}</Text>
               </View>
             ))}
           </View>
