@@ -40,6 +40,7 @@ STATES = [
     ('m1-letter-on', '/letter-settings', True, 'm1-letter-on'),
     ('m1-letter-none', '/letter-settings', True, 'm1-letter-none'),
     ('m1-leave', '/settings/delete-account', True, None),
+    ('m1-leave-lose', '/settings/delete-account', True, 'm1-leave-lose'),
     ('m1-leave-sure', '/settings/delete-account', True, 'm1-leave-sure'),
     ('m1-leave-first', '/settings/delete-account', True, 'm1-leave-first'),
     ('m1-data', '/settings/download-data', True, None),
@@ -128,7 +129,8 @@ def answer(api, method, path, req):
     if path == '/v1/me/leaving':
         parts = [{'name': 'YuhShi-1.zip', 'bytes': 18_400_000, 'kind': 'data'}, {'name': 'Harvest day in Bafoussam with my grandmother and all her sisters.mp4', 'bytes': 62_000_000, 'kind': 'video'}, {'name': 'Market morning.mp4', 'bytes': 9_800_000, 'kind': 'video'}]
         d = {'m1-data-making': {'id': 'adl_1', 'status': 'making', 'until': None, 'again': False, 'parts': []}, 'm1-data-ready': {'id': 'adl_1', 'status': 'ready', 'until': '2026-12-30T08:00:00.000Z', 'again': False, 'parts': parts}}.get(setup)
-        return 200, {'ok': True, 'leaving': None, 'first': ['orders', 'explore', 'live', 'staff'] if setup == 'm1-leave-first' else [], 'download': d}
+        return 200, {'ok': True, 'leaving': None, 'first': ['orders', 'explore', 'live', 'staff'] if setup == 'm1-leave-first' else [],
+                     'lose': {'usdMinor': 128_450, 'gifts': 12, 'refundable': 5} if setup == 'm1-leave-lose' else {'usdMinor': 0, 'gifts': 0, 'refundable': 0}, 'download': d}
     if path == '/v1/me/leaving/back':
         return 200, {'ok': True, 'back': setup == 'm1-welcome-back'}
     if path == '/v1/me/support':
@@ -292,6 +294,9 @@ def prepare(page, setup):
         return
     if setup == 'm1-leave-first':
         page.get_by_test_id('leave').wait_for()
+        return
+    if setup == 'm1-leave-lose':
+        page.get_by_test_id('leave-lose-gifts').wait_for()
         return
     if setup == 'm1-leave-sure':
         page.get_by_test_id('leave-sure').click()
