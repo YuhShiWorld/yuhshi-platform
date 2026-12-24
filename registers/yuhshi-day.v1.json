@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L37 (owner, 2026-12-08: \"Yes approve\"); the YuhShi Day page of the content layouts canvas (8 boards)",
+  "rule": "YuhShi Day (World Exchange Day) is the second Saturday of October, in each person's own time zone, from midnight to 23:59. It switches itself on and off: the app and the server work the date out from this rule, so the countdown works offline. Staff can pause a part for safety; nobody can move or start the day. An exchange or call in progress is never cut off.",
+  "words": { "promise": "One day a year when the whole world opens up to you. Meet anyone, anywhere, person to person.", "calendar": "World Exchange Day: meet anyone, anywhere, person to person. It starts at midnight your time." },
+  "when": { "month": 10, "weekday": 6, "nth": 2, "firstYear": 2027 },
+  "world": { "startsFirst": "KI", "endsLast": "AS", "firstOffsetHours": 14, "lastOffsetHours": -11, "hours": 49 },
+  "before": { "siteBannerDays": 30, "countdownDays": 7, "reminder": { "daysBefore": 1, "hour": 12 } },
+  "started": { "hour": 9, "note": "\"It is YuhShi Day\" waits for the morning: midnight is in quiet hours (22:00 to 07:00)" },
+  "after": { "recapDays": 7, "worldRecapDays": 7, "worldRecapFrom": 5, "inProgressHours": 72 },
+  "notifications": { "most": 2, "kinds": ["day-reminder", "day-started"] },
+  "stamp": {
+    "rule": "One a year, never repeated and never bought. Earned when a person's first exchange with someone new in another country ends, if it began on their YuhShi Day: a completed YuhShi, or a YuhHop or YuhGo long enough for a passport stamp (registers/calls.v1.json stamps), never one that ended in a Report or a Block. Until then it is a faded preview with a lock.",
+    "edge": "YUHSHI DAY · {year} · THE WORLD, PERSON TO PERSON ·",
+    "fadedOnLight": 0.35,
+    "fadedOnDark": 0.55,
+    "orders": [["#5141D7", "#7860E8", "#20C6B2", "#FF8A3D"], ["#20C6B2", "#5141D7", "#7860E8", "#FF8A3D"], ["#7860E8", "#FF705E", "#F5B942", "#20C6B2"], ["#FF8A3D", "#7860E8", "#5141D7", "#20C6B2"]]
+  },
+  "parts": ["events", "exchange", "learn", "live", "market", "missions", "stamp", "studio"],
+  "shelf": { "max": 24, "rule": "Made around the world: the newest YuhMarket item from each country, one a country, never by sales. No fee changes on the day." },
+  "taster": { "max": 12, "rule": "A teacher can choose one YuhLesson of a paid YuhCourse to be free on YuhShi Day. Nothing becomes free unless they choose it." },
+  "hello": [
+    { "words": "Akwaaba", "lang": "tw", "place": "GH" },
+    { "words": "Olá", "lang": "pt", "place": "BR" },
+    { "words": "Konnichiwa", "say": "こんにちは", "lang": "ja", "place": "JP" },
+    { "words": "Namaste", "say": "नमस्ते", "lang": "hi", "place": "IN" },
+    { "words": "Jambo", "lang": "sw", "place": "KE" },
+    { "words": "Bonjour", "lang": "fr", "place": "FR" },
+    { "words": "Hola", "lang": "es", "place": "MX" },
+    { "words": "Ahlan", "say": "أهلا", "lang": "ar", "place": "EG" }
+  ],
+  "waitsFor": { "postcard": "Make a postcard to share works in browsers; the phone apps get it with their device builds.", "push": "The two notices reach a closed phone with the push part of notifications (M1)." },
+  "privacy": "A person's stamp and recap are seen only by them. The world recap names only countries where at least worldRecapFrom people exchanged, never people or numbers.",
+  "never": ["counts of people shown to others", "rankings", "winners", "price or fee changes", "extra ads", "the Day's name or look used by advertisers", "people under 18"]
+}

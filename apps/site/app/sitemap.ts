@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { ORIGIN, siteLanguages, sitemapEntries } from '@yuhshi/registers';
 import { blogList } from '../lib/blog';
 import { eventList, eventPath } from '../lib/events';
+import { courseList, lessonList } from '../lib/learn';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,5 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const blog = [{ url: `${ORIGIN}/en/blog`, alternates: { languages: langs('/blog') } }, ...posts.map((p) => ({ url: `${ORIGIN}/en/blog/${p.slug}`, lastModified: p.updatedAt ?? p.publishedAt ?? undefined, alternates: { languages: langs(`/blog/${p.slug}`) } }))];
   // YuhEvents' public pages: upcoming public events only (registers/events.v1.json publicPages).
   const events = ((await eventList({}))?.data?.events ?? []).map((e) => ({ url: `${ORIGIN}${eventPath(e, 'en')}`, alternates: { languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${eventPath(e, l)}`])) } }));
-  return [...pages, ...(posts.length ? blog : []), ...events];
+  // YuhLessons and YuhCourses: only the ones their teacher put on yuhshi.com (registers/learn.v1.json publicPages).
+  const learn = [...((await courseList())?.data?.courses ?? []), ...((await lessonList())?.data?.lessons ?? [])].map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
+  return [...pages, ...(posts.length ? blog : []), ...events, ...learn];
 }

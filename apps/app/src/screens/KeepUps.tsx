@@ -17,6 +17,7 @@ import { ChatsInKeepUps } from '../components/ChatRows';
 import type { Navigate } from './Shell';
 
 import { watchPub, type PubLive } from '../calls/pub';
+import { MeetSomeoneNow } from '../calls/MeetNow';
 
 export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null };
 
@@ -56,6 +57,8 @@ export function KeepUps({ nav }: { nav: Navigate }) {
   return (
     <Page testID="keepups">
       <Section title={w.t('keepups.calls')}>
+        {/* YuhHop's place in Keep ups (open build list B9): meet someone new, anywhere. */}
+        <MeetSomeoneNow open={() => nav.open('world.now')} testID="keepups-meet-now" />
         {/* YuhPubs live now from people you keep up with first; never a count (rule 31). */}
         {live?.length ? (
           live.map((p) => (

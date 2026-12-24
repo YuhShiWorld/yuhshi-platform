@@ -85,6 +85,10 @@ export const plans: Record<string, Plan> = {
   market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
   market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),
 
+  // YuhStore (M3), recording and cuts (M2), switches (M5)
+  drop_recordings: shared('started_by', { notGiven: 'Only that a call was recorded for a YuhDrop, and when.' }), drop_record_wants: del('user_id'), drop_cuts: none('Goes with its video; a cut that shows the person clearly is taken down, as Remove me does.'),
+  feature_switches: none('Which features are open where.'), feature_switch_asks: none('Staff steps.', ['asked_by']), feature_switch_steps: none('Staff steps.', ['by_id']),
+
   // Money
   market_orders: money(['buyer_id', 'seller_id'], 'created_at', { others: ['decided_by'] }), market_order_steps: none('Goes with its order.', ['by_who']),
   pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),
@@ -98,6 +102,10 @@ export const plans: Record<string, Plan> = {
   reports: safety(['reporter_id', 'target_id'], 'created_at'), decisions: safety('target_id', 'decided_at', { others: ['reviewer_id'] }), appeals: safety('appellant_id', 'created_at', { others: ['reviewer_id'] }),
   cases: safety(['subject_user_id', 'filed_by'], 'created_at', { others: ['decided_by'], why: 'Each has its own delete date too.' }), name_holds: none('Names held by a rights case.'),
 
+  // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
+  search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
+  support_cases: del('user_id'), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']),
+
   // Feedback and wording
   feedback_items: del('user_id'), feedback_prompts: del('user_id'), feedback_ratings: del('user_id'), feedback_views: none('Which staff member opened what.', ['staff_id']),
   translation_ratings: del('user_id'), translation_urgent: none('Words waiting for a better translation.'),
@@ -108,7 +116,6 @@ export const plans: Record<string, Plan> = {
   gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'), sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
 
   // Joined after M1 wrote this list (M, 2026-12-24): YuhDrop's recording, YuhStore, YuhWork, the Console's switches and payments desk.
-  drop_recordings: del('started_by', { notGiven: 'Only that a call was recording, and when.' }), drop_record_wants: del('user_id', { notGiven: 'Only that you tapped Record together.' }), drop_cuts: none('Goes with its video.'),
   // YuhStore: the developer's own apps, and what each person has and lets an app use (M3's own wording, m3-leave-tables.patch).
   store_developers: del('user_id'), store_apps: special('owner_id', 'Switched off and emptied where someone has it; otherwise deleted.', { others: ['checked_by'], files: ['code_key', 'live'] }), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
   store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts an app’s requests for a day.' }),
@@ -116,8 +123,10 @@ export const plans: Record<string, Plan> = {
   work_sellers: del('user_id'), work_services: special('owner_id', 'Emptied where someone has work from it; otherwise deleted.', { others: ['checked_by'] }), work_pictures: { what: 'none', why: 'Goes with its service.', files: ['storage_key'] },
   work_jobs: shared(['buyer_id', 'seller_id'], { why: 'The other person keeps the work.' }), work_stages: none('Goes with its work.'), work_notes: shared('user_id', { why: 'The other person keeps the messages.' }), work_deliveries: none('Goes with its work.'),
   work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
-  feature_switches: none('What is switched on where.'), feature_switch_asks: none('A staff member asking to switch something on.', ['asked_by']), feature_switch_steps: none('Each step of a switch, with the staff member.', ['by_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
+  // The fourth join (M, 2026-12-24): YuhHop's waiting list (M2's wording) and YuhShi Day (M4: say in your notes if any is wrong).
+  now_waitlist: del('user_id', { notGiven: 'Only that you asked to be told when YuhHop opens in your country.' }),
+  day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Staff pausing a part of YuhShi Day.', ['by_id', 'resumed_by']),
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */

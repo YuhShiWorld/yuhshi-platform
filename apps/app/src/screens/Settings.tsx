@@ -4,6 +4,8 @@ import { isLive, ORIGIN } from '@yuhshi/registers';
 import { Row, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
+import { AssistFace } from '../components/AssistFace';
+import { SupportFace } from '../components/SupportFace';
 import { SignsSheet } from '../components/SignsSheet';
 import { Footer } from '../components/Footer';
 import type { Navigate } from './Shell';
@@ -26,12 +28,15 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />
         {/* YuhBlog (B25): YuhShi's own news, shown once its address is live; opens on yuhshi.com in the person's language. */}
         {isLive('blog') ? <Row icon="text" title="YuhBlog" detail={w.t('settings.blogDetail')} onPress={() => platform.location.open(`${ORIGIN}/${lang}/blog`)} testID="open-blog" /> : null}
-        <Row icon="idea" title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />
+        <Row leading={<AssistFace size={24} />} title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />
         <Row icon="link" title={w.t('store.connected')} detail={w.t('settings.appsDetail')} onPress={() => nav.open('settings.apps')} testID="open-apps" />
         <Row icon="send" title={w.t('letter.title')} detail={w.t('settings.letterDetail')} onPress={() => nav.open('profile.letter')} testID="open-letter" />
         <Row icon="delivered" title={w.t('sign.title')} detail={w.t('settings.signsDetail')} onPress={() => setSigns(true)} testID="open-signs" />
         <Row icon="wallet" title={w.t('plans.title')} detail={w.t('settings.plansDetail')} onPress={() => nav.open('profile.plans')} testID="open-plans" />
         <Row icon="mutual-yes" title={w.t('yuhFeedback.title')} detail={w.t('yuhFeedback.settingsDetail')} onPress={() => nav.open('settings.feedback')} testID="open-feedback" />
+        <Row leading={<SupportFace size={24} />} title={w.t('support.name')} detail={w.t('support.intro')} onPress={() => nav.open('profile.support')} testID="open-support" />
+        <Row icon="download" title={w.t('leave.download.title')} onPress={() => nav.open('settings.my-data')} testID="open-my-data" />
+        <Row icon="delete" danger title={w.t('leave.title')} onPress={() => nav.open('settings.leave')} testID="open-leave" />
         <Row icon="leave" leaving title={w.t('settings.signOut')} onPress={() => nav.open('settings.sign-out')} testID="open-sign-out" />
         </MenuGroup>
       </Section>

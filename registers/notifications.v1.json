@@ -58,6 +58,16 @@
    "what": "The host opened the room of an experience you booked"
   },
   {
+   "id": "day-reminder",
+   "default": true,
+   "what": "YuhShi Day is tomorrow (once, only if you asked)"
+  },
+  {
+   "id": "day-started",
+   "default": true,
+   "what": "It is YuhShi Day where you live (once a year, in the morning)"
+  },
+  {
    "id": "explore-changed",
    "default": true,
    "what": "The host moved or cancelled an experience you booked"
@@ -98,6 +108,11 @@
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
   {
+   "id": "hop-open",
+   "default": true,
+   "what": "YuhHop opened in your country, for people who asked to be told"
+  },
+  {
    "id": "pub-live",
    "default": true,
    "what": "Someone you keep up with started a YuhPub (or invited you to a Private one); follows your Keep up settings and quiet hours"
@@ -111,6 +126,11 @@
    "id": "translation-improved",
    "default": true,
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
+  },
+  {
+   "id": "support",
+   "default": true,
+   "what": "A person from YuhShi answered you in YuhSupport (one row for each case, never a count)"
   },
   {
    "id": "chat",

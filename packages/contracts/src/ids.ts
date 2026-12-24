@@ -16,6 +16,8 @@ export const idPrefixes = {
   letterSubscriber: 'lsb',
   letterIssue: 'lti',
   accountDownload: 'adl',
+  supportCase: 'sup',
+  supportMessage: 'spm',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',

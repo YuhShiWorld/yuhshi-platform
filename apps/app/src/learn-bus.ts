@@ -19,11 +19,11 @@ export type LessonCardView = {
 export type Ratings = { average: number | null; yours: { stars: number; words: string | null } | null };
 export type LessonView = LessonCardView & {
   about: string | null; outcomes: string[]; chapters: Chapter[]; stepList: Step[]; access: 'teacher' | 'free' | 'course' | 'preview'; copies: Copies; captionTracks: Captions | null; loudness: Level | null;
-  visibility: string | null; link: string; keepingUp: boolean; listed: boolean; ratings: Ratings; courses: Array<{ id: string; title: string; next: string | null }>; finishedBy: number | null;
+  visibility: string | null; searchable?: boolean | null; link: string; keepingUp: boolean; listed: boolean; ratings: Ratings; courses: Array<{ id: string; title: string; next: string | null }>; finishedBy: number | null;
 };
 export type CourseView = {
   id: string; title: string; about: string | null; subject: string; level: string; language: string | null; outcomes: string[]; audience: 'everyone' | 'connected'; priceCents: number | null; link: string; teacher: Teacher | null;
-  youTeach: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; reason: string | null; previewId: string | null; lessonCount: number; seconds: number; still: string | null; joined: boolean; finished: boolean; share: number; rating: number | null; learners: number | null;
+  youTeach: boolean; status: 'draft' | 'review' | 'open' | 'refused' | 'closed'; reason: string | null; searchable?: boolean | null; previewId: string | null; /** The YuhLesson its teacher opens on YuhShi Day; only the teacher is told. */ tasterId?: string | null; lessonCount: number; seconds: number; still: string | null; joined: boolean; finished: boolean; share: number; rating: number | null; learners: number | null;
   /** They paid for it: it stays theirs, with the order to look at. */
   bought?: boolean; orderId?: string | null;
   lessons?: Array<LessonCardView & { open: boolean; preview: boolean }>; ratings?: Ratings; next?: string | null;

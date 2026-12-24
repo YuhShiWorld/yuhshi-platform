@@ -14,6 +14,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATES = [
     ('m2-yuhcheck-pub-host', '/keepups', True, 'm2-yuhcheck-pub-host'),
     ('m2-yuhcheck-event-host', '/world/events', True, 'm2-yuhcheck-event-host'),
+    # YuhHop's places (B9): "Meet someone from <country>" chosen in YuhHop's own choices, the list searched.
+    ('m2-hop-from', '/now', True, 'm2-hop-from'),
     # YuhDrop (open build list B8, B9): the Drops side, a drop playing, the starter's offer, someone else's ask, and a
     # YuhGo that records.
     ('m2-drops-side', '/discover', True, 'm2-drops-side'),
@@ -112,6 +114,14 @@ KEEP_ONE = r"""
 
 
 def prepare(page, setup):
+    if setup == 'm2-hop-from':
+        page.get_by_test_id('now-start').click()
+        page.get_by_test_id('now-choices-from-menu').click()
+        page.get_by_test_id('now-choices-from-search').fill('Bra')
+        page.get_by_test_id('now-choices-from-BR').click()
+        page.get_by_test_id('now-choices-from-menu').scroll_into_view_if_needed()
+        page.wait_for_timeout(400)
+        return
     if setup in ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut'):
         # YuhVids opens on the side it remembers: these states remember Drops.
         page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ gestureGuideSeen: true, discoverSide: 'drops', autoNext: false }));")
@@ -233,12 +243,25 @@ async () => {
   return r[s.outputNames[0]].data[1];
 }
 """
+HOP_FROM = """() => {
+  const out = [];
+  const title = document.querySelector('[data-testid="now-start-title"]');
+  const menu = document.querySelector('[data-testid="now-choices-from-menu"]');
+  if (!title) out.push('the start card has no title');
+  if (!menu) out.push('the country choice is missing');
+  else if (!/Bra|البرازيل/.test(menu.textContent || '')) out.push('the chosen country does not show in its field');
+  if (title && !/Bra|البرازيل/.test(title.textContent || '')) out.push('the start card does not say who you will meet');
+  return out;
+}"""
 
 
 def check(page, name):
+    if name == 'm2-hop-from':
+        return page.evaluate(HOP_FROM)
     if name == 'm2-call-recording':
         # Everyone sees it records; the Stop tile sits with the call's own tools.
-        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"call-recording\"]') && !!document.querySelector('[data-testid=\"call-record\"]')") else ['the call does not say it records, or Stop recording is missing']
+        # On phones Stop recording sits in More with Small player, so the tools add no row.
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"call-recording\"]') && !!(document.querySelector('[data-testid=\"call-record\"]') || document.querySelector('[data-testid=\"now-more\"]'))") else ['the call does not say it records, or Stop recording is missing']
     if name == 'm2-drop-player':
         return [] if page.evaluate("() => (document.querySelector('[data-testid=\"drop-tile-1\"]')?.getAttribute('aria-label') ?? '').startsWith('Blurred') || document.documentElement.dir === 'rtl'") else ['a person who has not said yes is not shown as blurred']
     if name == 'm2-hop-safety-check':

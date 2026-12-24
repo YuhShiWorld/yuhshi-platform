@@ -9,6 +9,9 @@ describe('addresses on yuhshi.com', () => {
   });
   it('opens a link without a language in the reader’s language', () => {
     expect(stepFor('/glint/m4x8wdzk', '', 'en')).toEqual({ redirect: '/en/glint/m4x8wdzk', status: 302 });
+    expect(stepFor('/support', '', 'en')).toEqual({ redirect: '/en/support', status: 302 });
+    expect(stepFor('/faq', '', 'en')).toEqual({ redirect: '/en/faq', status: 302 });
+    expect(stepFor('/not-a-page', '', 'en')).toBeNull();
     expect(stepFor('/@ama.mensah', '', 'en')).toEqual({ redirect: '/en/@ama.mensah', status: 302 });
     expect(preferredLanguage('fr-FR,fr;q=0.9,en;q=0.8')).toBe('en');
   });

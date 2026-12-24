@@ -14,6 +14,7 @@ import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Button, Check, KeyboardScroll, Row, Text, useInputKind, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { takeQuestion, useAssistTips } from '../assist';
+import { AssistFace } from '../components/AssistFace';
 import { ChatBar } from '../components/ChatBar';
 import { SheetRows } from '../components/ChatRows';
 import { buzz } from '../haptics';
@@ -108,6 +109,13 @@ export function Assist({ nav }: { nav: Navigate }) {
     <View style={{ flex: 1, backgroundColor: colors.background.canvas }} testID="assist">
       <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: edge, paddingVertical: space.md }} testID="assist-list">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center', gap: space.md }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+            <AssistFace size={48} />
+            <View style={{ flexShrink: 1 }}>
+              <Text variant="heading.card" accessibilityRole="header">{w.t('assist.name')}</Text>
+              <Text variant="meta.footnote" tone="secondary">{w.t('assist.who')}</Text>
+            </View>
+          </View>
           <View style={bubble({ id: 0, mine: false, words: '' })}><Text variant="body.primary">{w.t('assist.hello')}</Text></View>
           {turns.length ? null : (
             <View style={{ gap: space.sm }} testID="assist-try">
@@ -122,7 +130,10 @@ export function Assist({ nav }: { nav: Navigate }) {
             <View key={m.id} onLayout={(e) => (questionY.current = e.nativeEvent.layout.y)} accessible accessibilityLabel={w.t('assist.you', { words: m.words })} style={bubble(m)}><Text variant="body.primary">{m.words}</Text></View>
           ) : (
             <View key={m.id} style={{ gap: space.sm }} testID={`assist-answer-${m.fact?.id ?? (m.none !== undefined ? 'none' : 'posts')}`}>
-              <View accessible accessibilityLiveRegion="polite" accessibilityLabel={w.t('assist.said', { words: m.words })} style={bubble(m)}><Text variant="body.primary">{m.words}</Text></View>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, width: '100%' }}>
+                <AssistFace size={32} />
+                <View accessible accessibilityLiveRegion="polite" accessibilityLabel={w.t('assist.said', { words: m.words })} style={{ ...bubble(m), flexShrink: 1 }}><Text variant="body.primary">{m.words}</Text></View>
+              </View>
               {m.fact?.screen ? (
                 <View style={{ flexDirection: 'row' }}>
                   <Button size="sm" label={w.t('assist.open', { screen: t(`assist.screen.${m.fact.id}`) })} onPress={() => nav.open(m.fact!.screen!)} testID={`assist-open-${m.fact.id}`} />

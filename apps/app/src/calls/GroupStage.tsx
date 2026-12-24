@@ -106,6 +106,9 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const insets = useSafeAreaInsets();
   const { edge, compact } = useSpacing();
   const { width, height } = useWindowDimensions();
+  // The tools fold into More on small screens, large text and phones under 600 CSS px, so they never add a row
+  // and the pictures keep their room (rule 63).
+  const fold = compact || width < 600;
   const reduced = useReducedMotion();
   const [view, setView] = useState(room);
   const [local, setLocal] = useState<MediaStream | null>(null);
@@ -559,15 +562,15 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
                 {/* Captions beside Sound where the row has room; on small screens and large text it joins the tools, whose
                     rows already wrap, so no new row takes room from the pictures. */}
-                {compact ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
+                {fold ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
               </View>
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
-                {compact ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
+                {fold ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text the two view choices (Layout, Small player) fold into More, so no row is
                     added and the pictures keep their room; the safety tools stay as tiles. */}
-                {compact ? (
+                {fold ? (
                   <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('group.moreLabel')} onPress={() => setSheet('more')} compactIcon testID="group-more" />
                 ) : (
                   <PassThroughTile
@@ -580,10 +583,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                     testID="group-layout"
                   />
                 )}
-                {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
+                {fold ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('group.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
                 {/* On small screens and large text Record joins More too, so the host's tools add no row (rule 63). */}
-                {!compact && view.youAreHost && !rec.stopped && !alone ? <PassThroughTile icon="live" label={w.t(rec.on ? 'drops.stop' : 'drops.record')} accessibilityLabel={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => void rec.toggle(!rec.on)} compactIcon testID="call-record" /> : null}
+                {!fold && view.youAreHost && !rec.stopped && !alone ? <PassThroughTile icon="live" label={w.t(rec.on ? 'drops.stop' : 'drops.record')} accessibilityLabel={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => void rec.toggle(!rec.on)} compactIcon testID="call-record" /> : null}
                 {view.youAreHost ? <PassThroughTile icon="close" label={w.t('group.endAll')} accessibilityLabel={w.t('group.endAllLabel')} onPress={() => void endForAll()} compactIcon testID="group-end-all" /> : null}
               </PassThroughTools>
             </View>
