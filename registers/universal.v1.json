@@ -469,6 +469,14 @@
   {
    "id": "blocked-words",
    "rule": "Offensive words in usernames and codes (`apps/api/src/blocked-words.v1.json`, English and Arabic first, from published lists with a licence G10 allows, never invented): the lists stay on the server (`apps/api/src/blocked-words.ts`); usernames ask `wordVerdict` and new codes `codeSpells`. Test `apps/api/test/blocked-words-used.test.ts`."
+  },
+  {
+   "id": "games",
+   "rule": "Games (`registers/swap-games.v1.json`, `world-games.v1.json`, `group-yuhshi.v1.json`): never a score, streak, count, timer, point or gift. A Swap Game is an ordinary turn (`planSwapGame`), and its answer never leaves the server before the other person's try. A person is only put in a group they asked for. The moment card never names or shows a person. Tests `apps/api/test/swap-games.test.ts`, `groups.test.ts`, `packages/registers/test/world-games.test.ts`; L20 states `m4-game-*`, `m4-spin-*`, `m4-quiz-*`, `m4-group-*`."
+  },
+  {
+   "id": "shop-pages",
+   "rule": "Shop pages on yuhshi.com (`registers/market.v1.json` `publicPages`): a YuhMarket item, YuhStore app or YuhWork service is listed there only when its maker turned it on and a person approved it. Free or Paid only, never a price, count or star. Paused shows nothing of it; removed answers 410 and its pictures stop. Check `apps/site/checks/m3.py`."
   }
  ]
 }

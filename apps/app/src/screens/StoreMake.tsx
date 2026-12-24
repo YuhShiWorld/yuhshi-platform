@@ -10,6 +10,7 @@ import { appKept, openKinds, store as S, usesFor, type AppKind, type AppPrice, t
 import { priceIn } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
 import { AppIcon } from '../components/StoreParts';
@@ -322,6 +323,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                 ) : null}
                 {wrong('price')}
               </View>
+              {a ? <OnSite kind="app" id={a.id} /> : null}
               {a?.hasLive ? <TextField label={w.t('store.whatsNew')} hint={w.t('market.whatChangedHint')} value={f.whatsNew} onChangeText={(whatsNew) => set({ whatsNew })} maxLength={L.whatsNewMax} multiline counter error={err('whatsNew')} testID="store-edit-new" /> : null}
               {a?.missing.length ? <Banner tone="info" icon="pending" message={w.t('store.stillNeeds', { what: a.missing.map((m) => w.t(`store.missing.${m}` as WordKey)).join(' · ') })} testID="store-edit-missing" /> : null}
             </>

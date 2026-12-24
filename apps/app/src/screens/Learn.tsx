@@ -17,7 +17,7 @@ import { AddToCart } from '../components/CartButton';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
 import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
-import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, useDollars } from '../components/LessonCard';
+import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, usePrice } from '../components/LessonCard';
 import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { SaveToSheet } from '../components/Lists';
@@ -41,9 +41,9 @@ let kept: { view: View4; filters: Filters } = { view: 'lessons', filters: NO_FIL
 
 function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
   const { w } = useApp();
-  const dollars = useDollars();
+  const price = usePrice();
   const details = facts([w.tn('learn.lessons', c.lessonCount), w.t(`learn.subject.${c.subject}` as WordKey), c.level === 'any' ? null : w.t(`learn.level.${c.level}` as WordKey), c.language ? languageName(c.language, w.lang) : null]);
-  const note = c.youTeach ? w.t(`learn.status.${c.status}` as WordKey) : c.finished ? w.t('learn.finished') : c.joined ? w.t('learn.joined') : c.priceCents ? dollars(c.priceCents) : w.t('learn.free');
+  const note = c.youTeach ? w.t(`learn.status.${c.status}` as WordKey) : c.finished ? w.t('learn.finished') : c.joined ? w.t('learn.joined') : c.priceCents ? price(c.priceCents) : w.t('learn.free');
   return (
     <LearnCard
       picture={c.still ? stillPath(c.still) : null}
@@ -509,7 +509,7 @@ function RatingSheet({ kind, id, onClose, onChange }: { kind: 'lesson' | 'course
 
 export function CoursePage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
-  const dollars = useDollars();
+  const price = usePrice();
   const id = useMemo(chosenCourse, []);
   const [c, setC] = useState<CourseView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -601,7 +601,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
             </>
           ) : c.priceCents ? (
             <>
-              <Text variant="heading.card" testID="course-price">{dollars(c.priceCents)}</Text>
+              <Text variant="heading.card" testID="course-price">{price(c.priceCents, c.youTeach)}</Text>
               {waiting ? <Banner tone="info" icon="pending" message={w.t('learn.payWaiting')} testID="course-pay-waiting" /> : (
                 <>
                   <Button fullWidth icon="wallet" label={w.t('learn.buy')} loading={busy === 'buy'} onPress={() => void pay()} testID="course-buy" />

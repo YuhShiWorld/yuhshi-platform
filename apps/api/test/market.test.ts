@@ -608,3 +608,55 @@ describe('YuhMarket: orders', () => {
     expect((await get(ama.sessionToken, '/v1/market/orders?as=seller')).json().orders.find((o: { listingId: string }) => o.listingId === id).sellerGets).toBe(Math.floor(here * 0.9));
   });
 });
+
+describe('YuhMarket on yuhshi.com', () => {
+  const open = async (url: string) => {
+    const r = await app.inject({ url: `/v1/public/${url}` });
+    return { status: r.statusCode, type: r.headers['content-type'], body: String(r.headers['content-type']).includes('json') ? r.json() : null };
+  };
+  const row = async (id: string) => (await db.query<{ code: string }>('SELECT code FROM market_listings WHERE id = $1', [id]))[0]!.code;
+
+  it('an approved item has a page with no price, count or file; the list and search engines only when its seller says so', async () => {
+    const ama = await seller('ama.mensah');
+    const kofi = await member('kofi@example.com', 'kofi.boateng');
+    const [one, two] = [await staffer('one@example.com'), await staffer('two@example.com')];
+    await checked(ama, one, two);
+    const id = await listed(ama, one, { prices: { once: 1000 } });
+    const code = await row(id);
+    const r = await open(`items/market/${code.toUpperCase()}`);
+    expect(r.body).toMatchObject({ private: false, index: false, title: 'Lagos nights', canonical: `/market/lagos-nights-${code}`, thing: { id, free: false, by: { username: 'ama.mensah' }, files: { count: 1 } } });
+    expect(JSON.stringify(r.body)).not.toMatch(/1000|amount|prices|userId|usr_|storage|"name"/);
+    expect((await open('shop/market')).body.items).toEqual([]);
+    // Only its seller chooses, and nothing goes back to be checked.
+    expect((await put(kofi.sessionToken, `/v1/shop/market/${id}/on-site`, { on: true })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'PUT', url: `/v1/shop/market/${id}/on-site`, payload: { on: true } })).statusCode).toBe(401);
+    expect((await put(ama.sessionToken, `/v1/shop/market/${id}/on-site`, { on: 'yes' })).statusCode).toBe(422);
+    expect((await put(ama.sessionToken, `/v1/shop/market/${id}/on-site`, { on: true })).json()).toEqual({ ok: true, on: true, link: `https://yuhshi.com/market/lagos-nights-${code}` });
+    expect((await db.query<{ state: string }>('SELECT state FROM market_listings WHERE id = $1', [id]))[0]!.state).toBe('listed');
+    const [card] = (await open('shop/market')).body.items;
+    expect(card).toMatchObject({ code, title: 'Lagos nights', path: `/market/lagos-nights-${code}` });
+    expect((await open(`shop/market?group=${card.group}&category=${card.category}`)).body.items).toHaveLength(1);
+    expect((await open(`shop/market?group=${card.group === 'video' ? 'design' : 'video'}`)).body.items).toEqual([]);
+    expect((await open(`items/market/${code}`)).body.index).toBe(true);
+    if (card.picture) {
+      expect(await open(`shop/market/${code}/pictures/${card.picture}`)).toMatchObject({ status: 200, type: 'image/webp' });
+      expect((await open(`shop/market/${code}/pictures/prv_other`)).status).toBe(404);
+    }
+    // Paused: nothing is said about it. Taken down: gone.
+    await db.query('UPDATE market_listings SET paused_at = now() WHERE id = $1', [id]);
+    expect((await open(`items/market/${code}`)).body).toEqual({ ok: true, kind: 'market', code, private: true, canonical: `/market/${code}` });
+    expect((await open('shop/market')).body.items).toEqual([]);
+    if (card.picture) expect((await open(`shop/market/${code}/pictures/${card.picture}`)).status).toBe(404);
+    await db.query('UPDATE market_listings SET paused_at = NULL, taken_down_at = now() WHERE id = $1', [id]);
+    expect((await open(`items/market/${code}`)).status).toBe(410);
+    expect((await open('items/market/zzzz2222')).status).toBe(404);
+    expect((await open('shop/wallet')).status).toBe(404);
+  });
+
+  it('a draft nobody has approved has no page, only its seller’s choice waiting', async () => {
+    const ama = await seller('ama.mensah');
+    const made = (await post(ama.sessionToken, '/v1/market/listings', { category: 'ebooks', title: 'Not ready' })).json().listing;
+    expect((await open(`items/market/${made.code}`)).status).toBe(404);
+    expect((await get(ama.sessionToken, `/v1/shop/market/${made.id}/on-site`)).json()).toEqual({ ok: true, on: false, link: null });
+  });
+});
