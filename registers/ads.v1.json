@@ -633,7 +633,6 @@
  "waitsFor": [
   "The owner's payment accounts: until then money is in test mode",
   "The Google Web Risk key for YuhCheck's list of known harmful sites (registers/yuhcheck.v1.json): until then every new web page is seen by a person",
-  "Emails about ads (registers/emails.v1.json waitsFor, session M1): until then notices in YuhShi",
   "YuhPartners' reseller share (agencies.waitsFor)"
  ],
  "decidedMore": "More places and ways to earn (owner, 2026-12-24 13:15: \"Approved all, apply and build fully\", the fourteen points): the YuhVista list, end screens, YuhStore, YuhWork and YuhExplore, YuhKin and YuhSpace feeds, YuhWorld today, YuhLetter and YuhHome; better ads cost less, local packs, Ask the business, results without tracking, agencies and resellers, YuhShi's own ads in empty places, and one ad per visit's minutes. No price changed: every new kind is paid by views or taps at the approved lowest prices.",

@@ -14,7 +14,7 @@
   "tiers": ["team", "business"],
   "seats": "The owner takes one seat, each person in the team one, and each person asked in keeps one until they answer. YuhOrg Team is for 2 to 20 people; YuhOrg Business has no upper limit here but seatsMax.",
   "seatsMax": 1000,
-  "gives": "Every seat has YuhPass Max's features. YuhPub hours are 10 a month for each seat (@yuhshi/contracts liveRules.orgHoursPerSeat). No monthly bonus YuhPoints.",
+  "gives": "Every seat has YuhPass Max's features. YuhPub hours are 10 a month for each paid seat (@yuhshi/contracts liveRules.orgHoursPerSeat), one pool for the whole team, new each month. A YuhPub stays counted for the team when its host leaves. Hours someone bought for themselves stay theirs. The business is never told who used what. No monthly bonus YuhPoints.",
   "own": "A YuhPass Max, Fam or Life of their own stays what they have; a smaller plan of their own runs on underneath and is theirs again when they leave.",
   "add": "More seats are added at once and paid for the days that are left. Fewer seats start with the next period, never below the people in the team.",
   "move": "From Team to Business, or from a month to a year: the unused part comes off. The other way waits for the end of the period.",
@@ -23,5 +23,5 @@
  },
  "home": "Tiles for what the person can open, as on the approved board, then what needs them. Listings, orders and payments are the owner's own: sellers are checked as people, so selling stays with the person. Nobody else in the team sees them.",
  "leaving": "An owner who deletes their account: the longest-serving admin becomes the owner; without an admin the business closes and everyone goes back to their own plan. A plan that is paid runs on, and nothing renews by itself until the new owner says so.",
- "waitsFor": ["YuhPub hours shared by the whole team instead of 10 for each seat (session M2)", "The payment accounts: until then plans run in test mode"]
+ "waitsFor": ["The payment accounts: until then plans run in test mode"]
 }
