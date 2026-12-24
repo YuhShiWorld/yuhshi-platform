@@ -10,6 +10,7 @@ import { appKept, openKinds, store as S, usesFor, type AppKind, type AppPrice, t
 import { priceIn } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { FileCheckLine } from '../components/MarketFileCheck';
 import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
@@ -264,6 +265,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                 <View style={{ gap: space.sm }}>
                   {head('store.field.file', w.t('store.field.fileHint', { size: w.size(S.miniApp.maxBytes) }))}
                   {a?.codeBytes ? <Text variant="body.primary" testID="store-edit-file-ready">{w.t('store.fileReady', { size: w.size(a.codeBytes) })}</Text> : null}
+                  {a?.codeBytes ? <FileCheckLine check={a.codeCheck} who="mine" id="code" /> : null}
                   <Button variant="secondary" fullWidth icon="add" label={w.t(a?.codeBytes ? 'store.changeFile' : 'store.addFile')} loading={busy === 'code'} disabled={busy !== null} onPress={() => void file()} testID="store-edit-file" />
                   {a?.codeBytes ? <Button variant="secondary" fullWidth icon="play" label={w.t('store.tryIt')} disabled={busy !== null} loading={busy === 'try'} onPress={() => void run('try', async () => { const mine = await save(); if (mine) runApp(nav, { id: mine.id, name: mine.name || w.t('store.untitled') }, true); })} testID="store-edit-try" /> : null}
                   {wrong('code')}

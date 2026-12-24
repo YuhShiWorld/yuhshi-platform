@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { store as S, type AppKind, type AppPrice, type AppUse } from '@yuhshi/registers/store';
 import { call } from '../lib/api';
 import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Announce } from './MarketViews';
+import { FileCheckWords, type FileCheck } from './FileCheckWords';
 
 /**
  * The YuhStore desk (session M3; safety assessment S1). Content staff go through four checks on every app and every new
@@ -12,7 +13,7 @@ import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Annou
  */
 interface Waiting {
   id: string; code: string; kind: AppKind; category: string; name: string; line: string; about: string; uses: AppUse[]; newUses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: string; price: AppPrice;
-  address: string | null; returns: string[]; codeBytes: number | null; icon: { id: string } | null; pictures: { id: string }[]; whatsNew: string | null; dev: string | null; by: string | null; own: boolean; isUpdate: boolean;
+  address: string | null; returns: string[]; codeBytes: number | null; codeCheck?: FileCheck; icon: { id: string } | null; pictures: { id: string }[]; whatsNew: string | null; dev: string | null; by: string | null; own: boolean; isUpdate: boolean;
 }
 interface Found { id: string; code: string; name: string; line: string; kind: AppKind; by: string | null; running: boolean; off: boolean; pick: boolean; own: boolean; reasons: string[] }
 interface Review { id: string; stars: number; words: string; name: string; reason: string }
@@ -80,10 +81,11 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
       ) : null}
       {a.kind === 'mini-app' ? (
         <div className="stack-sm">
-          <div className="row">
+          <FileCheckWords check={a.codeCheck} />
+          {a.codeCheck === 'harmful' ? null : <div className="row">
             <button type="button" className="button secondary" aria-expanded={trying} onClick={() => setTrying(!trying)}>{trying ? 'Close the app' : 'Try the app'}</button>
             <a className="button secondary" href={`${base(a.id)}/code`}>Download its file{a.codeBytes ? `, ${size(a.codeBytes)}` : ''}</a>
-          </div>
+          </div>}
           {trying ? <TryApp id={a.id} name={a.name} /> : null}
         </div>
       ) : a.address ? (

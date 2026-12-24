@@ -2,6 +2,7 @@
  * YuhStore in the app: what the server sends, which app is open, and its words. What an app can use, its price and
  * whether it runs are always the server's answers (apps/api/src/modules/store.ts).
  */
+import type { FileCheck } from './components/MarketFileCheck';
 import { Platform } from 'react-native';
 import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -28,7 +29,7 @@ export type YourApp = StoreCard & { uses: AppUse[]; keeps: string; install: Stor
 type Pic = { id: string; status: string; width: number; height: number };
 export type MadeApp = {
   id: string; code: string; kind: AppKind; category: string; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: 'yes' | 'partly' | 'no'; price: AppPrice; family: boolean;
-  address: string | null; returns: string[]; codeBytes: number | null; icon: Pic | null; pictures: Pic[]; whatsNew: string | null; state: 'draft' | 'waiting' | 'listed' | 'declined'; reason: string | null; off: boolean; paused: boolean; hasLive: boolean; version: number;
+  address: string | null; returns: string[]; codeBytes: number | null; codeCheck?: FileCheck; icon: Pic | null; pictures: Pic[]; whatsNew: string | null; state: 'draft' | 'waiting' | 'listed' | 'declined'; reason: string | null; off: boolean; paused: boolean; hasLive: boolean; version: number;
   running: boolean; hasSecret: boolean; missing: string[]; keepsOfPrice: number | null; people: number | null;
 };
 export type Developer = { ageChecked: boolean; rulesRead: boolean; name: string | null; paused: string | null; verified: boolean; maySell: boolean };

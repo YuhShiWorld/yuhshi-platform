@@ -19,6 +19,7 @@ rules are in `registers/store.v1.json` and `yuhstoreRules` (`@yuhshi/contracts`)
 | Bought or fake reviews and rank | Only people who opened the app at least a day earlier; one review each; the developer can't review their own; stars from 10; no way to pay for a place; picks are chosen by people, at most 3, always labelled | `test/store.test.ts` |
 | Harm found later | Safety staff switch an app off for everyone at once: it can't run, keys end, held payments go back and everyone who has it reads why | `test/store.test.ts` |
 | Staff deciding for themselves | Nobody checks, picks or switches off their own app | `test/store.test.ts` |
+| A virus in a mini app's file | The sealed frame, a person's check, and the virus check every shop file gets; a harmful one is switched off for everyone at once | `src/market/file-check.ts`; waits for the service's account |
 | Harmful pictures | YuhShi's own scan on every icon and picture; anything about a child stops the account and is kept only as the law requires | same path as YuhMarket |
 | Minors | Getting, making and connecting apps need the age check | `test/store.test.ts` |
 | An app opened during a G-YuhGo sees, hears or learns about the call | It has no camera, microphone or network, and nothing tells it that a call is on or who is in it. `m3_frame.py` tries every way out over a call too, where YuhShi itself already has the camera | `m3_frame.py`, `apps/app/test/call-apps.test.tsx` |

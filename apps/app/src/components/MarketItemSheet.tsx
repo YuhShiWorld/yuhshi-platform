@@ -18,6 +18,7 @@ import { useShopWords } from './ShopWords';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
 import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem } from '../market';
+import { NoScreenshots } from '../no-screenshots';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from '../screens/Shell';
 import { breakable } from '../text-breaks';
@@ -142,6 +143,8 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
         </View>
       ) : (
         <View style={{ gap: space.md }}>
+          {/* Until it is theirs, Android takes no screenshot of it; elsewhere the mark protects it. */}
+          {item.clean ? null : <NoScreenshots />}
           <Preview item={item} zoom={zoom} page={page} headers={headers} />
           {item.pictures.length > 1 && !item.clip ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
@@ -301,7 +304,7 @@ function VideoPreview({ item, zoom, headers, label }: { item: MarketItem; zoom: 
   });
   const aspect = item.clip!.width && item.clip!.height ? item.clip!.width / item.clip!.height : 16 / 9;
   const most = zoom ? height * 0.55 : width >= parts.market.wideFrom ? parts.market.viewWide : parts.market.view;
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', maxWidth: Math.round(most * aspect), aspectRatio: aspect, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={zoom ? 'market-video-zoomed' : 'market-video'} />;
+  return <VideoView player={player} surfaceType={item.clean ? 'surfaceView' : 'textureView'} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', maxWidth: Math.round(most * aspect), aspectRatio: aspect, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={zoom ? 'market-video-zoomed' : 'market-video'} />;
 }
 
 /** The same lists videos are saved to: Watch later, Favourites and the person's own (rule 34). */
