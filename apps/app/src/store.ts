@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import type { AppKind, AppPrice, AppUse } from '@yuhshi/registers/store';
+import type { TogetherWay } from '@yuhshi/registers/together';
 import { fromLink, isolate, type Say } from './market';
 import type { Navigate } from './screens/Shell';
 
@@ -17,7 +18,7 @@ export type StoreCard = {
 export type StoreInstall = { allowed: AppUse[]; toAsk: AppUse[]; openedAt: string; ended: boolean; endsAt: string | null; trialUntil: string | null; mayUse: boolean; paidUntil: string | null; orderId: string | null; fromFamily: boolean; shared: boolean; team: string | null };
 export type StoreReview = { id: string; stars: number; words: string; usedDays: number; at: string; reply: string | null; mine: boolean };
 export type StoreApp = StoreCard & {
-  about: string; uses: AppUse[]; keeps: string; languages: string[]; offline: 'yes' | 'partly' | 'no'; bytes: number | null; family: boolean; age: number; version: number; whatsNew: string | null; site: string | null;
+  about: string; uses: AppUse[]; keeps: string; languages: string[]; offline: 'yes' | 'partly' | 'no'; bytes: number | null; family: boolean; /** Showing it to everyone in a G-YuhGo. */ together?: TogetherWay; age: number; version: number; whatsNew: string | null; site: string | null;
   priceCountry: string | null; running: boolean; offReason: string | null; pictures: { id: string; width: number; height: number }[]; install: StoreInstall | null; familyHas: boolean; canShare: boolean; teamHas: { id: string; name: string } | null; notForWork: string[]; teams: { id: string; name: string }[]; refundUntil: string | null; reviewList: StoreReview[]; canReview: boolean;
 };
 /** An app in one business, for its owner and admins (registers/store.v1.json team). `lines`, `next` and the price only for the owner. */
@@ -25,17 +26,17 @@ export type TeamApp = {
   id: string; name: string; line: string; category: string; icon: string | null; free: boolean; state: 'allowed' | 'not-for-work' | null; places: number; used: number; running: boolean;
   next?: number; price?: { amount: number; currency: string; monthly: boolean } | null; lines?: { id: string; places: number; until: string | null; ended: boolean; orderId: string; refundUntil: string | null }[];
 };
-export type YourApp = StoreCard & { uses: AppUse[]; keeps: string; install: StoreInstall; running: boolean; offReason: string | null };
+export type YourApp = StoreCard & { uses: AppUse[]; keeps: string; together?: TogetherWay; install: StoreInstall; running: boolean; offReason: string | null };
 type Pic = { id: string; status: string; width: number; height: number };
 export type MadeApp = {
-  id: string; code: string; kind: AppKind; category: string; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: 'yes' | 'partly' | 'no'; price: AppPrice; family: boolean;
+  id: string; code: string; kind: AppKind; category: string; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: 'yes' | 'partly' | 'no'; price: AppPrice; family: boolean; together?: TogetherWay;
   address: string | null; returns: string[]; codeBytes: number | null; codeCheck?: FileCheck; icon: Pic | null; pictures: Pic[]; whatsNew: string | null; state: 'draft' | 'waiting' | 'listed' | 'declined'; reason: string | null; off: boolean; paused: boolean; hasLive: boolean; version: number;
   running: boolean; hasSecret: boolean; missing: string[]; keepsOfPrice: number | null; people: number | null;
 };
 export type Developer = { ageChecked: boolean; rulesRead: boolean; name: string | null; paused: string | null; verified: boolean; maySell: boolean };
 
 let app: string | null = fromLink('/market/app', idPrefixes.app);
-let run: { id: string; name: string; trying: boolean } | null = null;
+let run: { id: string; name: string; trying: boolean; two?: boolean } | null = null;
 let making: string | null = null;
 export const chosenApp = () => app;
 export const runningApp = () => run;
@@ -44,8 +45,8 @@ export function openApp(nav: Navigate, id: string): void {
   app = id;
   nav.open('discover.store-app');
 }
-export function runApp(nav: Navigate, a: { id: string; name: string }, trying = false): void {
-  run = { id: a.id, name: a.name, trying };
+export function runApp(nav: Navigate, a: { id: string; name: string }, trying = false, two = false): void {
+  run = { id: a.id, name: a.name, trying, two };
   // Back goes to where it was opened from: the developer's form, or this app's own page.
   if (trying) making = a.id;
   else app = a.id;

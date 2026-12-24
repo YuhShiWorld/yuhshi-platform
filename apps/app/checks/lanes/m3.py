@@ -176,6 +176,11 @@ def store(setup, method, path, q):
         words = (q.get('q') or [''])[0].lower()
         items = [] if setup == 'm3-store-empty' else [a for a in APPS if not words or words in a['name'].lower()]
         return 200, {'ok': True, 'picks': [] if words or not items else [APPS[0], APPS[2]], 'items': items, 'more': not words and bool(items)}
+    if path.startswith('/v1/store/together/'):
+        joined = setup in ('group-m3-together-joined', 'group-m3-together-run')
+        shown = {'id': 'shn_1', 'app': {'id': 'app_1', 'name': APPS[0]['name']}, 'by': 'usr_go1', 'mayStop': joined, 'needsApp': setup == 'group-m3-together-needs', 'seat': 2 if joined else None,
+                 'people': [{'userId': 'usr_go1', 'seat': 1}, {'userId': 'usr_me', 'seat': 2}] if joined else []}
+        return 200, {'ok': True, 'shown': shown if setup.startswith('group-m3-together') and setup != 'group-m3-together-ask' else None}
     if path == '/v1/store/mine':
         full = lambda a, **i: {**a, 'has': True, 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'install': {**HAS, **i}, 'running': True, 'offReason': None}
         if setup == 'm3-store-family':
@@ -190,17 +195,17 @@ def store(setup, method, path, q):
     if path == '/v1/store/making':
         rules = setup != 'm3-store-rules'
         return 200, {'ok': True, 'developer': {'ageChecked': True, 'rulesRead': rules, 'name': 'LinguaWorks' if rules else None, 'paused': None, 'verified': False, 'maySell': False}, 'apps': [] if not rules else [
-            made(1, 'PhraseQuest', 'mini-app', 'listed', people=1240), made(2, 'TutorBridge', 'connected-app', 'declined', reason='The sign-in page can’t be used with a keyboard.', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None),
+            made(1, 'PhraseQuest', 'mini-app', 'listed', people=1240, together='everyone'), made(2, 'TutorBridge', 'connected-app', 'declined', reason='The sign-in page can’t be used with a keyboard.', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None),
             made(3, 'Word of the day for travellers', 'mini-app', 'draft', codeBytes=None, missing=['code', 'icon']), made(4, 'Culture Cards', 'mini-app', 'waiting')]}
     m = re.match(r'^/v1/store/apps/(app_\d)(/\w+)?$', path)
     if m:
         a = next(x for x in APPS if x['id'] == m.group(1))
-        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'group-m3-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
+        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'group-m3-run': HAS, 'group-m3-together-run': HAS, 'group-m3-together-ask': HAS, 'group-m3-together-joined': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
         if m.group(2) == '/allow':
             return 200, {'ok': True, 'install': HAS}
         if m.group(2):
             return 200, {'ok': True, 'answer': {'ok': True, 'value': None}}
-        return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
+        return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'together': 'everyone' if setup.startswith('group-m3-together') else 'no', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
                                          'family': setup.startswith('m3-store-family'), 'familyHas': setup == 'm3-store-family-get', 'canShare': setup == 'm3-store-family-share', 'teamHas': {'id': 'org_1', 'name': ORG} if setup == 'm3-store-team-get' else None, 'notForWork': ['Night School of Languages'] if setup == 'm3-store-team-get' else [], 'teams': [{'id': 'org_1', 'name': ORG}, {'id': 'org_2', 'name': 'Night School of Languages'}] if setup == 'm3-store-team-get' else [], 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
                                          'install': have, 'has': bool(have), 'refundUntil': None, 'canReview': setup == 'm3-store-review', 'reviewList': [
                                              {'id': 'arv_1', 'stars': 5, 'words': 'Made practising Twi fun. My aunt noticed.', 'usedDays': 21, 'at': '2026-12-20T10:00:00.000Z', 'reply': 'Thank you! More Twi rounds are coming.', 'mine': False},
@@ -437,14 +442,31 @@ def prepare_work(page, setup):
 def prepare_call(page, setup):
     see = lambda tid: page.get_by_test_id(tid).first.wait_for()
     page.route('**/v1/store/**/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    if setup in ('group-m3-together-line', 'group-m3-together-needs'):
+        see('app-together')
+        return page.wait_for_timeout(500)
+    if setup.startswith('group-m3-together'):
+        # The page of the app itself is looked at by m3_frame.py; here an empty one that says it is there.
+        # The checks' own set-up writes to localStorage in every frame, which a sealed one refuses: only for this picture the
+        # frame has no seal. m3_frame.py tries the seal itself.
+        page.evaluate("(() => { const set = Element.prototype.setAttribute; HTMLIFrameElement.prototype.setAttribute = function (k, v) { if (k !== 'sandbox') set.call(this, k, v); }; })()")
+        page.route('**/v1/store/apps/*/run', lambda route: route.fulfill(status=200, content_type='text/html', body='<p style="font:18px system-ui;padding:20px">What does “Medaase” mean?</p><script>parent.postMessage({yuhshi:1,here:1},"*")</script>'))
     # On small screens and large text the button sits in More (rule 63).
     if page.get_by_test_id('group-apps').count() == 0:
         page.get_by_test_id('group-more').click()
     page.get_by_test_id('group-apps').click()
-    see('call-apps-none' if setup == 'group-m3-none' else 'store-app-app_1')
+    if setup == 'group-m3-together-joined':
+        see('call-app-together')
+    else:
+        see('call-apps-none' if setup == 'group-m3-none' else 'store-app-app_1')
     if setup == 'group-m3-ask':
         page.get_by_test_id('store-app-app_1').click()
         see('store-uses-never')
+    if setup.startswith('group-m3-together'):
+        if setup.endswith('-ask'):
+            page.get_by_test_id('store-app-app_1').click()
+        page.get_by_test_id('call-app-together').click()
+        see('call-app-together-how')
     if setup == 'group-m3-app':
         # Lost connection, as in m3-store-run: a running app is looked at by m3_frame.py.
         page.route('**/v1/store/apps/app_1', lambda route: route.fulfill(status=503, json={'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}))

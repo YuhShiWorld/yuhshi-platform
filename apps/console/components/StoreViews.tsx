@@ -2,18 +2,19 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { store as S, type AppKind, type AppPrice, type AppUse } from '@yuhshi/registers/store';
+import { twoCopies, type Shared, type TogetherWay } from '@yuhshi/registers/together';
 import { call } from '../lib/api';
 import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Announce } from './MarketViews';
 import { FileCheckWords, type FileCheck } from './FileCheckWords';
 
 /**
- * The YuhStore desk (session M3; safety assessment S1). Content staff go through four checks on every app and every new
+ * The YuhStore desk (session M3; safety assessment S1). Content staff go through every check on every app and every new
  * version before anyone sees it, and choose up to 3 labelled picks; safety staff switch an app off for everyone at once
  * and remove reviews. Nobody decides on their own app.
  */
 interface Waiting {
   id: string; code: string; kind: AppKind; category: string; name: string; line: string; about: string; uses: AppUse[]; newUses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: string; price: AppPrice;
-  address: string | null; returns: string[]; codeBytes: number | null; codeCheck?: FileCheck; icon: { id: string } | null; pictures: { id: string }[]; whatsNew: string | null; dev: string | null; by: string | null; own: boolean; isUpdate: boolean;
+  address: string | null; returns: string[]; codeBytes: number | null; codeCheck?: FileCheck; icon: { id: string } | null; pictures: { id: string }[]; whatsNew: string | null; dev: string | null; by: string | null; own: boolean; isUpdate: boolean; together?: TogetherWay;
 }
 interface Found { id: string; code: string; name: string; line: string; kind: AppKind; by: string | null; running: boolean; off: boolean; pick: boolean; own: boolean; reasons: string[] }
 interface Review { id: string; stars: number; words: string; name: string; reason: string }
@@ -25,6 +26,7 @@ const CHECKS: Record<string, string> = {
   privacy: 'It asks only for what it needs, and its privacy label says what it really keeps',
   accessibility: 'It works with a screen reader, a keyboard and large text',
   works: 'It opens and does what its words say',
+  together: 'Tried with two people: both see the same thing, someone who joins late catches up, and it shows no names it wasn’t given',
 };
 const priceOf = (p: AppPrice) => (p.free || !p.amount ? 'Free' : `${dollars(p.amount)}${p.way === 'monthly' ? ' a month' : ''}${p.trialDays ? `, ${p.trialDays}-day trial` : ''}`);
 const base = (id: string) => `/internal/v1/store/apps/${id}`;
@@ -36,7 +38,7 @@ export function StoreAppsView({ announce }: { announce: Announce }) {
     <div className="stack">
       <div className="intro">
         <h1>YuhStore</h1>
-        <p className="muted">Nobody sees an app or a new version until you approve it. Try it, read what it asks for, and go through all four checks.</p>
+        <p className="muted">Nobody sees an app or a new version until you approve it. Try it, read what it asks for, and go through every check.</p>
       </div>
       <List label="Apps waiting" none="No apps waiting." list={waiting}>{(a) => <AppCard key={a.id} a={a} announce={announce} done={() => { void waiting.load(); void listed.load(); }} />}</List>
       <List label="Choose YuhShi picks" none="No apps in YuhStore yet." list={listed}>{(a) => <PickCard key={a.id} a={a} announce={announce} done={() => void listed.load()} />}</List>
@@ -48,9 +50,11 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
   const [reason, setReason] = useState('');
   const [checked, setChecked] = useState<string[]>([]);
   const [trying, setTrying] = useState(false);
+  const together = a.together !== undefined && a.together !== 'no';
+  const checks = [...S.checks, ...(together ? [S.checkTogether] : [])];
   const { busy, problem, send } = useDecision(announce, done);
   const id = useId();
-  const all = S.checks.every((c) => checked.includes(c));
+  const all = checks.every((c) => checked.includes(c));
   return (
     <li className="card review" data-part="card" data-testid={`store-waiting-${a.id}`}>
       <div className="stack-sm">
@@ -66,6 +70,7 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
         {a.isUpdate && a.newUses.length ? <p className="message attention">New in this version, asked of everyone again: {a.newUses.map((u) => USE[u]).join(', ')}</p> : null}
         <p className="small break">Says it keeps: {a.keeps}</p>
         <p className="small">{a.lite ? 'Works on Lite' : 'Not on Lite'} · {{ yes: 'works offline', partly: 'partly works offline', no: 'needs a connection' }[a.offline]} · {a.languages.join(', ')}</p>
+        {together ? <p className="small">Can be shown to everyone in a G-YuhGo: {a.together === 'owners' ? 'only people who have it can join' : 'everyone in the call can join'}</p> : null}
         {a.address ? <p className="small break">Opens at {a.address}</p> : null}
         {a.returns.length ? <p className="small break">Sends people back to {a.returns.join(', ')}</p> : null}
       </div>
@@ -86,7 +91,7 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
             <button type="button" className="button secondary" aria-expanded={trying} onClick={() => setTrying(!trying)}>{trying ? 'Close the app' : 'Try the app'}</button>
             <a className="button secondary" href={`${base(a.id)}/code`}>Download its file{a.codeBytes ? `, ${size(a.codeBytes)}` : ''}</a>
           </div>}
-          {trying ? <TryApp id={a.id} name={a.name} /> : null}
+          {trying ? together ? <TryTwo id={a.id} name={a.name} /> : <TryApp id={a.id} name={a.name} /> : null}
         </div>
       ) : a.address ? (
         <div className="row"><a className="button secondary" href={a.address} target="_blank" rel="noreferrer noopener">Open its site</a></div>
@@ -97,7 +102,7 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
         <>
           <fieldset className="stack-sm" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
             <legend><strong>Checks</strong></legend>
-            {S.checks.map((c) => <label key={c} className="check"><input type="checkbox" checked={checked.includes(c)} onChange={(e) => setChecked((x) => (e.target.checked ? [...x, c] : x.filter((y) => y !== c)))} />{CHECKS[c]}</label>)}
+            {checks.map((c) => <label key={c} className="check"><input type="checkbox" checked={checked.includes(c)} onChange={(e) => setChecked((x) => (e.target.checked ? [...x, c] : x.filter((y) => y !== c)))} />{CHECKS[c]}</label>)}
           </fieldset>
           <div className="field">
             <label htmlFor={id}>Reason the developer reads (needed to decline)</label>
@@ -114,18 +119,40 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
   );
 }
 
+/** The app as two people in a G-YuhGo have it: what one does shows in the other's copy. */
+function TryTwo({ id, name }: { id: string; name: string }) {
+  const [pair] = useState(twoCopies);
+  return (
+    <div className="row" style={{ alignItems: 'flex-start' }}>
+      {pair.map((shared, i) => (
+        <div key={i} className="stack-sm" style={{ flex: '1 1 280px', minWidth: 0 }}>
+          <p className="small"><strong>Person {i + 1}</strong></p>
+          <TryApp id={id} name={`${name}, person ${i + 1}`} shared={shared} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The app in the same sealed frame people get, answered with made-up details, never a member's. */
-function TryApp({ id, name }: { id: string; name: string }) {
+function TryApp({ id, name, shared = null }: { id: string; name: string; shared?: Shared | null }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const kept = useRef<unknown>(null);
   useEffect(() => {
+    let stop: (() => void) | undefined;
     const hear = (e: MessageEvent) => {
       const to = frame.current?.contentWindow;
       const d = e.data as { yuhshi?: number; here?: number; id?: number; use?: string; write?: unknown } | null;
       if (!to || e.source !== to || d?.yuhshi !== 1) return;
       const say = (m: object) => to.postMessage({ yuhshi: 1, ...m }, '*');
-      if (d.here) return say({ hello: { lang: 'en', dir: 'ltr', dark: matchMedia('(prefers-color-scheme: dark)').matches, lite: false, still: false, largeText: false } });
+      if (d.here) {
+        say({ hello: { lang: 'en', dir: 'ltr', dark: matchMedia('(prefers-color-scheme: dark)').matches, lite: false, still: false, largeText: false, together: Boolean(shared) } });
+        stop?.();
+        stop = shared?.listen((together) => say({ together }));
+        return;
+      }
       if (typeof d.id !== 'number') return;
+      if (d.use === 'together') return say({ id: d.id, ...(shared ? shared.fromApp(d.write) : { ok: false, why: 'not-now' }) });
       if (d.use === 'save') {
         if ('write' in d) kept.current = d.write;
         return say({ id: d.id, ok: true, value: 'write' in d ? true : kept.current });
@@ -134,8 +161,11 @@ function TryApp({ id, name }: { id: string; name: string }) {
       say(sample ? { id: d.id, ok: true, value: sample } : { id: d.id, ok: false, why: 'unknown' });
     };
     window.addEventListener('message', hear);
-    return () => window.removeEventListener('message', hear);
-  }, []);
+    return () => {
+      stop?.();
+      window.removeEventListener('message', hear);
+    };
+  }, [shared]);
   return <iframe ref={frame} src={`${base(id)}/try`} title={`${name}, being tried`} sandbox="allow-scripts" referrerPolicy="no-referrer" allow="" style={{ width: '100%', maxWidth: 420, height: 480, border: '1px solid var(--yh-card-border-color, currentColor)', borderRadius: 12 }} />;
 }
 
