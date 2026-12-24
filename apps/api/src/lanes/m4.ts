@@ -2,6 +2,7 @@
 import type { Lane } from './index';
 import { sweepLearnSales } from '../learn-sales';
 import { sweepSwapGames } from '../swap-games';
+import { sweepTurnWings } from '../turn-wings';
 import { groupsModule, sweepGroups } from '../modules/groups';
 import { duetsModule, sweepDuets } from '../modules/duets';
 import { exploreModule, sweepExploreReminders } from '../modules/explore';
@@ -11,4 +12,4 @@ import { invitesModule, sweepInvites } from '../modules/invites';
 import { liveMomentsModule, sweepLiveMoments } from '../modules/live-moments';
 import { sweepYuhshiDay, yuhshiDayModule } from '../modules/yuhshi-day';
 
-export const m4: Lane = { modules: [learnModule, learnPublicModule, exploreModule, yuhshiDayModule, invitesModule, groupsModule, liveMomentsModule, duetsModule], jobs: [{ name: 'explore-reminders', every: 60_000, run: sweepExploreReminders }, { name: 'learn-sales', every: 60_000, run: sweepLearnSales }, { name: 'yuhshi-day', every: 60_000, run: sweepYuhshiDay }, { name: 'invites', every: 60_000, run: sweepInvites }, { name: 'swap-games', every: 3_600_000, run: sweepSwapGames }, { name: 'groups', every: 60_000, run: sweepGroups }, { name: 'live-moments', every: 3_600_000, run: sweepLiveMoments }, { name: 'duets', every: 60_000, run: sweepDuets }] };
+export const m4: Lane = { modules: [learnModule, learnPublicModule, exploreModule, yuhshiDayModule, invitesModule, groupsModule, liveMomentsModule, duetsModule], jobs: [{ name: 'explore-reminders', every: 60_000, run: sweepExploreReminders }, { name: 'learn-sales', every: 60_000, run: sweepLearnSales }, { name: 'yuhshi-day', every: 60_000, run: sweepYuhshiDay }, { name: 'invites', every: 60_000, run: sweepInvites }, { name: 'swap-games', every: 3_600_000, run: sweepSwapGames }, { name: 'turn-wings', every: 3_600_000, run: sweepTurnWings }, { name: 'groups', every: 60_000, run: sweepGroups }, { name: 'live-moments', every: 3_600_000, run: sweepLiveMoments }, { name: 'duets', every: 60_000, run: sweepDuets }] };

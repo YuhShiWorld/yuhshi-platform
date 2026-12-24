@@ -379,4 +379,20 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       CREATE TRIGGER duets_blocked AFTER INSERT ON blocks FOR EACH ROW EXECUTE FUNCTION duets_blocked();
     `,
   },
+  {
+    // Wings (registers/turn-wings.v1.json): user_id answered the other person's turn `step`, once.
+    id: 'm4_013_turn_wings',
+    sql: `
+      CREATE TABLE turn_wings (
+        exchange_id text NOT NULL REFERENCES exchanges (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        step text NOT NULL,
+        kind text NOT NULL,
+        lang text NOT NULL,
+        form int NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (exchange_id, user_id, step)
+      );
+    `,
+  },
 ];

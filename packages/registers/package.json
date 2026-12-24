@@ -79,6 +79,7 @@
     "./live-moments": "./src/live-moments.ts",
     "./live-games": "./src/live-games.ts",
     "./duets": "./src/duets.ts",
+    "./turn-wings": "./src/turn-wings.ts",
     "./swap-games": "./src/swap-games.ts",
     "./world-games": "./src/world-games.ts"
   }

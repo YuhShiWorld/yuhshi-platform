@@ -56,6 +56,8 @@ def mounted(screen, part):
 # These are looked at once M's own screens show them (claude/patches/m4-invite-doors.patch and m4-games-doors.patch).
 if mounted('Yuhshi.tsx', '<SwapGame'):
     STATES += [(f'm4-game-{x}', GAMES, True, f'm4-game-{x}') for x in ('offer', 'choose', 'act', 'draw', 'drawn', 'sound', 'lines', 'dish', 'move', 'guess', 'guess-line', 'guess-dish', 'said', 'card')]
+if mounted('Yuhshi.tsx', '<TurnWing'):
+    STATES += [(f'm4-wing-{x}', GAMES, True, f'm4-wing-{x}') for x in ('offer', 'choose', 'given', 'back', 'theirs')]
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
@@ -259,6 +261,42 @@ def game_answer(st, method, path):
     elif x == 'card':
         one.update(status='completed', next=None, turns=[turn('me', 'share', 'Red rice with a smoky taste, at every wedding'), turn('them', 'try'), turn('them', 'share', lines), turn('me', 'try')], games=[game('me', 'taste-tell', None, 'Jollof rice', 'Paella'), game('them', 'two-truths', ['1', '2', '3'], '2', '1')])
     return 200, {'ok': True, 'exchanges': [one]}
+
+
+def wing_answer(st, method, path):
+    """Wings in a YuhShi: Ana's turns can be answered; `theirs` shows hers on yours, in Portuguese and Yoruba."""
+    if path == '/v1/me' and method == 'GET':
+        return 200, {'ok': True, 'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9V0W', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'namesSet': True, 'ageChecked': True, 'country': 'NG', 'languages': ['yo', 'pt'], 'signupComplete': True}
+    if path != '/v1/exchanges' or method != 'GET':
+        return None
+    x = st[len('m4-wing-'):]
+    status, data = game_answer('m4-game-offer', method, path)
+    one = data['exchanges'][0]
+    turn = lambda by, step, words, wing=None: {'by': by, 'step': step, 'words': words, 'card': None, 'wing': wing, 'at': '2027-01-02T08:00:00.000Z', **({'opened': True, 'editSeconds': 0, 'editsLeft': 5, 'removable': False} if by == 'me' else {})}
+    given = {'kind': 'more', 'lang': 'en', 'form': 0} if x in ('given', 'back') else None
+    if x == 'theirs':
+        one.update(status='completed', next=None, turns=[turn('me', 'share', 'Ẹ káàárọ̀ means good morning.', {'kind': 'thanks', 'lang': 'pt', 'form': 1}), turn('them', 'try', 'Ẹ káàárọ̀!'), turn('them', 'share', 'Bom dia is ours.', {'kind': 'beautiful', 'lang': 'yo', 'form': 0}), turn('me', 'try', 'Bom dia!', {'kind': 'well-done', 'lang': 'en', 'form': 0})])
+    else:
+        one.update(role='partner', next='try', turns=[turn('them', 'share', 'We throw white flowers into the sea at New Year.', given)])
+    return status, data
+
+
+def wings(page, tid, x):
+    tid('exchange-xch_1').wait_for()
+    if x == 'theirs':
+        return tid('wing-theirs-xch_1-share').scroll_into_view_if_needed()
+    if x == 'given':
+        return tid('wing-given-xch_1-share').scroll_into_view_if_needed()
+    tid('wing-given-xch_1-share' if x == 'back' else 'wing-open-xch_1-share').click()
+    choices = tid('wing-choices-xch_1-share')
+    choices.wait_for()
+    if x == 'offer':
+        tid('wing-beautiful-0').click()
+        choices.wait_for(state='hidden')
+        return tid('wing-given-xch_1-share').scroll_into_view_if_needed()
+    if x == 'back':
+        return tid('wing-back-xch_1-share').scroll_into_view_if_needed()
+    choices.scroll_into_view_if_needed()
 
 
 def games(page, tid, x):
@@ -610,6 +648,10 @@ def answer(api, method, path, req):
         got = game_answer(st, method, path)
         if got:
             return got
+    if st.startswith('m4-wing-'):
+        got = wing_answer(st, method, path)
+        if got:
+            return got
     if st.startswith('m4-day-') and path.startswith('/v1/day'):
         return day_answer(st, path)
     if st.startswith('m4-day-') and path.startswith('/v1/market/items/'):
@@ -750,6 +792,9 @@ def prepare(page, setup):
     if setup.startswith('m4-game-'):
         games(page, tid, setup[len('m4-game-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-wing-'):
+        wings(page, tid, setup[len('m4-wing-'):])
+        return page.wait_for_timeout(1700)
     if setup.startswith(('m4-ask-', 'm4-party-')):
         live_room(page, tid, setup)
         return page.wait_for_timeout(500)
@@ -884,6 +929,12 @@ def check(page, name):
           if (/\\d+[^\\S\\n]*(%|votes?|answers?|people)/i.test(card)) out.push('a number of answers shows');
           return out;
         }""")
+    if name.startswith('m4-wing-'):
+        said = page.evaluate("() => document.querySelector('[data-testid=exchange-xch_1]').innerText")
+        want = {'theirs': ['Obrigada!', 'Ó rẹwà!', 'Well done!'], 'choose': ['Ẹ kú iṣẹ́!'], 'given': ['Tell me more!'], 'back': ['Tell me more!'], 'offer': ['Ó rẹwà!']}[name[len('m4-wing-'):]]
+        out += [f'the phrase is not shown: {p}' for p in want if p not in said.replace('\u2068', '').replace('\u2069', '')]
+        if re.search(r'\d+\s*(reactions|تفاعل)', said, re.I):
+            out.append('a count of reactions shows')
     if name.startswith('m4-duet-'):
         out += page.evaluate("""() => {
           const out = [], el = (id) => document.querySelector('[data-testid="' + id + '"]'), box = (id) => el(id)?.getBoundingClientRect();

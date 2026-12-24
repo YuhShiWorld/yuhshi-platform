@@ -1,0 +1,219 @@
+{
+ "version": 1,
+ "source": "Master Blueprint L23: \"Reactions with meaning: quick reactions shown as small wing gestures and phrases in the sender's language (\"Asante!\", \"Obrigado!\"), seen only by the people in the exchange, never counted publicly.\" (owner, 2026-12-24: \"Go\")",
+ "rule": "In a YuhShi, a person may answer each of the other person's turns with one small wing gesture and its phrase in a language they speak. The other person sees the phrase as it is said, with its meaning in their own language. Only the two people see it; it is never counted, never told to anyone else, earns nothing, sends no notice and can be changed or taken back. The wings are YuhShi's leaf-wings, never the locked logo's.",
+ "kinds": [
+  {
+   "id": "thanks",
+   "gesture": "The two wings fold together and bow"
+  },
+  {
+   "id": "well-done",
+   "gesture": "The wings open wide and lift twice"
+  },
+  {
+   "id": "beautiful",
+   "gesture": "The wings flutter with a spark above them"
+  },
+  {
+   "id": "more",
+   "gesture": "One wing beckons"
+  }
+ ],
+ "where": [
+  "active",
+  "completed"
+ ],
+ "phrases": {
+  "en": {
+   "thanks": [
+    "Thank you!"
+   ],
+   "well-done": [
+    "Well done!"
+   ],
+   "beautiful": [
+    "Beautiful!"
+   ],
+   "more": [
+    "Tell me more!"
+   ]
+  },
+  "fr": {
+   "thanks": [
+    "Merci !"
+   ],
+   "well-done": [
+    "Bien joué !"
+   ],
+   "beautiful": [
+    "Magnifique !"
+   ],
+   "more": [
+    "Raconte encore !"
+   ]
+  },
+  "es": {
+   "thanks": [
+    "¡Gracias!"
+   ],
+   "well-done": [
+    "¡Bien hecho!"
+   ],
+   "beautiful": [
+    "¡Qué bonito!"
+   ],
+   "more": [
+    "¡Cuéntame más!"
+   ]
+  },
+  "pt": {
+   "thanks": [
+    "Obrigado!",
+    "Obrigada!"
+   ],
+   "well-done": [
+    "Muito bem!"
+   ],
+   "beautiful": [
+    "Que lindo!"
+   ],
+   "more": [
+    "Conte mais!"
+   ]
+  },
+  "ar": {
+   "thanks": [
+    "شكرًا!"
+   ],
+   "well-done": [
+    "أحسنت!"
+   ],
+   "beautiful": [
+    "جميل!"
+   ],
+   "more": [
+    "أريد أن أعرف المزيد!"
+   ]
+  },
+  "sw": {
+   "thanks": [
+    "Asante!"
+   ],
+   "well-done": [
+    "Hongera!"
+   ],
+   "beautiful": [
+    "Inapendeza!"
+   ],
+   "more": [
+    "Niambie zaidi!"
+   ]
+  },
+  "de": {
+   "thanks": [
+    "Danke!"
+   ],
+   "well-done": [
+    "Gut gemacht!"
+   ],
+   "beautiful": [
+    "Wunderschön!"
+   ],
+   "more": [
+    "Erzähl mir mehr!"
+   ]
+  },
+  "it": {
+   "thanks": [
+    "Grazie!"
+   ],
+   "well-done": [
+    "Ben fatto!"
+   ],
+   "beautiful": [
+    "Bellissimo!"
+   ],
+   "more": [
+    "Raccontami di più!"
+   ]
+  },
+  "nl": {
+   "thanks": [
+    "Dank je!"
+   ],
+   "well-done": [
+    "Goed gedaan!"
+   ],
+   "beautiful": [
+    "Prachtig!"
+   ],
+   "more": [
+    "Vertel me meer!"
+   ]
+  },
+  "tr": {
+   "thanks": [
+    "Teşekkürler!"
+   ],
+   "well-done": [
+    "Tebrikler!"
+   ],
+   "beautiful": [
+    "Çok güzel!"
+   ],
+   "more": [
+    "Daha fazlasını anlat!"
+   ]
+  },
+  "id": {
+   "thanks": [
+    "Terima kasih!"
+   ],
+   "well-done": [
+    "Bagus sekali!"
+   ],
+   "beautiful": [
+    "Indah sekali!"
+   ],
+   "more": [
+    "Ceritakan lagi!"
+   ]
+  },
+  "yo": {
+   "thanks": [
+    "Ẹ ṣé!"
+   ],
+   "well-done": [
+    "Ẹ kú iṣẹ́!"
+   ],
+   "beautiful": [
+    "Ó rẹwà!"
+   ],
+   "more": [
+    "Ẹ sọ sí i!"
+   ]
+  },
+  "ha": {
+   "thanks": [
+    "Na gode!"
+   ],
+   "well-done": [
+    "Madalla!"
+   ],
+   "beautiful": [
+    "Ya yi kyau!"
+   ],
+   "more": [
+    "Ƙara gaya mini!"
+   ]
+  }
+ },
+ "phrasesNote": "Common everyday phrases, kept as written in their own language, like the greetings in culture-notes.v1.json. Two forms mean the speaker chooses the one they say of themselves (Obrigado, Obrigada). A language that isn't listed is not offered; the person then picks from their other languages or the app's.",
+ "never": [
+  "a count, a streak or points",
+  "a notice or a reminder",
+  "anyone outside the two people",
+  "the words in the event log"
+ ]
+}
