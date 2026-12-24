@@ -10,13 +10,13 @@
 import { holdHop, useHeldHop } from '../calls/held';
 import { CallWindow } from '../calls/CallWindow';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, NewSpark, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -25,6 +25,9 @@ import { PREVIEW } from '../settings';
 import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
+import { answerLines, offerLines, receivedMedia, sendMedia } from '../calls/peer-media';
+import { useCallMedia } from '../calls/use-media';
+import { MediaDot } from '../components/PermissionsHost';
 import { KeepUpPill } from '../components/KeepUp';
 import { hopCountries, useHopCountry } from '../calls/meet-now';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
@@ -32,6 +35,8 @@ import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
 import { useDropRecording } from '../calls/drop-record';
 import { loadChecker, useNudityGuard } from '../calls/nudity-check';
 import { useWeakConnection } from '../calls/connection';
+import { useCallTip } from '../calls/call-tips';
+import { useAssistTips } from '../assist';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
@@ -394,11 +399,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [view, setView] = useState(call);
-  const [local, setLocal] = useState<MediaStream | null>(null);
   const [remote, setRemote] = useState<MediaStream | null>(null);
-  // off: the camera was refused (blocked); none: no camera, or it could not be opened (busy in another app).
-  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
-  const [cameraTry, setCameraTry] = useState(0);
   const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
@@ -426,6 +427,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const other = view.other;
   // Kept in its own direction inside right-to-left words ("اتصال Kofi Boateng ضعيف").
   const name = isolate(other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone')));
+  // Your camera and microphone (rule "permissions"), at the plan's height: HD on Wi-Fi in Plus, 360p otherwise.
+  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height, name });
+  const localNow = useRef(local);
+  localNow.current = local;
   // YuhGo (registers/calls.v1.json): rings until answered, no softened start, no Next; the same call otherwise.
   const go = (call.kind ?? 'hop') === 'go';
   const ringing = Boolean(view.ringing);
@@ -509,32 +514,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     local?.getVideoTracks().forEach((t) => (t.enabled = camOn && !onBreak && !videoOut));
   }, [local, micOn, camOn, onBreak, videoOut]);
 
-  // Your camera, at the plan's height: HD on Wi-Fi in Plus, 360p otherwise (registers/now.v1.json quality).
-  useEffect(() => {
-    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) return setCamera('none');
-    setCamera('asking');
-    let live = true;
-    let got: MediaStream | null = null;
-    const h = plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height;
-    md.getUserMedia({ video: { facingMode: 'user', height: { ideal: h } }, audio: true }).then(
-      (s) => {
-        if (!live) return s.getTracks().forEach((t) => t.stop());
-        got = s;
-        setLocal(s);
-        setCamera('on');
-      },
-      (e: DOMException) => live && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
-    );
-    return () => {
-      live = false;
-      got?.getTracks().forEach((t) => t.stop());
-    };
-  }, [plus, cameraTry]);
 
   // The connection: through the relay only. The preview has nobody on the other end, so a sample picture stands in.
   useEffect(() => {
-    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || camera === 'asking' || ringing) return;
+    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || !settled || ringing) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const waiting: RTCIceCandidateInit[] = [];
@@ -545,8 +528,12 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current = p;
       // Made on both phones before the offer, with the same number, so no second offer is needed.
       setCaptionChannel(p.createDataChannel('yuh-captions', { negotiated: true, id: 7 }));
-      local?.getTracks().forEach((t) => p.addTrack(t, local));
-      p.ontrack = (e) => setRemote(e.streams[0] ?? null);
+      // One line each way for sound and picture, so the camera can be turned on, or shut by Quick hide, in the call.
+      if (call.makesOffer) {
+        offerLines(p);
+        await sendMedia(p, localNow.current);
+      }
+      p.ontrack = () => setRemote(receivedMedia(p));
       p.onicecandidate = (e) => e.candidate && void session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'candidate', body: e.candidate.toJSON() });
       if (call.makesOffer) {
         await p.setLocalDescription(await p.createOffer());
@@ -561,6 +548,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
           for (const s of r.data.signals ?? []) {
             if (s.kind === 'offer') {
               await p.setRemoteDescription(s.body as RTCSessionDescriptionInit);
+              answerLines(p);
+              await sendMedia(p, localNow.current);
               await p.setLocalDescription(await p.createAnswer());
               await session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'answer', body: p.localDescription?.toJSON() });
             } else if (s.kind === 'answer') await p.setRemoteDescription(s.body as RTCSessionDescriptionInit);
@@ -580,7 +569,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current = null;
       setCaptionChannel(null);
     };
-  }, [call.id, call.makesOffer, camera, local, session, ringing]);
+  }, [call.id, call.makesOffer, settled, session, ringing]);
+  useEffect(() => {
+    if (pc.current) void sendMedia(pc.current, local);
+  }, [local]);
 
   // Ringing (YuhGo): wait for the answer; a decline or no answer comes back as how the last call ended.
   useEffect(() => {
@@ -684,7 +676,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const selfPicture = (
     <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
       {camera !== 'on' ? (
-        <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
+        <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={retryCamera} />
       ) : camOn && !onBreak && !videoOut ? (
         <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" />
       ) : (
@@ -692,6 +684,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
           <Icon name="camera-off" color={cinema.inkSoft} />
         </View>
       )}
+      {local ? <MediaDot /> : null}
     </View>
   );
   const phrases = phrasesFor(other?.languages ?? []);
@@ -703,6 +696,15 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     // The preview has nobody on the other end: one of their phrasebook lines stands in for their words.
     preview: PREVIEW && phrases.lines[0] ? { text: phrases.lines[0], lang: phrases.lang } : null,
   });
+  // Tips from YuhAssist (registers/calls.v1.json assistTips): only from the captions already on this phone, waiting in
+  // the Phrases sheet with YuhShi's spark on its tile; off with tips or captions off, and on Lite.
+  const assistTips = useAssistTips();
+  const heard = useMemo(
+    // The preview has nobody to talk to: YuhAssist's own food words stand in for a talk about food.
+    () => [...captions.lines.map((l) => l.text), captions.mine, PREVIEW && captions.lines.length ? w.t('assist.tipWords.food') : ''].filter(Boolean),
+    [captions.lines, captions.mine, w],
+  );
+  const callTip = useCallTip(heard, assistTips.on && captionsOn, (k) => w.t(k as WordKey));
   const sampleSrc = PREVIEW ? './demo-video.mp4' : undefined;
 
   if (floated) {
@@ -813,7 +815,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 ) : (
                   <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 )}
-                <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
+                <View>
+                  <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} accessibilityLabel={callTip.unread ? w.t('now.phrasesNewTip') : undefined} onPress={() => { callTip.read(); setSheet('phrases'); }} compactIcon testID="now-phrases" />
+                  {callTip.unread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, end: 0 }}><NewSpark testID="now-tip-new" /></View> : null}
+                </View>
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
                 {recordTile && !foldTools ? (
                   <PassThroughTile
@@ -868,10 +873,17 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
         <AppSheet open={sheet === 'phrases'} title={w.t('now.phrasesTitle', { language: languageName(phrases.lang, w.lang) })} onClose={() => setSheet(null)} testID="now-phrases-sheet">
           <KeyboardScroll contentContainerStyle={{ gap: space.xs }}>
+            {callTip.tip ? (
+              <View style={{ gap: space.xxs, paddingVertical: space.sm }} accessibilityLiveRegion="polite" testID="now-tip">
+                <Text variant="meta.footnote" tone="secondary">{w.t('assist.tipsMade')}</Text>
+                <Text variant="label.control">{w.t(callTip.tip as WordKey)}</Text>
+                <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" label={w.t('assist.tipsOff')} onPress={() => assistTips.set(false)} testID="now-tip-off" /></View>
+              </View>
+            ) : null}
             {phrases.lines.map((line, i) => (
               <Phrase key={i} line={line} lang={phrases.lang} meaning={w.t(`now.phrase.${NOW.phrasebook.ids[i]}` as WordKey)} />
             ))}
-            <Text variant="meta.footnote" tone="secondary">{w.t('now.subtitlesLater')}</Text>
+            <Text variant="meta.footnote" tone="secondary">{w.t('now.phrasesHear')}</Text>
           </KeyboardScroll>
         </AppSheet>
       </KeyboardRoom>
@@ -903,6 +915,8 @@ function Phrase({ line, lang, meaning }: { line: string; lang: string; meaning: 
 
 /** Below this width the small picture of you shows only the short words; the full line is still read out. */
 export const SELF_ROOMY = 150;
+/** Narrower than this a tile has no room for words at all. */
+const SELF_WORDS = 80;
 
 /**
  * Your small picture when the camera is not on (owner, 2026-12-11, "Ok" to: say the camera was blocked and offer Try
@@ -910,21 +924,37 @@ export const SELF_ROOMY = 150;
  * ask twice); no camera, or one busy in another app: says so and offers Try again. Roomy tiles (tablets, computers)
  * also show what to do; small ones read it out.
  */
-export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none'; roomy: boolean; onRetry: () => void }) {
+export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none' | 'quiet'; roomy: boolean; onRetry: () => void }) {
   const { w } = useApp();
   const cinema = cinemaFor('dark');
-  const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : w.t('now.noCamera');
+  const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : state === 'quiet' ? w.t('perm.self.quiet') : w.t('now.noCamera');
   const line = state === 'off' ? w.t('now.cameraBlockedLine') : state === 'none' ? w.t('now.noCameraLine') : null;
   const settings = state === 'off' && canOpenSettings;
+  const action = w.t(settings ? 'create.openSettings' : state === 'quiet' ? 'perm.self.turnOn' : 'create.tryAgain');
+  const press = settings ? openSettings : onRetry;
+  // On a small screen at very large text the tile has no room for words: the icon alone, the whole tile the button, everything read out.
+  const { width, height } = useWindowDimensions();
+  const [room, setRoom] = useState(Math.round(Math.min(width, height) * 0.28));
+  const measure = (e: LayoutChangeEvent) => setRoom((was) => e.nativeEvent.layout.width || was);
+  if (room > 0 && room < SELF_WORDS) {
+    const said = line ? `${title}. ${line}` : title;
+    return (
+      <View style={{ flex: 1 }} onLayout={measure} testID={`now-camera-${state}`}>
+        <Pressable accessible accessibilityRole={state === 'asking' ? 'image' : 'button'} accessibilityLabel={state === 'asking' ? said : `${said}. ${action}`} disabled={state === 'asking'} onPress={press} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} testID={state === 'asking' ? undefined : 'now-camera-retry'}>
+          <Icon name="camera-off" color={cinema.ink} />
+        </Pressable>
+      </View>
+    );
+  }
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }} testID={`now-camera-${state}`}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs }} onLayout={measure} testID={`now-camera-${state}`}>
       <View accessible accessibilityLabel={line ? `${title}. ${line}` : title} style={{ alignItems: 'center', gap: space.xxs }}>
         <Icon name="camera-off" color={cinema.inkSoft} />
         <Text variant="meta.footnote" color={cinema.ink} style={{ textAlign: 'center', fontWeight: '600' }}>{title}</Text>
         {line && roomy ? <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{line}</Text> : null}
       </View>
       {state === 'asking' ? null : (
-        <PassThroughPill label={w.t(settings ? 'create.openSettings' : 'create.tryAgain')} onPress={settings ? openSettings : onRetry} testID="now-camera-retry" />
+        <PassThroughPill label={action} onPress={press} testID="now-camera-retry" />
       )}
     </View>
   );

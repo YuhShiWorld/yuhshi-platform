@@ -13,6 +13,7 @@ import { answerSeconds, calls as CALLS, checkpointMinutes, checkWaits, choicesFo
 import { cinemaFor, parts, space } from '@yuhshi/tokens';
 import { CheckInPill, Icon, PassThroughPill, Text, useScreenReader } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { usePermissionCard } from '../permission-card';
 import { PREVIEW } from '../settings';
 
 /** In the preview, call time runs this many times faster, so the check-ins can be seen without waiting minutes. */
@@ -110,7 +111,9 @@ export function CallCheck({ kind, since, deferred, onChoice, onShown, reported =
       return next;
     });
   const [card, setCard] = useState<Card | null>(null);
-  const waits = checkWaits({ sheet: deferred, otherNotice: card !== null, small, background: !front });
+  // Never two notices at once: it waits under the card that says the camera is off, too.
+  const underCard = usePermissionCard();
+  const waits = checkWaits({ sheet: deferred || underCard, otherNotice: card !== null, small, background: !front });
   const from = { offsetMinutes };
   const point = since === null ? null : dueCheckpoint({ kind, elapsedSeconds: seconds, handled, deferred: waits, reported, offsetMinutes });
   const choices = useMemo(() => (point ? choicesFor(kind, point, BUILT) : []), [kind, point]);

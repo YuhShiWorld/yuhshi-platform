@@ -477,6 +477,10 @@
   {
    "id": "shop-pages",
    "rule": "Shop pages on yuhshi.com (`registers/market.v1.json` `publicPages`): a YuhMarket item, YuhStore app or YuhWork service is listed there only when its maker turned it on and a person approved it. Free or Paid only, never a price, count or star. Paused shows nothing of it; removed answers 410 and its pictures stop. Check `apps/site/checks/m3.py`."
+  },
+  {
+   "id": "permissions",
+   "rule": "Permissions (Master Blueprint L40; `registers/permissions.v1.json`): anything a phone or browser must allow is on the register and is asked for only through `apps/app/src/permissions.ts`, after YuhShi says why, with a way without; after a no it asks again at most once in 30 days. The camera and microphone are on only while in use, with the dot (`MediaDot`), and Quick hide turns them off at once. Location, contacts, tracking and the calendar are never asked for; a library that adds more is taken out (`blockedPermissions`). Test `apps/app/test/permissions-list.test.ts`; L20 states `m1-permissions*`, `m1-perm-*`."
   }
  ]
 }

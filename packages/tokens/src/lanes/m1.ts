@@ -17,4 +17,6 @@ export const m1Parts = {
   },
   /** Message signs, "the bridge" (owner approved, 2026-12-23): sizes, and the quiet times each sign moves in. */
   signs: { bridge: 30, sheet: 44, spark: 14, bell: 16, tab: 14, ring: 48, face: 32, faceSmall: 28, changeMs: 200, breatheMs: 1400, sparkMs: 2400, turnMs: 1600 },
+  /** Permissions (owner approved, 2026-12-08): the icon tiles in the Fusion colours, the blocked card over a call, and the word beside a browser's own question. */
+  permission: { tile: 52, tileRow: 36, radius: 16, radiusRow: 12, icon: 24, iconRow: 20, card: { bottom: 176, maxWidth: 440 }, beside: { from: 768, start: 380, top: 24, width: 400, arrow: 12 }, dot: 8 },
 } as const;

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Avatar, Button, Card, IconButton, Text, threadHue, useTheme } from '@yuhshi/ui';
+import type { ShopWords } from './ShopWords';
 import { useApp } from '../context';
 import { isolate } from '../market';
 import { saveFile } from '../save/save-file';
@@ -62,7 +63,7 @@ export function FileLine({ jobId, file, onRemove, onProblem }: { jobId: string; 
 }
 
 /** One message, or one thing that happened, in the work's own line of time. */
-export function NoteView({ note, other }: { note: WorkNote; other: WorkPerson | null }) {
+export function NoteView({ note, other, words }: { note: WorkNote; other: WorkPerson | null; words?: ShopWords }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const who = note.by === null ? null : note.mine ? w.t('work.you') : personName(w, other);
@@ -75,12 +76,15 @@ export function NoteView({ note, other }: { note: WorkNote; other: WorkPerson | 
       </Text>
     );
   }
-  return (
-    <View accessible accessibilityLabel={`${who}. ${note.words}. ${w.ago(note.at).spoken}`} style={{ alignItems: note.mine ? 'flex-end' : 'flex-start', gap: space.xxs }} testID={`work-message-${note.id}`}>
+  const text = words?.say(note.id, 'words', note.words) ?? note.words;
+  const line = words?.line(note.id);
+  const message = (
+    <View accessible accessibilityLabel={`${who}. ${text}. ${w.ago(note.at).spoken}`} style={{ alignItems: note.mine ? 'flex-end' : 'flex-start', gap: space.xxs }} testID={`work-message-${note.id}`}>
       <View style={{ maxWidth: `${parts.work.message * 100}%` as `${number}%`, borderRadius: parts.chat.bubbleRadius, paddingHorizontal: parts.chat.bubbleInline, paddingVertical: parts.chat.bubbleBlock, backgroundColor: note.mine ? colors.selected.fill : colors.background.card, ...(note.mine ? {} : { borderWidth: borderWidth.hairline, borderColor: colors.border.subtle }) }}>
-        <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(note.words)}</Text>
+        <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(text)}</Text>
       </View>
       <Text variant="meta.footnote" tone="secondary">{`${who} · ${when}`}</Text>
     </View>
   );
+  return line ? <View style={{ gap: space.xxs }}>{message}{line}</View> : message;
 }

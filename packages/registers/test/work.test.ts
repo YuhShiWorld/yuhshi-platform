@@ -23,7 +23,7 @@ describe('YuhWork', () => {
     expect(quoteProblem([stage({ revisions: -1 })])).toMatchObject({ field: 'revisions' });
   });
   it('the seller keeps 87 to 90% by YuhPass, in whole cents, never more', () => {
-    expect(['free', 'plus', 'pro', 'max', 'fam', 'life'].map((p) => workKept(10_000, p))).toEqual([8700, 8800, 8900, 9000, 9000, 9000]);
+    expect(['free', 'plus', 'pro', 'max', 'fam', 'life', 'team', 'business'].map((p) => workKept(10_000, p))).toEqual([8700, 8800, 8900, 9000, 9000, 9000, 9000, 9000]);
     expect(workKept(999, 'free')).toBe(869);
     expect(workKept(10_000, 'org')).toBe(8700);
   });

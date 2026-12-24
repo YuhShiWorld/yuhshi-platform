@@ -25,6 +25,7 @@ import { mimeOf, readItemFile, safeName } from '../market/item-files';
 import { markPicture } from '../market/mark';
 import { answerProblem, appealProblem, decideProblem, orderById, orderView, placePaidOrder, receive, reportProblem, sellerFull, type Moved, type Order } from '../market/orders';
 import { audioClip, videoClip, type Clip } from '../market/previews';
+import { readLang, sayIn } from '../market/words';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -248,6 +249,16 @@ export function marketModule(ctx: AppContext) {
       return file ? ((await ctx.db.query<Preview>("SELECT * FROM market_previews WHERE id = $1 AND status = 'shown'", [`clip_${file}`]))[0] ?? null) : null;
     };
 
+    // Its description in the reader's language; its title stays as its maker wrote it.
+    app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/market/items/:id/translate', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const l = await open(req.params.id, m);
+      if (!l) return fail(reply, 'notFound', 'This item isn’t available.');
+      return reply.send({ ok: true, said: await sayIn(ctx, m.id, to, [{ id: l.id, kind: 'market-listings', owner: l.owner_id, texts: { about: l.live!.about }, keep: [l.live!.title] }]) });
+    });
     app.get<{ Params: { id: string } }>('/v1/market/items/:id', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;

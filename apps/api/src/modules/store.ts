@@ -17,10 +17,12 @@ import { appKept, appPriceIn, appPriceProblem, appScore, openKinds, readUses, sa
 import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { askRefund, orderById, placePaidOrder, stillPaid, type Order } from '../market/orders';
+import { readLang, sayIn } from '../market/words';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { framePage, holdsFrame } from '../store/frame';
+import { teamOffers, teamsFor } from '../store/team';
 import { pausedForReview } from './exchanges';
 import { notify } from './notifications';
 import { decidePhoto } from './photos';
@@ -39,7 +41,7 @@ export type App = Live & {
   id: string; owner_id: string; code: string; whats_new: string | null; state: 'draft' | 'waiting' | 'listed' | 'declined' | 'removed'; decline_reason: string | null; live: Live | null; version: number;
   secret_hash: string | null; picked_at: string | Date | null; paused_at: string | Date | null; off_at: string | Date | null; off_reason: string | null; listed_at: string | Date | null;
 };
-export type Install = { user_id: string; app_id: string; allowed: AppUse[]; asked: AppUse[]; added_at: string | Date; first_opened: string | Date | null; opened_at: string | Date; warned_at: string | Date | null; ended_at: string | Date | null; trial_until: string | Date | null; order_id: string | null; paid_until: string | Date | null; removed_at: string | Date | null };
+export type Install = { user_id: string; app_id: string; allowed: AppUse[]; asked: AppUse[]; added_at: string | Date; first_opened: string | Date | null; opened_at: string | Date; warned_at: string | Date | null; ended_at: string | Date | null; trial_until: string | Date | null; order_id: string | null; paid_until: string | Date | null; removed_at: string | Date | null; shared_at: string | Date | null; family_until: string | Date | null; org_id: string | null; org_name: string | null; team_holds: boolean };
 type Picture = { id: string; app_id: string; status: string; storage_key: string; sizes: string; width: number; height: number };
 type Member = { id: string; age_checked_at: string | Date | null; country: string | null; languages: string[] };
 
@@ -49,14 +51,41 @@ const workingCopy = (a: App): Live => Object.fromEntries(LIVE.map((k) => [k, a[k
 export const SHOWN = "a.live IS NOT NULL AND a.paused_at IS NULL AND a.off_at IS NULL AND a.state <> 'removed' AND NOT EXISTS (SELECT 1 FROM store_developers d WHERE d.user_id = a.owner_id AND d.paused_at IS NOT NULL)";
 
 export const appOf = async (db: Db, idOrCode: string): Promise<App | null> => (await db.query<App>(`SELECT * FROM store_apps WHERE ${isCode(idOrCode) ? 'code = lower($1)' : 'id = $1'} AND state <> 'removed'`, [idOrCode]))[0] ?? null;
-export const installOf = async (db: Db, userId: string, appId: string): Promise<Install | null> => (await db.query<Install>('SELECT * FROM store_installs WHERE user_id = $1 AND app_id = $2 AND removed_at IS NULL', [userId, appId]))[0] ?? null;
+const root = (who: string) => `coalesce((SELECT f.owner_id FROM pay_family f WHERE f.member_id = ${who} AND f.state = 'in'), ${who})`;
+/**
+ * Until when someone in the same YuhPass Fam shares an app they paid for (registers/store.v1.json family); null when
+ * nobody does. Worked out each time, so it ends by itself with the family, the payment, a refund or a block.
+ */
+const familyUntil = (who: string, appId: string) => `(SELECT max(coalesce(s.paid_until, '9999-01-01'::timestamptz)) FROM store_installs s
+  WHERE s.app_id = ${appId} AND s.shared_at IS NOT NULL AND s.order_id IS NOT NULL AND s.removed_at IS NULL AND s.user_id <> ${who} AND ${root('s.user_id')} = ${root(who)}
+    AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = s.user_id AND b.blocked_id = ${who}) OR (b.blocker_id = ${who} AND b.blocked_id = s.user_id)))`;
+/** Places a business has for an app now (registers/store.v1.json team). `$${now}` is the time. */
+const placesNow = (org: string, app: string, now: number) => `(SELECT coalesce(sum(s.places), 0) FROM org_app_places s WHERE s.org_id = ${org} AND s.app_id = ${app} AND (s.until IS NULL OR s.until > $${now}))`;
+/** The people who took one: in the team now, in the order they took them. */
+const PLACED = "FROM store_installs x JOIN org_people m ON m.org_id = x.org_id AND m.user_id = x.user_id AND m.state = 'in' WHERE x.removed_at IS NULL";
+/** One person has their place while they are in the team, the app is allowed and there are places for everyone who came before them. */
+const teamHolds = (now: number) => `(i.org_id IS NOT NULL AND EXISTS (SELECT 1 FROM org_people me WHERE me.org_id = i.org_id AND me.user_id = i.user_id AND me.state = 'in')
+  AND EXISTS (SELECT 1 FROM org_apps o WHERE o.org_id = i.org_id AND o.app_id = i.app_id AND o.state = 'allowed')
+  AND (SELECT count(*) ${PLACED} AND x.org_id = i.org_id AND x.app_id = i.app_id AND (x.place_at, x.user_id) <= (i.place_at, i.user_id)) <= ${placesNow('i.org_id', 'i.app_id', now)})`;
+export const teamPlaces = async (db: Db, orgId: string, appId: string, now: Date): Promise<{ places: number; used: number }> => {
+  const r = (await db.query<{ places: string | number; used: string | number }>(`SELECT ${placesNow('$1', '$2', 3)} AS places, (SELECT count(*) ${PLACED} AND x.org_id = $1 AND x.app_id = $2) AS used`, [orgId, appId, now.toISOString()]))[0]!;
+  return { places: Number(r.places), used: Number(r.used) };
+};
+const INSTALL = (now: number) => `i.*, ${familyUntil('i.user_id', 'i.app_id')} AS family_until, (SELECT name FROM orgs WHERE id = i.org_id) AS org_name, ${teamHolds(now)} AS team_holds`;
+export const installOf = async (db: Db, userId: string, appId: string, now: Date): Promise<Install | null> => (await db.query<Install>(`SELECT ${INSTALL(3)} FROM store_installs i WHERE i.user_id = $1 AND i.app_id = $2 AND i.removed_at IS NULL`, [userId, appId, now.toISOString()]))[0] ?? null;
+/** Whether someone in this person's family shares the app with them now. */
+export async function familyShares(db: Db, userId: string, appId: string, now: Date): Promise<boolean> {
+  const r = (await db.query<{ until: string | Date | null }>(`SELECT ${familyUntil('u.id', '$2')} AS until FROM users u WHERE u.id = $1`, [userId, appId]))[0];
+  return Boolean(r?.until && new Date(r.until) > now);
+}
 export const isRunning = async (db: Db, appId: string) => (await db.query(`SELECT 1 FROM store_apps a WHERE a.id = $1 AND ${SHOWN}`, [appId])).length > 0;
 
-/** Whether they may use it now: free, paid, or in its trial. */
+/** Whether they may use it now: free, paid, shared by their family, through their business, or in its trial. */
 export function mayUse(a: App, i: Install, now: Date): boolean {
   if (a.owner_id === i.user_id) return true;
-  if (a.live?.price.free || i.order_id) return !i.paid_until || new Date(i.paid_until) > now;
-  return i.trial_until !== null && new Date(i.trial_until) > now;
+  if ((a.live?.price.free || i.order_id) && (!i.paid_until || new Date(i.paid_until) > now)) return true;
+  if (i.team_holds || (i.family_until && new Date(i.family_until) > now)) return true;
+  return !i.order_id && i.trial_until !== null && new Date(i.trial_until) > now;
 }
 
 /** What the checkout is told (`onPrice('app', …)`, M5): the price where the buyer lives. Null: can't be bought now. */
@@ -74,11 +103,11 @@ export async function fulfilApp(ctx: AppContext, s: { userId: string; appId: str
     if (!a?.live) throw new Error('This app is not in YuhStore');
     const { order } = await placePaidOrder(tx, now, { kind: 'app', subjectId: a.id, buyerId: s.userId, sellerId: a.owner_id, title: a.live.name, way: a.live.price.way ?? 'once', terms: null, amount: s.amount, currency: s.currency, sellerGets: s.sellerGets ?? appKept(s.amount), paymentRef: s.paymentRef });
     await addInstall(tx, now, s.userId, a.id);
-    await tx.query('UPDATE store_installs SET order_id = $3, paid_until = $4, trial_until = NULL WHERE user_id = $1 AND app_id = $2', [s.userId, a.id, order.id, s.until?.toISOString() ?? null]);
+    await tx.query('UPDATE store_installs SET order_id = $3, paid_until = $4, trial_until = NULL, org_id = NULL, place_at = NULL WHERE user_id = $1 AND app_id = $2', [s.userId, a.id, order.id, s.until?.toISOString() ?? null]);
     return order;
   });
 }
-async function addInstall(db: Db, now: Date, userId: string, appId: string): Promise<void> {
+export async function addInstall(db: Db, now: Date, userId: string, appId: string): Promise<void> {
   await db.query(
     `INSERT INTO store_installs (user_id, app_id, added_at, opened_at) VALUES ($1, $2, $3, $3)
      ON CONFLICT (user_id, app_id) DO UPDATE SET added_at = CASE WHEN store_installs.removed_at IS NULL THEN store_installs.added_at ELSE EXCLUDED.added_at END, opened_at = EXCLUDED.opened_at, removed_at = NULL, ended_at = NULL, warned_at = NULL`,
@@ -102,7 +131,7 @@ export type UseAnswer = { ok: true; value: unknown } | { ok: false; why: 'not-al
 export async function useFor(ctx: Pick<AppContext, 'db' | 'now'>, o: { appId: string; userId: string; use: string; write?: unknown; per: 'minute' | 'day' }): Promise<UseAnswer> {
   const now = ctx.now();
   const a = await appOf(ctx.db, o.appId);
-  const i = a && (await installOf(ctx.db, o.userId, a.id));
+  const i = a && (await installOf(ctx.db, o.userId, a.id, ctx.now()));
   if (!a?.live || !i || i.ended_at || !(await isRunning(ctx.db, a.id)) || !mayUse(a, i, now)) return { ok: false, why: 'not-now' };
   if (!usesFor(a.live.kind).includes(o.use as AppUse)) return { ok: false, why: 'unknown' };
   if (!a.live.uses.includes(o.use as AppUse) || !i.allowed.includes(o.use as AppUse)) return { ok: false, why: 'not-allowed' };
@@ -158,6 +187,8 @@ export async function sweepStore(ctx: AppContext): Promise<{ warned: number; end
     const file = await ctx.files.get(`${p.storage_key}in`);
     if (file && (await scanPicture(ctx, scanner, p, p.owner_id, file.bytes)) !== 'checking') out.scanned += 1;
   }
+  // Businesses that closed.
+  for (const t of ['org_apps', 'org_app_places']) await ctx.db.query(`DELETE FROM ${t} t WHERE NOT EXISTS (SELECT 1 FROM orgs o WHERE o.id = t.org_id)`);
   await ctx.db.query("DELETE FROM store_calls WHERE slot < $1", [ago(2).slice(0, 10)]);
   await ctx.db.query('DELETE FROM store_keys WHERE ends_at < $1', [ago(1)]);
   return out;
@@ -244,25 +275,41 @@ export function storeModule(ctx: AppContext) {
       const a = await appOf(ctx.db, id);
       if (!a?.live) return null;
       if (a.owner_id === m.id) return a;
-      if (await installOf(ctx.db, m.id, a.id)) return a;
+      if (await installOf(ctx.db, m.id, a.id, ctx.now())) return a;
       return !(await blockedWith(ctx.db, m.id)).has(a.owner_id) && (await isRunning(ctx.db, a.id)) ? a : null;
     }
+    const hasFamily = async (id: string) => (await ctx.db.query("SELECT 1 FROM pay_family WHERE state = 'in' AND (owner_id = $1 OR member_id = $1) LIMIT 1", [id])).length > 0;
     const installView = (a: App, i: Install) => {
       const uses = a.live!.uses;
       const now = ctx.now();
       return {
         allowed: i.allowed.filter((u) => uses.includes(u)), toAsk: uses.filter((u) => !i.asked.includes(u)), openedAt: iso(i.opened_at), ended: Boolean(i.ended_at),
         endsAt: i.warned_at && !i.ended_at ? new Date(Math.max(new Date(i.opened_at).getTime() + R.unusedAccessDays * DAY, new Date(i.warned_at).getTime() + R.unusedWarningDays * DAY)).toISOString() : null,
+        // Theirs through someone in their YuhPass Fam: never who, only that the family has it.
+        fromFamily: !a.live!.price.free && a.owner_id !== i.user_id && !(i.order_id && (!i.paid_until || new Date(i.paid_until) > now)) && Boolean(i.family_until && new Date(i.family_until) > now),
+        shared: Boolean(i.shared_at),
+        // Through a business they are in: its name, also when it no longer has a place for them (mayUse says which).
+        team: i.order_id ? null : i.org_name,
         trialUntil: i.order_id ? null : iso(i.trial_until), mayUse: mayUse(a, i, now), paidUntil: iso(i.paid_until), orderId: i.order_id,
       };
     };
+    // What its developer wrote, in the reader's language; the app's name stays as it is.
+    app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/store/apps/:id/translate', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const a = await open(req.params.id, m);
+      if (!a) return fail(reply, 'notFound', 'This app isn’t available.');
+      return reply.send({ ok: true, said: await sayIn(ctx, m.id, to, [{ id: a.id, kind: 'market-listings', owner: a.owner_id, texts: { line: a.live!.line, about: a.live!.about, keeps: a.live!.keeps, whatsNew: a.version > 1 ? a.whats_new : null }, keep: [a.live!.name] }]) });
+    });
     app.get<{ Params: { id: string } }>('/v1/store/apps/:id', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const a = await open(req.params.id, m);
       if (!a) return fail(reply, 'notFound', 'This app isn’t available.');
       const v = a.live!;
-      const i = await installOf(ctx.db, m.id, a.id);
+      const i = await installOf(ctx.db, m.id, a.id, ctx.now());
       const pics = await ctx.db.query<Picture>("SELECT * FROM store_pictures WHERE id = ANY($1) AND status = 'shown'", [v.pictures]);
       const blocked = await blockedWith(ctx.db, m.id);
       const reviews = (await ctx.db.query<{ id: string; user_id: string; stars: number; words: string; used_days: number; at: string | Date; reply: string | null }>('SELECT * FROM store_reviews WHERE app_id = $1 AND removed_at IS NULL ORDER BY (user_id = $2) DESC, at DESC LIMIT 60', [a.id, m.id])).filter((r) => !blocked.has(r.user_id));
@@ -274,7 +321,12 @@ export function storeModule(ctx: AppContext) {
           ...(await cards([a], m))[0]!, about: v.about, uses: v.uses, keeps: v.keeps, languages: v.languages, offline: v.offline, bytes: v.code_bytes, family: v.family, age: L.ages[0], version: a.version, whatsNew: a.version > 1 ? a.whats_new : null,
           site: v.kind === 'connected-app' && v.address ? new URL(v.address).hostname : null, priceCountry: v.price.free || a.owner_id === m.id ? null : m.country, running: await isRunning(ctx.db, a.id), offReason: a.off_at ? a.off_reason : null,
           pictures: v.pictures.map((id) => pics.find((p) => p.id === id)).filter((p): p is Picture => !!p).map((p) => ({ id: p.id, width: p.width, height: p.height })),
-          install: i ? installView(a, i) : null, refundUntil: order?.money === 'held' && order.step === 'delivered' ? iso(order.review_until) : null,
+          install: i ? installView(a, i) : null,
+          // Someone in their family shares it, so there is nothing to pay; or it is theirs to share.
+          familyHas: !v.price.free && a.owner_id !== m.id && (await familyShares(ctx.db, m.id, a.id, ctx.now())),
+          ...(await teamsFor(ctx.db, m.id, a, ctx.now())),
+          canShare: Boolean(i?.order_id) && (Boolean(i?.shared_at) || (v.family && (await hasFamily(m.id)))),
+          refundUntil: order?.money === 'held' && order.step === 'delivered' ? iso(order.review_until) : null,
           // Nobody's name is on a review: only how long they had used the app.
           reviewList: reviews.map((r) => ({ id: r.id, stars: r.stars, words: r.words, usedDays: r.used_days, at: iso(r.at), reply: r.reply, mine: r.user_id === m.id })),
           canReview: !mineReview && a.owner_id !== m.id && Boolean(i?.first_opened) && ctx.now().getTime() - new Date(i!.first_opened!).getTime() >= R.reviewMinUseDays * DAY,
@@ -302,7 +354,7 @@ export function storeModule(ctx: AppContext) {
       const before = (await ctx.db.query<Install>('SELECT * FROM store_installs WHERE user_id = $1 AND app_id = $2', [m.id, a.id]))[0];
       const p = a.live!.price;
       const trial = req.body?.trial === true && (p.trialDays ?? 0) > 0;
-      if (!p.free && a.owner_id !== m.id && !before?.order_id) {
+      if (!p.free && a.owner_id !== m.id && !before?.order_id && (trial || !(await familyShares(ctx.db, m.id, a.id, ctx.now())))) {
         if (!trial) return fail(reply, 'forbidden', 'This app has a price.');
         if (before?.trial_until) return fail(reply, 'conflict', 'You have had this trial already.');
       }
@@ -315,18 +367,31 @@ export function storeModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       const a = await appOf(ctx.db, req.params.id);
-      const i = a && (await installOf(ctx.db, m.id, a.id));
+      const i = a && (await installOf(ctx.db, m.id, a.id, ctx.now()));
       if (!a?.live || !i) return fail(reply, 'notFound', 'You don’t have this app.');
       const allow = readUses(a.live.kind, req.body?.allow);
       if (!allow || allow.some((u) => !a.live!.uses.includes(u))) return fail(reply, 'invalid', 'Choose from what the app asks for.', { field: 'allow' });
       await ctx.db.query('UPDATE store_installs SET allowed = $3, asked = $4 WHERE user_id = $1 AND app_id = $2', [m.id, a.id, allow, a.live.uses]);
-      return reply.send({ ok: true, install: installView(a, (await installOf(ctx.db, m.id, a.id))!) });
+      return reply.send({ ok: true, install: installView(a, (await installOf(ctx.db, m.id, a.id, ctx.now()))!) });
+    });
+    // Sharing an app they paid for with their YuhPass Fam. Theirs to choose for each app, and to stop.
+    app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/store/apps/:id/family', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const a = await appOf(ctx.db, req.params.id);
+      const i = a && (await installOf(ctx.db, m.id, a.id, ctx.now()));
+      if (!a?.live || !i?.order_id) return fail(reply, 'notFound', 'You can share an app you paid for.');
+      const on = req.body?.on === true;
+      if (on && !i.shared_at && !a.live.family) return fail(reply, 'forbidden', 'This app’s developer doesn’t offer family sharing.');
+      if (on && !(await hasFamily(m.id))) return fail(reply, 'conflict', 'There is nobody in your YuhPass Fam yet.');
+      await ctx.db.query('UPDATE store_installs SET shared_at = $3 WHERE user_id = $1 AND app_id = $2', [m.id, a.id, on ? (iso(i.shared_at) ?? ctx.now().toISOString()) : null]);
+      return reply.send({ ok: true, install: installView(a, (await installOf(ctx.db, m.id, a.id, ctx.now()))!) });
     });
     app.post<{ Params: { id: string } }>('/v1/store/apps/:id/remove', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       await ctx.db.transaction(async (tx) => {
-        await tx.query("UPDATE store_installs SET removed_at = $3, allowed = '{}', asked = '{}' WHERE user_id = $1 AND app_id = $2 AND removed_at IS NULL", [m.id, req.params.id, ctx.now().toISOString()]);
+        await tx.query("UPDATE store_installs SET removed_at = $3, shared_at = NULL, org_id = NULL, place_at = NULL, allowed = '{}', asked = '{}' WHERE user_id = $1 AND app_id = $2 AND removed_at IS NULL", [m.id, req.params.id, ctx.now().toISOString()]);
         await endAccess(tx, m.id, req.params.id);
         await tx.query('DELETE FROM store_saves WHERE user_id = $1 AND app_id = $2', [m.id, req.params.id]);
       });
@@ -335,7 +400,7 @@ export function storeModule(ctx: AppContext) {
     app.post<{ Params: { id: string } }>('/v1/store/apps/:id/refund', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
-      const i = await installOf(ctx.db, m.id, req.params.id);
+      const i = await installOf(ctx.db, m.id, req.params.id, ctx.now());
       const done = i?.order_id && (await ctx.db.transaction(async (tx) => {
         if (!(await askRefund(tx, ctx.now(), i.order_id!, m.id))) return false;
         const before = await stillPaid(tx, ctx.now(), (await orderById(tx, i.order_id!))!);
@@ -343,7 +408,7 @@ export function storeModule(ctx: AppContext) {
           await tx.query('UPDATE store_installs SET order_id = $3, paid_until = $4 WHERE user_id = $1 AND app_id = $2', [m.id, i.app_id, before.orderId, new Date(before.until).toISOString()]);
           return true;
         }
-        await tx.query("UPDATE store_installs SET removed_at = $3, order_id = NULL, allowed = '{}', asked = '{}' WHERE user_id = $1 AND app_id = $2", [m.id, i.app_id, ctx.now().toISOString()]);
+        await tx.query("UPDATE store_installs SET removed_at = $3, order_id = NULL, shared_at = NULL, allowed = '{}', asked = '{}' WHERE user_id = $1 AND app_id = $2", [m.id, i.app_id, ctx.now().toISOString()]);
         await endAccess(tx, m.id, i.app_id);
         return true;
       }));
@@ -352,11 +417,15 @@ export function storeModule(ctx: AppContext) {
     app.get('/v1/store/mine', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
-      const rows = await ctx.db.query<Install>('SELECT * FROM store_installs WHERE user_id = $1 AND removed_at IS NULL ORDER BY opened_at DESC', [m.id]);
+      const rows = await ctx.db.query<Install>(`SELECT ${INSTALL(2)} FROM store_installs i WHERE i.user_id = $1 AND i.removed_at IS NULL ORDER BY i.opened_at DESC`, [m.id, ctx.now().toISOString()]);
+      // What the family shares and this person hasn't added: shown as offers, never added for them.
+      const offers = (await ctx.db.query<App & { until: string | Date }>(`SELECT * FROM (SELECT a.*, ${familyUntil('$1::text', 'a.id')} AS until FROM store_apps a WHERE ${SHOWN} AND a.id IN (SELECT app_id FROM store_installs WHERE shared_at IS NOT NULL)) x WHERE until > $2`, [m.id, ctx.now().toISOString()])).filter((a) => a.owner_id !== m.id && !rows.some((r) => r.app_id === a.id));
       const apps = (await ctx.db.query<App>('SELECT * FROM store_apps WHERE id = ANY($1) AND live IS NOT NULL', [rows.map((r) => r.app_id)]));
       const list = await cards(apps, m);
       return reply.send({
         ok: true,
+        family: await cards(offers, m),
+        teams: await Promise.all((await teamOffers(ctx.db, m.id, ctx.now())).map(async (t) => ({ id: t.id, name: t.name, items: await cards(t.apps.filter((a) => a.owner_id !== m.id && !rows.some((r) => r.app_id === a.id)), m) }))).then((x) => x.filter((t) => t.items.length)),
         items: await Promise.all(rows.map(async (i) => {
           const a = apps.find((x) => x.id === i.app_id);
           return a ? { ...list.find((c) => c.id === a.id)!, uses: a.live!.uses, keeps: a.live!.keeps, install: installView(a, i), running: await isRunning(ctx.db, a.id), offReason: a.off_at ? a.off_reason : null } : null;
@@ -369,7 +438,7 @@ export function storeModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       const a = await appOf(ctx.db, req.params.id);
-      const i = a && (await installOf(ctx.db, m.id, a.id));
+      const i = a && (await installOf(ctx.db, m.id, a.id, ctx.now()));
       if (!a?.live?.code_key || !i || !mayUse(a, i, ctx.now()) || !(await isRunning(ctx.db, a.id))) return fail(reply, 'notFound', 'This app can’t be opened now.');
       return sendPage(reply, a.live.code_key);
     });
@@ -388,12 +457,12 @@ export function storeModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       const a = await appOf(ctx.db, req.params.id);
-      const i = a && (await installOf(ctx.db, m.id, a.id));
+      const i = a && (await installOf(ctx.db, m.id, a.id, ctx.now()));
       if (!a?.live || !i) return fail(reply, 'notFound', 'You don’t have this app.');
       if (!(await isRunning(ctx.db, a.id))) return fail(reply, 'forbidden', a.off_reason ?? 'This app isn’t in YuhStore now.');
-      if (!mayUse(a, i, ctx.now())) return fail(reply, 'forbidden', 'The trial has ended.', { field: 'trial' });
+      if (!mayUse(a, i, ctx.now())) return fail(reply, 'forbidden', 'Your time with this app has ended.', { field: 'trial' });
       await opened(ctx.db, ctx.now(), m.id, a.id);
-      return reply.send({ ok: true, to: a.live.kind === 'connected-app' ? a.live.address : null, install: installView(a, (await installOf(ctx.db, m.id, a.id))!) });
+      return reply.send({ ok: true, to: a.live.kind === 'connected-app' ? a.live.address : null, install: installView(a, (await installOf(ctx.db, m.id, a.id, ctx.now()))!) });
     });
     app.post<{ Params: { id: string }; Body: { use?: unknown; write?: unknown } }>('/v1/store/apps/:id/use', { bodyLimit: 96 * 1024 }, async (req, reply) => {
       const m = await who(req, reply);
@@ -406,7 +475,7 @@ export function storeModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       const a = await appOf(ctx.db, req.params.id);
-      const i = a && (await installOf(ctx.db, m.id, a.id));
+      const i = a && (await installOf(ctx.db, m.id, a.id, ctx.now()));
       if (!a?.live || a.owner_id === m.id) return fail(reply, 'forbidden', 'You can’t review this app.');
       const used = i?.first_opened ? Math.floor((ctx.now().getTime() - new Date(i.first_opened).getTime()) / DAY) : 0;
       if (used < R.reviewMinUseDays) return fail(reply, 'forbidden', 'Use the app for at least a day before you review it.');

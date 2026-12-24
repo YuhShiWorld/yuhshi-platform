@@ -44,7 +44,7 @@ export function connectModule(ctx: AppContext) {
       const x = await read(req.query);
       if (typeof x === 'string') return fail(reply, 'invalid', x);
       if ((await blockedWith(ctx.db, s.userId)).has(x.a.owner_id)) return fail(reply, 'invalid', 'This app isn’t in YuhStore.');
-      const i = await installOf(ctx.db, s.userId, x.a.id);
+      const i = await installOf(ctx.db, s.userId, x.a.id, ctx.now());
       return reply.send({ ok: true, app: { id: x.a.id, name: x.a.live!.name, line: x.a.live!.line, keeps: x.a.live!.keeps, icon: x.a.live!.icon, category: x.a.live!.category }, want: x.want, allowed: i?.allowed ?? [], has: Boolean(i && mayUse(x.a, i, ctx.now())), free: Boolean(x.a.live!.price.free), site: new URL(x.back).hostname });
     });
     app.post<{ Body: Ask & { allow?: unknown } }>('/v1/store/allow', async (req, reply) => {
@@ -56,7 +56,7 @@ export function connectModule(ctx: AppContext) {
       if (!adult) return fail(reply, 'ageCheckNeeded', 'Check your age first. YuhStore is for adults.');
       const allow = readUses('connected-app', req.body?.allow);
       if (!allow || allow.some((u) => !x.want.includes(u))) return fail(reply, 'invalid', 'Choose from what the app asks for.', { field: 'allow' });
-      const i = await installOf(ctx.db, s.userId, x.a.id);
+      const i = await installOf(ctx.db, s.userId, x.a.id, ctx.now());
       if (!i && !x.a.live!.price.free) return fail(reply, 'forbidden', 'Get this app in YuhStore first.', { field: 'get' });
       if (i && !mayUse(x.a, i, ctx.now())) return fail(reply, 'forbidden', 'Your time with this app has ended. Open it in YuhStore.', { field: 'get' });
       const now = ctx.now().toISOString();
@@ -92,7 +92,7 @@ export function connectModule(ctx: AppContext) {
         return refuse(reply, 400, 'invalid_grant');
       }
       if (kind === 'code' && (k.return_to !== b.redirect_uri || createHash('sha256').update(String(b.code_verifier ?? '')).digest('base64url') !== k.challenge)) return refuse(reply, 400, 'invalid_grant');
-      const i = await installOf(ctx.db, k.user_id, a.id);
+      const i = await installOf(ctx.db, k.user_id, a.id, ctx.now());
       if (!i || i.ended_at || !mayUse(a, i, ctx.now())) return refuse(reply, 400, 'invalid_grant');
       const access = await make('access', a.id, k.user_id, S.connectedApp.accessMinutes);
       return reply.header('cache-control', 'no-store').send({ access_token: access, token_type: 'Bearer', expires_in: S.connectedApp.accessMinutes * 60, refresh_token: await make('refresh', a.id, k.user_id, null), scope: i.allowed.join(' ') });
