@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { creatorShares } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { events as E } from '@yuhshi/registers/events';
@@ -25,6 +26,8 @@ import { momentOf, whenFrom, WhenFields, zoneName, type When } from '../componen
 import { editPhoto } from '../create/host';
 import { chosenExperience, editExperience, openExperience, placeAsked, type ExperienceView, type SessionView } from '../explore-bus';
 import { languageOptions, placeOptions } from '../lists';
+import { openOrder } from '../market';
+import { buy } from '../pay';
 import { watchChooser } from '../pick-file';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
@@ -156,7 +159,7 @@ export function ExploreHome({ nav }: { nav: Navigate }) {
   );
 }
 
-type SheetName = null | 'place' | 'move' | 'hosted' | 'time' | 'cancel' | 'stop' | 'report';
+type SheetName = null | 'place' | 'late' | 'move' | 'hosted' | 'time' | 'cancel' | 'stop' | 'report';
 
 export function ExperiencePage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
@@ -268,12 +271,25 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
     setWhenError(undefined);
     setSheet('time');
   };
-  const stateOf = (q: SessionView) => (q.cancelled ? w.t('explore.cancelled') : q.ended ? w.t('explore.finished') : q.removed ? w.t('explore.removed') : q.live ? w.t('events.liveNow') : own ? w.tn('explore.bookedCount', q.guests?.length ?? 0) : q.booked ? w.t('explore.booked') : q.full ? w.t('explore.full') : w.t('explore.hasRoom'));
+  const stateOf = (q: SessionView) => (q.moneyBack ? w.t('explore.moneyBack') : q.cancelled ? w.t('explore.cancelled') : q.ended ? w.t('explore.finished') : q.removed ? w.t('explore.removed') : q.live ? w.t('events.liveNow') : own ? w.tn('explore.bookedCount', q.guests?.length ?? 0) : q.booked ? w.t('explore.booked') : q.full ? w.t('explore.full') : w.t('explore.hasRoom'));
+  const pay = async (q: SessionView) => {
+    setBusy(`buy-${q.id}`);
+    setNote(null);
+    setProblem(null);
+    const how = await buy({ kind: 'ticket', id: q.id });
+    setBusy(null);
+    if (how !== 'closed') setNote(w.t(how === 'paid' ? 'explore.bookedNote' : 'learn.payWaiting'));
+    await load(true);
+  };
+  const giveUp = (q: SessionView, noMoney = false) => void act('give', () => session.api.post(`/v1/explore/sessions/${q.id}/book`, { on: false, ...(noMoney ? { noMoney } : {}) }), w.t(q.orderId && !noMoney ? 'explore.gaveUpPaid' : 'explore.gaveUp'));
+  /** Whether giving this place up now still brings the money back. The server decides; this only says it beforehand. */
+  const inTime = (q: SessionView) => !q.orderId || (Boolean(q.backUntil) && new Date(q.backUntil!) > new Date());
   /** The one thing to do about a time, small beside it; the rest is a tap away. */
   const doing = (q: SessionView) => {
     if (q.cancelled || q.ended || q.removed) return null;
     if (own || q.booked) return null;
-    if (q.full || q.live || x.priceCents || x.closed) return null;
+    if (q.full || q.live || x.closed) return null;
+    if (x.priceCents) return <Button size="sm" variant={mine ? 'secondary' : 'primary'} label={w.t('learn.buy')} accessibilityLabel={w.t('explore.buySaid', { when: whenSaid(w, q.startsAt) })} loading={busy === `buy-${q.id}`} onPress={() => void pay(q)} testID={`time-buy-${q.id}`} />;
     return <Button size="sm" variant={mine ? 'secondary' : 'primary'} label={w.t('explore.book')} accessibilityLabel={w.t('explore.bookSaid', { when: whenSaid(w, q.startsAt) })} loading={busy === `book-${q.id}`} onPress={() => void act(`book-${q.id}`, () => session.api.post(`/v1/explore/sessions/${q.id}/book`), w.t('explore.bookedNote'))} testID={`time-book-${q.id}`} />;
   };
   return (
@@ -297,7 +313,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         </View>
         {note ? <Banner tone="success" icon="check" message={note} testID="experience-note" /> : null}
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="experience-problem" /> : null}
-        {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Banner tone="info" icon="wallet" message={w.t(own ? 'explore.payingSoonHost' : 'explore.payingSoon')} testID="experience-paying" /> : null}
+        {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Text variant="meta.footnote" tone="secondary" testID="experience-paying">{own ? w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) }) : w.t('explore.payGuest', { price: dollars(x.priceCents), hours: w.number(X.paid.moneyBackHoursBefore) })}</Text> : null}
         {now ? <Button fullWidth icon="live" label={w.t(!own ? 'explore.join' : now.live ? 'explore.backIn' : 'explore.openRoom')} loading={busy === `enter-${now.id}`} onPress={() => enter(now)} testID={`time-${own ? 'open' : 'join'}-${now.id}`} /> : null}
         {own && !x.closed ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
@@ -310,7 +326,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
       <Section title={w.t('explore.times')} hint={w.t('explore.timesZone', { zone: zoneName() })}>
         {x.sessions.map((q) => {
           const more = own ? !q.cancelled && !q.ended : q.booked && !q.cancelled && !q.ended;
-          return <Row key={q.id} icon={q.cancelled || q.removed ? 'close' : q.live ? 'live' : q.booked ? 'check' : 'events'} title={whenSaid(w, q.startsAt)} detail={stateOf(q)} trailing={doing(q) ?? undefined} {...(more ? { onPress: () => open(q, own ? 'hosted' : 'place') } : {})} testID={`time-${q.id}`} />;
+          return <Row key={q.id} icon={q.cancelled || q.removed ? 'close' : q.live ? 'live' : q.booked ? 'check' : 'events'} title={whenSaid(w, q.startsAt)} detail={stateOf(q)} trailing={doing(q) ?? undefined} {...(more ? { onPress: () => open(q, own ? 'hosted' : 'place') } : q.orderId ? { onPress: () => openOrder(nav, q.orderId!) } : {})} testID={`time-${q.id}`} />;
         })}
         {!x.sessions.length ? <Row icon="events" title={w.t('explore.noTimes')} testID="time-none" /> : null}
         {own && !x.closed ? <Row icon="add" title={w.t('explore.addTime')} onPress={() => askTime(null)} action testID="time-add" /> : null}
@@ -345,11 +361,21 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
               <>
                 <Text variant="body.secondary" tone="secondary">{w.t('explore.opensSoon')}</Text>
                 <Button fullWidth variant="secondary" icon="events" label={w.t('explore.move')} onPress={() => setSheet('move')} testID="place-move" />
-                <Button fullWidth variant="destructive" icon="close" label={w.t('explore.giveUp')} loading={busy === 'give'} onPress={() => void act('give', () => session.api.post(`/v1/explore/sessions/${s.id}/book`, { on: false }), w.t('explore.gaveUp'))} testID="place-give-up" />
+                {s.orderId ? <Text variant="body.secondary" tone="secondary" testID="place-money">{inTime(s) ? w.t('explore.backUntil', { when: whenSaid(w, s.backUntil!) }) : w.t('explore.backOver')}</Text> : null}
+                <Button fullWidth variant="destructive" icon="close" label={w.t(s.orderId && inTime(s) ? 'explore.giveUpPaid' : 'explore.giveUp')} loading={busy === 'give'} onPress={() => (inTime(s) ? giveUp(s) : setSheet('late'))} testID="place-give-up" />
               </>
             )}
+            {s.orderId ? <Row icon="wallet" title={w.t('learn.yourOrder')} detail={w.t('learn.orderHint')} onPress={() => { setSheet(null); openOrder(nav, s.orderId!); }} testID="place-order" /> : null}
           </View>
         ) : null}
+      </AppSheet>
+      <AppSheet open={sheet === 'late' && Boolean(s)} title={w.t('explore.giveUp')} onClose={() => setSheet(null)} testID="late-sheet">
+        <View style={{ gap: space.md }}>
+          <Text variant="body.primary">{w.t('explore.giveUpSure')}</Text>
+          <Text variant="body.secondary" tone="secondary">{w.t('explore.backOver')}</Text>
+          <Button fullWidth variant="secondary" icon="events" label={w.t('explore.move')} onPress={() => setSheet('move')} testID="late-move" />
+          <Button fullWidth variant="destructive" icon="close" label={w.t('explore.giveUpAnyway')} loading={busy === 'give'} onPress={() => s && giveUp(s, true)} testID="late-yes" />
+        </View>
       </AppSheet>
       <AppSheet open={sheet === 'move' && Boolean(s)} title={w.t('explore.move')} onClose={() => setSheet(null)} testID="move-sheet">
         {ahead.filter((q) => q.id !== s?.id && !q.booked && !q.full && !q.live).map((q) => (
@@ -385,13 +411,13 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
       <AppSheet open={sheet === 'cancel' && Boolean(s)} title={w.t('explore.cancelTime')} onClose={() => setSheet(null)} testID="cancel-sheet">
         <View style={{ gap: space.md }}>
           {s ? <Text variant="body.primary">{whenSaid(w, s.startsAt)}</Text> : null}
-          <Text variant="body.secondary" tone="secondary">{w.t('explore.cancelTimeSure')}</Text>
+          <Text variant="body.secondary" tone="secondary">{w.t(x.priceCents ? 'explore.cancelPaidSure' : 'explore.cancelTimeSure')}</Text>
           <Button fullWidth variant="destructive" icon="close" label={w.t('explore.cancelTime')} loading={busy === 'cancel'} onPress={() => void act('cancel', () => session.api.post(`/v1/explore/sessions/${about}/cancel`))} testID="cancel-yes" />
         </View>
       </AppSheet>
       <AppSheet open={sheet === 'stop'} title={w.t('explore.stop')} onClose={() => setSheet(null)} testID="stop-sheet">
         <View style={{ gap: space.md }}>
-          <Text variant="body.secondary" tone="secondary">{w.t('explore.stopSure')}</Text>
+          <Text variant="body.secondary" tone="secondary">{w.t(x.priceCents ? 'explore.stopPaidSure' : 'explore.stopSure')}</Text>
           <Button fullWidth variant="destructive" icon="close" label={w.t('explore.stop')} loading={busy === 'stop'} onPress={() => void act('stop', () => session.api.del(`/v1/explore/experiences/${x.id}`)).then((ok) => ok && nav.back())} testID="stop-yes" />
         </View>
       </AppSheet>

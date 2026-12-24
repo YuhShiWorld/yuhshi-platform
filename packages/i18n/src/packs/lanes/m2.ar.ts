@@ -76,4 +76,8 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "drops.cutStop": "إيقاف",
   "drops.cutCant": "لا يستطيع هذا المتصفح صنع المقاطع. جرّب YuhShi في Chrome أو Edge أو Firefox أو Safari.",
   "drops.cutTooShort": "تبقّى القليل من YuhDrop من هنا. ارجع قليلًا.",
+  // YuhHop's on-phone nudity check (registers/now.v1.json safety.onPhoneNudityCheck).
+  "nudity.cantStart": "لا يستطيع هذا المتصفح تشغيل فحص الأمان في YuhHop، لذلك لا يمكن بدء YuhHop هنا. جرّب Chrome أو Edge أو Firefox أو Safari.",
+  "nudity.blurred": "طمسنا هذه المكالمة وأوقفنا كاميرتك. أبلغ عمّا رأيته إن أردت؛ تنتهي المكالمة عند إغلاق هذا.",
+  "nudity.ended": "انتهت المكالمة. طُمست الصورتان.",
 };

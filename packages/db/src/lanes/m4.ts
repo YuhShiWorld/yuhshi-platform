@@ -151,4 +151,15 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX explore_people_user ON explore_people (user_id) WHERE booked_at IS NOT NULL;
     `,
   },
+  {
+    // What was bought: the order beside a paid YuhCourse or place, and until when giving a place up brings the money back.
+    id: 'm4_004_sales',
+    sql: `
+      ALTER TABLE learn_enrolments ADD COLUMN order_id text;
+      ALTER TABLE explore_people ADD COLUMN order_id text;
+      ALTER TABLE explore_people ADD COLUMN back_until timestamptz;
+      CREATE INDEX explore_people_order ON explore_people (order_id) WHERE order_id IS NOT NULL;
+      CREATE INDEX learn_enrolments_order ON learn_enrolments (order_id) WHERE order_id IS NOT NULL;
+    `,
+  },
 ];

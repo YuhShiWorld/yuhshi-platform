@@ -14,17 +14,29 @@ export interface PaymentIntent {
   next?: { kind: 'redirect'; url: string } | { kind: 'prompt-sent' };
 }
 
+/** The partner said no, for certain: nothing was made or moved. Any other error leaves it unknown. */
+export class PartnerRefused extends Error {}
+
+export type RefundStatus = 'pending' | 'succeeded' | 'failed';
+
 export interface PaymentsProvider {
   readonly name: string;
   /**
    * `hold`: where the way of paying allows it, the partner first only holds the money (`authorised`); then `take` takes
    * what was really given, once, and lets the rest go. Ways of paying that can't hold (mobile money) answer `succeeded`.
    */
-  createIntent(input: { idempotencyKey: string; amount: Money; description: string; country: string; returnUrl: string; hold?: boolean }): Promise<PaymentIntent>;
+  createIntent(input: { idempotencyKey: string; amount: Money; description: string; country: string; returnUrl: string; hold?: boolean; buyer?: { name: string; email: string } }): Promise<PaymentIntent>;
   /** Takes held money, up to what is held; nothing (0) lets it all go. */
   take(input: { idempotencyKey: string; ref: string; amount: Money }): Promise<{ status: 'pending' | 'succeeded' | 'failed' }>;
   getIntent(ref: string): Promise<PaymentIntent>;
-  refund(input: { idempotencyKey: string; ref: string; amount: Money }): Promise<{ ref: string; status: 'pending' | 'succeeded' | 'failed' }>;
+  refund(input: { idempotencyKey: string; ref: string; amount: Money }): Promise<{ ref: string; status: RefundStatus }>;
+  /** How a refund that was still on its way stands now. */
+  refundStatus(refundRef: string): Promise<RefundStatus>;
+  /**
+   * Whether asking for the same refund twice (the same key) can never give the money back twice. Where a partner doesn't
+   * promise that, YuhShi asks once, and a person looks if no answer came.
+   */
+  repeatsRefundsSafely(paymentRef: string): boolean;
 }
 
 /** Test partner: idempotent by key; the test decides when a payment succeeds. */
@@ -64,7 +76,7 @@ export class TestPaymentsProvider implements PaymentsProvider {
     this.backs.set(input.ref, back.set(input.idempotencyKey, input.amount.minor));
     // A payment is refunded once all of it is back; a part leaves the rest paid.
     if (given + input.amount.minor === intent.amount.minor) intent.status = 'refunded';
-    return { ref: `ref-${input.idempotencyKey}`, status: 'succeeded' as const };
+    return { ref: `ref-${input.idempotencyKey}`, status: this.refunds };
   }
   async take(input: { idempotencyKey: string; ref: string; amount: Money }) {
     const intent = await this.getIntent(input.ref);
@@ -79,6 +91,15 @@ export class TestPaymentsProvider implements PaymentsProvider {
   /** How much held money was taken, for tests; null while none was. */
   took(ref: string): number | null {
     return this.taken.get(ref) ?? null;
+  }
+  /** What `refund` and `refundStatus` answer, and whether a repeat is safe, for tests. */
+  refunds: RefundStatus = 'succeeded';
+  safeRepeats = true;
+  async refundStatus(): Promise<RefundStatus> {
+    return this.refunds;
+  }
+  repeatsRefundsSafely(): boolean {
+    return this.safeRepeats;
   }
   /** How much of a payment was given back, for tests. */
   refunded(ref: string): number {

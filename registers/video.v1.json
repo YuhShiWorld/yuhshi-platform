@@ -2107,7 +2107,32 @@
    "sensitive": "blurred with Show",
    "teens": "teen accounts keep their rules"
   },
-  "decided": "owner, 2026-12-23 (preview approved; decisions A to D)"
+  "decided": "owner, 2026-12-23 (preview approved; decisions A to D)",
+  "nextPerson": {
+   "what": "YuhYarns move on to the next person by themselves (owner, 2026-12-24: \"YuhYarn moves to the next available person once watched\", then \"Add all possible improvements ... plus unique to YuhShi\", \"Applicable across entire YuhShi ecosystem\"). Wherever a person's YuhYarns are opened (YuhHome, the YuhVids strip, Keep ups, YuhChat, a mention), the round is everyone you keep up with, starting with that person; the last YuhYarn of one person goes straight to the first unwatched YuhYarn of the next person in the strip's time order, and the round ends on You're up to date. One YuhYarn opened from a link or a chat, and a collection, stay on their own.",
+   "round": "starting at the person opened, then the rest in strip order, then those before them; a round started on someone with new YuhYarns goes only to people with new ones, a round started on someone already watched goes through everyone",
+   "skips": [
+    "paused",
+    "blocked",
+    "live"
+   ],
+   "liveNote": "a Keep up who is Live is never opened by itself; a swipe or tap to them still opens the Live (coral ring)",
+   "upNextSeconds": 2,
+   "later": "Later beside Up next puts that person after everyone else in this round; nobody is told and it is not kept",
+   "thread": "the Orbit spark runs off the end of the progress line and the next person's first segment starts from it",
+   "hop": "another country: a short arc from flag to flag with the places' names, inside the page-turn (motion.screen), its line for the one prompt timing; the same country: the page-turn only",
+   "flow": "a text card's colour shows under the next one while the page turns, and the sound comes up over motion.screen, so there is never a hard cut or a silent gap (iPhone and iPad browsers, which only turn sound on or off, start at the person's level)",
+   "trail": {
+    "what": "You're up to date shows the flags of the places the round went through, joined by the thread; no numbers and no streak; a flag opens that place in YuhAtlas",
+    "kept": "on this device only (storage item yuh_yarn_trail), cleared at midnight in the person's own time zone, at sign-out and with Clear my settings",
+    "max": 40
+   },
+   "screenReader": "never moves on by itself: the Next button names the next person, and arriving says their name, country and how many YuhYarns",
+   "reducedMotion": "no page-turn, arc or spark run; the new person fades in",
+   "keys": {
+    "N": "next person"
+   }
+  }
  },
  "floating": {
   "what": "The floating player (owner, 2026-12-23: \"YuhShi should have this feature of suspending video ... resized ... across all devices and browsers\"): one shared FloatingPlayer keeps a video playing in a small window over any YuhShi screen and, where the device allows, over other apps.",

@@ -13,6 +13,7 @@ type YarnRules = {
   seek: { nudgeSeconds: number };
   preload: { wifi: number; mobile: number; dataSaver: number };
   offline: { max: number };
+  nextPerson: { upNextSeconds: number; trail: { max: number } };
 };
 export const YARN_RULES = Y;
 
@@ -84,6 +85,59 @@ export function yarnStep<T extends YarnLike>(people: readonly YarnPerson<T>[], p
   return { person, at: way > 0 ? firstUnwatched(people[person]!.items) : people[person]!.items.length - 1 };
 }
 
+/**
+ * Moving on to the next person (owner, 2026-12-24: "YuhYarn moves to the next available person once watched";
+ * registers/video.v1.json `yarns.nextPerson`). The round starts at the person opened and goes on in the
+ * strip's order, then comes round to the people before them. A round started on someone with new YuhYarns goes only
+ * to people with new ones; one started on someone already watched goes through everyone. Paused, blocked and Live
+ * people are skipped (a Keep up who is Live is never opened by itself).
+ */
+export function roundFrom(count: number, start: number): number[] {
+  const s = Math.max(0, Math.min(count - 1, start));
+  return [...Array(count).keys()].map((k) => (s + k) % count);
+}
+export function nextInRound<T extends YarnLike>(people: readonly YarnPerson<T>[], round: readonly number[], current: number, o: { all: boolean; skip?: (userId: string) => boolean }): number | null {
+  const k = round.indexOf(current);
+  for (const p of round.slice(k + 1)) {
+    const who = people[p];
+    if (!who || o.skip?.(who.userId)) continue;
+    if (o.all || who.items.some((y) => !y.seen)) return p;
+  }
+  return null;
+}
+/** The person before this one in the round (back from someone's first YuhYarn). */
+export function previousInRound(round: readonly number[], current: number): number | null {
+  const k = round.indexOf(current);
+  return k > 0 ? round[k - 1]! : null;
+}
+/** Later: that person goes after everyone else in this round; nobody is told and it is not kept. */
+export function laterInRound(round: readonly number[], person: number): number[] {
+  return [...round.filter((p) => p !== person), person];
+}
+/** Up next shows for the last seconds of a person's last YuhYarn. */
+export function upNextNow(secondsLeft: number, last: boolean): boolean {
+  return last && secondsLeft > 0 && secondsLeft <= Y.nextPerson.upNextSeconds;
+}
+/** The flags of today's round, each place once, in the order reached (kept on the device until midnight). */
+export type YarnTrail = { day: string; places: string[] };
+export function dayOf(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+export function readTrail(raw: string | null | undefined, now: Date): YarnTrail {
+  try {
+    const t = raw ? (JSON.parse(raw) as YarnTrail) : null;
+    if (t && t.day === dayOf(now) && Array.isArray(t.places)) return { day: t.day, places: t.places.filter((c) => typeof c === 'string').slice(0, Y.nextPerson.trail.max) };
+  } catch {
+    // a broken trail starts again
+  }
+  return { day: dayOf(now), places: [] };
+}
+export function addToTrail(t: YarnTrail, country: string | null | undefined, now: Date): YarnTrail {
+  const today = t.day === dayOf(now) ? t : { day: dayOf(now), places: [] };
+  if (!country || today.places.includes(country) || today.places.length >= Y.nextPerson.trail.max) return today;
+  return { day: today.day, places: [...today.places, country] };
+}
+
 /** How long ago, short ("2h"), for the header; the exact time shows on a tap. */
 export function shortAgo(postedAt: string | null | undefined, now: Date): string {
   const t = postedAt ? new Date(postedAt).getTime() : NaN;
@@ -96,7 +150,8 @@ export function shortAgo(postedAt: string | null | undefined, now: Date): string
 
 /** What opens the player: everyone's YuhYarns from your Keep ups, one person's, one YuhYarn (a link or notice) or a collection. */
 /** `at`: the moment to start `one` at, in seconds (a reply in YuhChat opens the YuhYarn where it was answered). */
-export type YarnRequest = { user?: string; one?: string; collection?: string; at?: number };
+/** `from`: start the round of everyone you keep up with at this person (rule "yarn-player": every place that opens a person). */
+export type YarnRequest = { user?: string; from?: string; one?: string; collection?: string; at?: number };
 type Listener = (r: YarnRequest) => void;
 let listener: Listener | null = null;
 let waiting: YarnRequest | null = null;
@@ -117,6 +172,7 @@ export function onYarnRequest(l: Listener): () => void {
 }
 /** The query for a request. */
 export function yarnQuery(r: YarnRequest): string {
+  // `from` asks for everyone's YuhYarns; the player starts at that person.
   const q = r.collection ? `collection=${encodeURIComponent(r.collection)}` : r.one ? `one=${encodeURIComponent(r.one)}` : r.user ? `user=${encodeURIComponent(r.user)}` : '';
   return `/v1/yarns${q ? `?${q}` : ''}`;
 }

@@ -316,4 +316,28 @@ describe('download my data', () => {
     const out = execFileSync('python3', ['-I', '-c', "import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print('|'.join(z.namelist()));print(z.read('b/c.txt').decode())", f], { env: { ...process.env, PYTHONIOENCODING: 'utf-8' } }).toString();
     expect(out.trim().split('\n')).toEqual(['صورة.txt|b/c.txt', 'hello']);
   });
+  it('takes the person’s apps and services with them, and leaves the other person their work', async () => {
+    const { ama, kofi } = await world();
+    const t = at();
+    const app1 = 'app_leave1', app2 = 'app_leave2';
+    await db.query("INSERT INTO store_developers (user_id, name, rules_at) VALUES ($1, 'Ama Apps', $2)", [ama.id, t]);
+    for (const [n, id] of [app1, app2].entries()) await db.query("INSERT INTO store_apps (id, owner_id, code, kind, category, name, code_key, live, state, created_at, updated_at) VALUES ($1, $2, $3, 'mini-app', 'tools', 'Turns', $4, $5, 'listed', $6, $6)", [id, ama.id, `leave${n}`, `store/${id}/a`, JSON.stringify({ name: 'Turns', code_key: `store/${id}/a` }), t]);
+    await db.query("INSERT INTO store_installs (user_id, app_id, added_at, opened_at) VALUES ($1, $2, $3, $3)", [kofi.id, app2, t]);
+    await db.query("INSERT INTO work_services (id, owner_id, code, category, title, about, live, state, created_at, updated_at) VALUES ('wsv_l', $1, 'leavew', 'design', 'Logos', 'Three ideas', '{}', 'listed', $2, $2)", [ama.id, t]);
+    await db.query("INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, state, moved_at, created_at) VALUES ('wjb_l', 'wsv_l', $1, $2, 'Logos', 'design', 'A loaf', 'quoted', $3, $3)", [kofi.id, ama.id, t]);
+    for (const [id, brief] of [['fil_draft', false], ['fil_kept', true]] as const) {
+      await files.put(`work/wjb_l/${id}`, new Uint8Array([1]), 'application/pdf');
+      await db.query("INSERT INTO work_files (id, job_id, owner_id, with_brief, name, ext, bytes, storage_key, created_at) VALUES ($1, 'wjb_l', $2, $3, 'a.pdf', 'pdf', 1, $4, $5)", [id, ama.id, brief, `work/wjb_l/${id}`, t]);
+    }
+    await leaveNow(ama);
+    expect((await rows('SELECT paused_reason FROM store_developers WHERE user_id = $1', ama.id))[0]).toEqual({ paused_reason: 'leaving' });
+    later(31);
+    await sweepLeaving(ctx);
+    expect(await rows('SELECT id, off_reason, code_key FROM store_apps')).toEqual([{ id: app2, off_reason: 'Its developer has left YuhShi.', code_key: null }]);
+    expect(await rows('SELECT title, about, state FROM work_services')).toEqual([{ title: '', about: '', state: 'removed' }]);
+    expect(await rows('SELECT state, closed_why, brief FROM work_jobs')).toEqual([{ state: 'closed', closed_why: 'by-seller', brief: 'A loaf' }]);
+    expect(await rows('SELECT id FROM work_files')).toEqual([{ id: 'fil_kept' }]);
+    await sweepLeaving(ctx);
+    expect([await files.has('work/wjb_l/fil_draft'), await files.has('work/wjb_l/fil_kept')]).toEqual([false, true]);
+  });
 });

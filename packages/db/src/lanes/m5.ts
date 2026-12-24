@@ -187,4 +187,40 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX feature_switch_steps_at ON feature_switch_steps (at);
     `,
   },
+  {
+    id: 'm5_006_pay_partners',
+    sql: `
+      -- One shared source of exchange rates: what one US dollar buys, asked of the payment partners (rates.ts).
+      CREATE TABLE fx_rates (
+        currency    text             PRIMARY KEY CHECK (currency ~ '^[A-Z]{3}$'),
+        rate        double precision NOT NULL CHECK (rate > 0),
+        source      text             NOT NULL,
+        at          timestamptz      NOT NULL
+      );
+      -- What is charged, in the buyer's own currency. The price, the seller's part and the ledger stay in US cents.
+      -- Empty on orders made before this: those were charged at their price.
+      ALTER TABLE pay_orders ADD COLUMN charge_minor bigint CHECK (charge_minor >= 0);
+      ALTER TABLE pay_orders ADD COLUMN charge_currency text;
+      ALTER TABLE pay_bundles ADD COLUMN charge_minor bigint CHECK (charge_minor >= 0);
+      ALTER TABLE pay_bundles ADD COLUMN charge_currency text;
+      -- What was taken of a held payment, in the currency it was charged in.
+      ALTER TABLE pay_bundles ADD COLUMN took_minor bigint;
+      -- Giving money back: when it began, when the partner was last asked, and the partner's own number for it.
+      ALTER TABLE pay_orders ADD COLUMN back_since timestamptz;
+      ALTER TABLE pay_orders ADD COLUMN back_asked_at timestamptz;
+      ALTER TABLE pay_orders ADD COLUMN back_ref text;
+      ALTER TABLE pay_orders ADD COLUMN back_minor bigint;
+      ALTER TABLE pay_orders ADD COLUMN back_currency text;
+      -- Payments staff looked at: what they did and why. Never changed or removed.
+      CREATE TABLE pay_looks (
+        id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        payment_id  text        NOT NULL,
+        did         text        NOT NULL CHECK (did IN ('back', 'settled')),
+        by_id       text        NOT NULL REFERENCES users (id),
+        note        text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX pay_looks_payment ON pay_looks (payment_id);
+    `,
+  },
 ];

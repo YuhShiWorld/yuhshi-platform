@@ -20,6 +20,13 @@ STATES = [
     ('m5-pay-paid', '/profile/wallet?order=ord_1', True, 'm5-pay-paid'),
     ('m5-pay-failed', '/profile/wallet?order=ord_1', True, 'm5-pay-failed'),
     ('m5-pay-person', '/profile/wallet?order=ord_1', True, 'm5-pay-person'),
+    # In the buyer's own money, with its long amounts: the same screens, each price at 16,250 rupiah a dollar.
+    ('m5-pay-founders-local', '/profile/wallet', True, 'm5-pay-founders-local'),
+    ('m5-pay-paid-local', '/profile/wallet?order=ord_1', True, 'm5-pay-paid-local'),
+    ('m5-plans-free-local', '/profile/plans', True, 'm5-plans-free-local'),
+    ('m5-cart-local', '/profile/cart', True, 'm5-cart-local'),
+    ('m5-cart-pay-local', '/profile/cart', True, 'm5-cart-pay-local'),
+    ('m5-receipts-one-local', '/profile/receipts', True, 'm5-receipts-one-local'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -112,8 +119,33 @@ def plans(st):
 
 
 
+LOCAL = '-local'
+
+
+def local(x):
+    """An answer with every amount in rupiah, and what it is in dollars beside a total."""
+    if isinstance(x, list):
+        return [local(i) for i in x]
+    if not isinstance(x, dict):
+        return x
+    out = {k: v * 16250 if k.endswith('Minor') and v is not None else local(v) for k, v in x.items()}
+    if 'currency' in x:
+        out['currency'] = 'IDR'
+        total = x.get('totalMinor', x.get('amountMinor'))
+        if total and ('open' in x):
+            out['usdMinor'] = total
+    return out
+
+
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
+    if st.endswith(LOCAL):
+        r = said(st[: -len(LOCAL)], method, path)
+        return r and (r[0], local(r[1]))
+    return said(st, method, path)
+
+
+def said(st, method, path):
     if not st.startswith('m5-'):
         return None
     if path.startswith('/v1/me/cart'):
@@ -171,6 +203,8 @@ def answer(api, method, path, req):
 
 
 def prepare(page, setup):
+    if setup.endswith(LOCAL):
+        setup = setup[: -len(LOCAL)]
     if setup == 'm5-wallet-extras':
         page.get_by_test_id('wallet-hours').scroll_into_view_if_needed()
         return

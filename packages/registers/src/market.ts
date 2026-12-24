@@ -116,8 +116,10 @@ export function readSaleId(id: string): { listingId: string; way: SaleWay } | nu
 }
 
 /** What the seller keeps of a price, by how it is sold (creatorShares, never more than 90%). The server decides; the app shows the same sum. */
+export const shareOf = (way: SaleWay): number => creatorShares.market[marketRegister.keeps[orderKindOf(way)] as 'digitalFiles' | 'monthlyPacks'];
 export function keptOf(amount: number, way: SaleWay): number {
-  return Math.floor(amount * creatorShares.market[marketRegister.keeps[orderKindOf(way)] as 'digitalFiles' | 'monthlyPacks']);
+  // Whole percents first, so 70 cents at 90% is 63 and never 62 through a rounding of 0.9.
+  return Math.floor((amount * Math.round(shareOf(way) * 100)) / 100);
 }
 
 /** Endings a category's files may have. */

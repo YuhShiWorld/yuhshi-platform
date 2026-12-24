@@ -1,8 +1,8 @@
 /**
  * YuhStore's screens for people who use apps (approved preview, 2026-12-08): an app's page with what it can use, what it
  * can never use, its privacy label and reviews; Connected apps, where each app's switches and Remove live; and the page
- * where a connected app asks to sign someone in. Buying opens with the one checkout (`pay.ts`, session M5): until then a
- * priced app says so and its free trial still works.
+ * where a connected app asks to sign someone in. Buying is the one checkout (`pay.ts`); an app bought once can wait in
+ * YuhCart, a monthly one is bought on its own, and a trial never charges.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
@@ -16,11 +16,13 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketTag } from '../components/ListingCard';
 import { PictureImage } from '../components/Still';
+import { AddToCart } from '../components/CartButton';
 import { AppIcon, NeverUses, UseSwitch, UsesSheet } from '../components/StoreParts';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
-import { isolate, openOrder } from '../market';
+import { isolate, money, openOrder } from '../market';
 import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindWords, openApp, openMade, runApp, starSpoken, starWords, storeProblem, usedWords, useList, useWords, type StoreApp as AppView, type StoreInstall, type StoreReview, type YourApp } from '../store';
+import { buy } from '../pay';
 import type { Navigate } from './Shell';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
@@ -65,6 +67,15 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
     // What it may use is asked straight after getting it, each thing on its own.
     if (a!.uses.length) setAsking(true);
     else say(readyWords(null));
+  };
+  const pay = async () => {
+    if (!a) return;
+    const how = await buy({ kind: 'app', id: a.id });
+    if (how === 'closed') return;
+    await load();
+    if (how === 'waiting') return say(w.t('store.payWaiting'));
+    if (a.uses.length) setAsking(true);
+    else say(w.t('store.readyPlain', { name: appName(a) }));
   };
   const open = async () => {
     if (!a) return;
@@ -115,7 +126,8 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
           ) : a.running ? (
             <View style={{ gap: space.sm }}>
               {a.trialDays && !i?.trialUntil ? <Button fullWidth icon="add" label={w.tn('store.trialGo', a.trialDays)} loading={busy === 'add'} disabled={offline} onPress={() => void add(true)} testID="store-trial" /> : null}
-              <Banner tone="info" icon="wallet" message={w.t('store.buyingSoon')} testID="store-buying-soon" />
+              <Button fullWidth variant={a.trialDays && !i?.trialUntil ? 'secondary' : 'primary'} icon="wallet" label={w.t(a.monthly ? 'store.buyMonth' : 'store.buy', { price: money(w, a.price!, a.currency) })} disabled={offline} onPress={() => void pay()} testID="store-buy" />
+              {a.monthly ? null : <AddToCart fullWidth kind="app" id={a.id} title={a.name} testID="store-cart" />}
             </View>
           ) : null}
           {has ? (

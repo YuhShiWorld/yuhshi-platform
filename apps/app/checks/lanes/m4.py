@@ -29,10 +29,12 @@ STATES = [
     ('m4-lesson-details', LEARN, True, 'm4-lesson-details'),
     ('m4-course', LEARN, True, 'm4-course'),
     ('m4-course-paid', LEARN, True, 'm4-course-paid'),
+    ('m4-course-checkout', LEARN, True, 'm4-course-checkout'),
+    ('m4-course-bought', LEARN, True, 'm4-course-bought'),
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
-    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -53,11 +55,11 @@ def lessons(mine=False):
 
 
 def course(paid=False, mine=False, joined=False):
-    ls = [{**x, 'open': not paid or k == 0, 'preview': k == 0} for k, x in enumerate(lessons(mine))]
+    ls = [{**x, 'open': not paid or joined or k == 0, 'preview': k == 0} for k, x in enumerate(lessons(mine))]
     return {'id': 'crs_1', 'title': 'Everyday Twi for visitors', 'about': 'A calm first week of Twi: greet people the right way, buy fruit at the market and say thank you.', 'subject': 'languages', 'level': 'beginner', 'language': 'en',
             'outcomes': ['Greet an elder with respect', 'Count and bargain at the market', 'Say thank you in three ways'], 'audience': 'everyone', 'priceCents': 1200 if paid else None, 'link': 'https://yuhshi.com/courses/everyday-twi-k7fq2m9x',
             'teacher': KOFI, 'youTeach': mine, 'status': 'refused' if mine and paid else 'draft' if mine else 'open', 'reason': 'The sound is very quiet in “Numbers at the market”.' if mine else None, 'previewId': 'vid_l1' if paid else None, 'lessonCount': 4, 'seconds': 2860,
-            'still': 'vid_l1', 'joined': joined, 'finished': False, 'share': 0.25 if joined else 0, 'rating': 4.8, 'learners': None, 'lessons': ls, 'ratings': {'average': 4.8, 'yours': None}, 'next': 'vid_l1'}
+            'still': 'vid_l1', 'joined': joined, 'bought': paid and joined, 'orderId': 'ord_1' if paid and joined else None, 'finished': False, 'share': 0.25 if joined else 0, 'rating': 4.8, 'learners': None, 'lessons': ls, 'ratings': {'average': 4.8, 'yours': None}, 'next': 'vid_l1'}
 
 
 def whole(mine=False):
@@ -94,12 +96,15 @@ def experiences(st):
         return [experience(sessions=[time(1, 9, booked=True, live=True), time(3, 16)])]
     if st == 'm4-explore-paid':
         return [experience(priceCents=1200)]
+    if st in ('m4-explore-paid-place', 'm4-explore-paid-late'):
+        return [experience(priceCents=1200, sessions=[time(1, 9, booked=True, orderId='ord_1', backUntil='2027-01-08T18:00:00.000Z' if st == 'm4-explore-paid-place' else '2026-01-08T18:00:00.000Z', moneyBack=False), time(3, 16)])]
     if st == 'm4-explore-cancelled':
-        return [experience(closed=True, sessions=[time(1, 9, booked=True, cancelled=True)])]
+        return [experience(closed=True, priceCents=1200, sessions=[time(1, 9, booked=True, cancelled=True, orderId='ord_1', backUntil=None, moneyBack=True)])]
     return [experience(), experience(2, title='A walk through the old town of Oaxaca at sunset', kind='virtual-tour', place='MX', language='es', minutes=45, host={'userId': 'usr_s', 'username': 'sofia.ramirez', 'displayName': 'Sofía Ramírez', 'country': 'MX'}, sessions=[time(4, 11, live=True)]),
             experience(3, title='Learn three songs on the mbira', kind='workshop', place='ZW', priceCents=1500, cover=False, host={'userId': 'usr_t', 'username': 'tendai.moyo', 'displayName': 'Tendai Moyo', 'country': 'ZW'}, sessions=[time(5, 12)])]
 
 
+PAID = ('m4-course-paid', 'm4-course-checkout', 'm4-course-bought')
 HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
 
 
@@ -108,6 +113,8 @@ def answer(api, method, path, req):
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
     if st.startswith('m4-') and st != 'm4-learn-teaching':
         api.age = 'done'
+    if st.startswith('m4-') and path == '/v1/pay/price':
+        return 200, {'ok': True, 'owned': False, 'kind': 'course', 'id': 'crs_1', 'title': 'Everyday Twi for visitors', 'amountMinor': 1200, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
     if path.startswith('/v1/explore/'):
         if st == 'm4-explore-error':
             return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
@@ -126,9 +133,9 @@ def answer(api, method, path, req):
         if path == '/v1/learn/lessons':
             return 200, {'ok': True, 'lessons': lessons(mine) if st.startswith('m4-') and st != 'm4-learn-empty' else []}
         if path == '/v1/learn/courses':
-            return 200, {'ok': True, 'courses': [course(st == 'm4-course-paid', mine, st == 'm4-learn-started')] if st.startswith('m4-') and st != 'm4-learn-empty' else []}
+            return 200, {'ok': True, 'courses': [course(st in PAID, mine, st in ('m4-learn-started', 'm4-course-bought'))] if st.startswith('m4-') and st != 'm4-learn-empty' else []}
         if path.startswith('/v1/learn/courses/'):
-            return 200, {'ok': True, 'course': course(st in ('m4-course-paid', 'm4-course-mine'), mine)}
+            return 200, {'ok': True, 'course': course(st in (*PAID, 'm4-course-mine'), mine, st == 'm4-course-bought')}
         if path == '/v1/learn/ratings':
             return 200, {'ok': True, 'average': 4.7, 'yours': {'stars': 4, 'words': None}, 'canRate': True, 'reviews': [{'userId': 'usr_a', 'name': 'Ana Souza', 'username': 'ana.souza', 'stars': 5, 'words': 'Clear and kind. I greeted my neighbour the same day.', 'at': '2026-12-18T10:00:00.000Z', 'editedAt': None, 'isYou': False}]}
         if path.endswith('/questions'):
@@ -190,6 +197,12 @@ def explore(page, tid, state):
         if state == 'move':
             tid('place-move').click()
             tid('move-exs_3').wait_for()
+    elif state in ('paid-place', 'paid-late'):
+        tid('time-exs_1').click()
+        tid('place-money').wait_for()
+        if state == 'paid-late':
+            tid('place-give-up').click()
+            tid('late-yes').wait_for()
     elif state in ('hosted-sheet', 'cancel'):
         tid('time-exs_3').click()
         tid('hosted-cancel').wait_for()
@@ -261,10 +274,13 @@ def prepare(page, setup):
         lesson_page()
         tid('lesson-edit').click()
         tid('edit-step-2-from').wait_for()
-    elif setup in ('m4-course', 'm4-course-paid', 'm4-course-mine', 'm4-course-details'):
+    elif setup in ('m4-course', *PAID, 'm4-course-mine', 'm4-course-details'):
         tid('learn-view-courses').click()
         tid('course-crs_1').click()
         tid('course-title').wait_for()
+        if setup == 'm4-course-checkout':
+            tid('course-buy').click()
+            tid('pay-go').wait_for()
         if setup == 'm4-course-details':
             tid('course-edit').click()
             tid('course-lesson-1').wait_for()

@@ -1,6 +1,7 @@
 /** English words of build session M5 (plans, money and the Console). Only session M5 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. The same rules as ../en.ts. */
 export const m5En = {
   'pay.title': "Pay",
+  'pay.rate': "{usd} at our payment partner’s rate today.",
   'pay.month': "For one month",
   'pay.year': "For one year",
   'pay.once': "Paid once",
@@ -102,6 +103,7 @@ export const m5En = {
   'cart.why.gone': "No longer available.",
   'cart.why.soldOut': "Sold out.",
   'cart.why.country': "This isn’t available in your country.",
+  'cart.why.undone': "This order was cancelled.",
   'cart.why.cancelled': "This event was cancelled.",
   'pay.small': "Payment partners can’t take less than {minimum}. Put this in YuhCart and pay for it together with something else.",
   'pay.help': "Get help",
