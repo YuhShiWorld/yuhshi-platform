@@ -16,7 +16,7 @@ import { bandOf } from '@yuhshi/registers/market';
 import { appKept, appPriceIn, appPriceProblem, appScore, openKinds, readUses, safeAddress, starsOf, store as S, usesFor, type AppPrice, type AppUse } from '@yuhshi/registers/store';
 import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
-import { askRefund, placePaidOrder, type Order } from '../market/orders';
+import { askRefund, orderById, placePaidOrder, stillPaid, type Order } from '../market/orders';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -337,6 +337,11 @@ export function storeModule(ctx: AppContext) {
       const i = await installOf(ctx.db, m.id, req.params.id);
       const done = i?.order_id && (await ctx.db.transaction(async (tx) => {
         if (!(await askRefund(tx, ctx.now(), i.order_id!, m.id))) return false;
+        const before = await stillPaid(tx, ctx.now(), (await orderById(tx, i.order_id!))!);
+        if (before) {
+          await tx.query('UPDATE store_installs SET order_id = $3, paid_until = $4 WHERE user_id = $1 AND app_id = $2', [m.id, i.app_id, before.orderId, new Date(before.until).toISOString()]);
+          return true;
+        }
         await tx.query("UPDATE store_installs SET removed_at = $3, order_id = NULL, allowed = '{}', asked = '{}' WHERE user_id = $1 AND app_id = $2", [m.id, i.app_id, ctx.now().toISOString()]);
         await endAccess(tx, m.id, i.app_id);
         return true;

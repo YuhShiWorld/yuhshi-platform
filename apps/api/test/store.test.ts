@@ -315,6 +315,23 @@ describe('YuhStore: money, trials, reviews and switching off', () => {
     expect((await send(kofi, `/v1/store/apps/${id}/refund`)).statusCode).toBe(409);
   });
 
+  it('money back for a renewed month leaves the month before it', async () => {
+    const [d, s, kofi] = [await maker('dev.month'), await staffer('staff.month'), await member('kofi')];
+    const id = await listed(d, s, { price: { amount: 499, way: 'monthly' } });
+    const [first, second] = ['2027-01-02T10:00:00.000Z', '2027-02-02T10:00:00.000Z'];
+    for (const [n, until] of [first, second].entries()) {
+      await db.query("INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, seller_id, seller_minor, details, status, environment, partner, client_key, created_at) VALUES ($1, $2, 'app', $3, 'App', 499, 'USD', $5, 449, '{}', 'paid', 'test', 'test', $1, $4)", [`pay-m${n}`, kofi.userId, id, clock.toISOString(), d.userId]);
+      await db.query("INSERT INTO pay_owned (order_id, user_id, kind, item_id, at, until) VALUES ($1, $2, 'app', $3, $4, $5)", [`pay-m${n}`, kofi.userId, id, clock.toISOString(), until]);
+      await fulfilApp(ctx(), { userId: kofi.userId, appId: id, amount: 499, currency: 'USD', paymentRef: `pay-m${n}`, until: new Date(until) });
+    }
+    const install = async () => (await get(kofi, `/v1/store/apps/${id}`)).json().app.install;
+    expect((await install()).paidUntil).toBe(second);
+    expect((await send(kofi, `/v1/store/apps/${id}/refund`)).json()).toEqual({ ok: true });
+    expect(await install()).toMatchObject({ paidUntil: first, mayUse: true });
+    expect((await send(kofi, `/v1/store/apps/${id}/refund`)).json()).toEqual({ ok: true });
+    expect((await get(kofi, '/v1/store/mine')).json().items).toEqual([]);
+  });
+
   it('a developer may ask less in some places, never more than that place’s band', async () => {
     const d = await maker('dev.ten');
     const make = (bands: object) => send(d, '/v1/store/making/apps', { kind: 'mini-app', category: 'tools', price: { amount: 999, way: 'once', bands } });

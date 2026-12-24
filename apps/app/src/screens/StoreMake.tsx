@@ -82,7 +82,7 @@ export function StoreMaking({ nav }: { nav: Navigate }) {
             </Section>
           ) : <Padded><Text variant="body.secondary" tone="secondary" testID="store-no-apps">{w.t('store.noApps')}</Text></Padded>}
           <Section title={w.t('store.checks')} hint={w.t(d.maySell ? 'market.checksDone' : 'store.checksHint')}>
-            <Row icon={d.maySell ? 'check' : 'pending'} title={w.t('market.checks')} detail={w.t(d.maySell ? 'market.checkPassed' : 'market.checkPartner')} onPress={() => nav.open('discover.market-selling')} testID="store-seller-checks" />
+            <Row icon={d.maySell ? 'check' : 'pending'} title={w.t('market.checks')} detail={w.t(d.maySell ? 'market.checkPassed' : 'store.checksGo')} onPress={() => nav.open('discover.market-selling')} testID="store-seller-checks" />
           </Section>
         </>
       ) : null}

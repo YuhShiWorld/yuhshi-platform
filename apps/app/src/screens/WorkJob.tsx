@@ -1,12 +1,13 @@
 /**
  * One piece of work between two people (L18): the quote and its stages, each with what may happen next and nothing else;
  * what was asked; the files; and their messages, written in the one docked bar (rule 24). Anything that sends money back
- * or closes the work is asked about once more first. The money itself is the one checkout's (session M5): until it can
- * take a stage of YuhWork, the quote says so and nothing is charged.
+ * or closes the work is asked about once more first. The money itself is the one checkout's (session M5): the
+ * buyer accepts and pays a stage there, in their own money; the seller's side stays in the dollars they quoted in.
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { work as W, workFileTypes } from '@yuhshi/registers/work';
+import { isPayKind, type PayKind } from '@yuhshi/registers/billing';
 import { market as M } from '@yuhshi/registers/market';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Composer, IconButton, Row, Skeleton, Text, TextField, useInputKind, useSpacing } from '@yuhshi/ui';
@@ -15,19 +16,21 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { Picker } from '../components/Picker';
 import { FileLine, NoteView, PersonLine } from '../components/WorkParts';
 import { useApp } from '../context';
-import { isolate, money, openOrder } from '../market';
+import { isolate, money, openOrder, useSay } from '../market';
 import { pickItemFile, sendInPieces } from '../market-upload';
+import { buy } from '../pay';
 import { chosenJob, kindWords, roundsLeftWords, roundsWords, shortPersonName, stageState, stateOf, workProblem, type WorkJob as Job, type WorkStage } from '../work';
 import { useWritingBar } from '../typing';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
 
 type Asking = { what: 'cancel' | 'cancel-ask' | 'changes' | 'date' | 'deliver' | 'stop'; stage: WorkStage | null };
-/** YuhWork's stages can't be paid in the one checkout yet (registers/work.v1.json waitsFor). */
-const PAYS = false;
+/** The one checkout takes a stage of YuhWork once it knows the kind (registers/billing.v1.json kinds). Until then the quote says so. */
+const PAYS = isPayKind('work');
 
 export function WorkJobPage({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
+  const cost = useSay();
   const id = chosenJob();
   const [j, setJob] = useState<Job | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +65,12 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
     return null;
   };
   const tap = (what: string, path: string, body?: Record<string, unknown>) => void act(what, path, body).then((p) => p && setNote({ words: p, good: false }));
+  const pay = async (s: WorkStage) => {
+    const how = await buy({ kind: 'work' as PayKind, id: s.id });
+    if (how === 'closed') return;
+    setNote({ words: w.t(how === 'paid' ? 'work.paid' : 'work.payWaiting'), good: true });
+    await load();
+  };
   const addFile = async () => {
     const f = await pickItemFile(workFileTypes);
     if (!f || !j) return;
@@ -76,6 +85,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
 
   if (!j) return <Page testID="screen-discover.work-job"><Padded>{error ? <Banner tone="info" icon="offline" message={error} action={id ? { label: w.t('common.tryAgain'), onPress: () => void load() } : { label: w.t('work.yours'), onPress: () => nav.open('discover.work-mine') }} testID="work-job-problem" /> : <Skeleton shape="record" />}</Padded></Page>;
   const buyer = j.role === 'buyer';
+  const shown = (cents: number) => (buyer ? cost(cents, j.currency) : money(w, cents, j.currency));
   const offline = snap.connection === 'offline';
   const open = j.state !== 'done' && j.state !== 'closed';
   const last = [...j.stages].reverse().find((s) => s.step) ?? null;
@@ -88,7 +98,16 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
     const at = `/v1/work/stages/${s.id}`;
     const say = (what: Asking['what']) => () => setAsking({ what, stage: s });
     const working = s.step === 'accepted' || s.step === 'in-progress';
-    if (!s.step) return s.payable && !PAYS ? <Banner tone="info" icon="wallet" message={w.t('work.paySoon')} testID="work-pay-soon" /> : null;
+    if (!s.step) {
+      if (!s.payable) return null;
+      if (!PAYS) return <Banner tone="info" icon="wallet" message={w.t('work.paySoon')} testID="work-pay-soon" />;
+      return (
+        <>
+          <Button fullWidth icon="wallet" label={w.t(s.n === 1 ? 'work.acceptPay' : 'work.payStage', { price: shown(s.amount) })} disabled={offline} onPress={() => void pay(s)} testID="work-pay" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('work.paySafe')}</Text>
+        </>
+      );
+    }
     if (working)
       return (
         <>
@@ -182,7 +201,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
                     {many ? <Text variant="meta.footnote" tone="secondary">{`${w.t('work.stage', { n: w.number(s.n) })}${j.state === 'agreed' || s.step ? ` · ${stageState(w, s, j.role)}` : ''}`}</Text> : null}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, justifyContent: 'space-between' }}>
                       <Text variant="heading.card" style={{ flexShrink: 1 }} {...({ dir: 'auto' } as object)}>{isolate(s.title)}</Text>
-                      <Text variant="heading.card" testID={`work-price-${s.n}`}>{money(w, s.amount, j.currency)}</Text>
+                      <Text variant="heading.card" testID={`work-price-${s.n}`}>{shown(s.amount)}</Text>
                     </View>
                     {s.what ? <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(s.what)}</Text> : null}
                     <Text variant="body.secondary" tone="secondary">{[w.tn('work.days', s.days), roundsWords(w, s.revisions), s.youGet !== undefined ? w.t('work.youGet', { price: money(w, s.youGet, j.currency) }) : null].filter(Boolean).join(' · ')}</Text>
@@ -199,7 +218,7 @@ export function WorkJobPage({ nav }: { nav: Navigate }) {
                 </View>
               </Card>
             ))}
-            {many ? <Text variant="body.primary" style={{ fontWeight: '700' }} testID="work-total">{w.t('work.total', { price: money(w, j.stages.reduce((n, s) => n + s.amount, 0), j.currency) })}</Text> : null}
+            {many ? <Text variant="body.primary" style={{ fontWeight: '700' }} testID="work-total">{w.t('work.total', { price: shown(j.stages.reduce((n, s) => n + s.amount, 0)) })}</Text> : null}
             {buyer && many && open ? <Text variant="body.secondary" tone="secondary">{w.t('work.payLater')}</Text> : null}
             {!buyer && j.state === 'quoted' ? <Button fullWidth variant="secondary" icon="edit" label={w.t('work.changeQuote')} onPress={() => nav.open('discover.work-quote')} testID="work-quote-change" /> : null}
           </View>

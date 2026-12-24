@@ -71,12 +71,14 @@ export async function hasItem(db: Db, userId: string, listingId: string, now: Da
   return (await db.query('SELECT 1 FROM market_owned WHERE user_id = $1 AND listing_id = $2 AND ended_at IS NULL AND (until IS NULL OR until > $3)', [userId, listingId, now.toISOString()])).length > 0;
 }
 
+/** Someone who has a monthly pack may always go on with it, however many orders its new seller has open. */
+const hasPack = async (db: Db, userId: string, listingId: string) => (await db.query("SELECT 1 FROM market_owned WHERE user_id = $1 AND listing_id = $2 AND way = 'monthly' AND ended_at IS NULL", [userId, listingId])).length > 0;
 /** The price and what is sold, worked out here and never taken from the app; null when it can't be bought. For the one checkout (`priceFor('listing', id)`). */
 export async function salePrice(db: Db, listingId: string, way: SaleWay, buyerId: string): Promise<{ amount: number; currency: string; title: string; sellerId: string } | null> {
   const l = (await db.query<Listing>(`SELECT l.* FROM market_listings l WHERE l.id = $1 AND ${SHOWN}`, [listingId]))[0];
   const buyer = (await db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [buyerId]))[0];
   const amount = l?.live ? pricesIn(l.live.prices, bandOf(buyer?.country))[way] : undefined;
-  return l && amount !== undefined && !l.live!.prices.free && !(await sellerFull(db, l.owner_id)) ? { amount, currency: L.price.currency, title: l.live!.title, sellerId: l.owner_id } : null;
+  return l && amount !== undefined && !l.live!.prices.free && (!(await sellerFull(db, l.owner_id)) || (way === 'monthly' && (await hasPack(db, buyerId, listingId)))) ? { amount, currency: L.price.currency, title: l.live!.title, sellerId: l.owner_id } : null;
 }
 
 /**

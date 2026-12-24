@@ -41,7 +41,7 @@ describe('YuhMarket', () => {
     const free = await screen.findByTestId('market-item-lst_1', {}, slow);
     expect(free.textContent).toContain('Free');
     expect(free.textContent).toContain('Ghana');
-    expect(screen.getByTestId('market-item-lst_2').textContent).toContain('From $2.99');
+    expect(screen.getByTestId('market-item-lst_2').textContent).toContain('From \u2068$2.99\u2069');
     expect(screen.getByTestId('market-items').textContent).not.toMatch(/sold|rating|stars|views|bestsell/i);
   }, 15000);
 
