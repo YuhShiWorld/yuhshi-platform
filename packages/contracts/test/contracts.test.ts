@@ -163,7 +163,7 @@ describe('giving (L25)', () => {
     for (const share of all) expect(share).toBeLessThanOrEqual(creatorShares.ceiling);
     expect(creatorShares.ceiling).toBe(0.9);
     expect(creatorShares.market).toEqual({ digitalFiles: 0.9, learnOwnLink: 0.9, monthlyPacks: 0.88, learnThroughYuhshi: 0.85, studioLicence: 0.85 });
-    expect(creatorShares.work).toEqual({ free: 0.87, plus: 0.88, pro: 0.89, max: 0.9, fam: 0.9, life: 0.9 });
+    expect(creatorShares.work).toEqual({ free: 0.87, plus: 0.88, pro: 0.89, max: 0.9, fam: 0.9, life: 0.9, team: 0.9, business: 0.9 });
     expect([creatorShares.explore, creatorShares.eventTickets, creatorShares.storeApps]).toEqual([0.85, 0.9, 0.9]);
     expect(1 - ecosystemPrices.dev.appSales.sharePercent / 100).toBe(creatorShares.storeApps);
     // Gifts stay within the same ceiling.

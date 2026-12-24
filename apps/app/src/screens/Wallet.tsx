@@ -155,7 +155,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
       ) : null}
       {/* The plan, and what can be added to it (registers/billing.v1.json). YuhPub Hours only where the plan has YuhPub. */}
       <Section>
-        <Row icon="wallet" title={w.t('plans.rowTitle')} detail={(planNames.pass as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
+        <Row icon="wallet" title={w.t('plans.rowTitle')} detail={({ ...planNames.pass, ...planNames.org } as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
         <Row icon={CART_ICON} title={w.t('cart.title')} detail={inside ? w.tn('cart.things', inside) : w.t('cart.row')} onPress={() => nav.open('profile.cart')} testID="wallet-cart" />
         <Row icon="wallet" title={w.t('paying.title')} detail={w.t('paying.row')} onPress={() => nav.open('profile.paying')} testID="wallet-paying" />
         <Row icon="rail-gift" title={w.t('giftShop.title')} detail={w.t('giftShop.row')} onPress={() => nav.open('profile.gifts')} testID="wallet-gift-shop" />

@@ -14,10 +14,12 @@ import { releaseGifts } from '../gift-shop';
 import { sweepTickets } from '../event-tickets';
 import { sweepRecordings } from '../event-recordings';
 import { refreshRates } from '../rates';
+import { endOrgPlans } from '../orgs';
+import { orgsModule } from '../modules/orgs';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule],
   jobs: [
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
@@ -37,6 +39,8 @@ export const m5: Lane = {
     { name: 'event-recordings', every: 60_000, run: sweepRecordings },
     // Paid plan periods that are over.
     { name: 'pay-plans', every: 60 * 60_000, run: sweepPlans },
+    // YuhOrg plans that are over: everyone goes back to their own plan.
+    { name: 'org-plans', every: 60 * 60_000, run: (ctx) => endOrgPlans(ctx.db, ctx.now()) },
     // YuhCarts nobody changed for 90 days, cleared without a notice.
     { name: 'pay-carts', every: 60 * 60_000, run: sweepCarts },
   ],
