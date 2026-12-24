@@ -11,7 +11,8 @@ import { useApp } from '../context';
 import { dayNow } from '../day';
 import type { Navigate } from '../screens/Shell';
 
-export function DayCard({ nav, always = false }: { nav: Navigate; always?: boolean }) {
+/** `spaced`: on YuhHome, where every row brings its own space above it. */
+export function DayCard({ nav, always = false, spaced = false }: { nav: Navigate; always?: boolean; spaced?: boolean }) {
   const { w, country } = useApp();
   const { edge, cardPadding } = useSpacing();
   const reduced = useReducedMotion();
@@ -27,7 +28,7 @@ export function DayCard({ nav, always = false }: { nav: Navigate; always?: boole
   const edgeLine = at.phase === 'on' ? (country ? w.t('day.in', { country: w.country(country) }) : w.t('day.inPlain')) : at.phase === 'after' ? w.t('day.back') : w.t('day.comingUp');
   const line = at.phase === 'on' ? w.t('day.left', n) : w.date(`${at.phase === 'after' ? at.next.date : at.date}T12:00:00.000Z`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${w.t('day.title')}. ${edgeLine}. ${line}`} onPress={() => nav.open('day.home')} testID="day-card" {...({ dataSet: { part: 'card' } } as object)} style={({ pressed }) => [{ marginHorizontal: edge, borderRadius: parts.card.radius, overflow: 'hidden', padding: cardPadding ?? space.md }, pressStyle(pressed, reduced)]}>
+    <Pressable accessibilityRole="link" accessibilityLabel={`${w.t('day.title')}. ${edgeLine}. ${line}`} onPress={() => nav.open('day.home')} testID="day-card" {...({ dataSet: { part: 'card' } } as object)} style={({ pressed }) => [{ marginHorizontal: edge, marginTop: spaced ? space.lg : undefined, borderRadius: parts.card.radius, overflow: 'hidden', padding: cardPadding ?? space.md }, pressStyle(pressed, reduced)]}>
       <OnVideo>
         <DaySky />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

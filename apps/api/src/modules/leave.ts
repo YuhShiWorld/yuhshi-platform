@@ -3,7 +3,9 @@ import { leave as L } from '@yuhshi/registers/leave';
 import { clearedSessionCookie, hashToken, randomToken, requireSession, requireUser } from '../auth';
 import { comeBack, finishFirst, startLeaving } from '../leave/delete';
 import { newDownloadId, type Part } from '../leave/download';
+import { unusedGifts } from '../gift-shop';
 import { serveStored } from '../large-files';
+import { readyMoney } from '../payouts';
 import { fail, type AppContext } from '../server';
 import { requireConfirmed } from '../sign-in';
 
@@ -16,12 +18,18 @@ export function leaveModule(ctx: AppContext) {
     const latest = async (me: string) => (await db.query<Row>('SELECT id, status, asked_at, until, parts FROM account_downloads WHERE user_id = $1 ORDER BY asked_at DESC LIMIT 1', [me]))[0] ?? null;
     const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 
+    /** What is theirs and would be lost: money ready to be paid out, in US cents, and YuhGifts bought and not sent. */
+    const wouldLose = async (me: string) => {
+      const [ready, gifts] = await Promise.all([readyMoney(db, me), unusedGifts(db, me, ctx.now())]);
+      return { usdMinor: ready.sales + ready.points + ready.gifts, gifts: gifts.reduce((n, g) => n + g.left, 0), refundable: gifts.reduce((n, g) => n + g.refundable, 0) };
+    };
+
     app.get('/v1/me/leaving', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
       const l = (await db.query<{ delete_at: string | Date }>('SELECT delete_at FROM account_leaving WHERE user_id = $1 AND gone_at IS NULL', [me]))[0];
       const d = await latest(me);
-      return reply.send({ ok: true, leaving: iso(l?.delete_at ?? null), first: await finishFirst(ctx, me), download: d ? { id: d.id, status: d.status === 'ready' ? 'ready' : 'making', until: iso(d.until), again: d.status === 'ready' && ctx.now().getTime() - new Date(d.asked_at).getTime() >= L.download.againAfterHours * 3_600_000, parts: d.parts.map(({ name, bytes, kind }) => ({ name, bytes, kind })) } : null });
+      return reply.send({ ok: true, leaving: iso(l?.delete_at ?? null), first: await finishFirst(ctx, me), lose: await wouldLose(me), download: d ? { id: d.id, status: d.status === 'ready' ? 'ready' : 'making', until: iso(d.until), again: d.status === 'ready' && ctx.now().getTime() - new Date(d.asked_at).getTime() >= L.download.againAfterHours * 3_600_000, parts: d.parts.map(({ name, bytes, kind }) => ({ name, bytes, kind })) } : null });
     });
 
     app.post<{ Body: { lang?: unknown; reason?: unknown } }>('/v1/me/leaving', async (req, reply) => {

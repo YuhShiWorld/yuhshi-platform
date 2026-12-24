@@ -428,4 +428,13 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX yuh_events_recording ON yuh_events (recording_status) WHERE recording_status IN ('recording', 'checking', 'ready');
     `,
   },
+  {
+    id: 'm5_011_post_feature',
+    sql: `
+      -- The service a YuhBlog post is about (registers/switches.v1.json features), so people don't get posts about
+      -- something that isn't open where they are. live_feature goes with the approved words.
+      ALTER TABLE blog_posts ADD COLUMN feature text;
+      ALTER TABLE blog_posts ADD COLUMN live_feature text;
+    `,
+  },
 ];

@@ -92,7 +92,7 @@ export function MarketSelling({ nav }: { nav: Navigate }) {
             </Section>
           ) : null}
           <Section title={w.t('market.checks')} hint={w.t(s.approved ? 'market.checksDone' : 'market.checksHint')}>
-            {(['identity', 'payout'] as const).map((k) => <Row key={k} icon={s[k] ? 'check' : 'pending'} title={w.t(`market.check.${k}` as WordKey)} detail={w.t(s[k] ? 'market.checkPassed' : 'market.checkPartner')} testID={`market-check-${k}`} />)}
+            {(['identity', 'payout'] as const).map((k) => <Row key={k} icon={s[k] ? 'check' : 'pending'} title={w.t(`market.check.${k}` as WordKey)} detail={w.t(s[k] ? 'market.checkPassed' : 'market.checkGo')} {...(s[k] ? {} : { onPress: () => nav.open('profile.getting-paid') })} testID={`market-check-${k}`} />)}
             <Row icon={s.approved ? 'check' : 'pending'} title={w.t('market.check.people')} detail={w.t(s.approved ? 'market.checkPassed' : 'market.checkPeopleHint')} testID="market-check-people" />
           </Section>
           {s.approved || s.asked ? null : <Padded><Button fullWidth variant="secondary" icon="safety" label={w.t('market.askChecks')} loading={busy} onPress={() => void post('/v1/market/selling/checks', 'market.checksAsked')} testID="market-ask-checks" /></Padded>}

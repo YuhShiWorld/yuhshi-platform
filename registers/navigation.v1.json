@@ -1701,6 +1701,25 @@
    "path": "/notifications"
   },
   {
+   "id": "keep-up-news",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "notifications",
+   "title": {
+    "en": "What is new"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "network",
+   "status": "live",
+   "path": "/notifications/keep-ups"
+  },
+  {
    "id": "settings.notifications",
    "kind": "screen",
    "tab": "profile",

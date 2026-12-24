@@ -43,19 +43,12 @@ export function canMatch(a: Seeker, b: Seeker): boolean {
 
 /**
  * The gender preference a person may use: Plus for any choice; women-only is free for women on every plan (a safety
- * choice); nobody may use it in a country counsel hasn't cleared. Anything else falls back to `anyone`.
+ * choice); nobody may use it in a country counsel hasn't cleared (`open`: Console, Switches). Anything else falls back to `anyone`.
  */
-export function allowedPreference(o: { asked: GenderPreference; gender: Gender | null; plus: boolean; country: string | null; preview?: boolean }): GenderPreference {
-  const open = o.preview || (o.country !== null && (nowRegister.gender.openCountries as readonly string[]).includes(o.country));
-  if (!open || o.asked === 'anyone') return 'anyone';
+export function allowedPreference(o: { asked: GenderPreference; gender: Gender | null; plus: boolean; open: boolean }): GenderPreference {
+  if (!o.open || o.asked === 'anyone') return 'anyone';
   if (o.asked === 'women' && o.gender === 'woman' && nowRegister.gender.womenOnlyFreeForWomen) return 'women';
   return o.plus ? o.asked : 'anyone';
-}
-
-/** Whether YuhHop is open to the public in a country: only when every part of the launch bar is met there. */
-export function nowOpen(country: string | null): boolean {
-  const s = nowRegister.launchBar.status as Record<string, boolean>;
-  return Object.values(s).every(Boolean) && country !== null && (nowRegister.launchBar.openCountries as readonly string[]).includes(country);
 }
 
 /** New accounts' daily call cap (until trusted). */

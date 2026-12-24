@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type NotificationKind } from '@yuhshi/registers/notifications';
+import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { people } from './posts';
@@ -9,11 +10,14 @@ import { people } from './posts';
 /**
  * Notifications (owner, 2026-12-09; registers/notifications.v1.json): replies, mentions, YuhShi turns, stamps and
  * comments waiting, each switchable in Settings › Notifications. Never popularity, never from blocked people, kept
- * 90 days. In-app now; push follows the same settings when the phone apps ship.
+ * 90 days. Shown in YuhShi, and as alerts on
+ * the devices the person chose (modules/push.ts).
  */
 const DAY = 86_400_000;
 
-export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string };
+/** What a Keep up round-up holds: the kind of thing and its id. */
+export type News = [kind: string, id: string];
+export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[] };
 
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
 export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; now: Date }): Promise<boolean> {
@@ -24,7 +28,17 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
     const blocked = await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [o.userId, o.actorId]);
     if (blocked.length) return false;
   }
-  await db.query('INSERT INTO notifications (id, user_id, kind, subject, actor_id, link, at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [newId('event', o.now.getTime()), o.userId, o.kind, o.subject, o.actorId ?? null, JSON.stringify(o.link ?? {}), o.now.toISOString()]);
+  // What Keep up settings say about this person (rule "keep-up-settings"): not at all, only in YuhShi, or as an alert too.
+  let inApp = true;
+  let alert = true;
+  if (o.actorId && (o.kind === 'pub-live' || o.kind === 'keep-up-new')) {
+    const s = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [o.userId, o.actorId]))[0]?.setting;
+    if (o.kind === 'pub-live' && s && deliveryFor(s, 'live', { now: o.now, quietHours: false, teen: false }) !== 'now') return false;
+    if (s) [inApp, alert] = [s.where.includes('app'), s.where.includes('phone')];
+    if (!inApp && !alert) return false;
+  }
+  const at = o.now.toISOString();
+  await db.query('INSERT INTO notifications (id, user_id, kind, subject, actor_id, link, at, read_at, push) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('event', o.now.getTime()), o.userId, o.kind, o.subject, o.actorId ?? null, JSON.stringify(o.link ?? {}), at, inApp ? null : at, alert ? 'wait' : 'none']);
   return true;
 }
 

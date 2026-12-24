@@ -54,6 +54,21 @@
    "reason": "steps"
   },
   {
+   "id": "push-quiet-hours",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "push-round-up-hour",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "push-holiday",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "letter-hour",
    "where": "app: screens/Letter.tsx",
    "reason": "scale"

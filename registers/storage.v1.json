@@ -679,6 +679,33 @@
    "sharedDevice": "cleared at sign-out"
   },
   {
+   "name": "yuh_alerts",
+   "where": "app-files",
+   "platforms": [
+    "web",
+    "android",
+    "ios"
+   ],
+   "owner": "notifications",
+   "kind": "essential",
+   "purpose": {
+    "en": "Lets this device show alerts when YuhShi is closed. Only after you turn alerts on; it keeps no messages."
+   },
+   "keepsFor": "until alerts are turned off",
+   "sizeBudget": 16384,
+   "sizeBudgetLite": 16384,
+   "clearedWhen": [
+    "sign-out",
+    "sign-out-all-devices",
+    "clear-my-settings"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "never: alerts stay off on a shared device"
+  },
+  {
    "name": "yuh_yarn_trail",
    "where": "local-storage",
    "platforms": [
@@ -709,6 +736,15 @@
   }
  ],
  "changes": [
+  {
+   "date": "2026-12-24",
+   "items": [
+    "yuh_alerts"
+   ],
+   "change": {
+    "en": "Added: alerts when YuhShi is closed, only on a device where you turn them on. It keeps no messages, goes when you turn alerts off or sign out, and is never used on a shared device."
+   }
+  },
   {
    "date": "2026-12-24",
    "items": [

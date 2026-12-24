@@ -96,6 +96,16 @@ describe('people', () => {
     expect(await names(me, 'kwame')).toEqual([]);
     expect((await find(me, '@new.one')).people.map((p) => p.userId)).toEqual([fresh.id]);
   });
+  it('leaves out someone who switched off being found by name, except for the whole @username', async () => {
+    const [me, ama] = [await person('me.test', 'Lucía'), await person('ama.o', 'Ama Owusu')];
+    expect((await call('GET', '/v1/me/findable', ama.token)).json().on).toBe(true);
+    expect((await call('POST', '/v1/me/findable', ama.token, {})).statusCode).toBe(422);
+    expect((await call('POST', '/v1/me/findable', ama.token, { on: false })).json().on).toBe(false);
+    for (const words of ['ama', 'owusu', 'ama.']) expect(await names(me, words)).toEqual([]);
+    expect(await names(me, '@ama.o')).toEqual(['Ama Owusu']);
+    await call('POST', '/v1/me/findable', ama.token, { on: true });
+    expect(await names(me, 'ama')).toEqual(['Ama Owusu']);
+  });
   it('forgets someone who is leaving', async () => {
     const [me, ama] = [await person('me.test', 'Lucía'), await person('ama', 'Ama Owusu')];
     await video(ama.id, 'Ama cooks');

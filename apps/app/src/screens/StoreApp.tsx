@@ -20,7 +20,7 @@ import { AddToCart } from '../components/CartButton';
 import { AppIcon, NeverUses, UseSwitch, UsesSheet } from '../components/StoreParts';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
-import { isolate, money, openOrder } from '../market';
+import { isolate, openOrder, useSay } from '../market';
 import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindWords, openApp, openMade, runApp, starSpoken, starWords, storeProblem, usedWords, useList, useWords, type StoreApp as AppView, type StoreInstall, type StoreReview, type YourApp } from '../store';
 import { buy } from '../pay';
 import type { Navigate } from './Shell';
@@ -30,6 +30,7 @@ const outside = (url: string) => (Platform.OS === 'web' && typeof window !== 'un
 
 export function StoreAppPage({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
+  const cost = useSay();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const id = chosenApp();
@@ -112,7 +113,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
               <Text variant="meta.footnote" tone="secondary" accessibilityLabel={`${starSpoken(w, a)}. ${kindWords(w, a.kind)}`} testID="store-app-stars">{`${starWords(w, a)} · ${kindWords(w, a.kind)}`}</Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row' }}><MarketTag label={appPriceWords(w, a)} free={a.price === null} testID="store-app-price" /></View>
+          <View style={{ flexDirection: 'row' }}><MarketTag label={appPriceWords(w, cost, a)} free={a.price === null} testID="store-app-price" /></View>
           {a.offReason ? <Banner tone="warning" icon="block" message={w.t('store.off', { why: isolate(a.offReason) })} testID="store-app-off" /> : !a.running ? <Banner tone="info" icon="pause" message={w.t('store.notNow')} testID="store-app-not-now" /> : null}
           {i?.trialUntil ? <Text variant="body.secondary" testID="store-app-trial">{i.mayUse ? w.t('store.trialUntil', { day: day(i.trialUntil) }) : w.t('store.trialEnded')}</Text> : null}
           {i?.ended ? <Banner tone="info" icon="lock" message={w.t('store.accessEnded', { days: w.number(yuhstoreRules.unusedAccessDays) })} testID="store-app-ended" /> : null}
@@ -126,7 +127,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
           ) : a.running ? (
             <View style={{ gap: space.sm }}>
               {a.trialDays && !i?.trialUntil ? <Button fullWidth icon="add" label={w.tn('store.trialGo', a.trialDays)} loading={busy === 'add'} disabled={offline} onPress={() => void add(true)} testID="store-trial" /> : null}
-              <Button fullWidth variant={a.trialDays && !i?.trialUntil ? 'secondary' : 'primary'} icon="wallet" label={w.t(a.monthly ? 'store.buyMonth' : 'store.buy', { price: money(w, a.price!, a.currency) })} disabled={offline} onPress={() => void pay()} testID="store-buy" />
+              <Button fullWidth variant={a.trialDays && !i?.trialUntil ? 'secondary' : 'primary'} icon="wallet" label={w.t(a.monthly ? 'store.buyMonth' : 'store.buy', { price: cost(a.price!, a.currency) })} disabled={offline} onPress={() => void pay()} testID="store-buy" />
               {a.monthly ? null : <AddToCart fullWidth kind="app" id={a.id} title={a.name} testID="store-cart" />}
             </View>
           ) : null}

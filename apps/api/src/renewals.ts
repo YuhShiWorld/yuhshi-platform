@@ -173,6 +173,8 @@ export interface RenewWith {
   priceNow: PriceNow;
   check(orderId: string): Promise<void>;
   moneyOpen(country: string | null): boolean;
+  /** Switched off by staff where the person is: nothing is said or charged until it is on again. */
+  switchedOff(r: Renewal, country: string | null): Promise<boolean>;
   stopped(userId: string): Promise<boolean>;
 }
 
@@ -199,6 +201,7 @@ export async function sweepRenewals(ctx: AppContext, how: RenewWith): Promise<{ 
   await each(await ctx.db.query<Renewal>(`SELECT ${RENEWAL} FROM pay_renewals WHERE told_at IS NULL AND problem IS NULL AND ends_at > $1 AND ends_at <= $2 ORDER BY ends_at LIMIT 500`, [iso, new Date(now.getTime() + Math.max(...Object.values(R.tellDaysBefore)) * DAY).toISOString()]), async (r) => {
     if (at(r.ends_at) - now.getTime() > (r.is_on ? R.tellDaysBefore[r.period] : R.endsDaysBefore) * DAY) return;
     const country = await countryOf(ctx.db, r.user_id);
+    if (await how.switchedOff(r, country)) return;
     const p = await how.priceNow(r, country);
     const m = await localMoney(ctx.db, now, country);
     if (!p) {
@@ -223,7 +226,7 @@ export async function sweepRenewals(ctx: AppContext, how: RenewWith): Promise<{ 
     }
     const country = await countryOf(ctx.db, r.user_id);
     // Not now, but maybe by the next hour: just recovered, stopped by YuhShi, or payments closed here.
-    if (!how.moneyOpen(country) || (await restrictedNow(ctx.db, now, r.user_id)) || (await how.stopped(r.user_id))) return;
+    if (!how.moneyOpen(country) || (await restrictedNow(ctx.db, now, r.user_id)) || (await how.stopped(r.user_id)) || (await how.switchedOff(r, country))) return;
     const p = await how.priceNow(r, country);
     if (!p || !r.way_id) {
       await ctx.db.query(`UPDATE pay_renewals SET is_on = false, problem = 'gone' WHERE ${WHERE}`, key(r));

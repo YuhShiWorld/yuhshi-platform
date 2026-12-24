@@ -5,17 +5,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
+import { formatMoney } from '@yuhshi/registers';
 import { leave as L } from '@yuhshi/registers/leave';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
 import { withConfirm } from '../components/Confirm';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
+import { asPrice } from '../price-words';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from './Shell';
 
 interface Part { name: string; bytes: number; kind: 'data' | 'video' }
-interface State { first: Array<'orders' | 'explore' | 'live' | 'payout' | 'staff'>; download: { id: string; status: 'making' | 'ready'; until: string | null; again: boolean; parts: Part[] } | null }
+interface State { first: Array<'orders' | 'explore' | 'live' | 'payout' | 'staff'>; lose?: { usdMinor: number; gifts: number; refundable: number }; download: { id: string; status: 'making' | 'ready'; until: string | null; again: boolean; parts: Part[] } | null }
 
 /** What both screens read, again every few seconds while a copy is being made. */
 function useLeaving() {
@@ -71,6 +73,7 @@ export function Leave({ nav }: { nav: Navigate }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const days = L.waitDays;
+  const lose = state?.lose;
   const reasons = L.reasons.ids.map((value) => ({ value, label: w.t(`leave.why.${value}` as WordKey) }));
   const go = async () => {
     setBusy(true);
@@ -91,6 +94,12 @@ export function Leave({ nav }: { nav: Navigate }) {
       {state?.first.length ? (
         <Section title={w.t('leave.first')}>
           <Lines lines={state.first.map((f) => w.t(`leave.first.${f}` as WordKey))} />
+        </Section>
+      ) : null}
+      {lose && (lose.usdMinor || lose.gifts) ? (
+        <Section title={w.t('leave.lose')}>
+          {lose.usdMinor ? <Row icon="wallet" title={w.t('leave.lose.money', { price: asPrice(formatMoney(lose.usdMinor, 'USD', w.lang as never)) })} detail={w.t('leave.lose.moneyHint')} onPress={() => nav.open('profile.getting-paid')} testID="leave-lose-money" /> : null}
+          {lose.gifts ? <Row icon="rail-gift" title={w.t('leave.lose.gifts', { count: w.number(lose.gifts) })} detail={lose.refundable ? w.t('leave.lose.giftsBack', { count: w.number(lose.refundable) }) : w.t('leave.lose.giftsSend')} onPress={() => nav.open('profile.gifts')} testID="leave-lose-gifts" /> : null}
         </Section>
       ) : null}
       <Section title={w.t('leave.goes')}><Lines lines={[w.t('leave.goes.1'), w.t('leave.goes.2'), w.t('leave.goes.3')]} /></Section>

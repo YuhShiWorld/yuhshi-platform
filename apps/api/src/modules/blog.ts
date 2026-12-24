@@ -1,3 +1,5 @@
+import { switchedFeature, switches } from '@yuhshi/registers/switches';
+import { offFor } from '../switches';
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -23,7 +25,7 @@ type Row = {
   id: string; slug: string; status: string; title: string; summary: string; words: string; in_short: string[]; cover_id: string | null; cover_alt: string;
   topics: string[]; series_id: string | null; series_part: number | null; template: string | null; author_id: string; author_name: string; approved_by: string | null;
   submitted_by: string | null; publish_at: string | Date | null; same_local_time: boolean; embargo_until: string | Date | null; published_at: string | Date | null; updated_at: string | Date;
-  correction: string | null; corrected_at: string | Date | null; discussion: string | null; letter: boolean; countries: string[];
+  correction: string | null; corrected_at: string | Date | null; discussion: string | null; letter: boolean; countries: string[]; feature: string | null; live_feature: string | null;
   live_title: string | null; live_summary: string | null; live_words: string | null; live_in_short: string[] | null; live_cover_id: string | null; live_cover_alt: string | null; live_topics: string[] | null; created_at: string | Date;
 };
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
@@ -39,7 +41,7 @@ const staffView = (r: Row) => ({
   cover: r.cover_id ? { id: r.cover_id, alt: r.cover_alt } : null, topics: r.topics, series: r.series_id ? { id: r.series_id, part: r.series_part } : null,
   template: r.template, author: { id: r.author_id, name: r.author_name }, approvedBy: r.approved_by, submittedBy: r.submitted_by,
   publishAt: iso(r.publish_at), sameLocalTime: r.same_local_time, embargoUntil: iso(r.embargo_until), publishedAt: iso(r.published_at), updatedAt: iso(r.updated_at),
-  correction: r.correction, correctedAt: iso(r.corrected_at), discussion: r.discussion, letter: r.letter, countries: r.countries, live: r.live_title !== null,
+  correction: r.correction, correctedAt: iso(r.corrected_at), discussion: r.discussion, letter: r.letter, feature: r.feature, countries: r.countries, live: r.live_title !== null,
   checks: postChecks({ title: r.title, summary: r.summary, words: r.words, cover: r.cover_id ? { id: r.cover_id, alt: r.cover_alt } : null, topics: r.topics, inShort: r.in_short }),
 });
 
@@ -180,13 +182,14 @@ export function blogModule(ctx: AppContext) {
       const topics = Array.isArray(b.topics) ? [...new Set(b.topics.filter((t): t is string => typeof t === 'string' && known.has(t)))].slice(0, L.topicsMax) : r.topics;
       const discussion = b.discussion === null ? null : (str(b.discussion, 300) ?? r.discussion);
       const letter = typeof b.letter === 'boolean' ? b.letter : r.letter;
+      const feature = b.feature === null ? null : (switchedFeature(b.feature)?.id ?? r.feature);
       const correction = str(b.correction, 280) ?? r.correction;
       const status = r.status === 'review' || r.status === 'approved' ? 'draft' : r.status === 'scheduled' && !r.published_at ? 'draft' : r.status;
       const slug = r.live_title === null ? await uniqueSlug(title, r.id) : r.slug;
       const at = now().toISOString();
       await db.query(
-        'UPDATE blog_posts SET title = $2, summary = $3, words = $4, in_short = $5, cover_id = $6, cover_alt = $7, topics = $8, discussion = $9, letter = $10, correction = $11, status = $12, slug = $13, updated_at = $14 WHERE id = $1',
-        [r.id, title, summary, words, inShort, coverId, coverAlt, topics, discussion, letter, correction, status, slug, at],
+        'UPDATE blog_posts SET title = $2, summary = $3, words = $4, in_short = $5, cover_id = $6, cover_alt = $7, topics = $8, discussion = $9, letter = $10, correction = $11, status = $12, slug = $13, updated_at = $14, feature = $15 WHERE id = $1',
+        [r.id, title, summary, words, inShort, coverId, coverAlt, topics, discussion, letter, correction, status, slug, at, feature],
       );
       await db.query('INSERT INTO blog_versions (post_id, by_id, title, summary, words, at) VALUES ($1, $2, $3, $4, $5, $6)', [r.id, staff, title, summary, words, at]);
       if (status !== r.status) await step(r.id, staff, 'back-to-draft');
@@ -240,7 +243,7 @@ export function blogModule(ctx: AppContext) {
         `UPDATE blog_posts SET status = $2, approved_by = $3, publish_at = COALESCE($4, publish_at), same_local_time = $5, embargo_until = $6,
            published_at = CASE WHEN $2 = 'published' THEN COALESCE(published_at, $7) ELSE published_at END,
            corrected_at = CASE WHEN $8 THEN $7 ELSE corrected_at END,
-           live_title = title, live_summary = summary, live_words = words, live_in_short = in_short, live_cover_id = cover_id, live_cover_alt = cover_alt, live_topics = topics, updated_at = $7
+           live_title = title, live_summary = summary, live_words = words, live_in_short = in_short, live_cover_id = cover_id, live_cover_alt = cover_alt, live_topics = topics, live_feature = feature, updated_at = $7
          WHERE id = $1`,
         [r.id, goesNow && !embargo ? 'published' : 'scheduled', staff, publishAt?.toISOString() ?? null, req.body?.sameLocalTime === true, embargo ? new Date(embargo).toISOString() : null, at.toISOString(), correction],
       );
@@ -320,7 +323,9 @@ export function blogModule(ctx: AppContext) {
       if (!userId) return reply;
       const followed = new Set((await db.query<{ topic_id: string }>('SELECT topic_id FROM blog_follows WHERE user_id = $1', [userId])).map((x) => x.topic_id));
       const since = now().getTime() - CARD_DAYS * 86_400_000;
-      const fresh = (await live()).filter((r) => new Date(r.published_at ?? r.publish_at ?? 0).getTime() >= since);
+      const country = (await db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+      const closed = new Set((await offFor(ctx, switches.features, country)).map((f) => f.id));
+      const fresh = (await live()).filter((r) => new Date(r.published_at ?? r.publish_at ?? 0).getTime() >= since && !(r.live_feature && closed.has(r.live_feature) && !(r.live_topics ?? []).includes('safety')));
       const r = fresh.find((x) => (x.live_topics ?? []).some((t) => followed.has(t))) ?? fresh.find((x) => (x.live_topics ?? []).some((t) => (IMPORTANT as readonly string[]).includes(t)));
       if (!r) return reply.send({ ok: true, post: null });
       const t = await inLanguage(r, langOf(req.query.lang));

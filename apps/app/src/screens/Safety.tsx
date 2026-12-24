@@ -11,6 +11,7 @@ import { safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { FindMe } from '../components/FindMe';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { CounterNoticeBox } from './Legal';
@@ -36,6 +37,8 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon={snap.me?.ageChecked ? 'check' : 'lock'} title={w.t('age.title')} detail={w.t(snap.me?.ageChecked ? 'age.doneRow' : 'age.neededRow')} onPress={() => nav.open('settings.age-check')} testID="open-age-check" />
         </MenuGroup>
       </Section>
+      {/* Who can find you (owner, 2026-12-24). */}
+      <Section><FindMe /></Section>
     </Page>
   );
 }

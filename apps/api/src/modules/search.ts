@@ -12,6 +12,7 @@ import { linkable } from './links';
  * - Nobody blocked either way is ever found, and nothing says so.
  * - A video is found only by someone who may watch it now; YuhYarns never are (they are gone after a day).
  * - People are found by the name others see and their username, never by their real name, email, phone or country.
+ * - "People can find me by name" (owner, 2026-12-24), on at the start: off means only the whole @username finds them.
  * - What was typed comes in the body, is never logged and never kept.
  */
 const SHOWN = 20;
@@ -67,6 +68,19 @@ export const resetSearchMemory = () => asked.clear();
 export function searchModule(ctx: AppContext) {
   const db = ctx.db;
   return async (app: FastifyInstance) => {
+    app.get('/v1/me/findable', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      return reply.send({ ok: true, on: (await db.query<{ findable: boolean }>('SELECT findable FROM users WHERE id = $1', [me]))[0]?.findable !== false });
+    });
+    app.post<{ Body: { on?: unknown } }>('/v1/me/findable', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      if (typeof req.body?.on !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.');
+      await db.query('UPDATE users SET findable = $2 WHERE id = $1', [me, req.body.on]);
+      return reply.send({ ok: true, on: req.body.on });
+    });
+
     app.post<{ Body: { words?: unknown } }>('/v1/search', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
@@ -83,7 +97,7 @@ export function searchModule(ctx: AppContext) {
         `SELECT u.id, EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $1 AND k.creator_id = u.id) AS keep
            FROM users u JOIN usernames n ON n.owner_id = u.id AND n.status = 'current'
           WHERE u.id IN (SELECT id FROM search_terms WHERE kind = 'person' AND term LIKE $2)
-            AND u.id <> $1 AND u.age_checked_at IS NOT NULL
+            AND u.id <> $1 AND u.age_checked_at IS NOT NULL AND u.findable
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))
           ORDER BY keep DESC, lower(coalesce(u.display_name, n.name)), u.id LIMIT ${READ}`,
         [me, start],

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { isCountryCode } from '@yuhshi/geo';
-import { EVERYWHERE, switchedFeature, switches } from '@yuhshi/registers/switches';
+import { EVERYWHERE, switches } from '@yuhshi/registers/switches';
+import { missingBefore, switchedPartners, switchesOf, switchFor } from '../switches';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 
@@ -16,12 +17,16 @@ export function switchesModule(ctx: AppContext) {
       const set = await ctx.db.query<{ feature: string; place: string; is_on: boolean }>('SELECT feature, place, is_on FROM feature_switches ORDER BY place');
       const asks = await ctx.db.query<{ feature: string; place: string; asked_by: string; asked_at: string | Date }>('SELECT feature, place, asked_by, asked_at FROM feature_switch_asks ORDER BY asked_at');
       const steps = await ctx.db.query<{ feature: string; place: string; step: string; name: string | null; note: string | null; at: string | Date }>(
-        'SELECT s.feature, s.place, s.step, u.display_name AS name, s.note, s.at FROM feature_switch_steps s JOIN users u ON u.id = s.by_id ORDER BY s.id DESC LIMIT 100',
+        'SELECT s.feature, s.place, s.step, u.display_name AS name, s.note, s.at FROM feature_switch_steps s JOIN users u ON u.id = s.by_id ORDER BY s.id DESC LIMIT 400',
       );
       return {
         ok: true,
         oneIsEnough: ctx.environment === 'test',
-        features: switches.features.map((f) => ({
+        coming: switches.coming.names,
+        features: [
+          ...switches.features.map((f) => ({ id: f.id, name: f.name, what: f.what, places: f.places, on: ctx.environment === 'live' ? f.on : true, partner: false, needs: f.needs, missing: missingBefore(ctx, f) })),
+          ...switchedPartners.map((c) => ({ ...switchFor(`partner:${c.id}`)!, what: c.roles.join(','), partner: true, missing: [] as string[] })),
+        ].map((f) => ({
           ...f,
           set: set.filter((s) => s.feature === f.id).map((s) => ({ place: s.place, on: s.is_on })),
           asks: asks.filter((a) => a.feature === f.id).map((a) => ({ place: a.place, at: iso(a.asked_at), mine: a.asked_by === staffId })),
@@ -30,7 +35,7 @@ export function switchesModule(ctx: AppContext) {
       };
     }
     const target = (body: { feature?: unknown; place?: unknown } | undefined, reply: FastifyReply): { feature: string; place: string } | null => {
-      const f = switchedFeature(body?.feature);
+      const f = switchFor(body?.feature);
       const place = body?.place;
       if (!f || typeof place !== 'string' || (place !== EVERYWHERE && (!f.places || !isCountryCode(place)))) {
         void fail(reply, 'invalid', 'Choose a feature and a place.');
@@ -50,13 +55,21 @@ export function switchesModule(ctx: AppContext) {
       const t = target(req.body, reply);
       if (!t) return reply;
       const on = req.body.on === true;
+      const f = switchFor(t.feature)!;
+      // One country at a time: "everywhere" only lifts a stop, and every country keeps its own switch.
+      const lifts = on && t.place === EVERYWHERE && !f.on;
+      if (lifts && !(await switchesOf(ctx.db, f.id)).has(EVERYWHERE)) return fail(reply, 'invalid', `${f.name} opens one country at a time. Choose a country.`);
+      const missing = on && !lifts ? missingBefore(ctx, f) : [];
+      if (missing.length) return fail(reply, 'conflict', `This can’t be switched on yet. Still missing: ${missing.join('; ')}.`);
       const note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 300) || null : null;
       if (!on && !note) return fail(reply, 'invalid', 'Say why it is switched off. The other staff read this.', { field: 'note' });
+      if (on && !lifts && f.needs === 'counsel' && ctx.environment === 'live' && !note) return fail(reply, 'invalid', 'Say which lawyer cleared it for this country, and when.', { field: 'note' });
       const at = ctx.now().toISOString();
       const done = await ctx.db.transaction(async (tx) => {
         const step = (s: string) => tx.query('INSERT INTO feature_switch_steps (feature, place, step, by_id, note, at) VALUES ($1, $2, $3, $4, $5, $6)', [t.feature, t.place, s, staffId, note, at]);
         const set = async (v: boolean) => {
-          await tx.query('INSERT INTO feature_switches (feature, place, is_on, changed_at) VALUES ($1, $2, $3, $4) ON CONFLICT (feature, place) DO UPDATE SET is_on = $3, changed_at = $4', [t.feature, t.place, v, at]);
+          if (v && lifts) await tx.query('DELETE FROM feature_switches WHERE feature = $1 AND place = $2', [t.feature, t.place]);
+          else await tx.query('INSERT INTO feature_switches (feature, place, is_on, changed_at) VALUES ($1, $2, $3, $4) ON CONFLICT (feature, place) DO UPDATE SET is_on = $3, changed_at = $4', [t.feature, t.place, v, at]);
           await tx.query('DELETE FROM feature_switch_asks WHERE feature = $1 AND place = $2', [t.feature, t.place]);
           await step(v ? 'on' : 'off');
         };

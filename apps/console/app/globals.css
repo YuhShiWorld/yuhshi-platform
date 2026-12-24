@@ -75,6 +75,11 @@ main:focus { outline: none; }
 .stack-sm { display: grid; gap: var(--yh-space-sm); align-content: start; }
 .row { display: flex; flex-wrap: wrap; gap: var(--yh-space-sm); align-items: end; }
 .grow { flex: 1 1 14rem; }
+.switch-list { list-style: none; padding: 0; margin: 0; display: grid; }
+.switch-list > li { padding-block: var(--yh-space-md); border-block-start: 1px solid var(--yh-border-subtle); }
+.switch-list > li:first-child { border-block-start: 0; padding-block-start: 0; }
+.switch-row { display: flex; flex-wrap: wrap; gap: var(--yh-space-sm) var(--yh-space-md); align-items: center; }
+.switch-row > .grow { display: grid; gap: var(--yh-space-xxs); }
 .intro { display: grid; gap: var(--yh-space-sm); max-inline-size: 60rem; }
 .filters { display: grid; gap: var(--yh-space-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .count { margin-block-start: calc(-1 * var(--yh-space-sm)); }
