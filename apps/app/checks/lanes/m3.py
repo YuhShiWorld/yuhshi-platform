@@ -30,6 +30,7 @@ STATES = [
     ('m3-selling', '/market/selling', True, 'm3'),
     ('m3-selling-rules', '/market/selling', True, 'm3-rules'),
     ('m3-edit', '/market/selling', True, 'm3-edit'),
+    ('m3-edit-site', '/market/selling', True, 'm3-edit-site'),
     ('m3-edit-new', '/market/selling', True, 'm3-edit-new'),
     ('m3-store', '/market', True, 'm3-store'),
     ('m3-store-search', '/market', True, 'm3-store-search'),
@@ -232,6 +233,10 @@ def answer(api, method, path, req):
     # Prices in the buyer's own money, in one with long numbers.
     if setup.startswith('m3') and path == '/v1/pay/rate':
         return 200, {'ok': True, 'currency': 'NGN', 'rate': 1523.4}
+    m = re.match(r'^/v1/shop/(market|app|work)/[^/]+/on-site$', path)
+    if m and setup.startswith('m3'):
+        at = {'market': 'market', 'app': 'apps', 'work': 'work'}[m.group(1)]
+        return 200, {'ok': True, 'on': True, 'link': f'https://yuhshi.com/{at}/the-night-market-of-onitsha-a-graphic-story-in-six-parts-k7fq2m9x'}
     if path.startswith('/v1/work') and api.signed_in:
         return work(setup, method, path, parse_qs(urlparse(req.url).query))
     if path.startswith('/v1/store') and api.signed_in:
@@ -425,10 +430,12 @@ def prepare(page, setup):
                 page.wait_for_timeout(200)
                 tap('market-save')
             page.get_by_test_id('market-save-note').wait_for()
-    elif setup in ('m3-edit', 'm3-edit-new'):
+    elif setup in ('m3-edit', 'm3-edit-site', 'm3-edit-new'):
         page.get_by_test_id('market-new').wait_for()
-        tap('market-listing-lst_m1' if setup == 'm3-edit' else 'market-new')
+        tap('market-new' if setup == 'm3-edit-new' else 'market-listing-lst_m1')
         page.get_by_test_id('market-edit-title').wait_for()
+        if setup == 'm3-edit-site':
+            page.get_by_test_id('on-site-share').scroll_into_view_if_needed()
     page.wait_for_timeout(400)
 
 
