@@ -177,3 +177,49 @@ describe('watch parties', () => {
     expect(await call('POST', kofi, `${live}/party`, { video: theirs })).toMatchObject({ code: 'invalid' });
   });
 });
+
+describe('a game YuhAssist hosts', () => {
+  it('asks only when the host says so, keeps the answer until it is shown, and never says who was right', async () => {
+    const [host, ama, ana] = [await member('kofi', 'GH'), await member('ama', 'NG'), await member('ana', 'BR')];
+    const at = await pub(host, [ama, ana]);
+    expect((await call('POST', ama, `${at}/ask`, { kind: 'game', game: 'guess' })).status).toBe(403);
+    expect((await call('POST', host, `${at}/ask`, { kind: 'game', game: 'bingo' })).status).toBe(422);
+    const started = await call('POST', host, `${at}/ask`, { kind: 'game', game: 'guess' });
+    expect(started.ask).toMatchObject({ kind: 'game', words: null, outcome: null, ready: true, game: { game: 'guess', more: true } });
+    expect(started.ask.game.clues).toHaveLength(1);
+    for (const u of [host, ama]) expect(JSON.stringify(await call('GET', u, at))).not.toMatch(/"answer":|"used"|"out"/);
+    const kept = (await db.query<{ game: { answer: number } }>('SELECT game FROM room_asks'))[0]!.game.answer;
+    expect((await call('POST', ama, `${at}/clue`)).status).toBe(403);
+    const clued = await call('POST', host, `${at}/clue`);
+    expect(clued.ask.game.clues).toHaveLength(2);
+    const id = started.ask.id;
+    expect((await call('POST', ama, `${at}/answer`, { ask: id, choice: kept })).ask.mine.choice).toBe(kept);
+    await call('POST', ana, `${at}/answer`, { ask: id, choice: (kept + 1) % 4 });
+    const hostSees = await call('GET', host, at);
+    expect(hostSees.ask.answers).toEqual([]);
+    expect(hostSees.ask.mine).toBeNull();
+    const shown = await call('POST', host, `${at}/outcome`);
+    expect(shown.ask.outcome).toEqual({ kind: 'answer', option: kept });
+    expect(JSON.stringify(shown)).not.toContain(ama.userId);
+    expect((await call('POST', ana, `${at}/answer`, { ask: id, choice: kept })).status).toBe(409);
+    expect((await call('POST', host, `${at}/clue`)).status).toBe(409);
+    expect((await call('GET', ana, at)).ask).toMatchObject({ mine: { choice: (kept + 1) % 4 }, outcome: { option: kept } });
+  });
+  it('This or that ends in words from enough answers, and a live never gets the same one twice', async () => {
+    const people = [await member('kofi', 'GH'), await member('ama', 'NG'), await member('ana', 'BR'), await member('yuki', 'JP'), await member('tom', 'GB'), await member('lea', 'FR')];
+    const [host, ...them] = people as [Who, ...Who[]];
+    const { at } = await event(host, them);
+    const first = await call('POST', host, `${at}/ask`, { kind: 'game', game: 'choice' });
+    expect(first.ask).toMatchObject({ options: ['a', 'b'], ready: false });
+    expect((await call('POST', host, `${at}/outcome`)).status).toBe(409);
+    for (const u of them) await call('POST', u, `${at}/answer`, { ask: first.ask.id, choice: 1 });
+    expect((await call('POST', host, `${at}/outcome`)).ask.outcome).toEqual({ kind: 'most', option: 1 });
+    const seen = [first.ask.game.about];
+    for (let i = 1; i < L.games.pairs.length; i++) {
+      later(1);
+      if (i === 5) await call('POST', host, `${at}/ask`, { kind: 'poll', words: 'Tea?', options: ['Yes', 'No'] });
+      seen.push((await call('POST', host, `${at}/ask`, { kind: 'game', game: 'choice' })).ask.game.about);
+    }
+    expect(new Set(seen).size).toBe(L.games.pairs.length);
+  });
+});

@@ -3,14 +3,17 @@
  * of a YuhPub or a YuhEvent asks one thing at a time: a poll, questions, or Teach me a word. Answers go to the host alone,
  * who shows one at a time; a poll ends in words, never numbers. In a YuhEvent the host can also play a video for everyone
  * at the same moment: only its address and place on the clock are kept here, and each person's app asks for the video
- * itself, so who may see it never changes.
+ * itself, so who may see it never changes. YuhAssist can host a light game (`games`): its answer never leaves here
+ * before the host shows it.
  */
+import { randomInt } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { languageCodes, reportReason, safety } from '@yuhshi/registers';
 import { endsBy } from '@yuhshi/registers/events';
 import { liveMoments as L, outcomeOf, partyAt, type AskKind, type MomentRoom, type Outcome } from '@yuhshi/registers/live-moments';
+import { gameView, isLiveGame, nextRound, type GameRound } from '@yuhshi/registers/live-games';
 import { playbackGainDb } from '@yuhshi/loudness';
 import { labelsForText } from '@yuhshi/scan';
 import { requireUser } from '../auth';
@@ -19,7 +22,7 @@ import { clearBetween } from './notifications';
 import { maySee, people, postFor, type Post } from './posts';
 import { maySeePub } from './pub';
 
-type Ask = { id: string; room: MomentRoom; room_id: string; host_id: string; kind: AskKind; words: string | null; options: string[]; outcome: Outcome | null; shown_id: string | null; closed_at: string | Date | null };
+type Ask = { id: string; room: MomentRoom; room_id: string; host_id: string; kind: AskKind; words: string | null; options: string[]; outcome: Outcome | null; game: GameRound | null; shown_id: string | null; closed_at: string | Date | null };
 type Answer = { id: string; user_id: string; choice: number | null; words: string | null; meaning: string | null; lang: string | null };
 type Party = { video_id: string; playing: boolean; at_seconds: number; since: string | Date };
 type Here = { userId: string; room: MomentRoom; id: string; hostId: string };
@@ -29,6 +32,9 @@ const long = (s: string) => [...s].length;
 const offPlatform = (words: string) => labelsForText(words).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 const OFF = 'Phone numbers, addresses, other apps and payment details can’t be shared here.';
 const RECENT_MS = 60_000;
+const random = () => randomInt(2 ** 32) / 2 ** 32;
+/** A poll and a game are answered with a choice; questions and words are written. */
+const chosen = (k: AskKind) => k === 'poll' || k === 'game';
 
 /** People who can no longer be shown to this person in this room: blocked either way, or taken out by the host. */
 const HIDDEN = {
@@ -48,6 +54,8 @@ const openAsk = async (db: Db, room: MomentRoom, id: string): Promise<Ask | null
 const playable = (v: Post | null): v is Post => Boolean(v && v.status === 'posted' && v.visibility === L.party.visibility && !v.card && L.party.formats.includes(v.format));
 const card = (v: Post, who: { displayName: string | null; username: string | null } | undefined) => ({ id: v.id, title: v.title, seconds: Number(v.seconds), wide: v.width > v.height, by: who?.displayName ?? (who?.username ? `@${who.username}` : null) });
 
+/** How it ends: a game with a right answer shows it at any time; a poll and This or that need enough answers, and say it in words. */
+const ending = (k: Ask, all: readonly Answer[]): Outcome | null => (k.game && k.game.answer !== null ? { kind: 'answer', option: k.game.answer } : outcomeOf(all.flatMap((a) => (a.choice === null ? [] : [a.choice])), k.options.length));
 const sized = (c: { bytes: number; width: number; height: number }) => ({ bytes: Number(c.bytes), height: Math.min(c.width, c.height) });
 
 /** Every hour: what was asked and answered goes a day after it was put away, or after its room ended without that. */
@@ -104,7 +112,7 @@ export function liveMomentsModule(ctx: AppContext) {
       const all = await answersFor(db, k, h.userId);
       const mine = (await db.query<Answer>('SELECT id, user_id, choice, words, meaning, lang FROM room_answers WHERE ask_id = $1 AND user_id = $2', [k.id, h.userId]))[0] ?? null;
       const shown = all.find((a) => a.id === k.shown_id) ?? null;
-      const list = isHost && k.kind !== 'poll' ? all.slice(-L.answersShownToHost).reverse() : [];
+      const list = isHost && !chosen(k.kind) ? all.slice(-L.answersShownToHost).reverse() : [];
       const who = await people(db, [...new Set([...list, ...(shown ? [shown] : [])].map((a) => a.user_id))], now);
       const said = (a: Answer) => {
         const p = who.get(a.user_id);
@@ -117,10 +125,11 @@ export function liveMomentsModule(ctx: AppContext) {
         options: k.options,
         mine: mine ? { choice: mine.choice, words: mine.words, meaning: mine.meaning, lang: mine.lang } : null,
         outcome: k.outcome,
+        game: k.game ? gameView(k.game) : null,
         shown: shown ? said(shown) : null,
-        // For the host alone: what people sent, and whether enough have answered a poll to say how it went.
+        // For the host alone: what people sent, and whether a poll or a game can end now (a poll needs enough answers).
         answers: isHost ? list.map(said) : null,
-        ready: isHost && k.kind === 'poll' ? outcomeOf(all.flatMap((a) => (a.choice === null ? [] : [a.choice])), k.options.length) !== null : null,
+        ready: isHost && chosen(k.kind) ? ending(k, all) !== null : null,
       };
     }
     let party = null;
@@ -150,22 +159,30 @@ export function liveMomentsModule(ctx: AppContext) {
     });
 
     /** The host asks the room; what was asked before is put away. */
-    app.post<P & { Body: { kind?: unknown; words?: unknown; options?: unknown } }>(`${at}/ask`, async (req, reply) => {
+    app.post<P & { Body: { kind?: unknown; words?: unknown; options?: unknown; game?: unknown } }>(`${at}/ask`, async (req, reply) => {
       const h = await hosting(req, reply);
       if (!h) return reply;
       const kind = L.kinds.find((x) => x === req.body?.kind) as AskKind | undefined;
-      if (!kind) return fail(reply, 'invalid', 'Choose a poll, questions or Teach me a word.', { field: 'kind' });
-      const words = text(req.body?.words);
+      if (!kind) return fail(reply, 'invalid', 'Choose a poll, questions, Teach me a word or a game.', { field: 'kind' });
+      const which = req.body?.game;
+      if (kind === 'game' && !isLiveGame(which)) return fail(reply, 'invalid', 'Choose a game.', { field: 'game' });
+      const words = kind === 'game' ? '' : text(req.body?.words);
       if (kind === 'poll' && !words) return fail(reply, 'invalid', 'Write your question first.', { field: 'words' });
       if (long(words) > L.promptMaxChars) return fail(reply, 'invalid', `Keep it under ${L.promptMaxChars} characters.`, { field: 'words' });
-      const options = kind === 'poll' && Array.isArray(req.body?.options) ? req.body.options.map(text).filter(Boolean) : [];
-      if (kind === 'poll' && (options.length < L.options.least || options.length > L.options.most || options.some((o) => long(o) > L.options.maxChars))) return fail(reply, 'invalid', `Give ${L.options.least} to ${L.options.most} answers, each up to ${L.options.maxChars} characters.`, { field: 'options' });
-      if (new Set(options.map((o) => o.toLocaleLowerCase())).size < options.length) return fail(reply, 'invalid', 'Two answers are the same.', { field: 'options' });
-      if ([words, ...options].some(offPlatform)) return fail(reply, 'invalid', OFF, { field: 'words' });
+      const given = kind === 'poll' && Array.isArray(req.body?.options) ? req.body.options.map(text).filter(Boolean) : [];
+      if (kind === 'poll' && (given.length < L.options.least || given.length > L.options.most || given.some((o) => long(o) > L.options.maxChars))) return fail(reply, 'invalid', `Give ${L.options.least} to ${L.options.most} answers, each up to ${L.options.maxChars} characters.`, { field: 'options' });
+      if (new Set(given.map((o) => o.toLocaleLowerCase())).size < given.length) return fail(reply, 'invalid', 'Two answers are the same.', { field: 'options' });
+      if ([words, ...given].some(offPlatform)) return fail(reply, 'invalid', OFF, { field: 'words' });
       const now = ctx.now();
+      // YuhAssist's next question, never one this live has already had.
+      let round: GameRound | null = null;
+      if (isLiveGame(which) && kind === 'game') {
+        const last = (await db.query<{ game: GameRound }>('SELECT game FROM room_asks WHERE room = $1 AND room_id = $2 AND game IS NOT NULL ORDER BY opened_at DESC, id DESC LIMIT 1', [h.room, h.id]))[0];
+        round = nextRound(which, last?.game.used ?? [], now, random);
+      }
       await db.transaction(async (tx) => {
         await tx.query('UPDATE room_asks SET closed_at = $3 WHERE room = $1 AND room_id = $2 AND closed_at IS NULL', [h.room, h.id, now.toISOString()]);
-        await tx.query('INSERT INTO room_asks (id, room, room_id, host_id, kind, words, options, opened_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [newId('roomAsk', now.getTime()), h.room, h.id, h.userId, kind, words || null, options, now.toISOString()]);
+        await tx.query('INSERT INTO room_asks (id, room, room_id, host_id, kind, words, options, opened_at, game) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('roomAsk', now.getTime()), h.room, h.id, h.userId, kind, words || null, round?.options ?? given, now.toISOString(), round ? JSON.stringify(round) : null]);
       });
       return reply.send(await view(h));
     });
@@ -181,7 +198,7 @@ export function liveMomentsModule(ctx: AppContext) {
       const meaning = text(req.body?.meaning);
       const lang = typeof req.body?.lang === 'string' ? req.body.lang : null;
       const choice = Number(req.body?.choice);
-      if (k.kind === 'poll' && !(Number.isInteger(choice) && choice >= 0 && choice < k.options.length && req.body?.choice !== null)) return fail(reply, 'invalid', 'Choose one of the answers.', { field: 'choice' });
+      if (chosen(k.kind) && !(Number.isInteger(choice) && choice >= 0 && choice < k.options.length && req.body?.choice !== null)) return fail(reply, 'invalid', 'Choose one of the answers.', { field: 'choice' });
       if (k.kind === 'question' && (!words || long(words) > L.questionMaxChars)) return fail(reply, 'invalid', `Write your question in up to ${L.questionMaxChars} characters.`, { field: 'words' });
       if (k.kind === 'word') {
         if (!words || long(words) > L.word.maxChars) return fail(reply, 'invalid', `Write your word in up to ${L.word.maxChars} characters.`, { field: 'words' });
@@ -189,7 +206,7 @@ export function liveMomentsModule(ctx: AppContext) {
         if (!meaning || long(meaning) > L.word.meaningMaxChars) return fail(reply, 'invalid', `Say what it means in up to ${L.word.meaningMaxChars} characters.`, { field: 'meaning' });
       }
       if (offPlatform(words) || offPlatform(meaning)) return fail(reply, 'invalid', OFF, { field: 'words' });
-      const row = k.kind === 'poll' ? [choice, null, null, null] : k.kind === 'question' ? [null, words, null, null] : [null, words, meaning, lang];
+      const row = chosen(k.kind) ? [choice, null, null, null] : k.kind === 'question' ? [null, words, null, null] : [null, words, meaning, lang];
       const now = ctx.now();
       // Changing your words takes them off the picture: the host shows what is there, never what it became.
       await db.transaction(async (tx) => {
@@ -204,20 +221,30 @@ export function liveMomentsModule(ctx: AppContext) {
       const h = await hosting(req, reply);
       if (!h) return reply;
       const k = await openAsk(db, h.room, h.id);
-      if (!k || k.kind === 'poll') return fail(reply, 'conflict', 'There is nothing to show.');
+      if (!k || chosen(k.kind)) return fail(reply, 'conflict', 'There is nothing to show.');
       const id = req.body?.answer ?? null;
       if (id !== null && !(await answersFor(db, k, h.userId)).some((a) => a.id === id)) return fail(reply, 'notFound', 'This isn’t there any more.');
       await db.query('UPDATE room_asks SET shown_id = $2 WHERE id = $1', [k.id, id]);
       return reply.send(await view(h));
     });
 
-    /** The host ends a poll and says how it went, in words. */
+    /** In Guess the place, YuhAssist gives one more clue when the host asks for it. */
+    app.post<P>(`${at}/clue`, async (req, reply) => {
+      const h = await hosting(req, reply);
+      if (!h) return reply;
+      const k = await openAsk(db, h.room, h.id);
+      if (!k?.game || k.outcome || k.game.out >= k.game.clues.length) return fail(reply, 'conflict', 'There are no more clues.');
+      await db.query('UPDATE room_asks SET game = $2 WHERE id = $1', [k.id, JSON.stringify({ ...k.game, out: k.game.out + 1 })]);
+      return reply.send(await view(h));
+    });
+
+    /** The host ends a poll and says how it went, in words; or shows a game's answer. */
     app.post<P>(`${at}/outcome`, async (req, reply) => {
       const h = await hosting(req, reply);
       if (!h) return reply;
       const k = await openAsk(db, h.room, h.id);
-      if (!k || k.kind !== 'poll') return fail(reply, 'conflict', 'There is no poll to end.');
-      const outcome = outcomeOf((await answersFor(db, k, h.userId)).flatMap((a) => (a.choice === null ? [] : [a.choice])), k.options.length);
+      if (!k || !chosen(k.kind)) return fail(reply, 'conflict', 'There is no poll to end.');
+      const outcome = ending(k, await answersFor(db, k, h.userId));
       if (!outcome) return fail(reply, 'conflict', 'Not enough people have answered to say how it went.');
       await db.query('UPDATE room_asks SET outcome = $2 WHERE id = $1 AND outcome IS NULL', [k.id, JSON.stringify(outcome)]);
       return reply.send(await view(h));
@@ -237,7 +264,7 @@ export function liveMomentsModule(ctx: AppContext) {
       const now = ctx.now();
       const k = await openAsk(db, h.room, h.id);
       const a = k ? (await answersFor(db, k, h.userId)).find((x) => x.id === req.body?.answer && x.user_id !== h.userId && (h.userId === h.hostId || x.id === k.shown_id)) : undefined;
-      if (!k || !a || k.kind === 'poll') return fail(reply, 'notFound', 'This isn’t there any more.');
+      if (!k || !a || chosen(k.kind)) return fail(reply, 'notFound', 'This isn’t there any more.');
       const reason = reportReason(String(req.body?.reason ?? ''));
       if (!reason) return fail(reply, 'invalid', 'Choose why you are reporting this.', { field: 'reason' });
       const recent = await db.query<{ n: number | string }>('SELECT count(*) AS n FROM reports WHERE reporter_id = $1 AND created_at > $2', [h.userId, new Date(now.getTime() - 3_600_000).toISOString()]);

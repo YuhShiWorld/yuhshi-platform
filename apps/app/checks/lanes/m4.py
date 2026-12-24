@@ -59,11 +59,11 @@ if mounted('Yuhshi.tsx', '<SwapGame'):
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
-ASKS = ('poll', 'poll-sheet', 'outcome', 'shown', 'word', 'word-sheet', 'report', 'host', 'host-poll', 'host-new', 'host-say')
+ASKS = ('poll', 'poll-sheet', 'outcome', 'shown', 'word', 'word-sheet', 'report', 'host', 'host-poll', 'host-new', 'host-say', 'game', 'game-guess', 'game-sheet', 'game-answer', 'game-pair', 'host-game', 'host-game-end', 'host-game-new')
 PARTIES = ('watch', 'cannot', 'host', 'choose', 'asked')
 with open(os.path.join(HERE, '..', '..', 'src', 'calls', 'EventStage.tsx'), encoding='utf-8') as stage:
     if '<WatchTogether' in stage.read():
-        STATES += [(f'm4-ask-{x}', '/world/events' if x in ('word', 'word-sheet', 'host-say') else '/keepups', True, f'm4-ask-{x}') for x in ASKS] + [(f'm4-party-{x}', '/world/events', True, f'm4-party-{x}') for x in PARTIES]
+        STATES += [(f'm4-ask-{x}', '/world/events' if x in ('word', 'word-sheet', 'host-say', 'game-guess', 'host-game', 'host-game-end') else '/keepups', True, f'm4-ask-{x}') for x in ASKS] + [(f'm4-party-{x}', '/world/events', True, f'm4-party-{x}') for x in PARTIES]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -419,8 +419,15 @@ def moments(st):
     elif st in ('m4-ask-word', 'm4-ask-word-sheet', 'm4-ask-host-say', 'm4-party-asked'):
         q = said(1, LONG, 'Saudade', 'Missing someone or something you love, with a little joy in it', 'pt')
         ask = {'kind': 'word', 'words': None, 'options': [], 'outcome': None, 'shown': None if x == 'word-sheet' else q, 'answers': [q, said(2, PRIYA, 'வணக்கம்', 'Hello', 'ta')] if host else None, 'ready': None}
+    elif 'game' in x and x != 'host-game-new':
+        # Long names on purpose; the flag is Brunei's, whose colours are none of the others'.
+        four = ['BA', 'VC', 'BN', 'CF']
+        guess = x in ('game-guess', 'host-game', 'host-game-end')
+        clues = [{'kind': 'time', 'offset': 480}, {'kind': 'phone', 'is': '673'}, {'kind': 'flag', 'is': 'BN'}]
+        game = {'game': 'choice', 'about': 'marketGarden', 'clues': [], 'words': None, 'more': False} if x == 'game-pair' else {'game': 'guess', 'about': 'place', 'clues': clues[:2] if x == 'host-game' else clues, 'words': None, 'more': x == 'host-game'} if guess else {'game': 'quiz', 'about': 'flag', 'clues': clues[2:], 'words': None, 'more': False}
+        ask = {'kind': 'game', 'words': None, 'options': ['a', 'b'] if x == 'game-pair' else four, 'game': game, 'outcome': {'kind': 'answer', 'option': 2} if x in ('game-answer', 'host-game-end') else None, 'mine': {'choice': 0, 'words': None, 'meaning': None, 'lang': None} if x == 'game-answer' else None, 'shown': None, 'answers': [] if host else None, 'ready': True if host else None}
     if ask:
-        ask = {'id': 'ask_1', 'mine': None, **ask}
+        ask = {'id': 'ask_1', 'mine': None, 'game': None, **ask}
     party = None
     if st.startswith('m4-party-') and x != 'choose':
         party = {'id': 'vid_p1', 'title': 'Kente from thread to cloth: a morning with the weavers of Bonwire', 'seconds': 540, 'wide': True, 'by': 'Kofi Boateng', 'may': x != 'cannot', 'aspect': 16 / 9, 'copies': {'main': {'bytes': 42_000_000, 'height': 720}, 'small': None}, 'captions': None, 'loudness': None, 'playing': False, 'at': 1.5}
@@ -464,9 +471,12 @@ def live_room(page, tid, st):
         return tid('party-cannot').wait_for()
     if st.startswith('m4-party-') and x != 'choose':
         tid('party-video').wait_for()
-    if st == 'm4-party-choose' or st == 'm4-ask-host-new':
+    if st == 'm4-party-choose' or st in ('m4-ask-host-new', 'm4-ask-host-game-new'):
         tid('live-ask').click()
         tid('host-new').wait_for()
+        if x == 'host-game-new':
+            page.get_by_test_id('host-kind').get_by_text(re.compile('YuhAssist')).first.click()
+            tid('host-game-which').scroll_into_view_if_needed()
         if x == 'choose':
             tid('party-choose').click()
             tid('party-video-vid_p1').scroll_into_view_if_needed()
@@ -476,9 +486,9 @@ def live_room(page, tid, st):
         if x.startswith('host'):
             (tid('live-ask') if tid('live-ask').count() else tid('ask-open')).click()
             tid('host-asking').wait_for()
-        if x.endswith('-sheet'):
+        if x.endswith('-sheet') or x == 'game-pair' or (x == 'game-answer' and tid('ask-open').count()):
             tid('ask-open').click()
-            tid('ask-send').wait_for()
+            tid('ask-sheet-outcome' if x == 'game-answer' else 'ask-send').wait_for()
         if x == 'report':
             (tid('ask-report') if tid('ask-report').count() else tid('ask-open')).click()
             tid('ask-report-ans_1').click()

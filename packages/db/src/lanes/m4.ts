@@ -322,4 +322,11 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // The light games YuhAssist hosts in a live: the round, its answer included, stays here.
+    id: 'm4_011_live_games',
+    sql: `
+      ALTER TABLE room_asks ADD COLUMN game jsonb;
+    `,
+  },
 ];

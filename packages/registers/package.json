@@ -76,6 +76,7 @@
     "./invites": "./src/invites.ts",
     "./group-yuhshi": "./src/group-yuhshi.ts",
     "./live-moments": "./src/live-moments.ts",
+    "./live-games": "./src/live-games.ts",
     "./swap-games": "./src/swap-games.ts",
     "./world-games": "./src/world-games.ts"
   }
