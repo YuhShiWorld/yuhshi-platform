@@ -1354,6 +1354,18 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'camp.cost.all.few': "المجموع لعدد {count} من صنّاع المحتوى",
   'camp.cost.all.many': "المجموع لعدد {count} من صنّاع المحتوى",
   'camp.cost.all.other': "المجموع لعدد {count} من صنّاع المحتوى",
+  // Payments a buyer's bank asked back
+  'notifications.bank-asked': "جديد عن دفعة طلبت من بنكك استردادها",
+  'notifications.open.bank-asked': "يفتح إيصالاتك",
+  'notifications.setting.bank-asked': "عندما ينظر بنكك في دفعة",
+  'notifications.settingHint.bank-asked': "ما قرره البنك وما يتغير بذلك.",
+  'notifications.sale-asked': "جديد عن عملية بيع طلب بنك المشتري استرداد ثمنها",
+  'notifications.open.sale-asked': "يفتح استلام أموالك",
+  'notifications.setting.sale-asked': "عندما يطلب بنك أحد المشترين استرداد دفعة",
+  'notifications.settingHint.sale-asked': "ينتظر نصيبك حتى يقرر البنك.",
+  'cart.why.bank': "أعاد لك بنكك هذا المال.",
+  'receipts.bankLooks': "ينظر بنكك في هذه الدفعة. لا يمكنك دفع ثمن شيء جديد حتى يقرر.",
+  'payouts.bankLooks': "ينتظر مبلغ {price} لأن بنك أحد المشترين ينظر في الدفعة. يرد YuhShi على البنك، ولا يلزمك فعل شيء.",
   // YuhInsights
   'biz.insights': "YuhInsights",
   'biz.insightsLine': "أرقام وتقارير واستبيانات",

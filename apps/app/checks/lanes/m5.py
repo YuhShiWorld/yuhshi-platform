@@ -60,6 +60,7 @@ STATES = [
     ('m5-payouts-send', '/profile/getting-paid', True, 'm5-payouts-send'),
     ('m5-payouts-problem', '/profile/getting-paid', True, 'm5-payouts-problem'),
     ('m5-payouts-closed', '/profile/getting-paid', True, 'm5-payouts-closed'),
+    ('m5-payouts-bank', '/profile/getting-paid', True, 'm5-payouts-bank'),
     ('m5-payouts-error', '/profile/getting-paid', True, 'm5-payouts-error'),
     # YuhGifts, the Gift Shop.
     ('m5-gifts', '/profile/gifts', True, 'm5-gifts'),
@@ -141,6 +142,7 @@ STATES = [
     ('m5-receipts', '/profile/receipts', True, 'm5-receipts'),
     ('m5-receipts-one', '/profile/receipts', True, 'm5-receipts-one'),
     ('m5-receipts-empty', '/profile/receipts', True, 'm5-receipts-empty'),
+    ('m5-receipts-one-bank', '/profile/receipts', True, 'm5-receipts-one-bank'),
     # Tickets for YuhEvents, YuhAddon Event Extras and recordings.
     ('m5-tickets-room', EVENT, True, 'm5-tickets-room'),
     ('m5-tickets-order', EVENT, True, 'm5-tickets-order'),
@@ -288,6 +290,8 @@ def payouts(st):
         d.update(quote=None, going=True, ready=none, payouts=[sent('pyo_3', 'looking', 346696), *d['payouts']])
     if st == 'm5-payouts-problem':
         d.update(quote=None, payee={**has, 'problem': True})
+    if st == 'm5-payouts-bank':
+        d.update(bankLooksMinor=4500)
     if st == 'm5-payouts-closed':
         d.update(quote=None, payee=None, open=False, setUp=None, identity='none', payouts=[])
     return {k: v for k, v in d.items() if v is not None or k in ('payee', 'held', 'setUp', 'realName')}
@@ -499,6 +503,9 @@ def said(st, method, path):
                      'places': [{'id': 'MTN', 'name': 'MTN MoMo', 'kind': 'mobile', 'branches': False}, {'id': 'BK|1', 'name': 'Bank of Kigali', 'kind': 'bank', 'branches': True}, *[{'id': f'B{n}', 'name': x, 'kind': 'bank', 'branches': False} for n, x in enumerate(['Access Bank Rwanda', 'BPR Bank Rwanda', 'Cogebanque', 'Ecobank Rwanda', 'Equity Bank Rwanda', 'Guaranty Trust Bank Rwanda', 'I and M Bank Rwanda', 'NCBA Bank Rwanda', 'Unguka Bank', 'Urwego Bank'])]]}
     if path == '/v1/me/paying/renewals':
         return 200, paying('m5-paying-stopped')
+    if path == '/v1/me/receipts' and st == 'm5-receipts-one-bank':
+        # One thing in the payment is being looked at, another was given back by the bank.
+        return 200, {'ok': True, 'receipts': [{'id': 'pay_1', 'at': '2026-12-23T10:05:00.000Z', 'currency': 'USD', 'test': False, 'amountMinor': 2999, 'backMinor': 1000, 'items': [{**RECEIPT[0], 'bankLooks': True}, {**RECEIPT[1], 'status': 'refunded', 'why': 'bank', 'note': 'Your bank gave you this money back.'}]}]}
     if path == '/v1/me/receipts':
         return 200, {'ok': True, 'receipts': [] if st == 'm5-receipts-empty' else [
             {'id': 'pay_1', 'at': '2026-12-23T10:05:00.000Z', 'currency': 'USD', 'test': True, 'amountMinor': 2999, 'backMinor': 1000, 'items': RECEIPT},
@@ -727,7 +734,7 @@ def prepare(page, setup):
         return
     if setup.startswith('m5-receipts'):
         page.get_by_test_id('receipts-empty' if setup == 'm5-receipts-empty' else 'receipt-pay_1').wait_for()
-        if setup == 'm5-receipts-one':
+        if setup in ('m5-receipts-one', 'm5-receipts-one-bank'):
             page.get_by_test_id('receipt-pay_1').click()
             page.get_by_test_id('receipt-paid').wait_for()
         page.wait_for_timeout(400)

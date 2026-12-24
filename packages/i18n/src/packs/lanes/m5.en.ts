@@ -1244,6 +1244,18 @@ export const m5En = {
   'camp.placesLeft.other': "{count} places left to fill.",
   'camp.cost.all.one': "In all, for {count} creator",
   'camp.cost.all.other': "In all, for {count} creators",
+  // Payments a buyer's bank asked back
+  'notifications.bank-asked': "News about a payment you asked your bank to take back",
+  'notifications.open.bank-asked': "Opens your receipts",
+  'notifications.setting.bank-asked': "When your bank looks at a payment",
+  'notifications.settingHint.bank-asked': "What it decided, and what that changes.",
+  'notifications.sale-asked': "News about a sale a buyer’s bank asked back",
+  'notifications.open.sale-asked': "Opens getting paid",
+  'notifications.setting.sale-asked': "When a buyer’s bank asks for a payment back",
+  'notifications.settingHint.sale-asked': "Your part waits until the bank has decided.",
+  'cart.why.bank': "Your bank gave you this money back.",
+  'receipts.bankLooks': "Your bank is looking at this payment. Until it has decided, you can’t pay for anything new.",
+  'payouts.bankLooks': "{price} waits because a buyer’s bank is looking at the payment. YuhShi answers the bank; you don’t need to do anything.",
   // YuhInsights
   'biz.insights': "YuhInsights",
   'biz.insightsLine': "Numbers, reports and surveys",

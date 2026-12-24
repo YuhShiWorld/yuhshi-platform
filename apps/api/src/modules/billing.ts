@@ -10,6 +10,7 @@ import { CantGive, entitlements, paidHandlers, post, priceSource, type PaidOrder
 import { contactsMissing, requireBothContacts, requireConfirmed, requireNotRestricted } from '../sign-in';
 import { fail, type AppContext } from '../server';
 import { DOLLARS, dollarsOnly, inLocal, localMoney, type LocalMoney } from '../rates';
+import { claimsStop } from '../bank-claims';
 import { chargeOf, giveBack } from '../refunds';
 import { chargeWay, isOver, keepWay, noteTime, renewalsOf, sweepRenewals, untilOf, waysOf, type PriceNow, type RenewWith, type Renewal } from '../renewals';
 import { sendReceipts } from '../pay-mail';
@@ -31,10 +32,10 @@ type OrderRow = {
   id: string; user_id: string; kind: PayKind; item_id: string; title: string; amount_minor: number; currency: string; country: string | null;
   seller_id: string | null; seller_minor: number; details: Record<string, unknown> | string; status: string; environment: string;
   partner: string | null; partner_ref: string | null; next_url: string | null; created_at: string | Date; paid_at: string | Date | null; qty: number; bundle_id: string | null; note: string | null; note_why: string | null; option: string | null; tax_minor: number;
-  charge_minor: number | string | null; charge_currency: string | null; period: string | null; lang: string | null; by_itself: boolean; back_minor: number | string | null;
+  charge_minor: number | string | null; charge_currency: string | null; period: string | null; lang: string | null; by_itself: boolean; back_minor: number | string | null; bank_asked_at: string | Date | null;
 };
 type BundleRow = Pick<OrderRow, 'id' | 'user_id' | 'amount_minor' | 'currency' | 'status' | 'environment' | 'partner' | 'partner_ref' | 'next_url' | 'created_at' | 'paid_at' | 'charge_minor' | 'charge_currency'> & { charged_minor: number | null; took_minor: number | string | null };
-const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself, back_minor';
+const COLUMNS = 'id, user_id, kind, item_id, title, amount_minor, currency, country, seller_id, seller_minor, details, status, environment, partner, partner_ref, next_url, created_at, paid_at, qty, bundle_id, note, note_why, option, tax_minor, charge_minor, charge_currency, period, lang, by_itself, back_minor, bank_asked_at';
 const BUNDLE = 'id, user_id, amount_minor, charged_minor, currency, status, environment, partner, partner_ref, next_url, created_at, paid_at, charge_minor, charge_currency, took_minor';
 /** Things people sell each other: bought once each, after the age check. */
 const FROM_MEMBERS: readonly PayKind[] = ['listing', 'course', 'ticket', 'app', 'work', 'campaign'];
@@ -60,6 +61,8 @@ const view = (o: OrderRow) => ({
   next: o.status === 'waiting' ? o.next_url : null,
   // Why it was given back, when it was.
   ...(o.note ? { note: o.note, ...(o.note_why ? { why: o.note_why } : {}) } : {}),
+  // The buyer's own bank is deciding about it.
+  ...(o.bank_asked_at ? { bankLooks: true } : {}),
   test: o.environment === 'test',
   at: iso(o.created_at),
   paidAt: iso(o.paid_at),
@@ -117,7 +120,7 @@ const renewWith = (ctx: AppContext): RenewWith => ({
   switchedOff: async (r, country) => (await offFor(ctx, [featureOfSale(r.kind, r.item_id)].filter((f) => f !== null), country)).length > 0,
   stopped: async (userId) => {
     const s = await activeLimit(ctx.db, userId, ctx.now());
-    return !!s && s.outcome !== 'limit';
+    return (!!s && s.outcome !== 'limit') || !!(await claimsStop(ctx.db, userId, ctx.now()));
   },
 });
 export const sweepRenewing = (ctx: AppContext) => sweepRenewals(ctx, renewWith(ctx));
@@ -322,6 +325,8 @@ export function billingModule(ctx: AppContext) {
   const mayPay = async (userId: string, country: string | null, kinds: readonly PayKind[], reply: FastifyReply): Promise<boolean> => {
     if (!moneyOpen(ctx, country)) return void (await fail(reply, 'notOpenYet', 'Payments aren’t open in your country yet. Nothing was charged.')), false;
     if (!(await requireNotRestricted(ctx.db, ctx.now(), userId, reply))) return false;
+    const bank = await claimsStop(ctx.db, userId, ctx.now());
+    if (bank) return void (await fail(reply, 'conflict', bank === 'open' ? 'Your bank is looking at a payment you asked back, so paying is paused until it has decided.' : 'Your bank gave you money back for several payments, so paying is off for your account. YuhSupport can look at it with you.')), false;
     if ((await missingFor(ctx.db, userId, kinds)).includes('age')) return void (await fail(reply, 'ageCheckNeeded', 'Check your age first. Buying from other people is for adults.')), false;
     return requireBothContacts(ctx.db, userId, reply);
   };

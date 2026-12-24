@@ -11,6 +11,7 @@ import { PartnerRefused } from '@yuhshi/providers';
 import { billing as B } from '@yuhshi/registers/billing';
 import { post, type CantGive } from './entitlements';
 import type { AppContext } from './server';
+import type { Db } from '@yuhshi/db';
 
 const MINUTE = 60_000;
 type Row = {
@@ -32,6 +33,9 @@ export async function giveBack(ctx: AppContext, orderId: string): Promise<void> 
   const back = o.back_minor != null && o.back_currency ? money(Number(o.back_minor), o.back_currency) : chargeOf(o);
   if (back.minor > 0) {
     if (!o.ref) throw new Error(`${o.id}: paid without a payment`);
+    // The buyer's bank has taken this money and is deciding: giving it back too would give it back twice. A bank that only
+    // asks has taken nothing, and giving it back is an answer.
+    if (!o.back_ref && (await ctx.db.query('SELECT 1 FROM pay_claims WHERE payment_ref = $1 AND ended IS NULL AND NOT asking', [o.ref])).length) return;
     const pay = ctx.providers.payments;
     const toAPerson = () => ctx.db.query("UPDATE pay_orders SET status = 'needs-attention' WHERE id = $1 AND status = 'refunding'", [o.id]);
     let status: 'pending' | 'succeeded' | 'failed';
@@ -73,6 +77,17 @@ export async function giveBack(ctx: AppContext, orderId: string): Promise<void> 
   });
 }
 
+/** What renews ends where the time still paid for ends; with nothing left it is over, so it is never charged again. */
+export async function endRenewalsOf(tx: Db, orderId: string, now: Date): Promise<void> {
+  await tx.query(
+    `UPDATE pay_renewals r SET ends_at = p.until, price_minor = NULL, charge_minor = NULL, charge_currency = NULL, told_at = NULL, charge_from = NULL, tries = 0, tried_at = NULL, order_id = NULL
+       FROM (SELECT user_id, kind, item_id, max(until) AS until FROM pay_owned WHERE removed_at IS NULL AND until > $2 GROUP BY user_id, kind, item_id) p, pay_owned gone
+      WHERE gone.order_id = $1 AND r.user_id = gone.user_id AND r.kind = gone.kind AND r.item_id = gone.item_id AND p.user_id = r.user_id AND p.kind = r.kind AND p.item_id = r.item_id`, [orderId, now.toISOString()]);
+  await tx.query(
+    `DELETE FROM pay_renewals r USING pay_owned gone WHERE gone.order_id = $1 AND r.user_id = gone.user_id AND r.kind = gone.kind AND r.item_id = gone.item_id
+        AND NOT EXISTS (SELECT 1 FROM pay_owned p WHERE p.user_id = r.user_id AND p.kind = r.kind AND p.item_id = r.item_id AND p.removed_at IS NULL AND (p.until IS NULL OR p.until > $2))`, [orderId, now.toISOString()]);
+}
+
 export type TakenBack = 'back' | 'going' | 'paidOut';
 /**
  * A paid order from another member, cancelled: the buyer no longer has it, the seller's part and YuhShi's fee are undone,
@@ -88,17 +103,10 @@ export async function takeBack(ctx: AppContext, orderId: string, because: { mess
     if (o.status !== 'paid') throw new Error('takeBack: this order is not paid');
     if (!o.seller_id) throw new Error('takeBack: only what another member sold');
     const credit = (await tx.query<{ amount_minor: number; status: string }>('SELECT amount_minor, status FROM pay_seller_credits WHERE order_id = $1 FOR UPDATE', [orderId]))[0];
-    if (credit && credit.status !== 'ready') return true;
+    if (credit && credit.status !== 'ready' && credit.status !== 'asked-back') return true;
     await tx.query("UPDATE pay_orders SET status = 'refunding', note = $2, note_why = $3 WHERE id = $1", [o.id, because.message, because.why]);
     await tx.query('UPDATE pay_owned SET removed_at = $2 WHERE order_id = $1 AND removed_at IS NULL', [o.id, now]);
-    // What renews ends where the time still paid for ends; with nothing left it is over, so it is never charged again.
-    await tx.query(
-      `UPDATE pay_renewals r SET ends_at = p.until, price_minor = NULL, charge_minor = NULL, charge_currency = NULL, told_at = NULL, charge_from = NULL, tries = 0, tried_at = NULL, order_id = NULL
-         FROM (SELECT user_id, kind, item_id, max(until) AS until FROM pay_owned WHERE removed_at IS NULL AND until > $2 GROUP BY user_id, kind, item_id) p, pay_owned gone
-        WHERE gone.order_id = $1 AND r.user_id = gone.user_id AND r.kind = gone.kind AND r.item_id = gone.item_id AND p.user_id = r.user_id AND p.kind = r.kind AND p.item_id = r.item_id`, [o.id, now]);
-    await tx.query(
-      `DELETE FROM pay_renewals r USING pay_owned gone WHERE gone.order_id = $1 AND r.user_id = gone.user_id AND r.kind = gone.kind AND r.item_id = gone.item_id
-          AND NOT EXISTS (SELECT 1 FROM pay_owned p WHERE p.user_id = r.user_id AND p.kind = r.kind AND p.item_id = r.item_id AND p.removed_at IS NULL AND (p.until IS NULL OR p.until > $2))`, [o.id, now]);
+    await endRenewalsOf(tx, o.id, ctx.now());
     await tx.query("UPDATE pay_seller_credits SET status = 'back' WHERE order_id = $1", [o.id]);
     const ready = credit?.amount_minor ?? 0;
     const at = (account: string, minor: number) => (minor ? [{ account, amount: money(minor, o.currency) }] : []);
