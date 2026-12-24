@@ -102,6 +102,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped') nav.open('profile.getting-paid');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
+    // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
+    else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');

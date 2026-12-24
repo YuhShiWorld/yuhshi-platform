@@ -4,10 +4,13 @@ import { appendToStream, type Db } from '@yuhshi/db';
 import { requireUser } from '../auth';
 import { nameHeld, nameReview } from './cases';
 import { fail, type AppContext } from '../server';
+import { codeSpells, wordVerdict } from '../blocked-words';
+import { refuseCodes } from '@yuhshi/registers/links';
 import { edits as EDITS, usernameChange } from '@yuhshi/registers/edits';
 
-/** Advisor-reviewed slur and insult lists arrive with W4; until then only the shared rules apply. */
-const blockedWords: readonly string[] = [];
+/** Offensive words, English and Arabic first (blocked-words.v1.json). They stay on the server. */
+const blockedWords = wordVerdict;
+refuseCodes(codeSpells);
 
 /** Who holds a name (as current or previous), if anyone. */
 async function holder(db: Db, name: string) {

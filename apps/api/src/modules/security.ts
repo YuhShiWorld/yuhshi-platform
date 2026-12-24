@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { newId, normaliseUsername } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { appOrigin, cleanDeviceName, createSession, hashToken, randomToken, requireSession, sessionCookie, type SignInMethod } from '../auth';
+import { post } from '../post/send';
 import { fail, type AppContext } from '../server';
 import { openTicket, twoStepNeeded, twoStepWays } from '../two-step';
 import { seal, unseal } from '../seal';
@@ -118,12 +119,18 @@ export async function issueCode(
       throw new TextUnavailable(err);
     }
   } else {
-    const link = input.linkToken ? `\n\nOr open this link within ${minutes} minutes:\n${appOrigin(ctx.siteOrigin)}/signin#token=${input.linkToken}` : '';
-    await ctx.providers.email.send({
-      from: 'no-reply',
+    await post(ctx, {
+      kind: 'code',
       to: input.target,
-      subject: input.purpose === 'sign-in' ? 'Your YuhShi sign-in code' : 'Your YuhShi code',
-      text: `Your code ${why[input.purpose]} is ${code}. It works for ${minutes} minutes.${link}\n\nNever share this code. YuhShi never asks for it. If you didn't ask for it, you can ignore this email.`,
+      userId: input.userId ?? null,
+      said: {
+        ready: {
+          subject: input.purpose === 'sign-in' ? 'Your YuhShi sign-in code' : 'Your YuhShi code',
+          body: [`Your code ${why[input.purpose]} is ${code}. It works for ${minutes} minutes.`, "Never share this code. If you didn't ask for it, you can ignore this email."],
+          label: 'Sign in with this link',
+        },
+        path: input.linkToken ? `/signin#token=${input.linkToken}` : null,
+      },
     });
   }
   return { id };
@@ -380,10 +387,12 @@ export function securityModule(ctx: AppContext) {
       const target = await unseal(ctx.vault, row.target);
       await ctx.db.query('UPDATE sign_in_codes SET target = NULL WHERE id = $1', [row.id]);
       if (!target) return fail(reply, 'invalid', codeWords.expired, { field: 'code' });
+      let old: string | null = null;
       const ok = await ctx.db.transaction(async (tx) => {
         if (row.channel === 'email') {
           const other = (await tx.query<{ id: string }>('SELECT id FROM users WHERE email = $1 AND id <> $2', [target, session.userId]))[0];
           if (other) return false;
+          old = (await tx.query<{ email: string | null }>('SELECT email FROM users WHERE id = $1 AND email_confirmed_at IS NOT NULL', [session.userId]))[0]?.email ?? null;
           await tx.query('UPDATE users SET email = $2, email_confirmed_at = $3 WHERE id = $1', [session.userId, target, now.toISOString()]);
         } else {
           const other = (await tx.query<{ id: string }>('SELECT id FROM users WHERE phone_hash = $1 AND id <> $2', [row.target_hash, session.userId]))[0];
@@ -399,6 +408,8 @@ export function securityModule(ctx: AppContext) {
         await event(tx, session.userId, 'security.changed', { kind: row.channel === 'email' ? 'email-confirmed' : 'phone-confirmed' }, now);
         return true;
       });
+      // The old address hears of it: a change its owner didn't make must never pass unseen.
+      if (ok && old && old !== target) await post(ctx, { kind: 'email-changed', key: `${session.userId}:${now.toISOString()}`, userId: session.userId, to: old, said: { path: '/signin' } }).catch(() => undefined);
       if (!ok) return fail(reply, 'conflict', row.channel === 'email' ? 'That email is already on another YuhShi account.' : 'That number is already on another YuhShi account.');
       return reply.send({ ok: true, channel: row.channel });
     });
