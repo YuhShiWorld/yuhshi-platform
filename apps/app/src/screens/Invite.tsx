@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
+import { earnRule } from '@yuhshi/registers/points';
 import { COVERS, invites as I, type CoverId } from '@yuhshi/registers/invites';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Flag, PassportArt, Row, Skeleton, Text, TextField, pressStyle, threadHue, useReducedMotion, useTheme } from '@yuhshi/ui';
@@ -13,6 +14,9 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { shareInvite, type Invites, type InviteView } from '../invite';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+
+/** 200 YuhPoints for a friend who joined and checked their age (owner, 2026-12-24), said only while the points register gives them. */
+const pointsRule = earnRule(I.points.rule);
 
 export function InviteFriends({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -65,6 +69,7 @@ export function InviteFriends({ nav }: { nav: Navigate }) {
       <Padded>
         <Text variant="body.primary">{w.t('invite.about')}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('invite.private')}</Text>
+        {pointsRule.active ? <Text variant="body.secondary" tone="secondary" testID="invite-points">{w.t('invite.points', { points: w.number(pointsRule.points), n: w.number(I.points.friendsAMonth) })}</Text> : null}
         {unchecked ? <Banner tone="info" icon="safety" message={w.t('invite.age')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="invite-age" /> : null}
         {said ? <Banner tone="success" icon="check" message={said} testID="invite-said" /> : null}
         {problem && !problem.field ? <Banner tone="info" icon="offline" message={problem.message} {...(problem.offline ? { action: { label: w.t('common.tryAgain'), onPress: () => void load() } } : {})} testID="invite-problem" /> : null}

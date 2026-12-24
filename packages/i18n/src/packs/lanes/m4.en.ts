@@ -425,6 +425,7 @@ export const m4En = {
   "invite.rowHint": "A blank passport with a note from you",
   "invite.about": "Send someone a blank passport with a note from you. When they join YuhShi, their world starts from yours.",
   "invite.private": "You share it yourself. YuhShi never reads your contacts and never writes to anyone for you.",
+  "invite.points": "When a friend tells you they joined and has checked their age, you get {points} YuhPoints to use in YuhShi, for up to {n} friends a month.",
   "invite.age": "Check your age once, then you can invite friends.",
   "invite.note": "Your note",
   "invite.noteHint": "Optional. Anyone with the link can read it.",

@@ -35,18 +35,16 @@ export async function sweepInvites(ctx: AppContext): Promise<{ checked: number }
   const now = ctx.now();
   const checked = (await ctx.db.query('UPDATE invite_joins j SET checked_at = $1 FROM users u WHERE u.id = j.user_id AND u.age_checked_at IS NOT NULL AND j.checked_at IS NULL RETURNING j.user_id', [now.toISOString()])).length;
   const since = new Date(now.getTime() - I.points.backDays * DAY).toISOString();
-  for (const id of ['referral-verified', 'referral-pass'] as const) {
-    if (!earnRule(id).active) continue;
-    const rows = await ctx.db.query<{ user_id: string; inviter_id: string }>(
-      `SELECT j.user_id, j.inviter_id FROM invite_joins j WHERE j.checked_at IS NOT NULL AND j.at > $1
-          AND ($2 = 'referral-verified' OR EXISTS (SELECT 1 FROM pay_orders o WHERE o.user_id = j.user_id AND o.kind = 'plan' AND o.status = 'paid' AND o.amount_minor > 0))
-          AND NOT EXISTS (SELECT 1 FROM points_ledger l WHERE l.user_id = j.inviter_id AND l.rule = $2 AND l.ref = j.user_id) ORDER BY j.at LIMIT 200`,
-      [since, id],
-    );
-    for (const r of rows) {
-      const month = Number((await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM points_ledger WHERE user_id = $1 AND rule = $2 AND at >= date_trunc('month', $3::timestamptz)", [r.inviter_id, id, now.toISOString()]))[0]!.n);
-      if (month < I.points.friendsAMonth) await award(ctx.db, r.inviter_id, id, r.user_id, now);
-    }
+  const id = I.points.rule;
+  if (!earnRule(id).active) return { checked };
+  const rows = await ctx.db.query<{ user_id: string; inviter_id: string }>(
+    `SELECT j.user_id, j.inviter_id FROM invite_joins j WHERE j.checked_at IS NOT NULL AND j.at > $1
+        AND NOT EXISTS (SELECT 1 FROM points_ledger l WHERE l.user_id = j.inviter_id AND l.rule = $2 AND l.ref = j.user_id) ORDER BY j.at LIMIT 200`,
+    [since, id],
+  );
+  for (const r of rows) {
+    const month = Number((await ctx.db.query<{ n: number }>("SELECT count(*)::int AS n FROM points_ledger WHERE user_id = $1 AND rule = $2 AND at >= date_trunc('month', $3::timestamptz)", [r.inviter_id, id, now.toISOString()]))[0]!.n);
+    if (month < I.points.friendsAMonth) await award(ctx.db, r.inviter_id, id, r.user_id, now);
   }
   return { checked };
 }

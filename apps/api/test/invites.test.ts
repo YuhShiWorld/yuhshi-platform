@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { invites } from '@yuhshi/registers/invites';
 import { points } from '@yuhshi/registers/points';
 import { sweepInvites } from '../src/modules/invites';
 import { buildServer, type AppContext } from '../src/server';
@@ -12,8 +13,15 @@ let app: FastifyInstance;
 let mail: TestEmailProvider;
 let clock: Date;
 const ctx = () => ({ db, now: () => clock }) as unknown as AppContext;
+/** The switch in the points register, whichever way it stands: both are tried here. */
+const rule = points.schedule.find((r) => r.id === 'referral-verified') as { active: boolean };
+const given = rule.active;
+const points200 = (on: boolean) => {
+  rule.active = on;
+};
 beforeEach(async () => {
   clock = new Date('2027-01-10T10:00:00.000Z');
+  points200(false);
   db = await pgliteDb();
   await migrate(db);
   mail = new TestEmailProvider();
@@ -21,7 +29,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   vi.restoreAllMocks();
-  for (const r of points.schedule) if (r.id.startsWith('referral-')) (r as { active: boolean }).active = false;
+  points200(given);
   await app.close();
   await db.close();
 });
@@ -92,9 +100,21 @@ describe('inviting friends', () => {
     const mine = () => db.query<{ rule: string; amount: number }>("SELECT rule, amount FROM points_ledger WHERE user_id = $1 AND rule LIKE 'referral-%'", [ama.userId]);
     expect(await mine()).toEqual([]);
     // Switched on in the register: the approved points, once for each person.
-    (points.schedule.find((r) => r.id === 'referral-verified') as { active: boolean }).active = true;
+    points200(true);
     await sweepInvites(ctx());
     await sweepInvites(ctx());
     expect((await mine()).map((l) => [l.rule, Number(l.amount)])).toEqual([['referral-verified', 200]]);
+  });
+
+  it('gives points for at most 10 friends a month, and nothing for what a friend buys', async () => {
+    points200(true);
+    const ama = await member('ama');
+    const v = await make(ama);
+    for (let i = 0; i < 11; i++) await call('POST', await member(`friend${i}`, true, 0), `/v1/invites/from/${v.code}`);
+    await sweepInvites(ctx());
+    await sweepInvites(ctx());
+    const got = await db.query<{ rule: string }>("SELECT rule FROM points_ledger WHERE user_id = $1 AND rule LIKE 'referral-%'", [ama.userId]);
+    expect(got.map((l) => l.rule)).toEqual(Array(10).fill('referral-verified'));
+    expect(invites.points.rule).toBe('referral-verified');
   });
 });

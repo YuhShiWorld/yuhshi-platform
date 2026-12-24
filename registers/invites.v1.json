@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "source": "Master Blueprint: \"Passport gift invites\" (a blank passport with a personal note; no cash or paid rewards) and G11 (a cosmetic thank-you, such as a passport cover; never cash, rank or visibility). The points in registers/points.v1.json (referral-verified, referral-pass; MVP2) are a later list and stay switched off until the owner says which one stands.",
+  "source": "Master Blueprint: \"Passport gift invites\" (a blank passport with a personal note; no cash or paid rewards) and G11 (a cosmetic thank-you, such as a passport cover; never cash, rank or visibility). Points (owner, 2026-12-24: \"Yes 200 agreed\"): 200 YuhPoints when a person you invited has said they joined and finishes the age check (points register, referral-verified). Nothing for a friend buying a YuhPass: it would tell you what they bought.",
   "rule": "An invitation is a blank passport with a personal note, sent by the person themselves with their own apps. YuhShi never asks for contacts, never writes to anybody, and never reminds. The person who made it learns that someone joined only when that person says so. Its thank-you is a set of passport covers, once; nobody sees how many people anyone invited.",
   "note": { "maxChars": 200 },
   "open": { "most": 10, "days": 90, "usesEach": 20 },
   "claim": { "withinDaysOfJoining": 14, "keepOnDeviceDays": 30 },
   "covers": { "own": "plain", "thanks": ["dawn", "sky", "waves", "weave"], "when": "when the first person who joined from an invitation has finished the age check", "drawnBy": "YuhShi, until local artists' covers are chosen" },
   "address": "/invite/{code}",
-  "points": { "rules": ["referral-verified", "referral-pass"], "friendsAMonth": 10, "backDays": 30, "why": "Only what the points register switches on is ever given" },
-  "never": ["contact lists", "messages sent for someone", "reminders", "counts shown to others", "rankings", "cash", "telling anyone who invited whom"]
+  "points": { "rule": "referral-verified", "friendsAMonth": 10, "backDays": 30, "why": "Only what the points register switches on is ever given" },
+  "never": ["contact lists", "messages sent for someone", "reminders", "counts shown to others", "rankings", "cash", "anything for a friend's purchase", "telling anyone who invited whom"]
 }

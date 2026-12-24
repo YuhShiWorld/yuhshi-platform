@@ -443,6 +443,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "invite.rowHint": "جواز سفر فارغ مع كلمة منك",
   "invite.about": "أرسل إلى شخص ما جواز سفر فارغًا مع كلمة منك. وعندما ينضم إلى YuhShi، يبدأ عالمه من عالمك.",
   "invite.private": "أنت من يشاركه بنفسك. لا يقرأ YuhShi جهات اتصالك أبدًا ولا يراسل أحدًا نيابةً عنك.",
+  "invite.points": "عندما يخبرك صديق أنه انضم ويتحقق من عمره، تحصل على {points} من YuhPoints لاستخدامها في YuhShi، حتى {n} من الأصدقاء في الشهر.",
   "invite.age": "تحقّق من عمرك مرة واحدة، ثم يمكنك دعوة أصدقائك.",
   "invite.note": "كلمتك",
   "invite.noteHint": "اختيارية. يستطيع قراءتها كل من لديه الرابط.",
