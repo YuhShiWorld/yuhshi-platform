@@ -9,7 +9,7 @@
       "database": "Any PostgreSQL 17 (DATABASE_URL): Cloud SQL, Amazon RDS, Azure Database, Neon, Supabase, DigitalOcean, or a server of our own.",
       "media": "Cloud Storage (YUHSHI_FILES_BUCKET) or any S3-compatible storage (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY): Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO.",
       "vault": "Google Secret Manager (YUHSHI_VAULT=google) or, on any provider, keys sealed in the database with AES-256-GCM under a master key from the environment (YUHSHI_VAULT=sealed, YUHSHI_VAULT_KEY).",
-      "servers": "infra/servers/rooms-startup.sh and relay-startup.sh run on any Debian 12 server with a fixed public address (Compute Engine, EC2, Azure, Hetzner, OVH, DigitalOcean, Vultr), reading /etc/yuhshi/server.env when not on Google Cloud."
+      "servers": "infra/servers/rooms-startup.sh, relay-startup.sh and scan-startup.sh run on any Debian 12 server with a fixed public address (Compute Engine, EC2, Azure, Hetzner, OVH, DigitalOcean, Vultr), reading /etc/yuhshi/server.env when not on Google Cloud."
     },
     "anotherProvider": "Choosing another provider means a deploy script for it beside infra/gcloud, built when the owner names it; the app, the API and the servers stay as they are."
   },
@@ -66,9 +66,18 @@
       "host": "relay.yuhshi.com",
       "ports": { "turn": 3478, "turns": 443, "relayUdpFrom": 49152, "relayUdpTo": 65535 },
       "keys": "relay/<environment>/secret in Secret Manager, made by deploy.sh if missing"
+    },
+    {
+      "id": "scan",
+      "what": "YuhShi's own virus check on files sold, handed over or run as mini apps (ClamAV, GPL-2.0, unchanged, on a server of its own; registers/market.v1.json files.virusCheck)",
+      "runsOn": "Compute Engine",
+      "machine": "e2-medium",
+      "host": "scan.yuhshi.com",
+      "ports": { "https": 443 },
+      "keys": "scan/<environment>/secret in Secret Manager, made by deploy.sh if missing; scan/<environment>/url says where it is. Until the server answers, new files wait and say they are being checked"
     }
   ],
-  "staging": "On staging the hosts are rooms.staging.yuhshi.com and relay.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it.",
+  "staging": "On staging the hosts are rooms.staging.yuhshi.com, relay.staging.yuhshi.com and scan.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it.",
   "dns": "Cloud DNS zone yuhshi-com when the owner moves yuhshi.com's DNS there; otherwise deploy.sh prints the A records to add at the current DNS provider.",
   "github": {
     "variables": ["GCP_PROJECT", "GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_DEPLOY_SERVICE_ACCOUNT"],
@@ -83,7 +92,10 @@
     { "name": "coturn", "licence": "BSD-3-Clause", "where": "relay", "version": "Debian 12 package, security updates" },
     { "name": "certbot", "licence": "Apache-2.0", "where": "relay", "version": "Debian 12 package, security updates" },
     { "name": "FFmpeg (LGPL build)", "licence": "LGPL-2.1-or-later", "where": "api", "version": "registers/exchanges.v1.json, kept current by Renovate" },
-    { "name": "Node.js", "licence": "MIT", "where": "api", "version": "the major CI uses, kept current by Renovate" }
+    { "name": "Node.js", "licence": "MIT", "where": "api", "version": "the major CI uses, kept current by Renovate" },
+    { "name": "Caddy", "licence": "Apache-2.0", "where": "scan", "version": "Debian 12 package, security updates" },
+    { "name": "Python 3", "licence": "Python-2.0", "where": "scan", "version": "Debian 12 package, security updates" },
+    { "name": "ClamAV", "licence": "GPL-2.0-only", "where": "scan", "version": "Debian 12 package, security updates; new signatures every hour", "exception": "Owner, 2026-12-24: the one exception to G10, for ClamAV only, running unchanged on its own server" }
   ],
   "budget": "A monthly budget alert on each project, set by bootstrap.sh at the amount the owner chooses.",
   "waitsFor": ["googleCloud: the owner's Google Cloud account, billing and the two projects (infra/gcloud/bootstrap.sh, run once in Cloud Shell)"]

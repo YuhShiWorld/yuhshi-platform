@@ -16,7 +16,7 @@ describe('rule "hosting"', () => {
     expect(Object.keys(hosting.providers.portable)).toEqual(['api', 'database', 'media', 'vault', 'servers']);
     const main = read('apps/api/src/main.ts');
     for (const setting of ['YUHSHI_VAULT', 'YUHSHI_VAULT_KEY', 'YUHSHI_FILES_BUCKET', 'S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'DATABASE_URL']) expect(main).toContain(setting);
-    for (const f of ['infra/servers/rooms-startup.sh', 'infra/servers/relay-startup.sh']) {
+    for (const f of ['infra/servers/rooms-startup.sh', 'infra/servers/relay-startup.sh', 'infra/servers/scan-startup.sh']) {
       const s = read(f);
       expect(s).toContain('/etc/yuhshi/server.env');
       expect(s).toContain('metadata.google.internal');
@@ -55,9 +55,10 @@ describe('rule "hosting"', () => {
     const deploy = read('infra/gcloud/deploy.sh');
     expect(deploy).toContain('sid() { echo "yuhshi__${1//\\//__}"; }');
     expect(read('packages/providers/src/google.ts')).toContain("`yuhshi__${name.replaceAll('/', '__')");
-    for (const name of ['rooms/$vaultEnv/key', 'rooms/$vaultEnv/secret', 'relay/$vaultEnv/secret', 'rooms/$vaultEnv/api', 'rooms/$vaultEnv/url', 'relay/$vaultEnv/urls', 'database/$vaultEnv/url']) expect(deploy).toContain(name);
+    for (const name of ['rooms/$vaultEnv/key', 'rooms/$vaultEnv/secret', 'relay/$vaultEnv/secret', 'rooms/$vaultEnv/api', 'rooms/$vaultEnv/url', 'relay/$vaultEnv/urls', 'database/$vaultEnv/url', 'scan/$vaultEnv/secret', 'scan/$vaultEnv/url']) expect(deploy).toContain(name);
     expect(read('apps/api/src/modules/rooms.ts')).toContain('`rooms/${env}/url`');
     expect(read('apps/api/src/modules/now.ts')).toContain('`relay/${env}/urls`');
+    for (const n of ['url', 'secret']) expect(read('apps/api/src/market/file-check.ts')).toContain('`scan/${ctx.environment}/' + n + '`');
   });
   it('no keys in GitHub, and only what truly needs the owner waits', () => {
     expect(hosting.github.variables).toEqual(['GCP_PROJECT', 'GCP_WORKLOAD_IDENTITY_PROVIDER', 'GCP_DEPLOY_SERVICE_ACCOUNT']);
@@ -68,8 +69,10 @@ describe('rule "hosting"', () => {
     expect(hosting.waitsFor).toHaveLength(1);
     expect(hosting.waitsFor[0]).toMatch(/^googleCloud:/);
   });
-  it('every server program has a licence G10 allows (LGPL only for FFmpeg, used unchanged on the server)', () => {
-    for (const p of hosting.programs) {
+  it('every server program has a licence G10 allows (LGPL only for FFmpeg, used unchanged on the server; ClamAV is the owner’s one exception)', () => {
+    expect(licences.exceptions.programs.map((p) => p.name)).toEqual(['ClamAV']);
+    expect(hosting.programs.filter((p) => p.name === 'ClamAV')).toMatchObject([{ where: 'scan', licence: 'GPL-2.0-only' }]);
+    for (const p of hosting.programs.filter((x) => x.name !== 'ClamAV')) {
       const ok = licences.allowed.licences.includes(p.licence) || (p.where === 'api' && licences.weakCopyleft.licences.includes(p.licence));
       expect(ok, `${p.name}: ${p.licence}`).toBe(true);
     }

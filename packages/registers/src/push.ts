@@ -1,6 +1,6 @@
 // Alerts while YuhShi is closed (registers/push.v1.json; build session M1): where they may go, quiet hours and round-up times.
 import register from '../../../registers/push.v1.json';
-import { applyPreset, keepUp, newKeepUp, presetsFor, type KeepUpPreset, type KeepUpSetting } from './keepup';
+import { applyPreset, keepUp, newKeepUp, presetOf, presetsFor, type KeepUpPreset, type KeepUpSetting, type KeepUpTarget } from './keepup';
 
 export const push = register;
 export type PushDeviceKind = 'web' | 'android' | 'ios';
@@ -112,3 +112,34 @@ export function soundOf(kind: string, event = false): AlertSound {
 export function eventStart(): KeepUpSetting {
   return { ...newKeepUp('event'), level: 'choice', kinds: Object.fromEntries(keepUp.targets.event.map((k) => [k, push.eventAlerts.start.includes(k) ? 'now' : 'off'])) as KeepUpSetting['kinds'] };
 }
+
+// Keep up with more than people (registers/push.v1.json `things`).
+export type ThingTarget = keyof typeof push.things.of;
+export const THINGS = Object.keys(push.things.of) as ThingTarget[];
+export const isThing = (t: string): t is ThingTarget => (THINGS as string[]).includes(t);
+/** Kept up with by being in it (a YuhKin, a YuhSpace, a YuhCourse), so it is left there, never here. */
+export const byBeingIn = (t: ThingTarget): boolean => push.things.of[t].by === 'member';
+/** The kinds that can really tell something today; the rest of the locked list waits for what it needs. */
+export const thingKinds = (t: ThingTarget): readonly string[] => push.things.of[t].kinds;
+export const thingPresets = (t: ThingTarget): readonly KeepUpPreset[] => push.things.of[t].presets as KeepUpPreset[];
+const calm = (t: ThingTarget, s: KeepUpSetting): KeepUpSetting => (push.things.neverRightAway.includes(t) && s.level !== 'nothing' ? { ...s, level: 'choice', kinds: Object.fromEntries(Object.entries(s.kinds).map(([k, v]) => [k, v === 'now' ? s.roundUp : v])) } : s);
+/** How a new one begins: live rooms right away, the rest once a day. */
+export const thingStart = (t: ThingTarget): KeepUpSetting => calm(t, newKeepUp(t as KeepUpTarget));
+/** A ready choice for one, or its setting unchanged where that choice means nothing for it. */
+export const applyThing = (t: ThingTarget, p: KeepUpPreset, was: KeepUpSetting): KeepUpSetting => (thingPresets(t).includes(p) ? calm(t, applyPreset(t as KeepUpTarget, p, was)) : was);
+/** Which ready choice a setting is, for the tick. */
+export function thingPreset(t: ThingTarget, s: KeepUpSetting): KeepUpPreset {
+  const all = thingPresets(t);
+  const p = presetOf(t as KeepUpTarget, s);
+  if (all.includes(p)) return p;
+  // Without anything live, the start is the daily round-up.
+  const daily = thingKinds(t).every((k) => s.kinds[k] === 'daily');
+  const weekly = thingKinds(t).every((k) => s.kinds[k] === 'weekly');
+  return daily ? 'daily' : weekly ? 'weekly' : all.includes('choice') ? 'choice' : 'daily';
+}
+/**
+ * Not kept up with any more: nothing, nowhere. Sent like every change to a setting, so stopping works without a
+ * connection too; the server then lets the row go.
+ */
+export const stoppedThing = (t: ThingTarget): KeepUpSetting => ({ ...newKeepUp(t as KeepUpTarget), level: 'nothing', where: [] });
+export const isStopped = (s: Pick<KeepUpSetting, 'level' | 'where'>): boolean => s.level === 'nothing' && s.where.length === 0;

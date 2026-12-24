@@ -93,6 +93,7 @@ export const en = {
   'outside.cancelled': 'You closed the sign-in window. Nothing was changed.',
   'outside.expired': 'That sign-in took too long or was already used. Try again.',
   'outside.failed': 'We could not confirm that sign-in. Try again, or continue with email.',
+  'outside.not-allowed': "This email or number can't be used for a YuhShi account. If you think that's a mistake, write to YuhSupport.",
   'outside.email-taken': 'This email already has a YuhShi account. Sign in with your email link, then connect this way in from Security in Settings.',
   'outside.no-email': 'We did not get an email address. Continue with email instead.',
   'outside.confirm-email': 'Check your email: open the link we sent to finish signing up.',

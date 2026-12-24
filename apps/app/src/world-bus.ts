@@ -15,6 +15,9 @@ let meetFilter: MeetFilter | null = null;
 export function openMeetWith(f: MeetFilter): void {
   meetFilter = f;
 }
+export function meetFilterAsked(): MeetFilter {
+  return meetFilter ?? {};
+}
 export function takeMeetFilter(): MeetFilter {
   const f = meetFilter ?? {};
   meetFilter = null;

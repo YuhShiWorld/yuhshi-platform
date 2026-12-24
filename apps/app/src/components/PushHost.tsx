@@ -12,7 +12,11 @@ import { useRoundUpOffline } from '../round-up-offline';
 import { openNote } from '../push-open';
 import { onEveryKeepUp, onSpaceOf } from './KeepUp';
 import { onEmailSettings } from './LetterNote';
-import { openSpace } from '../screens/Spaces';
+import { openCourse } from '../learn-bus';
+import { openListing } from '../market';
+import { onOpenThing } from '../things';
+import { requestWatch } from '../viewer-bus';
+import { openBlog } from '../blog-link';
 import type { Navigate } from '../screens/Shell';
 
 export function PushHost({ nav }: { nav: Navigate }) {
@@ -37,7 +41,21 @@ export function PushHost({ nav }: { nav: Navigate }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, me, online, lang, saver]);
   useEffect(() => onEveryKeepUp(() => nav.open('settings.keep-ups')), [nav]);
-  useEffect(() => onSpaceOf((id) => openSpace(nav, id)), [nav]);
+  useEffect(() => onSpaceOf((id) => void import('../screens/Spaces').then((m) => m.openSpace(nav, id))), [nav]);
+  // More than people, from the round-up, a notice and the list of every Keep up.
+  useEffect(() => onOpenThing(({ target, id, item }) => {
+    // Whole screens come only when one is opened.
+    if (target === 'kin') void import('../screens/Kin').then((m) => m.openKin(nav, id));
+    else if (target === 'space') void import('../screens/Spaces').then((m) => m.openSpace(nav, id));
+    else if (target === 'course') openCourse(nav, id);
+    else if (target === 'place') void import('../screens/WorldSections').then((m) => m.openPlace(nav, id));
+    else if (target === 'blog-topic') openBlog(lang, id);
+    else if (target === 'shop') (item ? openListing(nav, item) : nav.open('discover.market'));
+    else {
+      requestWatch({ kind: 'topic', topics: [id] });
+      nav.switchTo('discover');
+    }
+  }), [nav, lang]);
   useEffect(() => onEmailSettings(() => nav.open('settings.emails')), [nav]);
   // The phone's names for each sound, and the words on the buttons, in the app's language.
   useEffect(() => void preparePush((k, v) => w.t(k, v)).catch(() => undefined), [w]);

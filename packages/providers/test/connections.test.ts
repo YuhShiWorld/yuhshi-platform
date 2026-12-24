@@ -18,6 +18,13 @@ describe('connection tests and vault', () => {
     expect((await testConnection('infobip-balance', { apiKey: 'k', baseUrl: 'https://abc.api.infobip.com/' }, down)).message).toMatch(/could not be reached/);
     expect((await testConnection('manual', {}, ok)).ok).toBe(false);
   });
+  it('passes MetaDefender only with an account that keeps files private', async () => {
+    const account = (paid: number): Fetch => async () => ({ ok: true, status: 200, json: async () => ({ paid_user: paid }) }) as never;
+    expect((await testConnection('metadefender-account', { apiKey: 'k' }, account(1))).ok).toBe(true);
+    const free = await testConnection('metadefender-account', { apiKey: 'k' }, account(0));
+    expect(free).toMatchObject({ ok: false });
+    expect(free.message).toMatch(/private mode/);
+  });
   it('tests the new ready partners with one harmless read each', async () => {
     const seen: Array<{ url: string; auth?: string | undefined }> = [];
     const ok: Fetch = async (url, init) => (seen.push({ url, auth: init?.headers?.authorization }), { ok: true, status: 200 });

@@ -1,0 +1,73 @@
+{
+ "id": "insights",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5. The approved boards YuhInsights on \"Content layouts\", page All of YuhShi (owner, 2026-12-08: \"Great all previews approved\"); the prices (owner, 2026-12-08: \"Approve\"), in @yuhshi/contracts ecosystemPrices.insights; the research rules of the YuhShi Business Terms, part 3 (draft for counsel; details accepted by the owner, 2026-12-09). Nothing here changes a price.",
+ "rule": "YuhInsights shows a business what it sells and to where, never to whom. Surveys (YuhSurvey) are for people who choose to answer: they know who asks, what for, how long it takes, what it pays and what happens to their answers before they start, and they receive all of their pay. Numbers about people show only from groups of `few` or more.",
+ "few": 5,
+ "ranges": [7, 30, 90],
+ "rangeStart": 30,
+ "backDays": 180,
+ "numbers": {
+  "whose": "The owner's own sales. Selling stays with the person (registers/business.v1.json), so only the owner sees them; anyone else in the team sees a report the owner shared.",
+  "visitors": "People signed in to YuhShi who opened something the owner offers: an item, app, service, lesson, course, experience or event. Each person once in the period, by a code made for this owner alone that can't be compared with another's; removed after backDays. The owner and the team are not counted.",
+  "orders": "Paid orders that were not given back.",
+  "repeat": "People who bought in the period and had bought before, or bought twice in it. From `few` on.",
+  "countries": "Countries that visitors and buyers came from. From `few` people on.",
+  "byCountry": "Orders by the buyer's country, for each country with `few` buyers or more; the others together.",
+  "never": ["what is in a YuhCart", "messages", "calls", "check-ins", "who anyone is", "anything outside YuhShi"]
+ },
+ "opens": [
+  { "route": "/v1/market/items/:id", "table": "market_listings", "owner": "owner_id" },
+  { "route": "/v1/store/apps/:id", "table": "store_apps", "owner": "owner_id" },
+  { "route": "/v1/work/services/:id", "table": "work_services", "owner": "owner_id" },
+  { "route": "/v1/learn/lessons/:id", "table": "video_posts", "owner": "owner_id" },
+  { "route": "/v1/learn/courses/:id", "table": "learn_courses", "owner": "teacher_id" },
+  { "route": "/v1/explore/experiences/:id", "table": "explore_experiences", "owner": "host_id" },
+  { "route": "/v1/events/:id", "table": "yuh_events", "owner": "host_id" }
+ ],
+ "reports": { "nameMax": 80, "perBusiness": 50, "what": "A report keeps the numbers as they were when it was made or updated. The owner chooses who in the team may open it." },
+ "trends": {
+  "days": 28,
+  "every": "Worked out once a day from the last `days` days against the `days` before.",
+  "kinds": ["topics", "market", "events"],
+  "top": 10,
+  "levels": { "new": null, "fast": 1.5, "growing": 1.1, "steady": 0.9, "slowing": 0 },
+  "rule": "Order and direction only, never a number. Something shows only when `few` different people are behind it. Included in YuhOrg Business; otherwise paid by the month."
+ },
+ "survey": {
+  "titleMin": 5, "titleMax": 80, "purposeMin": 30, "purposeMax": 600,
+  "questionsMax": 20, "askMax": 200, "optionsMin": 2, "optionsMax": 10, "optionMax": 80, "wordsMax": 500,
+  "scale": 5,
+  "kinds": ["one", "several", "scale", "words"],
+  "seconds": { "start": 30, "one": 10, "several": 15, "scale": 8, "words": 45 },
+  "minutesMax": 30,
+  "people": { "min": 5, "max": 1000 },
+  "perHourMaxCents": 10000,
+  "totalMaxCents": 1000000,
+  "openDays": [3, 7, 14, 30],
+  "openPerBusiness": 20,
+  "pay": "The pay for one person is the pay for an hour times the minutes, rounded up. The minutes are never fewer than the questions need. The fee comes on top: 35% for companies, 25% for a registered non-profit or a university, once a person at YuhShi has checked that it is one.",
+  "order": "A person at YuhShi checks it first. Then the business pays for everyone, and it opens. Money for places nobody filled goes back by itself."
+ },
+ "taking": {
+  "who": "Age-checked adults in the survey's countries who speak its language, once each. Never the business's own team, nor across a block.",
+  "timeFactor": 3, "timeMinMinutes": 30, "atOnce": 1, "perDay": 10, "newMemberDays": 7,
+  "looksDays": 3,
+  "looks": "Answers are paid looksDays after they were sent. Answers that look like nobody read the questions, or that the business reports, wait for a person at YuhShi, who pays them or refuses them with a reason.",
+  "fastShare": 0.33,
+  "sameFrom": 6,
+  "appealDays": 7, "appealMin": 10, "appealMax": 500,
+  "stop": "Stopping keeps nothing and pays nothing; it is said before the start.",
+  "delete": "Someone can delete their answers at any time. After they were paid, the pay stays theirs."
+ },
+ "results": {
+  "steps": 5,
+  "rule": "The business sees totals and, for questions in words, the words in no order and joined to nothing else. New answers show in groups of `steps`; the last ones when the survey closes. A country's answers show when `few` people there answered, and `few` elsewhere or nobody.",
+  "keptDays": 365,
+  "after": "Then every answer is deleted and only the totals stay."
+ },
+ "reasons": ["identity", "sensitive", "misleading", "length", "unclear", "words"],
+ "refuse": ["notRead", "nonsense", "unkind"],
+ "never": ["anyone under 18", "questions that would tell who or where someone is, or how to reach them", "health, sex, politics or religion, until counsel has said how consent is asked in each country", "deceiving people", "selling answers on"],
+ "waitsFor": ["Counsel's word on the research terms for each country: YuhSurvey and YuhInsights Trends open one country at a time in the Console (registers/switches.v1.json)", "The owner's payment accounts: until then payments run in test mode", "Emails about surveys (registers/emails.v1.json, session M1): until then notices in YuhShi"]
+}

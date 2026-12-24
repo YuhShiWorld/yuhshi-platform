@@ -10,6 +10,7 @@ import { bandOf, NeedsAPerson } from './billing-plans';
 import { onPaid, onPrice } from './entitlements';
 import { dropAds } from './ads';
 import { closeCampaigns } from './campaigns';
+import { closeSurveys } from './surveys';
 import { settlePass } from './pass';
 
 const DAY = 86_400_000;
@@ -115,6 +116,7 @@ export async function endOrgPlans(db: Db, now: Date): Promise<{ ended: number }>
 /** Someone's place in a business ends, in it or only asked. Their own plan is theirs again. Never the owner. */
 export async function leaveOrg(tx: Db, orgId: string, userId: string, now: Date): Promise<boolean> {
   const gone = await tx.query<{ state: string }>("DELETE FROM org_people WHERE org_id = $1 AND user_id = $2 AND role <> 'owner' RETURNING state", [orgId, userId]);
+  await tx.query('DELETE FROM insight_shares WHERE org_id = $1 AND user_id = $2', [orgId, userId]);
   if (gone[0]?.state === 'in') await settlePass(tx, userId, now);
   return gone.length > 0;
 }
@@ -124,7 +126,10 @@ export async function handOver(tx: Db, org: Org, to: string, now: Date): Promise
   await tx.query("UPDATE org_people SET role = 'admin' WHERE org_id = $1 AND role = 'owner'", [org.id]);
   await tx.query("UPDATE org_people SET role = 'owner' WHERE org_id = $1 AND user_id = $2", [org.id, to]);
   await tx.query('UPDATE orgs SET owner_id = $2 WHERE id = $1', [org.id, to]);
-  await tx.query("DELETE FROM pay_renewals WHERE kind = 'org' AND item_id LIKE $1", [`${org.id}|%`]);
+  await tx.query("DELETE FROM pay_renewals WHERE (kind = 'org' AND item_id LIKE $1) OR (kind = 'trends' AND item_id = $2)", [`${org.id}|%`, org.id]);
+  // Reports show what the owner before sold, so they don't pass on.
+  await tx.query('DELETE FROM insight_shares WHERE subject_id IN (SELECT id FROM insight_reports WHERE org_id = $1)', [org.id]);
+  await tx.query('DELETE FROM insight_reports WHERE org_id = $1', [org.id]);
   const p = await orgPlan(tx, org.id, now);
   if (p) await tx.query("INSERT INTO pay_renewals (user_id, kind, item_id, title, period, ends_at, lang) VALUES ($1, 'org', $2, $3, $4, $5, 'en') ON CONFLICT DO NOTHING", [to, orgPlanId(org.id, p.tier, p.period), `${planNames.org[p.tier]}, ${org.name}`, p.period, p.endsAt.toISOString()]);
 }
@@ -136,6 +141,8 @@ export async function closeOrg(tx: Db, orgId: string, now: Date): Promise<void> 
   // Its ads stop and unused ad money goes back the way it came.
   await dropAds(tx, { orgId }, now);
   await closeCampaigns(tx, orgId, now);
+  await closeSurveys(tx, orgId, now);
+  await tx.query("DELETE FROM pay_renewals WHERE kind = 'trends' AND item_id = $1", [orgId]);
   await tx.query('DELETE FROM orgs WHERE id = $1', [orgId]);
   for (const p of people) await settlePass(tx, p.user_id, now);
 }

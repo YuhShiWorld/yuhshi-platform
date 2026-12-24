@@ -16,6 +16,7 @@ import { bandOf } from '@yuhshi/registers/market';
 import { appKept, appPriceIn, appPriceProblem, appScore, openKinds, readUses, safeAddress, starsOf, store as S, usesFor, type AppPrice, type AppUse } from '@yuhshi/registers/store';
 import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
+import { anyHarmful, approvalStop, checksOf, HARMFUL_WORDS } from '../market/file-check';
 import { askRefund, orderById, placePaidOrder, stillPaid, type Order } from '../market/orders';
 import { readLang, sayIn } from '../market/words';
 import { inspect, sizeProblem } from '../pictures';
@@ -157,6 +158,17 @@ export async function useFor(ctx: Pick<AppContext, 'db' | 'now'>, o: { appId: st
       return { ok: true, value: true };
     }
   }
+}
+
+/** Off for everyone at once: no app can run, every key ends, people who have it are told why, and payments still held go back. How many went back. */
+export async function switchAppOff(tx: Db, now: Date, a: { id: string; owner_id: string }, reason: string): Promise<number> {
+  await tx.query("UPDATE store_apps SET off_at = $2, off_reason = $3, picked_at = NULL, state = 'declined', decline_reason = $3, updated_at = $2 WHERE id = $1", [a.id, now.toISOString(), reason]);
+  await tx.query('DELETE FROM store_keys WHERE app_id = $1', [a.id]);
+  let n = 0;
+  for (const o of await tx.query<{ id: string }>("SELECT id FROM market_orders WHERE kind = 'app' AND subject_id = $1 AND money = 'held'", [a.id])) if (await askRefund(tx, now, o.id, null)) n += 1;
+  for (const i of await tx.query<{ user_id: string }>('SELECT user_id FROM store_installs WHERE app_id = $1 AND removed_at IS NULL', [a.id])) await notify(tx, { userId: i.user_id, kind: 'app-off', subject: a.id, now });
+  await notify(tx, { userId: a.owner_id, kind: 'app-answered', subject: a.id, now });
+  return n;
 }
 
 /** Every hour: apps not opened for 83 days are warned about and at 90 lose their access; trials are told of 3 days before they end. */
@@ -554,7 +566,7 @@ export function storeModule(ctx: AppContext) {
       const n = (await ctx.db.query<{ n: string | number }>('SELECT count(*) AS n FROM store_installs WHERE app_id = $1 AND removed_at IS NULL', [a.id]))[0]!.n;
       return {
         id: a.id, code: a.code, kind: a.kind, category: a.category, name: a.name, line: a.line, about: a.about, uses: a.uses, keeps: a.keeps, languages: a.languages, lite: a.lite, offline: a.offline, price: a.price, family: a.family, address: a.address, returns: a.returns,
-        codeBytes: a.code_bytes, icon: a.icon ? (see(a.icon) ?? null) : null, pictures: a.pictures.map(see).filter(Boolean), whatsNew: a.whats_new, state: a.state, reason: a.off_at ? a.off_reason : a.decline_reason, off: Boolean(a.off_at), paused: Boolean(a.paused_at), hasLive: Boolean(a.live), version: a.version,
+        codeBytes: a.code_bytes, codeCheck: (await checksOf(ctx, [a.code_key]))(a.code_key), icon: a.icon ? (see(a.icon) ?? null) : null, pictures: a.pictures.map(see).filter(Boolean), whatsNew: a.whats_new, state: a.state, reason: a.off_at ? a.off_reason : a.decline_reason, off: Boolean(a.off_at), paused: Boolean(a.paused_at), hasLive: Boolean(a.live), version: a.version,
         running: await isRunning(ctx.db, a.id), hasSecret: Boolean(a.secret_hash), missing: missing(a), keepsOfPrice: a.price.amount ? appKept(a.price.amount) : null,
         // Private to the developer, and only from 5 people, so a number never points at one of them.
         people: Number(n) >= 5 ? Number(n) : null,
@@ -719,6 +731,7 @@ export function storeModule(ctx: AppContext) {
     app.get<{ Params: { id: string } }>('/v1/store/making/apps/:id/try', async (req, reply) => {
       const x = await own(req, reply);
       if (!x) return reply;
+      if (await anyHarmful(ctx.db, [x.a.code_key])) return fail(reply, 'forbidden', HARMFUL_WORDS);
       return x.a.code_key ? sendPage(reply, x.a.code_key) : fail(reply, 'notFound', 'There is nothing here.');
     });
     // The connected app's own secret: shown once, kept only as a fingerprint. A new one ends the old one at once.
@@ -735,6 +748,7 @@ export function storeModule(ctx: AppContext) {
       if (!x) return reply;
       const need = missing(x.a);
       if (need.length) return fail(reply, 'invalid', 'Finish the parts marked below first.', { field: need[0]! });
+      if (await anyHarmful(ctx.db, [x.a.code_key])) return fail(reply, 'invalid', 'The virus check found something harmful in this file. Add a clean one.', { field: 'code' });
       if (!x.a.price.free && !(await ctx.db.query('SELECT 1 FROM market_sellers WHERE user_id = $1 AND approved_at IS NOT NULL', [x.m.id])).length) return fail(reply, 'forbidden', 'Finish the seller checks before an app can have a price. You can offer it free until then.', { field: 'checks' });
       await ctx.db.query("UPDATE store_apps SET state = 'waiting', decline_reason = NULL, sent_at = $2, updated_at = $2 WHERE id = $1", [x.a.id, ctx.now().toISOString()]);
       return sendMine(reply, x.a.id);
@@ -758,6 +772,7 @@ export function storeModule(ctx: AppContext) {
       const staffId = await requireStaffRole(ctx, req, reply, 'content');
       if (!staffId) return reply;
       const a = await appOf(ctx.db, req.params.id);
+      if (a?.code_key && ['try', 'code'].includes(req.params.what) && (await anyHarmful(ctx.db, [a.code_key]))) return fail(reply, 'forbidden', HARMFUL_WORDS);
       if (a?.code_key && req.params.what === 'try') return sendPage(reply, a.code_key);
       if (a?.code_key && req.params.what === 'code') {
         const f = await ctx.files.get(a.code_key);
@@ -784,6 +799,8 @@ export function storeModule(ctx: AppContext) {
       const done = Array.isArray(req.body?.checks) ? req.body.checks : [];
       if (!S.checks.every((c) => done.includes(c))) return fail(reply, 'invalid', 'Go through every check first.', { field: 'checks' });
       if ((await ctx.db.query("SELECT 1 FROM store_pictures WHERE app_id = $1 AND status = 'checking' AND (id = $2 OR id = ANY($3))", [a.id, a.icon, a.pictures])).length) return fail(reply, 'conflict', 'A picture is still being checked. Try again in a minute.');
+      const stop = await approvalStop(ctx, [a.code_key]);
+      if (stop) return fail(reply, 'conflict', stop);
       await ctx.db.transaction(async (tx) => {
         await tx.query("UPDATE store_pictures SET status = 'shown' WHERE app_id = $1 AND status = 'held' AND (id = $2 OR id = ANY($3))", [a.id, a.icon, a.pictures]);
         await tx.query("UPDATE store_apps SET live = $2, state = 'listed', version = version + 1, listed_at = coalesce(listed_at, $3), updated_at = $3, checked_by = $4, off_at = NULL, off_reason = NULL WHERE id = $1", [a.id, JSON.stringify(workingCopy(a)), now.toISOString(), staffId]);
@@ -828,15 +845,7 @@ export function storeModule(ctx: AppContext) {
       if (!a?.live) return fail(reply, 'notFound', 'There is no such app.');
       if (a.owner_id === staffId) return fail(reply, 'forbidden', 'Someone else must decide on your own app.');
       const now = ctx.now();
-      const refunds = await ctx.db.transaction(async (tx) => {
-        await tx.query("UPDATE store_apps SET off_at = $2, off_reason = $3, picked_at = NULL, state = 'declined', decline_reason = $3, updated_at = $2 WHERE id = $1", [a.id, now.toISOString(), reason]);
-        await tx.query('DELETE FROM store_keys WHERE app_id = $1', [a.id]);
-        let n = 0;
-        for (const o of await tx.query<{ id: string }>("SELECT id FROM market_orders WHERE kind = 'app' AND subject_id = $1 AND money = 'held'", [a.id])) if (await askRefund(tx, now, o.id, null)) n += 1;
-        for (const i of await tx.query<{ user_id: string }>('SELECT user_id FROM store_installs WHERE app_id = $1 AND removed_at IS NULL', [a.id])) await notify(tx, { userId: i.user_id, kind: 'app-off', subject: a.id, now });
-        await notify(tx, { userId: a.owner_id, kind: 'app-answered', subject: a.id, now });
-        return n;
-      });
+      const refunds = await ctx.db.transaction((tx) => switchAppOff(tx, now, a, reason));
       return reply.send({ ok: true, refunds });
     });
     app.post<{ Params: { id: string } }>('/internal/v1/store/reviews/:id/remove', async (req, reply) => {

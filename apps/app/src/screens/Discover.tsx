@@ -33,6 +33,8 @@ import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import type { Gift } from '@yuhshi/registers/gifts';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import type { EndKind } from '../create/video/paint';
+import { DuetNote, DuetRows, DuetSwitch, DuetWith, mayAllowDuets } from '../components/DuetParts';
+import type { DuetWithView } from '../duet-bus';
 import { useSaveRing } from '../save/use-save-ring';
 import { savePhoto } from '../save/save';
 import { CardFill, TextCard, TextCardWords, type TextCardValue } from '../components/TextCard';
@@ -147,7 +149,10 @@ export type Item = {
   /** YuhBits (owner, 2026-12-08): the parts of a longer YuhGlint or YuhYarn, as times in its one video; null for one part. */
   bits?: { start: number; end: number }[] | null;
   /** Where it was cut from (YuhCut): the call kind, the countries in it and the drop's code while it is visible. */
-  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
+  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo' | 'yuhduet'; countries: string[]; dropCode: string | null } | null;
+  /** Its creator lets people make YuhDuets with it; on a YuhDuet, whose video came first (registers/duets.v1.json). */
+  duets?: boolean;
+  duet?: DuetWithView | null;
 };
 type SetView = { format: Format; kind: string; size: number; items: Item[]; countries: number; complete: boolean; links?: Record<string, string> };
 type SetKind = 'fresh' | 'country' | 'different' | 'keep-up' | 'from' | 'topic' | 'spotlight' | 'one';
@@ -1756,6 +1761,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                   <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
                   {item.creator && !mineVideo ? <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} /> : null}
                 </View>
+                {item.duet ? <DuetWith first={item.duet} /> : null}
                 {item.title || item.description ? (
                   <TitleLine key={item.id} text={item.title ?? item.description ?? ''} color={cinema.ink} style={vshadow.text} onPress={() => setSheet('details')} testID={item.title ? 'video-title' : 'video-description'} />
                 ) : null}
@@ -1791,6 +1797,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                     <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} />
                   ) : null}
                 </View>
+                {item.duet ? <DuetWith first={item.duet} /> : null}
                 {/* Under the name: one minimal line, the title or the description's start, whole words with …; a tap opens
                     the details with the hashtags, YuhLike, YuhViews, YuhDate and the full description (owner, 2026-12-11). */}
                 {item.title || item.description ? (
@@ -2025,6 +2032,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           {captionMode !== 'none' && prefs.captions ? <CaptionLanguageChoice captions={item.captions} testID="video-caption-language" /> : null}
           <RowGroup testID="video-more-keep">
             {item.card ? null : <DownloadButton item={item} who={who} />}
+            <DuetRows id={item.id} open={item.duets === true && !mineVideo} first={item.duet ?? null} onClose={() => setSheet(null)} />
             {item.link ? (
               // Its yuhshi.com address (never app.yuhshi.com): copied on the web, the phone's share sheet on phones.
               <Row
@@ -2742,7 +2750,7 @@ function listOf(words: string[], lang: string): string {
 }
 
 /** The names of the calls a video can be cut from: YuhShi's own names, the same in every language. */
-const CALL_NAMES: Record<NonNullable<Item['source']>['kind'], string> = { yuhhop: 'YuhHop', yuhpub: 'YuhPub', yuhgo: 'YuhGo', 'g-yuhgo': 'G-YuhGo' };
+const CALL_NAMES: Record<NonNullable<Item['source']>['kind'], string> = { yuhhop: 'YuhHop', yuhpub: 'YuhPub', yuhgo: 'YuhGo', 'g-yuhgo': 'G-YuhGo', yuhduet: 'YuhDuet' };
 
 /**
  * The video's kind (NEW UPDATE, owner 2026-12-18: "Make it bigger like that of Reels ... all other categories of
@@ -3266,6 +3274,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [music, setMusic] = useState(prepared?.music === true);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
+  // YuhDuet: this one waits for the other creator's yes; any other YuhGlint can be opened to YuhDuets (off by default).
+  const duetOf = prepared?.duetOf ?? null;
+  const [duets, setDuets] = useState(false);
   // A YuhYarn's own choices (owner, 2026-12-23): the place it shows as "From …", and whether people may answer with a YuhYarn.
   const [yarnPlace, setYarnPlace] = useState('');
   const [yarnReply, setYarnReply] = useState(false);
@@ -3301,7 +3312,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     if (one && one.type === 'video/mp4' && videoEditorAvailable()) smallCopy.current = import('../create/video/encode').then((m) => m.makeSmallCopy(one)).catch(() => null);
   }, [prepared]);
   const fileSource = useFileSource(chosen && !chosen.parts ? chosen.blob : null, chosen?.uri ?? null);
-  const fits = chosen ? (formatsFor(chosen.seconds).filter((f) => FORMATS.includes(f as Format)) as Format[]) : [];
+  const fits = chosen ? (formatsFor(chosen.seconds).filter((f) => FORMATS.includes(f as Format) && (!duetOf || f === 'glints')) as Format[]) : [];
 
   async function choose() {
     setProblem(null);
@@ -3438,7 +3449,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), ...(duetOf ? { duetOf: duetOf.id } : format === 'glints' && duets && !prepared?.fromDrop ? { duets: true } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
       'essential',
     );
     setBusy(false);
@@ -3456,7 +3467,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
       <Page testID="post-video">
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <Banner tone="success" icon="check" message={visibility === 'everyone' ? w.t('video.postedEveryone') : w.t('video.posted')} testID="video-posted" />
+            <Banner tone="success" icon="check" message={duetOf ? w.t('duet.postedNote', { name: duetOf.name }) : visibility === 'everyone' ? w.t('video.postedEveryone') : w.t('video.posted')} testID="video-posted" />
             <Button fullWidth label={w.t('video.mine')} onPress={() => nav.open('discover.mine')} testID="posted-mine" />
           </View>
         </Padded>
@@ -3495,10 +3506,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         </Section>
       ) : null}
       {card ? null : (
-      <Section title={w.t('video.chooseTitle')} hint={w.t('video.chooseHint')}>
+      <Section title={w.t('video.chooseTitle')} {...(duetOf ? {} : { hint: w.t('video.chooseHint') })}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <Button fullWidth variant={chosen ? 'secondary' : 'primary'} icon="video" label={chosen ? w.t('video.chooseAnother') : w.t('video.choose')} onPress={() => void choose()} testID="post-choose" />
+            {duetOf ? <DuetNote name={duetOf.name} /> : <Button fullWidth variant={chosen ? 'secondary' : 'primary'} icon="video" label={chosen ? w.t('video.chooseAnother') : w.t('video.choose')} onPress={() => void choose()} testID="post-choose" />}
             {chosen && !chosen.parts && videoEditorAvailable() ? <Button fullWidth variant="secondary" icon="crop" label={w.t('studio.editInYuhEdit')} onPress={() => void editAgain()} testID="post-edit-again" /> : null}
             {chosen ? <Text variant="body.secondary" tone="secondary" testID="post-chosen">{w.t('video.chosen', { seconds: Math.round(chosen.seconds), size: w.size(chosen.parts ? chosen.parts.reduce((n, b) => n + b.size, 0) : chosen.blob.size) })}</Text> : null}
           </View>
@@ -3507,7 +3518,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
       )}
       {card || (chosen && fits.length) ? (
         <>
-          {card ? null : (
+          {/* A YuhDuet is always a YuhGlint: nothing to choose. */}
+          {card || duetOf ? null : (
           <Section title={w.t('video.format')}>
             <Padded>
               <View style={{ gap: space.xs, paddingVertical: space.md }}>
@@ -3683,6 +3695,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
             <View>
                 <Check flush label={w.t('video.letSave')} hint={w.t('video.letSaveHint')} checked={saveable} onChange={setSaveable} testID="post-saveable" />
                 {card ? null : <Check flush label={w.t('video.signed')} hint={w.t('video.signedHint')} checked={signed} onChange={setSigned} testID="post-signed" />}
+                {format === 'glints' && !card && !duetOf && !prepared?.fromDrop ? <Check flush label={w.t('duet.allow')} hint={w.t('duet.allowHint')} checked={duets} onChange={setDuets} testID="post-duets" /> : null}
               {card ? null : (
                 <>
                 <Check flush label={w.t('video.music')} hint={w.t('video.musicHint')} checked={music} onChange={setMusic} testID="post-music" />
@@ -3770,6 +3783,7 @@ export function MyVideos({ nav }: { nav: Navigate }) {
           <Text variant="meta.footnote" tone="secondary">{w.t('video.totalsPrivate')}</Text>
         </View>
       </Padded>
+      <Row icon="split" title={w.t('duet.title')} detail={w.t('duet.mineDetail')} onPress={() => nav.open('discover.duets')} testID="mine-duets" />
       <Padded>
         <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: space.xs }} testID="mine-tabs">
           {(['vertical', 'wide'] as const).map((t) => (
@@ -4129,6 +4143,7 @@ function MineSave({ v }: { v: Mine }) {
         }}
         testID={`mine-saveable-${v.id}`}
       />
+      {mayAllowDuets(v) ? <DuetSwitch id={v.id} on={v.duets === true} /> : null}
       {v.card ? null : (
         <Check
           flush

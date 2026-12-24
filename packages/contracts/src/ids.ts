@@ -31,6 +31,8 @@ export const idPrefixes = {
   /** A way to pay someone asked to keep (build session M5). */
   payWay: 'pwy',
   payout: 'pyo',
+  /** A payment a buyer's bank asked back (build session M5). */
+  payClaim: 'bcl',
   /** A check of who someone is, before they are paid (build session M5). */
   payIdentity: 'pid',
   ledgerEntry: 'led',
@@ -47,6 +49,10 @@ export const idPrefixes = {
   campaign: 'cmp',
   campaignPlace: 'cpl',
   campaignNote: 'cpn',
+  /** YuhInsights: a survey, one person's answers to it, and a kept report. */
+  survey: 'svy',
+  surveyTake: 'svt',
+  insightReport: 'irp',
   event: 'evt',
   operation: 'op',
   file: 'fil',

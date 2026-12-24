@@ -91,3 +91,18 @@ describe('live captions in calls', () => {
     expect(event).toMatch(/speak: onStage/);
   });
 });
+
+describe('captions and names in a G-YuhGo', () => {
+  it('sit over the pictures where there is room, and just low enough to leave every name in sight where there is not', async () => {
+    const { captionTuck, tileLayout } = await import('../src/calls/GroupStage');
+    // A phone at usual text: no picture gives up room.
+    expect(captionTuck(4, 336, 440, 4, 26)).toBe(0);
+    expect(captionTuck(4, 156, 164, 4, 0)).toBe(0);
+    // A small phone at 200% text, one caption or two: the last row keeps its name line clear.
+    for (const tall of [48, 66, 92]) {
+      const t = captionTuck(4, 156, 164, 4, tall);
+      const g = tileLayout(4, 156, 164 - t, 4);
+      expect(t === Math.ceil(tall) + 4 || (!g.scroll && g.h + t - tall >= 20)).toBe(true);
+    }
+  });
+});

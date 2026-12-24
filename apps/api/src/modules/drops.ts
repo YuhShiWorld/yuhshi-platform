@@ -12,6 +12,7 @@ import { fail, type AppContext } from '../server';
 import { putPath, serveStored } from '../large-files';
 import { intakeFile, videoType, type VideoType } from '../video';
 import { mutualsOf } from './calls-shared';
+import { notify } from './notifications';
 import { people } from './posts';
 import { blockedEitherWay } from './safety';
 
@@ -157,17 +158,24 @@ async function goLiveIfReady(db: Db, d: Drop, now: Date): Promise<void> {
 /** Withdraws a drop everywhere: every file goes at once; only that it was withdrawn remains. */
 export async function withdrawDrop(ctx: AppContext, d: Drop, now: Date): Promise<void> {
   await ctx.db.query("UPDATE drops SET status = 'withdrawn', withdrawn_at = $2 WHERE id = $1 AND status IN ('gathering', 'live')", [d.id, now]);
+  await askDone(ctx.db, d.id);
   for (const p of await listPeople(ctx.db, d.id)) await removeFiles(ctx, p, 'both');
   await ctx.db.query('UPDATE drop_people SET clear_key = NULL, cover_key = NULL WHERE drop_id = $1', [d.id]);
 }
 
+/** "Ama asks to show you clearly in a YuhDrop": once when it is made, once more after a day, never across a block. */
+const askNotice = (db: Db, d: { id: string; starter_id: string }, userId: string, now: Date) => notify(db, { userId, kind: 'drop-ask', subject: d.id, actorId: d.starter_id, link: { dropId: d.id }, now });
+/** Answered or withdrawn: the question leaves Notifications, for one person or for everyone it asked. */
+const askDone = (db: Db, dropId: string, userId: string | null = null) => db.query("DELETE FROM notifications WHERE kind = 'drop-ask' AND subject = $1 AND ($2::text IS NULL OR user_id = $2)", [dropId, userId]);
+
 /** Every hour: a reminder after a day for anyone not yet answered, and drops never sent within 30 days removed. */
 export async function dropsSweep(ctx: AppContext): Promise<{ reminded: number; cleared: number }> {
   const now = ctx.now();
-  const remind = await ctx.db.query<{ drop_id: string }>(
-    "UPDATE drop_people p SET reminded_at = $1 FROM drops d WHERE d.id = p.drop_id AND d.status IN ('gathering', 'live') AND p.answer = 'asked' AND p.reminded_at IS NULL AND p.asked_at < $2 RETURNING p.drop_id",
+  const remind = await ctx.db.query<{ id: string; starter_id: string; user_id: string }>(
+    "UPDATE drop_people p SET reminded_at = $1 FROM drops d WHERE d.id = p.drop_id AND d.status IN ('gathering', 'live') AND p.answer = 'asked' AND p.reminded_at IS NULL AND p.asked_at < $2 RETURNING d.id, d.starter_id, p.user_id",
     [now, new Date(now.getTime() - D.consent.askAgainAfterHours * 3_600_000)],
   );
+  for (const r of remind) await askNotice(ctx.db, r, r.user_id, now);
   const old = await ctx.db.query<Drop>(`SELECT ${COLS} FROM drops WHERE status = 'gathering' AND delete_after < $1`, [now]);
   for (const d of old) await withdrawDrop(ctx, d, now);
   return { reminded: remind.length, cleared: old.length };
@@ -275,6 +283,7 @@ export function dropsModule(ctx: AppContext) {
         // Someone blocked either way with the starter is kept blurred and muted, as if they had said Remove Me.
         const answer: Answer = u === me ? 'starter' : (await blockedEitherWay(db, me, u)) ? 'removed' : 'asked';
         await db.query('INSERT INTO drop_people (drop_id, user_id, country, answer, asked_at, answered_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, u, names.get(u)?.country ?? null, answer, t, answer === 'removed' ? t : null]);
+        if (answer === 'asked') await askNotice(db, { id, starter_id: me }, u, t);
       }
       return reply.send({ ok: true, id, code });
     });
@@ -339,6 +348,7 @@ export function dropsModule(ctx: AppContext) {
       if (!d || d.status === 'withdrawn' || d.status === 'removed') return fail(reply, 'notFound', "This YuhDrop isn't available.");
       const done = await db.query("UPDATE drop_people SET answer = 'yes', answered_at = $3 WHERE drop_id = $1 AND user_id = $2 AND answer = 'asked' RETURNING user_id", [d.id, me, ctx.now()]);
       if (!done.length) return fail(reply, 'conflict', 'Your answer is already in.');
+      await askDone(db, d.id, me);
       await goLiveIfReady(db, d, ctx.now());
       return reply.send({ ok: true });
     });
@@ -351,6 +361,7 @@ export function dropsModule(ctx: AppContext) {
       if (p.answer === 'starter') return fail(reply, 'conflict', 'You started this YuhDrop: withdraw it instead.');
       await db.query("UPDATE drop_people SET answer = 'removed', answered_at = $3, clear_key = NULL WHERE drop_id = $1 AND user_id = $2", [d.id, me, ctx.now()]);
       await removeFiles(ctx, p, 'clear');
+      await askDone(db, d.id, me);
       // Every YuhGlint or YuhYarn cut from it that shows this person clearly is taken down too.
       await db.query(
         "UPDATE video_posts SET status = 'removed', rule = 'yuhdrop-remove-me', reason = 'Someone shown in it removed themselves from its YuhDrop.', removed_at = $3 WHERE id IN (SELECT video_id FROM drop_cuts WHERE drop_id = $1 AND $2 = ANY(people)) AND status <> 'removed'",

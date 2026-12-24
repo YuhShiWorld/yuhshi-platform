@@ -4,7 +4,7 @@
  * they say yes, Remove me forgets it, and a drop plays everyone's own picture in step.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
 import { AppProvider } from '../src/context';
@@ -15,7 +15,7 @@ import { allKept, coverSize, forget, keep, keyOf, offsetMs, recordTypes, sendDro
 import { placeIn } from '../src/components/Drops';
 import { CUT_SIZE, cutLengths, cutTiles } from '../src/calls/drop-cut';
 import { peekCreateStart, requestCreate } from '../src/viewer-bus';
-import { openDrop } from '../src/drops';
+import { openDrop, openDropAsk } from '../src/drops';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(async () => {
@@ -158,6 +158,23 @@ describe('after the call', () => {
     fireEvent.click(screen.getByTestId('drop-yes'));
     await waitFor(() => expect(asked).toContain('POST /v1/drops/drp_9/yes'));
     expect(asked.indexOf('POST /v1/drops/drp_9/files/clear')).toBeLessThan(asked.indexOf('POST /v1/drops/drp_9/yes'));
+  });
+
+  it('after Later, its notice opens the question again; answered meanwhile, the drop itself opens', async () => {
+    let open = true;
+    await keep(recording({ starter: false }));
+    await withApp(<DropHost />, (api) => {
+      api.m2 = (_method, path) => (path === '/v1/drops/asks' ? [200, { drops: open ? [ask] : [] }] : path.startsWith('/v1/drops/drp_9/files/') ? [200, { done: true }] : null);
+    });
+    fireEvent.click(await screen.findByTestId('drop-later'));
+    await waitFor(() => expect(screen.queryByTestId('drop-ask')).toBeNull());
+    act(() => openDropAsk('drp_9'));
+    expect(await screen.findByTestId('drop-ask')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('drop-later'));
+    await waitFor(() => expect(screen.queryByTestId('drop-ask')).toBeNull());
+    open = false;
+    act(() => openDropAsk('drp_9'));
+    expect(await screen.findByTestId('drop-player')).toBeTruthy();
   });
 
   it('on mobile data it asks before sending anything', async () => {

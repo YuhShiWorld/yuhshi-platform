@@ -219,12 +219,20 @@ describe('YuhDrop (registers/video.v1.json drops; option A)', () => {
     const { dropsSweep } = await import('../src/modules/drops');
     tick(25 * 60);
     const ctx = { db, files, now: () => clock } as never;
+    // Asked in Notifications too, by name, once; a day later once more, on the same line.
+    const asks = async () => (await get(kofi.sessionToken, '/v1/notifications')).json().items.filter((n: { kind: string }) => n.kind === 'drop-ask');
+    const rows = async () => (await db.query("SELECT 1 FROM notifications WHERE kind = 'drop-ask'")).length;
+    expect(await asks()).toMatchObject([{ subject: made.id, link: { dropId: made.id }, person: { username: 'ama.mensah' }, unread: true }]);
+    expect(await rows()).toBe(1);
     expect((await dropsSweep(ctx)).reminded).toBe(1);
+    expect(await rows()).toBe(2);
+    expect(await asks()).toHaveLength(1);
     expect((await dropsSweep(ctx)).reminded).toBe(0);
     tick(31 * 24 * 60);
     expect((await dropsSweep(ctx)).cleared).toBe(1);
     expect((await db.query<{ status: string }>('SELECT status FROM drops WHERE id = $1', [made.id]))[0]!.status).toBe('withdrawn');
-    void kofi;
+    // Withdrawn or answered, the question is gone.
+    expect(await rows()).toBe(0);
   });
 
   it('records only while the starter says so; a YuhHop records together only once both tap; a drop needs a recording', async () => {

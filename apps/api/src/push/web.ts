@@ -8,13 +8,19 @@ import type { SecretVault } from '@yuhshi/providers';
 const KEYS = 'push/web';
 export interface WebKeys { publicKey: string; privateKey: string }
 
+/** The pair as browsers' own standard writes it. A private key can come a byte short (1 in 256): it is filled to 32 bytes. */
+export function pair(e: ECDH): WebKeys {
+  const d = e.getPrivateKey();
+  return { publicKey: e.getPublicKey('base64url'), privateKey: Buffer.concat([Buffer.alloc(32 - d.length), d]).toString('base64url') };
+}
+
 /** YuhShi's own key pair, made once and kept only in the vault. */
 export async function webKeys(vault: SecretVault): Promise<WebKeys> {
   const kept = await vault.get(KEYS);
   if (kept) return JSON.parse(kept) as WebKeys;
   const e = createECDH('prime256v1');
   e.generateKeys();
-  const made = { publicKey: e.getPublicKey('base64url'), privateKey: e.getPrivateKey('base64url').padStart(43, 'A') };
+  const made = pair(e);
   await vault.put(KEYS, JSON.stringify(made));
   return made;
 }

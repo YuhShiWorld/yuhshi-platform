@@ -3,6 +3,7 @@
  * come. What may happen next, what something costs and who may see a file are always the server's answers
  * (apps/api/src/modules/work.ts).
  */
+import type { FileCheck } from './components/MarketFileCheck';
 import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { fromLink, isolate, problemWords } from './market';
@@ -12,7 +13,7 @@ import { breakable } from './text-breaks';
 export type WorkPerson = { userId: string; username: string | null; displayName: string | null; country: string | null };
 export type WorkCard = { id: string; code: string; category: string; title: string; line: string; from: number | null; days: number | null; currency: string; languages: string[]; picture: string | null; person: WorkPerson | null; verified: boolean; mine: boolean };
 export type WorkService = WorkCard & { about: string; shown: boolean; pictures: { id: string; width: number; height: number }[]; openJob: string | null };
-export type WorkFile = { id: string; name: string; bytes: number; ext: string };
+export type WorkFile = { id: string; name: string; bytes: number; ext: string; check?: FileCheck };
 export type WorkStage = {
   id: string; n: number; title: string; what: string; amount: number; days: number; revisions: number; revisionsLeft: number; youGet?: number; orderId: string | null; number: string | null; step: string | null; money: string | null;
   dueAt: string | null; late: boolean; newDueAt: string | null; cancelAsked: string | null; reviewUntil: string | null; payable: boolean; deliveries: { id: string; n: number; words: string; changes: string | null; at: string; files: WorkFile[] }[];

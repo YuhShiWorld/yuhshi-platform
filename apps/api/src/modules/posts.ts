@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { dropSourceFor, keepCut } from './drops';
+import { DUET_SHOWN, canHaveDuets, duetAudience, duetFor, duetShownTo, duetWaits, firstsOf, keepDuet, type DuetWith } from './duets';
 import { repliesFromPost } from './yarn-replies';
 import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
@@ -66,7 +67,11 @@ export type Post = {
   topic?: string | null;
   hashtags?: string[];
   /** Where a cut came from (migration 068): the call's kind, its countries and its drop's code. */
-  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[]; dropCode: string | null } | null;
+  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo' | 'yuhduet'; countries: string[]; dropCode: string | null } | null;
+  /** Its creator lets people make YuhDuets with it; and, on a YuhDuet, the first video (registers/duets.v1.json). */
+  duets?: boolean;
+  duet_of?: string | null;
+  duet_with?: DuetWith | null;
   owner_id: string;
   format: VideoFormatId;
   status: string;
@@ -198,6 +203,8 @@ export async function withCodes(db: Db, rows: Post[]): Promise<Post[]> {
     r.code = await freeCode(db);
     await db.query('UPDATE video_posts SET code = $2 WHERE id = $1 AND code IS NULL', [r.id, r.code]);
   }
+  // A YuhDuet always says whose video came first.
+  for (const [id, first] of await firstsOf(db, rows.flatMap((r) => (r.duet_of ? [r.duet_of] : [])))) for (const r of rows) if (r.duet_of === id) r.duet_with = first;
   return rows;
 }
 
@@ -242,13 +249,15 @@ export async function keepUpsOnly(db: Db, viewerId: string, ownerId: string): Pr
   return mutual.length > 0 || areConnected(db, viewerId, ownerId);
 }
 
-export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'> & { except_ids?: string[] | null }): Promise<boolean> {
+export async function maySee(db: Db, viewerId: string, v: Pick<Post, 'owner_id' | 'status' | 'visibility'> & { except_ids?: string[] | null; duet_of?: string | null }): Promise<boolean> {
   if (v.status === 'deleted' || v.status === 'escalated') return false;
   if (viewerId === v.owner_id) return true;
   if (v.status !== 'posted') return false;
   if (await blockedEitherWay(db, viewerId, v.owner_id)) return false;
   // Except… : the people the creator left out never see it, and are never told.
   if ((v.except_ids ?? []).includes(viewerId)) return false;
+  // A YuhDuet shows two people: whoever may not see the first video doesn't see it here either.
+  if (v.duet_of && !(await duetShownTo(db, viewerId, v.duet_of))) return false;
   if (v.visibility === 'everyone') return true;
   if (v.visibility === 'connected') return keepUpsOnly(db, viewerId, v.owner_id);
   return false;
@@ -405,6 +414,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const fromDrop = typeof payload.fromDrop === 'string' ? await dropSourceFor(tx as unknown as Db, payload.fromDrop, userId) : null;
     if (fromDrop && !fromDrop.ok) return no('forbidden', fromDrop.message);
     if (fromDrop && format !== 'glints' && format !== 'yarns') return no('invalid', 'A cut from a YuhDrop is a YuhGlint or a YuhYarn.');
+    // A YuhDuet: only where the other creator allows them; it then waits for their yes (registers/duets.v1.json).
+    const first = await duetFor(tx as unknown as Db, userId, format, payload);
+    if (first && 'problem' in first) return no('forbidden', first.problem);
     const thumbnail = await thumbnailFrom(tx, userId, payload.thumbnail, main.seconds);
     if (!thumbnail) return no('invalid', 'Choose the thumbnail again: automatic, a frame of the video or your own photo.');
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
@@ -417,6 +429,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     );
     await tx.query('UPDATE video_uploads SET used_by = $1 WHERE id = ANY($2)', [subject, [main.id, ...(small ? [small.id] : [])]]);
     if (fromDrop?.ok) await keepCut(tx as unknown as Db, subject, fromDrop, now);
+    await keepDuet(tx as unknown as Db, subject, userId, first, payload, now);
     if (format === 'yarns') await yarnExtras(tx, subject, userId, payload, now);
     return { payload: { format, visibility } };
   }
@@ -428,6 +441,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!v || v.status === 'deleted') return no('notFound', 'This video isn’t available.');
     if (v.owner_id !== userId && !v.saveable) return no('forbidden', 'The creator keeps this video in YuhShi, so it can’t be shared out.');
     if (v.status !== 'posted') return no('forbidden', 'You can share this video once YuhShi’s checks are done.');
+    if (await duetWaits(tx as unknown as Db, v)) return no('forbidden', 'You can share this YuhDuet once the other creator says yes.');
     const platform = platformById(String(payload.platform ?? ''));
     if (!platform) return no('invalid', 'Choose where to share it.');
     const parts = Number(payload.parts);
@@ -451,6 +465,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const visibility = payload.visibility as Visibility;
     if (!VISIBILITY.includes(visibility)) return no('invalid', 'Choose who can see this video.');
     if (v.status === 'removed') return no('forbidden', 'This video was removed. Ask for a person to look again first.');
+    const waits = await duetAudience(tx as unknown as Db, v, visibility);
+    if (waits) return no('forbidden', waits);
     await tx.query('UPDATE video_posts SET visibility = $2 WHERE id = $1', [v.id, visibility]);
     if (payload.except !== undefined) {
       const except = exceptFrom(payload.except, userId);
@@ -757,6 +773,9 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     topic: v.topic ?? null,
     hashtags: v.hashtags ?? [],
     source: v.source ?? null,
+    // Open to YuhDuets (registers/duets.v1.json): its creator said so, and only they are in it.
+    duets: v.duets === true && canHaveDuets(v),
+    duet: v.duet_with ?? null,
     // Save to phone: others may save only when the creator allows it (off by default).
     saveable: v.saveable === true,
     // The YuhYarn player (owner, 2026-12-23): a place only when the creator shares it; replying with a YuhYarn only
@@ -1086,6 +1105,8 @@ export function postsModule(ctx: AppContext) {
       const v = await postFor(ctx.db, req.params.id);
       if (!v || v.status === 'removed' || !(await maySee(ctx.db, userId, v))) return fail(reply, 'notFound', 'There is nothing here.');
       if (v.owner_id !== userId && !v.saveable) return fail(reply, 'forbidden', 'The creator hasn’t let people save this video. You can Download it for later inside YuhShi.');
+      // A YuhDuet shows the other creator too: nobody saves it, its maker included, before their yes.
+      if (await duetWaits(ctx.db, v)) return fail(reply, 'forbidden', 'You can save this YuhDuet once the other creator says yes.');
       // A text YuhYarn is saved as a picture the phone draws from its words and card, with the still YuhShi mark.
       if (isText(v)) {
         if (v.owner_id !== userId) await ctx.db.query('INSERT INTO video_saves (video_id, user_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [v.id, userId, ctx.now().toISOString()]);
@@ -1165,7 +1186,7 @@ export function postsModule(ctx: AppContext) {
       // kind label's tap (more cut from the same kind of call). Unknown values are ignored, never an error.
       const shape = req.query.shape === 'vertical' || req.query.shape === 'wide' ? String(req.query.shape) : null;
       // 'any' is every video cut from a call that its people chose to share: YuhHome's YuhDrops row (HOME, 2026-12-19).
-      const source = ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo', 'any'].includes(String(req.query.source)) ? String(req.query.source) : null;
+      const source = ['yuhhop', 'yuhpub', 'yuhgo', 'g-yuhgo', 'yuhduet', 'any'].includes(String(req.query.source)) ? String(req.query.source) : null;
       // A section (Glints or YuhVista) holds YuhGlints and YuhSagas alike, chosen by shape (NEW UPDATE, owner 2026-12-18).
       const formatsIn = format === 'glints' && shape ? ['glints', 'sagas'] : [format];
       const S = video.sets;
@@ -1183,13 +1204,14 @@ export function postsModule(ctx: AppContext) {
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
             AND NOT ($2 = ANY(v.except_ids))
+            AND ${DUET_SHOWN}
             -- A YuhYarn is a story: gone from everyone else 24 hours after posting (owner, 2026-12-08).
             AND (v.format <> 'yarns' OR v.posted_at > $6)
             AND ($7::text[] IS NULL OR lower(regexp_replace(coalesce(v.topic, ''), '\\s+', '', 'g')) = ANY($7) OR v.hashtags && $9::text[])
             -- YuhSpotlight: only videos whose creator said yes, public, until they take them out.
             AND ($8::boolean = false OR (v.visibility = 'everyone' AND EXISTS (SELECT 1 FROM spotlight s WHERE s.video_id = v.id AND s.answer = 'yes' AND s.removed_at IS NULL)))
             AND ($10::text IS NULL OR (v.card IS NULL AND ($10 = 'wide') = (v.width::numeric / NULLIF(v.height, 0) >= $11)) OR (v.card IS NOT NULL AND $10 = 'vertical'))
-            AND ($12::text IS NULL OR ($12 = 'any' AND v.source IS NOT NULL) OR v.source->>'kind' = $12)
+            AND ($12::text IS NULL OR ($12 = 'any' AND v.source IS NOT NULL AND v.source->>'kind' <> 'yuhduet') OR v.source->>'kind' = $12)
           ORDER BY ${seen ? 'w.at ASC' : 'v.posted_at DESC'} LIMIT 400`,
         [formatsIn, userId, country, kind === 'keep-up', creator, new Date(ctx.now().getTime() - YARN_HOURS * 3_600_000).toISOString(), topicKeys, kind === 'spotlight', tagKeys ?? [], shape, (video as unknown as { sections: { wideFrom: number } }).sections.wideFrom, source, new Date(ctx.now().getTime() - NEW_VOICE.days * 86_400_000).toISOString()],
       );

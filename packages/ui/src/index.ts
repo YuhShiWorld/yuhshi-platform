@@ -54,7 +54,6 @@ export * from './gesture';
 export * from './keyboard';
 export * from './components/OrbitProgress';
 export * from './components/Engagement';
-export * from './components/YuhCheck';
 export * from './components/CreateButton';
 export * from './lanes/m1';
 export * from './lanes/m2';

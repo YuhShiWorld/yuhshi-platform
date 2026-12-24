@@ -10,6 +10,7 @@ import type { WordKey, Words } from '@yuhshi/i18n';
 import { fileTypesFor, keptOf, market as M, marketCategory, plainDigits, priceIn, waysFor, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { FileCheckLine } from '../components/MarketFileCheck';
 import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
@@ -156,6 +157,18 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
       else setProblem({ message: problemWords(w, r) ?? w.t('market.itemGone') });
     });
   }, [session, w, fill]);
+  // While a file is being checked for viruses, only what the check says is asked again; nothing typed is touched.
+  const checking = Boolean(l?.files.some((f) => f.check === 'checking'));
+  useEffect(() => {
+    if (!checking) return;
+    const t = setInterval(() => {
+      void session.api.get<Selling>('/v1/market/selling').then((r) => {
+        const mine = r.ok ? r.data.listings.find((x) => x.id === id.current) : undefined;
+        if (mine) setListing((was) => was && { ...was, files: was.files.map((f) => ({ ...f, check: mine.files.find((x) => x.id === f.id)?.check ?? f.check })) });
+      });
+    }, 15_000);
+    return () => clearInterval(t);
+  }, [checking, session]);
 
   const ways = useMemo(() => (category ? waysFor(category) : []), [category]);
   const lowest = Math.min(...ways.map((x) => centsOf(amounts[x] ?? '') || Infinity).concat(Infinity));
@@ -273,6 +286,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
                     <View style={{ flex: 1 }}>
                       <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(f.name)}</Text>
                       <Text variant="meta.footnote" tone="secondary">{w.size(f.bytes)}</Text>
+                      <FileCheckLine check={f.check} who="mine" id={f.id} />
                     </View>
                     <IconButton icon="delete" accessibilityLabel={w.t('market.removeName', { name: f.name })} onPress={() => void drop(`/v1/market/listings/${l.id}/files/${f.id}`)} testID={`market-edit-file-${f.id}-remove`} />
                   </View>

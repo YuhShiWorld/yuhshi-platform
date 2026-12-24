@@ -123,6 +123,8 @@ export type PreparedPost = {
   replyTo?: string | null;
   /** A YuhGlint or YuhYarn cut from this YuhDrop: it is labelled with where it came from (open build list B8). */
   fromDrop?: string | null;
+  /** A YuhDuet (registers/duets.v1.json): the first video and its creator's name, whose yes it waits for. */
+  duetOf?: { id: string; name: string } | null;
 };
 let prepared: PreparedPost | null = null;
 export function preparePost(p: PreparedPost): void {

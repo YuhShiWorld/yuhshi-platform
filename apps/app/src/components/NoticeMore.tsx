@@ -15,6 +15,8 @@ import type { Navigate } from '../screens/Shell';
 import { AppSheet } from './AppSheet';
 import { openEventAlerts } from './EventAlerts';
 import { openKeepUpSettings } from './KeepUp';
+import { openThingAlerts } from './ThingAlerts';
+import { thingName } from '../things';
 
 const ICONS: Record<AlertAction, IconName> = { join: 'live', 'remind-1h': 'notifications', 'watch-later': 'timer', pause: 'pause' };
 
@@ -41,8 +43,9 @@ export function NoticeMore({ note, name, nav, onOpen, onDone, onClose }: { note:
     ? w.t(`notice.why.${why.because}` as WordKey, { name, what: why.what ? w.t(`keepUpSettings.kind.${why.what}` as WordKey) : '' })
     : w.t('notice.why.kind', { kind });
   // Which Keep up it came from: its own Alerts open. A round-up is changed where all Keep up news is set.
-  const person = why && why.because !== 'round-up' && why.because !== 'event' && why.because !== 'invited' ? note.person : null;
+  const person = why && why.because !== 'round-up' && why.because !== 'event' && why.because !== 'thing' && why.because !== 'invited' ? note.person : null;
   const event = why?.because === 'event' ? note.link.eventId : undefined;
+  const thing = why?.because === 'thing' ? note.link.thing : undefined;
   return (
     <AppSheet open title={w.t('notice.more')} onClose={onClose} testID="notice-more">
       {(note.actions ?? []).map((a) => (
@@ -62,10 +65,11 @@ export function NoticeMore({ note, name, nav, onOpen, onDone, onClose }: { note:
       </View>
       <Row
         icon="settings"
-        title={event ? w.t('notice.changeEvent') : person ? w.t('news.change', { name }) : w.t('notice.change')}
+        title={thing ? w.t('notice.changeThing') : event ? w.t('notice.changeEvent') : person ? w.t('news.change', { name }) : w.t('notice.change')}
         onPress={() => {
           onClose();
-          if (event) openEventAlerts(event, w.t('eventAlerts.this'));
+          if (thing) openThingAlerts(thing.target, thing.id, thingName(w, thing));
+          else if (event) openEventAlerts(event, w.t('eventAlerts.this'));
           else if (person) openKeepUpSettings({ target: 'person', targetId: person.userId, name, hide: () => undefined, restore: () => undefined });
           else nav.open('settings.notifications');
         }}

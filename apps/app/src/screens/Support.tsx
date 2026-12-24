@@ -19,7 +19,8 @@ import { SupportFace } from '../components/SupportFace';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PhotoButton, TurnPhoto } from '../components/TurnMedia';
 import { lookingNow, onLook, signWords } from '../chat-signs';
-import { onSupportCase, openCase, supportCase, takeStart, writeToSupport } from '../support';
+import { onSupportCase, openCase, startAsked, supportCase, takeStart, writeToSupport } from '../support';
+import { useTaken } from '../use-taken';
 import { useWritingBar } from '../typing';
 import type { Navigate } from './Shell';
 
@@ -149,7 +150,7 @@ function PhotoSlot({ photo, onPhoto }: { photo: string | null; onPhoto: (id: str
 
 export function SupportWrite({ nav }: { nav: Navigate }) {
   const { w, session, snap, lang, country, platform } = useApp();
-  const [from] = useState(takeStart);
+  const from = useTaken(startAsked, takeStart);
   const [topic, setTopic] = useState<string | null>(from.topic ?? null);
   const [words, setWords] = useState(from.words ?? '');
   const [photo, setPhoto] = useState<string | null>(null);

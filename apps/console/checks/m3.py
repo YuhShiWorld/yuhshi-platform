@@ -18,8 +18,8 @@ with open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', '
     CHECK = f.read().split('CHECK = r"""')[1].split('"""')[0]
 
 LONG = 'amara.ngozi.ada.okafor.eze'
-FILE = {'id': 'fil_1', 'name': 'The night market of Onitsha, the complete illustrated edition.epub', 'bytes': 24000000, 'ext': 'epub', 'clip': None}
-SOUND = {'id': 'fil_2', 'name': 'Amapiano beat pack.zip', 'bytes': 81000000, 'ext': 'zip', 'clip': {'kind': 'audio', 'status': 'shown', 'seconds': 30}}
+FILE = {'id': 'fil_1', 'name': 'The night market of Onitsha, the complete illustrated edition.epub', 'bytes': 24000000, 'ext': 'epub', 'check': 'none', 'clip': None}
+SOUND = {'id': 'fil_2', 'name': 'Amapiano beat pack.zip', 'bytes': 81000000, 'ext': 'zip', 'check': 'harmful', 'clip': {'kind': 'audio', 'status': 'shown', 'seconds': 30}}
 base = {'about': 'A graphic story in six parts about one night in the biggest market in Onitsha, told by the people who sell there.', 'languages': ['en', 'ig'], 'sample': None, 'culture': None, 'whatsNew': None, 'clip': None, 'pictures': [], 'country': 'NG', 'own': False, 'cultureRules': False, 'isUpdate': False}
 ITEMS = [
     {**base, 'id': 'lst_1', 'code': 'k7m2p9q1', 'category': 'comics', 'title': 'The night market of Onitsha: a graphic story in six parts', 'prices': {'once': 499}, 'files': [FILE], 'pictures': [{'id': 'pho_1', 'status': 'shown'}, {'id': 'pho_2', 'status': 'held'}], 'by': LONG, 'isUpdate': True, 'whatsNew': 'Part six is here.'},
@@ -63,8 +63,8 @@ SERVED = [
     {'id': 'wsv_4', 'code': 'w7m2p9q4', 'title': 'Posters', 'category': 'design', 'by': 'kofi.sounds', 'shown': False, 'takenDown': True, 'own': False, 'reasons': []},
 ]
 JOBS = [{'id': 'wjb_1', 'title': 'Logos with a story', 'problem': True, 'reasons': []}, {'id': 'wjb_2', 'title': 'Subtitles in five languages', 'problem': False, 'reasons': ['harassment']}]
-JOB = {'id': 'wjb_1', 'title': 'Logos with a story', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it.', 'quoteNote': None, 'briefFiles': [{'id': 'fil_1', 'name': 'The shop front, seen from the other side of the road.jpg', 'bytes': 840000}], 'stages': [
-    {'id': 'wst_1', 'n': 1, 'title': 'First ideas', 'what': 'Three sketches', 'amount': 5000, 'days': 4, 'revisions': 1, 'number': 'YS-7K2M9QXA', 'step': 'in-dispute', 'dueAt': '2026-12-22T10:00:00.000Z', 'late': True, 'deliveries': [{'id': 'wdl_1', 'n': 1, 'words': 'Here are the ideas.', 'changes': 'Could the loaf be rounder?', 'at': '2026-12-21T10:00:00.000Z', 'files': [{'id': 'fil_2', 'name': 'Three ideas.pdf', 'bytes': 2400000}]}]}],
+JOB = {'id': 'wjb_1', 'title': 'Logos with a story', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it.', 'quoteNote': None, 'briefFiles': [{'id': 'fil_1', 'name': 'The shop front, seen from the other side of the road.jpg', 'bytes': 840000, 'check': 'clean'}], 'stages': [
+    {'id': 'wst_1', 'n': 1, 'title': 'First ideas', 'what': 'Three sketches', 'amount': 5000, 'days': 4, 'revisions': 1, 'number': 'YS-7K2M9QXA', 'step': 'in-dispute', 'dueAt': '2026-12-22T10:00:00.000Z', 'late': True, 'deliveries': [{'id': 'wdl_1', 'n': 1, 'words': 'Here are the ideas.', 'changes': 'Could the loaf be rounder?', 'at': '2026-12-21T10:00:00.000Z', 'files': [{'id': 'fil_2', 'name': 'Three ideas.pdf', 'bytes': 2400000, 'check': 'harmful'}]}]}],
     'notes': [{'id': 'n1', 'by': 'buyer', 'event': 'asked', 'words': '', 'at': '2026-12-19T10:00:00.000Z'}, {'id': 'n2', 'by': 'seller', 'event': None, 'words': 'Lovely. Is the loaf a real one you bake?', 'at': '2026-12-19T11:00:00.000Z'}]}
 STATES = [('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
           ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find'),

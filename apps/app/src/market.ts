@@ -2,6 +2,7 @@
  * YuhMarket in the app: what the server sends, which item or order is open, and the words for prices. What may be seen
  * clean, what a price is and who has what are always the server's answers (apps/api/src/modules/market.ts).
  */
+import type { FileCheck } from './components/MarketFileCheck';
 import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
@@ -21,13 +22,13 @@ export type MarketItem = MarketCard & {
   files: { count: number; bytes: number; types: string[] }; updates: { version: number; note: string; at: string }[];
   mine: boolean; has: boolean; clean: boolean; saved: string[];
 };
-export type LibraryItem = MarketCard & { way: string; gotAt: string; until: string | null; orderId: string | null; files: { id: string; name: string; bytes: number; ext: string }[]; whatsNew: { note: string; at: string } | null };
+export type LibraryItem = MarketCard & { way: string; gotAt: string; until: string | null; orderId: string | null; files: { id: string; name: string; bytes: number; ext: string; check?: FileCheck }[]; whatsNew: { note: string; at: string } | null };
 export type OrderView = {
   id: string; number: string; kind: string; listingId: string; title: string; way: string; terms: string | null; amount: number; currency: string; role: 'buyer' | 'seller'; sellerGets?: number; /** The partner has sent it to the seller. */ sent?: boolean; charged?: { minor: number; currency: string };
   step: string; money: string; steps: { step: string; at: string }[]; at: string; reviewUntil: string | null;
   problem: { kind: string; note: string; at: string; fixBy: string | null; answer: string | null; decision: 'buyer' | 'seller' | null; decisionNote: string | null; appealed: boolean; canAppeal: boolean } | null;
 };
-export type MyFile = { id: string; name: string; bytes: number; ext: string; clip: { kind: string; status: string; seconds: number } | null };
+export type MyFile = { id: string; name: string; bytes: number; ext: string; check?: FileCheck; clip: { kind: string; status: string; seconds: number } | null };
 export type MyListing = {
   id: string; code: string; category: string; title: string; about: string; languages: string[]; offline: boolean; prices: Prices; sample: string | null; culture: 'mine' | 'advisor' | null; whatsNew: string | null;
   state: 'draft' | 'waiting' | 'listed' | 'declined'; reason: string | null; onSale: boolean; paused: boolean; takenDown: boolean; hasLive: boolean; changed: boolean;
@@ -59,6 +60,23 @@ const heard = new Set<() => void>();
 export function onItemChosen(f: () => void): () => void {
   heard.add(f);
   return () => void heard.delete(f);
+}
+/** Opens YuhMarket on its Apps tab at one kind of app (Find mini apps, from a G-YuhGo). */
+let storeKind: string | null = null;
+/** The kind asked for, left in place: a screen reads it while it is drawn, which can happen more than once before it stays. */
+export function storeKindAsked(): string | null {
+  return storeKind;
+}
+export function takeStoreKind(): string | null {
+  const k = storeKind;
+  storeKind = null;
+  return k;
+}
+export function openStoreKind(nav: Navigate, kind: string): void {
+  storeKind = kind;
+  item = null;
+  nav.open('discover.market');
+  heard.forEach((f) => f());
 }
 export function openOrder(nav: Navigate, id: string): void {
   order = id;

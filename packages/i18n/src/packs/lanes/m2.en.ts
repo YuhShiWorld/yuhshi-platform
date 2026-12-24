@@ -80,6 +80,10 @@ export const m2En = {
   "nudity.blurred": "We blurred this call and turned your camera off. Report what you saw if you want; the call ends when you close this.",
   "nudity.ended": "The call ended. Both pictures were blurred.",
   // YuhHop opened in your country (the notice kind was added by M with the fourth join).
+  'notifications.drop-ask': '{name} asks to show you clearly in a YuhDrop',
+  'notifications.open.drop-ask': 'Opens the question, so you can say yes or remove yourself',
+  'notifications.setting.drop-ask': 'Asked to be shown in a YuhDrop',
+  'notifications.settingHint.drop-ask': 'When someone drops a call you were in. You stay blurred and muted until you say yes.',
   'notifications.hop-open': 'YuhHop opened in your country',
   'notifications.open.hop-open': 'Opens YuhHop',
   'notifications.setting.hop-open': 'YuhHop opens in your country',
@@ -167,4 +171,6 @@ export const m2En = {
   "pub.minutesShared.one": "{count} YuhPub minute left, shared with your family",
   "pub.minutesShared.other": "{count} YuhPub minutes left, shared with your family",
   "pub.addHours": "Add YuhPub hours",
+  // Mini apps in a G-YuhGo.
+  "callApps.find": "Find mini apps",
 } as const;

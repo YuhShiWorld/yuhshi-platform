@@ -21,6 +21,7 @@ import { bandOf, elsewhereFor, fileTypesFor, fromPrice, keptOf, market as M, mar
 import { cleanRebuild, decode, encodeWebp, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { putPath, serveStored } from '../large-files';
+import { anyHarmful, approvalStop, checksOf, HARMFUL_WORDS } from '../market/file-check';
 import { mimeOf, readItemFile, safeName } from '../market/item-files';
 import { markPicture } from '../market/mark';
 import { answerProblem, appealProblem, decideProblem, orderById, orderView, placePaidOrder, receive, reportProblem, sellerFull, type Moved, type Order } from '../market/orders';
@@ -387,11 +388,12 @@ export function marketModule(ctx: AppContext) {
       const list = await cards(rows, m);
       const files = rows.length ? await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE listing_id = ANY($1)', [rows.map((r) => r.id)]) : [];
       const notes = rows.length ? await ctx.db.query<{ listing_id: string; note: string; at: string | Date }>('SELECT DISTINCT ON (listing_id) listing_id, note, at FROM market_changes WHERE listing_id = ANY($1) AND note IS NOT NULL ORDER BY listing_id, version DESC', [rows.map((r) => r.id)]) : [];
+      const checkOf = await checksOf(ctx, files.map((f) => f.storage_key));
       return reply.send({
         ok: true,
         items: rows.map((r, i) => {
           const n = notes.find((x) => x.listing_id === r.id);
-          return { ...list[i]!, way: r.way, gotAt: iso(r.got), until: iso(r.until), orderId: r.order_id, version: r.version, files: r.live!.files.map((id) => files.find((f) => f.id === id)).filter((f): f is FileRow => !!f).map((f) => ({ id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext })), whatsNew: n && new Date(n.at) > new Date(r.got) ? { note: n.note, at: iso(n.at) } : null };
+          return { ...list[i]!, way: r.way, gotAt: iso(r.got), until: iso(r.until), orderId: r.order_id, version: r.version, files: r.live!.files.map((id) => files.find((f) => f.id === id)).filter((f): f is FileRow => !!f).map((f) => ({ id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext, check: checkOf(f.storage_key) })), whatsNew: n && new Date(n.at) > new Date(r.got) ? { note: n.note, at: iso(n.at) } : null };
         }),
       });
     });
@@ -402,6 +404,7 @@ export function marketModule(ctx: AppContext) {
       const mayHave = l && (l.owner_id === m.id ? l.files.includes(req.params.fid) || l.live?.files.includes(req.params.fid) : l.live?.files.includes(req.params.fid) && (await hasItem(ctx.db, m.id, l.id, ctx.now())));
       const f = mayHave ? (await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE id = $1', [req.params.fid]))[0] : undefined;
       if (!f) return fail(reply, 'notFound', 'There is nothing here.');
+      if (await anyHarmful(ctx.db, [f.storage_key])) return fail(reply, 'forbidden', HARMFUL_WORDS);
       download(reply, true, f.name);
       reply.header('x-content-type-options', 'nosniff');
       return (await serveStored(req, reply, ctx.files, f.storage_key, mimeOf(f.ext))) ?? fail(reply, 'notFound', 'There is nothing here.');
@@ -458,6 +461,8 @@ export function marketModule(ctx: AppContext) {
       if (!l) return fail(reply, 'notFound', 'This item isn’t here.'), null;
       return { m, l };
     }
+    /** Where the files of its working copy are kept, its clip's too. */
+    const keysOf = async (l: Listing) => (await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE listing_id = $1 AND (id = ANY($2) OR id = $3)', [l.id, l.files, l.clip])).map((f) => f.storage_key);
     /** What is still missing before it can be sent for its check. */
     async function missing(l: Listing): Promise<string[]> {
       const out: string[] = [];
@@ -476,9 +481,10 @@ export function marketModule(ctx: AppContext) {
     async function mineView(l: Listing) {
       const files = await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE listing_id = $1', [l.id]);
       const pics = await ctx.db.query<Preview>("SELECT * FROM market_previews WHERE listing_id = $1 AND status <> 'escalated'", [l.id]);
+      const checkOf = await checksOf(ctx, files.map((f) => f.storage_key));
       const name = (f: FileRow) => {
         const clip = pics.find((p) => p.id === `clip_${f.id}`);
-        return { id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext, clip: clip ? { kind: clip.kind, status: clip.status, seconds: clip.seconds } : null };
+        return { id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext, check: checkOf(f.storage_key), clip: clip ? { kind: clip.kind, status: clip.status, seconds: clip.seconds } : null };
       };
       return {
         id: l.id, code: l.code, category: l.category, title: l.title, about: l.about, languages: l.languages, offline: l.offline, prices: l.prices, sample: l.sample, culture: l.culture, whatsNew: l.whats_new,
@@ -753,6 +759,7 @@ export function marketModule(ctx: AppContext) {
       const need = await missing(x.l);
       if (need.length) return fail(reply, 'invalid', 'Finish the parts marked below first.', { field: need[0]! });
       if (!x.l.prices.free && !(await sellerOf(x.m.id))?.approved_at) return fail(reply, 'forbidden', 'Finish the seller checks before selling something with a price. You can offer it free until then.', { field: 'checks' });
+      if (await anyHarmful(ctx.db, await keysOf(x.l))) return fail(reply, 'invalid', 'The virus check found something harmful in a file. Take that file out and add a clean one.', { field: 'files' });
       if (x.l.state === 'waiting') return sendMine(reply, x.l.id);
       // Only the price changed: new buyers pay it from now on, with nothing new to check (registers/edits.v1.json).
       if (x.l.live && !x.l.taken_down_at && sameButPrice(workingCopy(x.l), x.l.live)) await ctx.db.query("UPDATE market_listings SET live = $2, state = 'listed', updated_at = $3 WHERE id = $1", [x.l.id, JSON.stringify(workingCopy(x.l)), ctx.now().toISOString()]);
@@ -795,6 +802,7 @@ export function marketModule(ctx: AppContext) {
       if (req.params.what === 'file') {
         const f = (await ctx.db.query<FileRow>('SELECT * FROM market_files WHERE id = $1 AND listing_id = $2', [req.params.fid, req.params.id]))[0];
         if (!f) return none();
+        if (await anyHarmful(ctx.db, [f.storage_key])) return fail(reply, 'forbidden', HARMFUL_WORDS);
         download(reply, true, f.name);
         reply.header('x-content-type-options', 'nosniff');
         return (await serveStored(req, reply, ctx.files, f.storage_key, mimeOf(f.ext))) ?? none();
@@ -821,6 +829,8 @@ export function marketModule(ctx: AppContext) {
       if (cultural && l.culture === 'advisor' && req.body?.cultureChecked !== true) return fail(reply, 'invalid', 'A cultural advisor must check this item first.', { field: 'cultureChecked' });
       const held = await ctx.db.query("SELECT 1 FROM market_previews WHERE listing_id = $1 AND status = 'checking' AND (id = ANY($2) OR id = $3)", [l.id, l.pictures, `clip_${l.clip ?? l.files[0] ?? ''}`]);
       if (held.length) return fail(reply, 'conflict', 'A preview is still being checked. Try again in a minute.');
+      const stop = await approvalStop(ctx, await keysOf(l));
+      if (stop) return fail(reply, 'conflict', stop);
       const version = l.version + 1;
       await ctx.db.transaction(async (tx) => {
         // A person has now looked at anything the scan held for them.
