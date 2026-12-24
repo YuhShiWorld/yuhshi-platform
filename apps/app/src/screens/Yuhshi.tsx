@@ -6,7 +6,9 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, languages, type ExchangeLength } from '@yuhshi/registers';
 import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, Composer, IconButton, Row, Skeleton, SyncStatus, Text, TextField, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
+import { Avatar, Banner, Bridge, Button, Card, Check, Choice, Composer, DoingNow, IconButton, Row, Skeleton, SyncStatus, Text, TextField, threadHue, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
+import { doingWords, signWords } from '../chat-signs';
+import { useTellTurnDoing, useTurnNow, type TurnSign } from '../turn-signs';
 import { Picker } from '../components/Picker';
 import { ReportSheet } from '../components/Report';
 import { useApp } from '../context';
@@ -28,7 +30,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null; file?: boolean; seconds?: number | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null; file?: boolean; seconds?: number | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean; sign?: TurnSign };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -270,6 +272,13 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const [loadedAt] = useState(() => Date.now());
   const [, tick] = useState(0);
   const theirs = x.turns.filter((t) => t.by === 'them').length;
+  // Message signs (registers/chat.v1.json signs): only your newest turn shows how far it has come; their picture
+  // carries the spark while they write or add something. Both follow Settings › Message signs, both ways.
+  const signsOn = x.status === 'active' && Boolean(x.partner);
+  const turnNow = useTurnNow(x.id, signsOn);
+  const tell = useTellTurnDoing(x.id, signsOn);
+  const newestMine = x.turns.reduce((n, t, i) => (t.by === 'me' && !t.removed ? i : n), -1);
+  const hue = threadHue(x.partner?.username ?? who);
   // Seeing their turns here opens them: from then on those turns stay as sent.
   useEffect(() => {
     if (theirs > 0 && (x.status === 'active' || x.status === 'completed')) void session.api.post(`/v1/exchanges/${x.id}/opened`);
@@ -413,7 +422,12 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             ) : null}
             {t.by === 'me' ? (
               <View style={{ gap: space.xs }}>
-                <Text variant="meta.footnote" tone="secondary" testID={`turn-state-${x.id}-${t.step}`}>{t.opened ? w.t('turns.opened', { name: who }) : w.t('turns.notOpened', { name: who })}</Text>
+                {i === newestMine ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }} accessible accessibilityLiveRegion="polite" accessibilityLabel={signWords(w, turnNow.sign ?? t.sign ?? 'sent')} testID={`turn-state-${x.id}-${t.step}`}>
+                    <Bridge state={turnNow.sign ?? t.sign ?? 'sent'} hue={hue} />
+                    <Text variant="meta.footnote" tone="secondary">{signWords(w, turnNow.sign ?? t.sign ?? 'sent')}</Text>
+                  </View>
+                ) : null}
                 {removing === t.step ? (
                   <View style={{ gap: space.sm }}>
                     <Text variant="body.primary">{w.t('turns.removeSure', { name: who })}</Text>
@@ -438,6 +452,11 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         {turnNote ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{turnNote}</Text> : null}
         <UndoBar state={undo} testID={`turn-undo-${x.id}`} />
         {x.status === 'matching' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.lookingUntil', { date: w.date(x.dueAt) })}</Text> : null}
+        {turnNow.doing ? (
+          <DoingNow words={doingWords(w, turnNow.doing, who)} hue={hue} recording={turnNow.doing === 'video'} testID={`turn-doing-${x.id}-${turnNow.doing}`}>
+            <Avatar name={who} size={parts.signs.face as never} hue={hue} />
+          </DoingNow>
+        ) : null}
         {x.status === 'active' && next ? (
           <SwapGame x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
           <TurnComposer
@@ -459,7 +478,8 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             setSigned={setSigned}
             saveOk={saveOk}
             setSaveOk={setSaveOk}
-            onSend={() => void send(next)}
+            tell={tell}
+            onSend={() => { tell(null); void send(next); }}
           />
           </SwapGame>
         ) : null}
@@ -517,6 +537,8 @@ function TurnComposer(p: {
   setSigned: (v: boolean) => void;
   saveOk: boolean;
   setSaveOk: (v: boolean) => void;
+  /** Tells the other person what is happening here (writing, adding a photo or video, recording). */
+  tell: (what: 'writing' | 'photo' | 'video' | null) => void;
   onSend: () => void;
 }) {
   const { w, snap } = useApp();
@@ -580,7 +602,7 @@ function TurnComposer(p: {
         label={me ? w.t('turns.writeAs', { name: me }) : w.t('yuhshi.words')}
         hint={w.t('yuhshi.wordsHintShort', { n: exchanges.turns.textMaxChars })}
         value={p.words}
-        onChangeText={p.setWords}
+        onChangeText={(v) => { p.setWords(v); p.tell(v.trim() ? 'writing' : null); }}
         link={linkWhileWriting(p.words, `turn-link-writing-${x.id}`)}
         onSend={p.onSend}
         sendLabel={w.t('yuhshi.send')}
@@ -591,7 +613,7 @@ function TurnComposer(p: {
         tools={
           <>
             {/* Facebook's two tools (owner, 2026-12-18): the camera picks a photo or video (held: take one), ＋ everything else; cards stay a turn's own kind. */}
-            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => begin(cameraStart)} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => begin(mediaStart)} testID={`photo-${x.id}`} />
+            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => { p.tell('video'); begin(cameraStart); }} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => { p.tell('photo'); begin(mediaStart); }} testID={`photo-${x.id}`} />
             {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`)}
             {tool('cards', 'text', w.t('turn.cardsButton'), `cards-${x.id}`)}
           </>
