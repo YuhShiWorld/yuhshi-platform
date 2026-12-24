@@ -1682,6 +1682,25 @@
    "path": "/settings/notifications"
   },
   {
+   "id": "settings.emails",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Emails"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/emails"
+  },
+  {
    "id": "settings.feedback",
    "kind": "screen",
    "tab": "profile",
@@ -2040,6 +2059,44 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/getting-paid"
+  },
+  {
+   "id": "business.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhBusiness"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business"
+  },
+  {
+   "id": "business.team",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "Team"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/team"
   },
   {
    "id": "profile.gifts",

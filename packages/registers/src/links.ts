@@ -27,6 +27,10 @@ export function codeBlocked(code: string): boolean {
   return BLOCKED.some((w) => code.includes(w));
 }
 
+/** The server adds its own longer list here (apps/api/src/blocked-words.ts), so the app never holds those words. */
+let alsoRefused: (code: string) => boolean = () => false;
+export const refuseCodes = (refused: (code: string) => boolean): void => void (alsoRefused = refused);
+
 /**
  * A new random code. `random` returns bytes (a secure generator on the server); characters come from rejection
  * sampling so every character is equally likely, and codes that spell a blocked word are drawn again.
@@ -40,7 +44,7 @@ export function newCode(random: (n: number) => Uint8Array, length: number = C.le
         if (b < limit && out.length < length) out += ALPHABET[b % ALPHABET.length];
       }
     }
-    if (!codeBlocked(out)) return out;
+    if (!codeBlocked(out) && !alsoRefused(out)) return out;
   }
 }
 

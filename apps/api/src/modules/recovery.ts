@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { appOrigin, cleanDeviceName, hashToken, randomToken, requireSession } from '../auth';
+import { post } from '../post/send';
 import { fail, type AppContext } from '../server';
 import { forgetDevices } from '../two-step';
 import { SECURITY, cleanCode, codeHash, requireConfirmed, requireNotRestricted, sameHash, sixDigits, waitLeft, waitWords, wrongTry, rightTry } from '../sign-in';
@@ -32,11 +33,17 @@ export function recoveryModule(ctx: AppContext) {
       const u = (await ctx.db.query<{ email: string | null; email_confirmed_at: string | null }>('SELECT email, email_confirmed_at FROM users WHERE id = $1', [userId]))[0];
       const when = readyAt ? ` It can finish after ${readyAt.toUTCString()}.` : '';
       if (u?.email && u.email_confirmed_at)
-        await ctx.providers.email.send({
-          from: 'no-reply',
-          to: u.email,
-          subject: 'Someone is getting back into your YuhShi account',
-          text: `Someone asked to get back into your YuhShi account (${method.replace(/-/g, ' ')}).${when}\n\nIf this was you, there is nothing to do.\nIf it wasn't you, sign in and go to Settings › Security to stop it: ${appOrigin(ctx.siteOrigin)}/settings/security`,
+        await post(ctx, {
+          kind: 'recovery',
+          key: `${userId}:${ctx.now().toISOString()}`,
+          userId,
+          said: {
+            ready: {
+              subject: 'Someone is getting back into your YuhShi account',
+              body: [`Someone asked to get back into your YuhShi account (${method.replace(/-/g, ' ')}).${when}`, "If this was you, there is nothing to do. If it wasn't you, sign in and stop it under Security."],
+              label: 'Open Security',
+            },
+          },
         });
     }
 

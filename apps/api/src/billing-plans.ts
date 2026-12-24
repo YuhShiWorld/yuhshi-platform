@@ -8,6 +8,7 @@ import { placeByCode } from '@yuhshi/registers';
 import { billing as B, changeCost, listPriceCents, periodEnd, planChoice, planIncludes, planPriceCents, type PlanPeriod } from '@yuhshi/registers/billing';
 import { onPaid, onPrice } from './entitlements';
 import { grantPlanPoints } from './modules/points';
+import { settlePass } from './pass';
 
 const DAY = 86_400_000;
 export const bandOf = (country: string | null | undefined): PriceBand => ((country && placeByCode(country)?.priceBand) || 'A') as PriceBand;
@@ -28,10 +29,10 @@ export async function familyOf(db: Db, ownerId: string): Promise<Array<{ memberI
 export async function familyOwner(db: Db, memberId: string): Promise<string | null> {
   return (await db.query<{ owner_id: string }>("SELECT owner_id FROM pay_family WHERE member_id = $1 AND state = 'in'", [memberId]))[0]?.owner_id ?? null;
 }
-/** Someone's place in a family ends: back to a plan of their own that is still running, or to YuhPass Free. */
+/** Someone's place in a family ends: back to a plan of their own that is still running, a seat in a business, or YuhPass Free. */
 export async function leaveFamily(tx: Db, memberId: string, now: Date): Promise<void> {
   const gone = await tx.query("DELETE FROM pay_family WHERE member_id = $1 AND state = 'in' RETURNING owner_id", [memberId]);
-  if (gone.length) await tx.query("UPDATE users SET pass_plan = $2 WHERE id = $1 AND pass_plan = 'fam'", [memberId, (await runningPlan(tx, memberId, now))?.plan ?? 'free']);
+  if (gone.length) await settlePass(tx, memberId, now);
 }
 
 /** Founders' places still free for YuhPass Life: every founders' order that is paid, or being paid now, takes one. */
@@ -54,7 +55,7 @@ onPrice('plan', async (ctx, id, buyerId) => {
     const more = planPriceCents(c, bandOf(u.country));
     return { title: name, amountMinor: more, details: { tier: c.tier, period: c.period, price: more, credit: 0, extraDays: 0, value: running.paidMinor + more, fromOrder: running.orderId, extend: true, startsAt: running.endsAt.toISOString() } };
   }
-  const sideways = c.tier === 'life' || (c.tier === 'fam' && u.plan === 'max');
+  const sideways = c.tier === 'life' || (c.tier === 'fam' && ['max', 'team', 'business'].includes(u.plan));
   if (u.plan === c.tier) return { refuse: `You already have ${name}.`, code: 'conflict' };
   if ((!sideways && planIncludes(u.plan, c.tier)) || (c.tier !== 'life' && u.plan === 'fam')) return { refuse: `Your plan already includes everything in ${name}. You can move to it when your plan ends.`, code: 'conflict' };
   if (u.plan === 'fam' && running && (await familyOf(ctx.db, buyerId)).length) return { refuse: 'People are in your YuhPass Fam. Take them out first, so nobody loses their plan without knowing.', code: 'conflict' };
@@ -92,6 +93,7 @@ onPaid('plan', async ({ tx, order }) => {
     [order.userId, d.tier, d.period, now.toISOString(), ends?.toISOString() ?? null, d.value, order.orderId],
   );
   await tx.query('UPDATE users SET pass_plan = $2 WHERE id = $1', [order.userId, d.tier]);
+  await settlePass(tx, order.userId, now);
   await grantPlanPoints(tx, order.userId, d.tier, now);
 });
 
@@ -116,7 +118,7 @@ export async function endPlans(db: Db, now: Date): Promise<{ ended: number }> {
       if (!gone[0]) return;
       // Someone who is in a family by now keeps the family's plan when their own one runs out.
       if (gone[0].plan !== 'fam' && (await familyOwner(tx, r.user_id))) return;
-      await tx.query("UPDATE users SET pass_plan = 'free' WHERE id = $1 AND pass_plan = $2", [r.user_id, gone[0].plan]);
+      if ((await tx.query('SELECT 1 FROM users WHERE id = $1 AND pass_plan = $2', [r.user_id, gone[0].plan])).length) await settlePass(tx, r.user_id, now);
       if (gone[0].plan !== 'fam') return;
       for (const m of await familyOf(tx, r.user_id)) if (m.state === 'in') await leaveFamily(tx, m.memberId, now);
       await tx.query('DELETE FROM pay_family WHERE owner_id = $1', [r.user_id]);

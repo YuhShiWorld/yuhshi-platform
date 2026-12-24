@@ -91,9 +91,10 @@ function isReservedForm(b: string): boolean {
 
 /**
  * Checks a username against the format and refusal rules.
- * @param blockedWords advisor-reviewed slur and insult lists for the launch languages (W4 owns them).
+ * @param blockedWords words refused anywhere in a name, or the server's own look at offensive words
+ * (apps/api/src/blocked-words.ts), which can also ask for a person's look when a word is a real name.
  */
-export function checkUsername(input: string, blockedWords: readonly string[] = []): UsernameCheck {
+export function checkUsername(input: string, blockedWords: readonly string[] | ((name: string) => 'notAllowed' | 'review' | null) = []): UsernameCheck {
   const name = normaliseUsername(input);
   if (name.length === 0) return { ok: false, reason: 'empty' };
   if (!/^[a-z0-9._]+$/.test(name)) return { ok: false, reason: 'badCharacter' };
@@ -108,7 +109,9 @@ export function checkUsername(input: string, blockedWords: readonly string[] = [
   if (isReservedForm(b)) return { ok: false, reason: 'reserved' };
   if ((b.match(/\d/g) ?? []).length >= 7) return { ok: false, reason: 'notAllowed' };
   if (OFF_PLATFORM_APPS.some((w) => b.includes(w))) return { ok: false, reason: 'notAllowed' };
-  if (blockedWords.some((w) => w.length > 0 && b.includes(bare(w.toLowerCase())))) return { ok: false, reason: 'notAllowed' };
+  const word = typeof blockedWords === 'function' ? blockedWords(name) : null;
+  if (word) return { ok: false, reason: word };
+  if (typeof blockedWords !== 'function' && blockedWords.some((w) => w.length > 0 && b.includes(bare(w.toLowerCase())))) return { ok: false, reason: 'notAllowed' };
 
   const s = skeleton(name);
   if (s !== b && ([...reserved].some((r) => skeleton(r) === s) || brandWords.some((w) => s.includes(skeleton(w))))) {

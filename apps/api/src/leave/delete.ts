@@ -4,14 +4,15 @@
  * deleted when its time is up.
  */
 import type { Db } from '@yuhshi/db';
-import { words } from '@yuhshi/i18n';
 import { deletedOn, leave as L, moneyBefore, safetyBefore } from '@yuhshi/registers/leave';
-import { appOrigin, hashToken } from '../auth';
+import { hashToken } from '../auth';
 import { withdrawDrop } from '../modules/drops';
 import { letterForget } from '../modules/letter';
 import { notify } from '../modules/notifications';
 import { sizeKey, widths } from '../modules/photos';
+import { post } from '../post/send';
 import { forgetPayee } from '../payouts';
+import { leaveAllOrgs } from '../orgs';
 import { forgetWays } from '../renewals';
 import { seal } from '../seal';
 import type { AppContext } from '../server';
@@ -72,7 +73,7 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
     await tx.query('UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL', [me, at]);
   });
   for (const t of told) await notify(ctx.db, { userId: t.to, kind: t.kind, subject: t.id, link: t.kind === 'event-changed' ? { eventId: t.id } : { experienceId: t.id }, now }).catch(() => undefined);
-  await mail(ctx, me, lang, 'leave.mail.asked', { date: words(lang).date(until, { dateStyle: 'long' }), url: appOrigin(ctx.siteOrigin) });
+  await post(ctx, { kind: 'leaving', key: `${me}:${at}`, userId: me, lang, said: { vars: { date: `d:${until.toISOString().slice(0, 10)}` }, path: '/signin' } }).catch(() => undefined);
   return until;
 }
 
@@ -108,14 +109,6 @@ export async function barred(db: Db, who: { email?: string | null; phoneHash?: s
 /** The account a username belongs to while it waits to be deleted, so its owner can still sign in with it. */
 export async function leavingOwner(db: Db, name: string): Promise<string | null> {
   return (await db.query<{ user_id: string }>("SELECT user_id FROM account_leaving WHERE gone_at IS NULL AND parked->'names' @> $1::jsonb", [JSON.stringify([{ name, status: 'current' }])]))[0]?.user_id ?? null;
-}
-
-async function mail(ctx: AppContext, me: string, lang: string, key: 'leave.mail.asked' | 'leave.mail.gone', vars: Record<string, string>, address?: string | null) {
-  const to = address ?? (await ctx.db.query<{ email: string | null }>('SELECT email FROM users WHERE id = $1', [me]))[0]?.email;
-  if (!to) return;
-  const w = words(lang);
-  // A failed email never stops the deletion.
-  await ctx.providers.email.send({ from: 'no-reply', to, subject: w.t(`${key}.subject`), text: w.t(key, vars) }).catch(() => undefined);
 }
 
 // ---------- Really deleting ----------
@@ -208,6 +201,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     }
     if (sealed) await tx.query('INSERT INTO account_kept (user_id, sealed, gone_at) VALUES ($1, $2, $3)', [me, sealed, now.toISOString()]);
 
+    // A business they own goes on with its next admin, or closes and gives everyone their own plan back.
+    for (const h of await leaveAllOrgs(tx, me, now)) await notify(tx, { userId: h.to, kind: 'org-owner', subject: `org:${h.orgId}:owner:${now.getTime()}`, now });
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);
@@ -263,7 +258,7 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     await tx.query("UPDATE account_leaving SET parked = jsonb_build_object('names', parked->'names') WHERE user_id = $1", [me]);
     return true;
   });
-  if (done) await mail(ctx, me, l.lang, 'leave.mail.gone', {}, u.email);
+  if (done && u.email) await post(ctx, { kind: 'left', to: u.email, lang: l.lang, said: {} }).catch(() => undefined);
   return done;
 }
 

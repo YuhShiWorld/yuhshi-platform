@@ -198,6 +198,16 @@
    "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
   },
   {
+   "id": "org-invite",
+   "default": true,
+   "what": "Someone who keeps up with you too asked you to join their business on YuhShi"
+  },
+  {
+   "id": "org-owner",
+   "default": true,
+   "what": "A business you are in was handed over to you"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"
