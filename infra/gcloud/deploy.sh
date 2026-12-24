@@ -5,7 +5,7 @@
 #   infra/gcloud/deploy.sh staging|live IMAGE
 #
 # The API on Cloud Run, PostgreSQL on Cloud SQL, the media bucket, the room server (LiveKit) and the relay (coturn) on
-# Compute Engine, their keys in Secret Manager (made here when missing, never printed), and the DNS records.
+# Compute Engine beside the virus check (ClamAV), their keys in Secret Manager (made here when missing, never printed), and the DNS records.
 set -euo pipefail
 env="${1:?staging or live}"
 image="${2:?the API image}"
@@ -20,6 +20,7 @@ region=$(reg "d['firstRegion']")
 gc() { gcloud --project "$project" --quiet "$@"; }
 rooms="rooms.${sub}yuhshi.com"
 relay="relay.${sub}yuhshi.com"
+scan="scan.${sub}yuhshi.com"
 bucket="$project-media"
 
 # Secrets: the vault's names (packages/providers secretId: "/" becomes "__"), made once with random values.
@@ -40,14 +41,16 @@ random() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
 secret "rooms/$vaultEnv/key" "API$(random 9)"
 secret "rooms/$vaultEnv/secret" "$(random 36)"
 secret "relay/$vaultEnv/secret" "$(random 36)"
+secret "scan/$vaultEnv/secret" "$(random 36)"
+setsecret "scan/$vaultEnv/url" "https://$scan"
 setsecret "rooms/$vaultEnv/api" "https://$rooms"
 if [ "$env" = staging ]; then
   setsecret "rooms/$vaultEnv/url" "wss://$rooms"
   setsecret "relay/$vaultEnv/urls" "turns:$relay:443?transport=tcp,turn:$relay:3478?transport=udp"
 fi
 
-# Service accounts: the API, and the two servers (which may only read their own keys).
-for a in api rooms relay; do
+# Service accounts: the API, and the three servers (which may only read their own keys).
+for a in api rooms relay scan; do
   gc iam service-accounts describe "$a@$project.iam.gserviceaccount.com" >/dev/null 2>&1 || gc iam service-accounts create "$a" --display-name="YuhShi $a"
 done
 apiSa="api@$project.iam.gserviceaccount.com"
@@ -57,7 +60,9 @@ done
 for n in key secret; do
   gc secrets add-iam-policy-binding "$(sid "rooms/$vaultEnv/$n")" --member="serviceAccount:rooms@$project.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor >/dev/null
 done
-gc secrets add-iam-policy-binding "$(sid "relay/$vaultEnv/secret")" --member="serviceAccount:relay@$project.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor >/dev/null
+for a in relay scan; do
+  gc secrets add-iam-policy-binding "$(sid "$a/$vaultEnv/secret")" --member="serviceAccount:$a@$project.iam.gserviceaccount.com" --role=roles/secretmanager.secretAccessor >/dev/null
+done
 
 # Media: private, one region, Archive after 90 days (registers/video.v1.json storage).
 if ! gcloud storage buckets describe "gs://$bucket" --project "$project" >/dev/null 2>&1; then
@@ -102,7 +107,7 @@ gc run deploy yuhshi-api --image "$image" --region "$region" --service-account "
   --set-env-vars "NODE_ENV=$nodeEnv,YUHSHI_VAULT=google,GOOGLE_CLOUD_PROJECT=$project,YUHSHI_FILES_BUCKET=$bucket,YUHSHI_PARTNER_ENV=$vaultEnv" \
   --set-secrets "DATABASE_URL=$(sid "database/$vaultEnv/url"):latest"
 
-# The room server and the relay: a fixed address each, the ports they need, and a start-up script that reads their
+# The room server, the relay and the virus check: a fixed address each, the ports they need, and a start-up script that reads their
 # keys from Secret Manager at boot (never stored on the machine's disk image or in its settings).
 network_rules() { # name target tcp-ports udp-range
   gc compute firewall-rules describe "$1" >/dev/null 2>&1 || gc compute firewall-rules create "$1" --target-tags="$2" --allow="$3" --source-ranges=0.0.0.0/0
@@ -111,10 +116,11 @@ roomsPorts=$(reg "'tcp:80,tcp:443,tcp:%d,udp:%d-%d' % (d['services'][3]['ports']
 relayPorts=$(reg "'tcp:80,tcp:443,tcp:%d,udp:%d,udp:%d-%d' % (d['services'][4]['ports']['turn'], d['services'][4]['ports']['turn'], d['services'][4]['ports']['relayUdpFrom'], d['services'][4]['ports']['relayUdpTo'])")
 network_rules yuhshi-rooms yuhshi-rooms "$roomsPorts"
 network_rules yuhshi-relay yuhshi-relay "$relayPorts"
+network_rules yuhshi-scan yuhshi-scan "tcp:80,tcp:443"
 records=()
-for kind in rooms relay; do
+for kind in rooms relay scan; do
   name="yuhshi-$kind"
-  host=$([ "$kind" = rooms ] && echo "$rooms" || echo "$relay")
+  host="$kind.${sub}yuhshi.com"
   machine=$(reg "[s for s in d['services'] if s['id']=='$kind'][0]['machine']")
   gc compute addresses describe "$name" --region "$region" >/dev/null 2>&1 || gc compute addresses create "$name" --region "$region"
   ip=$(gc compute addresses describe "$name" --region "$region" --format='value(address)')

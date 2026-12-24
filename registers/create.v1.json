@@ -99,6 +99,11 @@
      "flags": "bridge",
      "what": "a YuhDrop from a YuhGo: the line YuhGo and the two people's flags joined by the bridge"
     },
+    "yuhduet": {
+     "name": "YuhDuet",
+     "flags": "bridge",
+     "what": "someone beside another person's YuhGlint: the line YuhDuet and the two people's flags joined by the bridge, the first video's first"
+    },
     "g-yuhgo": {
      "name": "G-YuhGo",
      "flags": "row",

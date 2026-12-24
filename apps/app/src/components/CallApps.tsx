@@ -20,7 +20,7 @@ import { AppRow, UsesSheet } from './StoreParts';
 /** The mini apps this person can open now. Apps on their own site, and any that ended or are switched off, stay out. */
 export const forCalls = (items: YourApp[]): YourApp[] => items.filter((a) => a.kind === 'mini-app' && a.running && a.install.mayUse && !a.install.ended);
 
-export function CallAppsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CallAppsSheet({ open, onClose, onFind }: { open: boolean; onClose: () => void; /** Opens YuhStore at its Calls kind, the call in the small player. */ onFind?: () => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [run, setRun] = useState<MiniRun | null>(null);
@@ -30,11 +30,11 @@ export function CallAppsSheet({ open, onClose }: { open: boolean; onClose: () =>
   }, [open]);
   if (!open) return null;
   const place = { side: width >= parts.commentsStage.wideFrom && width > height, sideWidth: parts.commentsStage.sideWidth, topLine: sheetTopLine({ width, height, top: insets.top }) };
-  return run ? <Running run={run} place={place} onClose={onClose} /> : <Choosing place={place} onClose={onClose} onRun={(a) => setRun({ id: a.id, name: a.name, trying: false })} />;
+  return run ? <Running run={run} place={place} onClose={onClose} /> : <Choosing place={place} onClose={onClose} onFind={onFind} onRun={(a) => setRun({ id: a.id, name: a.name, trying: false })} />;
 }
 type Place = { side: boolean; sideWidth: number; topLine: number };
 
-function Choosing({ place, onClose, onRun }: { place: Place; onClose: () => void; onRun: (a: YourApp) => void }) {
+function Choosing({ place, onClose, onFind, onRun }: { place: Place; onClose: () => void; onFind: (() => void) | undefined; onRun: (a: YourApp) => void }) {
   const { w, session } = useApp();
   const [items, setItems] = useState<YourApp[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,7 +56,8 @@ function Choosing({ place, onClose, onRun }: { place: Place; onClose: () => void
           {items.map((a) => <AppRow key={a.id} app={a} onPress={() => (a.install.toAsk.length ? setAsking(a) : onRun(a))} />)}
         </View>
       ) : null}
-      {items && !items.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.call.none')} body={w.t('store.call.noneBody')} testID="call-apps-none" /> : null}
+      {items?.length && onFind ? <Button variant="secondary" icon="link" label={w.t('callApps.find')} onPress={onFind} testID="call-apps-find" /> : null}
+      {items && !items.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.call.none')} body={w.t('store.call.noneBody')} {...(onFind ? { action: { label: w.t('callApps.find'), onPress: onFind } } : {})} testID="call-apps-none" /> : null}
       <UsesSheet first app={asking} onClose={() => setAsking(null)} onDone={() => { const a = asking!; setAsking(null); onRun(a); }} />
     </AppSheet>
   );

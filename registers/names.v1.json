@@ -1020,6 +1020,17 @@
     "ipa": "/ˈjuː.tʃɛk/"
    },
    "mark": null
+  },
+  {
+   "name": "YuhDuet",
+   "kind": "service",
+   "plainWord": "Duet",
+   "description": "A video of two people side by side: someone's YuhGlint, and someone else recording beside it, up only with the creator's yes.",
+   "spoken": {
+    "respelling": "You-Duet",
+    "ipa": "/ˈjuː.dju.ɛt/"
+   },
+   "mark": null
   }
  ],
  "internal": [

@@ -51,7 +51,7 @@ type Card = {
   postedAt?: string | null;
   captions?: { tracks: Array<{ lang: string }> } | null;
   translations?: Record<string, { title: string | null }>;
-  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo'; countries: string[] } | null;
+  source?: { kind: 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo' | 'yuhduet'; countries: string[] } | null;
   signed?: boolean;
   newVoice?: boolean;
 } & Record<string, unknown>;
@@ -67,7 +67,7 @@ type Why = { item: Card; row: 'drops' | 'glints' | 'vista' | 'save' } | null;
 /** YuhLearn opens when YuhLessons can be posted (registers/video.v1.json posting.formatsOpen). */
 const LEARN_OPEN = (VIDEO as unknown as { posting: { formatsOpen: string[] } }).posting.formatsOpen.includes('lessons');
 
-const SOURCE_NAMES = { yuhhop: 'YuhHop', yuhpub: 'YuhPub', yuhgo: 'YuhGo', 'g-yuhgo': 'G-YuhGo' } as const;
+const SOURCE_NAMES = { yuhhop: 'YuhHop', yuhpub: 'YuhPub', yuhgo: 'YuhGo', 'g-yuhgo': 'G-YuhGo', yuhduet: 'YuhDuet' } as const;
 
 /** Whether YuhShi is open in this country (as YuhVids asks); in a preview build every country is. */
 function openHere(country: string | null): boolean {
@@ -653,7 +653,7 @@ function TallCard({ item, drop = false, onPress, onMore }: { item: Card; drop?: 
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const big = PixelRatio.getFontScale() > 1.6;
-  const kind = drop && item.source ? SOURCE_NAMES[item.source.kind] : w.t(`video.kind.${item.format}` as WordKey);
+  const kind = item.source && (drop || item.source.kind === 'yuhduet') ? SOURCE_NAMES[item.source.kind] : w.t(`video.kind.${item.format}` as WordKey);
   const captioned = item.captions?.tracks.some((t) => t.lang.split('-')[0] === w.lang);
   const who = drop && item.source ? item.title ?? nameOf(w, item.creator) : nameOf(w, item.creator);
   const width = big ? parts.home.tall.width * 1.4 : parts.home.tall.width;

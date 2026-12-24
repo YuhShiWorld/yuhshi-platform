@@ -1,7 +1,9 @@
 /**
  * The check-in pill of a live call or room, with the YuhCheck improvements (owner, 2026-12-23;
- * claude/patches/build-brief-2026-12-23-yuhcheck-improvements.md). The same look, words and times as `YuhCheckPill`
- * (its locked design is unchanged), plus:
+ * claude/patches/build-brief-2026-12-23-yuhcheck-improvements.md). The locked YuhCheck design (owner, 2026-12-16): it
+ * names the stage, asks whether it is still going well and takes Yes or No; No shows that checkpoint's choices in place.
+ * It leaves by itself after `seconds`, a thin line along its foot showing the time left. Screens place it between the
+ * top bar and the bottom tools, never over Leave, Mute, Camera, Mic, Block or Report. With the improvements:
  * - read out once, politely, as "Check-in: Still going well?", without taking the focus from what the person was doing;
  *   the time line is never read;
  * - Y and N answer it on computers while the call has the focus (never while typing), and Tab reaches its buttons;

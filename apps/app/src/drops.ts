@@ -102,7 +102,6 @@ type Listener = (id: string) => void;
 let host: Listener | null = null;
 let waiting: string | null = null;
 /** Opens a drop over everything. Asked before the app's drop host is ready, it opens as soon as it is. */
-/** Opens a drop in YuhVids. Asked before YuhVids is ready, it opens as soon as it is. */
 export function openDrop(id: string): void {
   if (host) host(id);
   else waiting = id;
@@ -117,5 +116,25 @@ export function onDropRequest(l: Listener): () => void {
   }
   return () => {
     if (host === l) host = null;
+  };
+}
+
+let asker: Listener | null = null;
+let asked: string | null = null;
+/** From its notice: the question of one drop, "say yes or remove me". Answered meanwhile, the drop itself opens. */
+export function openDropAsk(id: string): void {
+  if (asker) asker(id);
+  else asked = id;
+}
+/** Listened to once, by the drop host. */
+export function onDropAsk(l: Listener): () => void {
+  asker = l;
+  if (asked) {
+    const id = asked;
+    asked = null;
+    l(id);
+  }
+  return () => {
+    if (asker === l) asker = null;
   };
 }

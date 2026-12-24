@@ -17,8 +17,9 @@ import { ReportSheet } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions, placeOptions } from '../lists';
 import { requestCreate, requestWatch } from '../viewer-bus';
-import { kinName, openKin, takeKinProposed, type KinGroup } from './Kin';
-import { takeMeetFilter } from '../world-bus';
+import { kinName, kinProposed, openKin, takeKinProposed, type KinGroup } from './Kin';
+import { meetFilterAsked, takeMeetFilter } from '../world-bus';
+import { useTaken } from '../use-taken';
 import type { Navigate } from './Shell';
 
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null; languages: string[]; interests: string[]; intro: string | null };
@@ -55,7 +56,7 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
   const { w, session, snap, country: here } = useApp();
   const { settings } = useMeetSettings();
   // From a country page or YuhLingo, YuhMeet opens already filtered (MVP2).
-  const [start] = useState(takeMeetFilter);
+  const start = useTaken(meetFilterAsked, takeMeetFilter);
   const [country, setCountry] = useState<string>(start.country ?? ANY);
   const [language, setLanguage] = useState<string>(start.language ?? ANY);
   const [interest, setInterest] = useState<string>(start.interest ?? ANY);
@@ -270,7 +271,7 @@ export function YuhInterests({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const [groups, setGroups] = useState<KinGroup[] | null>(null);
   const [mine, setMine] = useState<{ id: string; interest: string; name: string | null; state: string; reason: string | null }[]>([]);
-  const [sent] = useState(takeKinProposed);
+  const sent = useTaken(() => kinProposed, takeKinProposed);
   useEffect(() => {
     void session.api.get<{ groups: KinGroup[] }>('/v1/kin').then((r) => setGroups(r.ok ? r.data.groups : []));
     void session.api.get<{ proposals: typeof mine }>('/v1/kin/proposals/mine').then((r) => r.ok && setMine(r.data.proposals));

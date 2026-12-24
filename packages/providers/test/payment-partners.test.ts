@@ -2,7 +2,7 @@
 // @ts-expect-error -- this package has no Node types; only its tests use Node's own signing, to check ours against it.
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { fromStripe, PartnerRefused, paymentPartner, toStripe, type PaymentPartner } from '../src';
+import { claimPdf, claimReason, fromStripe, PartnerRefused, paymentPartner, toStripe, type PaymentPartner } from '../src';
 
 type Call = { method: string; url: string; headers: Record<string, string>; body: string };
 const NOW = new Date('2026-12-23T20:00:00.000Z');
@@ -225,5 +225,74 @@ describe('ways to pay that are kept', () => {
       expect(await make(id, () => ({})).p.canSave('KE')).toBe(false);
       await expect(make(id, () => ({})).p.chargeSaved(charge)).rejects.toBeInstanceOf(PartnerRefused);
     }
+  });
+});
+
+describe('payments a bank asks back', () => {
+  const said = (c: Call) => c.url.replace(/^https:\/\/[^/]+\//, `${c.method} `);
+  const answer = { key: 'bcl_1-1', what: 'an online course: Cloth', lines: ['Order ord_1: an online course, "Cloth (قماش)", USD 20.00.', 'It was handed over.'] };
+  it('Stripe: finds the page it was paid on, answers in words, and closes', async () => {
+    const { p, calls } = make('stripe', (c) => (c.url.includes('checkout/sessions?') ? { data: [{ id: 'cs_1' }] } : { id: 'du_1', payment_intent: 'pi_1', amount: 2000, currency: 'usd', status: 'needs_response', reason: 'product_not_received', evidence_details: { due_by: 1798700000 } }));
+    expect(await p.claims.get('stripe:du_1')).toEqual({ ref: 'stripe:du_1', paymentRef: 'stripe:cs_1', amount: { minor: 2000, currency: 'USD' }, state: 'answer', reason: 'not-received', asking: false, answerBy: new Date(1798700000000) });
+    await p.claims.answer({ ref: 'stripe:du_1', ...answer });
+    const sent = new URLSearchParams(calls.at(-1)!.body);
+    expect(sent.get('submit')).toBe('true');
+    expect(sent.get('evidence[uncategorized_text]')).toContain('It was handed over.');
+    expect(calls.at(-1)!.headers['idempotency-key']).toBe('bcl_1-1');
+    expect(await p.claims.accept('stripe:du_1')).toBe(true);
+    expect(said(calls.at(-1)!)).toBe('POST v1/disputes/du_1/close');
+    const asks = make('stripe', () => ({ id: 'du_2', payment_intent: 'pi_2', amount: 5, currency: 'usd', status: 'warning_needs_response', reason: 'general', data: [] }));
+    expect(await asks.p.claims.get('stripe:du_2')).toMatchObject({ paymentRef: 'stripe:pi_2', asking: true, reason: 'other', answerBy: null });
+    expect(await make('stripe', () => ({ id: 'du_3', status: 'prevented' })).p.claims.get('stripe:du_3')).toMatchObject({ state: 'look', paymentRef: null, amount: null });
+    expect(await make('stripe', () => ({ status: 404 })).p.claims.get('stripe:du_4')).toBeNull();
+    await expect(make('stripe', () => ({ status: 401 })).p.claims.get('stripe:du_4')).rejects.toThrow('keys');
+  });
+  it('Flutterwave: looks through its list, and its amount has no currency', async () => {
+    const { p, calls } = make('flutterwave', (c) => ({ data: c.url.endsWith('page=1') ? [{ id: 7, status: 'initiated', tx_ref: 'ord_9' }] : c.url.endsWith('page=2') ? [{ id: 8, status: 'won', amount: 500, tx_ref: 'ord_1', due_date: '2026-12-28T10:00:00.000Z' }] : [] }));
+    expect(await p.claims.get('flutterwave:8')).toEqual({ ref: 'flutterwave:8', paymentRef: 'flutterwave:ord_1', amount: null, state: 'won', reason: 'other', asking: false, answerBy: new Date('2026-12-28T10:00:00.000Z') });
+    expect(await p.claims.get('flutterwave:99')).toBeNull();
+    await p.claims.answer({ ref: 'flutterwave:7', ...answer });
+    expect(said(calls.at(-1)!)).toBe('PUT v3/chargebacks/7');
+    expect(JSON.parse(calls.at(-1)!.body)).toMatchObject({ action: 'decline' });
+    expect(await p.notice(JSON.stringify({ event: 'chargeback.initiated', data: { id: 7, tx_ref: 'ord_9' } }), { 'verif-hash': 'hash_hidden' }, NOW)).toEqual({ ok: true, ref: null, claim: 'flutterwave:7' });
+  });
+  it('dLocal: sends a document, and tells a claim’s notice from a refund’s', async () => {
+    const { p, calls } = make('dlocal', () => ({ id: 'CHAR1', payment_id: 'PAY1', amount: 1000, currency: 'UYU', status: 'DISPUTE_LOST', reason_description: 'Fraud' }));
+    expect(await p.claims.get('dlocal:CHAR1')).toMatchObject({ paymentRef: 'dlocal:PAY1', amount: { minor: 100000, currency: 'UYU' }, state: 'lost', reason: 'fraud' });
+    await p.claims.answer({ ref: 'dlocal:CHAR1', ...answer });
+    expect(said(calls.at(-1)!)).toBe('POST chargebacks/dispute/CHAR1');
+    expect(atob(JSON.parse(calls.at(-1)!.body).content)).toMatch(/^%PDF-1\.4[\s\S]*Order ord_1[\s\S]*%%EOF\n$/);
+    expect(await p.claims.accept('dlocal:CHAR1')).toBe(false);
+    const notice = (body: object) => {
+      const raw = JSON.stringify(body);
+      const date = NOW.toISOString();
+      return p.notice(raw, { 'x-date': date, authorization: `V2-HMAC-SHA256, Signature: ${hex('dl_hidden', `login1${date}${raw}`)}` }, NOW);
+    };
+    expect(await notice({ id: 'CHAR1', payment_id: 'PAY1', status: 'PENDING' })).toEqual({ ok: true, ref: null, claim: 'dlocal:CHAR1' });
+    expect(await notice({ id: 'REF1', payment_id: 'PAY1', status: 'SUCCESS' })).toEqual({ ok: true, ref: 'dlocal:PAY1' });
+  });
+  it('Razorpay: finds the link, sends the document first, then the answer', async () => {
+    const { p, calls } = make('razorpay', (c) => (c.url.includes('payment_links?') ? { payment_links: [{ id: 'plink_1' }] } : c.url.endsWith('/documents') ? { id: 'doc_1' } : { id: 'disp_1', payment_id: 'pay_1', amount: '10000', currency: 'INR', status: 'open', phase: 'chargeback', reason_code: 'credit_not_processed', respond_by: 1798700000 }));
+    expect(await p.claims.get('razorpay:disp_1')).toMatchObject({ paymentRef: 'razorpay:plink_1', amount: { minor: 10000, currency: 'INR' }, state: 'answer', reason: 'no-refund' });
+    await p.claims.answer({ ref: 'razorpay:disp_1', ...answer });
+    expect(calls.slice(-2).map(said)).toEqual(['POST v1/documents', 'PATCH v1/disputes/disp_1/contest']);
+    expect(calls.at(-2)!.body).toContain('dispute_evidence');
+    expect(JSON.parse(calls.at(-1)!.body)).toMatchObject({ action: 'submit', explanation_letter: ['doc_1'] });
+    await p.claims.accept('razorpay:disp_1');
+    expect(calls.at(-1)!.body).toBe('');
+    const raw = JSON.stringify({ payload: { payment: {}, dispute: { entity: { id: 'disp_1' } } } });
+    expect(await p.notice(raw, { 'x-razorpay-signature': hex('rzwh_hidden', raw) }, NOW)).toEqual({ ok: true, ref: null, claim: 'razorpay:disp_1' });
+  });
+  it('the document has only letters every reader has, and long answers run over pages', () => {
+    const pdf = claimPdf('About (this)', Array.from({ length: 90 }, (_, i) => `Línea ${i} — “ok”`));
+    expect(pdf).toMatch(/^[\x09-\x7e]+$/);
+    expect(pdf).toContain('/Count 4');
+    expect(pdf).toContain('(About \\(this\\))');
+    const start = Number(pdf.match(/startxref\n(\d+)/)![1]);
+    expect(pdf.slice(start, start + 4)).toBe('xref');
+    expect(claimReason('unrecognized')).toBe('fraud');
+    expect(claimReason('duplicate')).toBe('twice');
+    expect(claimReason('product_unacceptable')).toBe('not-right');
+    expect(claimReason(null)).toBe('other');
   });
 });

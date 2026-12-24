@@ -493,4 +493,23 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX shop_translations_owner ON shop_translations (owner_id);
     `,
   },
+  {
+    // The virus check on files sold or handed over (registers/market.v1.json files.virusCheck): one line for each stored
+    // file of YuhMarket and YuhWork and each mini app's file. It says nothing about a person; a file no line names is not checked yet.
+    id: 'm3_009_file_check',
+    sql: `
+      CREATE TABLE shop_file_checks (
+        storage_key text        PRIMARY KEY,
+        state       text        NOT NULL CHECK (state IN ('waiting', 'clean', 'harmful', 'unsure')),
+        -- The file's number at the scanning service while it is there; what found it, and when.
+        ref         text,
+        tries       integer     NOT NULL DEFAULT 0,
+        next_at     timestamptz,
+        checked_by  text,
+        checked_at  timestamptz,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX shop_file_checks_next ON shop_file_checks (next_at) WHERE next_at IS NOT NULL;
+    `,
+  },
 ];

@@ -4,6 +4,7 @@
  * has one worldwide feed (the docked writing bar, rule 24), the YuhSpaces that link to it and public YuhEvents on its
  * interest. Members propose more groups; YuhShi's content team answers. No counts, no ranking.
  */
+import { ThingAlertsButton } from '../components/ThingAlerts';
 import { linkWhileWriting, RowLink } from '../components/LinkPreview';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -112,6 +113,7 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
             ) : (
               <Button size="sm" icon="friends" label={w.t('kin.join')} loading={busy} onPress={() => void join(true)} testID="kin-join" />
             )}
+            {g.joined ? <ThingAlertsButton target="kin" id={g.id} name={kinName(w, g)} /> : null}
             {topics.length ? (
               <Button size="sm"
                 variant="secondary"

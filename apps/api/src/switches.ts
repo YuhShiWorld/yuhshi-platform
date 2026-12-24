@@ -9,6 +9,7 @@ import { connectors, type Connector } from '@yuhshi/registers/partners';
 import { launchBarMissing } from '@yuhshi/registers/launch-bar';
 import { EVERYWHERE, isOn, stoppedBy, switchedFeature, switches, type Need, type SwitchedFeature } from '@yuhshi/registers/switches';
 import { hashToken, requestToken } from './auth';
+import { countVisits } from './insights';
 import { fail, type AppContext } from './server';
 
 export async function switchesOf(db: Db, feature: string): Promise<Map<string, boolean>> {
@@ -66,6 +67,8 @@ async function placeOf(ctx: AppContext, token: string): Promise<string | null> {
 export const closedWords = (name: string) => `${name} isn’t open in your country right now. What you already have stays yours.`;
 
 export function guardSwitches(ctx: AppContext, app: FastifyInstance): void {
+  // Session M5's other hook on every route: who opened what a business offers (YuhInsights).
+  countVisits(ctx, app);
   app.addHook('preHandler', async (req, reply) => {
     const asked = stoppedBy(req.method, req.routeOptions.url ?? '', req.body);
     if (!asked.length) return;

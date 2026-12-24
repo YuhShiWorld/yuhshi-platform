@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { YuhCheckPill } from '@yuhshi/ui';
+import { CheckInPill } from '@yuhshi/ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '@yuhshi/ui';
 import { App } from '../src/App';
@@ -95,7 +95,7 @@ describe('YuhCheck', () => {
   it('goes by itself after 10 seconds unanswered, without a sound', () => {
     vi.useFakeTimers();
     const gone = vi.fn();
-    render(<YuhCheckPill stage="Warming up · 2 min" question="Still going well?" yes="Yes" no="No" choices={[]} seconds={10} onYes={() => undefined} onChoice={() => undefined} onTimeout={gone} />);
+    render(<CheckInPill title="Check-in" stage="Warming up · 2 min" question="Still going well?" yes="Yes" no="No" choices={[]} seconds={10} onYes={() => undefined} onChoice={() => undefined} onTimeout={gone} />);
     act(() => void vi.advanceTimersByTime(9_900));
     expect(gone).not.toHaveBeenCalled();
     act(() => void vi.advanceTimersByTime(200));

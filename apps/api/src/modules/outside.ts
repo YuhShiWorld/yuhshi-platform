@@ -14,6 +14,7 @@ import { requireConfirmed, requireNotRestricted } from '../sign-in';
 import { hasOtherStrongWay } from './security';
 import { openTicket, twoStepNeeded } from '../two-step';
 import { safeNext } from './identity';
+import { BARRED_WORDS, barred } from '../leave/join';
 
 const FLOW_MINUTES = 10;
 const CONFIRM_MINUTES = 15;
@@ -25,6 +26,7 @@ export const OUTSIDE_RESULTS = {
   expired: 'That sign-in took too long or was already used. Try again.',
   failed: 'We could not confirm that sign-in. Try again, or continue with email.',
   'email-taken': 'This email already has a YuhShi account. Sign in with your email link, then connect this way in from Security in Settings.',
+  'not-allowed': BARRED_WORDS,
   'no-email': 'We did not get an email address. Continue with email instead.',
   'confirm-email': 'Check your email: open the link we sent to finish signing up.',
   'already-linked': 'That account is already connected to a different YuhShi account.',
@@ -253,6 +255,7 @@ export function outsideModule(ctx: AppContext) {
         }
         const taken = (await ctx.db.query('SELECT 1 FROM users WHERE email = $1', [who.email]))[0];
         if (taken) return go(reply, '/signin', 'email-taken');
+        if (await barred(ctx.db, { email: who.email }, now)) return go(reply, '/signin', 'not-allowed');
         userId = newId('user', now.getTime());
         isNew = true;
         await ctx.db.transaction(async (tx) => {
@@ -306,6 +309,7 @@ export function outsideModule(ctx: AppContext) {
         } else if (taken) {
           userId = taken.user_id;
         } else {
+          if (await barred(tx, { email: row.email }, now)) return { barred: true as const };
           userId = newId('user', now.getTime());
           await register(tx, userId, row.email, row.provider, now);
           await linked(tx, userId, row.provider, row.subject, now, null, true);
@@ -317,6 +321,7 @@ export function outsideModule(ctx: AppContext) {
         return { userId, sessionToken: created.token, sessionId: created.sessionId, isNew: connected, connected, next: row.next_path, provider: row.provider, alreadyHadAccount: !!owner };
       });
       if (!result) return fail(reply, 'invalid', 'This link has expired or was already used. Start again.');
+      if ('barred' in result) return fail(reply, 'forbidden', BARRED_WORDS);
       if ('twoStep' in result) return reply.send({ ok: true, twoStep: result.twoStep });
       if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken, req.body?.shared === true));
       const message = result.alreadyHadAccount ? `You already had a YuhShi account with this email, so you are signed in to it. Connect ${label(result.provider).replace('Continue with ', '')} from Security in Settings if you want.` : undefined;

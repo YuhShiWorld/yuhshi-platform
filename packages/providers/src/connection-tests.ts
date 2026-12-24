@@ -38,6 +38,17 @@ export const connectionTesters: Record<string, Tester> = {
   'africastalking-user': (c, f) => check(f, `https://api.africastalking.com/version1/user?username=${encodeURIComponent(c.username ?? '')}`, { apiKey: c.apiKey!, accept: 'application/json' }),
 };
 
+/** MetaDefender: the key works, and the account has the private mode YuhShi needs before it sends a file. */
+connectionTesters['metadefender-account'] = async (c, f) => {
+  let paid: unknown;
+  const r = await check(async (url, init) => {
+    const res = (await f(url, init)) as Awaited<ReturnType<Fetch>> & { json?: () => Promise<unknown> };
+    if (res.ok && res.json) paid = ((await res.json()) as { paid_user?: unknown }).paid_user;
+    return res;
+  }, 'https://api.metadefender.com/v4/apikey/', { apikey: c.apiKey! });
+  return r.ok && paid !== 1 ? { ok: false, message: 'The key works, but this account has no private mode, so YuhShi sends it no files. Choose a paid plan at OPSWAT, then test again.' } : r;
+};
+
 /** Runs the tester for a connector, or explains that this partner is confirmed by hand. */
 export async function testConnection(test: string, creds: Creds, fetch: Fetch): Promise<ConnectionTestResult> {
   const tester = connectionTesters[test];

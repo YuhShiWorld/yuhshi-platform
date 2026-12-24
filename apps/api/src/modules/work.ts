@@ -24,6 +24,7 @@ import { answerProblem, cancelOrder, orderById, placePaidOrder, receive, recordS
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
+import { anyHarmful, checksOf, CHECKING_WORDS, HARMFUL_WORDS } from '../market/file-check';
 import { joinFile, keepPiece, type WorkFile } from '../work/files';
 import { pausedForReview } from './exchanges';
 import { notify } from './notifications';
@@ -64,7 +65,7 @@ const stagesOf = (db: Db, jobId: string) => db.query<Stage>('SELECT * FROM work_
  * One line of time for the work, and a notice to the other person: once, until they have looked, so ten short messages
  * never ring ten times.
  */
-async function moved(db: Db, now: Date, j: Job, by: string | null, o: { event?: string; words?: string }): Promise<void> {
+export async function moved(db: Db, now: Date, j: Pick<Job, 'id' | 'buyer_id' | 'seller_id'>, by: string | null, o: { event?: string; words?: string }): Promise<void> {
   await db.query('INSERT INTO work_notes (id, job_id, user_id, event, words, at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('workNote', now.getTime()), j.id, by, o.event ?? null, o.words ?? '', now.toISOString()]);
   const fresh = (await db.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [j.id]))[0]!;
   for (const [userId, isNew] of [[j.buyer_id, fresh.buyer_new], [j.seller_id, fresh.seller_new]] as const) {
@@ -183,7 +184,9 @@ async function scanPicture(ctx: AppContext, scanner: ImageScanner, p: Picture, o
 }
 
 /** Everything in one piece of work, as one of its two people sees it. Only the seller sees what they get. */
-async function jobView(db: Db, j: Job, viewerId: string, now: Date) {
+async function jobView(ctx: AppContext, j: Job, viewerId: string) {
+  const { db } = ctx;
+  const now = ctx.now();
   const buyer = j.buyer_id === viewerId;
   const stages = await stagesOf(db, j.id);
   const who = await people(db, [j.buyer_id, j.seller_id], now);
@@ -191,7 +194,8 @@ async function jobView(db: Db, j: Job, viewerId: string, now: Date) {
   const deliveries = await db.query<Delivery>('SELECT d.* FROM work_deliveries d JOIN work_stages s ON s.id = d.stage_id WHERE s.job_id = $1 ORDER BY d.at', [j.id]);
   const notes = await db.query<{ id: string; user_id: string | null; event: string | null; words: string; at: string | Date }>('SELECT * FROM work_notes WHERE job_id = $1 ORDER BY at DESC, id DESC LIMIT 200', [j.id]);
   const plan = (await db.query<{ plan: string }>('SELECT pass_plan AS plan FROM users WHERE id = $1', [j.seller_id]))[0]?.plan ?? 'free';
-  const fileView = (f: WorkFile) => ({ id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext });
+  const checkOf = await checksOf(ctx, files.map((f) => f.storage_key));
+  const fileView = (f: WorkFile) => ({ id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext, check: checkOf(f.storage_key) });
   const next = stages.find((s) => !s.order_id);
   const orders = new Map(await Promise.all(stages.filter((s) => s.order_id).map(async (s) => [s.id, await orderById(db, s.order_id!)] as const)));
   return {
@@ -351,7 +355,7 @@ export function workModule(ctx: AppContext) {
       if (!j) return fail(reply, 'notFound', 'This work isn’t here.'), null;
       return { m, j, buyer: j.buyer_id === m.id };
     }
-    const sendJob = async (reply: FastifyReply, id: string, m: Member) => reply.send({ ok: true, job: await jobView(ctx.db, (await ctx.db.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [id]))[0]!, m.id, ctx.now()) });
+    const sendJob = async (reply: FastifyReply, id: string, m: Member) => reply.send({ ok: true, job: await jobView(ctx, (await ctx.db.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [id]))[0]!, m.id) });
     type JobReq = { Params: { id: string }; Body: Record<string, unknown> | undefined };
 
     app.get<{ Params: { id: string } }>('/v1/work/jobs/:id', async (req, reply) => {
@@ -387,7 +391,7 @@ export function workModule(ctx: AppContext) {
       const words = cleanText(req.body?.words, W.talk.wordsMax);
       if (!words || words.length > W.talk.wordsMax) return fail(reply, 'invalid', `Write up to ${W.talk.wordsMax} characters.`, { field: 'words' });
       if (offPlatform(words)) return fail(reply, 'invalid', `Messages here ${CLEAR}`, { field: 'words' });
-      if ((await jobView(ctx.db, x.j, x.m.id, ctx.now())).closedToWords) return fail(reply, 'conflict', 'This conversation is closed.');
+      if ((await jobView(ctx, x.j, x.m.id)).closedToWords) return fail(reply, 'conflict', 'This conversation is closed.');
       await moved(ctx.db, ctx.now(), x.j, x.m.id, { words });
       return sendJob(reply, x.j.id, x.m);
     });
@@ -442,6 +446,10 @@ export function workModule(ctx: AppContext) {
     });
     const giveFile = async (req: FastifyRequest, reply: FastifyReply, f: WorkFile | undefined) => {
       if (!f) return fail(reply, 'notFound', 'There is nothing here.');
+      // Nobody at YuhShi looks at these first, so a file waits for its check before anyone opens it.
+      const check = (await checksOf(ctx, [f.storage_key]))(f.storage_key);
+      if (check === 'harmful') return fail(reply, 'forbidden', HARMFUL_WORDS);
+      if (check === 'checking') return fail(reply, 'conflict', CHECKING_WORDS);
       reply.header('content-disposition', `attachment; filename="${encodeURIComponent(f.name)}"; filename*=UTF-8''${encodeURIComponent(f.name)}`).header('x-content-type-options', 'nosniff');
       return (await serveStored(req, reply, ctx.files, f.storage_key, mimeOf(f.ext))) ?? fail(reply, 'notFound', 'There is nothing here.');
     };
@@ -509,6 +517,7 @@ export function workModule(ctx: AppContext) {
       if (words.length > W.delivery.wordsMax) return fail(reply, 'invalid', `Keep it under ${W.delivery.wordsMax} characters.`, { field: 'words' });
       if (words && offPlatform(words)) return fail(reply, 'invalid', `A delivery ${CLEAR}`, { field: 'words' });
       const files = await ctx.db.query<WorkFile>('SELECT * FROM work_files WHERE job_id = $1 AND owner_id = $2 AND delivery_id IS NULL AND NOT with_brief', [x.j.id, x.m.id]);
+      if (await anyHarmful(ctx.db, files.map((f) => f.storage_key))) return fail(reply, 'invalid', 'The virus check found something harmful in a file. Take that file out before you deliver.', { field: 'files' });
       if (!files.length && words.length < 20) return fail(reply, 'invalid', 'Add the finished files, or write the work itself here.', { field: 'files' });
       const now = ctx.now();
       if (fixing) {
@@ -842,7 +851,7 @@ export function workModule(ctx: AppContext) {
     }
     app.get<{ Params: { id: string } }>('/internal/v1/work/jobs/:id', async (req, reply) => {
       const j = await look(req, reply, req.params.id);
-      return j ? reply.send({ ok: true, job: { ...(await jobView(ctx.db, j, j.buyer_id, ctx.now())), other: undefined, drafts: [] } }) : reply;
+      return j ? reply.send({ ok: true, job: { ...(await jobView(ctx, j, j.buyer_id)), other: undefined, drafts: [] } }) : reply;
     });
     app.get<{ Params: { id: string; fid: string } }>('/internal/v1/work/jobs/:id/files/:fid', async (req, reply) => {
       const j = await look(req, reply, req.params.id);

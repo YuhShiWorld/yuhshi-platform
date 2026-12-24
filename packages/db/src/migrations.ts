@@ -2005,6 +2005,10 @@ export const migrations: Array<{ id: string; sql: string }> = [
 ];
 
 export async function migrate(db: Db): Promise<string[]> {
+  return (await db.startAs?.(migrateAll)) ?? migrateAll(db);
+}
+
+async function migrateAll(db: Db): Promise<string[]> {
   await db.query(`CREATE TABLE IF NOT EXISTS schema_migrations (id text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
   const done = new Set((await db.query<{ id: string }>('SELECT id FROM schema_migrations')).map((r) => r.id));
   const applied: string[] = [];

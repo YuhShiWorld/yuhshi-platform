@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { CallView, HopEnd } from '../screens/Now';
+import type { RoomEnd as GroupEnd, RoomView as GroupView } from './GroupStage';
 
 export interface Held { call: CallView; plus: boolean; onDone: (how: HopEnd) => void }
 let held: Held | null = null;
@@ -62,4 +63,34 @@ export function HeldRoom(props: HeldRoomView): null {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.eventId, props.base]);
   return null;
+}
+
+/**
+ * A G-YuhGo that is on now, held by the app in the same way (rule 63): one started in ＋ goes on over every screen
+ * once it floats, also while the person opens a mini app from it. `onFloat` lets the screen it was started from step
+ * aside while the call is in the small player.
+ */
+export interface HeldGroup { room: GroupView; onDone: (how: GroupEnd) => void; onFloat?: () => void }
+let group: HeldGroup | null = null;
+const groupSubs = new Set<() => void>();
+export function holdGroup(next: HeldGroup): void {
+  if (group && group.room.id === next.room.id) { group.onDone = next.onDone; group.onFloat = next.onFloat; return; }
+  group = next;
+  groupSubs.forEach((f) => f());
+}
+export function endHeldGroup(how: GroupEnd): void {
+  const was = group;
+  group = null;
+  groupSubs.forEach((f) => f());
+  was?.onDone(how);
+}
+/** The call went into the small player: the screen it came from may step aside. */
+export function heldGroupFloats(): void {
+  const f = group?.onFloat;
+  if (group) group.onFloat = undefined;
+  f?.();
+}
+const groupNow = (): HeldGroup | null => group;
+export function useHeldGroup(): HeldGroup | null {
+  return useSyncExternalStore((f) => { groupSubs.add(f); return () => void groupSubs.delete(f); }, groupNow, groupNow);
 }

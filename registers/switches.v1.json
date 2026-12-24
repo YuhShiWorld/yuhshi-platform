@@ -270,6 +270,53 @@
    ]
   },
   {
+   "id": "yuhinsights",
+   "name": "YuhInsights",
+   "what": "A business's own numbers and reports. Off: reports that are kept stay readable, and no new ones are made.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "insights.home"
+   ],
+   "stops": [
+    "POST /v1/insights/reports"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhinsights-trends",
+   "name": "YuhInsights Trends",
+   "what": "Paying for Trends by the month there. Off: what is paid runs to its day and doesn't renew; YuhOrg Business keeps it.",
+   "places": true,
+   "on": false,
+   "screens": [],
+   "stops": [],
+   "kinds": [
+    "trends"
+   ],
+   "needs": "counsel"
+  },
+  {
+   "id": "yuhsurvey",
+   "name": "YuhSurvey",
+   "what": "Making surveys, paying for them and answering them there. Off: nobody new starts; everyone who answered is paid.",
+   "places": true,
+   "on": false,
+   "screens": [
+    "survey.home",
+    "insights.edit"
+   ],
+   "stops": [
+    "POST /v1/surveys",
+    "POST /v1/surveys/:id/send",
+    "POST /v1/surveys/:id/start"
+   ],
+   "kinds": [
+    "survey"
+   ],
+   "needs": "counsel"
+  },
+  {
    "id": "yuhbusiness",
    "name": "YuhBusiness",
    "what": "Making a business, asking people in and paying for a YuhOrg plan. Off: a plan that is paid runs on, and everyone keeps their seat until its day.",
@@ -383,6 +430,7 @@
    "text-and-ussd",
    "identity-check",
    "sign-in",
+   "file-check",
    "gifs"
   ]
  },

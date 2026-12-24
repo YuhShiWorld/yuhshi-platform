@@ -152,7 +152,7 @@ export function entitlements(ctx: Pick<AppContext, 'db' | 'now'>, db: Db = ctx.d
      * part was refunded. Calling it again changes nothing.
      */
     async creditSeller({ userId, kind, id, amount, currency }) {
-      const o = (await db.query<{ kind: string; seller_id: string | null; seller_minor: number; currency: string; status: string }>('SELECT kind, seller_id, seller_minor, currency, status FROM pay_orders WHERE id = $1', [id]))[0];
+      const o = (await db.query<{ kind: string; seller_id: string | null; seller_minor: number; currency: string; status: string; asked: boolean }>('SELECT kind, seller_id, seller_minor, currency, status, bank_asked_at IS NOT NULL AS asked FROM pay_orders WHERE id = $1', [id]))[0];
       if (!o || o.kind !== kind) throw new Error('creditSeller: there is no such order');
       if (o.seller_id !== userId) throw new Error('creditSeller: this person did not sell this order');
       if (o.status !== 'paid') throw new Error('creditSeller: this order is not paid');
@@ -160,7 +160,7 @@ export function entitlements(ctx: Pick<AppContext, 'db' | 'now'>, db: Db = ctx.d
       if (!Number.isSafeInteger(amount) || amount <= 0 || amount > o.seller_minor) throw new Error('creditSeller: the amount is more than the seller’s part of this order');
       const now = ctx.now();
       const write = async (tx: Db) => {
-        const done = await tx.query('INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (order_id) DO NOTHING RETURNING order_id', [id, userId, amount, currency, now.toISOString()]);
+        const done = await tx.query('INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at, status) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (order_id, user_id) DO NOTHING RETURNING order_id', [id, userId, amount, currency, now.toISOString(), o.asked ? 'asked-back' : 'ready']);
         if (!done.length) return { credited: false };
         await post(tx, `${id}:received`, id, [
           { account: accountName('user', 'held', userId), amount: money(amount, currency) },

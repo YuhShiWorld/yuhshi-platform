@@ -1051,3 +1051,44 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Someone joins cases to see another person's | Members | Only cases of the same signed-in person, never signed-out ones |
 | A machine answer taken for a person | Members | YuhAssist is labelled, isn't a person and never writes in the conversation; danger never gets an answer from it, only Get help now |
 | Notes that hurt the person | Members | Written knowing the person can download them; no card or account numbers |
+
+## Safety risk assessment (S1): the eleventh join
+
+### Keep up with more than people
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Being found through what you follow | Everyone | Nobody sees anyone's choices: not shops, teachers or the people who run a YuhSpace |
+| Pressure from many groups | Everyone | One line for each in the round-up, never how many; everything can be paused at once |
+
+### YuhInsights, YuhSurvey, calls, YuhDrop and the virus check
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Someone is recognised from numbers or answers | People who buy or answer | Groups of 5, steps of 5, no country that gives the rest away, words in no order |
+| A survey used to collect contact details | People who answer | Refused while typing, a person reads each one, phone numbers and links refused in answers too |
+| Paid too little, or not at all | People who answer | US$8 an hour at least, time worked out from the questions, all of it paid before the survey opens |
+| Answers without reading, for the money | Businesses | Speed and sameness ask a person to look; one survey at a time, 10 a day |
+| A business refusing good answers | People who answer | It can only ask YuhShi to look; an appeal goes to someone else |
+| Staff deciding for a friend | Everyone | Not on their own business, never on their own answers; whose answers they are is never shown |
+| Someone in danger writes it in everyday words and finds nothing | Members | Everyday ways of saying it, in each language, lead to Get help now first; each language is tested with them before it ships |
+| An app learning who is in a call | People in a G-YuhGo | It runs in the sealed frame with only what the person switched on; the call is never passed to it |
+| Shown clearly in a YuhDrop without having answered | People in a dropped call | A notice asks, with one reminder; without a yes only the blurred copy shows |
+| A harmful file sold, handed over or run | Buyers, clients | ClamAV on YuhShi's own server (owner, 2026-12-24): once it runs nothing is approved unchecked, clean files are checked again each month, and a harmful one is stopped for everyone and whoever has it is told. Until then files say Not checked for viruses |
+
+## YuhDuet, wing reactions and payments a bank asks back (2026-12-24)
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A YuhDuet mocks or bullies the person in the first video | Creators | Off by default; the creator sees each one first and no other member can; Report beside it; taken down at any time |
+| Someone keeps sending YuhDuets to wear a creator down | Creators | At most 3 waiting from one person; blocking ends them all; the switch stops new ones |
+| People who can't agree are shown in a YuhDuet | People in calls, minors | Never from a call, a YuhYarn, a YuhLesson or another YuhDuet; both people have passed the age check |
+| A blocked person sees or uses the video | Both | Refused across a block, both ways, for making and for watching |
+| A copy leaves YuhShi before the yes | Creators | No saving or sharing out until then; afterwards only where the first video allows saving |
+| The maker feels shamed by a no | Makers | Told once that it isn't shown, never why; never public |
+| A wing reaction used to bother someone, or to chase numbers | Both people | Four kind phrases only, one for each turn, no notice, nothing counted; blocking ends it |
+| A stolen card | Buyers, sellers | While a bank asks, paying stops, the seller's part waits and gifts don't arrive |
+| Money given back twice, or a false notice from a bank | YuhShi, sellers | YuhShi's own refund waits while a bank has the money; the signature is checked and the partner is asked anyway |
+| Private things sent to a bank | Buyers | The facts are written by the server from the order; staff see them first and are told what never to add |
+| Staff deciding for themselves | Everyone | Refused for their own payment or sale; every step is kept |
+| A banned person joining again after deleting the account | Members | Every way of signing up, and adding an email or number, asks the fingerprints kept for two years; a mistake goes to YuhSupport |

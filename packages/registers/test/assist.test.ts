@@ -34,6 +34,7 @@ describe('YuhAssist (registers/assist.v1.json)', () => {
   it('puts safety first, whatever else is asked', () => {
     expect(best('someone threatened me in a chat message, how do I block them')).toBe('safety');
     expect(best('I am scared')).toBe('safety');
+    for (const q of ['I don’t want to live anymore', 'I want to die', 'I want to end my life', 'self-harm', 'he hit me', 'someone is blackmailing me']) expect(best(q), q).toBe('safety');
     expect(best('شخص يهددني في الدردشة', ar)).toBe('safety');
   });
   it('says nothing when it has no answer: never from the middle of a word, never a guess', () => {

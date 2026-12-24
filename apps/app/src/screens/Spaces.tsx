@@ -6,6 +6,7 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import { ThingAlertsButton } from '../components/ThingAlerts';
 import { HeldRoom } from '../calls/held';
 import { LinkPreviewFor, linkWhileWriting, RowLink } from '../components/LinkPreview';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
@@ -1054,6 +1055,7 @@ function NotifySection({ sp, reload }: Body) {
   return (
     <Padded>
       <View style={{ gap: space.md }}>
+        <View style={{ alignItems: 'flex-start' }}><ThingAlertsButton target="space" id={sp.id} name={isolate(sp.name)} /></View>
         <Check label={w.t('spaces.notifyDiscussions')} hint={w.t('spaces.notifyDiscussionsHint')} checked={n.discussions} onChange={(on) => void set('discussions', on)} testID="space-notify-discussions" flush />
         <Check label={w.t('spaces.notifyEvents')} hint={w.t('spaces.notifyEventsHint')} checked={n.events} onChange={(on) => void set('events', on)} testID="space-notify-events" flush />
       </View>

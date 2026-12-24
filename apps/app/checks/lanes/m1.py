@@ -24,6 +24,20 @@ STATES = [
     ('m1-notice-offline', '/notifications', True, 'm1-notice-offline'),
     ('m1-notice-why', '/notifications', True, 'm1-notice-why'),
     ('m1-notice-event', '/notifications', True, 'm1-notice-event'),
+    ('m1-things', '/settings/notifications/keep-ups', True, 'm1-things'),
+    ('m1-things-kind', '/settings/notifications/keep-ups', True, 'm1-things-kind'),
+    ('m1-things-many', '/settings/notifications/keep-ups', True, 'm1-things-many'),
+    ('m1-things-alerts', '/settings/notifications/keep-ups', True, 'm1-things-alerts'),
+    ('m1-things-space', '/settings/notifications/keep-ups', True, 'm1-things-space'),
+    ('m1-things-details', '/settings/notifications/keep-ups', True, 'm1-things-details'),
+    ('m1-things-paused', '/settings/notifications/keep-ups', True, 'm1-things-paused'),
+    ('m1-things-place', '/settings/notifications/keep-ups', True, 'm1-things-place'),
+    ('m1-things-topic', '/settings/notifications/keep-ups', True, 'm1-things-topic'),
+    ('m1-things-blog', '/settings/notifications/keep-ups', True, 'm1-things-blog'),
+    ('m1-things-news', '/notifications', True, 'm1-things-news'),
+    ('m1-watch-topic', '/discover', True, 'm1-watch-topic'),
+    ('m1-watch-topic-sheet', '/discover', True, 'm1-watch-topic-sheet'),
+    ('m1-watch-topic-on', '/discover', True, 'm1-watch-topic-on'),
     ('m1-event-alerts', '/notifications', True, 'm1-event-alerts'),
     ('m1-event-quiet', '/notifications', True, 'm1-event-quiet'),
     ('m1-event-offline', '/notifications', True, 'm1-event-offline'),
@@ -155,6 +169,34 @@ def answer(api, method, path, req):
         if path == '/v1/me/keep-up-settings':
             one = lambda i, **x: {'target': 'person', 'targetId': f'usr_a{i}', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': False, **x}}
             return 200, {'ok': True, 'settings': [one(1), one(3, pausedUntil='2099-01-03T08:00:00.000Z'), one(4, level='nothing'), one(5, level='everything')]}
+    if setup.startswith('m1-watch-topic'):
+        if path == '/v1/me/keep-up-settings':
+            return 200, {'ok': True, 'settings': []}
+        if path == '/v1/videos/sets':
+            # One YuhGlint with a YuhTopic: Keep up is in its details, never over the video (owner, 2026-12-24).
+            v = {'id': 'vid_V1', 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': 'Party jollof over firewood', 'description': 'Smoky party jollof cooked over firewood.', 'language': 'en', 'country': 'NG', 'topic': 'Food',
+                 'creator': {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VV1', 'displayName': 'Amara Obi', 'username': 'amara.obi', 'country': 'NG'}, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}},
+                 'comments': 'everyone', 'engagement': {'like': 'treasured', 'comment': 'thought-provoking', 'date': 'enduring', 'mineral': 'diamond'}, 'openToRequests': False, 'postedAt': '2026-12-02T08:00:00.000Z', 'mine': {'reaction': None, 'keepingUp': False},
+                 'loudness': None, 'captions': None, 'hashtags': ['jollof'], 'saveable': False, 'still': {'bytes': 18000}}
+            return 200, {'ok': True, 'set': {'format': 'glints', 'kind': 'fresh', 'size': 1, 'countries': 1, 'complete': False, 'items': [v]}}
+    if setup.startswith('m1-things'):
+        THINGS = [{'target': 'kin', 'id': 'kin_music', 'name': None, 'interest': 'music'}, {'target': 'space', 'id': 'spc_1', 'name': 'Weavers of Bonwire and the friends who learn from them'}, {'target': 'course', 'id': 'crs_1', 'name': 'Kente weaving, from the first thread to the last'}, {'target': 'shop', 'id': 'usr_s1', 'name': '@amara.ngozi.prints', 'item': 'lst_1'}, {'target': 'place', 'id': 'BA', 'name': None}, {'target': 'topic', 'id': 'street food', 'name': 'Street food'}, {'target': 'blog-topic', 'id': 'safety', 'name': 'Safety'}]
+        if path == '/v1/me/keep-up':
+            return 200, {'ok': True, 'withYou': None, 'keepingUpWith': [{'userId': 'usr_a0', 'displayName': 'Ama Owusu', 'username': 'ama.owusu', 'country': 'GH'}, {'userId': 'usr_a4', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}]}
+        if path == '/v1/me/keep-up-settings':
+            paused = {'level': 'choice', 'kinds': {'posts': 'daily', 'events': 'daily'}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': '2099-01-03T08:00:00.000Z', 'liveThroughQuiet': False}
+            return 200, {'ok': True, 'settings': [{'target': 'kin', 'targetId': 'kin_music', 'setting': paused}] if setup == 'm1-things-paused' else []}
+        if path == '/v1/me/keep-up-things':
+            return 200, {'ok': True, 'things': THINGS}
+        if path == '/v1/me/keep-up-things/blog-topics':
+            return 200, {'ok': True, 'topics': [{'id': 'creators', 'name': 'Creators'}, {'id': 'culture', 'name': 'Culture'}, {'id': 'safety', 'name': 'Safety'}]}
+        if path == '/v1/notifications':
+            return 200, {'ok': True, 'unread': 1, 'items': [
+                {'id': 'evt_t1', 'kind': 'keep-up-thing', 'subject': 'space:spc_1', 'at': '2026-12-24T09:50:00.000Z', 'unread': True, 'others': 0, 'link': {'thing': THINGS[1], 'live': 'yes'}, 'person': None, 'actions': ['remind-1h'], 'why': {'because': 'thing', 'what': 'live'}, 'remindAt': None},
+                {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': False, 'others': 0, 'link': {}, 'person': None, 'actions': ['remind-1h'], 'why': {'because': 'round-up'}, 'remindAt': None}]}
+        if path.startswith('/v1/me/keep-up-news/'):
+            kinds = {'kin': ['posts', 'events'], 'space': ['announcements', 'posts', 'live'], 'course': ['lessons'], 'shop': ['listings', 'price-drops'], 'place': ['daily', 'blog-posts'], 'topic': ['round-up'], 'blog-topic': ['posts']}
+            return 200, {'ok': True, 'at': '2026-12-23T17:00:00.000Z', 'groups': [], 'things': [{**t, 'kinds': kinds[t['target']]} for t in THINGS]}
     if path == '/v1/me/important-live':
         return 200, {'ok': True, 'from': None}
     if path == '/v1/me/keep-ups/ready':
@@ -399,6 +441,8 @@ def prepare(page, setup):
         page.get_by_test_id('assist-send').click()
         page.get_by_test_id('assist-keep-open').wait_for()
         if setup.endswith('sheet'):
+            # The answer has come to its place once the keyboard has gone (400 ms): tapped as a person would, after that.
+            page.wait_for_timeout(700)
             page.get_by_test_id('assist-keep-open').click()
             page.get_by_test_id('keepup-keep').wait_for()
         page.wait_for_timeout(500)
@@ -420,6 +464,57 @@ def prepare(page, setup):
         page.get_by_test_id('push-card-no').click()
         page.get_by_test_id('quieter').wait_for()
         page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-watch-topic'):
+        title = page.get_by_test_id('video-title').first
+        title.click()
+        try:
+            page.get_by_test_id('sheet-details').wait_for(timeout=1500)
+        except Exception:
+            title.click()
+        keep = page.get_by_test_id('thing-keep-topic')
+        keep.scroll_into_view_if_needed()
+        if setup != 'm1-watch-topic':
+            keep.click()
+            page.get_by_test_id('thing-alerts').wait_for()
+        if setup == 'm1-watch-topic-on':
+            page.keyboard.press('Escape')
+            page.get_by_test_id('thing-alerts').wait_for(state='detached')
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm1-things-news':
+        page.get_by_test_id('note-evt_t1').wait_for()
+        page.get_by_test_id('note-evt_r1').click()
+        page.get_by_test_id('news-thing-kin').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup.startswith('m1-things'):
+        page.get_by_test_id('keep-all-kin:kin_music').wait_for()
+        if setup == 'm1-things':
+            page.get_by_test_id('keep-all-kind-menu').evaluate('e => e.scrollIntoView({block: "start"})')
+        if setup == 'm1-things-kind':
+            page.get_by_test_id('keep-all-kind-menu').click()
+            page.get_by_test_id('keep-all-kind-topic').scroll_into_view_if_needed()
+        if setup == 'm1-things-many':
+            page.get_by_test_id('keep-all-many').click()
+            for k in ('kin:kin_music', 'topic:street food'):
+                page.get_by_test_id(f'keep-all-{k}').click()
+            page.get_by_test_id('keep-all-change').click()
+            page.get_by_test_id('keep-all-to-weekly').wait_for()
+        if setup in ('m1-things-alerts', 'm1-things-paused'):
+            page.get_by_test_id('keep-all-place:BA' if setup.endswith('alerts') else 'keep-all-kin:kin_music').click()
+            page.get_by_test_id('thing-alerts').wait_for()
+        if setup in ('m1-things-space', 'm1-things-details'):
+            page.get_by_test_id('keep-all-space:spc_1').click()
+            page.get_by_test_id('thing-alerts').wait_for()
+        if setup == 'm1-things-details':
+            page.get_by_test_id('thing-choice').click()
+            page.get_by_test_id('thing-kind-posts-menu').wait_for()
+        if setup in ('m1-things-place', 'm1-things-topic', 'm1-things-blog'):
+            what = setup.rsplit('-', 1)[1]
+            page.get_by_test_id(f'keep-all-add-{what}').click()
+            page.get_by_test_id({'place': 'keep-all-place', 'topic': 'keep-all-topic', 'blog': 'keep-all-blog'}[what]).first.wait_for()
+        page.wait_for_timeout(500)
         return
     if setup.startswith('m1-event'):
         page.get_by_test_id('note-more-evt_e9').click()

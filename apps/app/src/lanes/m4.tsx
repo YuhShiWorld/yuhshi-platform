@@ -14,6 +14,7 @@ const GroupYuhshi = lazy(() => import('../screens/GroupYuhshi').then((m) => ({ d
 const SpinWorld = lazy(() => import('../screens/WorldGames').then((m) => ({ default: m.SpinWorld })));
 const WorldQuiz = lazy(() => import('../screens/WorldGames').then((m) => ({ default: m.WorldQuiz })));
 const YuhshiDay = lazy(() => import('../screens/Day').then((m) => ({ default: m.YuhshiDay })));
+const Duets = lazy(() => import('../screens/Duets').then((m) => ({ default: m.Duets })));
 
 export const m4: LaneScreens = {
   'learn.lesson': { title: 'video.kind.lessons', show: (nav) => <LessonPage nav={nav} /> },
@@ -25,6 +26,7 @@ export const m4: LaneScreens = {
   'world.spin': { title: 'spin.title', show: (nav) => <SpinWorld nav={nav} /> },
   'world.quiz': { title: 'quiz.title', show: (nav) => <WorldQuiz nav={nav} /> },
   'day.home': { title: 'day.title', show: (nav) => <YuhshiDay nav={nav} /> },
+  'discover.duets': { title: 'duet.title', show: (nav) => <Duets nav={nav} /> },
   'explore.home': { title: 'explore.title', show: (nav) => <ExploreHome nav={nav} /> },
   'explore.experience': { title: 'explore.page', show: (nav) => <ExperiencePage nav={nav} /> },
   'explore.edit': { title: 'explore.formEdit', show: (nav) => <ExperienceEdit nav={nav} /> },

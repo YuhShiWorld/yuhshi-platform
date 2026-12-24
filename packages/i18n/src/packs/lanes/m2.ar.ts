@@ -81,6 +81,10 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "nudity.blurred": "طمسنا هذه المكالمة وأوقفنا كاميرتك. أبلغ عمّا رأيته إن أردت؛ تنتهي المكالمة عند إغلاق هذا.",
   "nudity.ended": "انتهت المكالمة. طُمست الصورتان.",
   // YuhHop opened in your country.
+  'notifications.drop-ask': '{name} يطلب إظهارك بوضوح في YuhDrop',
+  'notifications.open.drop-ask': 'يفتح السؤال لتوافق أو تزيل نفسك',
+  'notifications.setting.drop-ask': 'طلب إظهارك في YuhDrop',
+  'notifications.settingHint.drop-ask': 'عندما ينشر أحدهم مكالمة شاركت فيها. تبقى ضبابيًا وبلا صوت حتى توافق.',
   'notifications.hop-open': 'YuhHop متاح الآن في بلدك',
   'notifications.open.hop-open': 'يفتح YuhHop',
   'notifications.setting.hop-open': 'افتتاح YuhHop في بلدك',
@@ -180,4 +184,6 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "pub.minutesShared.many": "بقيت {count} دقيقة YuhPub، مشتركة مع عائلتك",
   "pub.minutesShared.other": "بقيت {count} دقيقة YuhPub، مشتركة مع عائلتك",
   "pub.addHours": "أضف ساعات YuhPub",
+  // Mini apps in a G-YuhGo.
+  "callApps.find": "ابحث عن تطبيقات مصغّرة",
 };

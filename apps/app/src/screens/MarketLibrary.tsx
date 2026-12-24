@@ -9,6 +9,7 @@ import type { WordKey, Words } from '@yuhshi/i18n';
 import { orders as O } from '@yuhshi/registers';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, ChipTabs, Choice, EmptyState, Row, Skeleton, Text, TextField, useSpacing } from '@yuhshi/ui';
+import { FileCheckLine } from '../components/MarketFileCheck';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketCardView, MarketThumb } from '../components/ListingCard';
 import { useMediaHeaders } from '../components/MarketItemSheet';
@@ -93,8 +94,9 @@ export function MarketLibrary({ nav }: { nav: Navigate }) {
                       <View style={{ flexShrink: 1, flexGrow: 1, flexBasis: 140 }}>
                         <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(f.name)}</Text>
                         <Text variant="meta.footnote" tone="secondary">{w.size(f.bytes)}</Text>
+                        <FileCheckLine check={f.check} who="have" id={f.id} />
                       </View>
-                      <Button size="sm" variant="secondary" icon="download" label={w.t('market.download')} accessibilityLabel={w.t('market.downloadName', { name: f.name })} onPress={() => void download(it, f)} testID={`market-file-${f.id}`} />
+                      {f.check === 'harmful' ? null : <Button size="sm" variant="secondary" icon="download" label={w.t('market.download')} accessibilityLabel={w.t('market.downloadName', { name: f.name })} onPress={() => void download(it, f)} testID={`market-file-${f.id}`} />}
                     </View>
                   ))}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>

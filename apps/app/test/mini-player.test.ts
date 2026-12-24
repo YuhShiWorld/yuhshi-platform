@@ -142,7 +142,11 @@ describe('calls and Live in the floating player', () => {
     const host = src('calls/Incoming.tsx');
     expect(host).toContain('onDone={endHeldHop}');
     expect(host).toContain('onDone={endHeldRoom}');
-    expect(src('screens/Shell.tsx')).toContain('<IncomingCalls />');
+    expect(host).toContain('onDone={endHeldGroup}');
+    // A G-YuhGo started in ＋ is handed to the app too, so it goes on once ＋ steps aside.
+    expect(src('create/camera/Create.tsx')).toContain('holdGroup(');
+    expect(src('create/camera/Create.tsx')).not.toContain('<GroupStage');
+    expect(src('screens/Shell.tsx')).toContain('<IncomingCalls nav={nav} />');
     // A second call is never started over one that is on.
     expect(src('screens/Now.tsx')).toContain('testID="now-call-on"');
   });
