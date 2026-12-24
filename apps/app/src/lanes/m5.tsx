@@ -12,7 +12,12 @@ const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ d
 
 const Gifts = lazy(() => import('../screens/Gifts').then((m) => ({ default: m.Gifts })));
 
+const Business = lazy(() => import('../screens/Business').then((m) => ({ default: m.Business })));
+const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
+
 export const m5: LaneScreens = {
+  'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
+  'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },
   'profile.receipts': { title: 'receipts.title', show: () => <Receipts /> },
   'profile.paying': { title: 'paying.title', show: () => <Paying /> },

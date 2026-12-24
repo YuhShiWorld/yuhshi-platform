@@ -49,6 +49,11 @@
  ],
  "fixed": [
   {
+   "id": "business-role",
+   "where": "app: screens/BusinessTeam.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "letter-day",
    "where": "app: screens/Letter.tsx",
    "reason": "steps"

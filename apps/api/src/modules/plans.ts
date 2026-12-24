@@ -50,6 +50,8 @@ export function plansModule(ctx: AppContext) {
         ok: true,
         plan: u.plan,
         endsAt: running && running.plan === u.plan ? (running.endsAt?.toISOString() ?? null) : null,
+        // Whether it goes on by itself, so Plans never says it ends when it renews.
+        renews: running ? (await db.query("SELECT 1 FROM pay_renewals WHERE user_id = $1 AND kind = 'plan' AND item_id LIKE $2 AND is_on", [userId, `${running.plan}:%`])).length > 0 : false,
         // A seat in a business gives them this plan: which one.
         seatIn: u.plan === 'team' || u.plan === 'business' ? ((await db.query<{ name: string }>("SELECT o.name FROM org_people m JOIN orgs o ON o.id = m.org_id JOIN org_plans p ON p.org_id = o.id WHERE m.user_id = $1 AND m.state = 'in' AND p.tier = $2 AND p.ends_at > $3 ORDER BY m.at LIMIT 1", [userId, u.plan, now.toISOString()]))[0]?.name ?? null) : null,
         // Someone in a family sees whose it is, never what it costs or when it ends.

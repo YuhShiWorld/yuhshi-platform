@@ -61,6 +61,24 @@ STATES = [
     ('m5-gifts-closed', '/profile/gifts', True, 'm5-gifts-closed'),
     ('m5-gifts-closed-one', '/profile/gifts', True, 'm5-gifts-closed-one'),
     ('m5-gifts-error', '/profile/gifts', True, 'm5-gifts-error'),
+    # YuhBusiness, and its team and plan.
+    ('m5-biz', '/profile/business', True, 'm5-biz'),
+    ('m5-biz-start', '/profile/business', True, 'm5-biz-start'),
+    ('m5-biz-invite', '/profile/business', True, 'm5-biz-invite'),
+    ('m5-biz-quiet', '/profile/business', True, 'm5-biz-quiet'),
+    ('m5-biz-member', '/profile/business', True, 'm5-biz-member'),
+    ('m5-biz-form', '/profile/business', True, 'm5-biz-form'),
+    ('m5-biz-choose', '/profile/business', True, 'm5-biz-choose'),
+    ('m5-biz-error', '/profile/business', True, 'm5-biz-error'),
+    ('m5-team', '/profile/business/team', True, 'm5-team'),
+    ('m5-team-noplan', '/profile/business/team', True, 'm5-team-noplan'),
+    ('m5-team-yearly', '/profile/business/team', True, 'm5-team-yearly'),
+    ('m5-team-seats', '/profile/business/team', True, 'm5-team-seats'),
+    ('m5-team-ask', '/profile/business/team', True, 'm5-team-ask'),
+    ('m5-team-person', '/profile/business/team', True, 'm5-team-person'),
+    ('m5-team-hand', '/profile/business/team', True, 'm5-team-hand'),
+    ('m5-team-close', '/profile/business/team', True, 'm5-team-close'),
+    ('m5-team-member', '/profile/business/team', True, 'm5-team-member'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -225,6 +243,32 @@ def gifts(st):
     return d
 
 
+PEOPLE = [{'userId': 'usr_own', 'username': 'amara.ngozi', 'displayName': 'Amara Ngozi Okafor', 'country': 'NG', 'role': 'owner', 'state': 'in'},
+          {'userId': 'usr_kofi', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'role': 'admin', 'state': 'in'},
+          {'userId': 'usr_lena', 'username': 'lena.katharina.von.hohenberg', 'displayName': None, 'country': 'DE', 'role': 'member', 'state': 'in'},
+          {'userId': 'usr_mei', 'username': 'mei.l', 'displayName': 'Mei Lin', 'country': 'TW', 'role': 'member', 'state': 'invited'}]
+
+
+def org(st):
+    member = st.endswith('-member')
+    bare = st in ('m5-team-noplan', 'm5-biz-quiet')
+    need = lambda kind, i, title, who, work=False: {'kind': kind, 'id': i, 'work': work, 'title': title, 'buyer': {k: who[k] for k in ('userId', 'username', 'displayName', 'country')}, 'at': '2026-12-22T10:00:00.000Z'}
+    plan = None if bare else {'tier': 'team', 'period': 'monthly', 'seats': 5, **({} if member else {'endsAt': '2027-01-20T10:00:00.000Z', 'laterSeats': None, 'laterFrom': None})}
+    return {'ok': True, 'id': 'org_1', 'name': 'Okafor and Daughters Textile Studio', 'kind': 'company', 'country': 'NG', 'about': 'Handwoven cloth and patterns from Lagos.', 'role': 'member' if member else 'owner',
+            'people': [p for p in PEOPLE if p['state'] == 'in'] if member else PEOPLE[:1] if bare else PEOPLE, 'plan': plan, 'used': 1 if bare else 4, 'seatsNext': 1 if st == 'm5-biz-quiet' else 2 if bare else 5,
+            **({} if member else {'selling': {'listings': 0, 'toSend': 0, 'needs': [], 'more': 0} if bare else {'listings': 12, 'toSend': 3, 'more': 4, 'needs': [
+                need('problem', 'ord_1', 'Adire pattern pack, 40 seamless tiles', PEOPLE[2]), need('send', 'ord_2', 'Logo for a family bakery', PEOPLE[3], True), need('ask', 'job_1', 'Translate a menu from Yoruba to German', PEOPLE[1], True)]}})}
+
+
+def org_plans(st):
+    seats = org(st)['seatsNext']
+    items = []
+    for tier, month, year in (('team', 2500, 24000), ('business', 3900, 37400)):
+        for period, each in (('monthly', month), ('yearly', year)):
+            items.append({'id': f'org_1|{tier}|{period}', 'tier': tier, 'period': period, 'seatMinor': each, 'min': 2 if tier == 'team' else 1, 'max': 20 if tier == 'team' else 1000, 'amountMinor': each * seats, 'fullMinor': each * seats})
+    return {'ok': True, 'items': items, 'currency': 'USD', 'open': True, 'test': True}
+
+
 LOCAL = '-local'
 
 
@@ -271,6 +315,14 @@ def said(st, method, path):
         return 200, cart(st, [i for i in cart_items(st) if i['state'] == 'in'])
     if path == '/v1/pay/orders' and method == 'POST' and st == 'm5-cart-paused':
         return 429, {'ok': False, 'code': 'rateLimited', 'field': 'paused', 'message': 'Several payments didn’t go through, so paying is paused for an hour. Try again later, or ask for help.'}
+    if path == '/v1/orgs' or path.startswith('/v1/orgs/'):
+        if st == 'm5-biz-error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}
+        if path == '/v1/orgs':
+            one = {'id': 'org_1', 'name': org(st)['name'], 'role': org(st)['role'], 'asked': False, 'owner': PEOPLE[0]}
+            asked = {'id': 'org_2', 'name': 'Boateng Film Company', 'role': 'member', 'asked': True, 'owner': PEOPLE[1]}
+            return 200, {'ok': True, 'orgs': [] if st in ('m5-biz-start', 'm5-biz-form') else [asked] if st == 'm5-biz-invite' else [one, {**asked, 'asked': False}] if st == 'm5-biz-choose' else [one]}
+        return 200, org_plans(st) if path.endswith('/plans') else org(st)
     if path == '/v1/me/paying':
         return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-paying-error' else (200, paying(st))
     if path in ('/v1/gifts/shop', '/v1/gifts/waits', '/v1/gifts/refunds'):
@@ -442,6 +494,27 @@ def prepare(page, setup):
             if seen:
                 page.get_by_test_id(seen).scroll_into_view_if_needed()
         page.wait_for_timeout(600)
+        return
+    if setup.startswith('m5-biz'):
+        page.get_by_test_id({'m5-biz-error': 'biz-problem', 'm5-biz-start': 'biz-start', 'm5-biz-form': 'biz-start', 'm5-biz-invite': 'biz-join'}.get(setup, 'biz-team')).wait_for()
+        if setup == 'm5-biz-form':
+            page.get_by_test_id('biz-make').click()
+            page.get_by_test_id('biz-f-name').wait_for()
+        if setup == 'm5-biz-choose':
+            page.get_by_test_id('biz-open').click()
+            page.get_by_test_id('biz-edit').wait_for()
+        page.wait_for_timeout(700)
+        return
+    if setup.startswith('m5-team'):
+        page.get_by_test_id('team-now').wait_for()
+        if setup == 'm5-team-yearly':
+            page.get_by_test_id('team-plan-business').scroll_into_view_if_needed()
+        tap = {'m5-team-seats': ['team-change-seats'], 'm5-team-ask': ['team-ask'], 'm5-team-person': ['team-person-usr_kofi'], 'm5-team-hand': ['team-person-usr_kofi', 'team-hand'], 'm5-team-close': ['team-close']}.get(setup, [])
+        for t in tap:
+            page.get_by_test_id(t).last.scroll_into_view_if_needed()
+            page.get_by_test_id(t).last.click()
+            page.wait_for_timeout(500)
+        page.wait_for_timeout(700)
         return
     if setup.startswith('m5-gifts'):
         page.get_by_test_id('gift-shop-problem' if setup == 'm5-gifts-error' else 'gift-wingspark').wait_for()

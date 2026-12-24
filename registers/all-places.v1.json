@@ -119,6 +119,10 @@
      "art": "boarding-pass"
     },
     {
+     "screen": "business.home",
+     "art": "briefcase"
+    },
+    {
      "screen": "discover.post",
      "art": "pencil"
     },
