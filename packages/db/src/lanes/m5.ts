@@ -893,4 +893,32 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pub_streams_org ON pub_streams (org_id, started_at) WHERE org_id IS NOT NULL;
     `,
   },
+  {
+    id: 'm5_020_shops',
+    sql: `
+      -- A person's shop: its own words, from the copy a person at YuhShi approved, and whether it is on yuhshi.com.
+      CREATE TABLE shops (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        code text NOT NULL UNIQUE,
+        draft jsonb NOT NULL,
+        live jsonb,
+        state text NOT NULL DEFAULT 'waiting',
+        reason text,
+        on_site boolean NOT NULL DEFAULT false,
+        sent_at timestamptz,
+        decided_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE INDEX shops_waiting ON shops (sent_at) WHERE state = 'waiting';
+      CREATE TABLE shop_decisions (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        shop_code text NOT NULL,
+        did text NOT NULL,
+        reason text,
+        by_id text,
+        at timestamptz NOT NULL
+      );
+    `,
+  },
 ];

@@ -278,6 +278,11 @@
    "what": "A survey of your business was checked, or is finished"
   },
   {
+   "id": "shop-answered",
+   "default": true,
+   "what": "A person checked the words of your shop"
+  },
+  {
    "id": "survey-moved",
    "default": true,
    "what": "Your answers to a survey were paid, or a person looked at them"

@@ -26,10 +26,11 @@ import { insightsModule } from '../modules/insights';
 import { surveysModule } from '../modules/surveys';
 import { sweepInsights } from '../insights';
 import { sweepSurveys } from '../surveys';
+import { shopsModule } from '../modules/shops';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule],
   jobs: [
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },

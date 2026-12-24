@@ -9,6 +9,8 @@ import os
 import re
 
 from . import m2
+from . import m3
+from . import m4
 from . import m5_campaign as camp
 from . import m5_insights as ins
 
@@ -18,6 +20,18 @@ ADS = '/profile/business/ads'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
+    # Shops (registers/shops.v1.json).
+    ('m5-shop', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop'),
+    ('m5-shop-foot', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-foot'),
+    ('m5-shop-plain', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-plain'),
+    ('m5-shop-report', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-report'),
+    ('m5-shop-partly', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-partly'),
+    ('m5-shop-empty', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-empty'),
+    ('m5-shop-mine', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-mine'),
+    ('m5-shop-gone', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-gone'),
+    ('m5-shop-edit-new', '/market/selling/shop', True, 'm5-shop-edit-new'),
+    ('m5-shop-edit', '/market/selling/shop', True, 'm5-shop-edit'),
+    ('m5-shop-edit-no', '/market/selling/shop', True, 'm5-shop-edit-no'),
     # Switched off by staff where the person is (registers/switches.v1.json).
     ('m5-closed-gifts', '/profile/gifts', True, 'm5-closed-gifts'),
     ('m5-closed-events', '/world/events', True, 'm5-closed-events'),
@@ -441,9 +455,46 @@ def answer(api, method, path, req):
     return said(st, method, path)
 
 
+SHOP_WORDS = {'name': 'Okafor and Daughters Textile Studio', 'line': 'Handwoven cloth and patterns from Lagos, made one at a time', 'about': 'I draw every pattern by hand and weave the first piece myself before it goes on sale. My mother taught me, and her mother taught her. Ask me about colours for a wedding, a naming day or a new shop, and I will show you what goes well together. New patterns come at the start of each month.'}
+
+
+def shop(st, method, path):
+    who, bare = path.split('?')[0], st in ('m5-shop-empty', 'm5-shop-mine')
+    own = m3.LONG
+    if who == '/v1/shops/mine':
+        s = {'words': SHOP_WORDS, 'state': 'declined' if st == 'm5-shop-edit-no' else 'listed', 'reason': 'not-theirs' if st == 'm5-shop-edit-no' else None, 'shown': True, 'onSite': True, 'link': 'https://yuhshi.com/shop/okafor-and-daughters-textile-studio-k7fq2m9x'}
+        return 200, {'ok': True, 'ageChecked': True, 'shop': None if st == 'm5-shop-edit-new' else s}
+    if who.endswith('/translate') and st == 'm5-shop':
+        return 200, {'ok': True, 'said': [{'id': 'k7fq2m9x', 'kind': 'market-listings', 'from': 'fr', 'texts': {'line': SHOP_WORDS['line'], 'about': SHOP_WORDS['about']}, 'improved': False}]}
+    if who.startswith('/v1/shops/'):
+        if st == 'm5-shop-gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This shop isn’t here.'}
+        named = {'name': None, 'line': None, 'about': None} if st in ('m5-shop-plain', 'm5-shop-mine') else SHOP_WORDS
+        return 200, {'ok': True, 'shop': {'userId': own['userId'], 'wordsId': 'k7fq2m9x', **named, 'by': own, 'mine': st == 'm5-shop-mine', 'link': None if bare else 'https://yuhshi.com/shop/okafor-k7fq2m9x'}}
+    if st == 'm5-shop-partly' and who in ('/v1/work', '/v1/events'):
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+    if who == '/v1/market':
+        return 200, {'ok': True, 'items': [] if bare else [{**c, 'seller': own} for c in m3.CARDS], 'more': False, 'elsewhere': None}
+    if who == '/v1/store':
+        return 200, {'ok': True, 'picks': [], 'items': [] if bare else [{**a, 'dev': {'id': own['userId'], 'name': 'Okafor Textiles', 'verified': True}} for a in m3.APPS[:3]], 'more': False}
+    if who == '/v1/work':
+        return 200, {'ok': True, 'items': [] if bare else [{**s, 'person': own} for s in m3.SERVICES[:3]], 'more': True, 'yours': False, 'offers': False}
+    if who == '/v1/learn/courses':
+        return 200, {'ok': True, 'courses': [] if bare else [{**m4.course(True), 'teacher': own}]}
+    if who == '/v1/explore/experiences':
+        return 200, {'ok': True, 'experiences': [] if bare else [m4.experience(host=own, priceCents=1200)]}
+    if who == '/v1/events':
+        return 200, {'ok': True, 'events': [] if bare else [{'id': f'yev_{i}', 'title': t, 'about': None, 'topic': 'music', 'place': 'NG', 'language': 'en', 'startsAt': f'2027-01-1{i}T18:00:00.000Z', 'minutes': 60, 'audience': 'public', 'spaceId': None, 'host': own, 'youAreHost': False, 'youAreGoing': False, 'full': False, 'live': i == 1, 'canOpen': False, 'cancelled': False, 'ended': False, 'removed': False, 'counts': None} for i, t in ((1, 'The story behind adire, told while the cloth dries'), (2, 'Weaving together'))]}
+    return None
+
+
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if st.startswith('m5-shop'):
+        r = shop(st, method, path)
+        if r:
+            return r
     if st.startswith(ins.C):
         r = ins.said(st, method, path)
         if r is not None:
@@ -723,6 +774,31 @@ def slot(page, setup):
     page.wait_for_timeout(700)
 
 
+def shop_page(page, setup):
+    # M3's own answers come first for these addresses: this page's are given here, and it is opened again.
+    if not setup.startswith('m5-shop-edit'):
+        for part in ('market', 'store', 'work'):
+            page.route(re.compile(rf'/v1/{part}\?'), lambda r, q: r.fulfill(status=(a := shop(setup, q.method, re.sub(r'^https?://[^/]+', '', q.url)))[0], json=a[1], headers={'access-control-allow-origin': '*'}))
+        page.reload()
+    page.route('**/v1/market/**/pictures/**', lambda r: r.fulfill(status=200, content_type='image/png', body=m3.picture()))
+    if setup.startswith('m5-shop-edit'):
+        page.get_by_test_id('shop-edit-name').wait_for()
+        if setup == 'm5-shop-edit-new':
+            page.get_by_test_id('shop-edit-name').fill('Okafor and Daughters')
+        return
+    if setup == 'm5-shop-gone':
+        return page.get_by_test_id('shop-gone').wait_for()
+    page.get_by_test_id('shop-empty' if setup in ('m5-shop-empty', 'm5-shop-mine') else 'shop-market').wait_for()
+    if setup == 'm5-shop-foot':
+        page.get_by_test_id('shop-report').scroll_into_view_if_needed()
+    if setup == 'm5-shop-partly':
+        page.get_by_test_id('shop-partly').scroll_into_view_if_needed()
+    if setup == 'm5-shop-report':
+        page.get_by_test_id('shop-report').click()
+        page.get_by_test_id('work-report-send').wait_for()
+    page.wait_for_timeout(400)
+
+
 def prepare(page, setup):
     if setup == 'm4-learn-ads':
         setup = 'm5-slot-learn'
@@ -734,6 +810,8 @@ def prepare(page, setup):
         return ads(page, setup)
     if setup.startswith('m5-slot'):
         return slot(page, setup)
+    if setup.startswith('m5-shop'):
+        return shop_page(page, setup)
     if setup == 'm5-live-team':
         return m2.prepare(page, 'm2-live-fam')
     if setup == 'm5-emails-choice':

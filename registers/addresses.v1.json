@@ -484,6 +484,11 @@
  ],
  "redirects": [
   {
+   "from": "/shop",
+   "to": "/market",
+   "since": "2026-12-24"
+  },
+  {
    "from": "/faq",
    "to": "/help",
    "since": "2026-12-24"
@@ -638,6 +643,12 @@
     "path": "/apps/{name}-{code}",
     "status": "live",
     "structuredData": "SoftwareApplication"
+   },
+   {
+    "id": "shop",
+    "path": "/shop/{name}-{code}",
+    "status": "live",
+    "structuredData": "OnlineStore"
    },
    {
     "id": "glint",
