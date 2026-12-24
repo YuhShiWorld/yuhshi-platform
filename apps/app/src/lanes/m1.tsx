@@ -8,9 +8,14 @@ const Assist = lazy(() => import('../screens/Assist').then((m) => ({ default: m.
 
 const Letter = lazy(() => import('../screens/Letter').then((m) => ({ default: m.Letter })));
 
+const Leave = lazy(() => import('../screens/Leave').then((m) => ({ default: m.Leave })));
+const MyData = lazy(() => import('../screens/Leave').then((m) => ({ default: m.MyData })));
+
 export const m1: LaneScreens = {
   'keepups.chat': { title: 'chat.name', show: () => <Chat /> },
   'keepups.chat.with': { title: 'chat.one', show: (nav) => <ChatWith nav={nav} /> },
   'profile.assist': { title: 'assist.name', show: (nav) => <Assist nav={nav} /> },
+  'settings.leave': { title: 'leave.title', show: (nav) => <Leave nav={nav} /> },
+  'settings.my-data': { title: 'leave.download.title', show: () => <MyData /> },
   'profile.letter': { title: 'letter.title', show: (nav) => <Letter nav={nav} /> },
 };

@@ -97,6 +97,15 @@ export async function askRefund(tx: Db, now: Date, orderId: string, buyerId: str
   return true;
 }
 
+/** Stopped before it was delivered: the whole payment goes back. Whether this person may stop it is the caller's to say. */
+export async function cancelOrder(tx: Db, now: Date, orderId: string, by: 'buyer' | 'seller' | 'yuhshi', actorId: string | null): Promise<boolean> {
+  const o = (await tx.query<Order>('SELECT * FROM market_orders WHERE id = $1 FOR UPDATE', [orderId]))[0];
+  if (!o || o.money !== 'held' || !['placed', 'paid', 'accepted', 'in-progress'].includes(o.step)) return false;
+  await recordStep(tx, now, o.id, 'cancelled', by, actorId);
+  await finish(tx, now, o, 'buyer');
+  return true;
+}
+
 /** The buyer has it and is happy: the partner may pay the seller. */
 export async function receive(ctx: AppContext, orderId: string, buyerId: string): Promise<Moved> {
   const now = ctx.now();

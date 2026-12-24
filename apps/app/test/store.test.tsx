@@ -70,10 +70,11 @@ describe('YuhStore', () => {
     expect((await screen.findByTestId('store-app-note', {}, slow)).textContent).toContain('Settings › Connected apps');
   }, 20000);
 
-  it('a priced app offers its trial and says buying isn’t open yet, with no button that does nothing', async () => {
+  it('a priced app offers its trial and Buy; one bought by the month never goes into YuhCart', async () => {
     await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, monthly: true, trialDays: 7, priceCountry: 'NG' }) } });
     expect(screen.getByTestId('store-trial').textContent).toContain('Try free for 7 days');
-    expect(screen.getByTestId('store-buying-soon')).toBeTruthy();
+    expect(screen.getByTestId('store-buy').textContent).toContain('a month');
+    expect(screen.queryByTestId('store-cart')).toBeNull();
     expect(screen.queryByTestId('store-get')).toBeNull();
     expect(screen.queryByTestId('store-open')).toBeNull();
   }, 15000);

@@ -19,6 +19,9 @@ STATES = [
     ('m3-item-licence', '/market', True, 'm3-item-licence'),
     ('m3-item-sound', '/market', True, 'm3-item-sound'),
     ('m3-item-save', '/market', True, 'm3-item-save'),
+    ('m3-item-pay', '/market', True, 'm3-item-pay'),
+    ('m3-item-month', '/market', True, 'm3-item-month'),
+    ('m3-lists', '/profile', True, 'm3-lists'),
     ('m3-library', '/market/library', True, 'm3'),
     ('m3-library-empty', '/market/library', True, 'm3-empty'),
     ('m3-orders', '/market/library', True, 'm3-orders'),
@@ -45,6 +48,22 @@ STATES = [
     ('m3-store-making', '/market/apps/making', True, 'm3-store'),
     ('m3-store-edit', '/market/apps/making', True, 'm3-store-edit'),
     ('m3-store-edit-connected', '/market/apps/making', True, 'm3-store-edit-connected'),
+    ('m3-work', '/work', True, 'm3-work'),
+    ('m3-work-none', '/work', True, 'm3-work-none'),
+    ('m3-work-offline', '/work', True, 'm3-work-offline'),
+    ('m3-work-service', '/work', True, 'm3-work-service'),
+    ('m3-work-ask', '/work', True, 'm3-work-ask'),
+    ('m3-work-mine', '/work/mine', True, 'm3-work'),
+    ('m3-work-mine-none', '/work/mine', True, 'm3-work-none'),
+    ('m3-work-quoted', '/work/mine', True, 'm3-work-quoted'),
+    ('m3-work-late', '/work/mine', True, 'm3-work-late'),
+    ('m3-work-delivered', '/work/mine', True, 'm3-work-delivered'),
+    ('m3-work-changes', '/work/mine', True, 'm3-work-changes'),
+    ('m3-work-typing', '/work/mine', True, 'm3-work-typing'),
+    ('m3-work-quote', '/work/mine', True, 'm3-work-quote'),
+    ('m3-work-rules', '/work/services', True, 'm3-work-rules'),
+    ('m3-work-offers', '/work/services', True, 'm3-work'),
+    ('m3-work-edit', '/work/services', True, 'm3-work-edit'),
 ]
 
 AMA = {'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VB1', 'username': 'adaeze.makes', 'displayName': 'Adaeze Obi', 'country': 'NG'}
@@ -149,10 +168,79 @@ def store(setup, method, path, q):
     return 200, {'ok': True}
 
 
+def service(i, category, title, line, person, price=None, days=None, verified=True):
+    return {'id': f'wsv_{i}', 'code': f'w7m2p9q{i}', 'category': category, 'title': title, 'line': line, 'from': price, 'days': days, 'currency': 'USD', 'languages': ['en', 'yo', 'fr'], 'picture': None, 'person': person, 'verified': verified, 'mine': False}
+
+
+SERVICES = [
+    service(1, 'translation', 'Yoruba and English, both ways', 'I translate letters, menus, subtitles and small websites, and I explain what doesn’t travel well between the two.', AMA, 2000, 3),
+    service(2, 'translation', 'Subtitles in five languages', 'English, French, Hausa, Igbo and Yoruba, timed to the picture.', LONG, 4500, 7),
+    service(3, 'translation', 'Twi for your shop', 'Signs, labels and messages in Twi that sound like home.', KOFI, None, None, verified=False),
+    service(4, 'translation', 'Family letters, read and written', 'I read letters to you and help you answer them in Igbo or English.', AMA, 1000, 2),
+]
+
+
+def stage(n, title, amount, **more):
+    return {**{'id': f'wst_{n}', 'n': n, 'title': title, 'what': 'Three sketches on one page each, with a line about where each idea comes from.', 'amount': amount, 'days': 4, 'revisions': 2, 'revisionsLeft': 2, 'orderId': None, 'number': None, 'step': None, 'money': None,
+               'dueAt': None, 'late': False, 'newDueAt': None, 'cancelAsked': None, 'reviewUntil': None, 'payable': False, 'deliveries': []}, **more}
+
+
+def job(setup):
+    who = {'m3-work-late': 'seller', 'm3-work-quote': 'seller'}.get(setup, 'buyer')
+    files = [{'id': 'fil_1', 'name': 'Three first ideas for the bakery, with notes.pdf', 'bytes': 2400000, 'ext': 'pdf'}, {'id': 'fil_2', 'name': 'Ideas.zip', 'bytes': 18400000, 'ext': 'zip'}]
+    done = {'orderId': 'ord_1', 'number': 'YS-7K2M9QXA', 'money': 'held'}
+    first = {'m3-work-late': stage(1, 'First ideas', 5000, **done, step='in-progress', dueAt='2026-12-21T10:00:00.000Z', late=True, youGet=4350, newDueAt=None, cancelAsked=None),
+             'm3-work-delivered': None, 'm3-work-changes': None}.get(setup, stage(1, 'First ideas', 5000, payable=True))
+    if first is None:
+        first = stage(1, 'First ideas', 5000, **done, step='delivered', reviewUntil='2026-12-30T10:00:00.000Z', revisionsLeft=1, deliveries=[
+            {'id': 'wdl_1', 'n': 1, 'words': 'Three ideas. The second one is my favourite.', 'changes': 'Could the loaf be rounder?', 'at': '2026-12-20T10:00:00.000Z', 'files': files[:1]},
+            {'id': 'wdl_2', 'n': 2, 'words': 'A rounder loaf, and all three again in the zip.', 'changes': None, 'at': '2026-12-22T10:00:00.000Z', 'files': files[1:]}])
+    second = stage(2, 'Final files in every size for the sign and the bags', 7000, revisions=0, revisionsLeft=0, what='', **({'youGet': 6090} if who == 'seller' else {}))
+    asked = setup == 'm3-work-quote'
+    note = lambda i, by, words='', event=None: {'id': f'wnt_{i}', 'mine': by == who, 'by': by, 'event': event, 'words': words, 'at': f'2026-12-2{i % 4}T10:00:00.000Z'}
+    return {'id': 'wjb_1', 'serviceId': 'wsv_1', 'title': 'Logos with a story behind them', 'category': 'design', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it, for the sign and the paper bags. We open in February.', 'wantedDays': 14, 'budget': 15000, 'currency': 'USD',
+            'state': 'asked' if asked else 'quoted' if setup in ('m3-work-quoted', 'm3-work-typing') else 'agreed', 'closedWhy': None, 'role': who, 'other': KOFI if who == 'seller' else LONG, 'quoteNote': None if asked else 'I can start on Monday, and I’ll show you the first idea early.', 'quoteUntil': '2026-12-30T10:00:00.000Z' if setup in ('m3-work-quoted', 'm3-work-typing') else None,
+            'at': '2026-12-19T10:00:00.000Z', 'briefFiles': [{'id': 'fil_3', 'name': 'The shop front.jpg', 'bytes': 840000, 'ext': 'jpg'}], 'drafts': [], 'closedToWords': False, 'stages': [] if asked else [first, second],
+            'notes': [note(1, 'buyer', event='asked'), note(2, 'seller', 'Lovely. Is the loaf a real one you bake, or any loaf?'), note(3, 'buyer', 'A real one! I’ll add a picture of it from the shop.'), note(4, 'buyer', event='file')] + ([] if asked else [note(5, 'seller', event='quoted')])}
+
+
+def work(setup, method, path, q):
+    if setup == 'm3-work-offline':
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhWork can’t be reached right now. Try again in a moment.'}
+    none = setup == 'm3-work-none'
+    if path == '/v1/work':
+        return 200, {'ok': True, 'items': [] if none else SERVICES, 'more': not none, 'yours': True, 'offers': True}
+    if path == '/v1/work/jobs':
+        row = lambda i, title, state, step=None, late=False, other=AMA, new=False, why=None: {'id': f'wjb_{i}', 'title': title, 'category': 'design', 'state': state, 'closedWhy': why, 'step': step, 'late': late, 'role': (q.get('as') or ['buyer'])[0], 'other': other, 'movedAt': '2026-12-22T10:00:00.000Z', 'isNew': new}
+        return 200, {'ok': True, 'jobs': [] if none else [row(1, 'Logos with a story behind them', 'quoted', other=LONG, new=True), row(2, 'Subtitles in five languages', 'agreed', 'delivered', new=True), row(3, 'Twi for your shop', 'agreed', 'in-progress', late=True, other=KOFI), row(4, 'Family letters, read and written', 'done', 'received'), row(5, 'A jingle for the radio', 'closed', why='quote-ended', other=KOFI)]}
+    if path.startswith('/v1/work/jobs/'):
+        return 200, {'ok': True, 'job': job(setup)}
+    if path == '/v1/work/offers':
+        rules = setup != 'm3-work-rules'
+        mine = lambda i, title, state, **more: {**{'id': f'wsv_m{i}', 'code': f'm7w2p9q{i}', 'category': 'design', 'title': title, 'about': 'I draw a logo from the meaning of your name, with three first ideas to choose from.', 'languages': ['en', 'yo'], 'from': 4000, 'days': 7, 'state': state, 'reason': None, 'takenDown': False, 'paused': False, 'hasLive': state == 'listed', 'missing': [], 'pictures': [{'id': 'pho_w1', 'status': 'shown', 'width': 900, 'height': 1200}, {'id': 'pho_w2', 'status': 'checking', 'width': 900, 'height': 1200}]}, **more}
+        return 200, {'ok': True, 'seller': {'ageChecked': True, 'rulesRead': rules, 'asked': False, 'identity': rules, 'payout': False, 'approved': setup == 'm3-work-quote', 'paused': None, 'keepsPercent': 87}, 'services': [] if not rules else [
+            mine(1, 'Logos with a story behind them', 'declined', reason='Say how many ideas people get.', missing=['languages']), mine(2, 'Posters for market days and festivals', 'listed'), mine(3, 'Wedding cards', 'waiting')]}
+    m = re.match(r'^/v1/work/services/(wsv_\d)$', path)
+    if m:
+        s = next(x for x in SERVICES if x['id'] == m.group(1))
+        return 200, {'ok': True, 'service': {**s, 'about': 'I translate letters, menus, subtitles and small websites, and I explain what doesn’t travel well between the two languages. You get the text ready to use, with my notes beside it.', 'shown': True, 'pictures': [{'id': f'pho_{n}', 'width': 900, 'height': 1200} for n in (1, 2, 3)], 'openJob': None}}
+    return 200, {'ok': True}
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path.startswith('/v1/work') and api.signed_in:
+        return work(setup, method, path, parse_qs(urlparse(req.url).query))
     if path.startswith('/v1/store') and api.signed_in:
         return store(setup, method, path, parse_qs(urlparse(req.url).query))
+    if setup == 'm3-item-pay' and path == '/v1/pay/price':
+        return 200, {'ok': True, 'owned': False, 'kind': 'listing', 'id': 'lst_4:personal', 'title': 'Sahel Display', 'amountMinor': 1499, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
+    if setup == 'm3-lists' and re.match(r'^/v1/(me|people/[^/]+)/lists', path):
+        own = {'id': 'svl_1', 'kind': 'own', 'name': 'Recipes for the family weekend', 'visibility': 'public', 'count': 0, 'cover': None, 'sort': 'newest', 'things': 3}
+        lists = [{'id': k, 'kind': k, 'name': None, 'visibility': 'private', 'count': n, 'cover': None, 'sort': 'newest', 'things': t} for k, n, t in (('later', 2, 1), ('favourites', 4, 0))] + [own]
+        if path.endswith('/lists'):
+            return 200, {'ok': True, 'lists': lists, 'holding': []}
+        return 200, {'ok': True, 'list': {'link': 'https://yuhshi.com/@adaeze.makes/lists/k7m2p9q4', 'sort': 'newest'}, 'items': [], 'unavailable': [], 'things': [{'id': c['id'], 'title': c['title'], 'category': c['category'], 'seller': c['seller']} for c in CARDS[:3]]}
     if not path.startswith('/v1/market') or not api.signed_in:
         return None
     q = parse_qs(urlparse(req.url).query)
@@ -251,7 +339,46 @@ def prepare_store(page, setup):
     page.wait_for_timeout(400)
 
 
+def prepare_work(page, setup):
+    page.route('**/v1/work/**/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    where = urlparse(page.url).path.rstrip('/')
+    if where == '/work':
+        see({'m3-work-none': 'work-empty', 'm3-work-offline': 'work-problem'}.get(setup, 'work-items'))
+        if setup == 'm3-work-service':
+            tap('work-view-wsv_1')
+            see('work-about')
+        elif setup == 'm3-work-ask':
+            tap('work-ask-wsv_2')
+            page.get_by_test_id('work-ask-brief').fill('Subtitles for a twelve-minute film about my grandmother’s kitchen.')
+    elif where == '/work/mine':
+        see('work-mine-none' if setup == 'm3-work-none' else 'work-job-wjb_1')
+        if setup not in ('m3-work', 'm3-work-none'):
+            tap('work-job-wjb_1')
+            see('work-state')
+            if setup == 'm3-work-changes':
+                tap('work-changes')
+                see('work-act-words')
+            elif setup == 'm3-work-quote':
+                tap('work-quote-go')
+                see('work-q-0-price')
+                tap('work-q-add')
+                page.get_by_test_id('work-q-0-title').fill('First ideas')
+                page.get_by_test_id('work-q-0-price').fill('50')
+                page.get_by_test_id('work-q-1-price').fill('70')
+            elif setup == 'm3-work-typing':
+                page.get_by_test_id('work-talk-bar').first.click()
+                page.keyboard.type('Could you show me the second idea in blue?')
+    elif setup == 'm3-work-edit':
+        tap('work-mine-wsv_m1')
+        see('work-edit-title')
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if setup.startswith('m3-work'):
+        return prepare_work(page, setup)
     if setup.startswith('m3-store'):
         return prepare_store(page, setup)
     if setup != 'm3-offline':
@@ -275,13 +402,19 @@ def prepare(page, setup):
         page.get_by_test_id('market-query').fill('the night' if setup == 'm3-search' else 'tickets')
         page.get_by_test_id('market-items' if setup == 'm3-search' else 'market-elsewhere').wait_for()
         page.wait_for_timeout(400)
+    elif setup == 'm3-lists':
+        tap('profile-lists-settings-2')
+        page.get_by_test_id('list-things').wait_for()
     elif setup.startswith('m3-item'):
-        which = {'m3-item-licence': 'lst_4', 'm3-item-sound': 'lst_2', 'm3-item-zoom': 'lst_3'}.get(setup, 'lst_1')
+        which = {'m3-item-pay': 'lst_4', 'm3-item-month': 'lst_6', 'm3-item-licence': 'lst_4', 'm3-item-sound': 'lst_2', 'm3-item-zoom': 'lst_3'}.get(setup, 'lst_1')
         tap(f'market-item-{which}')
         page.get_by_test_id('market-facts').wait_for()
         if setup == 'm3-item-zoom':
             tap('market-zoom')
             page.get_by_test_id('market-view-zoomed').wait_for(state='attached')
+        if setup == 'm3-item-pay':
+            tap('market-buy')
+            page.get_by_test_id('pay-price').wait_for()
         if setup == 'm3-item-save':
             tap('market-save')
             page.wait_for_timeout(300)

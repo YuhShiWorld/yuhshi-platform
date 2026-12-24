@@ -1,5 +1,5 @@
 /** The one checkout and the money doors (registers/billing.v1.json; claude/build-split-m1-m5.md). */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
@@ -17,6 +17,8 @@ const ctx = () => ({ db, now: () => clock, providers: { payments: pay }, environ
 // A stand-in for M3's listings: sold by the person named in the id, delivered at once, one that breaks.
 const delivered: string[] = [];
 let breaks = false;
+// YuhMarket's own prices stay out of this file, so the stand-in can take their place.
+vi.mock('../src/market/money', () => ({ marketMoneyModule: () => async () => undefined }));
 onPrice('listing', async (_ctx, id) => (id.startsWith('gone') ? { refuse: 'This listing isn’t for sale any more.', code: 'notFound' } : { title: 'Cloth patterns', amountMinor: 1999, sellerId: id.split('|')[1]!, sellerShare: 0.9, details: { version: 3 } }));
 onPaid('listing', async ({ tx, order }) => {
   if (breaks) throw new Error('the library is down');

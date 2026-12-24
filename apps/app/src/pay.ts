@@ -26,7 +26,12 @@ export type Price = {
   /** Left out, with a `note` saying why, when they have it already and there is nothing more to buy. */
   title?: string;
   amountMinor?: number;
+  /** The money of the country on their account; every amount here is in it. */
   currency?: string;
+  /** The same price in US dollars, left out when that is what they pay in. */
+  usdMinor?: number;
+  /** The least a payment partner takes. */
+  smallestMinor?: number;
   period?: 'monthly' | 'yearly' | 'once';
   fullMinor?: number;
   creditMinor?: number;
@@ -64,7 +69,7 @@ export type PricedItem = {
   wasWhen?: string;
   problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused' | 'gone' | 'soldOut' | 'country' | 'cancelled'; message: string };
 };
-export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean };
+export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; usdMinor?: number; smallestMinor?: number; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean };
 export type PayOrder = {
   orderId: string;
   kind: PayKind;
@@ -79,7 +84,7 @@ export type PayOrder = {
   test: boolean;
   /** Why it was given back or never charged: `why` in the app's own words, else `note` in the server's. */
   note?: string;
-  why?: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven';
+  why?: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven' | 'undone';
   paidAt?: string | null;
   items?: PayOrder[];
   /** false: the partner didn't answer this time. */

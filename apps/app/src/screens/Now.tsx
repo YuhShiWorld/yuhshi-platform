@@ -30,6 +30,7 @@ import { hopCountries, useHopCountry } from '../calls/meet-now';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
 import { useDropRecording } from '../calls/drop-record';
+import { loadChecker, useNudityGuard } from '../calls/nudity-check';
 import { useWeakConnection } from '../calls/connection';
 import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
@@ -66,6 +67,19 @@ export function handOverHopEnd(how: HopEnd) {
 }
 
 export function Now({ nav }: { nav: Navigate }) {
+  // Whether this phone can run YuhHop's on-phone nudity check (about 21 MB once, then kept by the browser): loaded
+  // quietly as YuhHop opens on Wi-Fi; on mobile data only once Start is tapped.
+  const { platform: device } = useApp();
+  const [checkable, setCheckable] = useState<boolean | null>(null);
+  const [wantCheck, setWantCheck] = useState(() => !device.meteredData());
+  useEffect(() => {
+    if (!wantCheck) return;
+    let live = true;
+    void loadChecker().then((c) => live && setCheckable(c !== null));
+    return () => {
+      live = false;
+    };
+  }, [wantCheck]);
   const { w, session, snap, prefs, setPrefs } = useApp();
   const { colors } = useTheme();
   const { edge, cardPadding } = useSpacing();
@@ -236,8 +250,21 @@ export function Now({ nav }: { nav: Navigate }) {
               <BetweenAd onDone={() => setStage('finding')} />
             ) : stage === 'confirm' ? (
               <Text variant="body.primary" color={colors.brand.onFill} testID="now-confirm-lead">{w.t('now.confirmLead')}</Text>
+            ) : checkable === false && !PREVIEW ? (
+              // YuhHop needs its on-phone nudity check on every phone (registers/now.v1.json safety.onPhoneNudityCheck).
+              <Text variant="body.primary" color={colors.brand.onFill} testID="now-no-check">{w.t('nudity.cantStart')}</Text>
             ) : (
-              <Button variant="connection" fullWidth icon="video" label={w.t('now.start')} onPress={() => setStage('confirm')} testID="now-start" />
+              <Button
+                variant="connection"
+                fullWidth
+                icon="video"
+                label={w.t('now.start')}
+                onPress={() => {
+                  setWantCheck(true);
+                  setStage('confirm');
+                }}
+                testID="now-start"
+              />
             )}
             {status.callsLeftToday !== null ? <Text variant="meta.footnote" color={colors.brand.onFill} testID="now-cap">{w.tn('now.callsLeft', status.callsLeftToday)}</Text> : null}
           </View>
@@ -458,6 +485,20 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const recordTile = !rec.stopped && since !== null && (go ? Boolean(view.youCalled) : callSeconds >= 120);
   const foldTools = recordTile && width < 600;
   const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
+  // YuhHop's on-phone nudity check: the other picture as it reaches this phone; two high scores in a row blur both
+  // pictures, turn your camera off and open Report; the call ends when the sheet closes. Nothing is sent or kept.
+  const [unsafe, setUnsafe] = useState(false);
+  useNudityGuard({
+    active: !go && !ringing && !unsafe,
+    picture: () => (typeof document === 'undefined' ? null : document.querySelector<HTMLVideoElement>('video[data-now-tile="now-remote"]')),
+    onFlag: () => {
+      setUnsafe(true);
+      setCamOn(false);
+      setSoundOn(false);
+      setReason('sexual');
+      setSheet('report');
+    },
+  });
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
   }, [both, ringing, since]);
@@ -674,7 +715,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
             and the menus sit straight on it, white on dark glass in both themes, with soft scrims top and bottom. */}
         <OnVideo>
           {remote || sampleSrc ? (
-            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing} label={w.t('now.theirPicture', { name })} testID="now-remote" />
+            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing || unsafe} label={w.t('now.theirPicture', { name })} testID="now-remote" />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
               <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
@@ -797,8 +838,18 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
           </MenuGroup>
         </AppSheet>
 
-        <AppSheet open={sheet === 'report'} title={w.t('now.reportTitle', { name })} onClose={() => setSheet(null)} testID="now-report-sheet">
+        <AppSheet
+          open={sheet === 'report'}
+          title={w.t('now.reportTitle', { name })}
+          onClose={() => {
+            setSheet(null);
+            // After the nudity check stepped in, closing Report ends the call.
+            if (unsafe) void leave('end');
+          }}
+          testID="now-report-sheet"
+        >
           <View style={{ gap: space.md }}>
+            {unsafe ? <Text variant="body.primary" accessibilityLiveRegion="polite" testID="now-nudity-note">{w.t('nudity.blurred')}</Text> : null}
             <Text variant="body.secondary" tone="secondary">{w.tn('now.evidenceNote', EVIDENCE)}</Text>
             <Choice order={{ fixed: 'scale' }}
               layout="list"

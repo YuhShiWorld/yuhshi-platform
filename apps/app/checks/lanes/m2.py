@@ -24,6 +24,8 @@ STATES = [
     ('m2-drop-offer', '/discover', True, 'm2-drop-offer'),
     ('m2-drop-ask', '/discover', True, 'm2-drop-ask'),
     ('m2-call-recording', '/discover', True, 'm2-call-recording'),
+    # YuhHop's on-phone nudity check: the runtime and model load from YuhShi's own files and give a score here.
+    ('m2-hop-safety-check', '/discover', True, 'm2-hop-safety-check'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
@@ -239,6 +241,18 @@ HOP_FROM = """() => {
   if (title && !/Bra|البرازيل/.test(title.textContent || '')) out.push('the start card does not say who you will meet');
   return out;
 }"""
+# Loads the runtime and the model the way YuhHop does (from the app's own /ort and /models) and scores a plain picture.
+SAFETY_CHECK = r"""
+async () => {
+  const ort = await import(location.origin + '/ort/ort.wasm.min.mjs');
+  ort.env.wasm.wasmPaths = location.origin + '/ort/';
+  ort.env.wasm.numThreads = 1;
+  const s = await ort.InferenceSession.create(location.origin + '/models/open-nsfw.onnx');
+  const x = new Float32Array(224 * 224 * 3).map((_, i) => (i % 3 === 0 ? 30 : i % 3 === 1 ? -20 : 10));
+  const r = await s.run({ [s.inputNames[0]]: new ort.Tensor('float32', x, [1, 224, 224, 3]) });
+  return r[s.outputNames[0]].data[1];
+}
+"""
 
 
 def check(page, name):
@@ -250,6 +264,12 @@ def check(page, name):
         return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"call-recording\"]') && !!(document.querySelector('[data-testid=\"call-record\"]') || document.querySelector('[data-testid=\"now-more\"]'))") else ['the call does not say it records, or Stop recording is missing']
     if name == 'm2-drop-player':
         return [] if page.evaluate("() => (document.querySelector('[data-testid=\"drop-tile-1\"]')?.getAttribute('aria-label') ?? '').startsWith('Blurred') || document.documentElement.dir === 'rtl'") else ['a person who has not said yes is not shown as blurred']
+    if name == 'm2-hop-safety-check':
+        try:
+            score = page.evaluate(SAFETY_CHECK)
+        except Exception as e:
+            return [f'the on-phone nudity check did not load: {str(e)[:160]}']
+        return [] if isinstance(score, (int, float)) and 0 <= score <= 1 else [f'the on-phone nudity check gave no score: {score!r}']
     if name == 'm2-yuhcheck-pub-host':
         return page.evaluate(CHOICES, 'end-live')
     if name == 'm2-yuhcheck-event-host':

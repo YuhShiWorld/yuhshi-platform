@@ -198,8 +198,6 @@ describe('YuhExplore', () => {
     expect(await giveSeat(db, kofi.userId, s, true, clock)).toBe('given');
     expect(await seatPrice(db, ana.userId, s, clock)).toBeNull();
     expect(await giveSeat(db, ana.userId, s, true, clock)).toBe('full');
-    // Given back through the order, never by a tap that would forget the money.
-    expect(await post(kofi.sessionToken, `sessions/${s}/book`, { on: false })).toMatchObject({ ok: false });
   });
 
   it('the room: opened from 15 minutes before, guests only watch until they say yes, and the host can take someone out', async () => {

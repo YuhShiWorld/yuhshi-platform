@@ -65,8 +65,37 @@
   "softStartUntilBothReady": true,
   "onPhoneNudityCheck": {
    "required": true,
-   "status": "not built: needs an open-licence on-phone model checked against G10",
-   "action": "blur both pictures, end the call, offer Report"
+   "status": "built 2026-12-23 (M2): runs in browsers now; the phone apps follow with their device builds (onnxruntime-react-native, MIT)",
+   "action": "blur both pictures, end the call, offer Report",
+   "model": {
+    "name": "Yahoo open_nsfw (ResNet-50 1by2)",
+    "licence": "BSD-2-Clause",
+    "weights": "opennsfw2 port v0.1.0 (MIT)",
+    "file": "apps/app/public/models/open-nsfw.onnx",
+    "notice": "apps/app/public/models/NOTICE.md",
+    "quantised": "8-bit weights, scores within 0.001 of the original"
+   },
+   "runtime": {
+    "name": "onnxruntime-web",
+    "licence": "MIT",
+    "served": "from YuhShi's own address (/ort/), never an outside one"
+   },
+   "input": {
+    "resize": 256,
+    "crop": 224,
+    "order": "BGR",
+    "mean": [
+     104,
+     117,
+     123
+    ]
+   },
+   "checks": "the other person's picture as it reaches this phone, never your own and never sent anywhere",
+   "everyMs": 2000,
+   "threshold": 0.8,
+   "hitsInRow": 2,
+   "noCheck": "A phone that cannot run the check cannot start a YuhHop; it says so (YuhHop needs it on every phone).",
+   "kept": "nothing: no picture, score or result is kept or sent, except what the person chooses to Report"
   },
   "reportEvidenceSeconds": 10,
   "reportEvidence": "on Report, the reported person's picture from the last 10 seconds (kept on the reporter's phone in memory) goes to the safety team; kept 90 days, or as long as a case needs",
@@ -91,7 +120,8 @@
    "humanReview24x7": false,
    "newAccountCap": true
   },
-  "openCountries": []
+  "openCountries": [],
+  "onPhoneNudityCheckNote": "Built 2026-12-23. Turns true once it is checked on real phones (claude/real-phone-checks.md) and the phone apps have it; until then YuhHop stays preview only."
  },
  "subtitles": {
   "live": "translated subtitles both ways, on the phone (Language Bridge, W9)",

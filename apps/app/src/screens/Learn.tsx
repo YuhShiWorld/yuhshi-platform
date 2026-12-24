@@ -6,12 +6,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
+import { orderKind } from '@yuhshi/registers';
 import { learn as L, lessonRules, stepAt, type Watched } from '@yuhshi/registers/learn';
 import { video as VIDEO } from '@yuhshi/registers/video';
 import { iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Choice, Composer, EmptyState, Flag, Icon, Row, Skeleton, StarRating, Text, TextField, ThreadItem, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
+import { AddToCart } from '../components/CartButton';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
 import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
@@ -22,6 +24,8 @@ import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
 import { chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
+import { openOrder } from '../market';
+import { buy } from '../pay';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
@@ -521,6 +525,23 @@ export function CoursePage({ nav }: { nav: Navigate }) {
     } else setProblem(r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')));
   }, [id, session, w]);
   useEffect(() => void load(), [load]);
+  // Paid, and still being confirmed: looked at again until it is theirs.
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!waiting || c?.joined) return;
+    const t = setInterval(() => void load(), 5000);
+    return () => clearInterval(t);
+  }, [waiting, c?.joined, load]);
+  const pay = async () => {
+    setBusy('buy');
+    setNote(null);
+    const how = await buy({ kind: 'course', id: id! });
+    setBusy(null);
+    setWaiting(how === 'waiting');
+    if (how === 'paid') setNote(w.t('learn.boughtNote'));
+    // Closed without paying: read again too, in case it was paid from YuhCart or another device meanwhile.
+    await load();
+  };
   const act = async (what: 'join' | 'leave' | 'open' | 'close') => {
     setBusy(what);
     setProblem(null);
@@ -564,7 +585,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           <Text variant="body.primary" style={{ flexShrink: 1 }}>{who}</Text>
           {c.teacher?.country ? <Flag code={c.teacher.country} size={iconSize.sm} /> : null}
         </View>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
           <Text variant="body.secondary" tone="secondary">{meta}</Text>
           <Stars average={c.ratings?.average ?? null} testID="course-average" />
         </View>
@@ -581,9 +602,14 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           ) : c.priceCents ? (
             <>
               <Text variant="heading.card" testID="course-price">{dollars(c.priceCents)}</Text>
-              {/* The Buy button comes with the payment door (build session M5): until then the words say so. */}
-              <Banner tone="info" icon="wallet" message={w.t('learn.buyingSoon')} testID="course-buying-soon" />
-              {preview ? <Button fullWidth icon="play" label={w.t('learn.watchPreview')} onPress={() => openLesson(nav, preview.id)} testID="course-preview" /> : null}
+              {waiting ? <Banner tone="info" icon="pending" message={w.t('learn.payWaiting')} testID="course-pay-waiting" /> : (
+                <>
+                  <Button fullWidth icon="wallet" label={w.t('learn.buy')} loading={busy === 'buy'} onPress={() => void pay()} testID="course-buy" />
+                  <AddToCart kind="course" id={c.id} title={c.title} fullWidth testID="course-cart" />
+                </>
+              )}
+              <Text variant="meta.footnote" tone="secondary" testID="course-buy-hint">{w.t('learn.buyHint', { days: w.number(orderKind('file').reviewWindowDays) })}</Text>
+              {preview ? <Button fullWidth variant="secondary" icon="play" label={w.t('learn.watchPreview')} onPress={() => openLesson(nav, preview.id)} testID="course-preview" /> : null}
             </>
           ) : (
             <>
@@ -617,7 +643,8 @@ export function CoursePage({ nav }: { nav: Navigate }) {
       </Padded>
       <Section>
         <Row icon="mutual-yes" title={w.t('learn.ratings')} detail={w.t(c.ratings?.average == null ? 'learn.ratingsNone' : 'learn.ratingsWho', { count: L.ratings.averageFrom })} onPress={() => setSheet('ratings')} testID="course-ratings" />
-        {c.joined ? <Row icon="leave" title={w.t('learn.leaveCourse')} onPress={() => setSheet('leave')} leaving action testID="course-leave" /> : null}
+        {c.orderId ? <Row icon="wallet" title={w.t('learn.yourOrder')} detail={w.t('learn.orderHint')} onPress={() => openOrder(nav, c.orderId!)} testID="course-order" /> : null}
+        {c.joined && !c.bought ? <Row icon="leave" title={w.t('learn.leaveCourse')} onPress={() => setSheet('leave')} leaving action testID="course-leave" /> : null}
         {c.youTeach || !c.teacher ? null : <Row icon="report" title={w.t('learn.reportCourse')} onPress={() => (lessons.some((x) => x.open) ? setSheet('report') : nav.open('settings.safety.report'))} danger testID="course-report" />}
       </Section>
       {sheet === 'ratings' ? <RatingSheet kind="course" id={c.id} onClose={() => setSheet(null)} onChange={(ratings) => setC((v) => (v ? { ...v, ratings } : v))} /> : null}

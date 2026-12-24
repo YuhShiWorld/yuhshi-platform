@@ -977,6 +977,9 @@ STATES = [
     # YuhComments on a YuhYarn: typed in, the box is whole; the keyboard put away, everything stands as before.
     ('yarn-comments', '/discover', True, 'yarn-comments'),
     ('yarn-end', '/discover', True, 'yarn-end'),
+    # The next person (owner, 2026-12-24): Up next for the last seconds, and the hop from flag to flag.
+    ('yarn-up-next', '/discover', True, 'yarn-up-next'),
+    ('yarn-hop', '/discover', True, 'yarn-hop'),
     # The strip's rings: Fusion for new, grey for watched, coral for Live.
     ('strip-rings', '/discover', True, 'strip-rings'),
     # Text YuhYarns (MVP2 decision 5): a short one on Fusion, and the longest (500 characters) on Amber.
@@ -1549,7 +1552,7 @@ def open_details(page):
         title.click()
 
 
-YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-comments', 'yarn-end', 'strip-rings')
+YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-comments', 'yarn-end', 'yarn-up-next', 'yarn-hop', 'strip-rings')
 
 
 def settled(page, test_id):
@@ -2046,11 +2049,26 @@ def run():
                             page.get_by_test_id('yarn-sheet-more').wait_for()
                             page.wait_for_timeout(400)
                         if setup == 'yarn-end':
-                            # Two taps on the end side: the second YuhYarn, then "You're up to date".
-                            for _ in range(2):
+                            # Three taps on the end side: Ana's second YuhYarn, then the next person (the round of
+                            # everyone kept up with), then "You're up to date" with today's trail of flags.
+                            for _ in range(3):
                                 page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
-                                page.wait_for_timeout(300)
+                                page.wait_for_timeout(350)
                             page.get_by_test_id('yarn-end').wait_for()
+                            page.get_by_test_id('yarn-trail').wait_for()
+                        if setup == 'yarn-up-next':
+                            # Ana's last YuhYarn, a second from its end: Up next names Amara, with Later only when
+                            # someone else is left.
+                            page.mouse.click(card['x'] + card['width'] * (0.2 if lang == 'ar' else 0.8), card['y'] + card['height'] / 2)
+                            page.wait_for_timeout(400)
+                            seg = page.get_by_test_id('yarn-progress-2').bounding_box()
+                            page.mouse.click(seg['x'] + seg['width'] * (0.08 if lang == 'ar' else 0.92), seg['y'] + seg['height'] / 2)
+                            page.get_by_test_id('yarn-up-next').wait_for(timeout=4000)
+                        if setup == 'yarn-hop':
+                            # N: the next person; Brazil to the Philippines hops from flag to flag.
+                            page.keyboard.press('n')
+                            page.get_by_test_id('yarn-hop').wait_for(timeout=2000)
+                            page.wait_for_timeout(150)
                         if setup == 'yarn-held':
                             # Held: everything hides and it waits, until the finger lets go (the picture is taken while held).
                             page.mouse.move(card['x'] + card['width'] / 2, card['y'] + card['height'] / 2)

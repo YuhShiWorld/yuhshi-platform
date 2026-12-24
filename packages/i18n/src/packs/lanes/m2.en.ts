@@ -84,4 +84,8 @@ export const m2En = {
   'now.meetNowRow': 'Meet someone now',
   'now.meetNowDetail': 'YuhHop · A video call with someone in another country',
   'drops.moreLabel': 'More: record together and small player',
+  // YuhHop's on-phone nudity check (registers/now.v1.json safety.onPhoneNudityCheck).
+  "nudity.cantStart": "This browser can't run YuhHop's safety check, so YuhHop can't start here. Try Chrome, Edge, Firefox or Safari.",
+  "nudity.blurred": "We blurred this call and turned your camera off. Report what you saw if you want; the call ends when you close this.",
+  "nudity.ended": "The call ended. Both pictures were blurred.",
 } as const;

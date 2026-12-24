@@ -85,4 +85,8 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'now.meetNowRow': 'تعرّف على شخص الآن',
   'now.meetNowDetail': 'YuhHop · مكالمة فيديو مع شخص في بلد آخر',
   'drops.moreLabel': 'المزيد: التسجيل معًا والمشغّل الصغير',
+  // YuhHop's on-phone nudity check (registers/now.v1.json safety.onPhoneNudityCheck).
+  "nudity.cantStart": "لا يستطيع هذا المتصفح تشغيل فحص الأمان في YuhHop، لذلك لا يمكن بدء YuhHop هنا. جرّب Chrome أو Edge أو Firefox أو Safari.",
+  "nudity.blurred": "طمسنا هذه المكالمة وأوقفنا كاميرتك. أبلغ عمّا رأيته إن أردت؛ تنتهي المكالمة عند إغلاق هذا.",
+  "nudity.ended": "انتهت المكالمة. طُمست الصورتان.",
 };
