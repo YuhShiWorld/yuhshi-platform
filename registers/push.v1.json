@@ -42,7 +42,7 @@
   "default": true
  },
  "quieter": { "what": "Make it quieter? (YuhAssist, once a month at most): someone active in the last 60 days (at least this many notices and new videos together) whose notices were all left unopened. It suggests and never changes anything.", "from": 4, "leaves": ["nothing", "quiet", "weekly", "live-only"] },
- "roundUp": { "hour": 18, "weeklyDay": "sunday", "most": 60, "late": "In quiet hours it waits for their end." },
+ "roundUp": { "hour": 18, "weeklyDay": "sunday", "most": 60, "late": "In quiet hours it waits for their end.", "offline": { "most": 10, "what": "On Wi-Fi the round-up's videos are kept sealed inside the app, before the round-up comes and until the next one, within the downloads space. Off with Data Saver unless switched on." } },
  "holidayDays": [7, 14, 30],
  "waitsFor": ["Android alerts: the owner's Firebase project (part of the Google Cloud account)", "iPhone app alerts: the owner's Apple developer account", "Both: the phone builds"]
 }

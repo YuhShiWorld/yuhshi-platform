@@ -24,10 +24,10 @@ export type News = [kind: string, id: string];
 export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[] };
 
 /** Why someone got a Keep up notice: the level they chose then, and the kind of thing; or the first one, or a round-up. */
-export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited'; what?: string };
+export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited' | 'important'; what?: string };
 
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
-export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; now: Date }): Promise<boolean> {
+export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; /** The one Live a week its host marked as important (modules/important-live.ts). */ important?: boolean; now: Date }): Promise<boolean> {
   if (o.actorId && o.actorId === o.userId) return false;
   const u = (await db.query<{ notify: Record<string, boolean> | null; push_prefs: unknown }>('SELECT notify, push_prefs FROM users WHERE id = $1', [o.userId]))[0];
   if (!u || !wants(u.notify, o.kind)) return false;
@@ -43,7 +43,12 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
     const keeps = (await db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [o.userId, o.actorId])).length > 0;
     // Never set for this person: their own start for new Keep ups. An invitation from someone else has no setting.
     const s = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [o.userId, o.actorId]))[0]?.setting ?? (keeps ? startSetting(pushPrefs(u.push_prefs).start) : undefined);
-    if (o.kind === 'pub-live' && s && deliveryFor(s, 'live', { now: o.now, quietHours: false, teen: false }) !== 'now') return false;
+    if (o.kind === 'pub-live' && s) {
+      const t = deliveryFor(s, 'live', { now: o.now, quietHours: false, teen: false });
+      // An important Live also reaches people who hear of Live in a round-up; never Nothing, a pause, or Live not chosen.
+      if (t !== 'now' && !(o.important && t)) return false;
+      if (t !== 'now') why = { because: 'important', what: 'live' };
+    }
     if (o.kind === 'pub-live' && !why) {
       why = keeps ? { because: s && s.level !== 'nothing' ? (s.level as Why['because']) : 'choice', what: 'live' } : { because: 'invited' };
     }

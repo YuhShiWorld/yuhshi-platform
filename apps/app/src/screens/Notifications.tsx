@@ -15,6 +15,7 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
 import { setUnread } from '../dots';
+import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { Quieter } from '../components/Quieter';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, onNote, takeMore, takeNote } from '../push-open';
@@ -41,6 +42,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
   const { colors } = useTheme();
   const [items, setItems] = useState<Note[] | null>(null);
   const [error, setError] = useState(false);
+  const kept = useKeptRoundUp();
   const [thread, setThread] = useState<string | null>(null);
   const [more, setMore] = useState<Note | null>(null);
   const load = useCallback(async () => {
@@ -177,6 +179,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
           error ? (
             <Padded>
               <Banner tone="warning" icon="offline" message={w.t('notifications.needsConnection')} action={{ label: w.t('storage.retry'), onPress: () => void load() }} />
+              {/* Kept on this device: the round-up opens without a connection too. */}
+              {kept.length ? <Row icon="time-capsule" title={w.t('news.keptRow')} onPress={() => nav.open('keep-up-news')} testID="notifications-kept" /> : null}
             </Padded>
           ) : (
             <Skeleton shape="list" />

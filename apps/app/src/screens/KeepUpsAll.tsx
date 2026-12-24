@@ -18,13 +18,15 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { onKeepUpSettings, openKeepUpSettings, setKnown, settingOf } from '../components/KeepUp';
 import { UndoBar, useUndo } from '../components/Undo';
 import { useApp } from '../context';
+import { downloadsSupported } from '../downloads';
+import { roundUpOfflineOn } from '../round-up-offline';
 import type { KeptPerson } from './KeepUps';
 import type { Navigate } from './Shell';
 
 const SEARCH_FROM = 10;
 
 export function KeepUpsAll({ nav }: { nav: Navigate }) {
-  const { w, session, snap, prefs, setPrefs } = useApp();
+  const { w, session, snap, prefs, setPrefs, lite } = useApp();
   const me = snap.me?.userId ?? '';
   const [people, setPeople] = useState<KeptPerson[] | null>(null);
   const [saver, setSaver] = useState<boolean | null>(null);
@@ -98,6 +100,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
           </View>
         </Padded>
         {saver === null ? null : <Check label={w.t('keepAll.saver')} hint={w.t('keepAll.saverHint')} checked={saver} onChange={(on) => { setSaver(on); void setPush({ saverRoundUps: on }).then((ok) => ok || setSaver(!on)); }} testID="keep-all-saver" />}
+        {downloadsSupported() ? <Check label={w.t('keepAll.offline')} hint={w.t('keepAll.offlineHint')} checked={roundUpOfflineOn({ choice: prefs.roundUpOffline, saver: prefs.videoQuality === 'data-saver', lite })} onChange={(roundUpOffline) => setPrefs({ roundUpOffline })} testID="keep-all-ready" /> : null}
         {note ? <Padded><Text variant="meta.footnote" accessibilityLiveRegion="polite" style={{ paddingVertical: space.sm }} testID="keep-all-note">{note}</Text></Padded> : null}
       </Section>
       {people === null ? (

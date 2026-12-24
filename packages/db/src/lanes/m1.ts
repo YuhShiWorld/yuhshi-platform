@@ -365,6 +365,15 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN push_saver boolean NOT NULL DEFAULT false;
       -- "Make it quieter?": who was suggested last and when, so it comes once a month at most.
       ALTER TABLE users ADD COLUMN push_quieter jsonb;
+      -- The one Live a week its host marked as important.
+      ALTER TABLE pub_streams ADD COLUMN important boolean NOT NULL DEFAULT false;
+      -- When a list became public, noted by the database itself, so whoever keeps up can hear of it once.
+      ALTER TABLE saved_lists ADD COLUMN public_at timestamptz;
+      CREATE FUNCTION saved_lists_public() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+        IF NEW.visibility = 'public' AND (TG_OP = 'INSERT' OR OLD.visibility <> 'public') THEN NEW.public_at := COALESCE(NEW.public_at, NEW.updated_at); END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER saved_lists_public BEFORE INSERT OR UPDATE ON saved_lists FOR EACH ROW EXECUTE FUNCTION saved_lists_public();
     `,
   },
 ];

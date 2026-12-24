@@ -8,6 +8,7 @@ import type { KeepUpPreset } from '@yuhshi/registers/keepup';
 import { useApp } from '../context';
 import { setUnread } from '../dots';
 import { onAlerts, preparePush, pushNow, pushOff } from '../push';
+import { useRoundUpOffline } from '../round-up-offline';
 import { openNote } from '../push-open';
 import { onEveryKeepUp } from './KeepUp';
 import type { Navigate } from '../screens/Shell';
@@ -18,6 +19,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
   const saver = prefs.videoQuality === 'data-saver';
   const start = useRef(prefs.keepUpStart);
   start.current = prefs.keepUpStart;
+  useRoundUpOffline();
   const online = snap.connection !== 'offline';
   useEffect(() => {
     if (!me || !online) return;
