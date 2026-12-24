@@ -3785,6 +3785,8 @@ def run():
                 errs = [e for e in errors if 'Failed to load resource' not in e]
                 if problems or errs:
                     report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
+                    # Said at once too: a run that is stopped half way (a time limit, a crash) keeps what it found.
+                    print('L20 found:', report[-1], flush=True)
                 ctx.close()
 
         # Keyboard only: every control on the sign-in screen is reachable and shows focus.

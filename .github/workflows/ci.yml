@@ -122,13 +122,15 @@ jobs:
   # perfectly on all devices and browsers if applicable across the entire YuhShi ecosystem"), for the screens people
   # use most and everywhere people write. Chromium above covers Chrome, Edge, Android and Samsung Internet.
   other-browsers:
-    name: App screens in ${{ matrix.browser }}
+    # In three parts for each browser (2026-12-24: Firefox was cut off at 25 minutes on main as screens were added).
+    name: App screens in ${{ matrix.browser }} (part ${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         browser: [webkit, firefox]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -170,7 +172,7 @@ jobs:
         # run before the remaining states are checked; only then is the whole run tried once more. A crash in the second
         # run, or any problem the checks find, fails as before.
         run: |
-          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,m5-tickets-buy,m5-tickets-host,m5-tickets-form,m5-closed-gifts,m4-invite-new,m1-find-me,m5-biz,m5-biz-form,m5-team,m5-team-seats,m2-text-photo,m4-game-choose,m4-game-draw,m4-group-,m4-spin-start,m4-quiz-start,m3-edit-site,m3-store-family-share,m3-store-team-app,m3-item-words-rate,m3-work-words,m2-post-rows,m2-hop-tip,m1-permissions,m1-perm-,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
+          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_SHARD=$(( ${{ matrix.part }} - 1 ))/3 L20_STATES=m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,m5-tickets-buy,m5-tickets-host,m5-tickets-form,m5-closed-gifts,m4-invite-new,m1-find-me,m5-biz,m5-biz-form,m5-team,m5-team-seats,m2-text-photo,m4-game-choose,m4-game-draw,m4-group-,m4-spin-start,m4-quiz-start,m3-edit-site,m3-store-family-share,m3-store-team-app,m3-item-words-rate,m3-work-words,m2-post-rows,m2-hop-tip,m1-permissions,m1-perm-,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
           run && exit 0
           grep -q 'L20 page crashed' /tmp/l20-run.log || exit 1
           echo "The browser's page process crashed; checking every state again once."
@@ -179,7 +181,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: l20-${{ matrix.browser }}
+          name: l20-${{ matrix.browser }}-part-${{ matrix.part }}
           path: /tmp/l20-${{ matrix.browser }}
           retention-days: 7
 
