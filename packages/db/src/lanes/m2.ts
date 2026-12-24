@@ -99,4 +99,11 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX now_waitlist_country ON now_waitlist (country);
     `,
   },
+  {
+    // Message signs in YuhTurns (registers/chat.v1.json signs): when one of the other person's devices first had the
+    // turn (Received). Read is the turn's own opened_at. Nothing else about either person is kept; the row goes with its
+    // YuhShi as before.
+    id: 'm2_005_turn_received',
+    sql: `ALTER TABLE exchange_turns ADD COLUMN received_at timestamptz;`,
+  },
 ];

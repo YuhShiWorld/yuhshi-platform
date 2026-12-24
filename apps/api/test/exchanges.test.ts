@@ -397,3 +397,56 @@ describe('exchange-turn rules and notifications (owner, 2026-12-09)', () => {
     expect((await app.inject({ url: '/v1/notifications', headers: auth(ama.sessionToken) })).json().items).toEqual([]);
   });
 });
+
+describe('message signs in YuhTurns (registers/chat.v1.json signs; M2)', () => {
+  it('shows Sent, then Received when their device has it, then Read when they open it, only with Read shared both ways', async () => {
+    const { ama, ana, a } = await paired();
+    await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Ẹ káàárọ̀ means good morning.' });
+    const signNow = async () => (await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(ama.sessionToken) })).json().sign;
+    expect((await mine(ama.sessionToken))[0]?.turns[0]).toMatchObject({ sign: 'sent' });
+    expect(await signNow()).toBe('sent');
+    await mine(ana.sessionToken);
+    expect(await signNow()).toBe('received');
+    await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/opened`, headers: auth(ana.sessionToken) });
+    expect(await signNow()).toBe('read');
+    expect((await mine(ama.sessionToken))[0]?.turns[0]).toMatchObject({ sign: 'read' });
+    // Ana switches Read off: Ama sees Received only, and Ana would not see Ama's Read either.
+    await app.inject({ method: 'PUT', url: '/v1/me/chat-signs', headers: auth(ana.sessionToken), payload: { read: false } });
+    expect(await signNow()).toBe('received');
+    expect((await mine(ama.sessionToken))[0]?.turns[0]).toMatchObject({ sign: 'received' });
+    // Nobody else learns anything.
+    const raj = await member('raj@example.com', 'raj.k');
+    expect((await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(raj.sessionToken) })).json()).toMatchObject({ doing: null, sign: null });
+  });
+
+  it('says what the other person is doing for a few seconds, never what, and only when both share it', async () => {
+    const { ama, ana, a } = await paired();
+    const doing = async (token: string) => (await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(token) })).json().doing;
+    const tell = (token: string, what: unknown) => app.inject({ method: 'POST', url: `/v1/exchanges/${a}/doing`, headers: auth(token), payload: { doing: what } });
+    expect((await tell(ama.sessionToken, 'singing')).statusCode).toBeGreaterThanOrEqual(400);
+    await tell(ama.sessionToken, 'video');
+    expect(await doing(ana.sessionToken)).toBe('video');
+    expect(await doing(ama.sessionToken)).toBeNull();
+    // It ends by itself, and at once when told.
+    clock = new Date(clock.getTime() + 9000);
+    expect(await doing(ana.sessionToken)).toBeNull();
+    await tell(ama.sessionToken, 'writing');
+    await tell(ama.sessionToken, null);
+    expect(await doing(ana.sessionToken)).toBeNull();
+    // Ana switches writing signs off: she neither sees Ama's nor is seen.
+    await app.inject({ method: 'PUT', url: '/v1/me/chat-signs', headers: auth(ana.sessionToken), payload: { doing: false } });
+    await tell(ama.sessionToken, 'writing');
+    expect(await doing(ana.sessionToken)).toBeNull();
+    await tell(ana.sessionToken, 'writing');
+    expect(await doing(ama.sessionToken)).toBeNull();
+  });
+
+  it('shows nothing across a block', async () => {
+    const { ama, ana, a } = await paired();
+    await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Hello' });
+    await app.inject({ method: 'POST', url: `/v1/exchanges/${a}/doing`, headers: auth(ama.sessionToken), payload: { doing: 'writing' } });
+    await op(ana.sessionToken, 'block.added', newId('block'), { userId: ama.userId });
+    expect((await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(ana.sessionToken) })).json()).toMatchObject({ doing: null, sign: null });
+    expect((await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(ama.sessionToken) })).json()).toMatchObject({ doing: null, sign: null });
+  });
+});
