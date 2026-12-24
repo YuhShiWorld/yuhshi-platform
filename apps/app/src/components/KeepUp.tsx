@@ -154,6 +154,8 @@ export function KeepUpSettingsHost() {
     <>
       {/* Mounted only while open, so it lands above a sheet that is already open (details, a person's card). */}
       {open ? <AppSheet
+        // A sheet that turns into another person or event starts at its top.
+        key={`${open.target}:${open.targetId}`}
         open
         title={w.t(open.target === 'event' ? 'eventAlerts.title' : view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
         onClose={() => setOpen(null)}

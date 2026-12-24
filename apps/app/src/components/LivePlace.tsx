@@ -13,6 +13,7 @@ export function LivePlace({ value, onChange }: { value: string | null; onChange:
   const options = useMemo(() => [{ value: NONE, label: w.t('livePlace.none') }, ...placeOptions(w, w.lang)], [w]);
   return (
     <View style={{ gap: space.xs }} testID="live-place">
+      <Text variant="label.control" color={cinema.ink} aria-hidden>{w.t('livePlace.label')}</Text>
       <Choice first={[NONE]} label={w.t('livePlace.label')} value={value ?? NONE} onChange={(v) => onChange(v === NONE ? null : v)} options={options} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="live-place-choice" />
       <Text variant="meta.footnote" color={cinema.inkSoft}>{w.t('livePlace.hint')}</Text>
     </View>
