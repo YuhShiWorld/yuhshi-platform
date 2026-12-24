@@ -166,8 +166,8 @@ export function KeepUpSettingsHost() {
     <>
       {/* Mounted only while open, so it lands above a sheet that is already open (details, a person's card). */}
       {open ? <AppSheet
-        // A sheet that turns into another person or event starts at its top.
-        key={`${open.target}:${open.targetId}`}
+        // A sheet that turns into another person or event, or into every detail, starts at its top.
+        key={`${open.target}:${open.targetId}:${view}`}
         open
         title={w.t(open.target === 'event' ? 'eventAlerts.title' : isThing(open.target) ? 'keepUpAlerts.title' : view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
         onClose={() => setOpen(null)}
@@ -180,6 +180,8 @@ export function KeepUpSettingsHost() {
         {value && isThing(open.target) ? (
           <ThingAlerts
             target={open.target}
+            details={view === 'details'}
+            onDetails={(on) => setView(on ? 'details' : 'alerts')}
             name={open.name}
             value={value}
             onChange={(s) => save(open, s)}

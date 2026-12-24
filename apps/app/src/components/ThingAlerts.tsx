@@ -18,9 +18,8 @@ export function thingChoiceWords(t: ThingTarget, p: KeepUpPreset): { name: WordK
   return { name: (p === 'live-only' ? 'things.live-only' : `keepUpAlerts.${p}`) as WordKey, hint: (OWN_HINTS.includes(p) ? `things.hint.${p}` : `keepUpAlerts.hint.${p}`) as WordKey };
 }
 
-export function ThingAlerts({ target, name, value, onChange, onClose, onStop }: { target: ThingTarget; name: string; value: KeepUpSetting; onChange: (s: KeepUpSetting) => void; onClose: () => void; onStop: () => void }) {
+export function ThingAlerts({ target, details, onDetails, name, value, onChange, onClose, onStop }: { target: ThingTarget; /** My choice: every kind, where, and pause. */ details: boolean; onDetails: (on: boolean) => void; name: string; value: KeepUpSetting; onChange: (s: KeepUpSetting) => void; onClose: () => void; onStop: () => void }) {
   const { w } = useApp();
-  const [details, setDetails] = useState(false);
   const chosen = thingPreset(target, value);
   const paused = isPaused(value, new Date());
   const until = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
@@ -37,7 +36,7 @@ export function ThingAlerts({ target, name, value, onChange, onClose, onStop }: 
   if (details)
     return (
       <View testID="thing-details">
-        <Row icon="back" title={w.t('keepUpAlerts.back')} onPress={() => setDetails(false)} testID="thing-back" />
+        <Row icon="back" title={w.t('keepUpAlerts.back')} onPress={() => onDetails(false)} testID="thing-back" />
         <View style={{ gap: space.md, paddingTop: space.md }}>
           {thingKinds(target).map((k) => (
             <View key={k} style={{ gap: space.xs }}>
@@ -57,7 +56,7 @@ export function ThingAlerts({ target, name, value, onChange, onClose, onStop }: 
       <View accessibilityRole="radiogroup" accessibilityLabel={w.t('keepUpAlerts.title', { name })} {...({ dataSet: { menu: 'thing-alerts', order: 'scale' } } as object)}>
         {thingPresets(target).map((p) => {
           const say = thingChoiceWords(target, p);
-          return <Row key={p} icon={KEEP_UP_ALERT_ICONS[p as keyof typeof KEEP_UP_ALERT_ICONS]} title={w.t(say.name)} detail={w.t(say.hint)} chosen={p === chosen} onPress={() => { onChange(applyThing(target, p, value)); if (p === 'choice') setDetails(true); else onClose(); }} testID={`thing-${p}`} />;
+          return <Row key={p} icon={KEEP_UP_ALERT_ICONS[p as keyof typeof KEEP_UP_ALERT_ICONS]} title={w.t(say.name)} detail={w.t(say.hint)} chosen={p === chosen} onPress={() => { onChange(applyThing(target, p, value)); if (p === 'choice') onDetails(true); else onClose(); }} testID={`thing-${p}`} />;
         })}
         {byBeingIn(target) ? null : <Row icon="leave" danger action title={w.t('keepUpSettings.stop')} onPress={onStop} testID="thing-stop" />}
       </View>
@@ -94,7 +93,7 @@ export function KeepUpThing({ target, id, name, named = false }: { target: Thing
     if (!kept) startThing(session, me, target, id);
     openThingAlerts(target, id, name);
   };
-  return <Button size="sm" selected={kept} icon={kept ? 'check' : 'add'} label={kept ? w.t('things.keepingUp') : named ? w.t('things.keepUpWith', { name }) : w.t('things.keepUp')} accessibilityLabel={w.t(kept ? 'things.keepingUpWith' : 'things.keepUpWith', { name })} onPress={press} testID={`thing-keep-${target}`} />;
+  return <Button size="sm" {...(named ? { variant: 'secondary' as const } : {})} selected={kept} icon={kept ? 'check' : 'add'} label={kept ? w.t('things.keepingUp') : named ? w.t('things.keepUpWith', { name }) : w.t('things.keepUp')} accessibilityLabel={w.t(kept ? 'things.keepingUpWith' : 'things.keepUpWith', { name })} onPress={press} testID={`thing-keep-${target}`} />;
 }
 export function startThing(session: ReturnType<typeof useApp>['session'], me: string, target: ThingTarget, id: string): void {
   const setting = thingStart(target);

@@ -13,7 +13,7 @@ import { compareLabels } from '@yuhshi/registers/menu-order';
 import { applyThing, isThing, push as P, startSetting, STARTS, thingPreset, thingPresets, thingStart, type PushPrefs, type ThingTarget } from '@yuhshi/registers/push';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { iconSize, parts, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Check, Choice, EmptyState, Icon, KEEP_UP_ALERT_ICONS, KeyboardGroup, Row, Skeleton, Text, TextField, threadHue, useTheme } from '@yuhshi/ui';
+import { Avatar, Banner, Button, Check, Choice, EmptyState, Flag, Icon, KEEP_UP_ALERT_ICONS, KeyboardGroup, Row, Skeleton, Text, TextField, threadHue, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { LetterNote } from '../components/LetterNote';
@@ -142,7 +142,6 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
     }
     openKeepUpSettings({ target: t.target, targetId: t.id, name: thingName(w, t), hide: () => setThings((l) => l.filter((x) => !(x.target === t.target && x.id === t.id))), restore: () => undefined });
   };
-  const places = useMemo(() => placeOptions(w, w.lang).map(({ status: _s, ...o }) => o), [w]);
 
   return (
     <Page testID="keep-ups-all">
@@ -185,7 +184,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
           {entries.length > SEARCH_FROM ? <Padded><TextField label={w.t('keepAll.search')} value={query} onChangeText={setQuery} testID="keep-all-search" /></Padded> : null}
           <Section title={w.t(kinds.some((k) => k !== 'person') ? 'things.all' : 'keepAll.people')} hint={w.t('keepAll.hint')}>
             <Padded>
-              {bar ?? (entries.length > 1 ? <View style={{ flexDirection: 'row', paddingVertical: space.sm }}><Button size="sm" variant="secondary" icon="check" label={w.t('keepAll.many')} onPress={() => setPicked(new Set())} testID="keep-all-many" /></View> : null)}
+              {bar ?? (entries.length > 1 ? <View style={{ flexDirection: 'row', paddingVertical: space.sm }}><Button size="sm" variant="secondary" icon="check" label={w.t(kinds.some((k) => k !== 'person') ? 'things.many' : 'keepAll.many')} onPress={() => setPicked(new Set())} testID="keep-all-many" /></View> : null)}
               <UndoBar state={undo} testID="keep-all-undo" />
             </Padded>
             {!shown.length ? <Padded><Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" style={{ paddingVertical: space.md }} testID="keep-all-no-match">{w.t('chat.noMatch')}</Text></Padded> : null}
@@ -217,12 +216,12 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
         <TopicPicker value={null} onChange={(t) => t && start({ target: 'topic', id: topicKey(t), name: topicName(t) })} testID="keep-all-topic" />
       </AppSheet>
       <AppSheet open={adding === 'place'} title={w.t('things.add.place')} onClose={() => setAdding(null)} testID="keep-all-place-sheet">
-        <Choice<string> flush layout="list" label={w.t('things.add.place')} value={null} options={places} onChange={(c) => start({ target: 'place', id: c, name: null })} search={{ label: w.t('country.search'), empty: (q) => w.t('country.noResults', { query: q }) }} testID="keep-all-place" />
+        <PlaceList onChoose={(c) => start({ target: 'place', id: c, name: null })} />
       </AppSheet>
       <AppSheet open={adding === 'blog-topic'} title={w.t('things.add.blog')} onClose={() => setAdding(null)} testID="keep-all-blog-sheet">
-        {blog === null ? <Skeleton shape="list" rows={4} /> : blog === 'offline' || !blog.length ? <Banner tone="info" icon={blog === 'offline' ? 'offline' : 'yuhshi'} message={w.t(blog === 'offline' ? 'things.blogOffline' : 'things.blogNone')} testID="keep-all-blog-none" /> : <Choice<string> flush layout="list" label={w.t('things.add.blog')} value={null} options={blog.map((t) => ({ value: t.id, label: t.name }))} onChange={(id) => start({ target: 'blog-topic', id, name: blog.find((t) => t.id === id)?.name ?? null })} testID="keep-all-blog" />}
+        {blog === null ? <Skeleton shape="list" rows={4} /> : blog === 'offline' || !blog.length ? <Banner tone="info" icon={blog === 'offline' ? 'offline' : 'yuhshi'} message={w.t(blog === 'offline' ? 'things.blogOffline' : 'things.blogNone')} testID="keep-all-blog-none" /> : <Choice<string> flush layout="full" label={w.t('things.add.blog')} value={null} options={blog.map((t) => ({ value: t.id, label: t.name }))} onChange={(id) => start({ target: 'blog-topic', id, name: blog.find((t) => t.id === id)?.name ?? null })} testID="keep-all-blog" />}
       </AppSheet>
-      <AppSheet open={changing} title={w.t('keepAll.changeTitle')} onClose={() => setChanging(false)} testID="keep-all-sheet">
+      <AppSheet open={changing} title={w.t(kinds.some((k) => k !== 'person') ? 'things.changeTitle' : 'keepAll.changeTitle')} onClose={() => setChanging(false)} testID="keep-all-sheet">
         <View {...({ dataSet: { menu: 'keep-all-change', order: 'scale' } } as object)}>
           {forAll.map((p) => <Row key={p} icon={KEEP_UP_ALERT_ICONS[p as keyof typeof KEEP_UP_ALERT_ICONS]} title={w.t(`keepUpAlerts.${p}` as WordKey)} detail={w.t(`keepUpAlerts.hint.${p}` as WordKey)} action onPress={() => change(w.t('keepAll.changed', { what: w.t(`keepUpAlerts.${p}` as WordKey) }), (s, t) => (t === 'person' ? applyPreset('person', p, s) : isThing(t) ? applyThing(t, p, s) : s))} testID={`keep-all-to-${p}`} />)}
         </View>
@@ -233,5 +232,22 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
         </View>
       </AppSheet>
     </Page>
+  );
+}
+
+/** Every country and territory with its flag, A to Z, found by typing: open at once, since choosing one is all this sheet is for. */
+function PlaceList({ onChoose }: { onChoose: (code: string) => void }) {
+  const { w } = useApp();
+  const [query, setQuery] = useState('');
+  const all = useMemo(() => [...placeOptions(w, w.lang)].sort((a, b) => compareLabels(a.label, b.label, w.lang)), [w]);
+  const shown = query.trim() ? findMatches(all, query, { name: (o) => o.label, also: (o) => [o.keywords], code: (o) => o.value }) : all;
+  return (
+    <KeyboardGroup style={{ gap: space.sm }}>
+      <TextField label={w.t('country.search')} value={query} onChangeText={setQuery} testID="keep-all-place-search" />
+      <View testID="keep-all-place">
+        {shown.map((o) => <Row key={o.value} leading={<Flag code={o.value} size={24} />} title={o.label} action onPress={() => onChoose(o.value)} testID={`keep-all-place-${o.value}`} />)}
+        {shown.length ? null : <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" style={{ paddingVertical: space.md }}>{w.t('country.noResults', { query })}</Text>}
+      </View>
+    </KeyboardGroup>
   );
 }

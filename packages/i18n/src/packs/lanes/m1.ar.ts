@@ -763,6 +763,8 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "things.keepingUpWith": "أنت تتابع {name}. يفتح ما يصلك.",
   "things.offline": "يُحفظ هذا ويُرسل عندما تعود إلى الاتصال.",
   "things.all": "كل ما تتابعه",
+  "things.changeTitle": "لكل ما اخترته",
+  "things.many": "تغيير عدة معًا",
   "things.kind": "عرض",
   "things.kind.all": "الكل",
   "things.kind.person": "أشخاص",

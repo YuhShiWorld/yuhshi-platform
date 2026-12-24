@@ -764,6 +764,8 @@ export const m1En = {
   "things.keepingUpWith": "Keeping up with {name}. Opens what you hear.",
   "things.offline": "This is kept and sent when you are back online.",
   "things.all": "Everything you keep up with",
+  "things.changeTitle": "For everything you chose",
+  "things.many": "Change several",
   "things.kind": "Show",
   "things.kind.all": "Everything",
   "things.kind.person": "People",
