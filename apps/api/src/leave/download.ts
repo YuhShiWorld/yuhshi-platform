@@ -61,6 +61,8 @@ export async function gather(db: Db, me: string): Promise<Record<string, Array<R
   // A YuhChat reads as both sides, as it does in the app; what was removed stays removed.
   const chats = (out.chats ?? []).map((c) => c.id);
   if (chats.length) out.chat_messages = (await db.query<Record<string, unknown>>("SELECT chat_id, sender_id, words, attachment_kind, at, edited_at FROM chat_messages WHERE chat_id = ANY($1) AND removed_at IS NULL AND NOT ($2 = ANY(hidden_for)) ORDER BY chat_id, at", [chats, me])).map((r) => (ids.add(r.sender_id as string), r));
+  // Both sides of a conversation with YuhShi; who at YuhShi answered is not theirs to have.
+  if (out.support_cases?.length) out.support_messages = await db.query<Record<string, unknown>>("SELECT case_id, CASE WHEN staff_id IS NULL THEN 'you' ELSE 'YuhShi' END AS written_by, words, translated, at FROM support_messages WHERE case_id = ANY($1) ORDER BY case_id, at", [out.support_cases.map((c) => c.id)]);
   const names = new Map((await db.query<{ owner_id: string; name: string }>("SELECT owner_id, name FROM usernames WHERE status = 'current' AND owner_id = ANY($1)", [[...ids]])).map((r) => [r.owner_id, `@${r.name}`]));
   // Wherever an id stands, also inside a list or a note of what happened, people are named as they are in YuhShi.
   return JSON.parse(JSON.stringify(out).replace(/usr_[0-9A-Z]{26}/g, (id) => (id === me ? 'you' : (names.get(id) ?? 'Deleted account')))) as typeof out;

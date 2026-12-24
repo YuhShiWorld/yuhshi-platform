@@ -1,0 +1,26 @@
+/** Which conversation with YuhShi is open, and how a new one starts (registers/support.v1.json; build session M1). */
+import type { Navigate } from './screens/Shell';
+
+let openId: string | null = null;
+let start: { topic?: string; words?: string } = {};
+const listeners = new Set<() => void>();
+export const supportCase = () => openId;
+export function onSupportCase(l: () => void): () => void {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+}
+export function openCase(nav: Navigate, id: string): void {
+  openId = id;
+  listeners.forEach((l) => l());
+  nav.open('profile.support.case');
+}
+/** Opens "Write to us", filled in if something is known; the person checks it and sends it. */
+export function writeToSupport(nav: Navigate, with_: { topic?: string; words?: string } = {}): void {
+  start = with_;
+  nav.open('profile.support.write');
+}
+export function takeStart(): { topic?: string; words?: string } {
+  const s = start;
+  start = {};
+  return s;
+}

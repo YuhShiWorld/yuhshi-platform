@@ -85,4 +85,18 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX drop_cuts_drop ON drop_cuts (drop_id);
     `,
   },
+  {
+    // YuhHop opens in your country (open build list B9): who saw "YuhHop opens in your country soon. We'll tell you
+    // when." Only the person and their country; told once when it opens there, then the row goes. Removed with the
+    // account (ON DELETE CASCADE) and when the person turns the notice off (they are then never told).
+    id: 'm2_004_hop_waitlist',
+    sql: `
+      CREATE TABLE now_waitlist (
+        user_id   text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        country   text        NOT NULL,
+        asked_at  timestamptz NOT NULL
+      );
+      CREATE INDEX now_waitlist_country ON now_waitlist (country);
+    `,
+  },
 ];

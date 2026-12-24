@@ -11,14 +11,16 @@ import { plainWordsFor } from '@yuhshi/registers/name-words';
 import { Button } from '@yuhshi/ui';
 import { openAssist } from '../assist';
 import { askHardToFind } from '../hard-to-find';
+import { useFound } from '../search';
 import { AllPlaces } from './AllPlaces';
 import { CONTENT_MAX, HomeBar, Padded, TopBar } from './Chrome';
+import { SearchResults } from './SearchResults';
 
 /**
  * Search (owner, 2026-12-03: the search circle at the top right of every main screen and the viewer), also opened
  * with Ctrl+K or ⌘K (L16 section 10): screens by name in the person's language, and countries, each opening a set
- * of videos from there. Esc closes it and never counts toward Quick hide. People and videos join when the server's
- * search is built (blocked people never show, and finding someone never opens a message).
+ * of videos from there. Esc closes it and never counts toward Quick hide. People, videos and apps come from the server
+ * (`SearchResults`; blocked people never show, and finding someone never opens a message).
  */
 export function useJumpKeys(open: () => void) {
   useEffect(() => {
@@ -77,6 +79,10 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
     const list = Object.keys((countries as { countries: Record<string, unknown> }).countries).map((code) => ({ code, name: w.country(code) }));
     return findMatches(list, query, { name: (c) => c.name, code: (c) => c.code }).slice(0, 8);
   }, [query, w]);
+  const server = useFound(query);
+  const others = server.people.length + server.videos.length + server.apps.length > 0;
+  // "Nothing found" only once the server has answered too.
+  const nothing = !found.length && !others && (server.state === 'ready' || server.state === 'idle' || server.state === 'offline' || server.state === 'slow');
   useEffect(() => setActive(0), [query]);
 
   // Esc closes first (captured before Quick hide sees it); arrows move; Enter opens.
@@ -115,7 +121,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
           <View style={{ paddingTop: space.md }}>
             <TextField
               label={w.t('search.label')}
-              hint={w.t('search.hint')}
+              hint={w.t('search.hintAll')}
               value={query}
               onChangeText={setQuery}
               // On a touch screen the places show whole first; the keyboard comes with a tap in the box.
@@ -139,7 +145,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
         ) : null}
         {/* All of YuhShi, until someone types (owner, 2026-12-23). */}
         {typed ? null : <AllPlaces titles={titles} onGo={onGo} />}
-        {typed ? <Padded>
+        {typed && found.length ? <Padded>
           <Text variant="label.control" tone="secondary">{w.t('search.screens')}</Text>
         </Padded> : null}
         {typed ? <View accessibilityRole="list" aria-live="polite">
@@ -149,7 +155,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
                 <Row title={s.title} match={shownQuery} detail={s.where ?? undefined} onPress={() => onGo(s.id)} testID={`jump-${s.id}`} />
               </View>
             ))
-          ) : (
+          ) : !nothing ? null : (
             <Padded>
               <Text variant="body.primary" tone="secondary">{places.length ? w.t('jump.none') : w.t('search.none')}</Text>
               {query.trim() ? (
@@ -162,6 +168,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
             </Padded>
           )}
         </View> : null}
+        {typed ? <SearchResults found={server} onGo={onGo} onClose={onClose} again={server.again} /> : null}
         </KeyboardGroup>
       </KeyboardScroll>
     </View>

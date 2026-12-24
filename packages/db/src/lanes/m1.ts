@@ -200,4 +200,83 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX account_downloads_user ON account_downloads (user_id, asked_at);
     `,
   },
+  {
+    // YuhSupport and live help (registers/support.v1.json).
+    id: 'm1_006_support',
+    sql: `
+      CREATE TABLE support_cases (
+        id text PRIMARY KEY,
+        number text NOT NULL UNIQUE,
+        -- Empty for someone who can't sign in: they come back with the private link (open_key), and may leave an email.
+        user_id text REFERENCES users (id),
+        open_key text UNIQUE,
+        email text,
+        topic text NOT NULL,
+        lang text NOT NULL,
+        details jsonb NOT NULL,
+        urgent boolean NOT NULL,
+        state text NOT NULL CHECK (state IN ('open', 'answered', 'closed')),
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        closed_at timestamptz,
+        stars int CHECK (stars BETWEEN 1 AND 5),
+        mailed_at timestamptz,
+        CHECK ((user_id IS NULL) = (open_key IS NOT NULL))
+      );
+      CREATE INDEX support_cases_user ON support_cases (user_id, updated_at DESC);
+      CREATE INDEX support_cases_state ON support_cases (state, updated_at);
+      CREATE TABLE support_messages (
+        id text PRIMARY KEY,
+        case_id text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE,
+        -- Who at YuhShi wrote it; empty for the person's own words.
+        staff_id text REFERENCES users (id),
+        words text NOT NULL,
+        translated text,
+        photo_id text,
+        at timestamptz NOT NULL,
+        received_at timestamptz,
+        read_at timestamptz
+      );
+      CREATE INDEX support_messages_case ON support_messages (case_id, at);
+      CREATE TABLE support_looks (staff_id text NOT NULL REFERENCES users (id), case_id text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE, what text NOT NULL CHECK (what IN ('case', 'cart')), at timestamptz NOT NULL);
+      CREATE INDEX support_looks_case ON support_looks (case_id, at);
+    `,
+  },
+  {
+    // Search for people and videos: the start of every word of a name or title, so finding is quick at any size. The
+    // database notes by itself whose words changed; the server folds them (accents, case) the way `findMatches` does.
+    id: 'm1_007_search',
+    sql: `
+      CREATE TABLE search_terms (kind text NOT NULL CHECK (kind IN ('person', 'video')), id text NOT NULL, term text NOT NULL, PRIMARY KEY (kind, id, term));
+      CREATE INDEX search_terms_start ON search_terms (kind, term text_pattern_ops);
+      CREATE TABLE search_waiting (kind text NOT NULL, id text NOT NULL, PRIMARY KEY (kind, id));
+      CREATE FUNCTION search_person() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('person', NEW.id) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_users AFTER INSERT OR UPDATE OF display_name, display_name_script ON users FOR EACH ROW EXECUTE FUNCTION search_person();
+      CREATE FUNCTION search_username() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF TG_OP <> 'INSERT' THEN INSERT INTO search_waiting VALUES ('person', OLD.owner_id) ON CONFLICT DO NOTHING; END IF;
+        IF TG_OP <> 'DELETE' THEN INSERT INTO search_waiting VALUES ('person', NEW.owner_id) ON CONFLICT DO NOTHING; END IF;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_usernames AFTER INSERT OR UPDATE OR DELETE ON usernames FOR EACH ROW EXECUTE FUNCTION search_username();
+      CREATE FUNCTION search_video() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('video', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_videos AFTER INSERT OR DELETE OR UPDATE OF title, topic, hashtags, status ON video_posts FOR EACH ROW EXECUTE FUNCTION search_video();
+      CREATE FUNCTION search_video_words() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('video', CASE WHEN TG_OP = 'DELETE' THEN OLD.video_id ELSE NEW.video_id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_translations AFTER INSERT OR UPDATE OR DELETE ON video_translations FOR EACH ROW EXECUTE FUNCTION search_video_words();
+      INSERT INTO search_waiting SELECT 'person', id FROM users ON CONFLICT DO NOTHING;
+      INSERT INTO search_waiting SELECT 'video', id FROM video_posts ON CONFLICT DO NOTHING;
+    `,
+  },
 ];

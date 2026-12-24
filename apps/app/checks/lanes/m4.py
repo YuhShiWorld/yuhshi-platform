@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LEARN = '/home/lessons'
 EXPLORE = '/world/explore'
 EXPLORE_EDIT = '/world/explore/details'
+DAY = '/world/yuhshi-day'
 
 STATES = [
     ('m4-learn-home', LEARN, True, 'm4-learn-home'),
@@ -27,14 +28,16 @@ STATES = [
     ('m4-lesson-asking', LEARN, True, 'm4-lesson-asking'),
     ('m4-lesson-ratings', LEARN, True, 'm4-lesson-ratings'),
     ('m4-lesson-details', LEARN, True, 'm4-lesson-details'),
+    ('m4-lesson-public', LEARN, True, 'm4-lesson-public'),
     ('m4-course', LEARN, True, 'm4-course'),
     ('m4-course-paid', LEARN, True, 'm4-course-paid'),
     ('m4-course-checkout', LEARN, True, 'm4-course-checkout'),
     ('m4-course-bought', LEARN, True, 'm4-course-bought'),
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
+    ('m4-course-public', LEARN, True, 'm4-course-public'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
-    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')]
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', {'card-world': '/world'}.get(x, DAY), True, f'm4-day-{x}') for x in ('card-world', 'far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
@@ -104,6 +107,58 @@ def experiences(st):
             experience(3, title='Learn three songs on the mbira', kind='workshop', place='ZW', priceCents=1500, cover=False, host={'userId': 'usr_t', 'username': 'tendai.moyo', 'displayName': 'Tendai Moyo', 'country': 'ZW'}, sessions=[time(5, 12)])]
 
 
+
+# YuhShi Day: the clock is set to the moment each picture is about.
+DAY_AT = {'far': '2026-12-24T18:00:00Z', 'soon': '2027-10-02T12:18:00Z', 'soon-reminding': '2027-10-02T12:18:00Z', 'recap': '2027-10-10T08:00:00Z', 'recap-empty': '2027-10-10T08:00:00Z'}
+STAMP = {'year': 2027, 'yours': 'GH', 'theirs': 'BR', 'at': '2027-10-09T09:20:00.000Z', 'with': 'Lucas'}
+
+
+def day_answer(st, path):
+    x = st[len('m4-day-'):]
+    if x == 'offline':
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+    has = x in ('on-stamped', 'stamp', 'recap')
+    if path == '/v1/day/recap':
+        people = [{'userId': 'usr_l', 'name': 'Lucas Almeida', 'username': 'lucas.almeida', 'country': 'BR', 'minutes': 18, 'keepingUp': False}, {'userId': 'usr_y', 'name': 'Yuki Tanaka', 'username': 'yuki.tanaka', 'country': 'JP', 'minutes': 9, 'keepingUp': True}, {'userId': 'usr_f', 'name': 'Fatoumata Diallo-Christensen', 'username': 'fatou.diallo', 'country': 'SN', 'minutes': None, 'keepingUp': False}] if has else []
+        return 200, {'ok': True, 'year': 2027, 'date': '2027-10-09', 'exchanges': 4 if has else 0, 'countries': ['BR', 'JP', 'SN'] if has else [], 'phrases': 7 if has else 0, 'stamp': STAMP if has else None, 'people': people, 'next': '2028-10-14'}
+    if path == '/v1/day/shelf':
+        return 200, {'ok': True, 'items': ['lst_1', 'lst_2'], 'lessons': ['vid_l1']}
+    if path == '/v1/day/remind':
+        return 200, {'ok': True, 'remind': True}
+    phase = 'soon' if x.startswith('soon') else 'far' if x == 'far' else 'after' if x.startswith('recap') else 'on'
+    return 200, {'ok': True, 'year': 2027, 'date': '2027-10-09', 'timeZone': 'Africa/Accra', 'phase': phase, 'remind': x == 'soon-reminding', 'paused': ['live', 'exchange'] if x == 'paused' else [], 'stamp': STAMP if has else None, 'todo': {'exchange': has, 'phrase': True, 'mission': False} if phase == 'on' else None}
+
+
+def day(page, tid, x):
+    if x.startswith('card-'):
+        tid('day-card').first.wait_for()
+        return tid('day-card').first.scroll_into_view_if_needed()
+    if x in ('far', 'soon', 'soon-reminding'):
+        tid('day-count').wait_for()
+        return tid('day-reminding').wait_for() if x == 'soon-reminding' else None
+    if x.startswith('recap'):
+        if x == 'recap':
+            tid('day-keep-going').click()
+        return tid('day-numbers' if x == 'recap' else 'day-recap').wait_for()
+    if x in ('stamp', 'on-stamped'):
+        # The stamp opens by itself the first time it is seen.
+        tid('day-stamped').wait_for()
+        if x == 'on-stamped':
+            tid('day-keep-going').click()
+            tid('day-stamp-open').first.wait_for()
+        return
+    tid('day-yours').wait_for()
+    if x == 'paused':
+        tid('day-paused').wait_for()
+    if x == 'offline':
+        tid('day-offline').wait_for()
+    if page.locator('[data-testid^=day-stamp-] svg, [data-testid=day-stamped] svg polygon').count() == 0 and x != 'paused':
+        raise AssertionError('the stamp is not drawn')
+    if x == 'on-lower':
+        tid('day-shelf').wait_for()
+        tid('day-shelf').scroll_into_view_if_needed()
+
+
 PAID = ('m4-course-paid', 'm4-course-checkout', 'm4-course-bought')
 HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
 
@@ -113,6 +168,11 @@ def answer(api, method, path, req):
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
     if st.startswith('m4-') and st != 'm4-learn-teaching':
         api.age = 'done'
+    if st.startswith('m4-day-') and path.startswith('/v1/day'):
+        return day_answer(st, path)
+    if st.startswith('m4-day-') and path.startswith('/v1/market/items/'):
+        i = path[-1]
+        return 200, {'ok': True, 'item': {'id': f'lst_{i}', 'code': f'k7m2p9q{i}', 'category': 'recipe-books' if i == '1' else 'beats', 'title': 'Jollof, 12 ways' if i == '1' else 'Amapiano beat pack', 'from': None if i == '1' else 299, 'currency': 'USD', 'licence': i == '2', 'monthly': False, 'preview': 'pages', 'picture': None, 'seller': KOFI}}
     if st.startswith('m4-') and path == '/v1/pay/price':
         return 200, {'ok': True, 'owned': False, 'kind': 'course', 'id': 'crs_1', 'title': 'Everyday Twi for visitors', 'amountMinor': 1200, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
     if path.startswith('/v1/explore/'):
@@ -129,7 +189,7 @@ def answer(api, method, path, req):
         # Before the page's own pictures are ready (`pictures`): an answer that is no picture, so nothing is drawn.
         if path.endswith('/still'):
             return 200, {}
-        mine = st in ('m4-learn-teaching', 'm4-lesson-details', 'm4-course-mine', 'm4-course-details')
+        mine = st in ('m4-learn-teaching', 'm4-lesson-details', 'm4-lesson-public', 'm4-course-mine', 'm4-course-details', 'm4-course-public')
         if path == '/v1/learn/lessons':
             return 200, {'ok': True, 'lessons': lessons(mine) if st.startswith('m4-') and st != 'm4-learn-empty' else []}
         if path == '/v1/learn/courses':
@@ -142,6 +202,8 @@ def answer(api, method, path, req):
             return 200, {'ok': True, 'questions': QUESTIONS}
         if path.endswith('/progress'):
             return 200, {'ok': True, 'finishedSteps': [0], 'finished': False, 'finishedNow': False, 'coursesFinished': []}
+        if path.endswith('/card'):
+            return 200, {'ok': True, 'lesson': {**lessons()[1], 'id': 'vid_l1'}}
         if re.fullmatch(r'/v1/learn/lessons/[^/]+', path):
             return 200, {'ok': True, 'lesson': whole(mine)}
     return None
@@ -221,8 +283,13 @@ def prepare(page, setup):
     if not (setup or '').startswith('m4-'):
         return
     pictures(page)
+    if setup.startswith('m4-day-'):
+        page.clock.set_fixed_time(DAY_AT.get(setup[len('m4-day-'):], '2027-10-09T09:38:00Z'))
     page.reload()
     tid = page.get_by_test_id
+    if setup.startswith('m4-day-'):
+        day(page, tid, setup[len('m4-day-'):])
+        return page.wait_for_timeout(300)
     if setup.startswith('m4-explore-'):
         explore(page, tid, setup[len('m4-explore-'):])
         return page.wait_for_timeout(300)
@@ -270,22 +337,26 @@ def prepare(page, setup):
         lesson_page()
         tid('lesson-ratings').click()
         tid('rate-stars').wait_for()
-    elif setup == 'm4-lesson-details':
+    elif setup in ('m4-lesson-details', 'm4-lesson-public'):
         lesson_page()
         tid('lesson-edit').click()
         tid('edit-step-2-from').wait_for()
-    elif setup in ('m4-course', *PAID, 'm4-course-mine', 'm4-course-details'):
+    elif setup in ('m4-course', *PAID, 'm4-course-mine', 'm4-course-details', 'm4-course-public'):
         tid('learn-view-courses').click()
         tid('course-crs_1').click()
         tid('course-title').wait_for()
         if setup == 'm4-course-checkout':
             tid('course-buy').click()
             tid('pay-go').wait_for()
-        if setup == 'm4-course-details':
+        if setup in ('m4-course-details', 'm4-course-public'):
             tid('course-edit').click()
             tid('course-lesson-1').wait_for()
     else:
         tid('lesson-vid_l1').first.wait_for()
+    if setup.endswith('-public'):
+        box = tid('lesson-public' if setup == 'm4-lesson-public' else 'course-public')
+        box.scroll_into_view_if_needed()
+        box.click()
     page.wait_for_timeout(300)
 
 
@@ -303,8 +374,11 @@ def check(page, name):
             out.append(f'the line has {n} segments for 2 YuhSteps')
     if name.startswith('m4-explore-') and not any(x in name for x in ('host', 'time', 'cancel')) and re.search(r'\d+ booked|\d+ places? left', page.evaluate("() => document.querySelector('#root').innerText")):
         out.append('a guest sees how many booked')
+    # YuhShi Day never says how many people take part, and never ranks anyone (L37).
+    if name.startswith('m4-day-') and re.search(r'\d+ (people|members|others)|rank #|top \d', page.evaluate("() => document.querySelector('#root').innerText")):
+        out.append('YuhShi Day shows a count of people or a ranking')
     # No public counts anywhere in YuhLearn (rule 31).
     words = page.evaluate("() => document.querySelector('#root').innerText")
-    if name not in ('m4-lesson-details',) and re.search(r'\d+ (learners|views|people have finished)', words):
+    if name not in ('m4-lesson-details', 'm4-lesson-public') and re.search(r'\d+ (learners|views|people have finished)', words):
         out.append('a public count shows in YuhLearn')
     return out
