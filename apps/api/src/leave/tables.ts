@@ -129,9 +129,6 @@ export const plans: Record<string, Plan> = {
   work_jobs: shared(['buyer_id', 'seller_id'], { why: 'The other person keeps the work.' }), work_stages: none('Goes with its work.'), work_notes: shared('user_id', { why: 'The other person keeps the messages.' }), work_deliveries: none('Goes with its work.'),
   work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
-  // The fourth join (M, 2026-12-24): YuhHop's waiting list (M2's wording) and YuhShi Day (M4: say in your notes if any is wrong).
-  now_waitlist: del('user_id', { notGiven: 'Only that you asked to be told when YuhHop opens in your country.' }),
-  day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Staff pausing a part of YuhShi Day.', ['by_id', 'resumed_by']),
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */

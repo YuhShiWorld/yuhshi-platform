@@ -495,9 +495,16 @@ export function KeyboardRoom({ style, children, onLayout, ...rest }: ViewProps &
   const top = useRoomTop();
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [pad, setPad] = useState(0);
+  // The newest place of the keyboard: measuring takes a moment, and an answer for a keyboard that has since gone (the
+  // field left at once) must not put the room back with no keyboard there.
+  const newest = useRef(top);
+  newest.current = top;
   const check = useCallback(() => {
     if (top === null) return setPad(0);
-    void measure(ref.current).then((r) => setPad(r ? keyboardOverlap(r.y + r.height, top) : 0));
+    void measure(ref.current).then((r) => {
+      if (newest.current !== top) return;
+      setPad(r ? keyboardOverlap(r.y + r.height, top) : 0);
+    });
   }, [top]);
   const settled = useNextFrame(check);
   useEffect(() => {

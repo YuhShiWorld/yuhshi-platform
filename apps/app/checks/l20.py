@@ -1487,7 +1487,8 @@ CHECK = r"""
   // Proportion, not only breakage (owner, 2026-12-02): the top bar is one row, and in the compact layout
   // (below 360 CSS px: small phones, browser zoom, very large text) cards keep at least 88% of the width.
   const title = document.querySelector('[data-testid="screen-title"]');
-  const ends = [...document.querySelectorAll('[data-testid="sync-pill"], [data-testid="quick-hide"]')];
+  // Only what shows: a screen kept behind another tab has a hidden top bar with no height (M5, 2026-12-24).
+  const ends = [...document.querySelectorAll('[data-testid="sync-pill"], [data-testid="quick-hide"]')].filter((e) => e.getBoundingClientRect().height > 0);
   if (title && ends.length) {
     const t = title.getBoundingClientRect();
     for (const e of ends) { const q = e.getBoundingClientRect(); if (q.height && q.top >= t.bottom - 2) problems.push('top bar: status dropped under the title'); }
