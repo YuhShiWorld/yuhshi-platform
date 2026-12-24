@@ -1887,8 +1887,12 @@ def run():
                     if setup == 'editor-filters':
                         page.get_by_test_id('editor-filters-fusion').click()
                     if setup == 'editor-text':
-                        page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
+                        # Text on the picture (B11): Add text types straight onto the picture; Escape finishes, and the
+                        # words stay chosen with their style, colours and, on a video, when they show.
                         page.get_by_test_id('editor-add-text').click()
+                        page.get_by_test_id('text-layer-typing').fill('Ẹ káàárọ̀ from Lagos')
+                        page.keyboard.press('Escape')
+                        page.get_by_test_id('text-tools-chosen').wait_for()
                     if setup == 'editor-blur':
                         page.get_by_test_id('editor-add-blur').click()
                     page.wait_for_timeout(400)
@@ -1995,8 +1999,12 @@ def run():
                         page.get_by_test_id('video-editor-tools-mute').click()
                         page.wait_for_timeout(200)
                     if setup == 'video-editor-text':
-                        page.get_by_test_id('editor-text').fill('Ẹ káàárọ̀ from Lagos')
+                        # Text on the picture (B11): Add text types straight onto the picture; Escape finishes, and the
+                        # words stay chosen with their style, colours and, on a video, when they show.
                         page.get_by_test_id('editor-add-text').click()
+                        page.get_by_test_id('text-layer-typing').fill('Ẹ káàárọ̀ from Lagos')
+                        page.keyboard.press('Escape')
+                        page.get_by_test_id('text-tools-chosen').wait_for()
                     if setup in ('video-editor-enhanced', 'video-editor-hdr'):
                         page.get_by_test_id('video-editor-tools-enhance').click()
                         page.wait_for_timeout(300)

@@ -8,7 +8,6 @@ import { brand, radius } from '@yuhshi/tokens';
 import { useTheme } from '@yuhshi/ui';
 import { editColour, IDENTITY } from './color';
 import { cropRect, ratio, type Edit } from './edits';
-import { TEXT_STYLES } from './text-styles';
 
 /**
  * The editor's live picture on phones, in the same order as the web: turn, flip and crop with the image manipulator;
@@ -91,15 +90,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
                   </View>
                 ))
               : null}
-            {edit.texts.map((t) => {
-              const s = TEXT_STYLES[t.style];
-              const fontSize = Math.max(12, t.size * size.width);
-              return (
-                <View key={t.id} pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: t.y * size.height - fontSize, alignItems: 'center' }}>
-                  <Text style={{ fontSize, fontWeight: '700', color: s.ink, textAlign: 'center', ...(t.box ? { backgroundColor: s.box, borderRadius: fontSize * 0.4, paddingHorizontal: fontSize / 2 } : {}) }}>{t.text}</Text>
-                </View>
-              );
-            })}
+            {/* Texts, emoji, flags and stickers are drawn by the shared text layer over the picture (B11). */}
           </>
         ) : null}
       </View>

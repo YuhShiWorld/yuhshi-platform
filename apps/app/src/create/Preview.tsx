@@ -32,9 +32,11 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
   }, [uri, edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten]);
   useEffect(() => {
     if (!img.current) return;
-    const t = setTimeout(() => setShown(renderEdit(img.current!, edit, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8)), 40);
+    // The texts, emoji, flags and stickers are drawn over the picture by the text layer, so they can be moved; the saved
+    // picture has them painted in (export).
+    const t = setTimeout(() => setShown(renderEdit(img.current!, { ...edit, texts: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8)), 40);
     return () => clearTimeout(t);
-  }, [edit, plain]);
+  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.blurs, plain]);
   useImperativeHandle(ref, () => ({
     async export(maxSide: number) {
       const i = img.current ?? (await loadImage(uri));

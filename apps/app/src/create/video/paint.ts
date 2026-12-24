@@ -1,4 +1,5 @@
 import { canvasFont } from '../../save/canvas-font';
+import { showsAt } from '../text-layer';
 import { loadFlag } from '@yuhshi/icons/src/flags/index';
 import { brand, captionColors, fusion, parts, space, themes } from '@yuhshi/tokens';
 import { create } from '@yuhshi/registers';
@@ -314,7 +315,8 @@ export class FramePainter {
       ctx.drawImage(this.glCanvas, this.box.x, this.box.y, this.box.w, this.box.h);
     }
     drawFinish(ctx, w, h, overlay, edit.light.vignette);
-    for (const x of edit.texts) drawText(ctx, x, w, h);
+    // Each item shows only while its own time runs (B11: "choose when the text shows during the video").
+    for (const x of edit.texts) if (showsAt(x, t)) drawText(ctx, x, w, h);
     if (this.captions) this.drawCaptions(t + this.captions.offset, mark?.username ?? null);
     if (mark && markImages) this.drawMark(t, mark, markImages);
     this.frames += 1;
