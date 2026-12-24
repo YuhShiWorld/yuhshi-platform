@@ -482,6 +482,9 @@ importers:
       '@yuhshi/geo':
         specifier: workspace:*
         version: link:../../packages/geo
+      '@yuhshi/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@yuhshi/icons':
         specifier: workspace:*
         version: link:../../packages/icons

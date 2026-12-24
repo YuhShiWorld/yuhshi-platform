@@ -1,0 +1,18 @@
+/* The price pages: the country first, then one card for each plan, all alike; no plan is singled out. */
+.page { display: grid; gap: var(--yh-page-stack-gap); }
+.page h2 { margin: var(--yh-space-md) 0 0; }
+.country { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); align-items: end; }
+.country > div { flex: 1 1 16rem; min-width: 0; }
+.country select { width: 100%; min-width: 0; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.card { display: grid; gap: var(--yh-space-sm); align-content: start; min-width: 0; padding: var(--yh-card-padding-fluid); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); background: var(--yh-background-card); }
+.card h2, .card h3 { margin: 0; font-size: var(--yh-type-heading-card-size); line-height: var(--yh-type-heading-card-line-height); font-weight: var(--yh-type-heading-card-weight); }
+.card p { margin: 0; }
+.price { font-weight: 600; }
+.card ul { margin: 0; padding-inline-start: var(--yh-space-lg); display: grid; gap: var(--yh-space-xs); color: var(--yh-text-secondary); line-height: 1.5; }
+.card a { justify-self: start; color: var(--yh-brand-text); }
+.page .shares { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--yh-space-sm) var(--yh-space-lg); margin: 0; }
+.page .shares dt { color: var(--yh-text-secondary); font-weight: 400; }
+.page .shares dd { margin: 0; font-weight: 600; color: var(--yh-text-primary); }
+/* A small phone at very large text: each part goes under what it is for. */
+@media (max-width: 20rem) { .page .shares { grid-template-columns: minmax(0, 1fr); gap: 0; } .page .shares dd { margin-block-end: var(--yh-space-sm); } }

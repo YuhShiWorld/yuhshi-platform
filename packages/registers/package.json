@@ -54,6 +54,7 @@
     "./events": "./src/events.ts",
     "./spaces": "./src/spaces.ts",
     "./kin": "./src/kin.ts",
+    "./plan-points": "./src/plan-points.ts",
     "./points": "./src/points.ts",
     "./blog": "./src/blog.ts",
     "./feedback": "./src/feedback.ts",
