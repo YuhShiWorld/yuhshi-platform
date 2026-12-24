@@ -161,6 +161,7 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
   const { w } = useApp();
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
+  const big = PixelRatio.getFontScale() > 1.6;
   const most = Math.max(...t.counts, 1);
   const names = q.kind === 'scale' ? t.counts.map((_, i) => w.number(i + 1)) : q.options;
   const percent = (n: number) => w.t('ins.percent', { n: w.number(t.answered ? Math.round((n / t.answered) * 100) : 0) });
@@ -176,8 +177,8 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
         {q.kind === 'words' ? (
           <View>
             {shown.map((x, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, borderTopWidth: borderWidth.hairline, borderColor: colors.border.subtle }}>
-                <Text variant="body.primary" style={{ flex: 1, minWidth: 0 }} {...({ dir: 'auto' } as object)}>{isolate(x)}</Text>
+              <View key={i} style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-end' : 'center', gap: space.sm, paddingVertical: space.xs, borderTopWidth: borderWidth.hairline, borderColor: colors.border.subtle }}>
+                <Text variant="body.primary" style={big ? { alignSelf: 'stretch' } : { flex: 1, minWidth: 0 }} {...({ dir: 'auto' } as object)}>{isolate(x)}</Text>
                 {onReport ? <IconButton icon="report" accessibilityLabel={`${w.t('ins.notRight')}: ${x}`} onPress={() => onReport(x)} testID={`ins-not-right-${i}`} /> : null}
               </View>
             ))}
