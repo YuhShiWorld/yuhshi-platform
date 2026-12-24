@@ -183,7 +183,9 @@
       "pro": 0.8,
       "max": 0.9,
       "fam": 0.9,
-      "life": 0.9
+      "life": 0.9,
+      "team": 0.9,
+      "business": 0.9
     },
     "places": {
       "post": "YuhGlints, YuhYarns and YuhLessons of other people",

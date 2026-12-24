@@ -1,0 +1,27 @@
+{
+ "id": "business",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5. The boards YuhBusiness on \"Content layouts\", page All of YuhShi (owner, 2026-12-08: \"Great all previews approved\"); Master Blueprint 27; YuhOrg's prices and seats (owner, 2026-12-08), in @yuhshi/contracts planPrices.org. Nothing here changes a price.",
+ "rule": "A business is a place for people who work together. Its owner makes it and pays for its YuhOrg plan; everyone says yes themselves before they are in, can leave at any time, and keeps their own account, YuhPass and things. The business sees nothing of what its people do: not their messages, calls, orders, plan or payments.",
+ "kinds": ["agency", "company", "culture", "education", "media", "nonprofit", "startup", "other"],
+ "limits": { "nameMin": 2, "nameMax": 80, "aboutMax": 1000, "ownedMax": 3, "inMax": 10, "waitsMax": 20 },
+ "roles": {
+  "owner": "One person: everything an admin can, the plan, the seats, handing the business over and closing it",
+  "admin": "Its name and words, asking people in and taking members out",
+  "member": "A seat. They see who else is in the team"
+ },
+ "plans": {
+  "tiers": ["team", "business"],
+  "seats": "The owner takes one seat, each person in the team one, and each person asked in keeps one until they answer. YuhOrg Team is for 2 to 20 people; YuhOrg Business has no upper limit here but seatsMax.",
+  "seatsMax": 1000,
+  "gives": "Every seat has YuhPass Max's features. YuhPub hours are 10 a month for each seat (@yuhshi/contracts liveRules.orgHoursPerSeat). No monthly bonus YuhPoints.",
+  "own": "A YuhPass Max, Fam or Life of their own stays what they have; a smaller plan of their own runs on underneath and is theirs again when they leave.",
+  "add": "More seats are added at once and paid for the days that are left. Fewer seats start with the next period, never below the people in the team.",
+  "move": "From Team to Business, or from a month to a year: the unused part comes off. The other way waits for the end of the period.",
+  "ends": "When the plan ends each person goes back to their own plan or YuhPass Free. The team stays as it is, and its seats work again when the plan does.",
+  "enterprise": "Asked for by writing to the address enterprise in registers/contacts.v1.json."
+ },
+ "home": "Tiles for what the person can open, as on the approved board, then what needs them. Listings, orders and payments are the owner's own: sellers are checked as people, so selling stays with the person. Nobody else in the team sees them.",
+ "leaving": "An owner who deletes their account: the longest-serving admin becomes the owner; without an admin the business closes and everyone goes back to their own plan. A plan that is paid runs on, and nothing renews by itself until the new owner says so.",
+ "waitsFor": ["YuhAds, YuhCampaign and YuhInsights (session M5, next): their tiles appear with them", "A business's logo, with YuhAds' pictures: until then its initials", "YuhStore's allow list for a team (session M3)", "YuhPub hours shared by the whole team instead of 10 for each seat (session M2)", "The payment accounts: until then plans run in test mode"]
+}

@@ -103,7 +103,29 @@
       "apps/site/public/brand/yuhshi-emblem-dark.svg",
       "apps/site/public/brand/yuhshi-emblem-light.svg",
       "packages/registers/src/support.ts",
-      "registers/support.v1.json"
+      "registers/support.v1.json",
+      "apps/api/src/modules/keep-up-news.ts",
+      "apps/api/src/modules/push.ts",
+      "apps/api/src/push/phones.ts",
+      "apps/api/src/push/web.ts",
+      "apps/app/public/alerts.js",
+      "apps/app/public/alerts/badge.png",
+      "apps/app/public/alerts/icon-192.png",
+      "apps/app/public/alerts/icon-512.png",
+      "apps/app/public/app.webmanifest",
+      "apps/app/src/components/FindMe.tsx",
+      "apps/app/src/components/PushHost.tsx",
+      "apps/app/src/components/PushSettings.tsx",
+      "apps/app/src/push-open.ts",
+      "apps/app/src/push.native.ts",
+      "apps/app/src/push.ts",
+      "apps/app/src/screens/KeepUpNews.tsx",
+      "apps/site/app/[lang]/help/page.tsx",
+      "apps/site/app/[lang]/support/case/page.tsx",
+      "apps/site/app/[lang]/support/page.tsx",
+      "apps/site/app/[lang]/support/support.css",
+      "packages/registers/src/push.ts",
+      "registers/push.v1.json"
     ],
     "note": "In registers/video.v1.json only the `yarns` part."
   },
@@ -260,7 +282,23 @@
       "packages/registers/src/day-art.ts",
       "packages/registers/src/yuhshi-day.ts",
       "packages/ui/src/components/Day.tsx",
-      "registers/yuhshi-day.v1.json"
+      "registers/yuhshi-day.v1.json",
+      "apps/api/src/modules/invites.ts",
+      "apps/app/src/components/InviteHost.tsx",
+      "apps/app/src/invite.ts",
+      "apps/app/src/screens/Invite.tsx",
+      "apps/site/app/[lang]/courses/page.tsx",
+      "apps/site/app/[lang]/invite/[code]/page.tsx",
+      "apps/site/app/[lang]/item/course/[code]/page.tsx",
+      "apps/site/app/[lang]/item/lesson/[code]/page.tsx",
+      "apps/site/app/[lang]/lessons/page.tsx",
+      "apps/site/app/[lang]/yuhshi-day/page.tsx",
+      "apps/site/app/api/learn/pictures/[code]/route.ts",
+      "apps/site/app/invite/[code]/route.ts",
+      "apps/site/components/invite.module.css",
+      "packages/registers/src/invites.ts",
+      "packages/ui/src/components/PassportArt.tsx",
+      "registers/invites.v1.json"
     ]
   },
   "m5": {
@@ -337,7 +375,9 @@
       "apps/app/src/screens/Gifts.tsx",
       "apps/app/src/screens/Paying.tsx",
       "apps/app/src/way-words.ts",
-      "scripts/giving/gift-moments-map.py"
+      "scripts/giving/gift-moments-map.py",
+      "apps/app/src/closed-here.tsx",
+      "packages/registers/src/launch-bar.ts"
     ]
   }
 }

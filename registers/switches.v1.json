@@ -230,6 +230,24 @@
    ]
   },
   {
+   "id": "yuhbusiness",
+   "name": "YuhBusiness",
+   "what": "Making a business, asking people in and paying for a YuhOrg plan. Off: a plan that is paid runs on, and everyone keeps their seat until its day.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "business.home",
+    "business.team"
+   ],
+   "stops": [
+    "POST /v1/orgs",
+    "POST /v1/orgs/:id/people"
+   ],
+   "kinds": [
+    "org"
+   ]
+  },
+  {
    "id": "yuhpass",
    "name": "YuhPass",
    "what": "Buying a YuhPass plan. Off: running plans go on until their paid day.",

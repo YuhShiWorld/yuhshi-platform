@@ -881,3 +881,76 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 | A report made as the connection drops is lost, while the screen says it was sent | Anyone reporting someone in a YuhHop, YuhGo, G-YuhGo, YuhPub, YuhEvent or YuhSpace room | It is kept on the device with the last seconds of the picture and tried again every few seconds, also after YuhShi was closed; if the call is gone it goes as a report about the person. The words say it is still on the device. |
 | A block that never arrives | The same people | It joins what waits to be sent, like a block made anywhere else. |
 | A refused report looks sent | The same people | The reason shows over the button and the sheet stays open. |
+
+## Safety risk assessment (S1): the fourth, fifth and sixth joins (2026-12-24; rows as each build session wrote them)
+
+### YuhSupport, the Help centre and live help (M1)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Someone in danger waiting for support | Anyone | Danger words show Get help now and come first |
+| People pretending to be support | Everyone | The warning in every conversation; YuhShi support never asks for a password, a code or a card number |
+| Staff looking where they shouldn't | People who wrote | Every opening is recorded; a YuhCart is seen only inside a conversation the person opened about it |
+| Private details in emails | People who wrote | No words in lists or emails; card and ID numbers are refused |
+
+### Search for people, videos and apps, and being found (M1)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Finding someone who doesn't want contact | People found | Blocks work both ways; a result never opens a message; being found by name can be switched off |
+| Copying out every name | Everyone | 90 searches a minute |
+| Names made to look like someone | Everyone | Only age-checked people are found by name |
+
+### Alerts and emails (M1)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| An alert read by someone else on the device | Everyone | Only where switched on, never on a shared device, ended with the sign-in; never a message's words, a count or a sum; names can be hidden |
+| False emails pretending to be YuhShi | Everyone | The safety word in every email; links only to yuhshi.com; no email asks for a password, a code or money |
+| An email changed by someone else | Account owners | The old address is told |
+| Too many emails | Everyone | Limits and quiet hours; a pause for a kind that goes wrong |
+
+### YuhHop's places (M2)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A person seeking one country to target its people | People in that country | Both people's choices must fit; age checks, reports and blocks apply; the new-account daily cap holds; nothing shows how many people are waiting anywhere |
+
+### YuhShi Day (M4)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A rush of strangers brings abuse | Everyone | Adults only; reports, blocks and Kind Words as always; a call that ended in a report or block never earns the stamp; staff can pause a part |
+| People feel ranked or pushed | Everyone | No counts, streaks or winners; two notices at most |
+| A phone's clock is changed to stretch the day | Everyone | The time zone stays once the day has begun anywhere |
+| The world recap points at someone | People in small countries | A country is named only from 5 people |
+
+### Inviting friends (M4)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| An invitation used to follow or control someone | People who join | The sender is told nothing unless the person says so; blocks work both ways |
+| Unwanted messages | People outside YuhShi | YuhShi writes to nobody and reads no contacts; at most 10 open invitations |
+| A note with contact or payment details | Readers | Refused; the page has Tell us |
+| People chase numbers | Everyone | No counts or rankings; one thank-you |
+
+### Paid YuhEvents and recordings (M5)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| A paid event that never happens | Buyers | The partner holds the money; it goes back by itself |
+| An event opened for a minute to keep the money | Buyers | 2 days to report a problem before the host's part is ready |
+| A host takes everyone out after they paid | Buyers | The same report; a person decides |
+| Being recorded without knowing | People on stage | Told on the page, in the room, and before going on stage |
+| A harmful recording | Everyone | The image scan and copyright check first; an escalated one is kept only as evidence |
+| Reselling tickets | Buyers | One each, tied to the account |
+
+### YuhGifts, the Gift Shop (M5)
+
+| Risk | Who could be hurt | What stops it |
+| --- | --- | --- |
+| Spending more than someone wants | Buyers, families | Limits, a day to think, breaks that can't be shortened, giving back; no offers or pressure |
+| A stolen card turned into money through gifts | Card owners, receivers | Age check, new-account limit, the hold, signals to a person, then the payout's own checks |
+| Two payments at once passing a limit | Buyers | Checked again when paid; the second goes back |
+| The last gift sent twice, or sent and given back | Buyers, YuhShi | One change at a time in the database |
+| Pressure on creators or fans | Everyone | Receiving is off until turned on; no public values, totals or rankings |

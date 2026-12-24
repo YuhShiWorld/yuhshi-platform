@@ -58,7 +58,12 @@ export async function grantPlanPoints(db: Db, userId: string, plan: string, now:
 }
 export async function sweepPlanPoints(ctx: AppContext): Promise<{ given: number }> {
   const now = ctx.now();
-  const rows = await ctx.db.query<{ id: string; pass_plan: string }>("SELECT id, pass_plan FROM users WHERE pass_plan <> 'free'");
+  const rows = await ctx.db.query<{ id: string; pass_plan: string }>(
+    // Someone with a seat in a business keeps the bonus of the smaller plan they pay for themselves.
+    `SELECT u.id, CASE WHEN u.pass_plan IN ('team', 'business') THEN coalesce((SELECT p.plan FROM pay_plans p WHERE p.user_id = u.id AND (p.ends_at IS NULL OR p.ends_at > $1)), 'free') ELSE u.pass_plan END AS pass_plan
+       FROM users u WHERE u.pass_plan <> 'free'`,
+    [now.toISOString()],
+  );
   let given = 0;
   for (const r of rows) given += await grantPlanPoints(ctx.db, r.id, r.pass_plan, now);
   return { given };

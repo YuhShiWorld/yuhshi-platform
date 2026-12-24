@@ -18,6 +18,21 @@ export interface TextItem {
   size: number;
   style: 'light' | 'dark' | 'brand';
   box: boolean;
+  /**
+   * Text on pictures and videos, YuhShi-style (open build list B11). Left out on items made before it: they read as
+   * words, unturned, in their old look (`lookOf` in text-layer.ts).
+   */
+  /** Words (typed straight onto the picture), one emoji, a country's flag or a YuhShi sticker. */
+  kind?: 'text' | 'emoji' | 'flag' | 'sticker';
+  /** The flag's country code or the sticker's id. */
+  code?: string;
+  /** Turned clockwise, in degrees (0 to 360). */
+  angle?: number;
+  look?: 'plain' | 'box' | 'soft' | 'outline';
+  colour?: 'white' | 'universe' | 'spirit' | 'human' | 'pulse' | 'horizon' | 'orbit';
+  /** On a video: shows from and until these seconds of the result; left out means from the start and to the end. */
+  from?: number;
+  to?: number;
 }
 export interface BlurArea {
   id: string;

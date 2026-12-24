@@ -311,4 +311,38 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE push_news (id int PRIMARY KEY CHECK (id = 1), at timestamptz NOT NULL);
     `,
   },
+  {
+    // Every email YuhShi sends (registers/emails.v1.json, Master Blueprint L39).
+    id: 'm1_009_emails',
+    sql: `
+      ALTER TABLE users ADD COLUMN email_prefs jsonb NOT NULL DEFAULT '{}';
+      -- In the unsubscribe links: switches off a choice without signing in, and does nothing else.
+      ALTER TABLE users ADD COLUMN email_key text UNIQUE;
+      -- The language of the app the person last opened.
+      ALTER TABLE users ADD COLUMN email_lang text;
+      ALTER TABLE users ADD COLUMN email_summary_at timestamptz;
+      CREATE TABLE post_log (
+        id       text        PRIMARY KEY,
+        user_id  text        REFERENCES users (id),
+        kind     text        NOT NULL,
+        -- What it is about; one email for each, however often the clock looks.
+        key      text        NOT NULL,
+        lang     text        NOT NULL,
+        content  jsonb       NOT NULL,
+        state    text        NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'sent', 'left-out')),
+        why      text,
+        tries    int         NOT NULL DEFAULT 0,
+        at       timestamptz NOT NULL,
+        next_at  timestamptz NOT NULL,
+        sent_at  timestamptz,
+        UNIQUE (kind, key)
+      );
+      CREATE INDEX post_log_waiting ON post_log (next_at) WHERE state = 'waiting';
+      CREATE INDEX post_log_user ON post_log (user_id, at DESC);
+      CREATE TABLE post_since (kind text PRIMARY KEY, at timestamptz NOT NULL);
+      CREATE TABLE post_paused (kind text PRIMARY KEY, staff_id text NOT NULL REFERENCES users (id), at timestamptz NOT NULL);
+      -- Addresses that bounced or called an email junk: a fingerprint, never the address.
+      CREATE TABLE post_stopped (hash text PRIMARY KEY, why text NOT NULL CHECK (why IN ('bounced', 'complaint')), kind text, country text, at timestamptz NOT NULL);
+    `,
+  },
 ];

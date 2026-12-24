@@ -10,6 +10,7 @@ import { leave as L } from '@yuhshi/registers/leave';
 import { crc32 } from 'node:zlib';
 import { sizeOf } from '../large-files';
 import { sizeKey, widths } from '../modules/photos';
+import { post } from '../post/send';
 import type { AppContext } from '../server';
 import { NEVER_GIVEN, plans } from './tables';
 
@@ -118,7 +119,7 @@ export async function makeDownload(ctx: AppContext, d: { id: string; user_id: st
     if (key && bytes) parts.push({ name: `${(v.title ?? '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) || v.id}.${key.endsWith('.webm') ? 'webm' : 'mp4'}`, key, bytes, type: key.endsWith('.webm') ? 'video/webm' : 'video/mp4', kind: 'video' });
   }
   await db.query("UPDATE account_downloads SET status = 'ready', ready_at = $2, until = $3, parts = $4 WHERE id = $1", [d.id, now.toISOString(), new Date(now.getTime() + L.download.keptDays * 86_400_000).toISOString(), JSON.stringify(parts)]);
-  await ctx.providers.email.send({ from: 'no-reply', to: (await db.query<{ email: string | null }>('SELECT email FROM users WHERE id = $1', [d.user_id]))[0]?.email ?? '', subject: w.t('leave.mail.ready.subject'), text: w.t('leave.mail.ready', { days: L.download.keptDays }) }).catch(() => undefined);
+  await post(ctx, { kind: 'data-ready', key: d.id, userId: d.user_id, lang: w.lang, said: { vars: { days: `n:${L.download.keptDays}` } } }).catch(() => undefined);
 }
 
 /** Every minute: downloads people asked for are made, one at a time; ready ones go after their days. */

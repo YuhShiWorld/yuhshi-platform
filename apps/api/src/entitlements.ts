@@ -4,7 +4,7 @@
  *
  *   const money = entitlements(ctx);
  *   await money.owns(userId, 'course', courseId)       has this person got it?
- *   await money.planOf(userId)                         their YuhPass: free, plus, pro, max, fam or life
+ *   await money.planOf(userId)                         their plan: free, plus, pro, max, fam or life, or team or business (a seat in a business)
  *   await money.creditSeller({ userId, kind, id, amount, currency })   the buyer received it: the seller's money is ready
  *
  *   onPrice('listing', async (ctx, id, buyerId) => …)  what a listing costs and who sells it (called by the checkout)
@@ -14,7 +14,7 @@
  */
 import { accountName, isBalanced, money, newId, type ErrorCode, type LedgerLine } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { billing, planIncludes, type PayKind, type PlanTier } from '@yuhshi/registers/billing';
+import { isHeldPlan, planIncludes, type HeldPlan, type PayKind } from '@yuhshi/registers/billing';
 import type { AppContext } from './server';
 
 /** What the checkout needs to know to sell one thing. All amounts are whole US cents. */
@@ -123,15 +123,15 @@ export async function post(db: Db, posting: string, orderId: string | null, line
 
 export interface Entitlements {
   owns(userId: string, kind: PayKind, id: string): Promise<boolean>;
-  planOf(userId: string): Promise<PlanTier>;
+  planOf(userId: string): Promise<HeldPlan>;
   creditSeller(input: { userId: string; kind: PayKind; id: string; amount: number; currency: string }): Promise<{ credited: boolean }>;
 }
 
 /** The doors for one server. Inside a transaction, pass it as `db`. */
 export function entitlements(ctx: Pick<AppContext, 'db' | 'now'>, db: Db = ctx.db): Entitlements {
-  const planOf = async (userId: string): Promise<PlanTier> => {
+  const planOf = async (userId: string): Promise<HeldPlan> => {
     const plan = (await db.query<{ plan: string }>('SELECT pass_plan AS plan FROM users WHERE id = $1', [userId]))[0]?.plan ?? 'free';
-    return (billing.plans.order as string[]).includes(plan) ? (plan as PlanTier) : 'free';
+    return isHeldPlan(plan) ? plan : 'free';
   };
   return {
     planOf,

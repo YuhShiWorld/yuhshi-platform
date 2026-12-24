@@ -99,6 +99,8 @@ export const plans: Record<string, Plan> = {
   pay_ways: del('user_id'), pay_renewals: del('user_id'), pay_payees: del('user_id'), pay_payee_tries: del('user_id', { notGiven: 'Only how often payout details were tried today.' }),
   pay_payouts: money('user_id', 'created_at'), pay_payout_looks: none('What staff did about a payout that needed a person.', ['by_id']), pay_identity: del('user_id'),
   gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
+  // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
+  orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
   gifts_given: money(['giver_id', 'recipient_id'], 'created_at'), gift_reviews: safety(['giver_id', 'recipient_id'], 'created_at', { others: ['reviewer_id'], notGiven: 'How YuhShi looks for misuse of YuhGifts.' }), giving_settings: del('user_id'),
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 
@@ -109,6 +111,7 @@ export const plans: Record<string, Plan> = {
   // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
   push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),
+  post_log: del('user_id'), post_since: none('Until when each kind of email was looked for.'), post_paused: none('Which email staff paused for safety.', ['staff_id']), post_stopped: none('Fingerprints of addresses that bounced; never the address.'),
   support_cases: del('user_id'), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']),
 
   // Feedback and wording

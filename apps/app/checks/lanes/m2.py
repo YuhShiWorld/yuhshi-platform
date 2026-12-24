@@ -16,6 +16,10 @@ STATES = [
     ('m2-yuhcheck-event-host', '/world/events', True, 'm2-yuhcheck-event-host'),
     # YuhHop's places (B9): "Meet someone from <country>" chosen in YuhHop's own choices, the list searched.
     ('m2-hop-from', '/now', True, 'm2-hop-from'),
+    # Text on pictures (B11): words, an emoji, a flag and a sticker on a photo, one turned; and a drag in progress with
+    # the centre guide and the bin.
+    ('m2-text-photo', '/yuhshi', True, 'm2-text-photo'),
+    ('m2-text-drag', '/yuhshi', True, 'm2-text-drag'),
     # YuhDrop (open build list B8, B9): the Drops side, a drop playing, the starter's offer, someone else's ask, and a
     # YuhGo that records.
     ('m2-drops-side', '/discover', True, 'm2-drops-side'),
@@ -113,6 +117,30 @@ KEEP_ONE = r"""
 """
 
 
+OPEN_PHOTO = """() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 1200, 900); g.addColorStop(0, '#d7bd96'); g.addColorStop(1, '#3a312a'); x.fillStyle = g; x.fillRect(0, 0, 1200, 900);
+  x.fillStyle = '#f6ede4'; x.beginPath(); x.arc(600, 420, 220, 0, 7); x.fill(); void window.yuhshiEditPhoto(c.toDataURL('image/jpeg'), 'exchange'); }"""
+
+
+def _text_photo(page):
+    page.evaluate(OPEN_PHOTO)
+    page.get_by_test_id('editor-tools-text').wait_for(timeout=10000)
+    page.get_by_test_id('editor-tools-text').click()
+    page.get_by_test_id('editor-add-text').click()
+    page.get_by_test_id('text-layer-typing').fill('Akwaaba to Kumasi')
+    page.keyboard.press('Escape')
+    page.get_by_test_id('text-tools-chosen').wait_for()
+    # The next style (a box) in coral.
+    page.get_by_test_id('editor-text-style').click()
+    page.get_by_test_id('editor-text-colour-pulse').click()
+    # A flag, from the searchable list of places.
+    page.get_by_test_id('editor-add-flag').click()
+    page.get_by_test_id('editor-flag-menu').click()
+    page.get_by_test_id('editor-flag-search').fill('Gha')
+    page.get_by_test_id('editor-flag-GH').click()
+    page.wait_for_timeout(300)
+
+
 def prepare(page, setup):
     if setup == 'm2-hop-from':
         page.get_by_test_id('now-start').click()
@@ -121,6 +149,28 @@ def prepare(page, setup):
         page.get_by_test_id('now-choices-from-BR').click()
         page.get_by_test_id('now-choices-from-menu').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
+        return
+    if setup in ('m2-text-photo', 'm2-text-drag'):
+        _text_photo(page)
+        flag = page.locator('[data-testid^="text-item-"]').last
+        # On the smallest windows the editor scrolls; the picture is brought back into view before using it.
+        flag.scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
+        b = flag.bounding_box()
+        if setup == 'm2-text-photo':
+            # Moved up by keys and turned twice, as a keyboard user would.
+            flag.focus()
+            for _ in range(8):
+                page.keyboard.press('ArrowUp')
+            page.keyboard.press(']')
+            page.keyboard.press(']')
+            page.wait_for_timeout(300)
+            return
+        # A drag held near the middle: the centre guide shows, and the bin waits at the foot.
+        page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+        page.mouse.down()
+        page.mouse.move(b['x'] + b['width'] / 2 + 6, b['y'] + b['height'] / 2 + 12, steps=4)
+        page.wait_for_timeout(300)
         return
     if setup in ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut'):
         # YuhVids opens on the side it remembers: these states remember Drops.
@@ -255,9 +305,29 @@ HOP_FROM = """() => {
 }"""
 
 
+TEXT_CHECK = r"""(name) => {
+  const out = [];
+  const items = [...document.querySelectorAll('[data-testid^="text-item-"]')];
+  if (items.length < 2) out.push('the words and the flag are not both on the picture');
+  const layer = document.querySelector('[data-testid="text-layer"]');
+  if (layer) {
+    const box = layer.getBoundingClientRect();
+    for (const i of items) {
+      const r = i.getBoundingClientRect();
+      if (r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom) out.push('an item sits off the picture');
+    }
+  }
+  if (name === 'm2-text-drag' && !document.querySelector('[data-testid="text-layer-bin"]')) out.push('the bin does not show while dragging');
+  if (name === 'm2-text-photo' && !items.some((i) => { const t = getComputedStyle(i).transform; return t && t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)'; })) out.push('the flag was not turned by the keys');
+  return out;
+}"""
+
+
 def check(page, name):
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
+    if name in ('m2-text-photo', 'm2-text-drag'):
+        return page.evaluate(TEXT_CHECK, name)
     if name == 'm2-call-recording':
         # Everyone sees it records; the Stop tile sits with the call's own tools.
         # On phones Stop recording sits in More with Small player, so the tools add no row.

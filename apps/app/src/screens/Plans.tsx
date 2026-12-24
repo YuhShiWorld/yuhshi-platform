@@ -27,6 +27,10 @@ type Item = { id: string; tier: Paid; period: 'monthly' | 'yearly' | 'once'; amo
 export type PlansData = {
   plan: string;
   endsAt: string | null;
+  /** It goes on by itself (chosen in Paying). */
+  renews?: boolean;
+  /** The business whose seat gives them this plan. */
+  seatIn?: string | null;
   familyOf: Person | null;
   family: { seats: number; people: Array<Person & { state: 'invited' | 'in' }> } | null;
   invites: Person[];
@@ -74,7 +78,7 @@ export function Plans({ nav }: { nav: Navigate }) {
 
   const nameOf = (p: Person) => isolate(p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone')));
   const sureName = !sure ? '' : sure.kind !== 'leave' ? nameOf(sure.person) : data.familyOf ? nameOf(data.familyOf) : '';
-  const planName = (planNames.pass as Record<string, string>)[data.plan] ?? planNames.pass.free;
+  const planName = ({ ...planNames.pass, ...planNames.org } as Record<string, string>)[data.plan] ?? planNames.pass.free;
   const act = async (run: () => Promise<{ ok: boolean; kind?: string; message?: string | null }>) => {
     setBusy(true);
     const r = await run();
@@ -92,14 +96,16 @@ export function Plans({ nav }: { nav: Navigate }) {
   const [month, year] = [full('plus:monthly') ?? planPrices.pass.plus.monthly, full('plus:yearly') ?? planPrices.pass.plus.yearly];
   const saves = Math.floor((1 - year / (12 * month)) * 100) / 100;
   const shown = data.items.filter((i) => i.period === period || i.period === 'once');
-  const status = data.familyOf
+  const status = data.seatIn
+    ? w.t('biz.seatFrom', { business: isolate(data.seatIn) })
+    : data.familyOf
     ? w.t('plans.now.family', { name: nameOf(data.familyOf) })
     : data.plan === 'free'
       ? w.t('plans.now.freeBody')
       : data.plan === 'life'
         ? w.t('plans.now.life')
         : data.endsAt
-          ? w.t('plans.now.until', { date: w.date(data.endsAt) })
+          ? w.t(data.renews ? 'plans.now.renews' : 'plans.now.until', { date: w.date(data.endsAt) })
           : w.t('plans.now.given');
 
   return (
@@ -110,7 +116,12 @@ export function Plans({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.xs }}>
               <Text variant="heading.section">{data.plan === 'free' ? w.t('plans.now.free', { plan: isolate(planName) }) : planName}</Text>
               <Text variant="body.secondary" tone="secondary" testID="plans-status">{status}</Text>
-              {data.endsAt && !data.familyOf ? (
+              {data.seatIn ? (
+                <View style={{ alignItems: 'flex-start', paddingTop: space.xs }}>
+                  <Button size="sm" variant="secondary" label="YuhBusiness" onPress={() => nav.open('business.home')} testID="plans-business" />
+                </View>
+              ) : null}
+              {data.endsAt && !data.familyOf && !data.seatIn ? (
                 <View style={{ alignItems: 'flex-start', paddingTop: space.xs }}>
                   <Button size="sm" variant="secondary" label={w.t('paying.title')} onPress={() => nav.open('profile.paying')} testID="plans-paying" />
                 </View>

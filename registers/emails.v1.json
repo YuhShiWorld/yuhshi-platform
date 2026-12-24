@@ -1,0 +1,534 @@
+{
+ "version": 1,
+ "source": "Master Blueprint L39 (owner, 2026-12-08: \"Now lock in blueprint\"); the Email automation page of the content layouts canvas (7 boards); build session M1, 2026-12-24.",
+ "rule": "Every email YuhShi sends is listed here and is sent by apps/api/src/post/send.ts. One that is not listed cannot be sent. Must send: needed for safety, money, the law or the account. You choose: off or on in Settings › Emails, with one-click unsubscribe. No open pixels, no click tracking. Staff can pause a kind for safety and never send by hand.",
+ "areas": [
+  "account",
+  "keep-ups",
+  "money",
+  "orders",
+  "learning",
+  "creators",
+  "support",
+  "safety",
+  "business",
+  "day",
+  "legal"
+ ],
+ "choices": [
+  {
+   "id": "keep-ups",
+   "on": true
+  },
+  {
+   "id": "bookings",
+   "on": true
+  },
+  {
+   "id": "learning",
+   "on": true
+  },
+  {
+   "id": "creators",
+   "on": false
+  },
+  {
+   "id": "yuhshi-day",
+   "on": true
+  }
+ ],
+ "summaries": [
+  "daily",
+  "weekly",
+  "never"
+ ],
+ "quietHours": {
+  "from": 22,
+  "to": 7
+ },
+ "mostChosenADay": 3,
+ "summary": {
+  "hour": 9,
+  "weeklyDay": "monday",
+  "awayHours": 24,
+  "lines": 5
+ },
+ "pauses": [
+  {
+   "id": "week",
+   "days": 7
+  },
+  {
+   "id": "month",
+   "days": 30
+  },
+  {
+   "id": "always",
+   "days": null
+  }
+ ],
+ "word": {
+  "most": 32,
+  "suggest": [
+   "mango",
+   "river",
+   "copper",
+   "lantern",
+   "willow",
+   "drum",
+   "saffron",
+   "pebble",
+   "harbour",
+   "velvet",
+   "cedar",
+   "kite",
+   "ginger",
+   "marble",
+   "falcon",
+   "basket",
+   "coral",
+   "thunder",
+   "papaya",
+   "ribbon",
+   "amber",
+   "canoe",
+   "clove",
+   "meadow",
+   "indigo",
+   "anchor",
+   "cocoa",
+   "feather",
+   "bamboo",
+   "comet",
+   "olive",
+   "puzzle"
+  ]
+ },
+ "keep": {
+  "mustDays": 730,
+  "chooseDays": 90
+ },
+ "legal": [],
+ "emails": [
+  {
+   "id": "code",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Sign-in link and codes the person asked for",
+   "when": "at-once",
+   "opens": null,
+   "by": "security",
+   "keep": false
+  },
+  {
+   "id": "confirm-email",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Confirm an email that came from Google, Microsoft or Apple",
+   "when": "at-once",
+   "opens": null,
+   "by": "outside",
+   "keep": false
+  },
+  {
+   "id": "recovery",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Somebody is getting back into the account",
+   "when": "at-once",
+   "opens": "/settings/security",
+   "by": "recovery"
+  },
+  {
+   "id": "new-device",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Signed in on a new device",
+   "when": "at-once",
+   "opens": "/settings/security",
+   "by": "finder"
+  },
+  {
+   "id": "username-changed",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "The username changed",
+   "when": "at-once",
+   "opens": "/profile/username",
+   "by": "finder"
+  },
+  {
+   "id": "email-changed",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "The email changed; it goes to the old address",
+   "when": "at-once",
+   "opens": null,
+   "by": "security"
+  },
+  {
+   "id": "leaving",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "The account will be deleted, and until when it can come back",
+   "when": "at-once",
+   "opens": null,
+   "by": "leave"
+  },
+  {
+   "id": "left",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "The account is deleted",
+   "when": "at-once",
+   "opens": null,
+   "by": "leave",
+   "keep": false
+  },
+  {
+   "id": "data-ready",
+   "area": "account",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Download my data is ready",
+   "when": "at-once",
+   "opens": "/settings/download-data",
+   "by": "leave"
+  },
+  {
+   "id": "summary",
+   "area": "keep-ups",
+   "send": "choose",
+   "choice": "keep-ups",
+   "sender": "notifications",
+   "what": "What waits in Notifications, for someone who has been away",
+   "when": "summary",
+   "opens": "/notifications",
+   "by": "finder"
+  },
+  {
+   "id": "receipt",
+   "area": "money",
+   "send": "must",
+   "sender": "receipts",
+   "what": "Receipt",
+   "when": "at-once",
+   "opens": "/profile/receipts",
+   "by": "pay"
+  },
+  {
+   "id": "refund",
+   "area": "money",
+   "send": "must",
+   "sender": "receipts",
+   "what": "Money given back",
+   "when": "at-once",
+   "opens": "/profile/receipts",
+   "by": "finder"
+  },
+  {
+   "id": "renews-soon",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "A plan renews soon",
+   "when": "at-once",
+   "opens": "/profile/paying",
+   "by": "pay"
+  },
+  {
+   "id": "ends-soon",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "Something paid for ends soon",
+   "when": "at-once",
+   "opens": "/profile/paying",
+   "by": "pay"
+  },
+  {
+   "id": "renew-failed",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "A renewal was not paid",
+   "when": "at-once",
+   "opens": "/profile/paying",
+   "by": "pay"
+  },
+  {
+   "id": "payout-sent",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "A payout was sent",
+   "when": "at-once",
+   "opens": "/profile/getting-paid",
+   "by": "pay"
+  },
+  {
+   "id": "payout-stopped",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "A payout was held or not sent",
+   "when": "at-once",
+   "opens": "/profile/getting-paid",
+   "by": "pay"
+  },
+  {
+   "id": "statement",
+   "area": "money",
+   "send": "must",
+   "sender": "billing-sender",
+   "what": "The month in YuhMPay, only when money moved",
+   "when": "monthly",
+   "opens": "/profile/receipts",
+   "by": "finder"
+  },
+  {
+   "id": "order",
+   "area": "orders",
+   "send": "must",
+   "sender": "bookings",
+   "what": "An order started or moved on",
+   "when": "at-once",
+   "opens": "/market/order",
+   "by": "finder"
+  },
+  {
+   "id": "booked",
+   "area": "orders",
+   "send": "must",
+   "sender": "bookings",
+   "what": "A place at a YuhEvent or YuhExplore",
+   "when": "at-once",
+   "opens": "/world/events",
+   "by": "finder"
+  },
+  {
+   "id": "reminder",
+   "area": "orders",
+   "send": "choose",
+   "choice": "bookings",
+   "sender": "bookings",
+   "what": "24 hours before something booked",
+   "when": "day-before",
+   "opens": "/world/events",
+   "by": "finder"
+  },
+  {
+   "id": "enrolled",
+   "area": "learning",
+   "send": "must",
+   "sender": "bookings",
+   "what": "Joined a YuhCourse",
+   "when": "at-once",
+   "opens": "/home/lessons",
+   "by": "finder"
+  },
+  {
+   "id": "certificate",
+   "area": "learning",
+   "send": "choose",
+   "choice": "learning",
+   "sender": "notifications",
+   "what": "Finished a YuhCourse",
+   "when": "at-once",
+   "opens": "/home/lessons",
+   "by": "finder"
+  },
+  {
+   "id": "new-lessons",
+   "area": "learning",
+   "send": "choose",
+   "choice": "learning",
+   "sender": "notifications",
+   "what": "New YuhLessons in a YuhCourse joined",
+   "when": "weekly",
+   "opens": "/home/lessons",
+   "by": "finder"
+  },
+  {
+   "id": "offer",
+   "area": "creators",
+   "send": "choose",
+   "choice": "creators",
+   "sender": "notifications",
+   "what": "An answer or a step in YuhWork",
+   "when": "at-once",
+   "opens": "/work/mine",
+   "by": "finder"
+  },
+  {
+   "id": "creator-report",
+   "area": "creators",
+   "send": "choose",
+   "choice": "creators",
+   "sender": "notifications",
+   "what": "The month for a creator",
+   "when": "monthly",
+   "opens": "/discover/mine",
+   "by": "finder"
+  },
+  {
+   "id": "case-received",
+   "area": "support",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "YuhSupport has the message",
+   "when": "at-once",
+   "opens": "/support",
+   "by": "finder"
+  },
+  {
+   "id": "case-answered",
+   "area": "support",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "A person answered in YuhSupport, unread for 10 minutes",
+   "when": "at-once",
+   "opens": "/support",
+   "by": "support"
+  },
+  {
+   "id": "case-closed",
+   "area": "support",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "A YuhSupport case is closed",
+   "when": "at-once",
+   "opens": "/support",
+   "by": "finder"
+  },
+  {
+   "id": "decision",
+   "area": "safety",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "A decision about something of theirs",
+   "when": "at-once",
+   "opens": "/settings/safety/decisions",
+   "by": "finder"
+  },
+  {
+   "id": "report-outcome",
+   "area": "safety",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "A report was looked at",
+   "when": "at-once",
+   "opens": "/settings/safety/reports",
+   "by": "finder"
+  },
+  {
+   "id": "appeal-received",
+   "area": "safety",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "An appeal arrived",
+   "when": "at-once",
+   "opens": "/settings/safety/decisions",
+   "by": "finder"
+  },
+  {
+   "id": "appeal-decided",
+   "area": "safety",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "An appeal was decided",
+   "when": "at-once",
+   "opens": "/settings/safety/decisions",
+   "by": "finder"
+  },
+  {
+   "id": "family-invite",
+   "area": "business",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Invited to a YuhPass Fam",
+   "when": "at-once",
+   "opens": "/profile/plans",
+   "by": "finder"
+  },
+  {
+   "id": "app-moved",
+   "area": "business",
+   "send": "must",
+   "sender": "developers-sender",
+   "what": "A decision about an app or its access",
+   "when": "at-once",
+   "opens": "/market/apps/making",
+   "by": "finder"
+  },
+  {
+   "id": "day-soon",
+   "area": "day",
+   "send": "choose",
+   "choice": "yuhshi-day",
+   "sender": "notifications",
+   "what": "YuhShi Day in 30 days, and tomorrow",
+   "when": "yearly",
+   "opens": "/world/yuhshi-day",
+   "by": "finder"
+  },
+  {
+   "id": "day-recap",
+   "area": "day",
+   "send": "choose",
+   "choice": "yuhshi-day",
+   "sender": "notifications",
+   "what": "The world recap, the week after YuhShi Day",
+   "when": "yearly",
+   "opens": "/world/yuhshi-day",
+   "by": "finder"
+  },
+  {
+   "id": "letter",
+   "area": "day",
+   "send": "choose",
+   "sender": "updates",
+   "what": "YuhLetter, with its own rules (registers/letter.v1.json)",
+   "when": "letter",
+   "opens": null,
+   "by": "letter",
+   "keep": false
+  },
+  {
+   "id": "letter-confirm",
+   "area": "day",
+   "send": "must",
+   "sender": "updates",
+   "what": "The one email that asks to confirm YuhLetter",
+   "when": "at-once",
+   "opens": null,
+   "by": "letter",
+   "keep": false
+  },
+  {
+   "id": "legal-change",
+   "area": "legal",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Terms or Privacy Policy change, at least 30 days before",
+   "when": "legal",
+   "opens": null,
+   "by": "finder"
+  }
+ ],
+ "waitsFor": {
+  "ads": "Ad approved or needs changes, budget almost used and weekly results come with YuhAds (M5).",
+  "api-keys": "API key created or revoked and service status come with YuhDev keys.",
+  "keep-up-requests": "YuhShi has no Keep up requests; new Keep ups and replies are in the summary.",
+  "partner": "Real sending waits for the owner's email company (SMTP settings) and its signed notices of bounces and complaints.",
+  "emblem": "The emblem beside the sender (BIMI) waits for the domain records and a mark certificate."
+ }
+}
