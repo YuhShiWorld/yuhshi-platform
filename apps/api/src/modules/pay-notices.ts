@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { checkClaim } from '../bank-claims';
 import { PAY_PARTNERS, payPartner } from '../pay-partners';
 import { callbackPath } from '../partners';
 import { fail, type AppContext } from '../server';
@@ -21,6 +22,14 @@ export function payNoticesModule(ctx: AppContext) {
         const headers = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
         const n = await partner.notice(typeof req.body === 'string' ? req.body : '', headers, ctx.now());
         if (!n.ok) return fail(reply, 'forbidden', 'Not allowed.');
+        if (n.claim)
+          try {
+            await checkClaim(ctx, n.claim);
+            return reply.send({ ok: true });
+          } catch (err) {
+            app.log.warn({ cause: String(err), partner: id }, 'bank claim not finished');
+            return fail(reply, 'unavailable', 'Try again later.');
+          }
         // Signed, but about something else, or not ours: thanked, so the partner doesn't keep sending it.
         if (!n.ref) return reply.send({ ok: true });
         const orders = await ctx.db.query<Parameters<typeof checkOrder>[1]>(

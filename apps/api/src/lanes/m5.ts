@@ -9,6 +9,8 @@ import { giftShopModule } from '../modules/gift-shop';
 import { payDeskModule } from '../modules/pay-desk';
 import { plansModule } from '../modules/plans';
 import { switchesModule } from '../modules/switches';
+import { sweepClaims } from '../bank-claims';
+import { bankDeskModule } from '../modules/bank-desk';
 import { sweepPayouts } from '../payouts';
 import { releaseGifts } from '../gift-shop';
 import { sweepTickets } from '../event-tickets';
@@ -27,7 +29,7 @@ import { sweepSurveys } from '../surveys';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule],
   jobs: [
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
@@ -39,6 +41,8 @@ export const m5: Lane = {
     { name: 'pay-receipts', every: 5 * 60_000, run: sweepReceipts },
     // Money on its way to people: sent, and asked about until the partner says it arrived.
     { name: 'pay-payouts', every: 60_000, run: sweepPayouts },
+    // Payments a buyer's bank asked back: how they stand, and any whose notice never came.
+    { name: 'pay-claims', every: 60 * 60_000, run: sweepClaims },
     // YuhGifts paid with money reach their receivers when the safety hold is over.
     { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
     // Tickets of events that happened, and the money back for those that didn't.

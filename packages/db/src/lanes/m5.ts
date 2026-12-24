@@ -837,4 +837,45 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE pay_seller_credits ADD PRIMARY KEY (order_id, user_id);
     `,
   },
+  {
+    id: 'm5_017_bank_claims',
+    sql: `
+      -- Payments a buyer asked their bank to take back (registers/billing.v1.json claims), as the payment partner tells it.
+      CREATE TABLE pay_claims (
+        id            text        PRIMARY KEY,
+        ref           text        NOT NULL UNIQUE,
+        payment_ref   text,
+        user_id       text        REFERENCES users (id),
+        amount_minor  bigint,
+        currency      text,
+        state         text        NOT NULL,
+        reason        text        NOT NULL,
+        asking        boolean     NOT NULL,
+        answer_by     timestamptz,
+        opened_at     timestamptz NOT NULL,
+        answered_at   timestamptz,
+        accepted      boolean     NOT NULL DEFAULT false,
+        ended         text        CHECK (ended IN ('won', 'lost')),
+        ended_at      timestamptz,
+        part          boolean     NOT NULL DEFAULT false,
+        -- A person looked and opened paying again: it no longer counts against its buyer.
+        cleared_at    timestamptz,
+        environment   text        NOT NULL
+      );
+      CREATE INDEX pay_claims_open ON pay_claims (opened_at) WHERE ended IS NULL;
+      CREATE INDEX pay_claims_payment ON pay_claims (payment_ref);
+      CREATE INDEX pay_claims_user ON pay_claims (user_id);
+      -- While a bank looks at an order's payment.
+      ALTER TABLE pay_orders ADD COLUMN bank_asked_at timestamptz;
+      -- What staff did about a claim. Never changed or removed.
+      CREATE TABLE pay_claim_looks (
+        id        bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        claim_id  text        NOT NULL REFERENCES pay_claims (id),
+        did       text        NOT NULL CHECK (did IN ('answer', 'accept', 'won', 'lost', 'open')),
+        by_id     text        NOT NULL REFERENCES users (id),
+        note      text        NOT NULL,
+        at        timestamptz NOT NULL
+      );
+    `,
+  },
 ];

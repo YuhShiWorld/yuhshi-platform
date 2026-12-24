@@ -143,6 +143,7 @@ export const plans: Record<string, Plan> = {
   shop_file_checks: none('What the virus check said about a stored file; the line goes when the file does.'),
   work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
+  pay_claims: money('user_id', 'opened_at'), pay_claim_looks: none('What staff did about a payment a bank asked back.', ['by_id']),
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */

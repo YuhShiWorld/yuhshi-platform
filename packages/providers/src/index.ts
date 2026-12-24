@@ -1,6 +1,7 @@
 export * from './email';
 export * from './age';
 export * from './payments';
+export * from './bank-claims';
 export * from './payment-partners';
 export * from './payout-partners';
 export * from './messaging';

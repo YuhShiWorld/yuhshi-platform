@@ -31,6 +31,8 @@ export const idPrefixes = {
   /** A way to pay someone asked to keep (build session M5). */
   payWay: 'pwy',
   payout: 'pyo',
+  /** A payment a buyer's bank asked back (build session M5). */
+  payClaim: 'bcl',
   /** A check of who someone is, before they are paid (build session M5). */
   payIdentity: 'pid',
   ledgerEntry: 'led',

@@ -132,7 +132,7 @@ def prepare(page, setup):
             tid('surveys-empty').wait_for()
         elif k != '-s':
             tid('survey-see-svy_1').first.click() if k not in ONE else tid('survey-mine-svy_1').click()
-            tid('screen-survey.one').wait_for()
+            tid('screen-survey.one').first.wait_for()
             tid('ask-0' if ONE.get(k) == 'started' else f'survey-now-{ONE[k]}' if k in ONE else 'survey-pairs').wait_for()
             if k == '-s-one-foot':
                 show(page, 'survey-start')

@@ -303,6 +303,16 @@
    "what": "Your own money couldn't be sent, and what to do"
   },
   {
+   "id": "bank-asked",
+   "default": true,
+   "what": "Your bank is looking at a payment you asked back, or has decided"
+  },
+  {
+   "id": "sale-asked",
+   "default": true,
+   "what": "A buyer's bank is looking at the payment for something you sold, or has decided"
+  },
+  {
    "id": "keep-up-new",
    "default": true,
    "what": "Something new from someone you keep up with, only for what you chose to hear right away in Keep up settings; one notice an hour for each person at most, never a count"
