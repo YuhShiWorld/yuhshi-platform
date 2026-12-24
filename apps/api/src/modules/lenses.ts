@@ -44,20 +44,20 @@ export function lensesModule(ctx: AppContext) {
     return out;
   }
   /** The picture, rebuilt clean from its pixels with its see-through parts kept; null when a refusal has been sent. */
-  async function picture(data: unknown, reply: FastifyReply): Promise<{ bytes: Uint8Array; aspect: number } | null> {
+  async function picture(data: unknown, reply: FastifyReply, behind: boolean): Promise<{ bytes: Uint8Array; aspect: number } | null> {
     const no = (words: string) => (void fail(reply, 'invalid', words, { field: 'art' }), null);
     if (typeof data !== 'string' || !data) return no('Choose the picture.');
     const raw = Uint8Array.from(Buffer.from(data, 'base64'));
     if (raw.length > C.art.maxBytes) return no(`Keep the picture under ${Math.round(C.art.maxBytes / 1000)} KB.`);
     const seen = inspect(raw);
-    if (!seen.ok || seen.type !== C.art.type) return no('Use a still PNG picture with a see-through background.');
+    if (!seen.ok || seen.type !== C.art.type) return no('Use a still PNG picture.');
     if (Math.min(seen.width, seen.height) < C.art.minSidePx || Math.max(seen.width, seen.height) > C.art.maxSidePx * 4 || Math.max(seen.width / seen.height, seen.height / seen.width) > 4) return no(`Use a picture of at least ${C.art.minSidePx} pixels a side, no more than 4 times as long as it is wide.`);
     try {
       const whole = await decode(raw, C.art.type as 'image/png');
       const small = await shrink(whole, Math.min(whole.width, Math.round(whole.width * Math.min(1, C.art.maxSidePx / Math.max(whole.width, whole.height)))));
       let clear = 0;
       for (let i = 3; i < small.data.length; i += 4) if (small.data[i]! < 16) clear++;
-      if (clear / (small.width * small.height) < C.art.seeThroughAtLeast) return no('The background must be see-through, so the person’s own picture shows.');
+      if (!behind && clear / (small.width * small.height) < C.art.seeThroughAtLeast) return no('The background must be see-through, so the person’s own picture shows.');
       const labels = await scanner.scan({ original: raw, pixels: small });
       if (labels.length) return no('Our picture check stopped this picture. Use another one.');
       return { bytes: await encodePng(small), aspect: small.width / small.height };
@@ -135,7 +135,7 @@ export function lensesModule(ctx: AppContext) {
       const me = await requireStaffRole(ctx, req, reply, 'content');
       if (!me) return reply;
       const f = fields(req.body ?? {}, reply);
-      const art = f && (await picture(req.body?.art, reply));
+      const art = f && (await picture(req.body?.art, reply, f.way === 'behind'));
       if (!f || !art) return reply;
       const now = ctx.now();
       const id = newId('lens', now.getTime());
@@ -151,8 +151,10 @@ export function lensesModule(ctx: AppContext) {
       if (!r) return fail(reply, 'notFound', 'This lens isn’t here any more.');
       const f = fields(req.body ?? {}, reply);
       if (!f) return reply;
+      // A whole picture from behind the person can't go in front: a see-through one is asked for.
+      if (!req.body?.art && r.way === 'behind' && f.way !== 'behind') return fail(reply, 'invalid', 'Choose a picture with a see-through background to go in front of the person.', { field: 'art' });
       const kept = req.body?.art ? null : await ctx.files.get(key(r));
-      const art = kept ? { bytes: kept.bytes, aspect: Number(r.aspect) } : await picture(req.body?.art, reply);
+      const art = kept ? { bytes: kept.bytes, aspect: Number(r.aspect) } : await picture(req.body?.art, reply, f.way === 'behind');
       if (!art) return reply;
       await ctx.files.put(key({ id: r.id, round: r.round + 1 }), art.bytes, C.art.type);
       // Whoever changes it counts as its maker, so nobody can approve their own change.

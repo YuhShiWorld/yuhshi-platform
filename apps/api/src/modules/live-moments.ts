@@ -40,6 +40,7 @@ const chosen = (k: AskKind) => k === 'poll' || k === 'game';
 const HIDDEN = {
   pub: 'EXISTS (SELECT 1 FROM pub_people g WHERE g.stream_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
   event: 'EXISTS (SELECT 1 FROM yuh_event_people g WHERE g.event_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
+  space: 'EXISTS (SELECT 1 FROM yuh_space_room_people g WHERE g.room_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
 } as const;
 async function answersFor(db: Db, ask: Ask, viewer: string): Promise<Answer[]> {
   return db.query<Answer>(
@@ -64,7 +65,8 @@ export async function sweepLiveMoments(ctx: AppContext): Promise<{ removed: numb
   const gone = await ctx.db.query<{ id: string }>(
     `DELETE FROM room_asks k WHERE k.closed_at < $1
        OR (k.room = 'pub' AND NOT EXISTS (SELECT 1 FROM pub_streams s WHERE s.id = k.room_id AND (s.ended_at IS NULL OR s.ended_at >= $1)))
-       OR (k.room = 'event' AND NOT EXISTS (SELECT 1 FROM yuh_events e WHERE e.id = k.room_id AND e.cancelled_at IS NULL AND (e.ended_at >= $1 OR (e.ended_at IS NULL AND k.opened_at >= $1)))) RETURNING id`,
+       OR (k.room = 'event' AND NOT EXISTS (SELECT 1 FROM yuh_events e WHERE e.id = k.room_id AND e.cancelled_at IS NULL AND (e.ended_at >= $1 OR (e.ended_at IS NULL AND k.opened_at >= $1))))
+       OR (k.room = 'space' AND NOT EXISTS (SELECT 1 FROM yuh_space_rooms r WHERE r.id = k.room_id AND (r.closed_at IS NULL OR r.closed_at >= $1))) RETURNING id`,
     [before],
   );
   await ctx.db.query('DELETE FROM watch_parties p USING yuh_events e WHERE e.id = p.event_id AND (e.ended_at IS NOT NULL OR e.cancelled_at IS NOT NULL OR p.since < $1)', [before]);
@@ -92,6 +94,13 @@ export function liveMomentsModule(ctx: AppContext) {
         [id, userId],
       ))[0];
       if (e && ctx.now() <= endsBy({ startsAt: new Date(e.starts_at), minutes: e.minutes })) return { userId, room, id, hostId: e.host_id };
+    } else if (room === 'space') {
+      const r = (await db.query<{ opened_by: string }>(
+        `SELECT r.opened_by FROM yuh_space_rooms r JOIN yuh_space_room_people p ON p.room_id = r.id AND p.user_id = $2 AND p.left_at IS NULL AND p.removed_at IS NULL
+          WHERE r.id = $1 AND r.closed_at IS NULL AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = r.opened_by) OR (b.blocker_id = r.opened_by AND b.blocked_id = $2))`,
+        [id, userId],
+      ))[0];
+      if (r) return { userId, room, id, hostId: r.opened_by };
     }
     fail(reply, 'notFound', 'You are not in this room right now.');
     return null;
@@ -271,7 +280,7 @@ export function liveMomentsModule(ctx: AppContext) {
       if (Number(recent[0]?.n ?? 0) >= safety.reportsPerHour) return fail(reply, 'rateLimited', 'You have sent many reports this hour. We have them all; try again a little later.');
       const note = `${k.kind === 'word' ? 'Taught the room a word' : 'Asked in the room'}: ${[a.words, a.meaning ? `(${a.meaning})` : null].filter(Boolean).join(' ')}`.slice(0, safety.noteMaxChars);
       await db.transaction(async (tx) => {
-        await tx.query('INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('report', now.getTime()), h.userId, a.user_id, h.room, h.id, reason.id, note, reason.queue, now.toISOString()]);
+        await tx.query('INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('report', now.getTime()), h.userId, a.user_id, h.room === 'space' ? 'space-room' : h.room, h.id, reason.id, note, reason.queue, now.toISOString()]);
         if (req.body?.alsoBlock === true) {
           await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [h.userId, a.user_id, now.toISOString()]);
           await clearBetween(tx, h.userId, a.user_id);

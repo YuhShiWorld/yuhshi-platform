@@ -25,8 +25,9 @@ import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
-import { chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
+import { cameBy, chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
 import { openOrder } from '../market';
+import { creatorShares } from '@yuhshi/contracts';
 import { buy } from '../pay';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
@@ -527,7 +528,12 @@ export function CoursePage({ nav }: { nav: Navigate }) {
       setProblem(null);
     } else setProblem(r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')));
   }, [id, session, w]);
-  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    // By the teacher's own link: said before the price is asked, so the teacher's part is right from the start.
+    const by = id ? cameBy() : null;
+    if (by) void session.api.post(`/v1/learn/courses/${id}/came`, { by }).then(() => load());
+    else void load();
+  }, [load, id, session]);
   // Paid, and still being confirmed: looked at again until it is theirs.
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
@@ -637,6 +643,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           </View>
         )}
         {c.status === 'open' || c.joined ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{c.joined ? <ThingAlertsButton target="course" id={c.id} name={c.title} /> : null}<Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(c.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="course-link" /></View> : null}
+        {c.youTeach && c.priceCents && c.status === 'open' ? <Text variant="meta.footnote" tone="secondary" testID="course-own-link">{w.t('learn.ownLink', { share: w.number(creatorShares.market.learnOwnLink, { style: 'percent' }), usual: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }), days: w.number(L.course.paid.ownLink.days) })}</Text> : null}
       </Padded>
       <Outcomes list={c.outcomes} />
       {c.about ? <Padded><Text variant="body.primary" {...AUTO} testID="course-about">{c.about}</Text></Padded> : null}

@@ -436,4 +436,36 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Wings in a Group YuhShi (registers/turn-wings.v1.json `group`): one per person on each of the others' clues.
+    id: 'm4_015_group_wings',
+    sql: `
+      CREATE TABLE group_wings (
+        group_id text NOT NULL REFERENCES group_rounds (id) ON DELETE CASCADE,
+        of_id text NOT NULL REFERENCES users (id),
+        by_id text NOT NULL REFERENCES users (id),
+        kind text NOT NULL,
+        lang text NOT NULL,
+        form int NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (group_id, of_id, by_id)
+      );
+    `,
+  },
+  {
+    // A teacher's own link to a paid YuhCourse (registers/learn.v1.json course.paid.ownLink), and who opened it last when.
+    id: 'm4_016_learn_own_link',
+    sql: `
+      CREATE TABLE learn_course_links (
+        course_id text PRIMARY KEY REFERENCES learn_courses (id) ON DELETE CASCADE,
+        code text NOT NULL
+      );
+      CREATE TABLE learn_link_opens (
+        course_id text NOT NULL REFERENCES learn_courses (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        at timestamptz NOT NULL,
+        PRIMARY KEY (course_id, user_id)
+      );
+    `,
+  },
 ];

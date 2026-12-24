@@ -17,11 +17,11 @@ type Lens = CultureLens & { status: 'waiting' | 'open' | 'no' | 'down'; round: n
 type Board = { needed: number; lenses: Lens[] };
 type As = 'content' | 'culture';
 const C = lenses.culture;
-const WAYS: Record<LensWay, string> = { corners: 'In the four corners', drift: 'Drifting down both sides', foot: 'Along the foot, such as a landmark or skyline', sides: 'Down both sides', top: 'Along the top' };
+const WAYS: Record<LensWay, string> = { behind: 'Behind the person, such as a landmark or a view', corners: 'In the four corners', drift: 'Drifting down both sides', foot: 'Along the foot, such as a landmark or skyline', sides: 'Down both sides', top: 'Along the top' };
 const STATUS = { waiting: 'Waiting for advisors', open: 'Open to everyone', no: 'An advisor said no', down: 'Taken down' };
 const waysAZ = (Object.keys(WAYS) as LensWay[]).sort((a, b) => WAYS[a].localeCompare(WAYS[b], 'en'));
 
-/** The lens on a sample picture, upright and wide; the oval is where the person is, which no lens may touch. */
+/** The lens on a sample picture, upright and wide; the oval is where the person is, which no lens in front may touch. */
 function Sample({ art, way, name }: { art: string | null; way: LensWay; name: string }) {
   const tall = useRef<HTMLCanvasElement>(null);
   const wide = useRef<HTMLCanvasElement>(null);
@@ -36,6 +36,11 @@ function Sample({ art, way, name }: { art: string | null; way: LensWay; name: st
         light.addColorStop(1, parts.lens.back);
         g.fillStyle = light;
         g.fillRect(0, 0, c.width, c.height);
+        if (way === 'behind' && img.naturalWidth) {
+          // As it is drawn behind a person: it fills the picture, cut at the sides rather than stretched.
+          const k = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight);
+          g.drawImage(img, (c.width - img.naturalWidth * k) / 2, (c.height - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+        }
         g.strokeStyle = neutral.white;
         g.setLineDash([6, 6]);
         g.beginPath();
@@ -115,7 +120,7 @@ function LensForm({ lens, onSaved, onCancel }: { lens: Lens | null; onSaved: (b:
       <h2>{lens ? `Change ${lens.name}` : 'Add a culture lens'}</h2>
       {lens ? <p className="muted">Any change hides the lens and asks the advisors again.</p> : null}
       <div className="field">
-        <label htmlFor={`${id}-art`}>{lens ? 'New picture (only if it changes)' : 'The picture'}: a PNG with a see-through background, up to {C.art.maxBytes / 1000} KB</label>
+        <label htmlFor={`${id}-art`}>{lens ? 'New picture (only if it changes)' : 'The picture'}: a PNG{way === 'behind' ? '' : ' with a see-through background'}, up to {C.art.maxBytes / 1000} KB</label>
         <input id={`${id}-art`} type="file" accept="image/png" onChange={(e) => {
           const f = e.target.files?.[0];
           if (!f) return setArt(null);

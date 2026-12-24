@@ -35,6 +35,7 @@
       "maxCents": 50000,
       "approvals": 2,
       "share": "creatorShares.market.learnThroughYuhshi (85%), learnOwnLink (90%) through the teacher's own link",
+      "ownLink": { "days": 30, "what": "Copy link on a teacher's own paid YuhCourse gives a link with their code. Whoever opens it and buys within these days came through the teacher, who keeps learnOwnLink of what was paid; the price is the same. The teacher is never told who opened it, or how many." },
       "geo": "each learner pays the teacher's price at the price level of the country on their account (the owner's geo standard, 2026-12-23); the teacher keeps the same share of what was paid",
       "limits": "US$1 to US$500 (owner, 2026-12-23)",
       "singleLessons": "free at launch; only whole YuhCourses are sold (owner, 2026-12-23)",

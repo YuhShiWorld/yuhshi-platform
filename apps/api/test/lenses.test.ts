@@ -135,6 +135,15 @@ describe('culture lenses', () => {
     expect(await db.query('SELECT 1 FROM culture_lenses')).toHaveLength(0);
   });
 
+  it('takes a whole picture that goes behind the person, and asks for a see-through one to bring it in front', async () => {
+    const maker = await staffer('maker@yuhshi.com', '{content}');
+    const whole = await png(0);
+    expect(await call(maker.sessionToken, 'POST', '/internal/v1/lenses', { ...FIELDS, art: whole })).toMatchObject({ ok: false, field: 'art' });
+    const id = (await call(maker.sessionToken, 'POST', '/internal/v1/lenses', { ...FIELDS, way: 'behind', art: whole })).lenses[0].id;
+    expect(await call(maker.sessionToken, 'PUT', `/internal/v1/lenses/${id}`, { ...FIELDS, way: 'top' })).toMatchObject({ ok: false, field: 'art' });
+    expect((await call(maker.sessionToken, 'PUT', `/internal/v1/lenses/${id}`, { ...FIELDS, way: 'top', art: await png() })).lenses[0]).toMatchObject({ way: 'top', status: 'waiting' });
+  });
+
   it('hears what people say is wrong, without who, and takes a lens down at once', async () => {
     const maker = await staffer('maker@yuhshi.com', '{content}');
     const [one, two] = [await staffer('one@yuhshi.com', '{culture}'), await staffer('two@yuhshi.com', '{culture}')];

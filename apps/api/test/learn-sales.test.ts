@@ -94,6 +94,25 @@ describe('buying a YuhCourse', () => {
     expect((await start(ana, 'course', id)).ok).toBe(false);
   });
 
+  it('through the teacher’s own link, the teacher keeps 90% for its days, and the price is the same', async () => {
+    const [ama, ana, ken] = [await member('ama'), await member('ana'), await member('ken')];
+    const id = await course(ama);
+    const link = (await call('GET', ama, `/v1/learn/courses/${id}`)).json().course.link as string;
+    const by = new URL(link).searchParams.get('by');
+    expect((await call('GET', ana, `/v1/learn/courses/${id}`)).json().course.link).not.toContain('by=');
+    const part = async (u: Who) => (await quote(ctx(), 'course', id, u.userId)) as { amountMinor: number; sellerMinor: number };
+    await call('POST', ken, `/v1/learn/courses/${id}/came`, { by: 'wrong1' });
+    await call('POST', ama, `/v1/learn/courses/${id}/came`, { by });
+    expect(await part(ken)).toMatchObject({ amountMinor: 2000, sellerMinor: 1700 });
+    await call('POST', ana, `/v1/learn/courses/${id}/came`, { by });
+    expect(await part(ana)).toMatchObject({ amountMinor: 2000, sellerMinor: 1800 });
+    expect(await db.query('SELECT user_id FROM learn_link_opens')).toEqual([{ user_id: ana.userId }]);
+    await forward(30 * 24 + 1);
+    expect(await part(ana)).toMatchObject({ sellerMinor: 1700 });
+    await sweepLearnSales(ctx());
+    expect(await db.query('SELECT 1 FROM learn_link_opens')).toEqual([]);
+  });
+
   it('paid back after a problem, it is gone from the learner', async () => {
     const [ama, ana] = [await member('ama'), await member('ana')];
     const id = await course(ama);

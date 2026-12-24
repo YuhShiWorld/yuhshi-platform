@@ -1,8 +1,8 @@
 {
  "version": 1,
  "source": "Master Blueprint L23: \"Culture lenses and effects: camera effects designed with cultural advisors (festival lights, traditional patterns, landmark backdrops, language bubbles); never stereotypes, never face or body reshaping; made on the phone.\" (owner, 2026-12-24: \"Build everything\", with YuhShi's own designs first and culture lenses hidden until advisors approve them)",
- "rule": "A lens is drawn on top of a photo or video, on the person's own device. It never looks for, measures or changes a face or body, keeps the middle of the picture clear and never flashes. The camera records without it, so a lens can always be changed or taken off in YuhEdit. YuhShi's own lenses use only YuhShi's own shapes and colours, never a culture's.",
- "where": ["＋ Create's camera", "YuhEdit for videos, Quick YuhStudio included", "the photo editor"],
+ "rule": "A lens is drawn on top of a photo or video, on the person's own device. It never looks for or measures a face and never changes a face or body, keeps the middle of the picture clear and never flashes. The camera records without it, so a lens can always be changed or taken off in YuhEdit. YuhShi's own lenses use only YuhShi's own shapes and colours, never a culture's.",
+ "where": ["＋ Create's camera", "YuhEdit for videos, Quick YuhStudio included", "the photo editor", "YuhHop, YuhGo and G-YuhGo", "YuhPub, YuhEvents and YuhSpace rooms, for whoever is on screen"],
  "own": ["confetti", "evening-lights", "fusion-light", "hello", "leaf-wings", "orbit", "planet", "sparks"],
  "hello": {
   "what": "Language bubbles: hello in the person's own languages first, then in others, as in the Phrasebook",
@@ -11,18 +11,31 @@
   "fillWith": ["sw", "pt", "ar", "fr", "en"]
  },
  "clear": { "what": "The part of the picture no lens touches: an oval, as shares of the picture's width and height", "x": 0.5, "y": 0.45, "rx": 0.3, "ry": 0.28 },
- "motion": { "slowestTurnSeconds": 2, "what": "Nothing grows brighter and dimmer faster than this, well under the three flashes a second that can harm people", "stillAt": 1.6 },
+ "motion": { "slowestTurnSeconds": 2, "what": "Nothing grows brighter and dimmer faster than this, well under the three flashes a second that can harm people", "stillAt": 1.6, "phoneFramesPerSecond": 12 },
  "culture": {
-  "what": "A culture lens is one still picture with a see-through background, drawn by or with people of that culture, laid in one of five ways. Staff add it; it is hidden until the advisors have said yes.",
+  "what": "A culture lens is one still picture with a see-through background (or a whole picture that goes behind the person), drawn by or with people of that culture, laid in one of six ways. Staff add it; it is hidden until the advisors have said yes.",
   "advisorsNeeded": 2,
   "advisors": "Paid cultural advisors with a staff account of their own and the role \"culture\". Never the person who added the lens. Each says how they know this culture. One no stops it until it is changed, and a change starts the approvals again.",
   "asks": ["origin", "meaning", "artist", "sacred"],
   "never": ["sacred, ceremonial or mourning designs, or ones only some people may wear", "stereotypes or costumes", "flags, coats of arms or political signs", "faces, skin or bodies", "words nobody has checked", "a lens sold, ranked or earned"],
-  "ways": ["corners", "drift", "foot", "sides", "top"],
+  "ways": ["behind", "corners", "drift", "foot", "sides", "top"],
   "art": { "type": "image/png", "minSidePx": 256, "maxSidePx": 1024, "maxBytes": 512000, "seeThroughAtLeast": 0.15 },
   "limits": { "name": 40, "origin": 80, "meaning": 280, "artist": 80, "note": 500, "atMost": 60 },
-  "landmarks": "A landmark or skyline is a \"foot\" lens: it stands along the foot of the picture, in front of the person."
+  "landmarks": "A landmark or skyline is a \"foot\" lens, along the foot of the picture in front of the person, or a \"behind\" lens that fills the picture behind them."
  },
- "notBuilt": ["changing what is behind a person: it needs a model that finds the person in the picture", "lenses in calls and lives", "lenses while filming in the phone apps: they come with the phone apps' own video editor"],
- "never": ["finding, measuring or changing a face or body", "beauty or skin effects", "a count of how often a lens is used", "a paid, ranked or earned lens"]
+ "backs": {
+  "what": "Changing what is behind a person: blurred, or one of YuhShi's own still scenes. A lens can be on at the same time.",
+  "own": ["hills", "leaves", "night", "soft-light", "waves"],
+  "blur": { "soft": 0.02, "strong": 0.055, "what": "How far the blur reaches, as a share of the picture's shorter side" },
+  "culture": "A culture lens laid \"behind\" fills the picture behind the person, such as a landmark or a view; it needs no see-through part, and the advisors approve it like every culture lens.",
+  "model": {
+   "file": "person.onnx", "side": 256, "licence": "Apache-2.0",
+   "what": "MediaPipe Selfie Segmentation. It says for each spot of the picture whether it is a person or not, and nothing else: not who, not a face, age or anything about them. It runs on the person's own device, from YuhShi's own address; no picture, outline or result is sent or kept."
+  },
+  "edge": { "from": 0.45, "to": 0.85, "keep": 0.35, "what": "Where the outline starts and is whole, and how much of the moment before stays, so the edge is steady" },
+  "live": { "framesPerSecond": 24, "slowMs": 220, "slowFrames": 12, "what": "A device that needs longer than slowMs a frame, slowFrames times in a row, is told that its picture may move slowly" },
+  "safe": "What is behind a person never shows by accident: until the outline is found, and if it is ever lost, the whole picture is covered. In a call the background is remembered on the device, so it is on from the first moment of the next one."
+ },
+ "phones": "In the iPhone and Android apps lenses are ready; changing what is behind a person comes on there with the apps' own device builds, which run the model.",
+ "never": ["finding or measuring a face, or changing a face or body", "beauty or skin effects", "a count of how often a lens is used", "a paid, ranked or earned lens"]
 }

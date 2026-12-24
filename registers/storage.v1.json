@@ -733,9 +733,46 @@
     "app.yuhshi.com"
    ],
    "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_call_back",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "video",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "The background you chose in calls, such as Blur, so it is on from the first moment of your next call. Never a picture of you."
+   },
+   "keepsFor": "until changed",
+   "sizeBudget": 32,
+   "sizeBudgetLite": 32,
+   "clearedWhen": [
+    "sign-out",
+    "sign-out-all-devices",
+    "clear-my-settings"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
   }
  ],
  "changes": [
+  {
+   "date": "2026-12-24",
+   "items": [
+    "yuh_call_back"
+   ],
+   "change": {
+    "en": "Added: the background you chose in calls, such as Blur, so it is on from the first moment of your next call. On this device only, cleared when you sign out; never a picture of you."
+   }
+  },
   {
    "date": "2026-12-24",
    "items": [

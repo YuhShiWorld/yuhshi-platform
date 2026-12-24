@@ -87,6 +87,8 @@ describe('Group YuhShi', () => {
     expect(y.status).toBe('guesses');
     expect(y.clues.find((c: { of: string }) => c.of === ama.userId)).toMatchObject({ words: 'Smoky red rice', answer: null, guess: null });
     const guess = async (u: Who, of: Who, g: string) => (await call('POST', u, `/v1/groups/${id}/guess`, { of: of.userId, guess: g })).groups?.[0];
+    const tom = await member('tom', 'GB');
+    expect(await call('POST', yuki, `/v1/groups/${id}/wing`, { of: ama.userId, kind: 'thanks', lang: 'sw' })).toMatchObject({ code: 'notFound' });
     y = await guess(yuki, ama, 'Paella');
     expect(y.clues.find((c: { of: string }) => c.of === ama.userId)).toMatchObject({ answer: 'Jollof rice', guess: 'Paella', guesses: [] });
     // The first guess stands.
@@ -98,6 +100,22 @@ describe('Group YuhShi', () => {
     expect(end.clues.find((c: { of: string }) => c.of === ama.userId).guesses).toEqual([{ by: yuki.userId, guess: 'Paella' }]);
     expect(await notices(ama)).toEqual(['clues', 'guesses', 'done']);
     expect(JSON.stringify(end)).not.toMatch(/score|right|points/);
+    // Wings: one from each person on a clue they have guessed, seen only by whoever wrote it.
+    const wing = (u: Who, of: Who, body: object) => call('POST', u, `/v1/groups/${id}/wing`, { of: of.userId, ...body });
+    expect(await wing(yuki, ama, { kind: 'thanks', lang: 'xx' })).toMatchObject({ code: 'invalid' });
+    expect(await wing(ama, ama, { kind: 'thanks', lang: 'sw' })).toMatchObject({ code: 'notFound' });
+    expect(await wing(tom, ama, { kind: 'thanks', lang: 'sw' })).toMatchObject({ status: 404 });
+    await wing(yuki, ama, { kind: 'thanks', lang: 'sw' });
+    const given = { kind: 'beautiful', lang: 'pt', form: 0 };
+    const onAma = async (u: Who) => (await call('GET', u, '/v1/groups')).groups[0].clues.find((c: { of: string }) => c.of === ama.userId);
+    await wing(yuki, ama, given);
+    expect(await onAma(yuki)).toMatchObject({ wing: given, wings: [] });
+    expect(await onAma(ama)).toMatchObject({ wing: null, wings: [{ by: yuki.userId, wing: given }] });
+    expect(await onAma(ana)).toMatchObject({ wing: null, wings: [] });
+    expect(await notices(ama)).toEqual(['clues', 'guesses', 'done']);
+    await wing(yuki, ama, { kind: null });
+    expect((await onAma(ama)).wings).toEqual([]);
+    await wing(ana, ama, given);
     // Gone after its days, and a new group can be asked for.
     expect((await call('POST', ama, '/v1/groups/join')).status).toBe(200);
     later(G.keepDays * 1440 + 1);

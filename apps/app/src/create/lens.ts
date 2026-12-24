@@ -3,7 +3,7 @@
  * video all use this, so they match. The shapes come from `lensShapes`; a culture lens's picture is read once from
  * YuhShi's own address and kept for the visit.
  */
-import { isOwnLens, lensShapes, type LensPick } from '@yuhshi/registers/lenses';
+import { isOwnLens, lensShapes, type LensPick, type Shape } from '@yuhshi/registers/lenses';
 import { platform } from '../platform';
 
 const paths = new Map<string, Path2D>();
@@ -13,7 +13,7 @@ export const lensArtUri = (id: string) => `${platform.apiBase}/v1/lenses/${id}/a
 
 /** Loads what a lens needs. False when a culture lens's picture can't be had: it was taken down, or there is no connection. */
 export async function readyLens(lens: LensPick | null | undefined): Promise<boolean> {
-  if (!lens || isOwnLens(lens.id) || arts.has(lens.id)) return true;
+  if (!lens || lens.id === 'none' || isOwnLens(lens.id) || arts.has(lens.id)) return true;
   try {
     const r = await fetch(lensArtUri(lens.id));
     if (!r.ok) return false;
@@ -28,9 +28,20 @@ export async function readyLens(lens: LensPick | null | undefined): Promise<bool
 }
 
 export function drawLens(ctx: CanvasRenderingContext2D, lens: LensPick | null | undefined, w: number, h: number, t: number) {
-  if (!lens) return;
+  if (lens) drawShapes(ctx, lensShapes(lens, w, h, t), arts.get(lens.id));
+}
+
+/** A culture lens's picture filling w × h, cut at the sides rather than stretched. */
+export function drawArt(ctx: CanvasRenderingContext2D, id: string, w: number, h: number) {
+  const img = arts.get(id);
+  if (!img) return;
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  ctx.drawImage(img, (w - img.naturalWidth * k) / 2, (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+}
+
+export function drawShapes(ctx: CanvasRenderingContext2D, shapes: readonly Shape[], img?: HTMLImageElement) {
   ctx.save();
-  for (const s of lensShapes(lens, w, h, t)) {
+  for (const s of shapes) {
     ctx.globalAlpha = Math.max(0, Math.min(1, s.a));
     if (s.k === 'glow') {
       const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
@@ -72,7 +83,6 @@ export function drawLens(ctx: CanvasRenderingContext2D, lens: LensPick | null | 
       ctx.textBaseline = 'middle';
       ctx.fillText(s.words, s.x, s.y + s.size * 0.04, s.w - s.size);
     } else {
-      const img = arts.get(lens.id);
       if (!img) continue;
       ctx.save();
       ctx.translate(s.x, s.y);

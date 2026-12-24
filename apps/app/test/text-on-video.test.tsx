@@ -83,7 +83,7 @@ describe('one layer everywhere text goes on a picture', () => {
     }
     expect(src('create', 'frame.tsx')).not.toMatch(/PLACES|editor-text-place/);
     // Previews never paint the items (the layer does, so they can be moved); what is saved paints them in.
-    expect(src('create', 'Preview.tsx')).toMatch(/renderEdit\(img\.current!, \{ \.\.\.edit, texts: \[\] \}/);
+    expect(src('create', 'Preview.tsx')).toMatch(/renderEdit\(i, \{ \.\.\.edit, texts: \[\] \}/);
     expect(src('create', 'video', 'VideoEditor.tsx')).toMatch(/const ed = \{ \.\.\.whole, texts: \[\] \}/);
     // A made video paints each item only while its own time runs.
     expect(src('create', 'video', 'paint.ts')).toMatch(/if \(showsAt\(x, t\)\) drawText/);
