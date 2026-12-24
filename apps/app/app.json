@@ -89,7 +89,21 @@
         }
       ],
       "./plugins/install-location.js",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./src/sounds/yuhshi_live.wav",
+            "./src/sounds/yuhshi_video.wav",
+            "./src/sounds/yuhshi_event.wav",
+            "./src/sounds/yuhshi_message.wav",
+            "./src/sounds/yuhshi_tine.wav",
+            "./src/sounds/yuhshi_breath.wav",
+            "./src/sounds/yuhshi_bell.wav",
+            "./src/sounds/yuhshi_drum.wav"
+          ]
+        }
+      ]
     ]
   }
 }

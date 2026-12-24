@@ -1,5 +1,6 @@
 // Keep up settings (owner, 2026-12-17, LOCKED under RATING; registers/notifications.v1.json keepUp): how much you hear
 // from what you keep up with. YuhShi never picks highlights for people; people choose. Private both ways.
+import type { AlertSound } from './push';
 import notificationsRegister from '../../../registers/notifications.v1.json';
 
 export const keepUp = notificationsRegister.keepUp;
@@ -17,6 +18,8 @@ export interface KeepUpSetting {
   where: KeepUpWhere[];
   pausedUntil: string | null;
   liveThroughQuiet: boolean;
+  /** Their own alert sound, only for someone whose Live comes through quiet hours (registers/push.v1.json sounds). */
+  sound?: AlertSound;
 }
 
 export const kindsFor = (target: KeepUpTarget): readonly string[] => keepUp.targets[target];
