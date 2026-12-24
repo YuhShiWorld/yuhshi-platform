@@ -14,6 +14,10 @@ STATES = [
     ('m1-push-card', '/notifications', True, 'm1-push-card'),
     ('m1-keep-up-news', '/notifications', True, 'm1-keep-up-news'),
     ('m1-keep-up-news-none', '/notifications', True, 'm1-keep-up-news-none'),
+    ('m1-emails', '/settings/emails', True, 'm1-emails'),
+    ('m1-emails-new', '/settings/emails', True, 'm1-emails-new'),
+    ('m1-emails-end', '/settings/emails', True, 'm1-emails-end'),
+    ('m1-emails-one', '/settings/emails', True, 'm1-emails-one'),
     ('m1-find-me', '/settings/safety', True, 'm1-find-me'),
     ('m1-search', '/settings', True, 'm1-search'),
     ('m1-search-more', '/settings', True, 'm1-search-more'),
@@ -112,6 +116,16 @@ def answer(api, method, path, req):
                      'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}, {'id': 'dev_2', 'kind': 'android', 'name': 'Samsung Galaxy A14', 'here': False}] if on else []}
     if path == '/v1/me/push/here':
         return 200, {'ok': True}
+    if path == '/v1/me/emails':
+        full = setup != 'm1-emails-new'
+        return 200, {'ok': True, 'email': 'ama.mensah.nkrumah@example.com' if full else None, 'stopped': setup == 'm1-emails', 'word': 'mango river' if full else None, 'summaries': 'daily', 'pausedUntil': '2027-01-08T12:00:00.000Z' if setup == 'm1-emails-end' else None,
+                     'choices': {'keep-ups': True, 'bookings': True, 'learning': True, 'creators': False, 'yuhshi-day': True}}
+    if path.split('?')[0] == '/v1/me/emails/sent':
+        return 200, {'ok': True, 'more': setup == 'm1-emails-end', 'items': [] if setup == 'm1-emails-new' else [
+            {'id': 'evt_e1', 'area': 'orders', 'subject': 'News about “Lagos street food, step by step, with my grandmother’s recipes”', 'lang': 'en', 'at': '2026-12-23T09:00:00.000Z'},
+            {'id': 'evt_e2', 'area': 'account', 'subject': 'New sign-in to your account', 'lang': 'en', 'at': '2026-12-22T18:30:00.000Z'}]}
+    if path.startswith('/v1/me/emails/sent/'):
+        return 200, {'ok': True, 'id': 'evt_e1', 'lang': 'en', 'translated': True, 'at': '2026-12-23T09:00:00.000Z', 'subject': 'News about “Lagos street food, step by step, with my grandmother’s recipes”', 'body': ['Your order has moved on.'], 'facts': [['Order', 'YS-ORD-7K3Q-92XD'], ['Now', 'Delivered']], 'button': {'label': 'Open the order', 'path': '/market/order'}}
     if path == '/v1/me/findable':
         return 200, {'ok': True, 'on': True}
     if path == '/v1/search':
@@ -231,6 +245,15 @@ def prepare(page, setup):
     if setup.startswith('m1-keep-up-news'):
         page.get_by_test_id('note-evt_r1').click()
         page.get_by_test_id('news-none' if setup.endswith('none') else 'news-vid_k1').wait_for()
+        page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-emails'):
+        page.get_by_test_id('emails-sent-none' if setup == 'm1-emails-new' else 'emails-sent-evt_e1').wait_for()
+        if setup == 'm1-emails-end':
+            page.get_by_test_id('emails-sent-more').scroll_into_view_if_needed()
+        if setup == 'm1-emails-one':
+            page.get_by_test_id('emails-sent-evt_e1').click()
+            page.get_by_test_id('emails-one-open').wait_for()
         page.wait_for_timeout(300)
         return
     if setup == 'm1-find-me':

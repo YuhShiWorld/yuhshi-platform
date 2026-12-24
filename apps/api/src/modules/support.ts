@@ -8,7 +8,8 @@ import { assistFind } from '@yuhshi/registers/assist';
 import { edits } from '@yuhshi/registers/edits';
 import { helpGroups, isTopic, support as S, type CaseState } from '@yuhshi/registers/support';
 import { labelsForText, sizeFor } from '@yuhshi/scan';
-import { appOrigin, randomToken, requireUser } from '../auth';
+import { randomToken, requireUser } from '../auth';
+import { post } from '../post/send';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { notify } from './notifications';
@@ -319,15 +320,13 @@ export async function sweepSupport(ctx: AppContext): Promise<{ mailed: number; c
   const now = ctx.now();
   const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
   let mailed = 0;
-  for (const c of await db.query<{ id: string; number: string; lang: string; email: string | null; open_key: string | null }>(
-    `SELECT c.id, c.number, c.lang, c.open_key, COALESCE(c.email, u.email) AS email FROM support_cases c LEFT JOIN users u ON u.id = c.user_id
+  for (const c of await db.query<{ id: string; number: string; lang: string; user_id: string | null; email: string | null; open_key: string | null }>(
+    `SELECT c.id, c.number, c.lang, c.open_key, c.user_id, COALESCE(c.email, u.email) AS email FROM support_cases c LEFT JOIN users u ON u.id = c.user_id
       WHERE c.state = 'answered' AND c.mailed_at IS NULL AND EXISTS (SELECT 1 FROM support_messages m WHERE m.case_id = c.id AND m.staff_id IS NOT NULL AND m.read_at IS NULL AND m.at < $1) LIMIT 200`, [ago(S.unreadEmailMinutes * 60_000)])) {
     if (c.email) {
-      const w = wordsIn(c.lang);
-      // The answer itself is never in the email: it may be private.
-      const sent = await ctx.providers.email.send({ from: 'no-reply', to: c.email, subject: w.t('support.mail.subject', { number: c.number }), text: w.t('support.mail', { number: c.number, url: c.open_key ? `${ctx.siteOrigin}/${siteLanguages.includes(c.lang) ? c.lang : 'en'}/support/case?key=${c.open_key}` : `${appOrigin(ctx.siteOrigin)}/support` }) }).then(() => true, () => false);
-      if (!sent) continue;
-      mailed++;
+      // The answer itself is never in the email: it may be private. One that can't go now is tried again by itself.
+      const path = c.open_key ? `${ctx.siteOrigin}/${siteLanguages.includes(c.lang) ? c.lang : 'en'}/support/case?key=${c.open_key}` : '/support';
+      if ((await post(ctx, { kind: 'case-answered', key: `${c.id}:${now.toISOString()}`, userId: c.user_id, ...(c.user_id ? {} : { to: c.email }), lang: c.lang, said: { vars: { number: c.number }, facts: [['post.fact.case', c.number]], path } })) === 'sent') mailed++;
     }
     await db.query('UPDATE support_cases SET mailed_at = $2 WHERE id = $1', [c.id, now.toISOString()]);
   }

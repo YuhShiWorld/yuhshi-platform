@@ -8,6 +8,7 @@ import { connectors } from '@yuhshi/registers/partners';
 import { appOrigin as appOriginOf, cleanDeviceName, createSession, hashToken, randomToken, requireSession, sessionCookie } from '../auth';
 import { OUTSIDE_PROVIDERS, PROVIDERS, authorizeUrl, exchangeCode, revokeApple, verifyIdToken, type OutsideProvider } from '../oidc';
 import { seal, unseal } from '../seal';
+import { post } from '../post/send';
 import { fail, type AppContext } from '../server';
 import { requireConfirmed, requireNotRestricted } from '../sign-in';
 import { hasOtherStrongWay } from './security';
@@ -236,11 +237,17 @@ export function outsideModule(ctx: AppContext) {
             flow.next_path,
             new Date(now.getTime() + CONFIRM_MINUTES * 60 * 1000).toISOString(),
           ]);
-          await ctx.providers.email.send({
-            from: 'no-reply',
+          await post(ctx, {
+            kind: 'confirm-email',
             to: who.email,
-            subject: 'Confirm your email for YuhShi',
-            text: `Open this link within ${CONFIRM_MINUTES} minutes to confirm your email and finish signing up with ${label(p).replace('Continue with ', '')}:\n\n${appOrigin}/signin#confirm=${token}\n\nIf you didn't ask for this, you can ignore this email.`,
+            said: {
+              ready: {
+                subject: 'Confirm your email for YuhShi',
+                body: [`Open this link within ${CONFIRM_MINUTES} minutes to confirm your email and finish signing up with ${label(p).replace('Continue with ', '')}.`, "If you didn't ask for this, you can ignore this email."],
+                label: 'Confirm my email',
+              },
+              path: `/signin#confirm=${token}`,
+            },
           });
           return go(reply, '/signin', 'confirm-email');
         }

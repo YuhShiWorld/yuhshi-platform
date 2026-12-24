@@ -127,7 +127,7 @@ describe('leaving', () => {
     expect(await count('keep_up', 'user_id = $1 OR creator_id = $1', ama.id)).toBe(0);
     expect((await call('GET', `/v1/chat/with/${ama.id}`, kofi.token)).json()).toMatchObject({ canWrite: false, person: { displayName: null, username: null } });
     expect(await leavingOwner(db, 'ama_test')).toBe(ama.id);
-    expect(mail.last()!.text).toContain('December 31, 2026');
+    expect(mail.last()!.text).toContain('Dec 31, 2026');
     // The name can't be taken by somebody else.
     expect(await count('usernames', "name = 'ama_test'")).toBe(1);
     expect((await call('GET', '/v1/me/leaving', kofi.token)).json().leaving).toBeNull();

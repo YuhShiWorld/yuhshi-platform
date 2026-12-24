@@ -1,4 +1,4 @@
-"""Console screen checks of build session M1 (YuhSupport), like m4.py: the console's own l20.py is M5's.
+"""Console screen checks of build session M1 (YuhSupport and Emails), like m4.py: the console's own l20.py is M5's.
 
     (cd apps/console && npx next start -p 3199 &)
     CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m1.py [out-dir]
@@ -18,11 +18,17 @@ CASE = {'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'lang': 'fr', 'ur
 OPEN = {**CASE, 'state': 'answered', 'stars': None, 'details': {'device': 'web', 'language': 'fr', 'country': 'CM'}, 'username': 'amara.ngozi.okafor', 'writing': True, 'translates': False, 'cart': True, 'messages': [
     {'id': 'a', 'staff': False, 'you': False, 'words': 'Mon panier est vide depuis ce matin et quelqu’un me menace.', 'translated': 'My cart is empty since this morning and someone is threatening me.', 'photo': None, 'at': '2026-12-23T07:00:00.000Z'},
     {'id': 'b', 'staff': True, 'you': True, 'words': 'Thank you for telling us. I am looking at it now.', 'translated': None, 'photo': None, 'at': '2026-12-23T07:20:00.000Z', 'sign': 'read'}]}
+MAIL = lambda i, area, what, **m: {'id': i, 'area': area, 'send': 'must', 'what': what, 'kept': True, 'sent': 0, 'waiting': 0, 'out': 0, 'bounced': 0, 'complaint': 0, 'paused': None, 'preview': True, 'places': [], **m}
+MAILS = {'ok': True, 'partner': 'test', 'emails': [
+    MAIL('code', 'account', 'Sign-in link and codes the person asked for', kept=False, preview=False),
+    MAIL('new-device', 'account', 'Signed in on a new device', sent=1240, waiting=3, out=2, bounced=4, complaint=1, places=[{'country': 'NG', 'sent': 610, 'bounced': 3, 'complaint': 1}, {'country': 'TZ', 'sent': 220, 'bounced': 0, 'complaint': 0}]),
+    MAIL('summary', 'keep-ups', 'What waits in Notifications, for someone who has been away', send='choose', sent=88, waiting=41, paused='2026-12-23T09:00:00.000Z')]}
+LOOK = {'ok': True, 'subject': 'New sign-in to your account', 'text': 'New sign-in', 'html': '<!doctype html><html lang="en"><head><style>@media (prefers-color-scheme:dark){body{background:#171923;color:#fff}}</style></head><body><h1>New sign-in to your account</h1></body></html>', 'langs': [{'code': 'en', 'name': 'English'}, {'code': 'ar', 'name': 'العربية'}]}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'case', 'empty', 'error'):
+        for state in ('waiting', 'case', 'empty', 'error', 'emails', 'emails-open', 'emails-error'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -31,7 +37,11 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['feedback']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['connections' if state.startswith('emails') else 'feedback']}
+                elif url.endswith('/preview?lang=en'):
+                    data = LOOK
+                elif url.endswith('/internal/v1/emails'):
+                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'emails-error' else MAILS
                 elif url.endswith('/cart'):
                     data = {'ok': True, 'items': [{'kind': 'listing', 'title': 'Basket patterns from Bamenda', 'qty': 1, 'later': False}]}
                 elif url.endswith('/support/sup_1'):
@@ -44,7 +54,7 @@ with sync_playwright() as p:
 
             page.route('**/internal/v1/**', handle)
             page.goto(BASE)
-            page.get_by_role('tab', name='YuhSupport').click()
+            page.get_by_role('tab', name='Emails' if state.startswith('emails') else 'YuhSupport').click()
             page.wait_for_timeout(500)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
@@ -53,6 +63,9 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='See their YuhCart (logged)').click()
                 page.get_by_text('Basket patterns').wait_for()
+            if state == 'emails-open':
+                page.get_by_role('button', name='See it').first.click()
+                page.get_by_role('button', name='Show it dark').wait_for()
             name = f'support-{state}-{width}-{scheme}-{d}-x{zoom}'
             found += page.evaluate(CHECK)
             page.screenshot(path=f'{OUT}/{name}.png', full_page=True)

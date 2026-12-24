@@ -54,7 +54,7 @@ async function sendOne(ctx: AppContext, d: Device, a: Alert): Promise<Sent> {
 }
 
 /** The one line of an alert, in the device's language: the same words as in the list. */
-function line(lang: string, n: Pick<Waiting, 'kind' | 'link'>, name: string | null, names: boolean): string {
+export function line(lang: string, n: Pick<Waiting, 'kind' | 'link'>, name: string | null, names: boolean): string {
   const w = words(lang);
   if (!names) return w.t('push.something');
   const who = name ?? w.t('video.someone');
@@ -125,6 +125,7 @@ export function pushModule(ctx: AppContext) {
       if (!s) return reply;
       const zone = knownTimeZone(req.body?.zone) ? (req.body!.zone as string) : null;
       await db.query('UPDATE users SET push_seen_at = $2, push_zone = COALESCE($3, push_zone) WHERE id = $1', [s.userId, ctx.now().toISOString(), zone]);
+      if (req.body?.lang !== undefined) await db.query('UPDATE users SET email_lang = $2 WHERE id = $1', [s.userId, langOf(req.body.lang)]);
       if (req.body?.lang !== undefined) await db.query('UPDATE push_devices SET lang = $2 WHERE session_id = $1', [s.sessionId, langOf(req.body.lang)]);
       return reply.send({ ok: true });
     });

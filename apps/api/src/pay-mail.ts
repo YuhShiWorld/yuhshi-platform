@@ -5,37 +5,32 @@
 import { formatMoney } from '@yuhshi/registers';
 import type { Money } from '@yuhshi/contracts';
 import { words } from '@yuhshi/i18n';
-import { appOrigin } from './auth';
 import { people } from './modules/posts';
+import { post } from './post/send';
 import type { Payout } from './payouts';
 import { chargeOf } from './refunds';
 import type { Renewal, Way } from './renewals';
 import type { AppContext } from './server';
 
 const amountIn = (m: Money, lang: string) => formatMoney(m.minor, m.currency, lang as never);
-const emailOf = async (ctx: AppContext, userId: string) => (await ctx.db.query<{ email: string | null }>('SELECT email FROM users WHERE id = $1 AND email_confirmed_at IS NOT NULL', [userId]))[0]?.email ?? null;
 /** "Visa ending in 4242", or plain words when the partner didn't say. */
 export const wayWords = (w: ReturnType<typeof words>, way: Pick<Way, 'brand' | 'last4'> | null) => (way?.last4 ? w.t('paying.ending', { brand: way.brand ?? w.t('paying.card'), last4: way.last4 }) : (way?.brand ?? w.t('paying.kept')));
 
 export async function sendRenewalMail(ctx: AppContext, r: Renewal, what: 'renews-soon' | 'ends-soon' | 'renew-failed', x: { why: 'gone' | 'declined' | null; way: Way | null; amount: Money | null }): Promise<void> {
-  const to = await emailOf(ctx, r.user_id);
-  if (!to) return;
   const w = words(r.lang);
   const v = { title: r.title, date: w.date(new Date(r.ends_at).toISOString()), price: x.amount ? amountIn(x.amount, r.lang) : '', way: wayWords(w, x.way), day: r.charge_from ? w.date(new Date(r.charge_from).toISOString()) : '' };
   const body = what === 'renews-soon' ? [w.t('mail.renew.body', v), w.t(r.period === 'yearly' ? 'mail.renew.year' : 'mail.renew.month', v), w.t('mail.renew.stop')] : what === 'ends-soon' ? [w.t('mail.ends.body', v)] : [w.t(x.why === 'gone' ? 'mail.failed.gone' : 'mail.failed.body', v), w.t('mail.failed.ends', v)];
-  await ctx.providers.email.send({ from: 'billing-sender', to, subject: w.t(what === 'renews-soon' ? 'mail.renew.subject' : what === 'ends-soon' ? 'mail.ends.subject' : 'mail.failed.subject', v), text: `${body.join('\n\n')}\n\n${appOrigin(ctx.siteOrigin)}/profile/paying` });
+  await post(ctx, { kind: what, key: `${r.user_id}:${r.kind}:${r.item_id}:${new Date(r.ends_at).toISOString()}`, userId: r.user_id, lang: r.lang, said: { ready: { subject: w.t(what === 'renews-soon' ? 'mail.renew.subject' : what === 'ends-soon' ? 'mail.ends.subject' : 'mail.failed.subject', v), body } } });
 }
 
 /** Money sent to them, or not sent: what happened and what to do. */
 export async function sendPayoutMail(ctx: AppContext, p: Payout): Promise<void> {
-  const to = await emailOf(ctx, p.user_id);
-  if (!to) return;
   const lang = p.lang ?? 'en';
   const w = words(lang);
   const v = { price: amountIn({ minor: Number(p.send_minor), currency: p.send_currency }, lang), place: p.place && p.last4 ? w.t('mail.payout.place', { place: p.place, last4: p.last4 }) : w.t('mail.payout.page') };
   const what = p.status === 'sent' ? 'sent' : p.status === 'stopped' ? 'stopped' : 'failed';
   const body = what === 'sent' ? [w.t('mail.payout.sent', v), w.t('mail.payout.when')] : [w.t(what === 'stopped' ? 'mail.payout.stopped' : 'mail.payout.failed', v), w.t(what === 'stopped' ? 'mail.payout.ask' : 'mail.payout.fix')];
-  await ctx.providers.email.send({ from: 'billing-sender', to, subject: w.t(what === 'sent' ? 'mail.payout.sentSubject' : 'mail.payout.notSubject'), text: `${[...body, ...(p.environment === 'test' ? [w.t('receipts.test')] : [])].join('\n\n')}\n\n${appOrigin(ctx.siteOrigin)}/profile/getting-paid` });
+  await post(ctx, { kind: what === 'sent' ? 'payout-sent' : 'payout-stopped', key: p.id, userId: p.user_id, lang, said: { ready: { subject: w.t(what === 'sent' ? 'mail.payout.sentSubject' : 'mail.payout.notSubject'), body: [...body, ...(p.environment === 'test' ? [w.t('receipts.test')] : [])] } } });
 }
 
 type Line = { id: string; bundle_id: string | null; user_id: string; title: string; qty: number; option: string | null; seller_id: string | null; amount_minor: number; currency: string; charge_minor: number | string | null; charge_currency: string | null; tax_minor: number; lang: string | null; paid_at: string | Date; environment: string; status: string };
@@ -50,13 +45,12 @@ export async function sendReceipts(ctx: AppContext): Promise<{ sent: number }> {
     // Written down first: a receipt sent twice worries people more than one that is in YuhWallet only.
     if (!(await ctx.db.query(`UPDATE ${table} SET receipt_at = $2 WHERE id = $1 AND receipt_at IS NULL RETURNING id`, [id, now])).length) continue;
     const lines = await ctx.db.query<Line>(`SELECT ${COLS} FROM pay_orders WHERE (id = $1 OR bundle_id = $1) AND status IN ('paid', 'needs-attention', 'refunding', 'refunded') ORDER BY id`, [id]);
-    const to = lines[0] ? await emailOf(ctx, lines[0].user_id) : null;
-    if (!to) continue;
+    if (!lines[0]) continue;
     const lang = lines[0]!.lang ?? 'en';
     const w = words(lang);
     const sellers = await people(ctx.db, lines.flatMap((l) => (l.seller_id ? [l.seller_id] : [])), ctx.now());
     const total = { minor: lines.reduce((n, l) => n + chargeOf(l).minor, 0), currency: chargeOf(lines[0]!).currency };
-    const text = [
+    const body = [
       w.t('mail.receipt.body', { date: w.date(new Date(lines[0]!.paid_at).toISOString()), price: amountIn(total, lang) }),
       ...lines.map((l) => {
         const s = l.seller_id ? sellers.get(l.seller_id) : null;
@@ -64,15 +58,10 @@ export async function sendReceipts(ctx: AppContext): Promise<{ sent: number }> {
         return [`${l.qty > 1 ? `${l.qty} × ` : ''}${l.title}: ${amountIn(c, lang)}`, l.option, s?.username ? w.t('mail.receipt.seller', { name: `@${s.username}` }) : null, l.tax_minor ? w.t('receipts.tax', { price: amountIn({ minor: Math.round((l.tax_minor * c.minor) / l.amount_minor), currency: c.currency }, lang) }) : null, w.t('receipts.order', { id: l.id })].filter(Boolean).join('\n');
       }),
       ...(lines[0]!.environment === 'test' ? [w.t('receipts.test')] : []),
-      `${appOrigin(ctx.siteOrigin)}/profile/receipts`,
-    ].join('\n\n');
-    try {
-      await ctx.providers.email.send({ from: 'receipts', to, subject: w.t('mail.receipt.subject', { title: lines.length > 1 ? w.t('receipts.more', { title: lines[0]!.title, n: w.number(lines.length - 1) }) : lines[0]!.title }), text });
-      sent += 1;
-    } catch {
-      // The email partner didn't take it: tried again next time.
-      await ctx.db.query(`UPDATE ${table} SET receipt_at = NULL WHERE id = $1`, [id]);
-    }
+    ];
+    // One that can't go now waits and is tried again by itself.
+    const subject = w.t('mail.receipt.subject', { title: lines.length > 1 ? w.t('receipts.more', { title: lines[0]!.title, n: w.number(lines.length - 1) }) : lines[0]!.title });
+    if ((await post(ctx, { kind: 'receipt', key: id, userId: lines[0]!.user_id, lang, said: { ready: { subject, body } } })) === 'sent') sent += 1;
   }
   return { sent };
 }

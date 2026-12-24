@@ -4,7 +4,7 @@
  * own lists hand it what they already have (`lesson`). A tap opens the lesson. No counts, ever.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { PixelRatio, Pressable, View } from 'react-native';
+import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { brand, cinemaDark, iconSize, neutral, parts, radius, space } from '@yuhshi/tokens';
 import { Flag, Icon, pressStyle, Skeleton, Text, useReducedMotion, useTheme, type IconName } from '@yuhshi/ui';
@@ -50,7 +50,10 @@ export function LearnCard({ picture, icon = 'learn', tint, corner, progress, tit
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const [room, setRoom] = useState(0);
-  const stacked = (room > 0 && room < parts.learn.stackBelow) || PixelRatio.getFontScale() > 1.4;
+  // Before the card has been measured, the window's own width decides: on a small window the card is stacked from its
+  // first frame, so its words are never squeezed beside the picture for a moment and then jump (seen in CI at 360 px, 200% text).
+  const { width: windowWidth } = useWindowDimensions();
+  const stacked = (room > 0 ? room : windowWidth) < parts.learn.stackBelow || PixelRatio.getFontScale() > 1.4;
   return (
     <Pressable
       accessibilityRole="button"

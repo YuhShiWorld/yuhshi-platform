@@ -33,6 +33,8 @@ export const idPrefixes = {
   /** A check of who someone is, before they are paid (build session M5). */
   payIdentity: 'pid',
   ledgerEntry: 'led',
+  /** A business (registers/business.v1.json; build session M5). */
+  org: 'org',
   event: 'evt',
   operation: 'op',
   file: 'fil',

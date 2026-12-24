@@ -58,13 +58,15 @@ jobs:
   # scrolling, cut-off, squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
   # They run beside the build, the app's states shared across eight machines, so a full check takes about ten minutes (owner, 2026-12-17: "achieve the results without having to spend for ever").
   app-screens:
-    name: App screens (part ${{ matrix.part }} of 8)
+    name: App screens (part ${{ matrix.part }} of 10)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Ten parts of about 15 minutes each: with eight, every part ran 18 to 19 minutes and the first one, which also
+    # runs the seal check, was cut off at 20 (2026-12-24).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -104,7 +106,7 @@ jobs:
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
-        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/8 python3 apps/app/checks/l20.py /tmp/l20-app
+        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/10 python3 apps/app/checks/l20.py /tmp/l20-app
       - name: The seal round mini apps (YuhStore)
         if: matrix.part == 1
         run: L20_CI=1 python3 apps/app/checks/m3_frame.py /tmp/l20-app
@@ -168,7 +170,7 @@ jobs:
         # run before the remaining states are checked; only then is the whole run tried once more. A crash in the second
         # run, or any problem the checks find, fails as before.
         run: |
-          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,m5-tickets-buy,m5-tickets-host,m5-tickets-form,m5-closed-gifts,m4-invite-new,m1-find-me,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
+          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_STATES=m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,m5-tickets-buy,m5-tickets-host,m5-tickets-form,m5-closed-gifts,m4-invite-new,m1-find-me,m5-biz,m5-biz-form,m5-team,m5-team-seats,m2-text-photo,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
           run && exit 0
           grep -q 'L20 page crashed' /tmp/l20-run.log || exit 1
           echo "The browser's page process crashed; checking every state again once."
@@ -235,6 +237,7 @@ jobs:
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/l20.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m3.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m4.py /tmp/l20-console
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m1.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m4.py /tmp/l20-site/m4
       - name: Pictures of what failed

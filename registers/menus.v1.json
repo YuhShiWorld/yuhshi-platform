@@ -49,6 +49,11 @@
  ],
  "fixed": [
   {
+   "id": "business-role",
+   "where": "app: screens/BusinessTeam.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "letter-day",
    "where": "app: screens/Letter.tsx",
    "reason": "steps"
@@ -66,6 +71,11 @@
   {
    "id": "push-holiday",
    "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "emails-pause",
+   "where": "app: screens/Emails.tsx",
    "reason": "scale"
   },
   {
@@ -665,6 +675,19 @@
    "where": "app: calls/DropHost.tsx",
    "reason": "scale",
    "note": "Everyone on YuhShi, then Keep ups only: from widest to narrowest, like every other audience choice (YuhDrop, 2026-12-23)"
+  },
+  {
+   "id": "text-when",
+   "where": "app: create/TextTools.tsx",
+   "reason": "scale",
+   "note": "When words show on a video, from the whole video to shorter stretches (text on video, B11, 2026-12-24)"
+  },
+  {
+   "id": "text-colours",
+   "where": "app: create/TextTools.tsx",
+   "reason": "locked",
+   "note": "The colour dots for words on a picture: white and deep navy, then YuhShi's colours in the brand's order (B11)",
+   "drawn": "by hand"
   },
   {
    "id": "drop-cut-length",

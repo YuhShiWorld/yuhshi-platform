@@ -6,7 +6,10 @@ import { neutral, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Icon, Slider, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../../context';
 import type { FilterId, Light } from '../color';
-import { EditorFrame, FiltersPanel, LightPanel, TextPanel } from '../frame';
+import { EditorFrame, FiltersPanel, LightPanel } from '../frame';
+import { TextLayer } from '../TextLayer';
+import { TextPanel } from '../TextTools';
+import { readyItems } from '../item-pictures';
 import { SoundCheck } from './SoundCheck';
 import { TrimPanel } from './Trim';
 import { CropOverlay, CropPanel, wholePicture } from './Crop';
@@ -68,6 +71,9 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const engine = useRef<Engine | null>(null);
   const [h, setH] = useState<VideoHistory | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
+  // Text on the video (B11): the chosen item, and the words being typed straight onto the picture.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [typing, setTyping] = useState<string | null>(null);
   // Quick YuhStudio shows trim, crop and turn, filters and sound on or off; All tools opens the rest in place.
   const [full, setFull] = useState(!preset?.quick);
   const [playing, setPlaying] = useState(false);
@@ -160,7 +166,10 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     // HDR recordings are shown through YuhShi's own conversion, exactly as they will be saved.
     const hdr = info.hdr ? new engine.current.HdrToSdr() : null;
     let converting = false;
-    const show = (ed: VideoEdit, out: number) => {
+    const show = (whole: VideoEdit, out: number) => {
+      // The text layer draws texts, emoji, flags and stickers over the preview, so they can be moved; the made video
+      // has them painted in, each only while its own time runs.
+      const ed = { ...whole, texts: [] };
       // The person's own turn goes on top of the phone's (the player already turns the phone's).
       if (!hdr) return p.paint(v, ed.turn ?? 0, ed, out);
       if (converting) return;
@@ -323,6 +332,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     if (!read.info.hdr && isUntouched(fitted, read.info.seconds) && file.size <= exchanges.video.maxBytes) return onDone('as-chosen');
     setFailed(false);
     setMaking(0);
+    // Every flag and sticker is ready before the video is made, so none is left out of any frame.
+    await readyItems(fitted.texts);
     // The added sound's bytes: kept here, or the library track read from YuhShi's own address.
     let added: Blob | null = null;
     if (fitted.added) {
@@ -402,8 +413,10 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       <View onLayout={(ev: LayoutChangeEvent) => setRoom({ w: ev.nativeEvent.layout.width, h: ev.nativeEvent.layout.height })} style={{ flex: 1, alignSelf: 'stretch', minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
       <Pressable accessibilityRole="button" accessibilityLabel={w.t(playing ? 'videoEditor.pause' : 'videoEditor.play')} onPress={play} testID="video-editor-play" style={{ ...fit(shownSize.width / shownSize.height), alignItems: 'center', justifyContent: 'center' }}>
         <View ref={host as never} style={{ width: '100%', height: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }} />
+        {e && tool !== 'crop' ? <TextLayer items={e.texts} onChange={(texts) => set({ texts })} active={tool === 'text'} at={now} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} /> : null}
         {tool === 'crop' && e ? <CropOverlay crop={e.crop ?? wholePicture()} W={view!.width} H={view!.height} onCommit={(crop) => set({ crop: crop.shape === 'free' && crop.w > 0.999 && crop.h > 0.999 ? null : crop })} /> : null}
-        {playing || tool === 'crop' ? null : (
+        {/* The play mark steps aside while the text tool is open, so it never sits on top of the words. */}
+        {playing || tool === 'crop' || tool === 'text' ? null : (
           <View pointerEvents="none" style={{ position: 'absolute', width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,25,42,0.55)' }}>
             <Icon name="play" color={neutral.white} />
           </View>
@@ -474,7 +487,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     ) : tool === 'filters' ? (
       <FiltersPanel filters={FILTERS} filter={e.filter} strength={e.strength} previews={previews} onFilter={(filter) => set({ filter })} onStrength={(strength) => set({ strength })} testPrefix="video" />
     ) : tool === 'text' ? (
-      <TextPanel edit={e} set={set} />
+      <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} video={{ now, length: total }} />
     ) : tool === 'sound' ? (
       <SoundPanel edit={e} set={set} audition={audition} keep={keep} onRecording={voiceOver} length={playLength(fitToLimit(e))} />
     ) : null
@@ -503,6 +516,10 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         if (t === 'enhance') return void toggleEnhance();
         if (t === 'mute') return e ? set({ sound: !e.sound, ...(!e.sound && e.volume === 0 ? { volume: 1 } : {}) }) : undefined;
         setTool(t);
+        if (t !== 'text') {
+          setChosen(null);
+          setTyping(null);
+        }
       }}
       panel={panel}
       blocked={!read || typeof read === 'string' ? <View /> : undefined}
