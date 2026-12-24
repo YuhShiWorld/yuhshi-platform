@@ -85,7 +85,7 @@ export function ThingAlertsButton({ target, id, name }: { target: ThingTarget; i
 }
 
 /** Keep up with a shop, a YuhTopic, a place or a YuhBlog topic: at once, then what you hear, like with people. */
-export function KeepUpThing({ target, id, name }: { target: ThingTarget; id: string; name: string }) {
+export function KeepUpThing({ target, id, name, named = false }: { target: ThingTarget; id: string; name: string; /** Where it isn't clear with whom: the name is on the button. */ named?: boolean }) {
   const { w, session, snap } = useApp();
   const { kept } = useThing(target, id);
   const me = snap.me?.userId;
@@ -94,7 +94,7 @@ export function KeepUpThing({ target, id, name }: { target: ThingTarget; id: str
     if (!kept) startThing(session, me, target, id);
     openThingAlerts(target, id, name);
   };
-  return <Button size="sm" selected={kept} icon={kept ? 'check' : 'add'} label={w.t(kept ? 'things.keepingUp' : 'things.keepUp')} accessibilityLabel={w.t(kept ? 'things.keepingUpWith' : 'things.keepUpWith', { name })} onPress={press} testID={`thing-keep-${target}`} />;
+  return <Button size="sm" selected={kept} icon={kept ? 'check' : 'add'} label={kept ? w.t('things.keepingUp') : named ? w.t('things.keepUpWith', { name }) : w.t('things.keepUp')} accessibilityLabel={w.t(kept ? 'things.keepingUpWith' : 'things.keepUpWith', { name })} onPress={press} testID={`thing-keep-${target}`} />;
 }
 export function startThing(session: ReturnType<typeof useApp>['session'], me: string, target: ThingTarget, id: string): void {
   const setting = thingStart(target);
