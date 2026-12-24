@@ -95,6 +95,8 @@ export const plans: Record<string, Plan> = {
   pay_ways: del('user_id'), pay_renewals: del('user_id'), pay_payees: del('user_id'), pay_payee_tries: del('user_id', { notGiven: 'Only how often payout details were tried today.' }),
   pay_payouts: money('user_id', 'created_at'), pay_payout_looks: none('What staff did about a payout that needed a person.', ['by_id']), pay_identity: del('user_id'),
   gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
+  // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
+  orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
   gifts_given: money(['giver_id', 'recipient_id'], 'created_at'), gift_reviews: safety(['giver_id', 'recipient_id'], 'created_at', { others: ['reviewer_id'], notGiven: 'How YuhShi looks for misuse of YuhGifts.' }), giving_settings: del('user_id'),
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 

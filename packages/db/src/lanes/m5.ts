@@ -437,4 +437,49 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE blog_posts ADD COLUMN live_feature text;
     `,
   },
+  {
+    id: 'm5_012_business',
+    sql: `
+      -- YuhBusiness (registers/business.v1.json): a business, the people in it or asked in, and its YuhOrg plan.
+      CREATE TABLE orgs (
+        id          text        PRIMARY KEY,
+        owner_id    text        NOT NULL REFERENCES users (id),
+        name        text        NOT NULL,
+        kind        text        NOT NULL,
+        country     text,
+        about       text,
+        -- How many seats the owner wants from the next payment on.
+        seats_next  integer     NOT NULL DEFAULT 2 CHECK (seats_next > 0),
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX orgs_owner ON orgs (owner_id);
+      CREATE TABLE org_people (
+        org_id   text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        user_id  text        NOT NULL REFERENCES users (id),
+        role     text        NOT NULL CHECK (role IN ('owner', 'admin', 'member')),
+        state    text        NOT NULL CHECK (state IN ('invited', 'in')),
+        at       timestamptz NOT NULL,
+        PRIMARY KEY (org_id, user_id)
+      );
+      CREATE INDEX org_people_user ON org_people (user_id, state);
+      CREATE UNIQUE INDEX org_people_owner ON org_people (org_id) WHERE role = 'owner';
+      CREATE TABLE org_plans (
+        org_id      text        PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        tier        text        NOT NULL CHECK (tier IN ('team', 'business')),
+        period      text        NOT NULL CHECK (period IN ('monthly', 'yearly')),
+        seats       integer     NOT NULL CHECK (seats > 0),
+        -- Fewer seats, paid for from a later day on.
+        later_seats integer,
+        later_from  timestamptz,
+        -- What one seat costs for one period, in US cents: what an unused day is worth.
+        seat_minor  integer     NOT NULL,
+        started_at  timestamptz NOT NULL,
+        ends_at     timestamptz NOT NULL,
+        order_id    text        NOT NULL REFERENCES pay_orders (id)
+      );
+      CREATE INDEX org_plans_ends ON org_plans (ends_at);
+      -- A plan someone was given without paying, kept while a seat in a business takes its place.
+      ALTER TABLE users ADD COLUMN pass_given text;
+    `,
+  },
 ];

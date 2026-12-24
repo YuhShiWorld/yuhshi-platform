@@ -377,7 +377,7 @@ export function billingModule(ctx: AppContext) {
       if (!isPayKind(kind) || !id) return fail(reply, 'invalid', 'Say what you would like to buy.');
       // A plan counts as theirs only when it is the very one they have; other things when they hold a paid order.
       // Having it already doesn't stop a plan from being bought again: that adds time after the running period.
-      const owned = kind === 'plan' ? (await doors.planOf(userId)) === id.split(':')[0] : kind === 'hours' || kind === 'gift' ? false : await doors.owns(userId, kind, id);
+      const owned = kind === 'plan' ? (await doors.planOf(userId)) === id.split(':')[0] : kind === 'hours' || kind === 'gift' || kind === 'org' ? false : await doors.owns(userId, kind, id);
       const p = await quote(ctx, kind, id, userId);
       if (!p.ok) return owned ? reply.send({ ok: true, owned: true, kind, id, note: p.message }) : fail(reply, p.code, p.message);
       const d = p.priced.details ?? {};
@@ -399,7 +399,7 @@ export function billingModule(ctx: AppContext) {
         // Kept ways to pay, whether this one could be kept, and how long one payment lasts for what can renew.
         ways: amountMinor ? await usable(userId) : [],
         canKeep: amountMinor > 0 && !!country && (await ctx.providers.payments.canSave(country)),
-        ...(renewsEach(p.priced, kind) ? { renews: renewsEach(p.priced, kind), eachMinor: kind === 'plan' ? inLocal(full, m) : amountMinor } : {}),
+        ...(renewsEach(p.priced, kind) ? { renews: renewsEach(p.priced, kind), eachMinor: kind === 'plan' || kind === 'org' ? inLocal(full, m) : amountMinor } : {}),
         open: moneyOpen(ctx, country),
         test: ctx.environment === 'test',
         missing: await missingFor(ctx.db, userId, [kind]),
