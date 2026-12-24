@@ -59,7 +59,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
 
   const setPush = async (x: Partial<PushPrefs>) => {
     const r = await session.api.post<{ prefs: PushPrefs }>('/v1/me/push/prefs', x);
-    setNote(r.ok ? null : r.kind === 'offline' ? w.t('notifications.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    setNote(r.ok ? null : r.kind === 'offline' ? w.t('search.findMeOffline') : (r.message ?? w.t('common.somethingWrong')));
     return r.ok;
   };
   const chooseStart = async (p: KeepUpPreset) => {
@@ -104,7 +104,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
         {note ? <Padded><Text variant="meta.footnote" accessibilityLiveRegion="polite" style={{ paddingVertical: space.sm }} testID="keep-all-note">{note}</Text></Padded> : null}
       </Section>
       {people === null ? (
-        failed ? <Padded><Banner tone="info" icon="offline" message={w.t('notifications.needsConnection')} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="keep-all-offline" /></Padded> : <Section title={w.t('keepAll.people')}><Skeleton shape="list" rows={5} /></Section>
+        failed ? <Padded><Banner tone="info" icon="offline" message={w.t('search.findMeOffline')} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="keep-all-offline" /></Padded> : <Section title={w.t('keepAll.people')}><Skeleton shape="list" rows={5} /></Section>
       ) : !people.length ? (
         <EmptyState kind="first-use" icon="mutual-yes" title={w.t('keepAll.nobodyTitle')} body={w.t('keepAll.nobodyBody')} action={{ label: w.t('keepAll.find'), onPress: () => nav.switchTo('discover') }} testID="keep-all-nobody" />
       ) : (
