@@ -18,7 +18,7 @@ import { setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { Quieter } from '../components/Quieter';
 import { NoticeMore } from '../components/NoticeMore';
-import { chooseNews, onNote, takeMore, takeNote } from '../push-open';
+import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
@@ -180,7 +180,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             <Padded>
               <Banner tone="warning" icon="offline" message={w.t('notifications.needsConnection')} action={{ label: w.t('storage.retry'), onPress: () => void load() }} />
               {/* Kept on this device: the round-up opens without a connection too. */}
-              {kept.length ? <Row icon="time-capsule" title={w.t('news.keptRow')} onPress={() => nav.open('keep-up-news')} testID="notifications-kept" /> : null}
+              {kept.length ? <Row icon="time-capsule" title={w.t('news.keptRow')} onPress={() => { chooseNews(KEPT); nav.open('keep-up-news'); }} testID="notifications-kept" /> : null}
             </Padded>
           ) : (
             <Skeleton shape="list" />

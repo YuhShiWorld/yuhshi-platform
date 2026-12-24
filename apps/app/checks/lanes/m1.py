@@ -13,6 +13,7 @@ STATES = [
     ('m1-keep-all-undo', '/settings/notifications/keep-ups', True, 'm1-keep-all-undo'),
     ('m1-keep-all-nobody', '/settings/notifications/keep-ups', True, 'm1-keep-all-nobody'),
     ('m1-keep-all-offline', '/settings/notifications/keep-ups', True, 'm1-keep-all-offline'),
+    ('m1-round-up-kept', '/notifications', True, 'm1-round-up-kept'),
     ('m1-notice-quieter', '/notifications', True, 'm1-notice-quieter'),
     ('m1-assist-keep', '/assist', True, 'm1-assist-keep'),
     ('m1-assist-keep-sheet', '/assist', True, 'm1-assist-keep-sheet'),
@@ -128,6 +129,12 @@ def answer(api, method, path, req):
         if path == '/v1/me/keep-up-settings':
             one = lambda i, **x: {'target': 'person', 'targetId': f'usr_a{i}', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': False, **x}}
             return 200, {'ok': True, 'settings': [one(1), one(3, pausedUntil='2099-01-03T08:00:00.000Z'), one(4, level='nothing'), one(5, level='everything')]}
+    if path == '/v1/me/important-live':
+        return 200, {'ok': True, 'from': None}
+    if path == '/v1/me/keep-ups/ready':
+        return 200, {'ok': True, 'items': []}
+    if setup == 'm1-round-up-kept' and (path == '/v1/notifications' or path.startswith('/v1/me/keep-up-news')):
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
     if path == '/v1/me/keep-ups/quieter':
         return 200, {'ok': True, 'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'} if setup == 'm1-notice-quieter' and req.method == 'GET' else None}
     if setup.startswith('m1-notice') and path == '/v1/notifications':
@@ -152,7 +159,7 @@ def answer(api, method, path, req):
         thing = lambda i, fmt, title, what='video', at=None: {'what': what, 'id': i, 'format': fmt, 'title': title, 'wide': False, 'startsAt': at}
         return 200, {'ok': True, 'at': '2026-12-23T17:00:00.000Z', 'groups': [] if setup == 'm1-keep-up-news-none' else [
             {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}, 'things': [thing('vid_k1', 'glints', 'Weaving kente with my uncle, from the first thread to the last'), thing('vid_k2', 'glints', None), thing('vid_k3', 'yarns', None)]},
-            {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
+            {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('svl_1', 'list', 'Songs my grandmother sang while the bread was rising', 'list'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
         on = setup in ('m1-push-on', 'm1-push-more', 'm1-push-sounds')
         return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
@@ -313,6 +320,19 @@ def prepare(page, setup):
             page.get_by_test_id('assist-keep-open').click()
             page.get_by_test_id('keepup-keep').wait_for()
         page.wait_for_timeout(500)
+        return
+    if setup == 'm1-round-up-kept':
+        page.evaluate('''async () => {
+          const me = (await (await fetch('/v1/me')).json()).userId ?? null;
+          const db = await new Promise((ok, no) => { const r = indexedDB.open('yuh_video_downloads', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta'); r.result.createObjectStore('files'); }; r.onsuccess = () => ok(r.result); r.onerror = no; });
+          const t = db.transaction(['meta'], 'readwrite'); const at = new Date().toISOString();
+          [['vid_a', 'Weaving kente with my uncle, from the first thread to the last', 'Kwame Mensah'], ['vid_b', null, 'Lucía Torres']].forEach(([id, title, creator]) => t.objectStore('meta').put({ id, ownerId: window.__me ?? me, format: 'glints', title, creator, seconds: 24, aspect: 0.5625, bytes: 0, savedAt: at, openedAt: at, from: 'round-up' }, id));
+          await new Promise((ok) => (t.oncomplete = ok)); db.close();
+        }''')
+        page.reload()
+        page.get_by_test_id('notifications-kept').click()
+        page.get_by_test_id('news-kept').wait_for()
+        page.wait_for_timeout(400)
         return
     if setup == 'm1-notice-quieter':
         page.get_by_test_id('push-card-no').click()

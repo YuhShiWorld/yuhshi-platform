@@ -15,7 +15,7 @@ import { StillImage } from '../components/Still';
 import { useApp } from '../context';
 import { openLesson } from '../learn-bus';
 import { openListing } from '../market';
-import { chosenNews } from '../push-open';
+import { chosenNews, KEPT } from '../push-open';
 import { requestWatch } from '../viewer-bus';
 import { openYarns } from '../yarns';
 import { openEvent } from './Events';
@@ -36,6 +36,7 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
   const load = useCallback(async () => {
     setProblem(null);
     if (!id) return setGroups([]);
+    if (id === KEPT) return setProblem(w.t('notifications.needsConnection'));
     const r = await session.api.get<{ groups: Group[] }>(`/v1/me/keep-up-news/${encodeURIComponent(id)}`);
     if (r.ok) setGroups(r.data.groups);
     else if (r.code === 'notFound') setGroups([]);
