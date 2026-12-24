@@ -44,6 +44,10 @@ export const idPrefixes = {
   campaign: 'cmp',
   campaignPlace: 'cpl',
   campaignNote: 'cpn',
+  /** YuhInsights: a survey, one person's answers to it, and a kept report. */
+  survey: 'svy',
+  surveyTake: 'svt',
+  insightReport: 'irp',
   event: 'evt',
   operation: 'op',
   file: 'fil',

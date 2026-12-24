@@ -2117,7 +2117,7 @@
    "status": "live",
    "path": "/profile/receipts"
   },
-   {
+  {
    "id": "profile.paying",
    "kind": "screen",
    "tab": "profile",
@@ -2249,6 +2249,139 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/business/ads/ad"
+  },
+  {
+   "id": "insights.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "YuhInsights"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/insights"
+  },
+  {
+   "id": "insights.report",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "insights.home",
+   "title": {
+    "en": "Report"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/insights/report"
+  },
+  {
+   "id": "insights.results",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "insights.home",
+   "title": {
+    "en": "Results"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/insights/results"
+  },
+  {
+   "id": "insights.edit",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "insights.home",
+   "title": {
+    "en": "Survey"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/insights/survey"
+  },
+  {
+   "id": "insights.trends",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "insights.home",
+   "title": {
+    "en": "Trends"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/insights/trends"
+  },
+  {
+   "id": "survey.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhSurvey"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/surveys"
+  },
+  {
+   "id": "survey.one",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "survey.home",
+   "title": {
+    "en": "Survey"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/surveys/survey"
   },
   {
    "id": "campaign.home",

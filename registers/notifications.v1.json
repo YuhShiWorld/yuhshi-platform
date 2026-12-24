@@ -253,6 +253,21 @@
    "what": "Someone applied to your brief, or something new in a campaign you are part of; never how many"
   },
   {
+   "id": "report-shared",
+   "default": true,
+   "what": "Someone in your business shared a report or a survey's results with you"
+  },
+  {
+   "id": "survey-answered",
+   "default": true,
+   "what": "A survey of your business was checked, or is finished"
+  },
+  {
+   "id": "survey-moved",
+   "default": true,
+   "what": "Your answers to a survey were paid, or a person looked at them"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"

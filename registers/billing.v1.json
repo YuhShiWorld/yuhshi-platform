@@ -3,7 +3,7 @@
  "version": 1,
  "decided": "Build split M1 to M5 (owner, 2026-12-23): session M5 builds plans, billing and payouts, and first the doors every other session buys, owns and pays through. Prices are the locked ones in @yuhshi/contracts (planPrices, creatorShares); nothing here changes a price. Rules from Master Blueprint L4, L17, L18, L25, G2, G3 and registers/orders.v1.json.",
  "rule": "One checkout sells everything in YuhShi: plans, YuhAddon hours, YuhMarket listings, YuhCourses, event tickets and YuhGifts. The server works out every price from the registers in the buyer's price band; the app only shows it, and what the button says is what is charged. An order is paid only when the licensed payment partner says so and the amount matches; then, in one step, the money is written in the double-entry ledger, the thing is given and whoever sells it is told. The partner holds a seller's money until the buyer has received what they bought; YuhShi never holds it and never pays anyone from its own money. Repeating any step changes nothing.",
- "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app", "event-extras", "work", "org", "ads", "campaign"],
+ "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app", "event-extras", "work", "org", "ads", "campaign", "survey", "trends"],
  "plans": {
   "order": ["free", "plus", "pro", "max", "fam", "life"],
   "periods": ["monthly", "yearly"],
