@@ -45,7 +45,8 @@ type Member = { id: string; age_checked_at: string | Date | null; country: strin
 
 const LIVE: ReadonlyArray<keyof Live> = ['kind', 'category', 'name', 'line', 'about', 'uses', 'keeps', 'languages', 'lite', 'offline', 'price', 'family', 'address', 'returns', 'code_key', 'code_bytes', 'icon', 'pictures'];
 const workingCopy = (a: App): Live => Object.fromEntries(LIVE.map((k) => [k, a[k]])) as unknown as Live;
-const SHOWN = "a.live IS NOT NULL AND a.paused_at IS NULL AND a.off_at IS NULL AND a.state <> 'removed' AND NOT EXISTS (SELECT 1 FROM store_developers d WHERE d.user_id = a.owner_id AND d.paused_at IS NOT NULL)";
+/** People see an app while it is approved, not paused or switched off, and its developer is not paused. */
+export const SHOWN = "a.live IS NOT NULL AND a.paused_at IS NULL AND a.off_at IS NULL AND a.state <> 'removed' AND NOT EXISTS (SELECT 1 FROM store_developers d WHERE d.user_id = a.owner_id AND d.paused_at IS NOT NULL)";
 
 export const appOf = async (db: Db, idOrCode: string): Promise<App | null> => (await db.query<App>(`SELECT * FROM store_apps WHERE ${isCode(idOrCode) ? 'code = lower($1)' : 'id = $1'} AND state <> 'removed'`, [idOrCode]))[0] ?? null;
 export const installOf = async (db: Db, userId: string, appId: string): Promise<Install | null> => (await db.query<Install>('SELECT * FROM store_installs WHERE user_id = $1 AND app_id = $2 AND removed_at IS NULL', [userId, appId]))[0] ?? null;

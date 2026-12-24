@@ -9,6 +9,7 @@ import { plainDigits } from '@yuhshi/registers/market';
 import { work as W } from '@yuhshi/registers/work';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
 import { useApp } from '../context';
@@ -213,6 +214,7 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
             <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || (s?.pictures.length ?? 0) >= L.maxPictures} onPress={() => void addPicture()} testID="work-edit-picture" />
             {err('pictures') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('pictures')}</Text> : null}
           </View>
+          {s ? <OnSite kind="work" id={s.id} /> : null}
           {s?.missing.length ? <Banner tone="info" icon="pending" message={w.t('market.stillNeeds', { what: s.missing.map((m) => w.t(`work.missing.${m}` as WordKey)).join(' · ') })} testID="work-edit-missing" /> : null}
           {problem && !fields.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="work-edit-problem" /> : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="work-edit-note" /> : null}

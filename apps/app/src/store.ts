@@ -3,9 +3,10 @@
  * whether it runs are always the server's answers (apps/api/src/modules/store.ts).
  */
 import { Platform } from 'react-native';
+import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import type { AppKind, AppPrice, AppUse } from '@yuhshi/registers/store';
-import { isolate, type Say } from './market';
+import { fromLink, isolate, type Say } from './market';
 import type { Navigate } from './screens/Shell';
 
 export type StoreCard = {
@@ -27,7 +28,7 @@ export type MadeApp = {
 };
 export type Developer = { ageChecked: boolean; rulesRead: boolean; name: string | null; paused: string | null; verified: boolean; maySell: boolean };
 
-let app: string | null = null;
+let app: string | null = fromLink('/market/app', idPrefixes.app);
 let run: { id: string; name: string; trying: boolean } | null = null;
 let making: string | null = null;
 export const chosenApp = () => app;
