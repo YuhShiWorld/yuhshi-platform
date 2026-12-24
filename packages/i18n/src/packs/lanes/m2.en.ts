@@ -149,4 +149,11 @@ export const m2En = {
   // Tips from YuhAssist in a call: the Phrases tile says a new tip waits.
   "now.phrasesNewTip": "Phrases, a new tip from YuhAssist",
   "now.phrasesHear": "Tap a phrase to hear it. Captions shows their words as they speak.",
+  // Mini apps in a G-YuhGo.
+  "callApps.title": "Mini apps",
+  "callApps.label": "Open a mini app",
+  "callApps.openLabel": "Open {name}. The call goes on in the small player",
+  "callApps.note": "It opens over YuhShi while the call goes on in the small player. An app sees only what you switched on for it, never who is in the call.",
+  "callApps.none": "Mini apps you add in YuhStore show here.",
+  "callApps.find": "Find mini apps",
 } as const;

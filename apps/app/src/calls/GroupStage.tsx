@@ -30,6 +30,11 @@ import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
+import { CallApps } from './CallApps';
+import { heldGroupFloats } from './held';
+import { runApp } from '../store';
+import { openStoreKind } from '../market';
+import type { Navigate } from '../screens/Shell';
 
 export type RoomPerson = {
   userId: string;
@@ -61,7 +66,7 @@ export type RoomView = {
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -103,7 +108,7 @@ export function tileLayout(count: number, width: number, height: number, gap: nu
   return { cols, w, h, scroll: rows * h + gap * (rows - 1) > height + 1 };
 }
 
-export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: RoomEnd) => void }) {
+export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
   const { w, session, snap, prefs } = useApp();
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
@@ -125,6 +130,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
   const floatSince = useRef(Date.now()).current;
+  // In the small player the screen it was started from (＋) steps aside, so the rest of YuhShi can be used (rule 63).
+  useEffect(() => {
+    if (floated) heldGroupFloats();
+  }, [floated]);
   // Live captions (registers/calls.v1.json liveCaptions): words only, through the room, never kept.
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
@@ -399,6 +408,8 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || checkShown;
   const stripSide = Math.round(Math.min(110, Math.max(64, Math.min(width, height) * 0.2)));
 
+  // Captions lie over the foot of the grid; the names then sit at the top of each picture.
+  const namesTop = captionsOn && !alone && !onBreak && layout === 'grid';
   const tile = (p: RoomPerson, style: object, small = false) => {
     // A narrow picture keeps only the icon in the middle and the name at the foot (all of it is read out).
     const narrow = small || (layout === 'grid' && grid.w < NARROW_TILE);
@@ -431,9 +442,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           </View>
         )}
         {self && local ? <MediaDot /> : null}
-        {/* Who it is, at the foot of each picture: flag, name, Host. Never a number or a rank. */}
+        {/* Who it is, at the foot of each picture: flag, name, Host. Never a number or a rank. While live captions show
+            over the foot of the grid, the names sit at the top instead, so a caption never covers one. */}
         {small ? null : (
-          <View style={{ position: 'absolute', bottom: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
+          <View style={{ position: 'absolute', ...(namesTop ? { top: space.xs, end: space.lg } : { bottom: space.xs, end: space.xs }), start: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none" testID={`group-name-${p.userId}`}>
             {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
             <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{self ? w.t('group.you') : nameOf(p)}</Text>
             {p.isHost && !narrow ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{`· ${w.t('group.host')}`}</Text> : null}
@@ -570,6 +582,8 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
                     testID="group-layout"
                   />
                 )}
+                {/* Mini apps (YuhStore): a tile where the row has room; on small screens and large text it joins More. */}
+                {!fold && nav ? <PassThroughTile icon="market" label={w.t('callApps.title')} accessibilityLabel={w.t('callApps.label')} onPress={() => setSheet('apps')} compactIcon testID="group-apps" /> : null}
                 {fold ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('group.blockLabel')} onPress={() => openSheet('block', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-block" />
                 {/* On small screens and large text Record joins More too, so the host's tools add no row (rule 63). */}
@@ -651,12 +665,29 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           {/* A to Z (rule 42). */}
           <View>
             <Row icon="split" title={w.t('group.layout')} detail={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })} onPress={() => { setSheet(null); setLayout((l) => (l === 'grid' ? 'overlay' : 'grid')); }} testID="group-layout" />
+            {nav ? <Row icon="market" title={w.t('callApps.title')} detail={w.t('callApps.label')} onPress={() => setSheet('apps')} testID="group-apps" /> : null}
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="group-small" />
             {canRecord && rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
           </View>
         </AppSheet>
+        {nav ? (
+          <CallApps
+            open={sheet === 'apps'}
+            onClose={() => setSheet(null)}
+            onRun={(a) => {
+              setSheet(null);
+              setFloated(true);
+              runApp(nav, a);
+            }}
+            onFind={() => {
+              setSheet(null);
+              setFloated(true);
+              openStoreKind(nav, 'calls');
+            }}
+          />
+        ) : null}
         <AppSheet open={sheet === 'host'} title={w.t('group.passTitle')} onClose={() => setSheet(null)} testID="group-host-sheet">
           <View style={{ gap: space.md }}>
             <Choice layout="list" label={w.t('group.passWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-host-who" flush />

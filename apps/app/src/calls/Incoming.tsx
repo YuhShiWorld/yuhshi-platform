@@ -4,7 +4,7 @@
  * they can. The person answers or declines in one sheet; Answer opens the call. A call you started yourself is shown
  * where you started it.
  */
-import { endHeldHop, endHeldRoom, useHeldHop, useHeldRoom } from './held';
+import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { calls as CALLS } from '@yuhshi/registers/calls';
@@ -15,6 +15,7 @@ import { startSafety } from './keep-safety';
 import { AppSheet } from '../components/AppSheet';
 import type { HopCallView } from '../components/HopChoices';
 import type { RoomView } from './GroupStage';
+import type { Navigate } from '../screens/Shell';
 // The call screen loads only when a call is answered, never with the app's first screen.
 const CallStage = lazy(() => import('../screens/Now').then((m) => ({ default: m.CallStage })));
 const GroupStage = lazy(() => import('./GroupStage').then((m) => ({ default: m.GroupStage })));
@@ -25,15 +26,16 @@ type Invite = { roomId: string; host: { userId: string; username: string | null;
 
 const visible = () => Platform.OS !== 'web' || typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
-export function IncomingCalls() {
+export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   const { w, session, snap } = useApp();
   const [ringing, setRinging] = useState<HopCallView | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [call, setCall] = useState<HopCallView | null>(null);
-  const [room, setRoom] = useState<RoomView | null>(null);
   const [busy, setBusy] = useState<'answer' | 'decline' | null>(null);
   const hop = useHeldHop();
   const heldRoom = useHeldRoom();
+  // Every G-YuhGo on now, answered here or started in ＋, is held by the app (rule 63).
+  const room = useHeldGroup();
   const inCall = useRef(false);
   inCall.current = call !== null || room !== null;
 
@@ -77,7 +79,7 @@ export function IncomingCalls() {
     const r = await session.api.post<{ room?: RoomView }>(`/v1/go/rooms/${invite.roomId}/${yes ? 'join' : 'decline'}`);
     setBusy(null);
     setInvite(null);
-    if (yes && r.ok && r.data.room) setRoom(r.data.room);
+    if (yes && r.ok && r.data.room) holdGroup({ room: r.data.room, onDone: () => undefined });
   };
 
   const other = invite ? invite.host : ringing?.other;
@@ -114,7 +116,7 @@ export function IncomingCalls() {
       ) : null}
       {room ? (
         <Suspense fallback={null}>
-          <GroupStage room={room} onDone={() => setRoom(null)} />
+          <GroupStage key={room.room.id} room={room.room} onDone={endHeldGroup} {...(nav ? { nav } : {})} />
         </Suspense>
       ) : null}
     </>

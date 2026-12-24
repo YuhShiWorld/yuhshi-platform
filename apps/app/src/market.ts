@@ -60,6 +60,19 @@ export function onItemChosen(f: () => void): () => void {
   heard.add(f);
   return () => void heard.delete(f);
 }
+/** Opens YuhMarket on its Apps tab at one kind of app (Find mini apps, from a G-YuhGo). */
+let storeKind: string | null = null;
+export function takeStoreKind(): string | null {
+  const k = storeKind;
+  storeKind = null;
+  return k;
+}
+export function openStoreKind(nav: Navigate, kind: string): void {
+  storeKind = kind;
+  item = null;
+  nav.open('discover.market');
+  heard.forEach((f) => f());
+}
 export function openOrder(nav: Navigate, id: string): void {
   order = id;
   nav.open('discover.market-order');

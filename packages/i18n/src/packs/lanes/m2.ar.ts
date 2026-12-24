@@ -154,4 +154,11 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   // Tips from YuhAssist in a call.
   "now.phrasesNewTip": "عبارات، نصيحة جديدة من YuhAssist",
   "now.phrasesHear": "اضغط على عبارة لتسمعها. تعرض الترجمة النصية كلماتهم أثناء حديثهم.",
+  // Mini apps in a G-YuhGo.
+  "callApps.title": "التطبيقات المصغّرة",
+  "callApps.label": "افتح تطبيقًا مصغّرًا",
+  "callApps.openLabel": "افتح {name}. تستمر المكالمة في المشغّل الصغير",
+  "callApps.note": "يُفتح فوق YuhShi بينما تستمر المكالمة في المشغّل الصغير. لا يرى التطبيق إلا ما شغّلته له، ولا يرى أبدًا من في المكالمة.",
+  "callApps.none": "تظهر هنا التطبيقات المصغّرة التي تضيفها في YuhStore.",
+  "callApps.find": "ابحث عن تطبيقات مصغّرة",
 };

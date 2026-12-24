@@ -656,7 +656,7 @@ export function Shell() {
         {/* Keep up settings (LOCKED under RATING): one sheet for every "Keeping up", and the line after a new Keep up. */}
         <KeepUpSettingsHost />
         {/* A YuhGo coming in: asked about while the app is open, answered or declined in one sheet. */}
-        <IncomingCalls />
+        <IncomingCalls nav={nav} />
         <PubHost />
         {/* Every YuhYarn plays in its own story player, over the app (rule "yarn-player"). */}
         <YarnHost nav={nav} />

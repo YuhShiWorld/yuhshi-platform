@@ -36,8 +36,13 @@ STATES = [
     ('m2-post-who', '/discover/post', True, 'm2-post-who'),
     # Tips from YuhAssist in a call: the spark on Phrases, then the tip first in the Phrases sheet.
     ('m2-hop-tip', '/now', True, 'm2-hop-tip'),
+    # Mini apps in a G-YuhGo: the person's own mini apps A to Z, and the sheet with none yet.
+    ('m2-group-apps', '/discover', True, 'm2-group-apps'),
+    ('m2-group-apps-none', '/discover', True, 'm2-group-apps-none'),
+    # A G-YuhGo with live captions in the grid: the caption line sits above the pictures' names, never over one.
+    ('m2-group-names', '/discover', True, 'm2-group-names'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-apps': 'group-call', 'm2-group-apps-none': 'group-call', 'm2-group-names': 'group-call'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -54,6 +59,37 @@ _PLAN = {'seconds': 30, 'people': [
 ]}
 
 
+def _call_app(i, name, line, ask=()):
+    return {'id': f'app_{i}', 'code': f'a{i}', 'name': name, 'line': line, 'kind': 'mini-app', 'category': 'calls', 'lite': True, 'icon': None,
+            'stars': None, 'reviews': None, 'price': None, 'currency': 'USD', 'monthly': False, 'trialDays': 0,
+            'dev': {'id': 'usr_dev', 'name': 'Kente Labs', 'verified': True}, 'has': True, 'mine': False, 'pick': False, 'uses': [], 'keeps': 'Nothing',
+            'running': True, 'offReason': None,
+            'install': {'allowed': [], 'toAsk': list(ask), 'openedAt': '2026-12-22T10:00:00.000Z', 'ended': False, 'endsAt': None, 'trialUntil': None,
+                        'mayUse': True, 'paidUntil': None, 'orderId': None, 'fromFamily': False, 'shared': False, 'team': None}}
+
+
+_CALL_APPS = [
+    _call_app(1, 'Word Duel', 'A word game for the whole call'),
+    _call_app(2, 'Story Dice', 'Roll a story together, one line each, in any language'),
+    _call_app(3, 'Proverbs of the world', 'Guess where a proverb comes from'),
+    _call_app(4, 'Asked first', 'Needs a choice first', ask=('languages',)),
+]
+
+
+GROUP_NAMES = """() => {
+  const line = document.querySelector('[data-testid="call-captions-over"] [data-testid]') || document.querySelector('[data-testid="call-captions-over"]');
+  if (!line) return ['no caption line'];
+  const kids = [...document.querySelectorAll('[data-testid="call-captions-over"] *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  const out = [];
+  for (const n of document.querySelectorAll('[data-testid^="group-name-"]')) {
+    const a = n.getBoundingClientRect();
+    if (!a.width) continue;
+    if (kids.some((b) => b.left < a.right - 1 && b.right > a.left + 1 && b.top < a.bottom - 1 && b.bottom > a.top + 1)) out.push(`the caption line covers ${n.textContent}`);
+  }
+  return out;
+}"""
+
+
 def _iso(t):
     return t.strftime('%Y-%m-%dT%H:%M:%S.000Z')
 
@@ -65,6 +101,8 @@ def answer(api, method, path, req):
         mine = api.m2_setup = api.setup
         api.setup = LIKE[mine]
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
+    if mine in ('m2-group-apps', 'm2-group-apps-none') and path == '/v1/store/mine':
+        return (200, {'items': [] if mine == 'm2-group-apps-none' else _CALL_APPS, 'family': [], 'teams': []})
     if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
         mine = api.m2_setup = api.setup
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
@@ -170,6 +208,34 @@ def prepare(page, setup):
             page.get_by_test_id('permission-blocked-close').click()
         page.get_by_test_id('now-phrases').click()
         page.get_by_test_id('now-tip').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup in ('m2-group-apps', 'm2-group-apps-none', 'm2-group-names'):
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        menu = page.get_by_test_id('create-live-way-menu')
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if menu.count():
+            menu.first.click()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('group-choose-usr_go1').click()
+        page.get_by_test_id('group-choose-usr_go2').click()
+        page.get_by_test_id('group-call-start').click()
+        page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
+        if page.get_by_test_id('permission-blocked').count():
+            page.get_by_test_id('permission-blocked-close').click()
+        if setup == 'm2-group-names':
+            page.get_by_test_id('call-captions-over').wait_for(timeout=10000)
+            page.wait_for_timeout(600)
+            return
+        if page.get_by_test_id('group-apps').count() == 0:
+            page.get_by_test_id('group-more').click()
+            page.get_by_test_id('group-more-sheet').wait_for()
+        page.get_by_test_id('group-apps').click()
+        page.get_by_test_id('group-apps-none' if setup == 'm2-group-apps-none' else 'group-apps-list').wait_for()
         page.wait_for_timeout(400)
         return
     if setup == 'm2-hop-from':
@@ -370,6 +436,13 @@ def check(page, name):
         return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"now-phrases-sheet\"] [data-testid=\"now-tip\"]') && !document.querySelector('[data-testid=\"now-tip-new\"]')") else ['the tip is not first in Phrases, or the spark stayed after it was read']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
+    if name == 'm2-group-apps':
+        ids = page.evaluate("() => [...document.querySelectorAll('[data-testid=\"group-apps-sheet\"] [data-testid^=\"group-app-app_\"]')].map((e) => e.getAttribute('data-testid'))")
+        return [] if len(ids) == 3 and 'group-app-app_4' not in ids else [f'the sheet shows {ids}, not the three ready mini apps']
+    if name == 'm2-group-names':
+        return page.evaluate(GROUP_NAMES)
+    if name == 'm2-group-apps-none':
+        return [] if page.get_by_test_id('group-apps-find').count() else ['Find mini apps is missing when there are none']
     if name in ('m2-text-photo', 'm2-text-drag'):
         return page.evaluate(TEXT_CHECK, name)
     if name == 'm2-call-recording':

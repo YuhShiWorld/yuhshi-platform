@@ -43,5 +43,5 @@
  "checks": ["rules", "privacy", "accessibility", "works"],
  "order": ["how well the words match", "the person's languages", "works on YuhShi Lite, for people on Lite", "stars, once there are enough reviews", "newest"],
  "never": ["selling visibility, ranking or matching", "gambling or loot boxes", "selling or sharing members' data", "dark patterns", "ads aimed with YuhShi data", "asking people to pay outside YuhShi"],
- "waitsFor": ["the payment accounts (test mode until then)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
+ "waitsFor": ["the payment accounts (test mode until then)", "YuhDev's own site for developers (session M)"]
 }
