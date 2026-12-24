@@ -125,6 +125,16 @@
    "reason": "pairs"
   },
   {
+   "id": "ask-options",
+   "where": "app: components/LiveMoments.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ask-report-reason",
+   "where": "app: components/LiveMoments.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "report-reason",
    "where": "app: components/Report.tsx",
    "reason": "scale"

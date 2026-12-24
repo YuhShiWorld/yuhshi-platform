@@ -59,6 +59,12 @@ if mounted('Yuhshi.tsx', '<SwapGame'):
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
+ASKS = ('poll', 'poll-sheet', 'outcome', 'shown', 'word', 'word-sheet', 'report', 'host', 'host-poll', 'host-new', 'host-say')
+PARTIES = ('watch', 'cannot', 'host', 'choose', 'asked')
+with open(os.path.join(HERE, '..', '..', 'src', 'calls', 'EventStage.tsx'), encoding='utf-8') as stage:
+    if '<WatchTogether' in stage.read():
+        STATES += [(f'm4-ask-{x}', '/world/events' if x in ('word', 'word-sheet', 'host-say') else '/keepups', True, f'm4-ask-{x}') for x in ASKS] + [(f'm4-party-{x}', '/world/events', True, f'm4-party-{x}') for x in PARTIES]
+
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
 
@@ -395,8 +401,99 @@ PAID = ('m4-course-paid', 'm4-course-checkout', 'm4-course-bought')
 HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
 
 
+LONG = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}
+PRIYA = {'userId': 'usr_go3', 'username': 'priya.r', 'displayName': 'Priya Raman', 'country': 'IN'}
+AMA = {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}
+
+
+def moments(st):
+    host = 'host' in st or st == 'm4-party-choose'
+    x = st.split('-', 2)[2]
+    said = lambda i, who, words, meaning=None, lang=None: {'id': f'ans_{i}', 'words': words, 'meaning': meaning, 'lang': lang, 'by': {'userId': who['userId'], 'name': who['displayName'], 'country': who['country']}}
+    ask = None
+    if st in ('m4-ask-poll', 'm4-ask-poll-sheet', 'm4-ask-outcome', 'm4-ask-host-poll'):
+        ask = {'kind': 'poll', 'words': 'Which festival should we weave a cloth for next?', 'options': ['Akwasidae', 'Homowo in Accra', 'Hogbetsotso', 'All of them, one after another'], 'outcome': {'kind': 'most', 'option': 3} if x == 'outcome' else None, 'shown': None, 'answers': [] if host else None, 'ready': True if host else None}
+    elif st in ('m4-ask-shown', 'm4-ask-report', 'm4-ask-host'):
+        q = said(1, LONG, 'How long does it take to weave one cloth, and who decides which colours go together?')
+        ask = {'kind': 'question', 'words': 'Anything about weaving', 'options': [], 'outcome': None, 'shown': q, 'answers': [q, said(2, PRIYA, 'Did you learn from your parents?')] if host else None, 'ready': None}
+    elif st in ('m4-ask-word', 'm4-ask-word-sheet', 'm4-ask-host-say', 'm4-party-asked'):
+        q = said(1, LONG, 'Saudade', 'Missing someone or something you love, with a little joy in it', 'pt')
+        ask = {'kind': 'word', 'words': None, 'options': [], 'outcome': None, 'shown': None if x == 'word-sheet' else q, 'answers': [q, said(2, PRIYA, 'வணக்கம்', 'Hello', 'ta')] if host else None, 'ready': None}
+    if ask:
+        ask = {'id': 'ask_1', 'mine': None, **ask}
+    party = None
+    if st.startswith('m4-party-') and x != 'choose':
+        party = {'id': 'vid_p1', 'title': 'Kente from thread to cloth: a morning with the weavers of Bonwire', 'seconds': 540, 'wide': True, 'by': 'Kofi Boateng', 'may': x != 'cannot', 'aspect': 16 / 9, 'copies': {'main': {'bytes': 42_000_000, 'height': 720}, 'small': None}, 'captions': None, 'loudness': None, 'playing': False, 'at': 1.5}
+    return {'ok': True, 'youAreHost': host, 'ask': ask, 'party': party}
+
+
+def live_answer(st, path):
+    host = 'host' in st or st == 'm4-party-choose'
+    me, them = (AMA, PRIYA) if host else ({**KOFI, 'userId': 'usr_go1'}, LONG)
+    if path.startswith('/v1/live/'):
+        if path.endswith('/choices'):
+            return 200, {'ok': True, 'videos': [{'id': 'vid_p1', 'title': 'Kente from thread to cloth: a morning with the weavers of Bonwire', 'seconds': 540, 'wide': True, 'by': 'Kofi Boateng'}, {'id': 'vid_p2', 'title': None, 'seconds': 40, 'wide': False, 'by': 'Ama Mensah'}]}
+        return 200, moments(st)
+    if path == '/v1/pub/live':
+        return 200, {'ok': True, 'live': [{'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'startedAt': '2026-12-18T10:00:00.000Z', 'keepingUp': True, 'host': {**KOFI, 'userId': 'usr_go1'}}]}
+    if path.startswith('/v1/pub/') and path.endswith('/chat'):
+        return 200, {'ok': True, 'lines': [{'id': 'pch_1', 'userId': 'usr_go3', 'name': 'Priya Raman', 'isHost': False, 'words': 'Watching from Chennai!', 'at': '2026-12-18T10:01:00.000Z'}]}
+    if path.startswith('/v1/pub/') and path.endswith('/pub_1'):
+        return 200, {'ok': True, 'pub': {'id': 'pub_1', 'title': 'Kente weaving live from Bonwire', 'host': me, 'youAreHost': host, 'startedAt': '2026-12-18T10:00:00.000Z', 'live': True, 'ended': None, 'onScreen': [me], 'youOnScreen': host, 'youInvited': False, 'watchers': [dict(PRIYA, invited=False)] if host else None, 'counts': {'watching': 37, 'minutesLeft': 90, 'warn': False} if host else None}}
+    if path.startswith('/v1/events'):
+        import datetime
+        at = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:00.000Z')
+        e = {'id': 'yev_1', 'title': 'Kente weaving night', 'about': 'Watch the weavers of Bonwire together, then ask them anything.', 'topic': 'watch-party', 'place': 'GH', 'language': 'en', 'startsAt': at, 'minutes': 90, 'audience': 'public', 'host': me, 'youAreHost': host, 'youAreGoing': not host, 'full': False, 'live': True, 'canOpen': host, 'cancelled': False, 'ended': False, 'removed': False, 'counts': {'going': 37, 'attended': 0, 'capacity': 100} if host else None}
+        if path == '/v1/events':
+            return 200, {'ok': True, 'events': [e]}
+        stage = [dict(p, isHost=p is me, isYou=p is AMA) for p in (me, them)]
+        return 200, {'ok': True, 'event': e, 'room': {'eventId': 'yev_1', 'title': e['title'], 'live': True, 'youAreHost': host, 'youInRoom': True, 'youOnStage': host, 'yourHand': False, 'youInvited': False, 'stage': stage, 'hands': [], 'inRoom': 41 if host else None}} if not path.endswith('/pass') else {'ok': True}
+    return None
+
+
+def live_room(page, tid, st):
+    if tid('event-yev_1').count() or '/world/events' in page.url:
+        tid('event-yev_1').click()
+        tid('event-open' if 'host' in st or st == 'm4-party-choose' else 'event-join').click()
+        tid('event-stage').wait_for(state='attached')
+    else:
+        tid('keepups-pub-pub_1').click()
+        tid('pub-room').wait_for()
+    x = st.split('-', 2)[2]
+    if st == 'm4-party-cannot':
+        return tid('party-cannot').wait_for()
+    if st.startswith('m4-party-') and x != 'choose':
+        tid('party-video').wait_for()
+    if st == 'm4-party-choose' or st == 'm4-ask-host-new':
+        tid('live-ask').click()
+        tid('host-new').wait_for()
+        if x == 'choose':
+            tid('party-choose').click()
+            tid('party-video-vid_p1').scroll_into_view_if_needed()
+        return
+    if st.startswith('m4-ask-'):
+        tid('ask-card').wait_for()
+        if x.startswith('host'):
+            (tid('live-ask') if tid('live-ask').count() else tid('ask-open')).click()
+            tid('host-asking').wait_for()
+        if x.endswith('-sheet'):
+            tid('ask-open').click()
+            tid('ask-send').wait_for()
+        if x == 'report':
+            (tid('ask-report') if tid('ask-report').count() else tid('ask-open')).click()
+            tid('ask-report-ans_1').click()
+            tid('ask-report-send').scroll_into_view_if_needed()
+
+
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
+    if st.startswith(('m4-ask-', 'm4-party-')):
+        api.age = 'done'
+        got = live_answer(st, path)
+        if got:
+            return got
+    elif path.startswith('/v1/live/'):
+        return 200, {'ok': True, 'youAreHost': False, 'ask': None, 'party': None}
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
     if st.startswith('m4-') and st not in ('m4-learn-teaching', 'm4-invite-age', 'm4-group-age'):
         api.age = 'done'
@@ -538,6 +635,9 @@ def prepare(page, setup):
     if setup.startswith('m4-game-'):
         games(page, tid, setup[len('m4-game-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith(('m4-ask-', 'm4-party-')):
+        live_room(page, tid, setup)
+        return page.wait_for_timeout(500)
     if setup.startswith('m4-group-'):
         group_round(page, tid, setup[len('m4-group-'):])
         return page.wait_for_timeout(300)
@@ -646,6 +746,26 @@ def check(page, name):
                 out.append('a finished drawing can’t be sent')
         if name.startswith('m4-game-guess') and name != 'm4-game-guess' and re.search(r'It was', said):
             out.append('the answer shows before the guess')
+    if name.startswith(('m4-ask-', 'm4-party-')):
+        out += page.evaluate("""() => {
+          const out = [], box = (id) => document.querySelector('[data-testid="' + id + '"]')?.getBoundingClientRect();
+          const pub = Boolean(box('pub-room'));
+          for (const id of [pub ? 'pub-leave' : 'event-leave', 'now-report', 'now-block']) {
+            const b = box(id);
+            if (!b || b.top < -1 || b.bottom > innerHeight + 1 || b.left < -1 || b.right > innerWidth + 1) out.push(id + ' is not whole on the screen');
+          }
+          const hit = (a, b) => a && b && a.height > 1 && b.height > 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 && a.left < b.right - 1 && b.left < a.right - 1;
+          for (const [a, b] of [['ask-card', 'event-stage'], ['party', 'event-stage'], ['ask-card', 'party'], ['party', 'call-toggles'], ['party', 'now-tools'], ['ask-card', pub ? 'pub-leave' : 'event-leave']]) if (hit(box(a), box(b))) out.push(a + ' lies over ' + b);
+          // Live captions show every line, and beside the people the shared video keeps its line and title in view.
+          const cut = (inner, outer, what) => { if (inner && outer && (inner.top < outer.top - 1 || inner.bottom > outer.bottom + 1)) out.push(what + ' is cut off'); };
+          let cap = document.querySelector('[data-testid=call-captions-over]');
+          for (let up = cap && cap.parentElement; up; up = up.parentElement) if (getComputedStyle(up).overflowY !== 'visible') { cut(cap.getBoundingClientRect(), up.getBoundingClientRect(), 'a live caption'); break; }
+          if (innerWidth >= 900) cut(box('party-title'), box('party'), 'the title of the shared video');
+          if (!pub && !(innerWidth < 360 && box('party')) && box('event-stage').height < 48) out.push('the stage has no room left: ' + Math.round(box('event-stage').height));
+          const card = document.querySelector('[data-testid=ask-card]')?.innerText ?? '';
+          if (/\\d+\\s*(%|votes?|answers?|people)/i.test(card)) out.push('a number of answers shows');
+          return out;
+        }""")
     if name in ('m4-spin-landed', 'm4-spin-plain', 'm4-quiz-flag', 'm4-quiz-phone', 'm4-quiz-time', 'm4-quiz-said', 'm4-quiz-end'):
         got = page.evaluate(EVERY_NAME, PLACES)
         if not got['places'] and name != 'm4-quiz-said':

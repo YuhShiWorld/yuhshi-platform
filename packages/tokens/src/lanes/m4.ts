@@ -20,6 +20,8 @@ export const m4Parts = {
   },
   /** Swap Games (registers/swap-games.v1.json): the drawing paper (4:3), its colour dots, and the moment card (4:5) shared at the end. */
   swap: { paperAspect: 4 / 3, paperMax: 420, dot: 28, cardMax: 320, cardAspect: 4 / 5, cardFlag: 64, cardFlagSmall: 44, cardSmallBelow: 300, card: { from: '#2A1F6E', middle: '#5141D7', to: '#0B5E57', ink: '#FFFFFF', soft: '#BFB6FF', line: '#7FF0DF' } },
+  /** Asking the room and watch parties (registers/live-moments.v1.json): the glass card's share of the room at most, and the shared video's. */
+  liveMoments: { cardMax: 520, cardShare: '45%', videoShare: 0.42, videoShareBeside: 0.6, videoMin: 120, besideFrom: 900 },
   /** Spin the World and the world quiz (registers/world-games.v1.json): the globe, the flag that lands on it, and a question's flag. */
   worldGames: { globe: 220, globeSmall: 160, flag: 96, askFlag: 120, flickMs: 90 },
   day: {
