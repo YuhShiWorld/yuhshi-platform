@@ -1,5 +1,5 @@
 /** Getting paid: who they are, where their money goes, and sending it once and never twice (registers/billing.v1.json payouts). */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestIdentityCheckProvider, TestImageScanner, TestPaymentsProvider, TestPayoutPartner, TestTextMessageProvider, vaultName, smileSignature } from '@yuhshi/providers';
@@ -10,6 +10,8 @@ import { refreshRates } from '../src/rates';
 import { takeBack } from '../src/refunds';
 import { buildServer, type AppContext } from '../src/server';
 
+// YuhStore's own prices stay out of this file, so the stand-in below can take their place.
+vi.mock('../src/market/money', () => ({ marketMoneyModule: () => async () => undefined }));
 let db: Db;
 let app: FastifyInstance;
 let mail: TestEmailProvider;

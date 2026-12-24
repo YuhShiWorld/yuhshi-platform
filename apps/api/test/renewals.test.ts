@@ -1,5 +1,5 @@
 /** Kept ways to pay, renewing by itself, and receipts by email (registers/billing.v1.json renewals, receipts). */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider, vaultName, type PaymentsProvider } from '@yuhshi/providers';
@@ -8,6 +8,8 @@ import { sweepOrders, sweepPlans, sweepReceipts, sweepRenewing } from '../src/mo
 import { forgetWays } from '../src/renewals';
 import { buildServer, type AppContext } from '../src/server';
 
+// YuhStore's own prices stay out of this file, so the stand-in below can take their place.
+vi.mock('../src/market/money', () => ({ marketMoneyModule: () => async () => undefined }));
 let db: Db;
 let app: FastifyInstance;
 let mail: TestEmailProvider;
