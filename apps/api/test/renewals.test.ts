@@ -193,6 +193,26 @@ describe('renewing by itself', () => {
     await run();
     expect(test.charged).toEqual([]);
   });
+  it('waits while the service is switched off where they are, and goes on when it is on again', async () => {
+    const u = await member('ama@example.com', 'NG');
+    await buyIt(u, 'plan', 'plus:monthly', { renew: true });
+    const set = (on: boolean) => db.query("INSERT INTO feature_switches (feature, place, is_on, changed_at) VALUES ('yuhpass', 'NG', $1, now()) ON CONFLICT (feature, place) DO UPDATE SET is_on = $1", [on]);
+    await set(false);
+    await days(24);
+    await run();
+    expect(await notices(u)).toEqual([]);
+    expect((await paying(u)).renewals).toMatchObject([{ on: true }]);
+    await set(true);
+    await run();
+    expect(await notices(u)).toEqual(['renews-soon']);
+    await set(false);
+    await days(4);
+    await run();
+    expect(test.charged).toEqual([]);
+    await set(true);
+    await run();
+    expect(test.charged).toHaveLength(1);
+  });
   it('tries twice, a day apart, then says so once and never charges again', async () => {
     const u = await member('ama@example.com');
     await buyIt(u, 'plan', 'plus:monthly', { renew: true });

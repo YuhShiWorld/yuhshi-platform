@@ -13,7 +13,8 @@ import { DOLLARS, dollarsOnly, inLocal, localMoney, type LocalMoney } from '../r
 import { chargeOf, giveBack } from '../refunds';
 import { chargeWay, isOver, keepWay, noteTime, renewalsOf, sweepRenewals, untilOf, waysOf, type PriceNow, type RenewWith, type Renewal } from '../renewals';
 import { sendReceipts } from '../pay-mail';
-import { featureOn } from '../switches';
+import { closedWords, featureOn, offFor } from '../switches';
+import { featureOfSale } from '@yuhshi/registers/switches';
 import { people } from './posts';
 import { activeLimit, blockedEitherWay } from './safety';
 
@@ -77,6 +78,9 @@ export async function quote(ctx: AppContext, kind: PayKind, id: string, buyerId:
   // What is paid for a time can be paid again when it ends soon (by hand, or by itself): the new time comes after it.
   const again = owned && (opts.renewing || (await endsSoon(ctx, buyerId, kind, id)));
   if (owned && !again) return no('owned', 'conflict', 'You already have this.');
+  // Switched off where the buyer is: nothing new is sold, and nothing renews.
+  const service = featureOfSale(kind, id);
+  if (service && (await offFor(ctx, [service], (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [buyerId]))[0]?.country ?? null)).length) return no('country', 'notOpenYet', closedWords(service.name));
   const p = await source(ctx, id, buyerId);
   if ('refuse' in p) return no(p.why ?? 'refused', p.code ?? 'forbidden', p.refuse);
   if (!Number.isSafeInteger(p.amountMinor) || p.amountMinor < 0) throw new Error(`${kind} ${id}: the price must be whole cents`);
@@ -110,6 +114,7 @@ const renewWith = (ctx: AppContext): RenewWith => ({
   priceNow: renewalPrice(ctx),
   check: async (id) => checkOrder(ctx, (await ctx.db.query<OrderRow>(`SELECT ${COLUMNS} FROM pay_orders WHERE id = $1`, [id]))[0]!),
   moneyOpen: (country) => moneyOpen(ctx, country),
+  switchedOff: async (r, country) => (await offFor(ctx, [featureOfSale(r.kind, r.item_id)].filter((f) => f !== null), country)).length > 0,
   stopped: async (userId) => {
     const s = await activeLimit(ctx.db, userId, ctx.now());
     return !!s && s.outcome !== 'limit';

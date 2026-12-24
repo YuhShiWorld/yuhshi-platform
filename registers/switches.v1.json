@@ -1,10 +1,337 @@
 {
  "id": "switches",
- "version": 1,
- "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5: every place in the list with a switch per feature. Switching on needs a second staff member, switching off works at once, and every step is logged. claude/patches/build-brief-2026-12-23-yuhcart.md section 11 for YuhCart's two.",
- "rule": "A feature with a switch is asked for on YuhShi's server with featureOn(), never on the phone. Off everywhere wins over a place. Switching on asks a second staff member, who can't be the one who asked; switching off is at once, because it is how a problem is stopped. In test mode one person is enough.",
+ "version": 2,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5: every place in the list with a switch per feature. Switching on needs a second staff member, switching off works at once, and every step is logged. claude/patches/build-brief-2026-12-23-yuhcart.md section 11 for YuhCart's; claude/open-build-list.md 18 and 19 for places and partners.",
+ "rule": "A feature with a switch is asked for on YuhShi's server, never on the phone. Off everywhere wins over a place. Switching on asks a second staff member, who can't be the one who asked; switching off is at once, because it is how a problem is stopped. In test mode one person is enough.",
+ "off": "Off stops new things only: starting, joining, selling, buying. What people already have or agreed goes on, and leaving, money back, Report, Block and deleting always work. The place is the country on the person's account.",
+ "fields": {
+  "on": "How it starts where no switch was set. False: it opens one country at a time, and 'everywhere' can only stop it and lift that stop.",
+  "needs": "What must be true before a country is switched on in the live system. launchBar: YuhHop's four conditions (registers/now.v1.json). counsel: a note saying which lawyer cleared it there, and when.",
+  "screens": "Screens that say it isn't open here, above everything else (registers/navigation.v1.json).",
+  "stops": "The server's own actions that are refused. 'unless' lets one through when a field has that value; an empty field never does.",
+  "kinds": "What can't be bought (registers/billing.v1.json kinds; 'ticket:yev_' is tickets whose id starts so)."
+ },
  "role": "connections",
  "features": [
-  { "id": "yuhcart", "name": "YuhCart", "what": "Paying for several things together. Off: what people put in YuhCart stays, and each thing can still be bought on its own.", "places": true, "on": true }
- ]
+  {
+   "id": "hop-gender",
+   "name": "Choosing who you meet in YuhHop",
+   "what": "Asking to meet only women, only men or only non-binary people. Off: people meet anyone.",
+   "places": true,
+   "on": false,
+   "screens": [],
+   "stops": [],
+   "kinds": [],
+   "needs": "counsel"
+  },
+  {
+   "id": "g-yuhgo",
+   "name": "G-YuhGo",
+   "what": "Starting a group call. Off: a call that is on now goes on.",
+   "places": true,
+   "on": true,
+   "screens": [],
+   "stops": [
+    "POST /v1/go/rooms"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "payouts",
+   "name": "Getting paid",
+   "what": "Sending money to people who earned it, and cashing out YuhPoints. Off: the money stays theirs and waits.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "profile.getting-paid"
+   ],
+   "stops": [
+    "POST /v1/me/getting-paid/payouts",
+    "POST /v1/me/points/cash-out"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhcart",
+   "name": "YuhCart",
+   "what": "Paying for several things together. Off: what people put in YuhCart stays, and each thing can still be bought on its own.",
+   "places": true,
+   "on": true,
+   "screens": [],
+   "stops": [],
+   "kinds": []
+  },
+  {
+   "id": "yuhdrop",
+   "name": "YuhDrop",
+   "what": "Recording a call together and dropping it. Off: drops that are out stay out.",
+   "places": true,
+   "on": true,
+   "screens": [],
+   "stops": [
+    "POST /v1/drops",
+    "POST /v1/drops/recording"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhevents",
+   "name": "YuhEvents",
+   "what": "Creating events, going, and tickets. Off: events people already go to still take place.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "world.events",
+    "world.event",
+    "world.event-new"
+   ],
+   "stops": [
+    "POST /v1/events",
+    {
+     "route": "POST /v1/events/:id/going",
+     "unless": {
+      "field": "on",
+      "is": false
+     }
+    }
+   ],
+   "kinds": [
+    "ticket:yev_",
+    "event-extras"
+   ]
+  },
+  {
+   "id": "yuhexplore",
+   "name": "YuhExplore",
+   "what": "Offering experiences and booking places. Off: booked places stay booked.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "explore.home",
+    "explore.experience",
+    "explore.edit"
+   ],
+   "stops": [
+    "POST /v1/explore/experiences",
+    "POST /v1/explore/experiences/:id/sessions",
+    {
+     "route": "POST /v1/explore/sessions/:id/book",
+     "unless": {
+      "field": "on",
+      "is": false
+     }
+    }
+   ],
+   "kinds": [
+    "ticket:exs_"
+   ]
+  },
+  {
+   "id": "yuhgifts",
+   "name": "YuhGifts",
+   "what": "Buying and sending gifts. Free Thanks always works. Off: bought gifts stay with their owners.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "profile.gifts"
+   ],
+   "stops": [
+    {
+     "route": "POST /v1/gifts/send",
+     "unless": {
+      "field": "gift",
+      "is": "thanks"
+     }
+    },
+    "POST /v1/gifts/waits"
+   ],
+   "kinds": [
+    "gift"
+   ]
+  },
+  {
+   "id": "yuhgo",
+   "name": "YuhGo",
+   "what": "Calling someone. Off: a call that is on now goes on.",
+   "places": true,
+   "on": true,
+   "screens": [],
+   "stops": [
+    "POST /v1/go/calls"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhhop",
+   "name": "YuhHop",
+   "what": "Meeting someone new on a live call. Off: a call that is on now goes on.",
+   "places": true,
+   "on": false,
+   "needs": "launchBar",
+   "screens": [],
+   "stops": [
+    "POST /v1/now/queue"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhkin",
+   "name": "YuhKin",
+   "what": "Proposing and joining groups. Off: members stay in their groups.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "discover.kin",
+    "discover.kin-propose"
+   ],
+   "stops": [
+    "POST /v1/kin/proposals",
+    "POST /v1/kin/:id/join"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhlearn",
+   "name": "YuhLearn",
+   "what": "Making, joining and buying YuhCourses. Off: people keep the YuhCourses they have.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "learn.course",
+    "learn.course-edit"
+   ],
+   "stops": [
+    "POST /v1/learn/courses",
+    "POST /v1/learn/courses/:id/open",
+    "POST /v1/learn/courses/:id/join"
+   ],
+   "kinds": [
+    "course"
+   ]
+  },
+  {
+   "id": "yuhmarket",
+   "name": "YuhMarket",
+   "what": "Putting items on sale and getting them. Off: what people have stays theirs, and open orders go on.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "discover.market",
+    "discover.market-selling",
+    "discover.market-edit"
+   ],
+   "stops": [
+    "POST /v1/market/listings",
+    "POST /v1/market/listings/:id/send",
+    "POST /v1/market/items/:id/get"
+   ],
+   "kinds": [
+    "listing"
+   ]
+  },
+  {
+   "id": "yuhpass",
+   "name": "YuhPass",
+   "what": "Buying a YuhPass plan. Off: running plans go on until their paid day.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "profile.plans"
+   ],
+   "stops": [],
+   "kinds": [
+    "plan"
+   ]
+  },
+  {
+   "id": "yuhpub",
+   "name": "YuhPub",
+   "what": "Going live. Off: a YuhPub that is on now goes on until its host ends it.",
+   "places": true,
+   "on": true,
+   "screens": [],
+   "stops": [
+    "POST /v1/pub"
+   ],
+   "kinds": [
+    "hours"
+   ]
+  },
+  {
+   "id": "yuhspace",
+   "name": "YuhSpace",
+   "what": "Starting and joining spaces. Off: members stay in the spaces they are in.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "world.spaces",
+    "world.space-new"
+   ],
+   "stops": [
+    "POST /v1/spaces",
+    "POST /v1/spaces/:id/join"
+   ],
+   "kinds": []
+  },
+  {
+   "id": "yuhstore",
+   "name": "YuhStore",
+   "what": "Adding apps and sending new ones in. Off: apps people have go on working.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "discover.store-app",
+    "discover.store-making",
+    "discover.store-edit"
+   ],
+   "stops": [
+    "POST /v1/store/apps/:id/add",
+    "POST /v1/store/making/apps",
+    "POST /v1/store/making/apps/:id/send"
+   ],
+   "kinds": [
+    "app"
+   ]
+  },
+  {
+   "id": "yuhwork",
+   "name": "YuhWork",
+   "what": "Offering services and asking for work. Off: work that was agreed goes on.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "discover.work",
+    "discover.work-service",
+    "discover.work-ask",
+    "discover.work-offers",
+    "discover.work-edit"
+   ],
+   "stops": [
+    "POST /v1/work/offers",
+    "POST /v1/work/offers/:id/send",
+    "POST /v1/work/services/:id/ask"
+   ],
+   "kinds": []
+  }
+ ],
+ "partners": {
+  "rule": "Each outside partner the code can ask can be switched off, everywhere or in one place, without touching its keys (Connections). Off: nothing new goes to it and the next partner for that place is used; payments and payouts it already has are followed to the end.",
+  "roles": [
+   "payments",
+   "payouts",
+   "local-payment-methods",
+   "text-and-ussd",
+   "identity-check",
+   "sign-in",
+   "gifs"
+  ]
+ },
+ "coming": {
+  "why": "not built yet; each gets its switch with its build",
+  "names": [
+   "Missions",
+   "YuhAds"
+  ]
+ },
+ "test": "In test mode everything that opens one country at a time is open everywhere, and one person is enough to switch on."
 }
