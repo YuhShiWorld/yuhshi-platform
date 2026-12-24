@@ -1,8 +1,8 @@
 {
   "version": 1,
   "decided": "YuhShi 2.0 Master MVP Blueprint (MVP2, approved 2026-12-12): World › YuhEvents with registration, your own time zone, reminders and attendance. Owner, 2026-12-16: \"Event room (Recommended)\", \"Free events first (Recommended)\", \"Any adult, 100; Extras 1,000 (Recommended)\".",
-  "rule": "Online events only (YuhShi is digital only). Any age-checked adult can host an event for free; anyone age-checked can go. Every time shows in the reader's own time zone. The event happens as a YuhEvent on YuhShi's own group server: the host and up to stageMax - 1 speakers on stage, everyone else watches and listens and can raise a hand; the host invites, and the person says yes before going on stage. Nobody in the audience is seen or heard. Report and Block are always one tap away and take you out of the room at once. No public numbers: only the host sees how many are going and how many came. Free events only until billing is connected; paid tickets then follow pricing (3% plus a small fixed fee).",
-  "capacity": { "free": 100, "withEventExtras": 1000, "extrasNote": "YuhAddon Event Extras ($9.99 per event) raises the room to withEventExtras; it can be bought once billing is connected." },
+  "rule": "Online events only (YuhShi is digital only). Any age-checked adult can host an event for free; anyone age-checked can go. Every time shows in the reader's own time zone. The event happens as a YuhEvent on YuhShi's own group server: the host and up to stageMax - 1 speakers on stage, everyone else watches and listens and can raise a hand; the host invites, and the person says yes before going on stage. Nobody in the audience is seen or heard. Report and Block are always one tap away and take you out of the room at once. No public numbers: only the host sees how many are going and how many came. An event is free or has tickets; the host sets the price and keeps 90% (owner, 2026-12-17).",
+  "capacity": { "free": 100, "withEventExtras": 1000, "extrasNote": "YuhAddon Event Extras ($9.99 per event) raises the room to withEventExtras and lets the host record; see extras." },
   "stageMax": 10,
   "hostOpensMinutesBefore": 15,
   "graceMinutesAfter": 60,
@@ -22,14 +22,43 @@
   ],
   "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration"],
   "tickets": {
-    "paid": false,
-    "fee": "3% plus a small fixed fee, when billing is connected (Revenue and Pricing Plan)",
-    "status": "Free only until billing is connected (B21). Paid tickets wait for the payments account (owner: the company card and the Google Cloud review); then a ticket is bought in the app, the 3% plus a small fixed fee is shown before paying, and the public page shows the price"
+    "paid": true,
+    "decided": "Owner, 2026-12-17: the host keeps 90% (creatorShares.eventTickets). It replaces the 3% plus a small fixed fee of earlier notes.",
+    "rule": "The host sets one price for a ticket in US dollars; people pay it in the one checkout, in their own money where a rate is known. A ticket is for the person who bought it, on their own age-checked account: one each, never passed on or sold on. A place is given only after a confirmed payment. The licensed partner holds the money until the event has happened; YuhShi never holds it.",
+    "minCents": 100,
+    "maxCents": 50000,
+    "limitsNote": "The same as a YuhCourse and a YuhExplore place (owner, 2026-12-23), used here by build session M5.",
+    "geo": "Each person pays the host's price at the price level of the country on their account (the owner's geo standard, 2026-12-23), never more than the host set; the host keeps the same share of what was paid.",
+    "moneyBackHoursBefore": 24,
+    "moneyBack": "All of it, by itself: when the host cancels or never opens the room, when a block takes the ticket away before it starts, and when someone gives their ticket up at least moneyBackHoursBefore before the start, or after the host changed the time, until it starts. Later, giving it up brings nothing back, and the app says so before and after paying. The same as YuhExplore, so there is one rule for everything live (24 hours was chosen by a build session and waits for the owner).",
+    "received": "When the event has ended; the buyer then has the review window of registers/orders.v1.json kind ticket to say something was wrong, and after it the host's part is ready to pay out.",
+    "priceChange": "Never while someone has a ticket or is going; the host cancels and makes a new event instead.",
+    "late": "Tickets can be bought until the planned end, also while the event is live.",
+    "private": "Only the host sees what the tickets brought in. Nobody sees who bought one or how many."
   },
+  "extras": {
+    "price": "planPrices.addon.eventExtras ($9.99, at the price level of the host's country), once for one event, bought by its host",
+    "gives": [
+      "room for 1,000 instead of 100",
+      "Record this event"
+    ],
+    "captions": "Live captions, also in each person's own language, are in every event for everyone and are never part of what is sold: they are an accessibility feature.",
+    "moneyBack": "All of it, by itself, when the event is cancelled before it was opened or was never opened.",
+    "recording": {
+      "choice": "Off by default. Everyone is told on the event's page before they come in; once the room is open it can't be switched on.",
+      "how": "The room server's recorder (LiveKit Egress) records the room as people see it into one MP4. Every minute the recorder is asked whether it is done; the file is then cleaned on disk (FFmpeg), its pictures pass the image scan and its sound the copyright check, and only then can it be seen.",
+      "who": "The host. The host can share it with the people who were going or had a ticket; anyone taken out or blocked never sees it.",
+      "keptDays": 30,
+      "keep": "The host can keep it longer than keptDays or delete it at any time.",
+      "attempts": 30,
+      "layout": "speaker"
+    }
+  },
+  "waitsFor": { "selling": "the owner's payment accounts and the identity partner: until then the checkout runs in test mode and no money moves", "recording": "YuhShi's own room server and its recorder (registers/hosting.v1.json)" },
   "publicPages": {
     "source": "MVP2 YuhEvents; built 2026-12-18 for the owner's \"Finished this completely\"",
     "where": "yuhshi.com/{lang}/events (upcoming public events, by place and kind) and yuhshi.com/{lang}/events/{id}",
-    "shows": "Title, what it's about, kind, place, language, the time in the reader's own time zone (UTC before the page knows it), how long, the host's name, @username and country, and whether it is live",
+    "shows": "Title, what it's about, kind, place, language, the time in the reader's own time zone (UTC before the page knows it), how long, the host's name, @username and country, whether it is live, and what a ticket costs (the host's price in US dollars; less where the price level is lower)",
     "never": "How many are going or came, who is going, events for Keep ups only or inside a YuhSpace, anything about the reader",
     "actions": "Open in YuhShi (going needs an age-checked account) and Add to calendar (an .ics file with the time in UTC and the page's address)",
     "cancelled": "Answers 410 with \"This event was cancelled\"; ended events leave the list and say they have ended",

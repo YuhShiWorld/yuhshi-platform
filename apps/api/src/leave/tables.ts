@@ -73,7 +73,7 @@ export const plans: Record<string, Plan> = {
   go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
   pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'),
   kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: del('author_id', { others: ['hidden_by'] }),
-  yuh_events: del('host_id'), yuh_event_people: del('user_id'),
+  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'),
   yuh_spaces: special('founder_id', 'Passes to the person who has helped run it longest, or closes when nobody else is in it.'),
   yuh_space_members: del('user_id'), yuh_space_asks: del(['user_id', 'by_id']), yuh_space_bans: safety('user_id', 'at', { others: ['by_id'] }), yuh_space_channel_seen: del('user_id'), yuh_space_channels: shared('created_by'), yuh_space_contacts: del('from_id'),
   yuh_space_discussions: special('author_id', 'With replies from others only its first words go; without, all of it.', { others: ['hidden_by'] }),
@@ -88,6 +88,9 @@ export const plans: Record<string, Plan> = {
   // Money
   market_orders: money(['buyer_id', 'seller_id'], 'created_at', { others: ['decided_by'] }), market_order_steps: none('Goes with its order.', ['by_who']),
   pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),
+  pay_ways: del('user_id'), pay_renewals: del('user_id'), pay_payees: del('user_id'), pay_payee_tries: del('user_id', { notGiven: 'Only how often payout details were tried today.' }),
+  pay_payouts: money('user_id', 'created_at'), pay_payout_looks: none('What staff did about a payout that needed a person.', ['by_id']), pay_identity: del('user_id'),
+  gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   gifts_given: money(['giver_id', 'recipient_id'], 'created_at'), gift_reviews: safety(['giver_id', 'recipient_id'], 'created_at', { others: ['reviewer_id'], notGiven: 'How YuhShi looks for misuse of YuhGifts.' }), giving_settings: del('user_id'),
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 

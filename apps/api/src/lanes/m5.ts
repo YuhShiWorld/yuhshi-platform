@@ -11,6 +11,8 @@ import { plansModule } from '../modules/plans';
 import { switchesModule } from '../modules/switches';
 import { sweepPayouts } from '../payouts';
 import { releaseGifts } from '../gift-shop';
+import { sweepTickets } from '../event-tickets';
+import { sweepRecordings } from '../event-recordings';
 import { refreshRates } from '../rates';
 import type { Lane } from './index';
 
@@ -29,6 +31,10 @@ export const m5: Lane = {
     { name: 'pay-payouts', every: 60_000, run: sweepPayouts },
     // YuhGifts paid with money reach their receivers when the safety hold is over.
     { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
+    // Tickets of events that happened, and the money back for those that didn't.
+    { name: 'pay-tickets', every: 60_000, run: sweepTickets },
+    // Event recordings: fetched, checked, and removed after their days.
+    { name: 'event-recordings', every: 60_000, run: sweepRecordings },
     // Paid plan periods that are over.
     { name: 'pay-plans', every: 60 * 60_000, run: sweepPlans },
     // YuhCarts nobody changed for 90 days, cleared without a notice.

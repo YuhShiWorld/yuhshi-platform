@@ -405,4 +405,27 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE pay_orders ADD COLUMN back_usd_minor integer;
     `,
   },
+  {
+    id: 'm5_010_tickets',
+    sql: `
+      -- Tickets for YuhEvents (registers/events.v1.json tickets): the host's price in US cents, empty for a free event.
+      ALTER TABLE yuh_events ADD COLUMN price_cents integer CHECK (price_cents > 0);
+      -- A ticket: its order, and until when giving it up brings the money back.
+      ALTER TABLE yuh_event_people ADD COLUMN paid boolean NOT NULL DEFAULT false;
+      ALTER TABLE yuh_event_people ADD COLUMN order_id text REFERENCES market_orders (id);
+      ALTER TABLE yuh_event_people ADD COLUMN back_until timestamptz;
+      CREATE INDEX yuh_event_people_order ON yuh_event_people (order_id) WHERE order_id IS NOT NULL;
+      -- YuhAddon Event Extras: the payment it came with, and the recording it allows.
+      ALTER TABLE yuh_events ADD COLUMN extras_order_id text REFERENCES pay_orders (id);
+      ALTER TABLE yuh_events ADD COLUMN record boolean NOT NULL DEFAULT false;
+      ALTER TABLE yuh_events ADD COLUMN recording_status text CHECK (recording_status IN ('recording', 'checking', 'ready', 'removed', 'escalated', 'failed', 'deleted'));
+      ALTER TABLE yuh_events ADD COLUMN recording_ref text;
+      ALTER TABLE yuh_events ADD COLUMN recording_key text;
+      ALTER TABLE yuh_events ADD COLUMN recording_seconds integer;
+      ALTER TABLE yuh_events ADD COLUMN recording_until timestamptz;
+      ALTER TABLE yuh_events ADD COLUMN recording_tries integer NOT NULL DEFAULT 0;
+      ALTER TABLE yuh_events ADD COLUMN recording_shared boolean NOT NULL DEFAULT false;
+      CREATE INDEX yuh_events_recording ON yuh_events (recording_status) WHERE recording_status IN ('recording', 'checking', 'ready');
+    `,
+  },
 ];
