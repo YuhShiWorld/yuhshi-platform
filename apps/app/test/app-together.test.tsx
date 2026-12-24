@@ -88,7 +88,7 @@ describe('a mini app shown to everyone', () => {
     fireEvent.click(ama.own.getByTestId('mini-apps'));
     fireEvent.click(await one('store-app-app_1'));
     fireEvent.click(await one('call-app-together'));
-    expect((await one('call-app-together-how')).textContent).toContain('only as Person 1, 2 and 3');
+    expect((await one('call-app-together-how')).textContent).toContain('only by a number');
     const mine = appIn(frames()[0]!);
     expect(mine.heard.some((m) => 'together' in m)).toBe(false);
     fireEvent.click(await one('call-app-show'));

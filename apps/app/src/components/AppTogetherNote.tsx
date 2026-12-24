@@ -37,7 +37,8 @@ export function AppTogetherNote({ apps, nameOf, hidden, onJoined, onGet }: { app
           </View>
         </View>
       ) : null}
-      <PlayPrompt cue={cue} />
+      {/* Over the pictures, never over the call's tools at the foot. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: '50%' }}><PlayPrompt cue={cue} /></View>
     </>
   );
 }
