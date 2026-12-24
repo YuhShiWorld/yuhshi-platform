@@ -19,6 +19,7 @@ import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { serveStored } from '../large-files';
 import { mimeOf } from '../market/item-files';
+import { readLang, sayIn, type Words } from '../market/words';
 import { answerProblem, cancelOrder, orderById, placePaidOrder, receive, recordStep, sellerFull, type Order } from '../market/orders';
 import { inspect, sizeProblem } from '../pictures';
 import { fail, type AppContext } from '../server';
@@ -257,6 +258,15 @@ export function workModule(ctx: AppContext) {
       if (s.owner_id === m.id) return s;
       return !(await blockedWith(ctx.db, m.id)).has(s.owner_id) && (await isShown(s.id)) ? s : null;
     }
+    app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/work/services/:id/translate', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const s = await open(req.params.id, m);
+      if (!s) return fail(reply, 'notFound', 'This service isn’t available.');
+      return reply.send({ ok: true, said: await sayIn(ctx, m.id, to, [{ id: s.id, kind: 'market-listings', owner: s.owner_id, texts: { title: s.live!.title, about: s.live!.about } }]) });
+    });
     app.get<{ Params: { id: string } }>('/v1/work/services/:id', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
@@ -350,6 +360,26 @@ export function workModule(ctx: AppContext) {
       if (x.j.state === 'agreed') await settle(ctx.db, ctx.now(), x.j);
       await ctx.db.query(`UPDATE work_jobs SET ${x.buyer ? 'buyer_new' : 'seller_new'} = false WHERE id = $1`, [x.j.id]);
       return sendJob(reply, x.j.id, x.m);
+    });
+    // What the other person wrote in this work, in the reader's language. What they agreed on is always the original.
+    app.post<JobReq>('/v1/work/jobs/:id/translate', async (req, reply) => {
+      const x = await part(req, reply);
+      if (!x) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const { j } = x;
+      const notes = await ctx.db.query<{ id: string; user_id: string; words: string }>("SELECT id, user_id, words FROM work_notes WHERE job_id = $1 AND event IS NULL AND user_id IS NOT NULL AND user_id <> $2 AND words <> '' ORDER BY at DESC, id DESC LIMIT 20", [j.id, x.m.id]);
+      const stages = await ctx.db.query<{ id: string; title: string; what: string }>('SELECT id, title, what FROM work_stages WHERE job_id = $1 ORDER BY n', [j.id]);
+      const handed = await ctx.db.query<{ id: string; words: string; changes: string | null }>('SELECT d.id, d.words, d.changes FROM work_deliveries d JOIN work_stages s ON s.id = d.stage_id WHERE s.job_id = $1 ORDER BY d.at DESC LIMIT 10', [j.id]);
+      const groups: Words[] = [
+        { id: j.id, kind: 'messages', owner: j.buyer_id, texts: { brief: j.brief } },
+        { id: `${j.id}-quote`, kind: 'messages', owner: j.seller_id, texts: { note: j.quote_note } },
+        ...stages.map((s) => ({ id: s.id, kind: 'messages' as const, owner: j.seller_id, texts: { title: stages.length > 1 ? s.title : null, what: s.what } })),
+        ...handed.map((d) => ({ id: d.id, kind: 'messages' as const, owner: j.seller_id, texts: { words: d.words } })),
+        ...handed.map((d) => ({ id: `${d.id}-changes`, kind: 'messages' as const, owner: j.buyer_id, texts: { changes: d.changes } })),
+        ...notes.map((n) => ({ id: n.id, kind: 'messages' as const, owner: n.user_id, texts: { words: n.words } })),
+      ];
+      return reply.send({ ok: true, said: await sayIn(ctx, x.m.id, to, groups) });
     });
     app.post<JobReq>('/v1/work/jobs/:id/words', async (req, reply) => {
       const x = await part(req, reply);

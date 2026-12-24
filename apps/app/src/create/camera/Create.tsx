@@ -41,6 +41,7 @@ import { useReducedMotion } from '../../reduced-motion';
 import { editVideo, videoEditorAvailable } from '../video/host';
 import type { VideoEdit } from '../video/timeline';
 import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
+import { opensNow } from '../../permissions';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
 import { useMentionProblem } from '../../components/Mentions';
@@ -67,7 +68,7 @@ export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose
 }
 
 function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
-  const { w, prefs, setPrefs, session, snap, country } = useApp();
+  const { w, hidden, prefs, setPrefs, session, snap, country } = useApp();
   const isRtl = w.dir === 'rtl';
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -136,11 +137,22 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [callNote, setCallNote] = useState<string | null>(null);
   // G-YuhGo: the group call you started from here.
   const [groupRoom, setGroupRoom] = useState<RoomView | null>(null);
-  const camera = useCamera(!hopCall && !groupRoom);
+  // Asked for only when a mode that films is chosen (rule "permissions"); once allowed, it shows behind every mode.
+  const [cameraReady, setCameraReady] = useState(false);
+  useEffect(() => void opensNow('film').then((yes) => yes && setCameraReady(true)), []);
+  const camera = useCamera(!hopCall && !groupRoom && (cameraReady || records(mode)));
+  useEffect(() => {
+    if (camera.state === 'on') setCameraReady(true);
+  }, [camera.state]);
   const record = records(mode) ? mode : null;
   const length = record ? lengthFor(record, lengths) : 0;
   const used = clips.reduce((n, c) => n + c.seconds, 0) + (recordingSince ? (now - recordingSince) / 1000 : 0);
   const recording = recordingSince !== null;
+  // Quick hide ends the clip and keeps it: the camera and microphone go off at once (rule "permissions").
+  useEffect(() => {
+    if (hidden && recording) void stopClip();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hidden, recording]);
   const wide = width >= 768;
   const columnWidth = wide ? Math.min(width, Math.round((height * parts.camera.columnRatio))) : width;
   const compact = columnWidth < parts.compact.below;

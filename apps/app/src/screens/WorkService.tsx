@@ -10,6 +10,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { MarketTag } from '../components/ListingCard';
 import { PictureImage } from '../components/Still';
 import { PersonLine } from '../components/WorkParts';
+import { useShopWords } from '../components/ShopWords';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { isolate, money, useSay } from '../market';
@@ -53,13 +54,14 @@ export function WorkServicePage({ nav }: { nav: Navigate }) {
     } else setError(workProblem(w, r));
   }, [id, session, w]);
   useEffect(() => void load(), [load]);
+  const words = useShopWords(s && !s.mine ? `/v1/work/services/${s.id}` : null, s?.about ?? '');
   if (!s) return <Page testID="screen-discover.work-service"><Padded>{error ? <Banner tone="info" icon="offline" message={error} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="work-service-problem" /> : <Skeleton shape="record" />}</Padded></Page>;
   return (
     <Page testID="screen-discover.work-service">
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.sm }}>
           <PersonLine person={s.person} detail={underName(w, s)} size={parts.work.avatarLarge} />
-          <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{isolate(s.title)}</Text>
+          <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{isolate(words.say(s.id, 'title', s.title))}</Text>
           {s.from !== null || s.days !== null ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="work-usual">
               {s.from !== null ? <MarketTag label={w.t('work.from', { price: (s.mine ? money(w, s.from, s.currency) : say(s.from, s.currency)) })} /> : null}
@@ -74,7 +76,8 @@ export function WorkServicePage({ nav }: { nav: Navigate }) {
           ) : (
             <Button fullWidth icon="rail-comments" label={w.t('work.askQuote')} onPress={() => askFor(nav, s.id)} testID="work-ask" />
           )}
-          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="work-about">{isolate(s.about)}</Text>
+          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="work-about">{isolate(words.say(s.id, 'about', s.about))}</Text>
+          {words.line(s.id)}
           <View accessible style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }} testID="work-languages">
             <Text variant="body.secondary" style={{ fontWeight: '700' }}>{w.t('work.languages')}</Text>
             <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>{s.languages.map((l) => languageLabel(l, w.lang)).join(', ')}</Text>
@@ -97,6 +100,7 @@ export function WorkServicePage({ nav }: { nav: Navigate }) {
         {HOW.map(([k, icon]) => <Row key={k} icon={icon} title={w.t(`work.how.${k}` as WordKey)} testID={`work-how-${k}`} />)}
       </Section>
       {s.mine ? null : <Section><Row danger action icon="report" title={w.t('work.report')} onPress={() => setReporting(true)} testID="work-report" /></Section>}
+      {words.sheet(() => s.about)}
       <ReportSheet open={reporting} title={w.t('work.report')} onClose={() => setReporting(false)} onSend={(reason) => void session.api.post(`/v1/work/services/${s.id}/report`, { reason }).then((r) => { setReporting(false); setNote(r.ok ? w.t('work.reported') : workProblem(w, r)); })} />
     </Page>
   );

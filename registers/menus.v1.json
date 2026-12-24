@@ -686,6 +686,11 @@
    "reason": "scale"
   },
   {
+   "id": "team-app-state",
+   "where": "app: screens/StoreTeam.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "store-edit-trial",
    "where": "app: screens/StoreMake.tsx",
    "reason": "amounts"

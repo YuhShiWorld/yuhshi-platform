@@ -6,25 +6,38 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking } from 'react-native';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
+import { useApp } from '../../context';
+import { mayUse, onAllowed } from '../../permissions';
 import type { Camera, CameraState, Facing, Recorded } from './device';
 
 export type { Camera, CameraState, Facing, Recorded };
 
 export function useCamera(active: boolean): Camera {
-  const [cam, askCam] = useCameraPermissions();
-  const [mic, askMic] = useMicrophonePermissions();
+  const [cam, , readCam] = useCameraPermissions();
+  const [mic, , readMic] = useMicrophonePermissions();
+  const { hidden } = useApp();
+  const [tries, setTries] = useState(0);
+  const [said, setSaid] = useState<'yes' | 'no' | null>(null);
   const [facing, setFacing] = useState<Facing>('front');
   const [torch, setTorchOn] = useState(false);
   const view = useRef<CameraView | null>(null);
   const rec = useRef<{ done: Promise<{ uri: string } | undefined>; at: number } | null>(null);
 
   useEffect(() => {
-    if (!active || !cam || !mic) return;
-    if (!cam.granted && cam.canAskAgain) void askCam();
-    if (!mic.granted && mic.canAskAgain) void askMic();
-  }, [active, cam, mic, askCam, askMic]);
+    if (!active) return;
+    // Why first, then the phone's own question (rule "permissions"); the two hooks then read the answer.
+    void mayUse('film', { again: tries > 0 }).then((may) => {
+      setSaid(may.camera ? 'yes' : 'no');
+      void readCam();
+      void readMic();
+    });
+  }, [active, tries, readCam, readMic]);
 
-  const state: CameraState = !cam ? 'asking' : cam.granted ? 'on' : cam.canAskAgain ? 'asking' : 'off';
+  // Allowed in the phone's settings meanwhile: it opens by itself on coming back.
+  const shut = active && cam !== null && !cam.granted && !cam.canAskAgain;
+  useEffect(() => (shut ? onAllowed(() => setTries((n) => n + 1)) : undefined), [shut]);
+
+  const state: CameraState = !cam || said === null ? 'asking' : said === 'yes' && cam.granted ? 'on' : 'off';
 
   const start = useCallback(() => {
     if (!view.current || rec.current) return false;
@@ -41,7 +54,7 @@ export function useCamera(active: boolean): Camera {
   }, []);
 
   const surface: ReactNode =
-    active && state === 'on' ? (
+    active && !hidden && state === 'on' ? (
       <CameraView ref={view} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} facing={facing} mode="video" enableTorch={torch} mute={!mic?.granted} />
     ) : null;
 
@@ -57,10 +70,7 @@ export function useCamera(active: boolean): Camera {
     },
     start,
     stop,
-    retry: () => {
-      void askCam();
-      void askMic();
-    },
+    retry: () => setTries((n) => n + 1),
     bytesPerSecond: 1_000_000,
     surface,
   };

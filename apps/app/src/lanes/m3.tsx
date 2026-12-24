@@ -11,6 +11,7 @@ const MarketSelling = lazy(() => import('../screens/MarketSell').then((m) => ({ 
 const MarketEdit = lazy(() => import('../screens/MarketSell').then((m) => ({ default: m.MarketEdit })));
 const StoreAppPage = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAppPage })));
 const ConnectedApps = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.ConnectedApps })));
+const BusinessApps = lazy(() => import('../screens/StoreTeam').then((m) => ({ default: m.BusinessApps })));
 const StoreAllow = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAllow })));
 const StoreRun = lazy(() => import('../screens/StoreRun').then((m) => ({ default: m.StoreRun })));
 const StoreMaking = lazy(() => import('../screens/StoreMake').then((m) => ({ default: m.StoreMaking })));
@@ -36,6 +37,7 @@ export const m3: LaneScreens = {
   'discover.store-making': { title: 'store.makingTitle', show: (nav) => <StoreMaking nav={nav} /> },
   'discover.store-edit': { title: 'store.editTitle', show: (nav) => <StoreEdit nav={nav} /> },
   'discover.store-allow': { title: 'store.allowTitle', show: (nav) => <StoreAllow nav={nav} /> },
+  'business.apps': { title: 'store.team.title', show: (nav) => <BusinessApps nav={nav} /> },
   'settings.apps': { title: 'store.connected', show: (nav) => <ConnectedApps nav={nav} /> },
   'discover.work': { title: 'work.title', show: (nav) => <WorkHome nav={nav} /> },
   'discover.work-service': { title: 'work.serviceTitle', show: (nav) => <WorkServicePage nav={nav} /> },

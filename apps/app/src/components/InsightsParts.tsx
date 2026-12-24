@@ -12,6 +12,8 @@ import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 
 const P = parts.insights;
+/** Very large text or a very narrow window: words get the whole line, so a long name is never broken. */
+const useLittleRoom = () => useWindowDimensions().width < 300 || PixelRatio.getFontScale() > 1.6;
 
 /** The four numbers, 2 across on phones and 4 where there is room, each with the days it is about. */
 export function NumberTiles({ numbers: n, under }: { numbers: Numbers; under: string }) {
@@ -110,8 +112,7 @@ export function OrdersChart({ series }: { series: Numbers['series'] }) {
 /** One line of a bar list: its name, how many, and a bar against the largest. */
 function BarLine({ name, value, share, leading, label }: { name: string; value: string; share: number; leading?: React.ReactNode; label: string }) {
   const { colors } = useTheme();
-  // Very large text: the name has the whole line, so a long country is never broken.
-  const big = PixelRatio.getFontScale() > 1.6;
+  const big = useLittleRoom();
   return (
     <View accessible accessibilityLabel={label} style={{ gap: space.xs }}>
       <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: big ? space.xxs : space.sm }}>
@@ -161,7 +162,7 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
   const { w } = useApp();
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
-  const big = PixelRatio.getFontScale() > 1.6;
+  const big = useLittleRoom();
   const most = Math.max(...t.counts, 1);
   const names = q.kind === 'scale' ? t.counts.map((_, i) => w.number(i + 1)) : q.options;
   const percent = (n: number) => w.t('ins.percent', { n: w.number(t.answered ? Math.round((n / t.answered) * 100) : 0) });

@@ -11,19 +11,21 @@ import { yuhstoreRules } from '@yuhshi/contracts';
 import { safety } from '@yuhshi/registers';
 import { store as S, type AppUse } from '@yuhshi/registers/store';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Choice, EmptyState, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketTag } from '../components/ListingCard';
 import { PictureImage } from '../components/Still';
 import { AddToCart } from '../components/CartButton';
 import { AppIcon, NeverUses, UseSwitch, UsesSheet } from '../components/StoreParts';
+import { useShopWords } from '../components/ShopWords';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { isolate, openOrder, useSay } from '../market';
-import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindWords, openApp, openMade, runApp, starSpoken, starWords, storeProblem, usedWords, useList, useWords, type StoreApp as AppView, type StoreInstall, type StoreReview, type YourApp } from '../store';
+import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindWords, openApp, openMade, runApp, starSpoken, starWords, storeProblem, usedWords, useList, useWords, type StoreApp as AppView, type StoreCard, type StoreInstall, type StoreReview, type YourApp } from '../store';
 import { buy } from '../pay';
 import type { Navigate } from './Shell';
+import { TeamAppSheet } from './StoreTeam';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 const outside = (url: string) => (Platform.OS === 'web' && typeof window !== 'undefined' ? void window.open(url, '_blank', 'noopener') : void Linking.openURL(url).catch(() => undefined));
@@ -42,6 +44,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
   const [panel, setPanel] = useState<'review' | 'report' | null>(null);
   const [about, setAbout] = useState<StoreReview | null>(null);
   const [sure, setSure] = useState(false);
+  const [team, setTeam] = useState<{ id: string; name: string } | null>(null);
   const load = useCallback(async () => {
     if (!id) return setError(w.t('store.gone'));
     const r = await session.api.get<{ app: AppView }>(`/v1/store/apps/${id}`);
@@ -51,6 +54,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
     } else setError(storeProblem(w, r));
   }, [id, session, w]);
   useEffect(() => void load(), [load]);
+  const words = useShopWords(a && !a.mine ? `/v1/store/apps/${a.id}` : null, `${a?.version ?? 0}`);
   const day = (at: string) => w.date(at, { day: 'numeric', month: 'short', year: 'numeric' });
   const say = (words: string | null, good = true) => setNote(words ? { words, good } : null);
   const post = async (what: string, path: string, body: Record<string, unknown> = {}): Promise<boolean> => {
@@ -62,8 +66,8 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
     return r.ok;
   };
   const readyWords = (i: StoreInstall | null) => w.t(!a!.uses.length ? 'store.readyPlain' : i?.allowed.length ? 'store.ready' : 'store.readyNothing', { name: appName(a!) });
-  const add = async (trial: boolean) => {
-    if (!(await post('add', `/v1/store/apps/${a!.id}/add`, trial ? { trial: true } : {}))) return;
+  const add = async (trial: boolean, from?: string) => {
+    if (!(await post('add', from ? `/v1/store/teams/${from}/apps/${a!.id}/take` : `/v1/store/apps/${a!.id}/add`, trial ? { trial: true } : {}))) return;
     await load();
     // What it may use is asked straight after getting it, each thing on its own.
     if (a!.uses.length) setAsking(true);
@@ -77,6 +81,15 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
     if (how === 'waiting') return say(w.t('store.payWaiting'));
     if (a.uses.length) setAsking(true);
     else say(w.t('store.readyPlain', { name: appName(a) }));
+  };
+  const share = async (on: boolean) => {
+    if (busy) return;
+    setBusy('family');
+    say(null);
+    const r = await session.api.post<{ install: StoreInstall }>(`/v1/store/apps/${a!.id}/family`, { on });
+    setBusy(null);
+    if (r.ok) setApp({ ...a!, install: r.data.install });
+    else say(storeProblem(w, r), false);
   };
   const open = async () => {
     if (!a) return;
@@ -98,6 +111,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
     [w.t('store.fact.languages'), a.languages.map((l) => languageLabel(l, w.lang)).join(', ')],
     ...(a.bytes ? [[w.t('store.fact.size'), w.size(a.bytes)] as [string, string]] : []),
     ...(a.price !== null ? [[w.t('store.fact.price'), a.priceCountry ? w.t('market.priceHere', { country: w.country(a.priceCountry) }) : w.t('market.taxNote')] as [string, string]] : []),
+    ...(a.family && a.price !== null ? [[w.t('store.fact.family'), w.t('store.family.fact')] as [string, string]] : []),
     [w.t('store.fact.age'), w.t('store.years', { n: w.number(a.age) })],
   ];
   return (
@@ -108,7 +122,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
             <AppIcon app={a} size={parts.store.iconLarge} />
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, gap: space.xxs }}>
               <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{appName(a)}</Text>
-              <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{a.line}</Text>
+              <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{words.say(a.id, 'line', a.line)}</Text>
               <Text variant="body.secondary" testID="store-app-dev">{`${isolate(a.dev.name)}${a.dev.verified ? ` · ${w.t('store.verified')}` : ''}`}</Text>
               <Text variant="meta.footnote" tone="secondary" accessibilityLabel={`${starSpoken(w, a)}. ${kindWords(w, a.kind)}`} testID="store-app-stars">{`${starWords(w, a)} · ${kindWords(w, a.kind)}`}</Text>
             </View>
@@ -116,6 +130,8 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
           <View style={{ flexDirection: 'row' }}><MarketTag label={appPriceWords(w, cost, a)} free={a.price === null} testID="store-app-price" /></View>
           {a.offReason ? <Banner tone="warning" icon="block" message={w.t('store.off', { why: isolate(a.offReason) })} testID="store-app-off" /> : !a.running ? <Banner tone="info" icon="pause" message={w.t('store.notNow')} testID="store-app-not-now" /> : null}
           {i?.trialUntil ? <Text variant="body.secondary" testID="store-app-trial">{i.mayUse ? w.t('store.trialUntil', { day: day(i.trialUntil) }) : w.t('store.trialEnded')}</Text> : null}
+          {a.notForWork.map((name) => <Banner key={name} tone="info" icon="block" message={w.t('store.team.notForWork', { business: isolate(name) })} testID="store-not-for-work" />)}
+          {i?.team && i.mayUse ? <Text variant="body.secondary" testID="store-app-team">{w.t('store.team.has', { business: isolate(i.team) })}</Text> : i?.fromFamily ? <Text variant="body.secondary" testID="store-app-family">{w.t('store.family.has')}</Text> : familyEnded(a) ? <Banner tone="info" icon="lock" message={w.t('store.family.ended')} testID="store-family-ended" /> : null}
           {i?.ended ? <Banner tone="info" icon="lock" message={w.t('store.accessEnded', { days: w.number(yuhstoreRules.unusedAccessDays) })} testID="store-app-ended" /> : null}
           {mayOpen ? (
             <View style={{ gap: space.xs }}>
@@ -124,6 +140,16 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
             </View>
           ) : a.running && a.price === null ? (
             <Button fullWidth icon="add" label={w.t('store.getFree')} loading={busy === 'add'} disabled={offline} onPress={() => void add(false)} testID="store-get" />
+          ) : a.running && a.teamHas ? (
+            <View style={{ gap: space.xs }}>
+              <Button fullWidth icon="add" label={w.t('store.team.get', { business: isolate(a.teamHas.name) })} loading={busy === 'add'} disabled={offline} onPress={() => void add(false, a.teamHas!.id)} testID="store-team-get" />
+              <Text variant="meta.footnote" tone="secondary">{w.t('store.team.getHint')}</Text>
+            </View>
+          ) : a.running && a.familyHas ? (
+            <View style={{ gap: space.xs }}>
+              <Button fullWidth icon="add" label={w.t('store.family.get')} loading={busy === 'add'} disabled={offline} onPress={() => void add(false)} testID="store-family-get" />
+              <Text variant="meta.footnote" tone="secondary">{w.t('store.family.getHint')}</Text>
+            </View>
           ) : a.running ? (
             <View style={{ gap: space.sm }}>
               {a.trialDays && !i?.trialUntil ? <Button fullWidth icon="add" label={w.tn('store.trialGo', a.trialDays)} loading={busy === 'add'} disabled={offline} onPress={() => void add(true)} testID="store-trial" /> : null}
@@ -138,9 +164,16 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
               {i?.orderId ? <Button size="sm" variant="secondary" label={w.t('market.seeOrder')} onPress={() => openOrder(nav, i.orderId!)} testID="store-order" /> : null}
             </View>
           ) : null}
+          {a.teams.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {a.teams.map((t) => <Button key={t.id} size="sm" variant="secondary" icon="friends" label={a.teams.length > 1 ? w.t('store.team.for', { business: isolate(t.name) }) : w.t('store.team.choose')} onPress={() => setTeam(t)} testID={`store-team-${t.id}`} />)}
+            </View>
+          ) : null}
+          {a.canShare ? <Check flush label={w.t('store.family.share')} hint={w.t('store.family.shareHint')} checked={Boolean(i?.shared)} onChange={(on) => void share(on)} testID="store-family-share" /> : null}
           {note ? <Banner tone={note.good ? 'success' : 'warning'} icon={note.good ? 'check' : 'failed'} message={note.words} testID="store-app-note" /> : null}
-          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="store-about">{isolate(a.about)}</Text>
-          {a.whatsNew ? <Text variant="body.secondary" testID="store-new">{`${w.t('store.whatsNew')} · ${isolate(a.whatsNew)}`}</Text> : null}
+          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="store-about">{isolate(words.say(a.id, 'about', a.about))}</Text>
+          {a.whatsNew ? <Text variant="body.secondary" testID="store-new">{`${w.t('store.whatsNew')} · ${isolate(words.say(a.id, 'whatsNew', a.whatsNew))}`}</Text> : null}
+          {words.line(a.id)}
           <View style={{ gap: space.xs }} testID="store-facts">
             {facts.map(([k, v]) => <Fact key={k} name={k} value={v} />)}
           </View>
@@ -168,7 +201,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
         </View>
         <View style={{ gap: space.xs }} testID="store-privacy">
           <Text variant="heading.card" accessibilityRole="header">{w.t('store.privacy')}</Text>
-          <Fact name={w.t('store.keeps')} value={isolate(a.keeps)} />
+          <Fact name={w.t('store.keeps')} value={isolate(words.say(a.id, 'keeps', a.keeps))} />
           <Fact name={w.t('store.sold')} value={w.t('store.neverWord')} />
         </View>
         <View style={{ gap: space.md }} testID="store-reviews">
@@ -213,12 +246,17 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
         ) : null}
       </Padded>
       {a.mine ? null : <Section><Row danger action icon="report" title={w.t('store.report')} onPress={() => { setAbout(null); setPanel('report'); }} testID="store-report" /></Section>}
+      {words.sheet(() => a.about)}
+      {team ? <TeamAppSheet org={team} appId={a.id} nav={nav} onClose={() => { setTeam(null); void load(); }} /> : null}
       <UsesSheet app={asking ? a : null} first={!i || i.toAsk.length > 0} onClose={() => setAsking(false)} onDone={(install) => { setAsking(false); setApp({ ...a, install }); say(readyWords(install)); }} />
       <ReviewSheet app={a} reply={panel === 'review' ? about : null} open={panel === 'review'} onClose={() => setPanel(null)} onDone={(words) => { setPanel(null); say(words); void load(); }} />
       <ReportSheet open={panel === 'report'} title={w.t(about ? 'store.reviewReport' : 'store.report')} onClose={() => setPanel(null)} onSend={(reason) => void post('report', `/v1/store/apps/${a.id}/report`, { reason, ...(about ? { review: about.id } : {}) }).then((ok) => { setPanel(null); if (ok) say(w.t('store.reported')); })} />
     </Page>
   );
 }
+
+/** They had it through their family, and nobody shares it now. */
+const familyEnded = (a: { price: number | null; mine: boolean; install: StoreInstall | null }) => a.price !== null && !a.mine && Boolean(a.install) && !a.install!.mayUse && !a.install!.orderId && !a.install!.trialUntil;
 
 function Fact({ name, value }: { name: string; value: string }) {
   return (
@@ -279,16 +317,20 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const { compact } = useSpacing();
   const [items, setItems] = useState<YourApp[] | null>(null);
+  const [family, setFamily] = useState<StoreCard[]>([]);
+  const [teams, setTeams] = useState<{ id: string; name: string; items: StoreCard[] }[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [asking, setAsking] = useState<YourApp | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ items: YourApp[] }>('/v1/store/mine');
+    const r = await session.api.get<{ items: YourApp[]; family?: StoreCard[]; teams?: { id: string; name: string; items: StoreCard[] }[] }>('/v1/store/mine');
     if (!r.ok) return setProblem(storeProblem(w, r));
     setProblem(null);
     setItems(r.data.items);
+    setFamily(r.data.family ?? []);
+    setTeams(r.data.teams ?? []);
   }, [session, w]);
   useEffect(() => void load(), [load]);
   const remove = async (a: YourApp) => {
@@ -308,6 +350,9 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
     if (i.ended) return w.t('store.accessEnded', { days });
     if (i.endsAt) return `${w.tn('store.notOpened', daysFrom(new Date(i.openedAt).getTime(), now))} ${w.tn('store.endsIn', daysFrom(now, new Date(i.endsAt).getTime()))}`;
     if (i.trialUntil) return i.mayUse ? w.t('store.trialUntil', { day: w.date(i.trialUntil, { day: 'numeric', month: 'short', year: 'numeric' }) }) : w.t('store.trialEnded');
+    if (familyEnded(a)) return w.t('store.family.ended');
+    if (i.team && i.mayUse) return w.t('store.team.has', { business: isolate(i.team) });
+    if (i.fromFamily) return w.t('store.family.has');
     return null;
   };
   return (
@@ -331,10 +376,10 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
                       <Text variant="body.secondary" tone="secondary">{can.length ? w.t('store.canUseLine', { what: useList(w, can) }) : w.t('store.canUseNothing')}</Text>
                     </View>
                   </View>
-                  {said ? <Banner tone={a.offReason || a.install.endsAt ? 'warning' : 'info'} icon={a.offReason ? 'block' : a.install.trialUntil ? 'timer' : 'lock'} message={said} testID={`store-state-${a.id}`} /> : null}
+                  {said ? <Banner tone={a.offReason || a.install.endsAt ? 'warning' : 'info'} icon={a.offReason ? 'block' : a.install.trialUntil ? 'timer' : a.install.mayUse && (a.install.fromFamily || a.install.team) ? 'friends' : 'lock'} message={said} testID={`store-state-${a.id}`} /> : null}
                   {removing === a.id ? (
                     <View style={{ gap: space.sm }} accessibilityLiveRegion="polite">
-                      <Text variant="body.primary">{`${w.t('store.removeSure', { name: appName(a) })}${a.install.orderId ? ` ${w.t('store.removePaid')}` : ''}`}</Text>
+                      <Text variant="body.primary">{`${w.t('store.removeSure', { name: appName(a) })}${a.install.orderId ? ` ${w.t('store.removePaid')}` : ''}${a.install.shared ? ` ${w.t('store.family.removeShared')}` : ''}`}</Text>
                       <Button fullWidth variant="destructive" icon="delete" label={w.t('store.removeTitle')} accessibilityLabel={w.t('store.removeName', { name: a.name })} loading={busy} onPress={() => void remove(a)} testID={`store-remove-yes-${a.id}`} />
                       <Button fullWidth variant="secondary" label={w.t('common.cancel')} onPress={() => setRemoving(null)} testID={`store-remove-no-${a.id}`} />
                     </View>
@@ -351,7 +396,17 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
           })}
         </View>
       </Padded>
-      {items && !items.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.noneYours')} body={w.t('store.noneYoursBody')} action={{ label: w.t('store.browse'), onPress: () => nav.open('discover.market') }} testID="store-connected-none" /> : null}
+      {teams.map((t) => (
+        <Section key={t.id} title={w.t('store.team.from', { business: isolate(t.name) })}>
+          {t.items.map((a) => <Row key={a.id} icon="friends" title={appName(a)} detail={a.line} onPress={() => openApp(nav, a.id)} testID={`store-offer-${a.id}`} />)}
+        </Section>
+      ))}
+      {family.length ? (
+        <Section title={w.t('store.family.title')}>
+          {family.map((a) => <Row key={a.id} icon="friends" title={appName(a)} detail={a.line} onPress={() => openApp(nav, a.id)} testID={`store-family-${a.id}`} />)}
+        </Section>
+      ) : null}
+      {items && !items.length && !family.length && !teams.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.noneYours')} body={w.t('store.noneYoursBody')} action={{ label: w.t('store.browse'), onPress: () => nav.open('discover.market') }} testID="store-connected-none" /> : null}
       <UsesSheet app={asking} onClose={() => setAsking(null)} onDone={() => { setNote(w.t('store.changed', { name: appName(asking!) })); setAsking(null); void load(); }} />
     </Page>
   );

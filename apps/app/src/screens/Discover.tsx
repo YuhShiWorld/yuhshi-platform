@@ -3244,6 +3244,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [yarnWho, setYarnWho] = useState<{ who: YarnReplyWho; chosen: string[] }>({ who: 'keepups', chosen: [] });
   const [yarnAsk, setYarnAsk] = useState<YarnAsk | null>(null);
   const [yarnSheet, setYarnSheet] = useState<'who' | 'ask' | null>(null);
+  // The one sheet open from the post screen's rows (minimal controls, step 2).
+  const [sheet, setSheet] = useState<null | 'thumbnail' | 'topic' | 'who' | 'comments' | 'captions' | 'yarn' | 'saving'>(null);
   const yarnExtra = () => ({ replies: yarnWho, ...(yarnAsk ? { ask: yarnAsk } : {}), ...(yarnPlace.trim() ? { place: yarnPlace.trim() } : {}), ...(yarnReply ? { replyYarn: true } : {}), ...(prepared?.replyTo ? { replyTo: prepared.replyTo } : {}) });
   // Sign language (the agreed YuhHome design): cards say so, so people who sign can find it.
   const [signed, setSigned] = useState(false);
@@ -3328,7 +3330,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
 
   async function postText() {
     if (!card) return;
-    if (!visibility) return setMissing(true);
+    if (!visibility) {
+      setMissing(true);
+      return setSheet('who');
+    }
     if (hashtagsIn(description).tags.length) return setProblem(w.t('hashtags.moveNotice'));
     setBusy(true);
     setProblem(null);
@@ -3347,7 +3352,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   async function post() {
     if (card) return postText();
     if (!chosen || !format) return setProblem(w.t('video.chooseFirst'));
-    if (!visibility) return setMissing(true);
+    if (!visibility) {
+      setMissing(true);
+      return setSheet('who');
+    }
     const f = videoFormat(format as VideoFormatId);
     const bytes = chosen.parts ? chosen.parts.reduce((n, b) => n + b.size, 0) : chosen.blob.size;
     if (bytes > f.uploadMaxBytes) return setProblem(w.t('video.tooBig', { size: w.size(f.uploadMaxBytes) }));
@@ -3502,15 +3510,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
             </Padded>
           </Section>
           )}
-          {card || !chosen ? null : (
-            <Section title={w.t('thumbnail.title')}>
-              <Padded>
-                <View style={{ paddingVertical: space.md }}>
-                  <ThumbnailPicker blob={chosen.parts ? null : chosen.blob} seconds={chosen.seconds} shape={shape ?? 'vertical'} value={thumb} onChange={setThumb} testID="post-thumbnail" />
-                </View>
-              </Padded>
-            </Section>
-          )}
+          {/* Minimal controls, step 2 (owner, 2026-12-09: "the same features in a minimal format"): the words are typed here,
+              and everything else is one row each that says what is chosen and opens its own sheet. */}
           <Section title={card ? w.t('textYarn.topicTitle') : w.t('video.words')}>
             <Padded>
               <View style={{ gap: space.lg, paddingVertical: space.md }}>
@@ -3529,6 +3530,44 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   />
                 </View>
                 )}
+              </View>
+            </Padded>
+          </Section>
+          <Section title={w.t('studio.details')}>
+            <MenuGroup testID="post-rows">
+              {card || !chosen ? null : (
+                <Row icon="photo" title={w.t('thumbnail.title')} detail={w.t(`thumbnail.${thumb.kind}` as WordKey)} onPress={() => setSheet('thumbnail')} testID="post-row-thumbnail" />
+              )}
+              <Row icon="filter" title={w.t('studio.topicRow')} detail={[topic ?? w.t('studio.noTopic'), tags.length ? tags.map((t) => `#${t.tag}`).join(' ') : null].filter(Boolean).join(' · ')} onPress={() => setSheet('topic')} testID="post-row-topic" />
+              <Row icon="lock" title={w.t('video.whoSees')} detail={visibility ? [w.t(`video.visibility.${visibility}` as WordKey), except.length && visibility !== 'only-me' ? w.tn('studio.keptOut', except.length) : null].filter(Boolean).join(' · ') : w.t('video.chooseWho')} onPress={() => setSheet('who')} testID="post-row-who" />
+              <Row icon="rail-comments" title={w.t('video.commentsTitle')} detail={[w.t(`video.commentsSetting.${comments}` as WordKey), comments !== 'off' && hold ? w.t('studio.approveFirst') : null].filter(Boolean).join(' · ')} onPress={() => setSheet('comments')} testID="post-row-comments" />
+              {card ? null : (
+                <Row icon="captions" title={w.t('captions.title')} detail={captions ? w.tn('captions.lines', captionCount(captions)) : w.t('captions.noneYet')} onPress={() => setSheet('captions')} testID="post-row-captions" />
+              )}
+              {format === 'yarns' || card ? (
+                <Row icon="video" title={w.t('video.kind.yarns')} detail={[yarnPlace.trim() || null, w.t(`yarnReply.who.${yarnWho.who}` as WordKey)].filter(Boolean).join(' · ')} onPress={() => setSheet('yarn')} testID="post-row-yarn" />
+              ) : null}
+              <Row icon="download" title={w.t(card ? 'video.saveTitle' : 'studio.savingSound')} detail={[w.t(saveable ? 'studio.saveOn' : 'studio.saveOff'), signed ? w.t('studio.signedShort') : null, music ? w.t('studio.musicShort') : null].filter(Boolean).join(' · ')} onPress={() => setSheet('saving')} testID="post-row-saving" />
+            </MenuGroup>
+            {/* Keep ups only by default, always said on the post screen, and Public one tap away (owner, 2026-12-08). */}
+            {visibility === 'connected' && (prefs.postAudience ?? 'connected') === 'connected' ? (
+              <Padded>
+                <View style={{ gap: space.xs, paddingVertical: space.sm }} testID="post-default-note">
+                  <Text variant="body.secondary" tone="secondary">{w.t('video.defaultNote')}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                    <Button size="sm" variant="secondary" icon="world" label={w.t('video.makePublic')} onPress={() => setVisibility('everyone')} testID="post-make-public" />
+                    <Button size="sm" variant="ghost" icon="settings" label={w.t('video.publicDefault')} onPress={() => { setPrefs({ postAudience: 'everyone' }); setVisibility('everyone'); }} testID="post-public-default" />
+                  </View>
+                </View>
+              </Padded>
+            ) : null}
+            {missing ? <Padded><Banner tone="error" icon="failed" message={w.t('video.chooseWho')} testID="post-visibility-missing" /></Padded> : null}
+          </Section>
+          <AppSheet open={sheet === 'thumbnail'} title={w.t('thumbnail.title')} onClose={() => setSheet(null)} testID="post-thumbnail-sheet">
+            {chosen ? <ThumbnailPicker blob={chosen.parts ? null : chosen.blob} seconds={chosen.seconds} shape={shape ?? 'vertical'} value={thumb} onChange={setThumb} testID="post-thumbnail" /> : null}
+          </AppSheet>
+          <AppSheet open={sheet === 'topic'} title={w.t('studio.topicRow')} onClose={() => setSheet(null)} testID="post-topic-sheet">
+            <View style={{ gap: space.lg }}>
                 <TopicPicker
                   value={topic}
                   onChange={(t) => {
@@ -3538,12 +3577,10 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   testID="post-topic"
                 />
                 <HashtagsField value={tags} onChange={setTags} maxLength={video.posting.descriptionMaxChars} testID="post-hashtags" />
-              </View>
-            </Padded>
-          </Section>
-          <Section title={w.t('video.whoSees')} hint={w.t('video.whoSeesHint')}>
-            <Padded>
-              <View style={{ gap: space.xs, paddingVertical: space.md }}>
+            </View>
+          </AppSheet>
+          <AppSheet open={sheet === 'who'} title={w.t('video.whoSees')} onClose={() => setSheet(null)} testID="post-who-sheet">
+            <View style={{ gap: space.xs }}>
                 <Choice<'everyone' | 'connected' | 'only-me'> order={{ fixed: 'scale' }}
                   label={w.t('video.whoSees')}
                   flush
@@ -3555,23 +3592,11 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   testID="post-visibility"
                   options={(['everyone', 'connected', 'only-me'] as const).map((v) => ({ value: v, label: w.t(`video.visibility.${v}` as WordKey), hint: w.t(`video.visibility.${v}Hint` as WordKey) }))}
                 />
-                {visibility === 'connected' && (prefs.postAudience ?? 'connected') === 'connected' ? (
-                  <View style={{ gap: space.xs }} testID="post-default-note">
-                    <Text variant="body.secondary" tone="secondary">{w.t('video.defaultNote')}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                      <Button size="sm" variant="secondary" icon="world" label={w.t('video.makePublic')} onPress={() => setVisibility('everyone')} testID="post-make-public" />
-                      <Button size="sm" variant="ghost" icon="settings" label={w.t('video.publicDefault')} onPress={() => { setPrefs({ postAudience: 'everyone' }); setVisibility('everyone'); }} testID="post-public-default" />
-                    </View>
-                  </View>
-                ) : null}
                 {visibility && visibility !== 'only-me' ? <ExceptButton chosen={except} onChange={setExcept} testID="post-except" /> : null}
-                {missing ? <Banner tone="error" icon="failed" message={w.t('video.chooseWho')} testID="post-visibility-missing" /> : null}
-              </View>
-            </Padded>
-          </Section>
-          <Section title={w.t('video.commentsTitle')}>
-            <Padded>
-              <View style={{ gap: space.md, paddingVertical: space.md }}>
+            </View>
+          </AppSheet>
+          <AppSheet open={sheet === 'comments'} title={w.t('video.commentsTitle')} onClose={() => setSheet(null)} testID="post-comments-sheet">
+            <View style={{ gap: space.md }}>
                 <Choice<'everyone' | 'connected' | 'off'> order={{ fixed: 'scale' }}
                   label={w.t('video.commentsTitle')}
                   flush
@@ -3581,13 +3606,12 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   options={(['everyone', 'connected', 'off'] as const).map((v) => ({ value: v, label: w.t(`video.commentsSetting.${v}` as WordKey) }))}
                 />
                 {comments !== 'off' ? <Check flush label={w.t('video.hold')} hint={w.t('video.holdHint')} checked={hold} onChange={setHold} testID="post-hold" /> : null}
-              </View>
-            </Padded>
-          </Section>
+            </View>
+          </AppSheet>
           {card ? null : (
-          <Section title={w.t('captions.title')} hint={w.t('captions.hint')}>
-            <Padded>
-              <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <AppSheet open={sheet === 'captions'} title={w.t('captions.title')} onClose={() => { setWriting(false); setSheet(null); }} testID="post-captions-sheet">
+              <View style={{ gap: space.md }}>
+                <Text variant="body.secondary" tone="secondary">{w.t('captions.hint')}</Text>
                 {writing && fileSource ? (
                   <CaptionEditor
                     source={fileSource}
@@ -3607,44 +3631,37 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   </>
                 )}
               </View>
-            </Padded>
-          </Section>
+            </AppSheet>
           )}
           {format === 'yarns' || card ? (
-            <Section title={w.t('video.kind.yarns')}>
+            <AppSheet open={sheet === 'yarn'} title={w.t('video.kind.yarns')} onClose={() => setSheet(null)} testID="post-yarn-sheet">
               <Padded>
                 <View style={{ paddingVertical: space.md, gap: space.sm }}>
                   <TextField label={w.t('yarn.place')} hint={w.t('yarn.placeHint')} value={yarnPlace} onChangeText={setYarnPlace} maxLength={(video as unknown as { yarns: { place: { maxChars: number } } }).yarns.place.maxChars} testID="post-yarn-place" />
                   <Check flush label={w.t('yarn.allowReply')} hint={w.t('yarn.allowReplyHint')} checked={yarnReply} onChange={setYarnReply} testID="post-yarn-reply" />
                 </View>
               </Padded>
-              <Row icon="lock" title={w.t('yarnReply.who')} detail={w.t(`yarnReply.who.${yarnWho.who}` as WordKey)} onPress={() => setYarnSheet('who')} testID="post-yarn-who" />
-              <Row icon="text" title={w.t('yarnReply.ask')} detail={yarnAsk ? yarnAsk.question : w.t('yarnReply.askHint')} onPress={() => setYarnSheet('ask')} testID="post-yarn-ask" />
-              <AppSheet open={yarnSheet === 'who'} title={w.t('yarnReply.whoTitle')} onClose={() => setYarnSheet(null)} testID="post-yarn-who-sheet">
-                {yarnSheet === 'who' ? <WhoSheet videoId={null} setting={yarnWho} onSaved={(s) => { setYarnWho(s); setYarnSheet(null); }} /> : null}
-              </AppSheet>
-              <AppSheet open={yarnSheet === 'ask'} title={w.t('yarnReply.askTitle')} onClose={() => setYarnSheet(null)} testID="post-yarn-ask-sheet">
-                {yarnSheet === 'ask' ? <AskSheet videoId={null} ask={yarnAsk} onSaved={(a) => { setYarnAsk(a); setYarnSheet(null); }} /> : null}
-              </AppSheet>
-            </Section>
+              <Row icon="lock" title={w.t('yarnReply.who')} detail={w.t(`yarnReply.who.${yarnWho.who}` as WordKey)} onPress={() => { setSheet(null); setYarnSheet('who'); }} testID="post-yarn-who" />
+              <Row icon="text" title={w.t('yarnReply.ask')} detail={yarnAsk ? yarnAsk.question : w.t('yarnReply.askHint')} onPress={() => { setSheet(null); setYarnSheet('ask'); }} testID="post-yarn-ask" />
+            </AppSheet>
           ) : null}
-          <Section title={w.t('video.saveTitle')}>
-            <Padded>
-              <View style={{ paddingVertical: space.md }}>
+          <AppSheet open={yarnSheet === 'who'} title={w.t('yarnReply.whoTitle')} onClose={() => setYarnSheet(null)} testID="post-yarn-who-sheet">
+            {yarnSheet === 'who' ? <WhoSheet videoId={null} setting={yarnWho} onSaved={(s) => { setYarnWho(s); setYarnSheet(null); }} /> : null}
+          </AppSheet>
+          <AppSheet open={yarnSheet === 'ask'} title={w.t('yarnReply.askTitle')} onClose={() => setYarnSheet(null)} testID="post-yarn-ask-sheet">
+            {yarnSheet === 'ask' ? <AskSheet videoId={null} ask={yarnAsk} onSaved={(a) => { setYarnAsk(a); setYarnSheet(null); }} /> : null}
+          </AppSheet>
+          <AppSheet open={sheet === 'saving'} title={w.t(card ? 'video.saveTitle' : 'studio.savingSound')} onClose={() => setSheet(null)} testID="post-saving-sheet">
+            <View>
                 <Check flush label={w.t('video.letSave')} hint={w.t('video.letSaveHint')} checked={saveable} onChange={setSaveable} testID="post-saveable" />
                 {card ? null : <Check flush label={w.t('video.signed')} hint={w.t('video.signedHint')} checked={signed} onChange={setSigned} testID="post-signed" />}
-              </View>
-            </Padded>
-          </Section>
-          {card ? null : (
-          <Section title={w.t('video.soundTitle')}>
-            <Padded>
-              <View style={{ paddingVertical: space.md }}>
+              {card ? null : (
+                <>
                 <Check flush label={w.t('video.music')} hint={w.t('video.musicHint')} checked={music} onChange={setMusic} testID="post-music" />
-              </View>
-            </Padded>
-          </Section>
-          )}
+                </>
+              )}
+            </View>
+          </AppSheet>
         </>
       ) : null}
       <Padded>

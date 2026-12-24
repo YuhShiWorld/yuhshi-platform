@@ -23,5 +23,5 @@
  },
  "home": "Tiles for what the person can open, as on the approved board, then what needs them. Listings, orders and payments are the owner's own: sellers are checked as people, so selling stays with the person. Nobody else in the team sees them.",
  "leaving": "An owner who deletes their account: the longest-serving admin becomes the owner; without an admin the business closes and everyone goes back to their own plan. A plan that is paid runs on, and nothing renews by itself until the new owner says so.",
- "waitsFor": ["YuhStore's allow list for a team (session M3)", "YuhPub hours shared by the whole team instead of 10 for each seat (session M2)", "The payment accounts: until then plans run in test mode"]
+ "waitsFor": ["YuhPub hours shared by the whole team instead of 10 for each seat (session M2)", "The payment accounts: until then plans run in test mode"]
 }

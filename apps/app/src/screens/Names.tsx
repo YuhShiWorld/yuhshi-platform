@@ -13,6 +13,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { mayStart } from '../permissions';
 import { Padded, Page } from '../components/Chrome';
 import type { Navigate } from './Shell';
 
@@ -133,8 +134,7 @@ function Pronunciation() {
   const player = useAudioPlayer(source);
   const status = useAudioPlayerStatus(player);
   async function start() {
-    const p = await requestRecordingPermissionsAsync();
-    if (!p.granted) return setNote(w.t('turn.micNeeded'));
+    if (!(await mayStart('name')) || !(await requestRecordingPermissionsAsync()).granted) return setNote(w.t('turn.micNeeded'));
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     await recorder.prepareToRecordAsync();
     recorder.record();

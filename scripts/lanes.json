@@ -144,7 +144,12 @@
       "apps/site/public/mail/yuhshi-light.png",
       "packages/registers/src/emails.ts",
       "registers/emails.v1.json",
-      "scripts/build-blocked-words.py"
+      "scripts/build-blocked-words.py",
+      "apps/site/app/[lang]/emails/stop/page.tsx",
+      "apps/site/app/[lang]/help/page.tsx",
+      "apps/site/app/[lang]/support/case/page.tsx",
+      "apps/site/app/[lang]/support/page.tsx",
+      "apps/site/app/[lang]/support/support.css"
     ],
     "note": "In registers/video.v1.json only the `yarns` part."
   },
@@ -244,7 +249,21 @@
       "apps/app/src/components/Lists.tsx",
       "apps/api/src/modules/lists.ts",
       "apps/api/README.store.md",
-      "apps/api/README.work.md"
+      "apps/api/README.work.md",
+      "apps/api/src/modules/shop-public.ts",
+      "apps/app/src/components/OnSite.tsx",
+      "apps/site/app/[lang]/apps/page.tsx",
+      "apps/site/app/[lang]/item/app/[code]/page.tsx",
+      "apps/site/app/[lang]/item/market/[code]/page.tsx",
+      "apps/site/app/[lang]/item/work/[code]/page.tsx",
+      "apps/site/app/[lang]/market/[[...shelf]]/page.tsx",
+      "apps/site/app/[lang]/work/page.tsx",
+      "apps/site/app/api/shop/[kind]/[code]/[id]/route.ts",
+      "apps/site/app/market/[...shelf]/route.ts",
+      "apps/site/checks/m3.py",
+      "apps/site/components/Shop.tsx",
+      "apps/site/components/shop.module.css",
+      "apps/site/lib/shop.ts"
     ]
   },
   "m4": {
@@ -326,7 +345,33 @@
       "apps/site/app/[lang]/lessons/page.tsx",
       "apps/site/app/[lang]/yuhshi-day/page.tsx",
       "apps/site/app/api/learn/pictures/[code]/route.ts",
-      "apps/site/app/invite/[code]/route.ts"
+      "apps/site/app/invite/[code]/route.ts",
+      "apps/api/src/modules/groups.ts",
+      "apps/api/src/swap-games.ts",
+      "apps/app/src/components/DrawPad.tsx",
+      "apps/app/src/components/MomentCard.tsx",
+      "apps/app/src/components/SwapGame.tsx",
+      "apps/app/src/drawing-path.ts",
+      "apps/app/src/drawing.native.ts",
+      "apps/app/src/drawing.ts",
+      "apps/app/src/moment.native.ts",
+      "apps/app/src/moment.ts",
+      "apps/app/src/screens/GroupYuhshi.tsx",
+      "apps/app/src/screens/WorldGames.tsx",
+      "apps/site/app/[lang]/courses/page.tsx",
+      "apps/site/app/[lang]/invite/[code]/page.tsx",
+      "apps/site/app/[lang]/item/course/[code]/page.tsx",
+      "apps/site/app/[lang]/item/lesson/[code]/page.tsx",
+      "apps/site/app/[lang]/lessons/page.tsx",
+      "apps/site/app/[lang]/yuhshi-day/page.tsx",
+      "apps/site/app/api/learn/pictures/[code]/route.ts",
+      "apps/site/app/invite/[code]/route.ts",
+      "packages/registers/src/group-yuhshi.ts",
+      "packages/registers/src/swap-games.ts",
+      "packages/registers/src/world-games.ts",
+      "registers/group-yuhshi.v1.json",
+      "registers/swap-games.v1.json",
+      "registers/world-games.v1.json"
     ]
   },
   "m5": {
