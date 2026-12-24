@@ -106,11 +106,13 @@ export const plans: Record<string, Plan> = {
 
   // Joined after M1 wrote this list (M, 2026-12-24): YuhDrop's recording, YuhStore, YuhWork, the Console's switches and payments desk.
   drop_recordings: del('started_by', { notGiven: 'Only that a call was recording, and when.' }), drop_record_wants: del('user_id', { notGiven: 'Only that you tapped Record together.' }), drop_cuts: none('Goes with its video.'),
-  store_developers: del('user_id'), store_apps: special('owner_id', 'Taken out of YuhStore and switched off; deleted once nobody else has it.', { others: ['checked_by'], files: ['code_key'] }), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
-  store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts how often an app asked YuhShi.' }),
-  work_sellers: del('user_id'), work_services: special('owner_id', 'Taken off YuhWork; deleted once no job was made from it.', { others: ['checked_by'] }), work_pictures: { what: 'none', why: 'Goes with its service.', files: ['storage_key'] },
-  work_jobs: shared(['buyer_id', 'seller_id']), work_stages: none('Goes with its job.'), work_notes: shared('user_id'), work_deliveries: none('Goes with its job.'), work_files: shared('owner_id', { files: ['storage_key'] }),
-  work_looks: none('Which staff member looked at a job, and when.', ['staff_id']),
+  // YuhStore: the developer's own apps, and what each person has and lets an app use (M3's own wording, m3-leave-tables.patch).
+  store_developers: del('user_id'), store_apps: special('owner_id', 'Switched off and emptied where someone has it; otherwise deleted.', { others: ['checked_by'], files: ['code_key', 'live'] }), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
+  store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts an app’s requests for a day.' }),
+  // YuhWork: the other person keeps the work, its messages and what was handed over.
+  work_sellers: del('user_id'), work_services: special('owner_id', 'Emptied where someone has work from it; otherwise deleted.', { others: ['checked_by'] }), work_pictures: { what: 'none', why: 'Goes with its service.', files: ['storage_key'] },
+  work_jobs: shared(['buyer_id', 'seller_id'], { why: 'The other person keeps the work.' }), work_stages: none('Goes with its work.'), work_notes: shared('user_id', { why: 'The other person keeps the messages.' }), work_deliveries: none('Goes with its work.'),
+  work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
   feature_switches: none('What is switched on where.'), feature_switch_asks: none('A staff member asking to switch something on.', ['asked_by']), feature_switch_steps: none('Each step of a switch, with the staff member.', ['by_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
 };

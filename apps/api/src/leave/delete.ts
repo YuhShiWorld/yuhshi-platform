@@ -18,7 +18,7 @@ import { plans } from './tables';
 /** Holds the names of people who are leaving or have left, so nobody finds or takes them. Never a real person. */
 export const AWAY = 'usr_00000000000000000000000000';
 export type First = 'orders' | 'explore' | 'live' | 'payout' | 'staff';
-type Parked = { names: Array<{ name: string; status: string }>; displayName: string | null; country: string | null; meet: boolean; videos: Array<{ id: string; v: string }>; comments: string[]; lists: string[]; courses: string[]; seller: boolean; picture: { use: string; cover_use: string } | null };
+type Parked = { names: Array<{ name: string; status: string }>; displayName: string | null; country: string | null; meet: boolean; videos: Array<{ id: string; v: string }>; comments: string[]; lists: string[]; courses: string[]; seller: boolean; developer?: boolean; picture: { use: string; cover_use: string } | null };
 export type Leaving = { user_id: string; asked_at: string | Date; delete_at: string | Date; gone_at: string | Date | null; lang: string; parked: Parked };
 
 /** What has to be finished before an account can go, because other people or the law depend on it. */
@@ -49,6 +49,7 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
       lists: (await tx.query<{ id: string }>("UPDATE saved_lists SET visibility = 'private' WHERE owner_id = $1 AND visibility = 'public' RETURNING id", [me])).map((r) => r.id),
       courses: (await tx.query<{ id: string }>("UPDATE learn_courses SET status = 'closed' WHERE teacher_id = $1 AND status = 'open' RETURNING id", [me])).map((r) => r.id),
       seller: (await tx.query("UPDATE market_sellers SET paused_at = $2, paused_reason = 'leaving' WHERE user_id = $1 AND paused_at IS NULL RETURNING user_id", [me, at])).length > 0,
+      developer: (await tx.query("UPDATE store_developers SET paused_at = $2, paused_reason = 'leaving' WHERE user_id = $1 AND paused_at IS NULL RETURNING user_id", [me, at])).length > 0,
     };
     await tx.query("UPDATE video_posts SET visibility = 'only-me' WHERE owner_id = $1", [me]);
     // Made the first time somebody leaves, frozen: it can never sign in.
@@ -88,6 +89,7 @@ export async function comeBack(ctx: AppContext, me: string): Promise<boolean> {
     await tx.query('INSERT INTO keep_up (user_id, creator_id, at) SELECT k.user_id, k.creator_id, k.at FROM account_keep_up k WHERE k.leaver = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = k.user_id AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = k.user_id)) ON CONFLICT DO NOTHING', [me]);
     await tx.query('DELETE FROM account_keep_up WHERE leaver = $1', [me]);
     if (p.seller) await tx.query("UPDATE market_sellers SET paused_at = NULL, paused_reason = NULL WHERE user_id = $1 AND paused_reason = 'leaving'", [me]);
+    if (p.developer) await tx.query("UPDATE store_developers SET paused_at = NULL, paused_reason = NULL WHERE user_id = $1 AND paused_reason = 'leaving'", [me]);
     return true;
   });
 }
@@ -137,6 +139,7 @@ function filesOf(table: string, row: Record<string, unknown>): string[] {
   const id = String(row.id ?? '');
   if (table === 'profile_photos') return [`pending/${row.user_id}/${id}`, ...(typeof row.file_key === 'string' ? (sizes.length ? sizes.map((x) => sizeKey(row.file_key as string, x)) : [row.file_key]) : [])];
   if (table === 'market_previews') return row.storage_key ? [`${row.storage_key}in`, ...['c', 'm'].flatMap((v) => (row.kind === 'picture' ? sizes.map((x) => `${row.storage_key}${v}${x}.webp`) : [`${row.storage_key}${v}`]))] : [];
+  if (table === 'store_pictures' || table === 'work_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
   const keys = (plans[table]?.files ?? []).flatMap((c) => keysIn(row[c]));
   if (table === 'video_uploads') return keys.flatMap((k) => [k, `${k}.still`]);
   if (table === 'pub_streams') return [...keys, `pub-replays/raw/${id}.mp4`];
@@ -196,13 +199,21 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);
+    // YuhStore: an app nobody else has goes; another one stops for everyone, and those who have it read why.
+    await remove(tx, 'store_apps', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM store_installs i WHERE i.app_id = store_apps.id AND i.user_id <> $1 AND i.removed_at IS NULL)', [me], files);
+    for (const a of await tx.query<Record<string, unknown>>('SELECT * FROM store_apps WHERE owner_id = $1', [me])) {
+      for (const k of filesOf('store_apps', a)) files.add(k);
+      await tx.query("UPDATE store_apps SET off_at = COALESCE(off_at, $2), off_reason = 'Its developer has left YuhShi.', picked_at = NULL, secret_hash = NULL, code_key = NULL, live = live - 'code_key', about = '', address = NULL, returns = '{}' WHERE id = $1", [a.id, now.toISOString()]);
+      await tx.query('DELETE FROM store_keys WHERE app_id = $1', [a.id]);
+    }
+    // YuhWork: open questions close; the other person keeps agreed work, and only what was handed over.
+    await tx.query("UPDATE work_jobs SET state = 'closed', closed_why = CASE WHEN buyer_id = $1 THEN 'by-buyer' ELSE 'by-seller' END WHERE (buyer_id = $1 OR seller_id = $1) AND state NOT IN ('done', 'closed')", [me]);
+    await remove(tx, 'work_files', 'owner_id = $1 AND delivery_id IS NULL AND NOT with_brief', [me], files);
+    await remove(tx, 'work_services', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM work_jobs j WHERE j.service_id = work_services.id)', [me], files);
+    await remove(tx, 'work_pictures', 'service_id IN (SELECT id FROM work_services WHERE owner_id = $1)', [me], files);
+    await tx.query("UPDATE work_services SET state = 'removed', live = NULL, title = '', about = '', languages = '{}', pictures = '{}', decline_reason = NULL WHERE owner_id = $1", [me]);
     await remove(tx, 'learn_courses', 'teacher_id = $1 AND NOT EXISTS (SELECT 1 FROM learn_enrolments e WHERE e.course_id = learn_courses.id AND e.user_id <> $1)', [me], files);
     await tx.query("UPDATE learn_courses SET status = 'closed', about = NULL WHERE teacher_id = $1", [me]);
-    // YuhStore and YuhWork (M, 2026-12-24): nobody finds the app or service any more; what nobody else has goes at once.
-    await tx.query("UPDATE store_apps SET state = 'removed' WHERE owner_id = $1", [me]);
-    await remove(tx, 'store_apps', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM store_installs i WHERE i.app_id = store_apps.id AND i.user_id <> $1 AND i.removed_at IS NULL)', [me], files);
-    await tx.query("UPDATE work_services SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
-    await remove(tx, 'work_services', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM work_jobs j WHERE j.service_id = work_services.id)', [me], files);
     await tx.query('UPDATE explore_experiences SET closed_at = COALESCE(closed_at, $2), about = NULL, place = NULL WHERE host_id = $1', [me, now.toISOString()]);
     await remove(tx, 'explore_experiences', 'host_id = $1 AND NOT EXISTS (SELECT 1 FROM explore_sessions s JOIN explore_people p ON p.session_id = s.id WHERE s.experience_id = explore_experiences.id AND p.user_id <> $1)', [me], files);
     for (const s of await tx.query<{ id: string }>('SELECT id FROM yuh_spaces WHERE founder_id = $1 AND deleted_at IS NULL', [me])) {
