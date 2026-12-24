@@ -3,7 +3,7 @@
  * comments waiting for you, never popularity. One row per thing ("Ana and 2 others replied"), unread marked with YuhShi's spark
  * and read aloud as "new". A reply opens its comments right here, so you can answer at once.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { PluralKey, WordKey } from '@yuhshi/i18n';
 import { watchPub } from '../calls/pub';
@@ -12,7 +12,9 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, NewSpark, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
+import { PushCard, PushSettings } from '../components/PushSettings';
 import { setUnread } from '../dots';
+import { chooseNews, onNote, takeNote } from '../push-open';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
@@ -29,10 +31,10 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; supportId?: string }; person: Person | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, platform } = useApp();
   const [items, setItems] = useState<Note[] | null>(null);
   const [error, setError] = useState(false);
   const [thread, setThread] = useState<string | null>(null);
@@ -69,6 +71,11 @@ export function Notifications({ nav }: { nav: Navigate }) {
     }
     // YuhChat, and a reaction to your YuhYarn, which lands there.
     else if ((n.kind === 'chat' || n.kind === 'yarn-reaction') && n.link.chatWith) openChat({ with: n.link.chatWith });
+    // New from your Keep ups, or their round-up: its own page.
+    else if (n.kind === 'keep-up-new' || n.kind === 'keep-up-round-up') {
+      chooseNews(n.id);
+      nav.open('keep-up-news');
+    }
     else if (n.kind === 'support' && n.link.supportId) openCase(nav, n.link.supportId);
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
@@ -77,6 +84,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
+    else if (n.kind === 'invite-joined') nav.open('profile.invite');
     // YuhShi Day: tomorrow, or today.
     else if (n.kind.startsWith('day-')) nav.open('day.home');
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
@@ -104,11 +112,29 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
     else if (n.kind.startsWith('space-') && n.link.spaceId) openSpace(nav, n.link.spaceId, n.kind === 'space-request' ? 'membership' : n.kind === 'space-reply' ? 'discussions' : null);
   };
+  // An alert that was tapped: what it was about opens as if tapped here.
+  const alert = useRef<string | null>(null);
+  const [, look] = useState(0);
+  useEffect(() => {
+    alert.current = platform.location.takeQuery('open') ?? takeNote() ?? alert.current;
+    return onNote(() => {
+      alert.current = takeNote();
+      look((n) => n + 1);
+      void load();
+    });
+  }, [platform, load]);
+  useEffect(() => {
+    if (!alert.current || !items) return;
+    const n = items.find((x) => x.id === alert.current);
+    alert.current = null;
+    if (n) go(n);
+  });
   const unread = (items ?? []).filter((n) => n.unread).length;
 
   return (
     <Page testID="notifications">
       <Section>
+        <PushCard />
         <Padded>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingTop: space.md }}>
             <Text variant="body.secondary" tone="secondary" style={{ flexGrow: 1, flexShrink: 1 }} accessibilityLiveRegion="polite" testID="notifications-unread">
@@ -192,6 +218,7 @@ export function NotificationSettings() {
   };
   return (
     <Page testID="notification-settings">
+      <PushSettings />
       <Section>
         <Padded>
           <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>
@@ -206,7 +233,6 @@ export function NotificationSettings() {
         <Padded>
           <View style={{ gap: space.xs, paddingVertical: space.md }}>
             <Text variant="meta.footnote" tone="secondary">{w.t('notifications.never')}</Text>
-            <Text variant="meta.footnote" tone="secondary">{w.t('notifications.pushLater')}</Text>
             {note && settings ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
           </View>
         </Padded>

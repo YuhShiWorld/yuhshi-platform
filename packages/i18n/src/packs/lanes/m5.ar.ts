@@ -488,4 +488,5 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'recordings.delete': "حذف التسجيل",
   'recordings.deleteSure': "لن يتمكن أحد من مشاهدته بعد الآن، ولا يمكن استعادته.",
   'market.way.ticket': "تذكرة واحدة",
+  'closed.here': "هذا غير متاح في بلدك حاليًا. ما لديك يبقى لك.",
 };

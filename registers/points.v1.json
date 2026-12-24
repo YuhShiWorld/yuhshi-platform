@@ -133,17 +133,9 @@
       "id": "referral-verified",
       "points": 200,
       "per": "person",
-      "what": "Someone you invited joins and finishes the age check",
-      "active": false,
-      "waitsFor": "invitations"
-    },
-    {
-      "id": "referral-pass",
-      "points": 500,
-      "per": "person",
-      "what": "Someone you invited buys a YuhPass",
-      "active": false,
-      "waitsFor": "billing"
+      "monthMax": 10,
+      "what": "Someone you invited said they joined and finishes the age check (owner, 2026-12-24: \"Yes 200 agreed\"; nothing for a friend buying a YuhPass)",
+      "active": true
     },
     {
       "id": "report-confirmed",

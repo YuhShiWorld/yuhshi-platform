@@ -515,6 +515,22 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     act(() => void vv.dispatchEvent(new Event('resize')));
     await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
   });
+  it('a keyboard that goes before the room is measured leaves no room behind', async () => {
+    // M1, 2026-12-24: on "Write to us" the field was left at once, the measuring answered late, and the room stayed with no keyboard.
+    rects.late = { top: 0, height: window.innerHeight };
+    render(
+      <KeyboardRoom testID="late">
+        <View />
+      </KeyboardRoom>,
+    );
+    const room = screen.getByTestId('late');
+    vv.height = window.innerHeight - 300;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    vv.height = window.innerHeight;
+    act(() => void vv.dispatchEvent(new Event('resize')));
+    await new Promise((done) => setTimeout(done, 120));
+    expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/);
+  });
   it('a page never told about the keyboard (inside another app) still ends above it while a field is typed in, and gets its room back after', async () => {
     // Owner's screenshot, 2026-12-11: "The input field is cut. Adjust it so the suggested emojis show ... over and over".
     // The keyboard seen last (300 high, in the tests above) is where it is expected; the page reports nothing.

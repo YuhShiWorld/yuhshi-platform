@@ -63,7 +63,8 @@
           ]
         }
       ],
-      "./plugins/install-location.js"
+      "./plugins/install-location.js",
+      "expo-notifications"
     ]
   }
 }

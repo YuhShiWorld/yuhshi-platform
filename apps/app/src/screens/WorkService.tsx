@@ -12,7 +12,7 @@ import { PictureImage } from '../components/Still';
 import { PersonLine } from '../components/WorkParts';
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
-import { isolate, money } from '../market';
+import { isolate, money, useSay } from '../market';
 import { askFor, chosenService, openOffer, openWork, personName, underName, workProblem, type WorkService as Service } from '../work';
 import type { Navigate } from './Shell';
 
@@ -36,6 +36,7 @@ const HOW: [string, IconName][] = [['quote', 'rail-comments'], ['stages', 'timer
 
 export function WorkServicePage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const say = useSay();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const id = chosenService();
@@ -61,7 +62,7 @@ export function WorkServicePage({ nav }: { nav: Navigate }) {
           <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{isolate(s.title)}</Text>
           {s.from !== null || s.days !== null ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="work-usual">
-              {s.from !== null ? <MarketTag label={w.t('work.from', { price: money(w, s.from, s.currency) })} /> : null}
+              {s.from !== null ? <MarketTag label={w.t('work.from', { price: (s.mine ? money(w, s.from, s.currency) : say(s.from, s.currency)) })} /> : null}
               {s.days !== null ? <MarketTag label={w.tn('work.usualDays', s.days)} /> : null}
             </View>
           ) : null}

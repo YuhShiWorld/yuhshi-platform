@@ -51,7 +51,7 @@ describe('YuhStore', () => {
     fireEvent.click(await screen.findByTestId('market-tab-apps', {}, slow));
     expect((await screen.findByTestId('store-app-app_1', {}, slow)).textContent).toMatch(/New · Mini app · Works on YuhShi Lite.*Free/);
     expect(screen.getByTestId('store-app-app_2').textContent).toContain('★ 4.4 (41)');
-    expect(screen.getByTestId('store-app-app_2').textContent).toContain('$4.99 a month');
+    expect(screen.getByTestId('store-app-app_2').textContent).toContain('\u2068$4.99\u2069 a month');
     expect(screen.getByTestId('store-picks').textContent).toContain('never paid');
   }, 15000);
 
@@ -148,7 +148,9 @@ describe('YuhStore', () => {
       ['name', 'line', 'about', 'icon', 'keeps', 'languages', 'price', 'code', 'address', 'returns'].forEach((m) => has(`store.missing.${m}`));
     }
     const w = words('en');
-    expect(appPriceWords(w, { price: null, currency: 'USD', monthly: false })).toBe('Free');
+    const naira = (cents: number) => `₦${cents * 15}`;
+    expect(appPriceWords(w, naira, { price: null, currency: 'USD', monthly: false })).toBe('Free');
+    expect(appPriceWords(w, naira, { price: 199, currency: 'USD', monthly: true })).toContain('₦2985');
     expect(starWords(w, { stars: 4, reviews: 10 })).toBe('★ 4.0 (10)');
     expect([1, 21, 90].map((d) => usedWords(w, d))).toEqual(['Used for 1 day', 'Used for 3 weeks', 'Used for 3 months']);
     expect(Object.keys(parts.store.colors).sort()).toEqual([...S.categories].sort());

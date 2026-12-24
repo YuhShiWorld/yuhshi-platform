@@ -16,7 +16,10 @@ const SupportWrite = sup('SupportWrite');
 const SupportCase = sup('SupportCase');
 const HelpCentre = sup('HelpCentre');
 
+const KeepUpNews = lazy(() => import('../screens/KeepUpNews').then((m) => ({ default: m.KeepUpNews })));
+
 export const m1: LaneScreens = {
+  'keep-up-news': { title: 'news.screen', show: (nav) => <KeepUpNews nav={nav} /> },
   'keepups.chat': { title: 'chat.name', show: () => <Chat /> },
   'keepups.chat.with': { title: 'chat.one', show: (nav) => <ChatWith nav={nav} /> },
   'profile.assist': { title: 'assist.name', show: (nav) => <Assist nav={nav} /> },

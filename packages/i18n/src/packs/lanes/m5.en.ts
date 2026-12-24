@@ -462,4 +462,5 @@ export const m5En = {
   'recordings.delete': "Delete the recording",
   'recordings.deleteSure': "Nobody can watch it any more, and it can’t be brought back.",
   'market.way.ticket': "One ticket",
+  'closed.here': "This isn’t open in your country right now. What you already have stays yours.",
 } as const;

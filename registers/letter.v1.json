@@ -50,7 +50,8 @@
   "noteMax": 400,
   "openForDays": 8,
   "postsMax": 12,
-  "empty": "nothing is sent to a person with no post for them"
+  "empty": "nothing is sent to a person with no post for them",
+  "closed": "a post about a service that is switched off where the person is (registers/switches.v1.json) is left out of their issue; Safety goes to everyone"
  },
  "privacy": {
   "tracking": "no tracking pixels and no tracked links",
@@ -59,7 +60,6 @@
  },
  "waitsFor": {
   "send": "the email partner's account (registers/contacts.v1.json updates@news.yuhshi.com)",
-  "html": "pictures in the email and the mail app's own unsubscribe button: the email provider part takes plain text only",
-  "countrySwitches": "leaving out posts about a feature not open in the person's country (Console switches, M5)"
+  "html": "pictures in the email and the mail app's own unsubscribe button: the email provider part takes plain text only"
  }
 }

@@ -5,7 +5,9 @@ import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { work as W } from '@yuhshi/registers/work';
 import { encodePng } from '@yuhshi/scan';
-import { onOrderMoney, sweepOrders } from '../src/market/orders';
+import { billing } from '@yuhshi/registers/billing';
+import { onOrderMoney, orderMoneyNow, sweepOrders, type OrderMoney } from '../src/market/orders';
+import { sweepOrders as sweepPayments } from '../src/modules/billing';
 import { fulfilStage, stagePrice, sweepWork } from '../src/modules/work';
 import { buildServer, type AppContext } from '../src/server';
 
@@ -15,6 +17,9 @@ let mail: TestEmailProvider;
 let images: TestImageScanner;
 let files: MemoryFileStore;
 let clock: Date;
+let partner: TestPaymentsProvider;
+/** What the server itself connected when it started. */
+let connected: OrderMoney | null;
 const later = (days: number) => void (clock = new Date(clock.getTime() + days * 86_400_000));
 
 beforeEach(async () => {
@@ -24,7 +29,9 @@ beforeEach(async () => {
   mail = new TestEmailProvider();
   images = new TestImageScanner();
   files = new MemoryFileStore();
-  app = await buildServer({ db, providers: { email: mail, ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider(), imageScan: images }, siteOrigin: 'https://yuhshi.com', now: () => clock, files });
+  partner = new TestPaymentsProvider();
+  app = await buildServer({ db, providers: { email: mail, ageCheck: new TestAgeCheckProvider(), payments: partner, textMessages: new TestTextMessageProvider(), imageScan: images }, siteOrigin: 'https://yuhshi.com', now: () => clock, files });
+  connected = orderMoneyNow();
   onOrderMoney(null);
 });
 afterEach(async () => {
@@ -327,5 +334,54 @@ describe('YuhWork: the work itself', () => {
     await send(ama, `/v1/work/offers/${service}`, {}, 'DELETE');
     expect((await jobOf(kofi, job)).state).toBe('agreed');
     expect((await get(kofi, `/v1/work/services/${service}`)).statusCode).toBe(404);
+  });
+});
+
+describe('YuhWork: paying in the one checkout', () => {
+  // Session M5 adds the kind to the register; the way through the checkout is tested as if it is there.
+  const kinds = billing.kinds as string[];
+  const had = kinds.includes('work');
+  beforeEach(() => void (had || kinds.push('work')));
+  afterEach(() => void (had || kinds.pop()));
+
+  it('accepts and pays a stage, gives the seller their part once received, and gives all of it back when the work stops', async () => {
+    const { ama, kofi, job, stages } = await quoted();
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [kofi.userId, clock.toISOString()]);
+    const full = { ...ctx(), environment: 'test', providers: { imageScan: images, payments: partner } } as unknown as AppContext;
+    const buy = async (stageId: string, minor: number) => {
+      const o = (await send(kofi, '/v1/pay/orders', { kind: 'work', id: stageId, key: `key-${stageId}`, seenMinor: minor })).json();
+      const ref = (await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [o.orderId]))[0]!.partner_ref;
+      partner.succeed(ref);
+      await sweepPayments(full);
+      return { id: o.orderId as string, ref };
+    };
+    expect((await get(kofi, `/v1/pay/price?kind=work&id=${stages[0]!.id}`)).json()).toMatchObject({ amountMinor: 5000, open: true });
+    expect((await get(kofi, `/v1/pay/price?kind=work&id=${stages[1]!.id}`)).statusCode).toBe(403);
+    expect((await get(ama, `/v1/pay/price?kind=work&id=${stages[0]!.id}`)).statusCode).toBe(403);
+    await buy(stages[0]!.id, 5000);
+    expect(await jobOf(kofi, job)).toMatchObject({ state: 'agreed', stages: [{ step: 'accepted' }, { step: null }] });
+    // Received: the seller's part is ready, 87% on YuhPass Free.
+    await db.query("UPDATE market_orders SET step = 'received', money = 'release'");
+    onOrderMoney(connected);
+    await sweepOrders(full);
+    expect(await db.query('SELECT user_id, amount_minor FROM pay_seller_credits')).toEqual([{ user_id: ama.userId, amount_minor: 4350 }]);
+    // The next stage is paid, and stops before the seller began: everything goes back through the partner.
+    const second = await buy(stages[1]!.id, 7000);
+    expect((await send(kofi, `/v1/work/stages/${stages[1]!.id}/cancel`)).statusCode).toBe(200);
+    await sweepOrders(full);
+    expect((await db.query<{ status: string }>('SELECT status FROM pay_orders WHERE id = $1', [second.id]))[0]!.status).toBe('refunded');
+    expect(partner.refunded(second.ref)).toBe(7000);
+    expect((await jobOf(kofi, job)).stages[1].step).toBe('refunded');
+  });
+
+  it('gives the money back by itself when the quote ran out while someone was paying', async () => {
+    const { kofi, job, stages } = await quoted();
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [kofi.userId, clock.toISOString()]);
+    const o = (await send(kofi, '/v1/pay/orders', { kind: 'work', id: stages[0]!.id, key: 'key-late', seenMinor: 5000 })).json();
+    await db.query('UPDATE work_jobs SET quote_until = $2 WHERE id = $1', [job, new Date(clock.getTime() - 1000).toISOString()]);
+    partner.succeed((await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [o.orderId]))[0]!.partner_ref);
+    await sweepPayments({ ...ctx(), environment: 'test', providers: { imageScan: images, payments: partner } } as unknown as AppContext);
+    expect((await get(kofi, `/v1/pay/orders/${o.orderId}`)).json()).toMatchObject({ status: 'refunded', why: 'gone' });
+    expect(await db.query('SELECT 1 FROM market_orders')).toEqual([]);
   });
 });

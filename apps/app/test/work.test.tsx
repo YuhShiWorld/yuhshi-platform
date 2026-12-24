@@ -76,11 +76,13 @@ describe('YuhWork', () => {
     expect((await screen.findByTestId('work-state', {}, slow)).textContent).toContain('Waiting for a quote');
   }, 15000);
 
-  it('a buyer sees the quote with its total, and is told honestly that paying isn’t open', async () => {
+  it('a buyer sees the quote with its total, and pays the first stage through the one checkout', async () => {
     const { api } = await openJob({});
     expect(screen.getByTestId('work-stages').textContent).toContain('$50.00');
     expect(screen.getByTestId('work-total').textContent).toContain('$120.00');
-    expect(screen.getAllByTestId('work-pay-soon')).toHaveLength(1);
+    // The pay kind `work` is in the billing register (claude/patches/m3-work-pay.patch), so the button shows and nothing says "soon".
+    expect(screen.getAllByTestId('work-pay')).toHaveLength(1);
+    expect(screen.queryByTestId('work-pay-soon')).toBeNull();
     expect(screen.getByTestId('work-stages').textContent).not.toContain('You get');
     expect(screen.queryByTestId('work-quote-change')).toBeNull();
     // Saying no is asked about once more first.

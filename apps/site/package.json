@@ -11,6 +11,7 @@
     "build": "next build"
   },
   "dependencies": {
+    "@yuhshi/brand": "workspace:*",
     "@yuhshi/contracts": "workspace:*",
     "@yuhshi/geo": "workspace:*",
     "@yuhshi/icons": "workspace:*",

@@ -252,6 +252,20 @@ describe('deleting for good', () => {
     expect((await rows('SELECT role FROM yuh_space_members WHERE space_id = $1', a))).toEqual([{ role: 'founder' }]);
     expect((await rows<{ deleted_at: unknown }>('SELECT deleted_at FROM yuh_spaces WHERE id = $1', b))[0]!.deleted_at).not.toBeNull();
   });
+  it('says what is ready to be paid and which gifts are unsent, before anything is deleted', async () => {
+    const ama = await person('ama');
+    const lose = async () => ((await call('GET', '/v1/me/leaving', ama.token)).json() as { lose: unknown }).lose;
+    expect(await lose()).toEqual({ usdMinor: 0, gifts: 0, refundable: 0 });
+    const order = async (kind: string) => {
+      const id = newId('order');
+      await rows("INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, status, environment, client_key, created_at) VALUES ($1, $2, $3, 'x', 'x', 500, 'USD', 'paid', 'test', $1, $4)", id, ama.id, kind, at());
+      return id;
+    };
+    await rows("INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, status, at) VALUES ($1, $2, 4250, 'USD', 'ready', $3)", await order('listing'), ama.id, at());
+    for (const days of [5, -5]) await rows("INSERT INTO gift_lots (order_id, user_id, gift_id, qty, left_qty, each_minor, at, back_until) VALUES ($1, $2, 'thanks', 5, $3, 100, $4, $5)", await order('gift'), ama.id, days > 0 ? 2 : 3, at(), new Date(clock.getTime() + days * DAY).toISOString());
+    expect(await lose()).toEqual({ usdMinor: 4250, gifts: 5, refundable: 2 });
+  });
+
   it('waits for what must be finished first', async () => {
     const { ama } = await world();
     await db.query("INSERT INTO staff (user_id, roles, added_at) VALUES ($1, '{blog}', now())", [ama.id]);
