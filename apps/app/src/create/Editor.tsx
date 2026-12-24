@@ -8,7 +8,10 @@ import { useApp } from '../context';
 import type { FilterId, Light } from './color';
 import { change, clampSetting, historyOf, redo, startEdit, undo, type Aspect, type Edit, type History, type Use } from './edits';
 import { Preview, type PreviewHandle } from './Preview';
-import { EditorFrame, FiltersPanel, LightPanel, TextPanel } from './frame';
+import { EditorFrame, FiltersPanel, LightPanel } from './frame';
+import { TextLayer } from './TextLayer';
+import { TextPanel } from './TextTools';
+import { readyItems } from './item-pictures';
 
 /**
  * The photo editor (L27): crop and turn, light, YuhShi filters, text and blurred areas, one tool at a time on the
@@ -29,6 +32,9 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
   const [original, setOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
   const preview = useRef<PreviewHandle>(null);
+  // Text on the picture (B11): the chosen item, and the words being typed straight onto the picture.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [typing, setTyping] = useState<string | null>(null);
   const e = h.now;
   const set = (patch: Partial<Edit>) => setH((old) => change(old, { ...old.now, ...patch }));
   const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`;
@@ -39,6 +45,8 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
     setBusy(true);
     const kind = use === 'exchange' ? 'exchange' : use;
     const max = { exchange: lite ? 640 : 1280, profile: lite ? 256 : 512, cover: lite ? 600 : 1200, thumbnailUpright: lite ? 720 : 1280, thumbnailWide: lite ? 720 : 1280 }[kind];
+    // Every flag and sticker is ready before the picture is made, so none is left out.
+    await readyItems(e.texts);
     const data = await preview.current!.export(max);
     setBusy(false);
     onDone(data);
@@ -78,7 +86,7 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
     ) : tool === 'filters' ? (
       <FiltersPanel filters={FILTERS} filter={e.filter} strength={e.strength} previews={previews} onFilter={(filter) => set({ filter })} onStrength={(strength) => set({ strength })} testPrefix="editor" />
     ) : tool === 'text' ? (
-      <TextPanel edit={e} set={set} />
+      <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} />
     ) : tool === 'blur' ? (
       <BlurTool edit={e} set={set} />
     ) : null;
@@ -97,14 +105,22 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
       onDone={() => void done()}
       doneBusy={busy}
       picture={
-        <Pressable onPressIn={() => setOriginal(true)} onPressOut={() => setOriginal(false)} accessibilityRole="image" accessibilityHint={w.t('editor.holdHint')} style={{ width: '100%', maxWidth: 560, maxHeight: '100%' }} testID="editor-picture">
+        // While the text tool is open the picture is where things are placed, so holding it no longer shows the original.
+        <Pressable onPressIn={() => tool !== 'text' && setOriginal(true)} onPressOut={() => setOriginal(false)} accessibilityRole="image" accessibilityHint={tool === 'text' ? undefined : w.t('editor.holdHint')} style={{ width: '100%', maxWidth: 560, maxHeight: '100%' }} testID="editor-picture">
           <Preview ref={preview} uri={uri} edit={e} original={original} label={w.t(original ? 'editor.originalLabel' : 'editor.previewLabel')} />
+          {original ? null : <TextLayer items={e.texts} onChange={(texts) => set({ texts })} active={tool === 'text'} at={null} selected={chosen} onSelect={setChosen} editing={typing} onEditing={setTyping} />}
         </Pressable>
       }
-      status={<Text variant="meta.footnote" tone="secondary" align="center">{w.t(original ? 'editor.originalLabel' : 'editor.holdHint')}</Text>}
+      status={tool === 'text' ? undefined : <Text variant="meta.footnote" tone="secondary" align="center">{w.t(original ? 'editor.originalLabel' : 'editor.holdHint')}</Text>}
       tools={tools}
       tool={tool}
-      onTool={setTool}
+      onTool={(t) => {
+        setTool(t);
+        if (t !== 'text') {
+          setChosen(null);
+          setTyping(null);
+        }
+      }}
       panel={panel}
     />
   );

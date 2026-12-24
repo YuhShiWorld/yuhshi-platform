@@ -1,7 +1,8 @@
 import { brand } from '@yuhshi/tokens';
 import { editColour, hexToRgb } from './color';
 import { cropRect, ratio, type Edit, type TextItem } from './edits';
-import { TEXT_STYLES } from './text-styles';
+import { itemPicture } from './item-pictures';
+import { lookOf, paintOf } from './text-layer';
 
 /**
  * Draws an edit on the web (L27): turn and flip, straighten, crop, colour matrix, the filter's soft overlay, vignette,
@@ -99,24 +100,55 @@ export function drawFinish(ctx: CanvasRenderingContext2D, w: number, h: number, 
 
 export function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, h: number) {
   const size = Math.max(12, Math.round(t.size * w));
-  const style = TEXT_STYLES[t.style];
+  const cx = t.x * w, cy = t.y * h;
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (t.angle) ctx.rotate((t.angle * Math.PI) / 180);
+  if (t.kind === 'flag' || t.kind === 'sticker') {
+    // Flags are drawn round, as everywhere in YuhShi; stickers keep their own shape.
+    const img = itemPicture(t);
+    if (img) {
+      if (t.kind === 'flag') {
+        ctx.beginPath();
+        ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
+        ctx.clip();
+      }
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    }
+    ctx.restore();
+    return;
+  }
+  const p = paintOf(t);
   ctx.font = `700 ${size}px Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const lines = t.text.split('\n');
   const lh = size * 1.25;
-  const cx = t.x * w, cy = t.y * h;
-  if (t.box) {
+  if (p.box && t.kind !== 'emoji') {
     const width = Math.max(...lines.map((l) => ctx.measureText(l).width)) + size;
-    ctx.fillStyle = rgba(style.box, 0.85);
+    ctx.fillStyle = rgba(p.box, lookOf(t).look === 'soft' ? 0.72 : 0.92);
     const bh = lines.length * lh + size * 0.5;
-    const r = size * 0.4;
     ctx.beginPath();
-    ctx.roundRect(cx - width / 2, cy - bh / 2, width, bh, r);
+    ctx.roundRect(-width / 2, -bh / 2, width, bh, size * 0.4);
     ctx.fill();
   }
-  ctx.fillStyle = style.ink;
-  lines.forEach((l, i) => ctx.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lh));
+  if (p.shadow && t.kind !== 'emoji') {
+    ctx.shadowColor = rgba(brand.universe, 0.55);
+    ctx.shadowBlur = size * 0.25;
+    ctx.shadowOffsetY = size * 0.04;
+  }
+  lines.forEach((l, i) => {
+    const y = (i - (lines.length - 1) / 2) * lh;
+    if (p.stroke && t.kind !== 'emoji') {
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(2, size * 0.16);
+      ctx.strokeStyle = p.stroke;
+      ctx.strokeText(l, 0, y);
+    }
+    ctx.fillStyle = p.ink;
+    ctx.fillText(l, 0, y);
+  });
+  ctx.restore();
 }
 
 /** Loads a picture for editing (a data or blob address). */
