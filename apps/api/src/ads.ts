@@ -391,7 +391,7 @@ async function takeMoney(tx: Db, a: Ad, milli: number, today: string, now: Date)
   }
   const last = lots.at(-1);
   if (last && !last.told && have - milli <= last.paid_cents * MILLI * R.money.nearlyUsed) {
-    await tx.query('UPDATE ad_money SET told = true WHERE order_id = $1', [last.order_id]);
+    await tx.query('UPDATE ad_money SET told = true, told_at = $2 WHERE order_id = $1', [last.order_id, now.toISOString()]);
     await notify(tx, { userId: last.user_id, kind: 'ad-money', subject: `ads:${last.order_id}`, now });
   }
   return milli;
