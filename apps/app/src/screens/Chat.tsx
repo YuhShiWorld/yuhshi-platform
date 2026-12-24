@@ -473,7 +473,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
           }} testID="chat-person-signs" />
           <Row icon="play" action title={w.t('chat.watchYarns')} onPress={() => {
             setPersonSheet(null);
-            openYarns({ user: userId });
+            openYarns({ from: userId });
           }} testID="chat-person-yarns" />
           {data?.canWrite ? <Row icon="settings" action title={w.t('keepUpSettings.settings')} onPress={() => {
             setPersonSheet(null);

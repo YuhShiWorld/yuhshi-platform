@@ -252,7 +252,7 @@ export const parts = {
    * `ringGap` inside); the place chip `chip` high; the comment pill and the two actions `pill` high. On computers the
    * YuhYarn sits at `ratio` with a peek of the people before and after, `peekAlpha` dim and `peekScale` small.
    */
-  yarn: { segment: 3, segmentGap: 4, trackAlpha: 0.3, face: 36, ring: 2, ringGap: 2, chip: 28, pill: 46, edge: 10, ratio: 9 / 16, peekAlpha: 0.35, peekScale: 0.84, deskFrom: 768, turnDegrees: 14, wideRadius: 14, closeDrag: 0.2, topShade: 148 },
+  yarn: { segment: 3, segmentGap: 4, trackAlpha: 0.3, face: 36, ring: 2, ringGap: 2, chip: 28, pill: 46, edge: 10, ratio: 9 / 16, peekAlpha: 0.35, peekScale: 0.84, deskFrom: 768, turnDegrees: 14, wideRadius: 14, closeDrag: 0.2, topShade: 148, thread: 2 },
   /** The player's action rail: one side, the side of the hand that holds the phone, mirrored in right-to-left. */
   rail: {
     button: 52,

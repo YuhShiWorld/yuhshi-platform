@@ -648,9 +648,47 @@
     "app.yuhshi.com"
    ],
    "sharedDevice": "cleared at sign-out"
+  },
+  {
+   "name": "yuh_yarn_trail",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "video",
+   "kind": "essential",
+   "purpose": {
+    "en": "The places your YuhYarns took you through today, shown as flags on You're up to date. On this device only; no numbers and never sent."
+   },
+   "keepsFor": "until midnight in your own time zone",
+   "sizeBudget": 512,
+   "sizeBudgetLite": 512,
+   "clearedWhen": [
+    "expiry",
+    "sign-out",
+    "clear-my-settings",
+    "sign-out-all-devices"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
   }
  ],
  "changes": [
+  {
+   "date": "2026-12-24",
+   "items": [
+    "yuh_yarn_trail"
+   ],
+   "change": {
+    "en": "Added: the places your YuhYarns took you through today, shown as flags when you are up to date. On this device only, cleared at midnight and when you sign out."
+   }
+  },
   {
    "date": "2026-12-23",
    "items": [
@@ -658,11 +696,11 @@
    ],
    "change": {
     "en": "Added: what you put in YuhCart, so it is there offline. Kept 90 days after you last change it and cleared when you sign out."
-    }
-   },
-   {
-    "date": "2026-12-23",
-    "items": [
+   }
+  },
+  {
+   "date": "2026-12-23",
+   "items": [
     "yuh_market"
    ],
    "change": {
