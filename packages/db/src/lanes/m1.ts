@@ -345,4 +345,26 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE post_stopped (hash text PRIMARY KEY, why text NOT NULL CHECK (why IN ('bounced', 'complaint')), kind text, country text, at timestamptz NOT NULL);
     `,
   },
+  {
+    // YuhSupport's desk (owner, 2026-12-24): one person takes a case, notes only staff see, reopening, joining two
+    // cases of the same person, a case that follows an old one, and cases YuhAssist's answer solved.
+    id: 'm1_010_support_desk',
+    sql: `
+      ALTER TABLE support_cases ADD COLUMN taken_by text REFERENCES users (id);
+      ALTER TABLE support_cases ADD COLUMN taken_at timestamptz;
+      ALTER TABLE support_cases ADD COLUMN merged_into text REFERENCES support_cases (id) ON DELETE SET NULL;
+      ALTER TABLE support_cases ADD COLUMN follows text REFERENCES support_cases (id) ON DELETE SET NULL;
+      ALTER TABLE support_cases ADD COLUMN first_answer_at timestamptz;
+      ALTER TABLE support_cases ADD COLUMN solved_by text CHECK (solved_by IN ('assist'));
+      CREATE INDEX support_cases_taken ON support_cases (taken_by, state) WHERE taken_by IS NOT NULL;
+      CREATE TABLE support_notes (
+        id text PRIMARY KEY,
+        case_id text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE,
+        staff_id text NOT NULL REFERENCES users (id),
+        words text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX support_notes_case ON support_notes (case_id, at);
+    `,
+  },
 ];

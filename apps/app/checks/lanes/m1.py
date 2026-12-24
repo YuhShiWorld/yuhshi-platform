@@ -59,6 +59,10 @@ STATES = [
     ('m1-support-danger', '/support/write', True, 'm1-support-danger'),
     ('m1-support-case', '/support', True, 'm1-support-case'),
     ('m1-support-closed', '/support', True, 'm1-support-closed'),
+    ('m1-support-old', '/support', True, 'm1-support-old'),
+    ('m1-support-merged', '/support', True, 'm1-support-merged'),
+    ('m1-support-assist', '/support', True, 'm1-support-assist'),
+    ('m1-support-guess', '/support/write', True, 'm1-support-guess'),
     ('m1-help', '/help', True, None),
     ('m1-help-answer', '/help', True, 'm1-help-answer'),
     ('m1-help-find', '/help', True, 'm1-help-find'),
@@ -154,9 +158,14 @@ def answer(api, method, path, req):
             case(2, 'videos', 'answered', 'Your video is checked now. Please look again and tell me if you can see it.', True, True, '2026-12-23T07:20:00.000Z'),
             case(3, 'account', 'closed', 'Thank you, it works', False, False, '2026-12-20T10:00:00.000Z')]}
     if path.startswith('/v1/me/support/sup_') and method == 'GET':
-        closed = setup == 'm1-support-closed'
+        closed = setup in ('m1-support-closed', 'm1-support-old')
         m = lambda n, mine, at, words, **more: {'id': f'spm_{n}', 'mine': mine, 'words': words, 'translated': False, 'photo': None, 'checking': False, 'at': at, 'fresh': False, **more}
-        return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed' if closed else 'answered', 'stars': None, 'here': True, 'writing': not closed, 'messages': [
+        if setup == 'm1-support-merged':
+            return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': {'id': 'sup_3', 'number': 'YS-4K7QW3'}, 'messages': []}
+        if setup == 'm1-support-assist':
+            return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'account', 'state': 'open', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': None, 'follows': 'YS-4K7QW3', 'messages': [
+                m(1, True, '2026-12-23T07:00:00.000Z', 'How do I sign out of YuhShi on my sister’s tablet? I used it at her house in Bafoussam yesterday.', sign='received')]}
+        return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed' if closed else 'answered', 'stars': None, 'here': True, 'writing': not closed, 'reopen': setup == 'm1-support-closed', 'merged': None, 'messages': [
             m(1, True, '2026-12-23T07:00:00.000Z', 'My video about the harvest in Bafoussam stays at Checking since this morning. I tried again twice.', sign='read'),
             m(2, True, '2026-12-23T07:01:00.000Z', '', photo='pho_1', checking=True, sign='read'),
             m(3, False, '2026-12-23T07:20:00.000Z', 'Thank you for telling us. Your video is checked now. Please look again and tell me if you can see it.', fresh=True)]}
@@ -344,9 +353,17 @@ def prepare(page, setup):
         page.evaluate("document.activeElement.blur()")
         page.wait_for_timeout(600)
         return
-    if setup in ('m1-support-case', 'm1-support-closed'):
+    if setup == 'm1-support-guess':
+        page.get_by_test_id('support-words').click()
+        arabic = page.evaluate("document.documentElement.dir") == 'rtl'
+        page.get_by_test_id('support-words').fill('تسجيل الخروج من YuhShi على جهاز أختي' if arabic else 'How do I sign out of YuhShi on my sister’s tablet?')
+        page.get_by_test_id('support-topic-guess').wait_for()
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(600)
+        return
+    if setup in ('m1-support-case', 'm1-support-closed', 'm1-support-old', 'm1-support-merged', 'm1-support-assist'):
         page.get_by_test_id('support-case-sup_2').click()
-        page.get_by_test_id('support-closed' if setup == 'm1-support-closed' else 'support-writing').wait_for()
+        page.get_by_test_id({'m1-support-closed': 'support-reopen', 'm1-support-old': 'support-start-new', 'm1-support-merged': 'support-merged-open', 'm1-support-assist': 'support-assist-solved'}.get(setup, 'support-writing')).wait_for()
         page.wait_for_timeout(500)
         return
     if setup == 'm1-help-answer':

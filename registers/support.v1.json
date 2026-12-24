@@ -1,15 +1,42 @@
 {
  "version": 1,
  "source": "Names register (YuhSupport: Help; YuhFAQ: Help centre, answers even offline; YuhLive Support: chat with a person when you still need help); YuhFeedback brief (LOCKED, 2026-12-17: something not working goes to support; each case is rated when it closes, staff only); message signs brief (2026-12-23: support shows the bridge and writing); M's list of 2026-12-23 (staff see a cart only inside a case the person opened, and each look is logged). Built by session M1.",
- "topics": ["accessibility", "account", "calls", "cart", "learning", "market", "payments", "privacy", "videos", "other"],
- "words": { "maxChars": 2000 },
- "limits": { "openCases": 5, "messagesPerHour": 40, "signedOutPerHour": 100 },
+ "topics": [
+  "accessibility",
+  "account",
+  "calls",
+  "cart",
+  "learning",
+  "market",
+  "payments",
+  "privacy",
+  "videos",
+  "other"
+ ],
+ "words": {
+  "maxChars": 2000
+ },
+ "limits": {
+  "openCases": 5,
+  "messagesPerHour": 40,
+  "signedOutPerHour": 100
+ },
  "signedOut": "Someone who can't sign in writes on yuhshi.com/support. They get a private link to come back with; an email is optional. Staff are told that nobody has checked who they are, and never change an account on their word.",
- "live": { "rule": "Live help is open only while a person from YuhShi has switched it on in the Console and is there. YuhShi never says a person is here when nobody is, and never promises an answer time.", "beatSeconds": 30, "awaySeconds": 90, "doingSeconds": 8, "lookEverySeconds": 3 },
+ "live": {
+  "rule": "Live help is open only while a person from YuhShi has switched it on in the Console and is there. YuhShi never says a person is here when nobody is, and never promises an answer time.",
+  "beatSeconds": 30,
+  "awaySeconds": 90,
+  "doingSeconds": 8,
+  "lookEverySeconds": 3
+ },
  "unreadEmailMinutes": 10,
  "closesAfterDays": 7,
  "keepYearsAfterClose": 2,
- "details": ["device", "language", "country"],
+ "details": [
+  "device",
+  "language",
+  "country"
+ ],
  "staffSee": "The words and pictures sent in the case, and the details the person left in. Never messages, calls or videos kept private. A YuhCart only in a case about YuhCart. Every opening of a case or a cart is logged.",
  "rules": [
   "a person always answers; nothing written by a machine is sent as a person",
@@ -21,13 +48,118 @@
  "helpCentre": {
   "source": "The answers of registers/assist.v1.json, so YuhAssist and the Help centre never say different things. They are in the app, so they open without a connection.",
   "groups": [
-   { "id": "safety", "facts": ["safety", "report", "block", "ageCheck", "rights"] },
-   { "id": "account", "facts": ["username", "names", "picture", "security", "signOut", "data", "leave"] },
-   { "id": "settings", "facts": ["language", "display", "notifications", "storage", "video", "captions"] },
-   { "id": "people", "facts": ["keepUp", "chat", "editMessage", "yarnReplies", "hop", "kin", "spaces", "events"] },
-   { "id": "explore", "facts": ["countries", "passport", "practise", "wallet", "myVideos", "letter", "feedback"] }
+   {
+    "id": "safety",
+    "facts": [
+     "safety",
+     "report",
+     "block",
+     "ageCheck",
+     "rights"
+    ]
+   },
+   {
+    "id": "account",
+    "facts": [
+     "username",
+     "names",
+     "picture",
+     "security",
+     "signOut",
+     "data",
+     "leave"
+    ]
+   },
+   {
+    "id": "settings",
+    "facts": [
+     "language",
+     "display",
+     "notifications",
+     "storage",
+     "video",
+     "captions"
+    ]
+   },
+   {
+    "id": "people",
+    "facts": [
+     "keepUp",
+     "chat",
+     "editMessage",
+     "yarnReplies",
+     "hop",
+     "kin",
+     "spaces",
+     "events"
+    ]
+   },
+   {
+    "id": "explore",
+    "facts": [
+     "countries",
+     "passport",
+     "practise",
+     "wallet",
+     "myVideos",
+     "letter",
+     "feedback"
+    ]
+   }
   ],
-  "notHere": ["drafts", "about", "support"]
+  "notHere": [
+   "drafts",
+   "about",
+   "support"
+  ]
  },
- "waitsFor": { "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: an email account (apps/api/src/smtp.ts is ready for any)", "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback" }
+ "waitsFor": {
+  "email": "the \"you have an answer\" email, and cases that start from support@yuhshi.com: an email account (apps/api/src/smtp.ts is ready for any)",
+  "role": "the Console role \"support\" (M: Console.tsx); until then the desk opens for the role feedback"
+ },
+ "desk": {
+  "source": "Owner, 2026-12-24: \"Apply all recommendations and any other improvements to make this more better\" and \"Put YuhAssist into consideration\".",
+  "taking": "A case is taken by one person from YuhShi, so two never answer the same one. Answering a case nobody has taken takes it. Someone else's case is answered only after Take over, which the desk records in the case's notes. People never see who took it.",
+  "notes": {
+   "maxChars": 2000,
+   "rule": "Notes are for YuhShi's staff and never shown in the conversation. Write them as if the person will read them: they are part of Download my data."
+  },
+  "reopenDays": 30,
+  "reopen": "A closed case can be reopened by the person for 30 days (Reopen, or writing in it). After that they start a new conversation, which follows the old one so staff see both.",
+  "merge": "Two cases of the same signed-in person can be joined into one: the messages and notes move, the joined case says where it went, and nothing is lost. Cases from people who aren't signed in are never joined, because nobody has checked who they are.",
+  "savedReplies": "Staff start from YuhShi's approved answers (the YuhAssist register, the same words as the Help centre), the ones YuhAssist finds for the person's words first, then A–Z. A person reads, changes and sends them; nothing is sent by itself.",
+  "lowRatingFrom": 2,
+  "totals": {
+   "days": 30,
+   "groupsFrom": 5,
+   "rule": "Staff see how many cases wait and for how long, by topic, language and country, groups under 5 as Other. Never per staff member, never public, never an answer time promised to anyone."
+  }
+ },
+ "assist": {
+  "rule": "YuhAssist works on the person's own phone, from its register only, and a person decides: it suggests a topic while someone writes, and while they wait for YuhSupport it shows the answer it found with \"Yes, this solved it\". It never writes in the conversation and is never shown as YuhSupport. For staff it puts the answers that fit first among the saved replies.",
+  "while": "Shown only before YuhSupport's first answer, under the person's first message; never for words about danger.",
+  "topics": {
+   "username": "account",
+   "names": "account",
+   "picture": "account",
+   "security": "account",
+   "signOut": "account",
+   "ageCheck": "account",
+   "leave": "account",
+   "data": "privacy",
+   "block": "privacy",
+   "report": "privacy",
+   "video": "videos",
+   "myVideos": "videos",
+   "rights": "videos",
+   "yarnReplies": "videos",
+   "captions": "accessibility",
+   "display": "accessibility",
+   "wallet": "payments",
+   "hop": "calls",
+   "events": "calls",
+   "spaces": "calls",
+   "practise": "learning"
+  }
+ }
 }

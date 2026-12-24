@@ -5,13 +5,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { View, type ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { languageInfo } from '@yuhshi/i18n';
+import { languageInfo, words as wordsIn } from '@yuhshi/i18n';
 import { chat as C } from '@yuhshi/registers/chat';
 import { edits } from '@yuhshi/registers/edits';
-import { helpFind, helpGroups, support as S, type CaseState } from '@yuhshi/registers/support';
+import { assistAnswers, helpFind, helpGroups, support as S, topicGuess, type CaseState } from '@yuhshi/registers/support';
 import { assistFind, type AssistFact } from '@yuhshi/registers/assist';
 import { borderWidth, brand, parts, space } from '@yuhshi/tokens';
-import { Banner, Bridge, Button, Check, Choice, DoingNow, KeyboardGroup, KeyboardScroll, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
+import { Banner, Bridge, Button, Card, Check, Choice, DoingNow, KeyboardGroup, KeyboardScroll, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ChatBar } from '../components/ChatBar';
 import { AssistFace } from '../components/AssistFace';
@@ -26,6 +26,8 @@ import type { Navigate } from './Shell';
 const P = parts.chat;
 type W = ReturnType<typeof useApp>['w'];
 const factWords = (w: W) => (key: string) => w.t(key as WordKey, { minutes: edits.words.editMinutes, times: edits.words.maxEdits, hours: edits.deleting.forEveryoneHours });
+/** YuhAssist's English words, also tried in YuhSupport when nothing is found in the person's own language. */
+const enFacts = (key: string) => wordsIn('en').t(key as WordKey, { minutes: edits.words.editMinutes, times: edits.words.maxEdits, hours: edits.deleting.forEveryoneHours });
 const topicWord = (w: W, id: string) => w.t(`support.topic.${id}` as WordKey);
 type Listed = { id: string; number: string; topic: string; state: CaseState; at: string; unread: boolean; last: string; theirs: boolean };
 
@@ -160,13 +162,15 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
   // Found on the phone, as in YuhAssist: nothing is sent while writing.
   const maybe = useMemo(() => (words.trim() ? assistFind(words, t).filter((f) => !S.helpCentre.notHere.includes(f.id)).slice(0, 2) : []), [words, t]);
   const danger = maybe.some((f) => f.id === 'safety');
+  // YuhAssist's guess at the topic, only offered: the person taps it or chooses another (registers/support.v1.json assist).
+  const guess = useMemo(() => (!topic && !danger ? topicGuess(words, t, lang === 'en' ? undefined : enFacts) : null), [topic, danger, words, t, lang]);
   const mine = { device: platform.kind, language: lang, ...(country ? { country } : {}) };
   const send = async () => {
     if (!topic) return setProblem(w.t('support.about'));
     if (!words.trim() && !photo) return setProblem(w.t('support.words'));
     setBusy(true);
     setProblem(null);
-    const r = await session.api.post<{ id: string }>('/v1/me/support', { topic, words: words.trim(), photo, lang, details: details ? mine : {} });
+    const r = await session.api.post<{ id: string }>('/v1/me/support', { topic, words: words.trim(), photo, lang, details: details ? mine : {}, ...(from.follows ? { follows: from.follows } : {}) });
     setBusy(false);
     if (r.ok) return openCase(nav, r.data.id);
     if (r.kind === 'signed-out') return void session.ended();
@@ -178,6 +182,12 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.xs }}>
           <Text variant="label.control">{w.t('support.about')}</Text>
           <Choice flush label={w.t('support.about')} options={S.topics.map((id) => ({ value: id, label: topicWord(w, id) }))} value={topic} onChange={setTopic} testID="support-topic" />
+          {guess ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>
+              <AssistFace size={24} />
+              <Button size="sm" variant="secondary" label={w.t('support.topicGuess', { topic: topicWord(w, guess) })} accessibilityHint={w.t('support.topicGuessHint')} onPress={() => setTopic(guess)} testID="support-topic-guess" />
+            </View>
+          ) : null}
         </View>
         {topic === 'cart' ? <Text variant="body.secondary" tone="secondary" testID="support-cart-note">{w.t('support.cartSeen')}</Text> : null}
         <TextField label={w.t('support.words')} hint={w.t('support.wordsHint')} value={words} onChangeText={setWords} multiline maxLength={S.words.maxChars} counter testID="support-words" />
@@ -203,7 +213,7 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
 }
 
 type Msg = { id: string; mine: boolean; words: string; translated: boolean; photo: string | null; checking: boolean; at: string; fresh: boolean; sign?: BridgeState };
-type Thread = { id: string; number: string; topic: string; state: CaseState; stars: number | null; here: boolean; writing: boolean; messages: Msg[] };
+type Thread = { id: string; number: string; topic: string; state: CaseState; stars: number | null; here: boolean; writing: boolean; reopen: boolean; solvedBy?: 'assist' | null; follows?: string | null; merged: { id: string; number: string } | null; messages: Msg[] };
 
 export function SupportCase({ nav }: { nav: Navigate }) {
   const [id, setId] = useState(supportCase);
@@ -213,7 +223,7 @@ export function SupportCase({ nav }: { nav: Navigate }) {
 }
 
 function Conversation({ id, nav }: { id: string; nav: Navigate }) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, lang } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const [data, setData] = useState<Thread | null>(null);
@@ -223,10 +233,14 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [danger, setDanger] = useState(false);
   const [rated, setRated] = useState(false);
+  const [openAnswer, setOpenAnswer] = useState(true);
   const newFrom = useRef<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const offline = snap.connection === 'offline';
-  useWritingBar();
+  const t = useMemo(() => factWords(w), [w]);
+  // The writing bar is there while the conversation is open; a closed one offers Reopen instead.
+  const writable = !data || (data.state !== 'closed' && !data.merged);
+  useWritingBar(writable);
   const load = useCallback(async () => {
     const r = await session.api.get<Thread>(`/v1/me/support/${id}`);
     if (r.ok) {
@@ -274,8 +288,14 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
     if (r.data.urgent) setDanger(true);
     await load();
   };
-  const close = async (stars?: number) => {
-    const r = await session.api.post(`/v1/me/support/${id}/close`, stars ? { stars } : {});
+  const reopen = async () => {
+    setProblem(null);
+    const r = await session.api.post(`/v1/me/support/${id}/reopen`, {});
+    if (!r.ok) setProblem(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
+    await load();
+  };
+  const close = async (stars?: number, assist = false) => {
+    const r = await session.api.post(`/v1/me/support/${id}/close`, assist ? { solvedBy: 'assist' } : stars ? { stars } : {});
     if (r.ok && stars) setRated(true);
     if (!r.ok) setProblem(w.t('common.unreachable'));
     await load();
@@ -283,6 +303,9 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
   const bubble = (mine: boolean) => ({ maxWidth: P.bubbleShare, borderRadius: P.bubbleRadius, paddingHorizontal: P.bubbleInline, paddingVertical: P.bubbleBlock, backgroundColor: mine ? colors.selected.fill : colors.background.card, ...(mine ? {} : { borderWidth: borderWidth.hairline, borderColor: colors.border.subtle }) });
   const newestMine = data?.messages.filter((m) => m.mine).at(-1)?.id;
   const answered = data?.messages.some((m) => !m.mine);
+  // While waiting for the first answer: what YuhAssist finds for the first words, on this phone, never about danger.
+  const firstWords = data?.messages.find((m) => m.mine && m.words)?.words ?? '';
+  const helps = useMemo(() => (data?.state === 'open' && !answered && !danger ? assistAnswers(firstWords, t, 1, lang === 'en' ? undefined : enFacts) : []), [data?.state, answered, danger, firstWords, t, lang]);
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.canvas }} testID="support-conversation">
       <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: edge, paddingVertical: space.md }} testID="support-messages">
@@ -297,7 +320,7 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
                   <Text variant="meta.footnote" tone="secondary">{w.t('support.fromTeam')}</Text>
                 </View>
               </View>
-              <Text variant="meta.footnote" tone="secondary">{`${topicWord(w, data.topic)} · ${data.number} · ${w.t(`support.state.${data.state}` as WordKey)}`}</Text>
+              <Text variant="meta.footnote" tone="secondary">{[topicWord(w, data.topic), data.number, w.t(`support.state.${data.state}` as WordKey), data.follows ? w.t('support.follows', { number: data.follows }) : null].filter(Boolean).join(' · ')}</Text>
               <Text variant="meta.footnote" tone="secondary">{w.t('support.never')}</Text>
             </View>
           ) : null}
@@ -316,14 +339,38 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
               {m.mine ? (m.id === newestMine && m.sign ? <Bridge state={m.sign} label={signWords(w, m.sign as never)} testID="support-sign" /> : null) : <Text variant="meta.footnote" tone="secondary">{[w.t('support.name'), m.translated ? w.t('support.translated') : null, w.ago(m.at).short].filter(Boolean).join(' · ')}</Text>}
             </View>
           ))}
+          {helps.length ? (
+            <Card style={{ gap: space.sm }} testID="support-assist-card">
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+                <AssistFace size={32} />
+                <View style={{ flexShrink: 1 }}>
+                  <Text variant="label.control" accessibilityRole="header">{w.t('support.assistTitle')}</Text>
+                  <Text variant="meta.footnote" tone="secondary">{w.t('support.assistFrom')}</Text>
+                </View>
+              </View>
+              {helps.map((f) => <Answer key={f.id} f={f} open={openAnswer} onToggle={() => setOpenAnswer((x) => !x)} nav={nav} />)}
+              <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="check" label={w.t('support.assistSolved')} onPress={() => void close(undefined, true)} testID="support-assist-solved" /></View>
+            </Card>
+          ) : null}
           {data?.writing ? <DoingNow words={w.t('support.writing')} hue={brand.spirit} testID="support-writing"><SupportFace size={32} /></DoingNow> : null}
           {danger ? <Banner icon="safety" tone="error" message={w.t('support.urgent')} action={{ label: w.t('support.dangerOpen'), onPress: () => nav.open('settings.safety.help') }} testID="support-case-urgent" /> : null}
           {data && data.state === 'open' && !data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-away">{w.t('support.liveAway')}</Text> : null}
           {data && data.state === 'open' && data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-here">{w.t('support.liveHere')}</Text> : null}
           {data?.state === 'answered' ? <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="check" label={w.t('support.solved')} onPress={() => void close()} testID="support-solved" /></View> : null}
-          {data?.state === 'closed' ? (
+          {data?.merged ? (
+            <View style={{ gap: space.sm }} testID="support-merged">
+              <Text variant="body.secondary" tone="secondary">{w.t('support.merged', { number: data.merged.number })}</Text>
+              <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" label={w.t('support.mergedOpen', { number: data.merged.number })} onPress={() => openCase(nav, data.merged!.id)} testID="support-merged-open" /></View>
+            </View>
+          ) : data?.state === 'closed' ? (
             <View style={{ gap: space.sm }} testID="support-closed">
-              <Text variant="body.secondary" tone="secondary">{w.t('support.closed')}</Text>
+              <Text variant="body.secondary" tone="secondary">{data.solvedBy === 'assist' ? w.t('support.solvedAssist') : w.t(data.reopen ? 'support.closed' : 'support.closedOld', { days: S.desk.reopenDays })}</Text>
+              <View style={{ flexDirection: 'row' }}>
+                {data.reopen
+                  ? <Button size="sm" variant="secondary" icon="text" label={w.t('support.reopen')} onPress={() => void reopen()} disabled={offline} testID="support-reopen" />
+                  : <Button size="sm" variant="secondary" icon="text" label={w.t('support.startNew')} onPress={() => writeToSupport(nav, { topic: data.topic, follows: data.id })} testID="support-start-new" />}
+              </View>
+              {problem ? <Banner icon="text" tone="warning" message={problem} testID="support-reopen-problem" /> : null}
               {!answered ? null : rated || data.stars ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="support-rated">{w.t('support.rated')}</Text> : (
                 <View style={{ gap: space.xs }}>
                   <Text variant="label.control">{w.t('support.rate')}</Text>
@@ -335,11 +382,11 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
           ) : null}
         </View>
       </KeyboardScroll>
-      <View style={{ backgroundColor: colors.background.card, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: space.md, paddingVertical: space.sm }} testID="support-foot">
+      {writable ? <View style={{ backgroundColor: colors.background.card, borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle, paddingHorizontal: space.md, paddingVertical: space.sm }} testID="support-foot">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center' }}>
           <ChatBar to="" wordsOnly person={false} quick={false} label={w.t('support.message')} hint={w.t('support.messageHint', { n: S.words.maxChars })} words={words} onWords={type} attachment={photo ? { kind: 'photo', id: photo } : null} onAttachment={(a) => !a && setPhoto(null)} onSend={(o) => void send(o.words)} maxLength={S.words.maxChars} note={problem} extra={photo ? undefined : <PhotoSlot photo={null} onPhoto={setPhoto} />} testID="support" />
         </View>
-      </View>
+      </View> : null}
     </View>
   );
 }
