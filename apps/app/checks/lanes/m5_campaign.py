@@ -13,6 +13,10 @@ MINE = ['-mine-waiting', '-mine-chosen', '-mine-late', '-mine-add', '-mine-add-n
 SHOP = ['-brand', '-brand-new', '-brand-none', '-creators', '-creators-close', '-their-applied', '-their-look', '-their-changes', '-their-posted', '-their-accept', '-their-problem', '-edit', '-edit-foot', '-edit-declined', '-edit-problem', '-biz']
 STATES = [(C + n, HOME, True, C + n) for n in CREATOR + MINE] + [(C + n, '/profile/business' if n == '-biz' else BRAND, True, C + n) for n in SHOP]
 
+# The label on videos stands in M2's and M1's screens (claude/patches/m5-campaign-doors.patch); looked at once it is there.
+if 'PaidLabel' in open(os.path.join(HERE, '..', '..', 'src', 'screens', 'Discover.tsx'), encoding='utf-8').read():
+    STATES += [(C + '-label', '/discover', True, C + '-label'), (C + '-label-yarn', '/home', True, C + '-label-yarn')]
+
 NAMES = [
     {'userId': 'usr_go1', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze', 'country': 'NG'},
     {'userId': 'usr_go2', 'username': 'kwesi.films', 'displayName': 'Kwesi Boateng', 'country': 'GH'},
@@ -101,8 +105,30 @@ def said(st, method, path):
     return 200, {'ok': True}
 
 
+def label(page, k):
+    """Every video of the pretend server was paid for by a business with a long name."""
+    page.add_init_script("""(() => {
+      const ask = window.fetch.bind(window);
+      window.fetch = async (...a) => {
+        const r = await ask(...a);
+        if (!/\\/v1\\/(videos|yarns)/.test(String(a[0]?.url ?? a[0])) || !(r.headers.get('content-type') || '').includes('json')) return r;
+        const b = await r.clone().json().catch(() => null);
+        const walk = (x) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.format && x.creator) x.paidBy = 'Okafor and Daughters Textile Studio'; Object.values(x).forEach(walk); } };
+        walk(b);
+        return b ? new Response(JSON.stringify(b), { status: r.status, headers: r.headers }) : r;
+      };
+    })()""")
+    page.reload()
+    if k == '-label-yarn':
+        page.locator('[data-testid^="home-yarn-usr"]').first.click()
+    page.get_by_test_id('paid-label').first.wait_for()
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
     k = setup[len(C):]
+    if k.startswith('-label'):
+        return label(page, k)
     tid = page.get_by_test_id
     data = {n: open(os.path.join(HERE, '..', 'fixtures', f'ad-{n}.jpg'), 'rb').read() for n in ('wide', 'square')}
     page.route('**/v1/campaigns/places/*/videos/*/still', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=data['square']))

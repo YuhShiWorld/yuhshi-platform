@@ -4,7 +4,7 @@ import { PixelRatio, Platform, Pressable, ScrollView, useWindowDimensions, View 
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { WordKey } from '@yuhshi/i18n';
 import { borderWidth, parts, radius, space, touchTarget } from '@yuhshi/tokens';
-import { Button, Card, OnVideo, RailButton, Row, Text, useSpacing, useTheme } from '@yuhshi/ui';
+import { Button, Card, Icon, Row, Text, useSpacing, useTheme } from '@yuhshi/ui';
 import { dayWords, usd } from '../ads';
 import { categoryWords, placesWords, placeState, postWords, type BriefCard, type CampaignNote, type MyPlace } from '../campaign';
 import { useApp } from '../context';
@@ -98,7 +98,9 @@ export function LookAt({ at, title, aspect, testID }: { at: string; title: strin
       {on ? <Playing at={at} label={title} /> : (
         <>
           <PictureImage path={`${at}/still`} />
-          <OnVideo><View style={{ borderRadius: radius.full, backgroundColor: parts.ads.footTint }}><RailButton icon="play" accessibilityLabel={w.t('camp.play', { title })} onPress={() => setOn(true)} testID={`${testID}-play`} /></View></OnVideo>
+          <Pressable accessibilityRole="button" accessibilityLabel={w.t('camp.play', { title })} onPress={() => setOn(true)} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center' }} testID={`${testID}-play`}>
+            <View style={{ width: touchTarget.min, height: touchTarget.min, borderRadius: radius.full, backgroundColor: parts.ads.mark, borderWidth: borderWidth.hairline, borderColor: parts.ads.markLine, alignItems: 'center', justifyContent: 'center' }}><Icon name="play" color={parts.ads.markText} /></View>
+          </Pressable>
         </>
       )}
     </View>
@@ -117,12 +119,6 @@ function Playing({ at, label }: { at: string; label: string }) {
     p.play();
   });
   return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', height: '100%' }} />;
-}
-
-/** "Paid partnership with Adom Foods": on everything a business paid for, wherever the video is. */
-export function PaidLabel({ brand }: { brand: string }) {
-  const { w } = useApp();
-  return <Text variant="meta.footnote" style={{ fontWeight: '700' }} testID="paid-label">{w.t('camp.paidLabel', { brand: isolate(brand) })}</Text>;
 }
 
 /** One message, or one thing that happened, in the campaign's own line of time. */

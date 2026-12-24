@@ -970,6 +970,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ads.b.mostDone.other': "يمكن أن يكملها {count} شخص على الأقل في اليوم",
   // YuhCampaign
   'camp.title': "YuhCampaign",
+  'places.campaign.home': "طلبات مدفوعة من الأنشطة التجارية",
   'camp.offline': "يحتاج YuhCampaign إلى اتصال. حاول مرة أخرى عندما تعود إلى الإنترنت.",
   'camp.tab.open': "الطلبات المفتوحة",
   'camp.tab.applied': "ترشيحاتك",
@@ -985,6 +986,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'camp.cat.technology': "التقنية",
   'camp.cat.other': "شيء آخر",
   'camp.apply': "تقدّم",
+  'camp.seeCampaign': "شاهد الحملة",
   'camp.see': "شاهد مشاركتك",
   'camp.more': "المزيد من الطلبات",
   'camp.by': "التقديم حتى {day}",
@@ -1118,6 +1120,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'camp.post': "انشر للجميع",
   'camp.made': "الفيديوهات",
   'camp.takeOut': "أزل",
+  'camp.v.onlyYou': "لا يشاهده غيرك",
   'camp.v.private': "لا يشاهده غيركما",
   'camp.v.everyone': "يمكن للجميع مشاهدته",
   'camp.v.checking': "قيد المراجعة",

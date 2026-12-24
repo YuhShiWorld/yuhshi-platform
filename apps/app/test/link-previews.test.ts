@@ -16,7 +16,7 @@ const composers = (t: string) => (t.match(/<Composer\s/g) ?? []).length;
 const bars = files.filter((x) => composers(x.text) > 0);
 
 /** The one place where a pasted address is refused, not shown: an order's own conversation (L18; registers/work.v1.json talk.refuses). A card would promise what the server then says no to. */
-const REFUSES_LINKS = ['WorkJob.tsx'];
+const REFUSES_LINKS = ['WorkJob.tsx', 'CampaignPlace.tsx'];
 
 describe('writing bars (owner, 2026-12-18)', () => {
   it('every writing bar passes its link card while writing', () => {

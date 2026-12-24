@@ -39,7 +39,7 @@ export function CampaignsView({ announce }: { announce: (words: string) => void 
   return (
     <div className="stack">
       <div className="intro">
-        <h1>YuhCampaign</h1>
+        <h1>Briefs</h1>
         <p className="muted">New briefs from businesses, and open briefs people reported. Answer within 24 hours.</p>
       </div>
       {error ? (

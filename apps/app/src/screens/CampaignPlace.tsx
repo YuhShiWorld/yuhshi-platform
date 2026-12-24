@@ -11,7 +11,8 @@ import { Banner, Button, Card, Composer, IconButton, Row, Skeleton, Text, TextFi
 import { usd } from '../ads';
 import { campaignProblem, chosenPlace, openBrief, otherName, placeState, postWords, type MadeVideo, type PlaceView, type SomeVideo } from '../campaign';
 import { AppSheet } from '../components/AppSheet';
-import { LookAt, PaidLabel, StoryLine } from '../components/CampaignParts';
+import { LookAt, StoryLine } from '../components/CampaignParts';
+import { PaidLabel } from '../components/PaidLabel';
 import { Padded, Page, Section } from '../components/Chrome';
 import { Picker } from '../components/Picker';
 import { PersonLine } from '../components/WorkParts';
@@ -233,7 +234,7 @@ function AskSheet({ what, p, name, busy, onClose, onAct }: { what: Ask; p: Place
             <Text variant="body.primary">{w.t('camp.addHow')}</Text>
             {bad}
             {videos === null ? (problem ? null : <Skeleton shape="list" rows={2} />) : !videos.length ? <Text variant="body.secondary" tone="secondary" testID="place-add-none">{w.t('camp.addNone')}</Text> : (
-              <View>{videos.map((v) => <Row key={v.id} action icon="video" title={isolate(v.title || w.t('search.video'))} detail={w.t(v.everyone ? 'camp.v.everyone' : 'camp.v.private')} onPress={() => go('videos', { video: v.id })} testID={`place-add-${v.id}`} />)}</View>
+              <View>{videos.map((v) => <Row key={v.id} action icon="video" title={isolate(v.title || w.t('search.video'))} detail={w.t(v.everyone ? 'camp.v.everyone' : 'camp.v.onlyYou')} onPress={() => go('videos', { video: v.id })} testID={`place-add-${v.id}`} />)}</View>
             )}
           </>
         ) : what === 'changes' ? (
