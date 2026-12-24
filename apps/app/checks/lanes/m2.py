@@ -187,14 +187,23 @@ def _text_photo(page):
 
 def prepare(page, setup):
     if setup in SHARE_SETUPS:
+        # As l20.py's mine-share: Manage first, then Share out in its sheet.
+        page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
+        page.get_by_test_id('mine-manage-vid_M2').click()
+        page.get_by_test_id('mine-sheet-vid_M2').wait_for()
+        page.wait_for_timeout(500)
         page.get_by_test_id('mine-share-vid_M2').click()
         page.get_by_test_id('share-panel-vid_M2').wait_for()
         if setup == 'm2-share-screen':
-            page.get_by_test_id('share-platform-vid_M2-menu').click()
-            page.get_by_role('radio', name=re.compile('^WhatsApp Status')).click()
+            # With a hint under each place the list shows in place (rule 20); WhatsApp Status is tapped there.
+            ws = page.get_by_test_id('share-platform-vid_M2').get_by_role('radio', name=re.compile('^WhatsApp Status'))
+            ws.first.scroll_into_view_if_needed()
+            ws.first.click()
             page.get_by_test_id('share-screen-hint-vid_M2').wait_for()
+            page.get_by_test_id('share-screen-hint-vid_M2').scroll_into_view_if_needed()
         elif setup == 'm2-share-connect':
             page.get_by_test_id('share-connect-vid_M2').wait_for()
+            page.get_by_test_id('share-connect-vid_M2').scroll_into_view_if_needed()
         else:
             page.get_by_test_id('share-tiktok-who-vid_M2').wait_for()
             page.get_by_test_id('share-posts-vid_M2').scroll_into_view_if_needed()
@@ -510,6 +519,7 @@ SHARE_CHECK = r"""
   if (name === 'm2-share-connect' && !q('share-connect-vid_M2')) problems.push('Connect TikTok is missing');
   if (name === 'm2-share-screen') {
     if (!q('share-screen-hint-vid_M2')) problems.push('WhatsApp Status does not say it uses the share screen');
+    if (!/WhatsApp Status/.test(q('share-go-vid_M2')?.textContent ?? '')) problems.push('WhatsApp Status is not the place chosen');
     if (!q('share-go-vid_M2')) problems.push('the share screen button is missing');
   }
   if (name === 'm2-share-tiktok') {

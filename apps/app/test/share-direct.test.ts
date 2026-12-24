@@ -80,5 +80,9 @@ describe('the Share out sheet', () => {
   it('waits for who can see it on TikTok, never choosing for the person', () => {
     expect(sheet).toContain("disabled={offline || (direct?.account === 'tiktok' && !privacy)}");
     expect(sheet).toContain('useState<string | null>(null)');
+    expect(sheet).toContain("w.t('share.direct.chooseWho')");
+  });
+  it('never says YuhShi does not post for you once an account is connected', () => {
+    expect(sheet).toContain("w.t(linked ? 'share.direct.markNote' : 'share.markNote')");
   });
 });

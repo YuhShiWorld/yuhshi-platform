@@ -4092,7 +4092,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
     <Button
       fullWidth
       icon="send"
-      label={w.t('share.direct.post', { platform: name(p) })}
+      label={direct?.account === 'tiktok' && !privacy ? w.t('share.direct.chooseWho') : w.t('share.direct.post', { platform: name(p) })}
       loading={busy !== null}
       disabled={offline || (direct?.account === 'tiktok' && !privacy)}
       onPress={() => void postNow()}
@@ -4204,11 +4204,11 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
           ) : null}
         </View>
       ) : own && p.id !== 'anywhere' ? (
-        <Text variant="meta.footnote" tone="secondary" testID={`share-screen-hint-${v.id}`}>{w.t('share.direct.screenHint', { platform: name(p) })}</Text>
+        <Text variant="meta.footnote" tone="secondary" testID={`share-screen-hint-${v.id}`}>{w.t('share.direct.screenHint', { platform: name(p) })}{p.id === 'whatsapp-status' ? ` ${w.t('share.direct.statusHint')}` : ''}</Text>
       ) : null}
       {own ? <Check flush label={w.t('share.username')} hint={w.t('share.usernameHint')} checked={username} onChange={setUsername} testID={`share-username-${v.id}`} /> : <Text variant="meta.footnote" tone="secondary">{w.t('share.creditNote', { name: credit ? handleText(credit) : w.t('video.someone') })}</Text>}
       {v.captions ? <Check flush label={w.t('share.captions')} hint={w.t('share.captionsHint')} checked={burn} onChange={setBurn} testID={`share-captions-${v.id}`} /> : null}
-      <Text variant="meta.footnote" tone="secondary">{w.t('share.markNote')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t(linked ? 'share.direct.markNote' : 'share.markNote')}</Text>
       {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'failed'} message={note.text} testID={`share-note-${v.id}`} /> : null}
       {busy !== null ? <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`share-making-${v.id}`}>{w.t('share.making', { percent: busy })}</Text> : null}
       {recent.length ? (
