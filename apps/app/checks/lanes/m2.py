@@ -30,8 +30,14 @@ STATES = [
     ('m2-call-recording', '/discover', True, 'm2-call-recording'),
     # YuhHop's on-phone nudity check: the runtime and model load from YuhShi's own files and give a score here.
     ('m2-hop-safety-check', '/discover', True, 'm2-hop-safety-check'),
+    # Minimal controls, step 2 (owner, 2026-12-09): YuhStudio's post screen with its choices as rows, and one row's
+    # sheet open (Who sees it, with nothing chosen yet).
+    ('m2-post-rows', '/discover/post', True, 'm2-post-rows'),
+    ('m2-post-who', '/discover/post', True, 'm2-post-who'),
+    # Tips from YuhAssist in a call: the spark on Phrases, then the tip first in the Phrases sheet.
+    ('m2-hop-tip', '/now', True, 'm2-hop-tip'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -142,6 +148,30 @@ def _text_photo(page):
 
 
 def prepare(page, setup):
+    if setup in ('m2-post-rows', 'm2-post-who'):
+        with page.expect_file_chooser() as fc:
+            page.get_by_test_id('post-choose').click()
+        fc.value.set_files(os.path.join(HERE, 'fixtures', 'glint.webm'))
+        page.get_by_test_id('video-editor-as-is').click()
+        page.get_by_test_id('post-rows').wait_for()
+        page.get_by_test_id('post-row-who').scroll_into_view_if_needed()
+        if setup == 'm2-post-who':
+            page.get_by_test_id('post-row-who').click()
+            page.get_by_test_id('post-visibility').wait_for()
+        page.wait_for_timeout(400)
+        return
+    if setup == 'm2-hop-tip':
+        page.get_by_test_id('now-tools').wait_for()
+        page.get_by_test_id('call-captions-lines').wait_for(timeout=10000)
+        page.get_by_test_id('now-tip-new').wait_for()
+        # WebKit has no pretend camera: the card that says it is off opens over the call, and is closed as a person would.
+        if page.get_by_test_id('permission-blocked').count():
+            assert page.get_by_test_id('yuhcheck').count() == 0, 'a check-in shows under the card about the camera'
+            page.get_by_test_id('permission-blocked-close').click()
+        page.get_by_test_id('now-phrases').click()
+        page.get_by_test_id('now-tip').wait_for()
+        page.wait_for_timeout(400)
+        return
     if setup == 'm2-hop-from':
         page.get_by_test_id('now-start').click()
         page.get_by_test_id('now-choices-from-menu').click()
@@ -323,7 +353,21 @@ TEXT_CHECK = r"""(name) => {
 }"""
 
 
+POST_ROWS = """(name) => {
+  const out = [];
+  const rows = ['thumbnail', 'topic', 'who', 'comments', 'captions', 'saving'];
+  for (const r of rows) if (!document.querySelector(`[data-testid="post-row-${r}"]`)) out.push(`the ${r} row is missing`);
+  if (name === 'm2-post-rows' && document.querySelector('[data-testid="post-visibility"]')) out.push('Who sees it is open on the screen instead of in its row');
+  if (name === 'm2-post-who' && !document.querySelector('[data-testid="post-who-sheet"] [data-testid="post-visibility"]')) out.push('the Who sees it sheet does not hold the choice');
+  return out;
+}"""
+
+
 def check(page, name):
+    if name in ('m2-post-rows', 'm2-post-who'):
+        return page.evaluate(POST_ROWS, name)
+    if name == 'm2-hop-tip':
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"now-phrases-sheet\"] [data-testid=\"now-tip\"]') && !document.querySelector('[data-testid=\"now-tip-new\"]')") else ['the tip is not first in Phrases, or the spark stayed after it was read']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
     if name in ('m2-text-photo', 'm2-text-drag'):

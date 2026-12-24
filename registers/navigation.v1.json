@@ -1758,6 +1758,25 @@
    "path": "/settings/emails"
   },
   {
+   "id": "settings.permissions",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Permissions"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/permissions"
+  },
+  {
    "id": "settings.feedback",
    "kind": "screen",
    "tab": "profile",
@@ -2154,6 +2173,25 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/business/team"
+  },
+  {
+   "id": "business.apps",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "Apps for the team"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/apps"
   },
   {
    "id": "profile.gifts",

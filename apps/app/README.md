@@ -970,3 +970,13 @@ Checked in `checks/l20.py` (discover-report-who, discover-report-creator, discov
 ### Shop pages on yuhshi.com
 
 See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it on, only after a person approved the thing, never a price, count or star, and no record of who reads a page.
+
+## Safety risk assessment (S1): the eighth join
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Being filmed or heard without knowing | Everyone | The dot while the camera or microphone is on; nothing opened before it is needed; Quick hide turns them and all sound off at once |
+| Pressure to show yourself | Everyone | Sound only or text is offered at the same size as the camera |
+| Someone seeing the screen in a dangerous moment | Everyone | Quick hide |
+| A tip in a call pushes a conversation somewhere unwanted | Both people | Tips are fixed, reviewed lines, never personal, never on a sensitive topic; off in one tap |
+| Listening in calls for profit | Everyone | Tips are chosen on the phone from captions already shown; nothing is kept or sent |

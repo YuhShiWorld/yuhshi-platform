@@ -16,6 +16,8 @@ STATES = [
     ('m3-market-offline', '/market', True, 'm3-offline'),
     ('m3-item', '/market', True, 'm3-item'),
     ('m3-item-zoom', '/market', True, 'm3-item-zoom'),
+    ('m3-item-words', '/market', True, 'm3-item-words'),
+    ('m3-item-words-rate', '/market', True, 'm3-item-words-rate'),
     ('m3-item-licence', '/market', True, 'm3-item-licence'),
     ('m3-item-sound', '/market', True, 'm3-item-sound'),
     ('m3-item-save', '/market', True, 'm3-item-save'),
@@ -47,6 +49,14 @@ STATES = [
     ('m3-store-allow', '/apps/allow?app=app_2&back=https%3A%2F%2Ftutorbridge.com%2Fback&want=name%20languages&state=s&challenge=' + 'a' * 43, True, 'm3-store'),
     ('m3-store-rules', '/market/apps/making', True, 'm3-store-rules'),
     ('m3-store-making', '/market/apps/making', True, 'm3-store'),
+    ('m3-store-family', '/settings/apps', True, 'm3-store-family'),
+    ('m3-store-family-get', '/market/app?id=app_2', True, 'm3-store-family-get'),
+    ('m3-store-family-share', '/market/app?id=app_2', True, 'm3-store-family-share'),
+    ('m3-store-team', '/profile/business/apps', True, 'm3-store-team'),
+    ('m3-store-team-none', '/profile/business/apps', True, 'm3-store-team-none'),
+    ('m3-store-team-app', '/profile/business/apps', True, 'm3-store-team-app'),
+    ('m3-store-team-admin', '/profile/business/apps', True, 'm3-store-team-admin'),
+    ('m3-store-team-get', '/market/app?id=app_2', True, 'm3-store-team-get'),
     ('m3-store-edit', '/market/apps/making', True, 'm3-store-edit'),
     ('m3-store-edit-connected', '/market/apps/making', True, 'm3-store-edit-connected'),
     ('m3-work', '/work', True, 'm3-work'),
@@ -57,6 +67,7 @@ STATES = [
     ('m3-work-mine', '/work/mine', True, 'm3-work'),
     ('m3-work-mine-none', '/work/mine', True, 'm3-work-none'),
     ('m3-work-quoted', '/work/mine', True, 'm3-work-quoted'),
+    ('m3-work-words', '/work/mine', True, 'm3-work-words'),
     ('m3-work-late', '/work/mine', True, 'm3-work-late'),
     ('m3-work-delivered', '/work/mine', True, 'm3-work-delivered'),
     ('m3-work-changes', '/work/mine', True, 'm3-work-changes'),
@@ -123,7 +134,7 @@ APPS = [
     app(5, 'Voice Notes to Text', 'Turn your own recordings into words you can search', category='tools', price=299, stars=4.1, reviews=12),
 ]
 USES = {'app_1': ['languages', 'phrases', 'save'], 'app_2': ['name', 'languages'], 'app_4': ['name', 'market-sales']}
-HAS = {'allowed': ['languages'], 'toAsk': [], 'openedAt': '2026-12-22T10:00:00.000Z', 'ended': False, 'endsAt': None, 'trialUntil': None, 'mayUse': True, 'paidUntil': None, 'orderId': None}
+HAS = {'allowed': ['languages'], 'toAsk': [], 'openedAt': '2026-12-22T10:00:00.000Z', 'ended': False, 'endsAt': None, 'trialUntil': None, 'mayUse': True, 'paidUntil': None, 'orderId': None, 'fromFamily': False, 'shared': False, 'team': None}
 
 
 def made(i, name, kind, state, **more):
@@ -132,7 +143,26 @@ def made(i, name, kind, state, **more):
                'state': state, 'reason': None, 'off': False, 'paused': False, 'hasLive': state == 'listed', 'version': 1, 'running': state == 'listed', 'hasSecret': True, 'missing': [], 'keepsOfPrice': 449, 'people': None}, **more}
 
 
+ORG = 'Okafor Foods and Catering of Enugu'
+
+
+def team_app(a, admin=False, **more):
+    t = {'id': a['id'], 'name': a['name'], 'line': a['line'], 'category': a['category'], 'icon': None, 'free': a['price'] is None, 'state': 'allowed', 'places': 0, 'used': 0, 'running': True, **more}
+    return t if admin else {**t, 'next': 3, 'price': None if a['price'] is None else {'amount': a['price'], 'currency': 'USD', 'monthly': a['monthly']}, 'lines': more.get('lines', [])}
+
+
+def teams(setup, path):
+    admin = setup == 'm3-store-team-admin'
+    lines = [{'id': 'app_2|org_1|5|1', 'places': 5, 'until': '2027-01-24T10:00:00.000Z', 'ended': False, 'orderId': 'ord_1', 'refundUntil': None}, {'id': 'app_2|org_1|1|2', 'places': 1, 'until': '2027-01-29T10:00:00.000Z', 'ended': False, 'orderId': 'ord_2', 'refundUntil': '2027-01-07T10:00:00.000Z'}]
+    bridge = team_app(APPS[1], admin, places=6, used=4, **({} if admin else {'lines': lines}))
+    if '/apps/' in path:
+        return 200, {'ok': True, 'role': 'admin' if admin else 'owner', 'plan': True, 'item': bridge}
+    return 200, {'ok': True, 'id': 'org_1', 'name': ORG, 'role': 'admin' if admin else 'owner', 'plan': setup != 'm3-store-team-none', 'items': [] if setup == 'm3-store-team-none' else [bridge, team_app(APPS[0], admin), team_app(APPS[4], admin, state='not-for-work')]}
+
+
 def store(setup, method, path, q):
+    if path.startswith('/v1/store/teams/'):
+        return teams(setup, path)
     if setup == 'm3-store-offline':
         return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}
     if '/pictures/' in path:
@@ -143,6 +173,8 @@ def store(setup, method, path, q):
         return 200, {'ok': True, 'picks': [] if words or not items else [APPS[0], APPS[2]], 'items': items, 'more': not words and bool(items)}
     if path == '/v1/store/mine':
         full = lambda a, **i: {**a, 'has': True, 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'install': {**HAS, **i}, 'running': True, 'offReason': None}
+        if setup == 'm3-store-family':
+            return 200, {'ok': True, 'family': [APPS[1]], 'items': [full(APPS[0], allowed=['languages'], fromFamily=True), full(APPS[3], allowed=[], mayUse=False)]}
         return 200, {'ok': True, 'items': [] if setup == 'm3-store-empty' else [
             full(APPS[0], allowed=['languages', 'phrases', 'save']), full(APPS[1], allowed=['name'], trialUntil='2099-01-04T10:00:00.000Z'), full(APPS[2], allowed=['languages'], openedAt='2026-10-01T10:00:00.000Z', endsAt='2099-12-30T10:00:00.000Z'),
             {**full(APPS[4], allowed=[]), 'running': False, 'offReason': 'It asked people for their passwords.'}]}
@@ -156,13 +188,13 @@ def store(setup, method, path, q):
     m = re.match(r'^/v1/store/apps/(app_\d)(/\w+)?$', path)
     if m:
         a = next(x for x in APPS if x['id'] == m.group(1))
-        have = {'m3-store-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
+        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
         if m.group(2) == '/allow':
             return 200, {'ok': True, 'install': HAS}
         if m.group(2):
             return 200, {'ok': True, 'answer': {'ok': True, 'value': None}}
         return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
-                                         'family': False, 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
+                                         'family': setup.startswith('m3-store-family'), 'familyHas': setup == 'm3-store-family-get', 'canShare': setup == 'm3-store-family-share', 'teamHas': {'id': 'org_1', 'name': ORG} if setup == 'm3-store-team-get' else None, 'notForWork': ['Night School of Languages'] if setup == 'm3-store-team-get' else [], 'teams': [{'id': 'org_1', 'name': ORG}, {'id': 'org_2', 'name': 'Night School of Languages'}] if setup == 'm3-store-team-get' else [], 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
                                          'install': have, 'has': bool(have), 'refundUntil': None, 'canReview': setup == 'm3-store-review', 'reviewList': [
                                              {'id': 'arv_1', 'stars': 5, 'words': 'Made practising Twi fun. My aunt noticed.', 'usedDays': 21, 'at': '2026-12-20T10:00:00.000Z', 'reply': 'Thank you! More Twi rounds are coming.', 'mine': False},
                                              {'id': 'arv_2', 'stars': 3, 'words': 'Good, but I’d like longer rounds.', 'usedDays': 4, 'at': '2026-12-18T10:00:00.000Z', 'reply': None, 'mine': False}]}}
@@ -200,7 +232,7 @@ def job(setup):
     asked = setup == 'm3-work-quote'
     note = lambda i, by, words='', event=None: {'id': f'wnt_{i}', 'mine': by == who, 'by': by, 'event': event, 'words': words, 'at': f'2026-12-2{i % 4}T10:00:00.000Z'}
     return {'id': 'wjb_1', 'serviceId': 'wsv_1', 'title': 'Logos with a story behind them', 'category': 'design', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it, for the sign and the paper bags. We open in February.', 'wantedDays': 14, 'budget': 15000, 'currency': 'USD',
-            'state': 'asked' if asked else 'quoted' if setup in ('m3-work-quoted', 'm3-work-typing') else 'agreed', 'closedWhy': None, 'role': who, 'other': KOFI if who == 'seller' else LONG, 'quoteNote': None if asked else 'I can start on Monday, and I’ll show you the first idea early.', 'quoteUntil': '2026-12-30T10:00:00.000Z' if setup in ('m3-work-quoted', 'm3-work-typing') else None,
+            'state': 'asked' if asked else 'quoted' if setup in ('m3-work-quoted', 'm3-work-typing', 'm3-work-words') else 'agreed', 'closedWhy': None, 'role': who, 'other': KOFI if who == 'seller' else LONG, 'quoteNote': None if asked else 'I can start on Monday, and I’ll show you the first idea early.', 'quoteUntil': '2026-12-30T10:00:00.000Z' if setup in ('m3-work-quoted', 'm3-work-typing', 'm3-work-words') else None,
             'at': '2026-12-19T10:00:00.000Z', 'briefFiles': [{'id': 'fil_3', 'name': 'The shop front.jpg', 'bytes': 840000, 'ext': 'jpg'}], 'drafts': [], 'closedToWords': False, 'stages': [] if asked else [first, second],
             'notes': [note(1, 'buyer', event='asked'), note(2, 'seller', 'Lovely. Is the loaf a real one you bake, or any loaf?'), note(3, 'buyer', 'A real one! I’ll add a picture of it from the shop.'), note(4, 'buyer', event='file')] + ([] if asked else [note(5, 'seller', event='quoted')])}
 
@@ -237,8 +269,15 @@ def answer(api, method, path, req):
     if m and setup.startswith('m3'):
         at = {'market': 'market', 'app': 'apps', 'work': 'work'}[m.group(1)]
         return 200, {'ok': True, 'on': True, 'link': f'https://yuhshi.com/{at}/the-night-market-of-onitsha-a-graphic-story-in-six-parts-k7fq2m9x'}
+    if path.endswith('/translate') and '-words' in setup:
+        say = lambda i, kind, **t: {'id': i, 'kind': kind, 'from': 'fr', 'texts': t, 'improved': False}
+        return 200, {'ok': True, 'said': [say('lst_1', 'market-listings', about='Six short stories from one night at the Onitsha market, drawn stall by stall. Read it on any phone or e-reader.')] if '/market/' in path else [
+            say('wjb_1-quote', 'messages', note='I can start on Monday, and I’ll show you the first idea early.'), say('wst_1', 'messages', title='First ideas', what='Three ideas on paper, with notes on where each one comes from.'),
+            say('wnt_2', 'messages', words='Good morning! Is the loaf the kind you bake, or any loaf?')]}
     if path.startswith('/v1/work') and api.signed_in:
         return work(setup, method, path, parse_qs(urlparse(req.url).query))
+    if path == '/v1/orgs' and setup.startswith('m3-store-team'):
+        return 200, {'ok': True, 'orgs': [{'id': 'org_1', 'name': ORG, 'role': 'admin' if setup == 'm3-store-team-admin' else 'owner', 'asked': False, 'owner': None}]}
     if path.startswith('/v1/store') and api.signed_in:
         return store(setup, method, path, parse_qs(urlparse(req.url).query))
     if setup == 'm3-item-pay' and path == '/v1/pay/price':
@@ -338,6 +377,10 @@ def prepare_store(page, setup):
                 page.route('**/v1/store/apps/app_1', lambda route: route.fulfill(status=503, json={'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}))
                 tap('store-open')
                 see('store-run-problem')
+    elif setup in ('m3-store-team-app', 'm3-store-team-admin'):
+        tap('team-app-app_2')
+        see('team-app-places')
+        page.wait_for_timeout(300)
     elif setup == 'm3-store-remove':
         tap('store-remove-app_1')
         see('store-remove-yes-app_1')
@@ -417,6 +460,12 @@ def prepare(page, setup):
         which = {'m3-item-pay': 'lst_4', 'm3-item-month': 'lst_6', 'm3-item-licence': 'lst_4', 'm3-item-sound': 'lst_2', 'm3-item-zoom': 'lst_3'}.get(setup, 'lst_1')
         tap(f'market-item-{which}')
         page.get_by_test_id('market-facts').wait_for()
+        if setup.startswith('m3-item-words'):
+            page.get_by_test_id('shop-translated-lst_1').wait_for()
+            if setup.endswith('rate'):
+                page.get_by_test_id('shop-translated-lst_1-rate').click()
+                page.get_by_test_id('translation-sheet').wait_for()
+                page.wait_for_timeout(300)
         if setup == 'm3-item-zoom':
             tap('market-zoom')
             page.get_by_test_id('market-view-zoomed').wait_for(state='attached')

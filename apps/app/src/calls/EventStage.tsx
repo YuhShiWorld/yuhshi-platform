@@ -23,6 +23,9 @@ import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { useLiveStill } from './live-still';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { roomSender } from './peer-media';
+import { useCallMedia } from './use-media';
+import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck } from './CallCheck';
 import { tileLayout } from './GroupStage';
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
@@ -65,11 +68,13 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [room, setRoom] = useState<EventRoomView | null>(null);
-  const [local, setLocal] = useState<MediaStream | null>(null);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
-  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
-  const [cameraTry, setCameraTry] = useState(0);
+  // Your camera and microphone (rule "permissions") open only on stage; the audience's are never asked for.
+  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(room?.youOnStage), need: 'stage', height: NOW.quality.free.height });
+  const localNow = useRef(local);
+  localNow.current = local;
+  const sender = useRef<ReturnType<typeof roomSender> | null>(null);
   const [micOn, setMicOn] = useState(true);
   // In the floating player (owner, 2026-12-23): the room keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
@@ -142,31 +147,6 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     };
   }, [at, session]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Your camera and microphone open only on stage; the audience's are never asked for.
-  useEffect(() => {
-    if (!onStage) {
-      setLocal(null);
-      return;
-    }
-    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) return setCamera('none');
-    setCamera('asking');
-    let live = true;
-    let got: MediaStream | null = null;
-    md.getUserMedia({ video: { facingMode: 'user', height: { ideal: NOW.quality.free.height } }, audio: true }).then(
-      (s) => {
-        if (!live) return s.getTracks().forEach((t) => t.stop());
-        got = s;
-        setLocal(s);
-        setCamera('on');
-      },
-      (e: DOMException) => live && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
-    );
-    return () => {
-      live = false;
-      got?.getTracks().forEach((t) => t.stop());
-    };
-  }, [onStage, cameraTry]);
   useEffect(() => {
     local?.getAudioTracks().forEach((t) => (t.enabled = micOn));
     local?.getVideoTracks().forEach((t) => (t.enabled = camOn));
@@ -174,7 +154,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
 
   // The group server: speakers send once; everyone receives the stage at the size this screen shows.
   useEffect(() => {
-    if (PREVIEW || !room || typeof RTCPeerConnection === 'undefined' || (onStage && camera === 'asking')) return;
+    if (PREVIEW || !room || typeof RTCPeerConnection === 'undefined' || (onStage && !settled)) return;
     let live = true;
     let leave = () => undefined as void;
     void (async () => {
@@ -197,16 +177,19 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
         .on(lk.RoomEvent.ActiveSpeakersChanged, (ps) => setSpeaking(new Set(ps.map((p) => p.identity))));
       await r.connect(pass.data.url, pass.data.token);
       if (!live) return void r.disconnect();
-      if (onStage) for (const t of local?.getTracks() ?? []) await r.localParticipant.publishTrack(t, { simulcast: t.kind === 'video' });
+      sender.current = roomSender(r);
+      sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
       setCaptionLink(null);
+      sender.current = null;
       leave();
     };
-  }, [at, onStage, camera, local, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [at, onStage, settled, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => sender.current?.(local), [local]);
 
   // In the preview nobody is on the other end: whoever is on stage takes turns speaking.
   useEffect(() => {
@@ -298,7 +281,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
         testID={`event-tile-${p.userId}`}
       >
         {p.isYou && camera !== 'on' ? (
-          <SelfCameraOff state={camera} roomy={grid.w >= 150} onRetry={() => setCameraTry((n) => n + 1)} />
+          <SelfCameraOff state={camera} roomy={grid.w >= 150} onRetry={retryCamera} />
         ) : showVideo ? (
           <VideoTile stream={p.isYou ? local : (streams[p.userId] ?? null)} src={p.isYou ? undefined : sampleSrc} muted={p.isYou || !soundOn} mirror={p.isYou} soft={false} label={label} testID={`event-${p.userId}`} />
         ) : (
@@ -306,6 +289,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
             <Icon name="camera-off" color={cinema.inkSoft} />
           </View>
         )}
+        {p.isYou && local ? <MediaDot /> : null}
         <View style={{ position: 'absolute', bottom: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
           {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
           <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{p.isYou ? w.t('group.you') : nameOf(p)}</Text>

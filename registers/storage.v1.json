@@ -383,7 +383,7 @@
    "owner": "app",
    "kind": "your_choice",
    "purpose": {
-    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, and your emoji skin tone and recently used emoji."
+    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, and what you answered about the camera, the microphone and keeping offline data on this device."
    },
    "keepsFor": "until cleared",
    "sizeBudget": 4096,
@@ -736,6 +736,15 @@
   }
  ],
  "changes": [
+  {
+   "date": "2026-12-24",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
+    "en": "Added to your settings on this device: what you answered when YuhShi said why it needs the camera or microphone, or to keep offline data, and when, so it does not ask again for 30 days after a no. Kept on this device only, for the person signed in, and never sent."
+   }
+  },
   {
    "date": "2026-12-24",
    "items": [

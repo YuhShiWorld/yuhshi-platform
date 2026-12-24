@@ -72,6 +72,14 @@ describe('the checkout', () => {
     expect(screen.queryByTestId('checkout')).toBeNull();
   });
 
+  it('says for how long a payment is, for a monthly app or pack too, never "Paid once"', async () => {
+    const { period: _plan, fullMinor: _full, creditMinor: _credit, ...app } = PRICE;
+    await open(() => [200, { ok: true, ...app, kind: 'app', id: 'app_1', title: 'TutorBridge', renews: 'monthly', eachMinor: 499, amountMinor: 499 }]);
+    await ask();
+    await screen.findByTestId('pay-for');
+    expect(plain('pay-for')).toBe('For one month');
+  });
+
   it('when nothing is left to pay it says so in days, and names no payment page', async () => {
     await open(() => [200, { ok: true, ...PRICE, amountMinor: 0, creditMinor: 2499, extraDays: 146, test: true }]);
     await ask();

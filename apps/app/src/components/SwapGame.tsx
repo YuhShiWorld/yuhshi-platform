@@ -12,6 +12,7 @@ import { SWAP_GAMES, answersOf, linesText, playableIn, swapGame, swapGames as G,
 import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Button, Choice, MenuGroup, Row, Text, TextField, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { mayPhotograph } from '../photograph';
 import { drawingPicture } from '../drawing';
 import type { Line } from '../drawing-path';
 import { watchChooser } from '../pick-file';
@@ -147,7 +148,7 @@ export function Clue({ x, base = `/v1/exchanges/${x.id}`, game, who, d, change, 
 
   async function pickVideo(from: 'camera' | 'library') {
     setNote(null);
-    if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setNote(w.t('comments.cameraNeeded'));
+    if (from === 'camera' && !(await mayPhotograph())) return setNote(w.t('comments.cameraNeeded'));
     const stop = Platform.OS === 'web' ? watchChooser(() => setNote(w.t(from === 'camera' ? 'comments.cameraBlocked' : 'comments.filesBlocked'))) : () => {};
     const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['videos'], videoMaxDuration: exchanges.video.maxSeconds, videoExportPreset: lite ? ImagePicker.VideoExportPreset.H264_1280x720 : ImagePicker.VideoExportPreset.H264_1920x1080, videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium };
     const picked = from === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);

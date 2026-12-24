@@ -1,5 +1,10 @@
 import type { NextConfig } from 'next';
 import addresses from '../../registers/addresses.v1.json';
+import permissions from '../../registers/permissions.v1.json';
+
+/** What these pages may use at all (registers/permissions.v1.json pages); the test in packages/registers keeps it like pagePolicy. */
+const open: string[] = permissions.pages.site;
+const policy = [...open.map((f) => `${f}=(self)`), ...permissions.pages.shut.filter((f) => !open.includes(f)).map((f) => `${f}=()`)].join(', ');
 
 const config: NextConfig = {
   transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers', '@yuhshi/icons'],
@@ -19,7 +24,7 @@ const config: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: policy },
           { key: 'X-Frame-Options', value: 'DENY' },
           // Rule 17: HTTPS only, everywhere on yuhshi.com.
           { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },

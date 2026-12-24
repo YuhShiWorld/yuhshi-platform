@@ -42,8 +42,12 @@ describe('the camera tile in a call', () => {
       value: { getUserMedia: () => { asked += 1; return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); } },
     });
     fireEvent.click(screen.getByTestId('now-camera-retry'));
+    // YuhShi says why before the browser asks (rule "permissions").
+    fireEvent.click(await screen.findByTestId('permission-continue', undefined, CALL_WAIT));
     const blocked = await screen.findByTestId('now-camera-off', undefined, CALL_WAIT);
     expect(asked).toBe(1);
+    // The call goes on, and the steps for this browser are there.
+    expect((await screen.findByTestId('permission-blocked')).textContent).toContain('Your camera is off for YuhShi');
     expect(blocked.textContent).toContain('Camera blocked');
     expect(screen.getByTestId('now-camera-retry').textContent).toBe('Try again');
     expect(blocked.querySelector('[aria-label*="Allow the camera and microphone"]')).toBeTruthy();

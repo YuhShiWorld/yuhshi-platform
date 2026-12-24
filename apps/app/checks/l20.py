@@ -1663,6 +1663,9 @@ def run():
                 api.setup = setup
                 page.route('**/v1/**', api.handle)
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
+                # What the browser and this person already said about the camera and microphone (rule "permissions"): yes, so every
+                # call and camera state opens as before; M1's own states look at the asking.
+                page.add_init_script("window.__yuhPermissions = { camera: 'granted', microphone: 'granted', keep: 'granted', said: 'yes' };")
                 if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
                     # These states look at the in-app window; the computer window has its own state (float-desktop).
                     page.add_init_script("try { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true }); } catch (e) {}")
@@ -3112,8 +3115,11 @@ def run():
                 if setup in ('post-yarn', 'post-yarn-who', 'post-yarn-ask'):
                     open_menu(page, 'post-format')
                     page.get_by_test_id('post-format-yarns').click()
-                    page.get_by_test_id('post-yarn-ask').wait_for()
-                    page.get_by_test_id('post-yarn-ask').scroll_into_view_if_needed()
+                    # Minimal controls, step 2: the YuhYarn's choices are one row that opens its sheet.
+                    page.get_by_test_id('post-row-yarn').scroll_into_view_if_needed()
+                    if setup != 'post-yarn':
+                        page.get_by_test_id('post-row-yarn').click()
+                    page.get_by_test_id('post-row-yarn').wait_for()
                     if setup == 'post-yarn-who':
                         page.get_by_test_id('post-yarn-who').click()
                         page.get_by_test_id('yarn-who').wait_for()
@@ -3130,6 +3136,7 @@ def run():
                     page.get_by_test_id('sign-share-read').wait_for()
                     page.wait_for_timeout(400)
                 if setup == 'post-except':
+                    page.get_by_test_id('post-row-who').click()
                     page.get_by_test_id('post-visibility-everyone').click()
                     page.get_by_test_id('post-except').click()
                     page.get_by_test_id('post-except-sheet').wait_for()
@@ -3143,23 +3150,30 @@ def run():
                     fc.value.set_files(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'))
                     page.get_by_test_id('video-editor-done').click()
                     page.get_by_test_id('post-format').wait_for()
-                    open_menu(page, 'post-visibility')
+                    page.get_by_test_id('post-row-who').click()
                     page.get_by_test_id('post-visibility').get_by_role('radio').first.click()
+                    page.keyboard.press('Escape')
+                    page.get_by_test_id('post-who-sheet').wait_for(state='detached')
                     page.get_by_test_id('post-send').click()
                     page.get_by_test_id('post-making-light').wait_for(timeout=20000)
                     page.wait_for_timeout(300)
                 if setup == 'post-thumbnail':
-                    page.get_by_test_id('post-thumbnail').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-thumbnail').click()
+                    page.get_by_test_id('post-thumbnail').wait_for()
                     page.get_by_test_id('post-thumbnail-mode').get_by_role('radio').nth(1).click()
                     page.get_by_test_id('post-thumbnail-frames').wait_for(timeout=15000)
                     page.get_by_test_id('post-thumbnail-frames').scroll_into_view_if_needed()
                     page.wait_for_timeout(400)
                 if setup == 'post-music':
-                    page.get_by_test_id('post-music').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-saving').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-saving').click()
+                    page.get_by_test_id('post-music').wait_for()
                     page.get_by_test_id('post-music').click()
                     page.wait_for_timeout(300)
                 if setup == 'post-saveable':
-                    page.get_by_test_id('post-saveable').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-saving').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-saving').click()
+                    page.get_by_test_id('post-saveable').wait_for()
                     page.get_by_test_id('post-saveable').click()
                     page.wait_for_timeout(300)
                 if setup in ('mine-share', 'mine-shared'):
@@ -3181,12 +3195,16 @@ def run():
                     page.get_by_test_id('mine-saveable-vid_M2').scroll_into_view_if_needed()
                     page.wait_for_timeout(300)
                 if setup == 'post-caption-start':
-                    page.get_by_test_id('post-captions').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-captions').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-captions').click()
+                    page.get_by_test_id('post-captions').wait_for()
                     page.get_by_test_id('post-captions').click()
                     page.get_by_test_id('caption-editor').scroll_into_view_if_needed()
                     page.wait_for_timeout(500)
                 if setup == 'post-captions':
-                    page.get_by_test_id('post-captions').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-captions').scroll_into_view_if_needed()
+                    page.get_by_test_id('post-row-captions').click()
+                    page.get_by_test_id('post-captions').wait_for()
                     page.get_by_test_id('post-captions').click()
                     page.get_by_test_id('caption-draft').fill('Ẹ káàbọ̀ to my kitchen in Lagos, where the jollof is always smoky')
                     page.get_by_test_id('caption-add').click()
@@ -3764,9 +3782,14 @@ def run():
                     }""")
                 tag = f'{name}-{width}-{scheme}-{lang}' + (f'-x{zoom}' if zoom != 1 else '')
                 page.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=False)
+                # Your own small picture in a call: its words and button stay inside it (2026-12-24: at 360 px, 200% text they ran out of it).
+                if page.evaluate("""() => [...document.querySelectorAll('[data-testid^="now-camera-"]:not([data-testid="now-camera-retry"])')].some((t) => { const b = t.getBoundingClientRect(); return b.width > 0 && [...t.querySelectorAll('*')].some((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1); }); })"""):
+                    problems.append('the words in your own picture run out of it')
                 errs = [e for e in errors if 'Failed to load resource' not in e]
                 if problems or errs:
                     report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
+                    # Said at once too: a run that is stopped half way (a time limit, a crash) keeps what it found.
+                    print('L20 found:', report[-1], flush=True)
                 ctx.close()
 
         # Keyboard only: every control on the sign-in screen is reachable and shows focus.

@@ -19,6 +19,14 @@ export const readUses = (kind: string, asked: unknown): AppUse[] | null => {
   return Array.isArray(asked) && asked.every((x) => ok.includes(x as AppUse)) ? ok.filter((u) => asked.includes(u)) : null;
 };
 
+/** Places in an app for the people of a business, as the checkout is asked for them: "app_…|org_…|5|1", the last number telling two purchases apart. */
+export type TeamItem = { id: string; appId: string; orgId: string; n: number };
+export function teamItem(id: string): TeamItem | null {
+  const m = /^([a-z]+_[A-Za-z0-9]+)\|([a-z]+_[A-Za-z0-9]+)\|([1-9]\d{0,3})\|([1-9]\d{0,3})$/.exec(id);
+  return m && Number(m[3]) <= storeRegister.team.placesMax ? { id, appId: m[1]!, orgId: m[2]!, n: Number(m[3]) } : null;
+}
+export const teamItemId = (appId: string, orgId: string, n: number, next: number): string => `${appId}|${orgId}|${n}|${next}`;
+
 export type AppPriceProblem = 'none' | 'both' | 'way' | 'low' | 'high' | 'trial' | 'band';
 export function appPriceProblem(p: AppPrice): AppPriceProblem | null {
   const P = storeRegister.price;

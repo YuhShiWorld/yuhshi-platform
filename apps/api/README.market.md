@@ -35,4 +35,15 @@ Public pages for YuhMarket, YuhStore and YuhWork (`src/modules/shop-public.ts`, 
 | Pressure and popularity | No counts, stars, bestsellers or countdowns | |
 | Watching readers | No cookies, no outside scripts, no record of who read what | |
 
+## Words in the reader's language (2026-12-24)
+
+`src/market/words.ts`, for items, apps, services and the words in a piece of work (rule 40).
+
+| Risk | What stops it | What is left |
+| --- | --- | --- |
+| Someone agrees to work on a wrong translation | A translated quote says that what was written first is what counts; See original is one tap; names of items and apps are never translated | A person may still not read the original |
+| Private words of a piece of work reach someone else | Only its two people can ask, and each gets only what the other wrote; the translation is deleted with its writer's account | The translator (Google Cloud, once connected) reads the words to translate them |
+| A bad or offensive translation stays | One low rating (work) or five (public things) has it made again, and only a version that passes the checks is used; five people calling it offensive hides it for everyone | |
+| A writer doesn't want it | Their choice in Settings, Translating your words, and their kept words, count here too | |
+
 No counts, ratings or bestseller lists are shown to anyone (rule 31).
