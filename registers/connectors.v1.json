@@ -1852,6 +1852,209 @@
    "countries": "global"
   },
   {
+   "id": "share-tiktok",
+   "name": "Post to TikTok",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "Client key",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "Client secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://developers.tiktok.com/apps",
+   "docs": "https://developers.tiktok.com/doc/content-posting-api-get-started",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/tiktok/back. Ask only for user.info.basic, video.publish. Needs TikTok's audit of the Content Posting API (Direct Post); until then posts can only be private."
+  },
+  {
+   "id": "share-instagram",
+   "name": "Post to Instagram",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "Instagram app ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "Instagram app secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://developers.facebook.com/apps",
+   "docs": "https://developers.facebook.com/docs/instagram-platform/content-publishing",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/instagram/back. Ask only for instagram_business_basic, instagram_business_content_publish. Needs Meta's app review for instagram_business_content_publish."
+  },
+  {
+   "id": "share-facebook",
+   "name": "Post to Facebook",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "App ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "App secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://developers.facebook.com/apps",
+   "docs": "https://developers.facebook.com/docs/video-api/guides/reels-publishing",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/facebook/back. Ask only for pages_show_list, pages_read_engagement, pages_manage_posts. Needs Meta's app review for pages_manage_posts."
+  },
+  {
+   "id": "share-youtube",
+   "name": "Post to YouTube",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "OAuth client ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "OAuth client secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://console.cloud.google.com/apis/credentials",
+   "docs": "https://developers.google.com/youtube/v3/docs/videos/insert",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/youtube/back. Ask only for https://www.googleapis.com/auth/youtube.upload, https://www.googleapis.com/auth/youtube.readonly. Needs Google's audit of the YouTube Data API project; until then uploads can only be private."
+  },
+  {
+   "id": "share-x",
+   "name": "Post to X",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "OAuth 2.0 client ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "OAuth 2.0 client secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://developer.x.com/en/portal/dashboard",
+   "docs": "https://docs.x.com/x-api/media/quickstart/media-upload-chunked",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/x/back. Ask only for tweet.read, tweet.write, users.read, media.write, offline.access. Needs an X API plan that allows posting with media."
+  },
+  {
+   "id": "share-linkedin",
+   "name": "Post to LinkedIn",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "Client ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "Client secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://www.linkedin.com/developers/apps",
+   "docs": "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/videos-api",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/linkedin/back. Ask only for openid, profile, w_member_social. Needs LinkedIn's Share on LinkedIn product for the app."
+  },
+  {
+   "id": "share-threads",
+   "name": "Post to Threads",
+   "roles": [
+    "share-out"
+   ],
+   "status": "ready",
+   "integration": "oauth",
+   "countries": "global",
+   "fields": [
+    {
+     "id": "clientId",
+     "label": "Threads app ID",
+     "secret": false
+    },
+    {
+     "id": "clientSecret",
+     "label": "Threads app secret",
+     "secret": true
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://developers.facebook.com/apps",
+   "docs": "https://developers.facebook.com/docs/threads/posts",
+   "test": "manual",
+   "note": "Share Out's direct posting (L22), in CruxOmni Group's name. Authorised redirect address: https://app.yuhshi.com/v1/share/links/threads/back. Ask only for threads_basic, threads_content_publish. Needs Meta's app review for threads_content_publish; until then only YuhShi's own test accounts."
+  },
+  {
    "id": "metadefender",
    "name": "MetaDefender Cloud (OPSWAT)",
    "roles": [

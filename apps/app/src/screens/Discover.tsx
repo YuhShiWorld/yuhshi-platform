@@ -4,7 +4,7 @@ import { PaidLabel } from '../components/PaidLabel';
 import { openDrop } from '../drops';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useWritingBar } from '../typing';
-import { ActivityIndicator, Animated, Image, PanResponder, type GestureResponderEvent, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Animated, Image, Linking, PanResponder, type GestureResponderEvent, PixelRatio, Platform, Pressable, ScrollView, Share, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -39,8 +39,9 @@ import { useSaveRing } from '../save/use-save-ring';
 import { savePhoto } from '../save/save';
 import { CardFill, TextCard, TextCardWords, type TextCardValue } from '../components/TextCard';
 import { useMentionProblem } from '../components/Mentions';
-import { canShareOut, shareOut } from '../save/share-out';
-import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
+import { canShareOut, makeShareFiles, shareOut } from '../save/share-out';
+import { connectAccount, disconnectAccount, finished, postDirect, useDirectPosts, useShareLinks, type DirectPost, type ShareLink, type TikTokCreator } from '../share-direct';
+import { accountName, directFor, partsFor, platformsFor, type AccountId } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
@@ -1984,7 +1985,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           <GiftsSheetBody creator={who} picked={gift} onPick={setGift} />
         </BottomSheet>
       ) : null}
-      <ShareOutSheet id={item.id} kind={item.source?.kind ?? (item.format as EndKind)} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} />
+      <ShareOutSheet id={item.id} kind={item.source?.kind ?? (item.format as EndKind)} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} title={item.title ?? null} />
       {/* YuhSave opens Save to (owner, 2026-12-17): Save to phone, then Watch later, Favourites and your own lists. */}
       <SaveToSheet videoId={item.id} open={sheet === 'save'} onClose={() => setSheet(null)} onPhone={() => void save()} phoneOff={!item.saveable && !mineVideo} onHolding={setInList} testID="save-to" />
       {cardMenu ? (
@@ -4033,7 +4034,7 @@ function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; 
  */
 function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () => void }) {
   const { snap } = useApp();
-  return <ShareOutSheet id={v.id} kind={v.format as EndKind} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} />;
+  return <ShareOutSheet id={v.id} kind={v.format as EndKind} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} title={v.title ?? null} />;
 }
 
 /**
@@ -4041,7 +4042,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
  * handed to the phone's share sheet. Your own videos, and other people's when they let people save them (owner,
  * 2026-12-03); then their @username always stays under the mark. Nothing is posted by YuhShi.
  */
-export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void }) {
+export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose, title }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void; title?: string | null }) {
   const v = { id, seconds, captions };
   const { w, session, snap, platform, lite } = useApp();
   const list = platformsFor(snap.me?.country ?? null);
@@ -4051,12 +4052,67 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
   const [busy, setBusy] = useState<number | null>(null);
   const [note, setNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  // Direct posting (owner, 2026-12-24): your own videos go straight to the place chosen on a connected account.
+  const { links, reload } = useShareLinks(session.api, open && own);
+  const { posts, reload: reloadPosts, again } = useDirectPosts(session.api, v.id, open && own);
+  const [words, setWords] = useState(title ?? '');
+  const [tiktok, setTiktok] = useState<TikTokCreator | null>(null);
+  const [privacy, setPrivacy] = useState<string | null>(null);
+  const [allow, setAllow] = useState({ comments: true, duet: true, stitch: true });
+  const [connecting, setConnecting] = useState(false);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   const name = (p: (typeof list)[number]) => (p.id === 'anywhere' ? w.t('share.anywhere') : p.id === 'whatsapp-chat' ? w.t('share.whatsappChats') : p.name);
   const p = list.find((x) => x.id === chosen) ?? list[0]!;
-  const go = (
+  const direct = own ? directFor(p) : null;
+  const link: ShareLink | null = direct ? (links?.find((l) => l.account === direct.account) ?? null) : null;
+  const linked = link?.state === 'connected';
+  const acct = direct ? accountName(direct.account as AccountId) : '';
+  const offline = snap.connection === 'offline';
+  useEffect(() => {
+    if (!linked || direct?.account !== 'tiktok') return setTiktok(null);
+    void session.api.get<{ creator: TikTokCreator }>('/v1/share/links/tiktok/creator').then((r) => r.ok && setTiktok(r.data.creator));
+  }, [linked, direct?.account, session]);
+  const make = () =>
+    makeShareFiles({
+      uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
+      ...(kind ? { kind } : {}),
+      ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
+      platform: p,
+      username: username || !own ? credit : null,
+      captions: v.captions ?? null,
+      burnCaptions: burn,
+      viewerLang: w.lang,
+      rtl: w.dir === 'rtl',
+      lite,
+      onProgress: (k) => setBusy(Math.round(k * 100)),
+    });
+  const postNow = async () => {
+    setBusy(0);
+    setNote(null);
+    const made = await make();
+    if ('state' in made) {
+      setBusy(null);
+      return setNote({ tone: 'warning', text: made.state === 'unsupported' ? w.t('share.direct.notHere') : w.t('save.videoFailed') });
+    }
+    const sent = await postDirect(session.api, { video: v.id, destination: p.id, files: made.files, caption: words.trim(), tiktok: direct?.account === 'tiktok' && privacy ? { privacy, ...allow } : null });
+    setBusy(null);
+    const bad = sent.find((r) => !r.ok);
+    if (bad && !bad.ok) setNote({ tone: 'warning', text: bad.kind === 'offline' ? w.t('share.direct.offline') : (bad.message ?? w.t('common.somethingWrong')) });
+    void reloadPosts();
+  };
+  const go = linked ? (
+    <Button
+      fullWidth
+      icon="send"
+      label={direct?.account === 'tiktok' && !privacy ? w.t('share.direct.chooseWho') : w.t('share.direct.post', { platform: name(p) })}
+      loading={busy !== null}
+      disabled={offline || (direct?.account === 'tiktok' && !privacy)}
+      onPress={() => void postNow()}
+      testID={`share-post-${v.id}`}
+    />
+  ) : (
     <Button
       fullWidth
       icon="share"
@@ -4088,12 +4144,24 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
       testID={`share-go-${v.id}`}
     />
   );
-  // Its own sheet: the platforms scroll, Make it stays at the bottom (owner 2026-12-03).
+  const connect = async () => {
+    if (!direct) return;
+    setConnecting(true);
+    const r = await connectAccount(session.api, direct.account);
+    setConnecting(false);
+    if (!r.ok) setNote({ tone: 'warning', text: r.kind === 'offline' ? w.t('share.direct.offline') : (r.message ?? w.t('common.somethingWrong')) });
+  };
+  const nameOf = (dest: string) => {
+    const x = list.find((y) => y.id === dest);
+    return x ? name(x) : dest;
+  };
+  const recent = posts.slice(-6);
+  // Its own sheet: the platforms scroll, the button stays at the bottom (owner 2026-12-03).
   return (
     <AppSheet open={open} title={w.t('share.button')} onClose={onClose} footer={go} testID={`share-sheet-${v.id}`}>
     <View style={{ gap: space.md }} testID={`share-panel-${v.id}`}>
       <Text variant="label.control">{w.t('share.where')}</Text>
-      <Text variant="meta.footnote" tone="secondary">{w.t('share.whereHint')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t(own ? 'share.direct.whereHint' : 'share.whereHint')}</Text>
       <Choice<string>
         label={w.t('share.where')}
         flush
@@ -4101,20 +4169,91 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
         onChange={(x) => {
           setChosen(x);
           setNote(null);
+          setPrivacy(null);
         }}
         testID={`share-platform-${v.id}`}
         options={list.map((x) => {
           const n = partsFor(v.seconds, x.maxSeconds).length;
-          return { value: x.id, label: name(x), hint: [w.t(`share.shape.${x.shape}` as WordKey), n > 1 ? w.tn('share.parts', n) : null].filter(Boolean).join(' · ') };
+          const d = own ? directFor(x) : null;
+          const on = d ? links?.find((l) => l.account === d.account)?.state === 'connected' : false;
+          return { value: x.id, label: name(x), hint: [on ? w.t('share.direct.straight') : null, w.t(`share.shape.${x.shape}` as WordKey), n > 1 ? w.tn('share.parts', n) : null].filter(Boolean).join(' · ') };
         })}
       />
+      {direct ? (
+        <View style={{ gap: space.sm }} testID={`share-direct-${v.id}`}>
+          {link?.state === 'connected' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs }}>
+              <Text variant="body.secondary" style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }} testID={`share-direct-via-${v.id}`}>{link.handle ? w.t('share.direct.via', { handle: handleText(link.handle), account: acct }) : w.t('share.direct.viaNoName', { account: acct })}</Text>
+              <Button size="sm" variant="secondary" label={w.t('share.direct.disconnect')} accessibilityLabel={w.t('share.direct.disconnectLabel', { account: acct })} onPress={() => void disconnectAccount(session.api, direct.account).then(() => reload())} testID={`share-disconnect-${v.id}`} />
+            </View>
+          ) : link?.state === 'not-set-up' || !link ? (
+            <Text variant="meta.footnote" tone="secondary" testID={`share-direct-not-set-up-${v.id}`}>{w.t('share.direct.notSetUp', { account: acct })}</Text>
+          ) : (
+            <View style={{ gap: space.xs }}>
+              {link.state === 'again' ? <Banner tone="warning" icon="failed" message={w.t('share.direct.again', { account: acct })} testID={`share-direct-again-${v.id}`} /> : <Text variant="meta.footnote" tone="secondary">{w.t('share.direct.connectHint', { account: acct })}</Text>}
+              <View style={{ alignItems: 'flex-start' }}>
+                <Button size="sm" variant="secondary" icon="link" label={w.t('share.direct.connect', { account: acct })} loading={connecting} disabled={offline} onPress={() => void connect()} testID={`share-connect-${v.id}`} />
+              </View>
+            </View>
+          )}
+          {link?.onlyFor && !linked ? <Text variant="meta.footnote" tone="secondary">{w.t('share.direct.onlyFor', { account: acct, who: link.onlyFor })}</Text> : null}
+          {linked ? <TextField label={w.t('share.direct.words')} hint={w.t('share.direct.wordsHint', { account: acct })} value={words} onChangeText={setWords} maxLength={direct.account === 'x' ? 280 : direct.account === 'threads' ? 500 : 2200} counter multiline testID={`share-words-${v.id}`} /> : null}
+          {linked && direct.account === 'tiktok' && tiktok ? (
+            <View style={{ gap: space.sm }} testID={`share-tiktok-${v.id}`}>
+              {tiktok.nickname ? <Text variant="meta.footnote" tone="secondary">{w.t('share.direct.tiktokAs', { name: `\u2068${tiktok.nickname}\u2069` })}</Text> : null}
+              <Choice<string>
+                label={w.t('share.direct.tiktokWho')}
+                flush
+                layout="list"
+                value={privacy}
+                onChange={setPrivacy}
+                options={tiktok.privacy.map((o) => ({ value: o, label: w.t(`share.direct.privacy.${o}` as WordKey) }))}
+                testID={`share-tiktok-who-${v.id}`}
+              />
+              {tiktok.commentOff ? null : <Check flush label={w.t('share.direct.comments')} checked={allow.comments} onChange={(on) => setAllow((a) => ({ ...a, comments: on }))} testID={`share-tiktok-comments-${v.id}`} />}
+              {tiktok.duetOff ? null : <Check flush label={w.t('share.direct.duet')} checked={allow.duet} onChange={(on) => setAllow((a) => ({ ...a, duet: on }))} testID={`share-tiktok-duet-${v.id}`} />}
+              {tiktok.stitchOff ? null : <Check flush label={w.t('share.direct.stitch')} checked={allow.stitch} onChange={(on) => setAllow((a) => ({ ...a, stitch: on }))} testID={`share-tiktok-stitch-${v.id}`} />}
+              <Text variant="meta.footnote" tone="secondary">{w.t('share.direct.tiktokTerms')}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : own && p.id !== 'anywhere' ? (
+        <Text variant="meta.footnote" tone="secondary" testID={`share-screen-hint-${v.id}`}>{w.t('share.direct.screenHint', { platform: name(p) })}{p.id === 'whatsapp-status' ? ` ${w.t('share.direct.statusHint')}` : ''}</Text>
+      ) : null}
       {own ? <Check flush label={w.t('share.username')} hint={w.t('share.usernameHint')} checked={username} onChange={setUsername} testID={`share-username-${v.id}`} /> : <Text variant="meta.footnote" tone="secondary">{w.t('share.creditNote', { name: credit ? handleText(credit) : w.t('video.someone') })}</Text>}
       {v.captions ? <Check flush label={w.t('share.captions')} hint={w.t('share.captionsHint')} checked={burn} onChange={setBurn} testID={`share-captions-${v.id}`} /> : null}
-      <Text variant="meta.footnote" tone="secondary">{w.t('share.markNote')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t(linked ? 'share.direct.markNote' : 'share.markNote')}</Text>
       {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'failed'} message={note.text} testID={`share-note-${v.id}`} /> : null}
       {busy !== null ? <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`share-making-${v.id}`}>{w.t('share.making', { percent: busy })}</Text> : null}
+      {recent.length ? (
+        <View style={{ gap: space.xs }} testID={`share-posts-${v.id}`}>
+          <Text variant="label.control">{w.t('share.direct.list')}</Text>
+          {recent.map((x) => <DirectPostRow key={x.id} post={x} place={nameOf(x.destination)} onAgain={() => void again(x.id)} onConnect={() => void connect()} />)}
+        </View>
+      ) : null}
     </View>
     </AppSheet>
+  );
+}
+
+/** A post's address opens in a new tab on the web (YuhShi stays where it was) and in the platform's app on phones. */
+const openOutside = (url: string) => (Platform.OS === 'web' && typeof window !== 'undefined' ? void window.open(url, '_blank', 'noopener') : void Linking.openURL(url).catch(() => undefined));
+
+/** One post sent straight to a platform: where, its state in words, and what can be done next. */
+function DirectPostRow({ post, place, onAgain, onConnect }: { post: DirectPost; place: string; onAgain: () => void; onConnect: () => void }) {
+  const { w } = useApp();
+  const where = post.parts > 1 ? `${place} · ${w.t('share.direct.part', { part: post.part, parts: post.parts })}` : place;
+  const said = w.t(`share.direct.state.${post.state}` as WordKey);
+  return (
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }} testID={`share-post-row-${post.id}`}>
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: space.xxs }}>
+        <Text variant="body.secondary">{`${where} · ${said}`}</Text>
+        {post.problem && finished(post) && post.state !== 'posted' ? <Text variant="meta.footnote" tone="secondary">{post.problem}</Text> : null}
+      </View>
+      {post.state === 'posted' && post.link ? <Button size="sm" variant="secondary" label={w.t('share.direct.open')} accessibilityLabel={w.t('share.direct.openLabel', { place })} onPress={() => openOutside(post.link!)} testID={`share-post-open-${post.id}`} /> : null}
+      {post.state === 'failed' ? <Button size="sm" variant="secondary" label={w.t('common.tryAgain')} onPress={onAgain} testID={`share-post-again-${post.id}`} /> : null}
+      {post.state === 'attention' ? <Button size="sm" variant="secondary" label={w.t('share.direct.signIn')} onPress={onConnect} testID={`share-post-connect-${post.id}`} /> : null}
+    </View>
   );
 }
 
