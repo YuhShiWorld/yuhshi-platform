@@ -142,7 +142,11 @@ function ReportList({ data, open, share }: { data: InsightsHome; open: (x: Liste
                 <Text variant="body.secondary" style={{ flex: cols[1], minWidth: 0 }}>{dayWords(w, x.at.slice(0, 10))}</Text>
               </Pressable>
               <View style={{ flex: cols[2], minWidth: 0, alignItems: 'flex-start' }}>
-                {x.sharedWith === null || (x.kind === 'survey' && x.state !== 'open' && x.state !== 'closed') ? <Text variant="body.secondary" tone="secondary">{x.sharedWith === null ? who(x) : ''}</Text> : <Button size="sm" variant="ghost" label={who(x)} accessibilityLabel={`${w.t('ins.shareWith')}: ${x.name}. ${who(x)}`} onPress={() => share(x)} testID={`ins-shared-${x.id}`} />}
+                {x.sharedWith === null || (x.kind === 'survey' && x.state !== 'open' && x.state !== 'closed') ? <Text variant="body.secondary" tone="secondary">{x.sharedWith === null ? who(x) : ''}</Text> : (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('ins.shareWith')}: ${x.name || w.t('ins.untitled')}. ${who(x)}`} onPress={() => share(x)} style={({ pressed }) => ({ alignSelf: 'stretch', minHeight: touchTarget.min, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })} testID={`ins-shared-${x.id}`}>
+                    <Text variant="body.secondary" tone="link">{who(x)}</Text>
+                  </Pressable>
+                )}
               </View>
             </View>
           ))}
