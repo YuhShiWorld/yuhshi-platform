@@ -441,6 +441,8 @@ def prepare(page, setup):
         page.get_by_test_id('assist-send').click()
         page.get_by_test_id('assist-keep-open').wait_for()
         if setup.endswith('sheet'):
+            # The answer has come to its place once the keyboard has gone (400 ms): tapped as a person would, after that.
+            page.wait_for_timeout(700)
             page.get_by_test_id('assist-keep-open').click()
             page.get_by_test_id('keepup-keep').wait_for()
         page.wait_for_timeout(500)

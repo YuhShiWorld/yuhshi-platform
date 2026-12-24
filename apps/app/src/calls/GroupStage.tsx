@@ -107,6 +107,22 @@ export function tileLayout(count: number, width: number, height: number, gap: nu
   return { cols, w, h, scroll: rows * h + gap * (rows - 1) > height + 1 };
 }
 
+/** The line at the top of a picture with who it is, flag included. */
+const NAME_LINE = iconSize.md + space.xs;
+/**
+ * How far the captions sit below the pictures: nothing while the last row has room for its name above them, otherwise
+ * just enough that a caption never covers a name (small screens, very large text).
+ */
+export function captionTuck(count: number, width: number, height: number, gap: number, captions: number): number {
+  if (!captions) return 0;
+  const most = Math.ceil(captions) + gap;
+  for (let t = 0; t < most; t += 4) {
+    const g = tileLayout(count, width, height - t, gap);
+    if (!g.scroll && g.h + t >= captions + gap + NAME_LINE) return t;
+  }
+  return most;
+}
+
 export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
   const { w, session, snap, prefs } = useApp();
   const cinema = cinemaFor('dark');
@@ -165,6 +181,8 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const [giftSpeaker, setGiftSpeaker] = useState<string | null>(null);
   const giftsSeen = useRef<Set<string>>(new Set());
   const [area, setArea] = useState({ w: 0, h: 0 });
+  // How tall the captions over the pictures are now.
+  const [captionsTall, setCaptionsTall] = useState(0);
   const frames = useRef<Record<string, string[]>>({});
   const done = useRef(onDone);
   done.current = onDone;
@@ -394,7 +412,10 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const strip = large ? tiles.filter((p) => p.userId !== large.userId) : [];
   // Until the pictures' space is measured (first frame), a fair guess from the screen, so nothing blinks in empty.
   const space_ = { w: area.w || width - 2 * edge, h: area.h || height * 0.5 };
-  const grid = tileLayout(tiles.length, space_.w, space_.h, space.xs);
+  // Captions lie over the foot of the grid; the names then sit at the top of each picture, and stay clear of them.
+  const namesTop = captionsOn && !alone && !onBreak && layout === 'grid';
+  const tuck = namesTop ? captionTuck(tiles.length, space_.w, space_.h, space.xs, captionsTall) : 0;
+  const grid = tileLayout(tiles.length, space_.w, space_.h - tuck, space.xs);
   // The preview has nobody on the other end: one person's greeting stands in for their words.
   const firstOther = view.people.find((p) => !p.isYou && p.state === 'in');
   const captions = useLiveCaptions(captionLink, {
@@ -407,8 +428,6 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const middleBusy = onBreak || alone || videoOut || Boolean(view.wrapUntil) || checkShown;
   const stripSide = Math.round(Math.min(110, Math.max(64, Math.min(width, height) * 0.2)));
 
-  // Captions lie over the foot of the grid; the names then sit at the top of each picture.
-  const namesTop = captionsOn && !alone && !onBreak && layout === 'grid';
   const tile = (p: RoomPerson, style: object, small = false) => {
     // A narrow picture keeps only the icon in the middle and the name at the foot (all of it is read out).
     const narrow = small || (layout === 'grid' && grid.w < NARROW_TILE);
@@ -455,7 +474,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   };
 
   const pictures = (
-    <View style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="group-pictures">
+    <View style={{ flex: 1, minHeight: 0, marginBottom: tuck }} testID="group-pictures">
       {large ? (
         <View style={{ flex: 1, gap: space.xs }}>
           {tile(large, { flex: 1 })}
@@ -542,11 +561,11 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
             )}
 
             {/* Live captions lie over the foot of the pictures, like a video's captions, so they never squeeze them. */}
-            <View style={{ flex: 1, minHeight: 0 }}>
+            <View style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
               {pictures}
               {captionsOn && !alone && !onBreak ? (
                 // Over the foot of the grid; at the top in the overlay layout, whose small pictures sit at the foot.
-                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', ...(layout === 'overlay' ? { top: space.xs } : { bottom: space.xs }) }} testID="call-captions-over">
+                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', ...(layout === 'overlay' ? { top: space.xs } : { bottom: tuck ? 0 : space.xs }) }} onLayout={(e: LayoutChangeEvent) => setCaptionsTall(e.nativeEvent.layout.height)} testID="call-captions-over">
                   <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(view.people.find((p) => p.userId === id))} compact />
                 </View>
               ) : null}

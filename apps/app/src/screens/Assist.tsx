@@ -42,6 +42,9 @@ export function Assist({ nav }: { nav: Navigate }) {
   // YuhShi's newest posts, fetched without the question (null: not here yet, or no connection).
   const [posts, setPosts] = useState<Post[] | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** The two looks that bring an answer into place; a finger already on the screen ends them, so nothing moves under it. */
+  const settling = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const touched = () => settling.current.forEach(clearTimeout);
   const next = useRef(0);
   const questionY = useRef(0);
   useWritingBar();
@@ -107,6 +110,7 @@ export function Assist({ nav }: { nav: Navigate }) {
     if (!lastId) return;
     // Your question goes to the top and its answer reads down from it; once more when the keyboard has gone.
     const timers = [60, 400].map((ms) => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, questionY.current - space.xs), animated: false }), ms));
+    settling.current = timers;
     return () => timers.forEach(clearTimeout);
   }, [lastId]);
 
@@ -118,7 +122,7 @@ export function Assist({ nav }: { nav: Navigate }) {
   const facts = new Map(A.facts.map((f) => [f.id, f]));
   const bubble = (m: Turn) => ({ alignSelf: m.mine ? ('flex-end' as const) : ('flex-start' as const), maxWidth: P.bubbleShare, borderRadius: P.bubbleRadius, paddingHorizontal: P.bubbleInline, paddingVertical: P.bubbleBlock, backgroundColor: m.mine ? colors.selected.fill : colors.background.card, ...(m.mine ? {} : { borderWidth: 1, borderColor: colors.border.subtle }) });
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background.canvas }} testID="assist">
+    <View style={{ flex: 1, backgroundColor: colors.background.canvas }} onTouchStart={touched} onPointerDown={touched} testID="assist">
       <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: edge, paddingVertical: space.md }} testID="assist-list">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center', gap: space.md }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
