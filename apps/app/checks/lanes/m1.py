@@ -45,6 +45,14 @@ STATES = [
     ('m1-emails-new', '/settings/emails', True, 'm1-emails-new'),
     ('m1-emails-end', '/settings/emails', True, 'm1-emails-end'),
     ('m1-emails-one', '/settings/emails', True, 'm1-emails-one'),
+    ('m1-permissions', '/settings/permissions', True, 'm1-permissions'),
+    ('m1-permissions-end', '/settings/permissions', True, 'm1-permissions-end'),
+    ('m1-permissions-one', '/settings/permissions', True, 'm1-permissions-one'),
+    ('m1-perm-film', '/settings/permissions', True, 'm1-perm-film'),
+    ('m1-perm-call', '/now', True, 'm1-perm-call'),
+    ('m1-perm-call-quiet', '/now', True, 'm1-perm-call-quiet'),
+    ('m1-perm-call-blocked', '/now', True, 'm1-perm-call-blocked'),
+    ('m1-perm-beside', '/now', True, 'm1-perm-beside'),
     ('m1-find-me', '/settings/safety', True, 'm1-find-me'),
     ('m1-search', '/settings', True, 'm1-search'),
     ('m1-search-more', '/settings', True, 'm1-search-more'),
@@ -169,6 +177,12 @@ def answer(api, method, path, req):
         return 200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_k1', 'setting': {'level': 'everything', 'kinds': {}, 'roundUp': 'daily', 'where': ['letter'], 'pausedUntil': None, 'liveThroughQuiet': False}}]}
     if setup == 'm1-keep-up-sound' and path == '/v1/me/keep-up-settings':
         return 200, {'ok': True, 'settings': [{'target': 'person', 'targetId': 'usr_k1', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': True, 'sound': 'tine'}}]}
+    if setup.startswith(('m1-perm-call', 'm1-perm-beside')) and path == '/v1/now' and method == 'GET':
+        other = {'userId': 'usr_k1', 'username': 'lucia.torres', 'displayName': 'Lucía Torres', 'country': 'ES', 'languages': ['es', 'en'], 'avatar': None, 'hasPhoto': False}
+        return 200, {'ok': True, 'open': True, 'preview': True, 'ageChecked': True, 'plus': False, 'gender': 'man', 'genderMatching': {'open': True, 'womenOnlyFree': False}, 'callsLeftToday': None, 'quality': {'wifi': 360, 'mobile': 360}, 'ads': False,
+                     'call': {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': True, 'theyReady': True, 'ended': None, 'makesOffer': True}}
+    if path == '/v1/passkeys' and setup.startswith('m1-permissions'):
+        return 200, {'ok': True, 'passkeys': [{'id': 'pk1', 'name': 'Phone', 'createdAt': '2026-12-01T10:00:00.000Z', 'lastUsedAt': None}]}
     if path == '/v1/notifications' and setup.startswith('m1-keep-up-news'):
         return 200, {'ok': True, 'unread': 1, 'items': [
             {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': None},
@@ -396,6 +410,41 @@ def prepare(page, setup):
         page.get_by_test_id('keepup-level-live-only').click()
         page.get_by_test_id('keepup-sound').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
+        return
+    if setup.startswith('m1-perm'):
+        # What this browser and person said: a camera blocked and a microphone allowed in Settings, nothing yet in the rest.
+        says = "{ camera: 'blocked', microphone: 'granted', keep: 'ask' }" if setup.startswith('m1-permissions') else "{ camera: 'blocked', microphone: 'granted', said: 'yes' }" if setup.endswith('blocked') else "{ camera: 'ask', microphone: 'ask' }"
+        page.add_init_script(f"window.__yuhPermissions = {says}; window.__yuhPush = 'off';")
+        if setup == 'm1-perm-beside':
+            page.add_init_script("navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined);")
+        page.reload()
+        if setup.startswith('m1-permissions'):
+            page.get_by_test_id('permissions-alerts').wait_for()
+            if setup == 'm1-permissions-end':
+                page.get_by_test_id('permissions-never').scroll_into_view_if_needed()
+            if setup == 'm1-permissions-one':
+                page.get_by_test_id('permission-camera').click()
+                page.get_by_test_id('permission-steps').wait_for()
+        elif setup == 'm1-perm-film':
+            page.get_by_test_id('tab-create').click()
+            page.get_by_test_id('create').wait_for()
+            # Nothing is asked for on YuhShi, which films nothing yet; a filming mode asks.
+            page.wait_for_timeout(500)
+            assert page.get_by_test_id('permission-continue').count() == 0, 'asked for the camera before anything films'
+            page.keyboard.press('1')
+            page.get_by_test_id('permission-continue').wait_for()
+        elif setup.endswith('blocked'):
+            page.get_by_test_id('permission-blocked').wait_for()
+        else:
+            page.get_by_test_id('permission-continue').wait_for()
+            page.wait_for_timeout(400)
+            if setup == 'm1-perm-call-quiet':
+                page.get_by_test_id('permission-sound').click()
+                page.get_by_test_id('now-camera-quiet').wait_for()
+            if setup == 'm1-perm-beside':
+                page.get_by_test_id('permission-continue').click()
+                page.get_by_test_id('now-call').wait_for()
+        page.wait_for_timeout(500)
         return
     if setup.startswith('m1-keep-up-news'):
         page.get_by_test_id('note-evt_r1').click()

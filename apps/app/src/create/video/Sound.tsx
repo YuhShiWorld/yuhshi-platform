@@ -7,6 +7,7 @@ import { acceptFor, media, pickedOk } from '@yuhshi/registers/media';
 import { space } from '@yuhshi/tokens';
 import { Button, Check, Icon, IconButton, Row, Slider, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../../context';
+import { mayStart } from '../../permissions';
 import { pickSoundFile, watchChooser } from '../../pick-file';
 import { AppSheet } from '../../components/AppSheet';
 import { clampVolume, DUCK, isQuiet, FADE_IN_SECONDS, FADE_OUT_SECONDS, playLength, preciseClock, type AddedSound, type VideoEdit } from './timeline';
@@ -247,8 +248,7 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
   async function startVoice() {
     setNote(null);
     try {
-      const p = await requestRecordingPermissionsAsync();
-      if (!p.granted) return setNote(w.t('videoEditor.micNeeded'));
+      if (!(await mayStart('voice')) || !(await requestRecordingPermissionsAsync()).granted) return setNote(w.t('videoEditor.micNeeded'));
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       onRecording(true);

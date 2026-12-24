@@ -19,8 +19,10 @@ const HelpCentre = sup('HelpCentre');
 const KeepUpNews = lazy(() => import('../screens/KeepUpNews').then((m) => ({ default: m.KeepUpNews })));
 const KeepUpsAll = lazy(() => import('../screens/KeepUpsAll').then((m) => ({ default: m.KeepUpsAll })));
 const Emails = lazy(() => import('../screens/Emails').then((m) => ({ default: m.Emails })));
+const Permissions = lazy(() => import('../screens/Permissions').then((m) => ({ default: m.Permissions })));
 
 export const m1: LaneScreens = {
+  'settings.permissions': { title: 'perm.title', show: (nav) => <Permissions nav={nav} /> },
   'settings.emails': { title: 'emails.title', show: (nav) => <Emails nav={nav} /> },
   'settings.keep-ups': { title: 'keepAll.title', show: (nav) => <KeepUpsAll nav={nav} /> },
   'keep-up-news': { title: 'news.screen', show: (nav) => <KeepUpNews nav={nav} /> },

@@ -14,8 +14,8 @@ afterEach(() => {
 });
 const dev = { id: 'usr_dev', name: 'LinguaWorks', verified: true };
 const card = (over: object = {}) => ({ id: 'app_1', code: 'a7m2p9q1', name: 'PhraseQuest', line: 'A phrase game', kind: 'mini-app', category: 'learning', lite: true, icon: null, stars: null, reviews: null, price: null, currency: 'USD', monthly: false, trialDays: 0, dev, has: false, mine: false, pick: false, ...over });
-const install = (over: object = {}) => ({ allowed: [], toAsk: ['languages', 'save'], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, ...over });
-const full = (over: object = {}) => ({ ...card(), about: 'Match phrases with their meaning.', uses: ['languages', 'save'], keeps: 'Your game progress', languages: ['en'], offline: 'yes', bytes: 9000, family: false, age: 18, version: 1, whatsNew: null, site: null, priceCountry: null, running: true, offReason: null, pictures: [], install: null, refundUntil: null, reviewList: [], canReview: false, ...over });
+const install = (over: object = {}) => ({ allowed: [], toAsk: ['languages', 'save'], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, fromFamily: false, shared: false, team: null, ...over });
+const full = (over: object = {}) => ({ ...card(), about: 'Match phrases with their meaning.', uses: ['languages', 'save'], keeps: 'Your game progress', languages: ['en'], offline: 'yes', bytes: 9000, family: false, age: 18, version: 1, whatsNew: null, site: null, priceCountry: null, running: true, offReason: null, pictures: [], install: null, familyHas: false, canShare: false, teamHas: null, notForWork: [], teams: [], refundUntil: null, reviewList: [], canReview: false, ...over });
 
 async function open(path: string, answers: Record<string, unknown>) {
   const api = fakeApi();
@@ -78,6 +78,63 @@ describe('YuhStore', () => {
     expect(screen.queryByTestId('store-get')).toBeNull();
     expect(screen.queryByTestId('store-open')).toBeNull();
   }, 15000);
+
+  it('an app the family shares is added without paying, and its buyer chooses to share it', async () => {
+    const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, family: true, familyHas: true, uses: [] }) }, 'POST /v1/store/apps/app_1/add': {} });
+    expect(screen.queryByTestId('store-buy')).toBeNull();
+    expect(screen.getByTestId('store-facts').textContent).toContain('Can be shared in a YuhPass Fam');
+    fireEvent.click(screen.getByTestId('store-family-get'));
+    await waitFor(() => expect(api.calls.some((c) => c.path.endsWith('/add'))).toBe(true), slow);
+    cleanup();
+    const bought = install({ orderId: 'ord_1', toAsk: [] });
+    const { api: his } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, family: true, has: true, canShare: true, install: bought }) }, 'POST /v1/store/apps/app_1/family': { install: { ...bought, shared: true } } });
+    const tick = screen.getByRole('checkbox', { name: /Share with your family/ });
+    fireEvent.click(tick);
+    await waitFor(() => expect(his.calls.find((c) => c.path.endsWith('/family'))?.body).toEqual({ on: true }), slow);
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /Share with your family/ }).getAttribute('aria-checked')).toBe('true'), slow);
+  }, 25000);
+
+  it('says so when it is no longer shared, and offers what it shares in Connected apps', async () => {
+    const lapsed = { ...card({ has: true, price: 499 }), uses: [], keeps: 'Nothing', running: true, offReason: null, install: install({ mayUse: false, toAsk: [] }) };
+    await open('/settings/apps', { 'GET /v1/store/mine': { items: [lapsed], family: [card({ id: 'app_2', name: 'TutorBridge', price: 499 })] } });
+    expect((await screen.findByTestId('store-state-app_1', {}, slow)).textContent).toContain('This app is no longer shared with you');
+    expect(screen.getByTestId('store-family-app_2').textContent).toContain('TutorBridge');
+  }, 20000);
+
+  it('is taken from the business that has a place, and says when a business marks it as not for work', async () => {
+    const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, uses: [], teamHas: { id: 'org_1', name: 'Okafor Foods' }, notForWork: ['Night School'] }) }, 'POST /v1/store/teams/org_1/apps/app_1/take': {} });
+    expect(screen.getByTestId('store-not-for-work').textContent).toMatch(/Night School.*asks its team not to use this app for work/);
+    expect(screen.queryByTestId('store-buy')).toBeNull();
+    fireEvent.click(screen.getByTestId('store-team-get'));
+    await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/store/teams/org_1/apps/app_1/take')).toBe(true), slow);
+  }, 20000);
+
+  it('its owner chooses it for the team and pays for places in the one checkout; an admin sees no prices', async () => {
+    const item = { id: 'app_1', name: 'PhraseQuest', line: 'x', category: 'learning', icon: null, free: false, state: 'allowed', places: 5, used: 3, running: true };
+    const org = { id: 'org_1', name: 'Okafor Foods', role: 'owner', asked: false, owner: null };
+    const mine = { ...item, next: 2, price: { amount: 499, currency: 'USD', monthly: true }, lines: [{ id: 'app_1|org_1|5|1', places: 5, until: '2027-01-24T10:00:00.000Z', ended: false, orderId: 'ord_1', refundUntil: '2027-01-07T10:00:00.000Z' }] };
+    const { api } = await open('/profile/business/apps', { 'GET /v1/orgs': { orgs: [org] }, 'GET /v1/store/teams/org_1': { items: [mine], plan: true }, 'GET /v1/store/teams/org_1/apps/app_1': { item: mine, role: 'owner', plan: true }, 'PUT /v1/store/teams/org_1/apps/app_1': { item: { ...mine, state: 'not-for-work' }, role: 'owner', plan: true }, 'POST /v1/store/teams/org_1/refund': {} });
+    const row = await screen.findByTestId('team-app-app_1', {}, slow);
+    expect(row.textContent).toContain('Allowed · 3 of 5 places taken');
+    fireEvent.click(row);
+    fireEvent.change(await screen.findByLabelText(/Places to add/, {}, slow), { target: { value: '٣' } });
+    fireEvent.click(screen.getByTestId('team-app-pay'));
+    await waitFor(() => expect(api.calls.some((c) => decodeURIComponent(c.path).includes('id=app_1|org_1|3|2')) || screen.queryByTestId('checkout')).toBeTruthy(), slow);
+    cleanup();
+    await open('/profile/business/apps', { 'GET /v1/orgs': { orgs: [{ ...org, role: 'admin' }] }, 'GET /v1/store/teams/org_1': { items: [item], plan: true }, 'GET /v1/store/teams/org_1/apps/app_1': { item, role: 'admin', plan: true } });
+    fireEvent.click(await screen.findByTestId('team-app-app_1', {}, slow));
+    expect((await screen.findByTestId('team-app-sheet', {}, slow)).textContent).toContain('Only the owner can pay');
+    expect(screen.queryByTestId('team-app-pay')).toBeNull();
+  }, 30000);
+
+  it('shows what its developer wrote in the reader’s language, with the one line that says so and gives the original back', async () => {
+    await openApp({ 'GET /v1/store/apps/app_1': { app: full({ about: 'Un jeu de phrases.' }) }, 'POST /v1/store/apps/app_1/translate': { said: [{ id: 'app_1', kind: 'market-listings', from: 'fr', texts: { about: 'A game of phrases.' }, improved: false }] } });
+    await waitFor(() => expect(screen.getByTestId('store-about').textContent).toContain('A game of phrases.'), slow);
+    const line = screen.getByTestId('shop-translated-app_1');
+    expect(line.textContent).toContain('Translated from French');
+    fireEvent.click(screen.getByTestId('shop-translated-app_1-toggle'));
+    await waitFor(() => expect(screen.getByTestId('store-about').textContent).toContain('Un jeu de phrases.'), slow);
+  }, 20000);
 
   it('runs a mini app in a sealed frame and hears only that frame', async () => {
     const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ has: true, install: install({ allowed: ['languages'], toAsk: [] }) }) }, 'POST /v1/store/apps/app_1/opened': {}, 'POST /v1/store/apps/app_1/use': { answer: { ok: true, value: ['en'] } } });

@@ -1,10 +1,13 @@
 /**
- * The camera on the web (＋ Create, owner 2026-12-09): the webcam or phone camera through getUserMedia, shown in a
+ * The camera on the web (＋ Create, owner 2026-12-09): the webcam or phone camera, shown in a
  * plain <video> placed inside a View, and recorded clip by clip with MediaRecorder. The camera and microphone are
- * asked for only when ＋ Create opens (Permissions canvas: in context), and released as soon as it closes.
+ * asked for only when ＋ Create opens, through the one door (rule "permissions"), and released as soon as it closes or
+ * Quick hide covers YuhShi.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { useApp } from '../../context';
+import { onAllowed, openMedia } from '../../permissions';
 
 export type CameraState = 'asking' | 'on' | 'off' | 'none';
 export type Facing = 'front' | 'back';
@@ -41,35 +44,27 @@ export function useCamera(active: boolean): Camera {
   const recorder = useRef<{ r: MediaRecorder; chunks: Blob[]; at: number; type: string } | null>(null);
   const host = useRef<unknown>(null);
   const videoEl = useRef<HTMLVideoElement | null>(null);
+  const { hidden } = useApp();
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || hidden) return;
     let live = true;
-    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) {
-      setState('none');
-      return;
-    }
     setState((s) => (s === 'on' ? s : 'asking'));
     const video = { facingMode: facing === 'front' ? 'user' : 'environment', width: { ideal: 1080 }, height: { ideal: 1920 } };
-    md.getUserMedia({ video, audio: true })
-      .catch((e: DOMException) => (e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? md.getUserMedia({ video, audio: false }) : Promise.reject(e)))
-      .then(
-        (s) => {
-          if (!live) return s.getTracks().forEach((t) => t.stop());
-          stream.current = s;
-          if (videoEl.current) videoEl.current.srcObject = s;
-          setTorchOn(false);
-          setState('on');
-        },
-        (e: DOMException) => live && setState(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
-      );
+    void openMedia('film', { video, again: attempt > 0 }).then((r) => {
+      if (!live) return r.stream?.getTracks().forEach((t) => t.stop());
+      stream.current = r.stream;
+      if (videoEl.current) videoEl.current.srcObject = r.stream;
+      setTorchOn(false);
+      setState(r.camera === 'quiet' ? 'off' : r.camera);
+    });
     return () => {
       live = false;
       stream.current?.getTracks().forEach((t) => t.stop());
       stream.current = null;
     };
-  }, [active, facing, attempt]);
+  }, [active, facing, attempt, hidden]);
+  useEffect(() => (active && (state === 'off' || state === 'none') ? onAllowed(() => setAttempt((n) => n + 1)) : undefined), [active, state]);
 
   // The picture: a plain video element inside the View (the web build draws Views as elements).
   useEffect(() => {
@@ -112,7 +107,10 @@ export function useCamera(active: boolean): Camera {
         const rec = recorder.current;
         recorder.current = null;
         if (!rec) return done(null);
-        rec.r.onstop = () => done({ blob: new Blob(rec.chunks, { type: rec.type }), uri: null, type: rec.type, seconds: (Date.now() - rec.at) / 1000 });
+        const whole = () => done({ blob: new Blob(rec.chunks, { type: rec.type }), uri: null, type: rec.type, seconds: (Date.now() - rec.at) / 1000 });
+        // The camera may already be off (Quick hide): what was recorded is kept.
+        if (rec.r.state === 'inactive') return whole();
+        rec.r.onstop = whole;
         rec.r.stop();
       }),
     [],

@@ -434,4 +434,63 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE work_services ADD COLUMN searchable boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    // An app its buyer shares with the people in their YuhPass Fam (registers/store.v1.json family): only once they choose it.
+    id: 'm3_006_family_apps',
+    sql: `
+      ALTER TABLE store_installs ADD COLUMN shared_at timestamptz;
+      CREATE INDEX store_installs_shared ON store_installs (app_id) WHERE shared_at IS NOT NULL;
+    `,
+  },
+  {
+    // Apps in a business (registers/store.v1.json team): what an admin allows or marks as not for work, and the places
+    // the owner paid for. A person takes a place themselves; which person has one is only on their own install. The businesses themselves are session
+    // M5's and are made after this, so a closed one's rows are cleared by YuhStore's hourly job.
+    id: 'm3_007_team_apps',
+    sql: `
+      CREATE TABLE org_apps (
+        org_id  text        NOT NULL,
+        app_id  text        NOT NULL REFERENCES store_apps (id) ON DELETE CASCADE,
+        state   text        NOT NULL CHECK (state IN ('allowed', 'not-for-work')),
+        at      timestamptz NOT NULL,
+        PRIMARY KEY (org_id, app_id)
+      );
+      CREATE TABLE org_app_places (
+        -- What the checkout was asked for ("app_…|org_…|5|1"): a renewal of the same places comes back to the same line.
+        id        text        PRIMARY KEY,
+        org_id    text        NOT NULL,
+        app_id    text        NOT NULL REFERENCES store_apps (id) ON DELETE CASCADE,
+        places    integer     NOT NULL CHECK (places > 0),
+        order_id  text        NOT NULL,
+        until     timestamptz,
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX org_app_places_org ON org_app_places (org_id, app_id);
+      ALTER TABLE store_installs ADD COLUMN org_id text, ADD COLUMN place_at timestamptz;
+      CREATE INDEX store_installs_org ON store_installs (org_id, app_id) WHERE org_id IS NOT NULL;
+    `,
+  },
+  {
+    // What people write in YuhMarket, YuhStore and YuhWork, in other languages (apps/api/src/market/words.ts).
+    id: 'm3_008_words',
+    sql: `
+      CREATE TABLE shop_translations (
+        text_id     text        NOT NULL,
+        field       text        NOT NULL,
+        lang        text        NOT NULL,
+        owner_id    text        NOT NULL REFERENCES users (id),
+        kind        text        NOT NULL,
+        from_lang   text        NOT NULL,
+        words       text        NOT NULL,
+        -- The words it was made from, and the ones its writer keeps as written: changed ones are translated again.
+        source      text        NOT NULL,
+        kept        text        NOT NULL DEFAULT '',
+        at          timestamptz NOT NULL,
+        improved_at timestamptz,
+        looked_at   timestamptz,
+        PRIMARY KEY (text_id, field, lang)
+      );
+      CREATE INDEX shop_translations_owner ON shop_translations (owner_id);
+    `,
+  },
 ];

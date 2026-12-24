@@ -11,6 +11,8 @@ import { MatchText } from './MatchText';
 export interface RowProps {
   title: string;
   detail?: string;
+  /** A state in the detail (Permissions: Allowed, Not allowed); the words always say it too. */
+  detailTone?: 'success' | 'error';
   icon?: IconName;
   /** A picture at the start in place of the icon: an avatar or a flag (decorative; the title names it). */
   leading?: ReactNode;
@@ -37,7 +39,7 @@ export interface RowProps {
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, chosen, danger = false, action = false, match, testID }: RowProps) {
+export function Row({ title, detail, detailTone, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, chosen, danger = false, action = false, match, testID }: RowProps) {
   const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
@@ -53,7 +55,7 @@ export function Row({ title, detail, icon, leading, onPress, trailing, accessibi
       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, flexDirection: 'row', alignItems: 'center', gap: parts.row.gap }}>
         <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
           <Text variant="body.primary" color={danger ? colors.state.error.text : undefined}>{match ? <MatchText text={title} query={match} /> : title}</Text>
-          {detail ? <Text variant="body.secondary" tone="secondary">{detail}</Text> : null}
+          {detail ? <Text variant="body.secondary" tone="secondary" color={detailTone ? colors.state[detailTone].text : undefined}>{detail}</Text> : null}
         </View>
         {ticking ? (
           <View style={{ width: iconSize.md, height: iconSize.md, borderRadius: radius.sm, borderWidth: borderWidth.control, borderColor: checked ? colors.brand.fill : colors.border.control, backgroundColor: checked ? colors.brand.fill : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
