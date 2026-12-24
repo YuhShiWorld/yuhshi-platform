@@ -9,6 +9,7 @@ answers the API from a fake, so every state can be reached.
 """
 import http.server
 import importlib
+import contextlib
 import json
 import os
 import math
@@ -1570,11 +1571,34 @@ def settled(page, test_id):
     raise AssertionError(f'{test_id} never stopped moving')
 
 
+# Where the run is, so a step that stops says which state and size it was in and what the page last said (rule 32).
+NOW = {}
+
+
+@contextlib.contextmanager
+def stop_note():
+    """A step that stops is pictured and its words printed while the browser is still open: after the browser has
+    closed there is no page left to look at, and the stop stays a mystery (rule 32)."""
+    try:
+        yield
+    except Exception:
+        if NOW:
+            print(f"L20 stopped in: {NOW['name']} {NOW['width']} {NOW['scheme']} {NOW['lang']} x{NOW['zoom']}; console: {NOW['recent']}; errors: {NOW['errors'][-5:]}", flush=True)
+            try:
+                os.makedirs(OUT, exist_ok=True)
+                NOW['page'].screenshot(path=os.path.join(OUT, f"stopped-{NOW['name']}-{NOW['width']}-{NOW['scheme']}-{NOW['lang']}-x{NOW['zoom']}.png"))
+                print('L20 page text:', NOW['page'].evaluate("() => document.body.innerText.slice(0, 1200)"), flush=True)
+                print('L20 page marks:', NOW['page'].evaluate("() => [...document.querySelectorAll('[data-testid]')].map((e) => e.getAttribute('data-testid')).slice(0, 80).join(' ')"), flush=True)
+            except Exception as e:
+                print('L20 could not picture the page:', e, flush=True)
+        raise
+
+
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
     report = []
-    with sync_playwright() as p:
+    with sync_playwright() as p, stop_note():
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
         # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
         # first tap; the refusal before that tap ("Tap for sound") is its own state, 'video-sound-blocked'.
@@ -3732,20 +3756,7 @@ def run():
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
-# Where the run is, so a step that stops says which state and size it was in and what the page last said (rule 32).
-NOW = {}
-try:
-    run()
-except Exception:
-    if NOW:
-        print(f"L20 stopped in: {NOW['name']} {NOW['width']} {NOW['scheme']} {NOW['lang']} x{NOW['zoom']}; console: {NOW['recent']}; errors: {NOW['errors'][-5:]}", flush=True)
-        try:
-            os.makedirs(OUT, exist_ok=True)
-            NOW['page'].screenshot(path=os.path.join(OUT, f"stopped-{NOW['name']}-{NOW['width']}-{NOW['scheme']}-{NOW['lang']}-x{NOW['zoom']}.png"))
-            print('L20 page text:', NOW['page'].evaluate("() => document.body.innerText.slice(0, 400)"), flush=True)
-        except Exception as e:
-            print('L20 could not picture the page:', e, flush=True)
-    raise
+run()
 
 if __name__ == '__main__' and os.environ.get('L20_CI'):
     failing = [r for r in json.load(open(os.path.join(OUT, 'report.json'))) if 'state' in r]
