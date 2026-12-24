@@ -578,4 +578,7 @@ export const m1En = {
   "search.looking": "Looking",
   "search.needsConnection": "People, videos and apps need a connection.",
   "search.tooQuick": "That is a lot of searches in a short time. Wait a moment.",
+  "search.findMe": "People can find me by name",
+  "search.findMeHint": "When this is off, only someone who types your whole @username finds you. People you blocked never can.",
+  "search.findMeOffline": "This needs a connection.",
 } as const;

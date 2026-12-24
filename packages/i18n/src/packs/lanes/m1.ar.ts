@@ -577,4 +577,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "search.looking": "جارٍ البحث",
   "search.needsConnection": "يحتاج البحث عن الأشخاص والفيديوهات والتطبيقات إلى اتصال.",
   "search.tooQuick": "عمليات بحث كثيرة في وقت قصير. انتظر لحظة.",
+  "search.findMe": "يمكن للناس العثور عليّ بالاسم",
+  "search.findMeHint": "عند إيقافه، لا يعثر عليك إلا من يكتب @اسم المستخدم كاملًا. من حظرتهم لا يمكنهم ذلك أبدًا.",
+  "search.findMeOffline": "يحتاج هذا إلى اتصال.",
 };
