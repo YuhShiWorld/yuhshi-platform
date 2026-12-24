@@ -24,6 +24,7 @@
     "./partners": "./src/partners.ts",
     "./chat": "./src/chat.ts",
     "./assist": "./src/assist.ts",
+    "./assist-keep": "./src/assist-keep.ts",
     "./letter": "./src/letter.ts",
     "./leave": "./src/leave.ts",
     "./support": "./src/support.ts",

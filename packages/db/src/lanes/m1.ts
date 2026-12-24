@@ -357,4 +357,14 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX notifications_remind ON notifications (remind_at) WHERE remind_at IS NOT NULL;
     `,
   },
+  {
+    // Every Keep up in one place (Keep up settings, improvements 7, 9 and 12).
+    id: 'm1_011_keep_ups',
+    sql: `
+      -- Data Saver on the device used last, so round-ups can take the place of alerts for those who chose that.
+      ALTER TABLE users ADD COLUMN push_saver boolean NOT NULL DEFAULT false;
+      -- "Make it quieter?": who was suggested last and when, so it comes once a month at most.
+      ALTER TABLE users ADD COLUMN push_quieter jsonb;
+    `,
+  },
 ];

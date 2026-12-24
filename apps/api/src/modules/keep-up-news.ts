@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
-import { deliveryFor, newKeepUp, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
+import { deliveryFor, isPaused, presetOf, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
 import { notifications as N } from '@yuhshi/registers/notifications';
-import { clockIn, isQuiet, push, pushPrefs, roundUpAt, type PushPrefs } from '@yuhshi/registers/push';
+import { clockIn, isQuiet, push, pushPrefs, roundUpAt, saves, startSetting, type PushPrefs } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { notify, type News, type Why } from './notifications';
@@ -43,8 +43,8 @@ async function maySeeThing(db: Db, me: string, t: Pick<Thing, 'what' | 'id' | 'o
   return (await db.query('SELECT 1 FROM market_listings WHERE id = $1 AND live IS NOT NULL AND paused_at IS NULL AND taken_down_at IS NULL', [t.id])).length > 0;
 }
 
-type Reader = { user_id: string; creator_id: string; since: string | Date; setting: KeepUpSetting | null; prefs: unknown; zone: string | null; seen: string | Date | null };
-const READERS = `SELECT k.user_id, k.creator_id, k.at AS since, s.setting, u.push_prefs AS prefs, u.push_zone AS zone, u.push_seen_at AS seen
+type Reader = { user_id: string; creator_id: string; since: string | Date; setting: KeepUpSetting | null; prefs: unknown; zone: string | null; saver: boolean; seen: string | Date | null };
+const READERS = `SELECT k.user_id, k.creator_id, k.at AS since, s.setting, u.push_prefs AS prefs, u.push_zone AS zone, u.push_saver AS saver, u.push_seen_at AS seen
   FROM keep_up k JOIN users u ON u.id = k.user_id LEFT JOIN keep_up_settings s ON s.user_id = k.user_id AND s.target_kind = 'person' AND s.target_id = k.creator_id`;
 /** Someone who hasn't opened YuhShi for 30 days hears once a week, until they come back. */
 const away = (r: Pick<Reader, 'seen'>, now: Date) => r.seen !== null && now.getTime() - new Date(r.seen).getTime() > N.keepUp.inactiveDays * DAY;
@@ -52,8 +52,10 @@ const onHoliday = (p: PushPrefs, now: Date) => p.holidayUntil !== null && Date.p
 
 /** When this thing reaches this person. Quiet hours count only for what would come right away. */
 function timingOf(r: Reader, p: PushPrefs, kind: string, quietHours: boolean, now: Date): KeepUpTiming | null {
-  const t = deliveryFor(r.setting ?? newKeepUp('person'), kind, { now, quietHours, teen: false });
-  return t && away(r, now) ? 'weekly' : t;
+  const setting = r.setting ?? startSetting(p.start);
+  const t = deliveryFor(setting, kind, { now, quietHours, teen: false });
+  if (t && away(r, now)) return 'weekly';
+  return t === 'now' && saves(p, r.saver, kind) ? setting.roundUp : t;
 }
 
 /** Every minute: what came since the last time, to the people who want it right away. */
@@ -76,7 +78,7 @@ export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
       if (!timing) continue;
       let first = false;
       // The first new thing from someone you just kept up with comes right away, so you feel the Keep up worked.
-      if (timing !== 'now' && !away(r, now) && !isQuiet(p, clockIn(r.zone, now).hour)) {
+      if (timing !== 'now' && !away(r, now) && !saves(p, r.saver, t.kind) && !isQuiet(p, clockIn(r.zone, now).hour)) {
         first = (await things(db, new Date(r.since).toISOString(), t.at, [t.owner]))[0]?.id === t.id;
         if (first) timing = 'now';
       }
@@ -85,7 +87,7 @@ export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
       const lately = new Date(now.getTime() - N.keepUp.noFlood.withinMinutes * MINUTE).toISOString();
       if ((await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND at > $3 AND NOT reminded LIMIT 1", [r.user_id, t.owner, lately])).length) continue;
       await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND read_at IS NULL AND remind_at IS NULL AND NOT reminded", [r.user_id, t.owner]);
-      if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, why: first ? { because: 'first' } : { because: r.setting && r.setting.level !== 'nothing' ? (r.setting.level as Why['because']) : 'choice', what: t.kind }, now })) told += 1;
+      if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, why: first ? { because: 'first' } : { because: (r.setting ?? startSetting(p.start)).level as Why['because'], what: t.kind }, now })) told += 1;
     }
   }
   return { told };
@@ -126,6 +128,42 @@ export async function sendRoundUps(ctx: AppContext): Promise<{ sent: number }> {
 export function keepUpNewsModule(ctx: AppContext) {
   const { db } = ctx;
   return async (app: FastifyInstance) => {
+    /**
+     * "Make it quieter?" (improvement 9): someone whose notices went unopened for 60 days, at most one person a month.
+     * It only suggests; the person chooses, and the other one is never told.
+     */
+    app.get('/v1/me/keep-ups/quieter', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      const now = ctx.now();
+      const Q = N.keepUp.assist;
+      const ago = (days: number) => new Date(now.getTime() - days * DAY).toISOString();
+      const u = (await db.query<{ last: { person: string; at: string; done: boolean } | null; prefs: unknown }>('SELECT push_quieter AS last, push_prefs AS prefs FROM users WHERE id = $1', [me]))[0]!;
+      const recent = u.last && u.last.at > ago(30);
+      if (recent && (u.last!.done || u.last!.at < ago(7))) return reply.send({ ok: true, person: null });
+      const rows = await db.query<{ id: string; setting: KeepUpSetting | null }>(
+        `SELECT k.creator_id AS id, s.setting FROM keep_up k
+           JOIN notifications n ON n.user_id = k.user_id AND n.actor_id = k.creator_id AND n.kind IN ('keep-up-new', 'pub-live') AND n.at > $2
+           LEFT JOIN keep_up_settings s ON s.user_id = k.user_id AND s.target_kind = 'person' AND s.target_id = k.creator_id
+         WHERE k.user_id = $1 AND k.at < $2 AND ($3::text IS NULL OR k.creator_id = $3)
+           AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1))
+         GROUP BY k.creator_id, s.setting HAVING count(*) + (SELECT count(*) FROM video_posts v WHERE v.owner_id = k.creator_id AND v.status = 'posted' AND v.posted_at > $2) >= $4 AND bool_and(n.read_at IS NULL) ORDER BY count(*) DESC, k.creator_id LIMIT 20`,
+        [me, ago(Q.suggestQuieterAfterDays), recent ? u.last!.person : null, push.quieter.from],
+      );
+      // Someone already quiet is left alone.
+      const loud = rows.find((r) => { const s = r.setting ?? startSetting(pushPrefs(u.prefs).start); return !isPaused(s, now) && !(push.quieter.leaves as string[]).includes(presetOf('person', s)); });
+      const person = loud ? ((await people(db, [loud.id], now)).get(loud.id) ?? null) : null;
+      if (person && !recent) await db.query('UPDATE users SET push_quieter = $2 WHERE id = $1', [me, JSON.stringify({ person: loud!.id, at: now.toISOString(), done: false })]);
+      return reply.send({ ok: true, person });
+    });
+    /** Answered, whichever way: nothing more for a month. The choice itself goes the usual way, with the settings. */
+    app.post('/v1/me/keep-ups/quieter', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      await db.query("UPDATE users SET push_quieter = push_quieter || '{\"done\": true}'::jsonb WHERE id = $1 AND push_quieter IS NOT NULL", [me]);
+      return reply.send({ ok: true });
+    });
+
     /** What a notice from Keep ups holds, by person and oldest first; only what may still be seen. */
     app.get<{ Params: { id: string } }>('/v1/me/keep-up-news/:id', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);

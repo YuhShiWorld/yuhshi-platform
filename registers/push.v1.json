@@ -41,6 +41,7 @@
   "peopleRule": "Someone whose Live comes through quiet hours (at most 5) can have a sound of their own.",
   "default": true
  },
+ "quieter": { "what": "Make it quieter? (YuhAssist, once a month at most): someone active in the last 60 days (at least this many notices and new videos together) whose notices were all left unopened. It suggests and never changes anything.", "from": 4, "leaves": ["nothing", "quiet", "weekly", "live-only"] },
  "roundUp": { "hour": 18, "weeklyDay": "sunday", "most": 60, "late": "In quiet hours it waits for their end." },
  "holidayDays": [7, 14, 30],
  "waitsFor": ["Android alerts: the owner's Firebase project (part of the Google Cloud account)", "iPhone app alerts: the owner's Apple developer account", "Both: the phone builds"]

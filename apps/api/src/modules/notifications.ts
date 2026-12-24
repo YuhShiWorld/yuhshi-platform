@@ -3,6 +3,7 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type NotificationKind } from '@yuhshi/registers/notifications';
 import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
+import { pushPrefs, startSetting } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { actionsFor } from './notice-actions';
@@ -28,7 +29,7 @@ export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | '
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
 export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; now: Date }): Promise<boolean> {
   if (o.actorId && o.actorId === o.userId) return false;
-  const u = (await db.query<{ notify: Record<string, boolean> | null }>('SELECT notify FROM users WHERE id = $1', [o.userId]))[0];
+  const u = (await db.query<{ notify: Record<string, boolean> | null; push_prefs: unknown }>('SELECT notify, push_prefs FROM users WHERE id = $1', [o.userId]))[0];
   if (!u || !wants(u.notify, o.kind)) return false;
   if (o.actorId) {
     const blocked = await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [o.userId, o.actorId]);
@@ -39,10 +40,11 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
   let alert = true;
   let why = o.why ?? null;
   if (o.actorId && (o.kind === 'pub-live' || o.kind === 'keep-up-new')) {
-    const s = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [o.userId, o.actorId]))[0]?.setting;
+    const keeps = (await db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [o.userId, o.actorId])).length > 0;
+    // Never set for this person: their own start for new Keep ups. An invitation from someone else has no setting.
+    const s = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [o.userId, o.actorId]))[0]?.setting ?? (keeps ? startSetting(pushPrefs(u.push_prefs).start) : undefined);
     if (o.kind === 'pub-live' && s && deliveryFor(s, 'live', { now: o.now, quietHours: false, teen: false }) !== 'now') return false;
     if (o.kind === 'pub-live' && !why) {
-      const keeps = (await db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [o.userId, o.actorId])).length > 0;
       why = keeps ? { because: s && s.level !== 'nothing' ? (s.level as Why['because']) : 'choice', what: 'live' } : { because: 'invited' };
     }
     if (s) [inApp, alert] = [s.where.includes('app'), s.where.includes('phone')];

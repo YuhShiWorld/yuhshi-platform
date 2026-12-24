@@ -143,7 +143,7 @@ describe('the standards', () => {
     expect(roundUpAt(p)).toBe(7);
     expect(clockIn('Asia/Tokyo', new Date('2026-12-24T16:30:00Z'))).toEqual({ date: '2026-12-25', weekday: 'friday', hour: 1 });
     expect(clockIn('Nowhere/Land', new Date('2026-12-24T16:30:00Z')).hour).toBe(16);
-    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, sounds: true, roundUpHour: 18, holidayUntil: null });
+    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, sounds: true, roundUpHour: 18, start: null, saverRoundUps: false, holidayUntil: null });
     expect(['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://db5p.notify.windows.com/w/?token=x'].every(isPushAddress)).toBe(true);
     expect(['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.com/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8080/x', 'https://169.254.169.254/x'].some(isPushAddress)).toBe(false);
   });
@@ -496,5 +496,69 @@ describe('buttons on alerts, why a notice came, and the sounds', () => {
     expect(names).toContain(actionSet(['watch-later', 'remind-1h']));
     expect(new Set(names).size).toBe(names.length);
     expect(names.every((n) => /^[a-z0-9_]+$/.test(n))).toBe(true);
+  });
+});
+
+describe('every Keep up in one place', () => {
+  const begin = async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'Africa/Douala' });
+    await tellKeepUps(ctx);
+    later(1);
+    return { ama, kofi };
+  };
+  const post = async (who: Who, format = 'glints') => {
+    later(61);
+    await video(who, format);
+    later(1);
+    return (await tellKeepUps(ctx)).told;
+  };
+  it('your own start counts for someone never set, a new thing and a Live alike', async () => {
+    const { ama, kofi } = await begin();
+    await call('POST', '/v1/me/push/prefs', ama.token, { start: 'nothing' });
+    await keepUp(ama, kofi);
+    expect(await post(kofi)).toBe(0);
+    expect(await notify(db, { userId: ama.id, kind: 'pub-live', subject: 'pub_1', actorId: kofi.id, link: { pubId: 'pub_1' }, now: clock })).toBe(false);
+    await call('POST', '/v1/me/push/prefs', ama.token, { start: 'everything' });
+    expect(await post(kofi, 'yarns')).toBe(1);
+    expect((await call('GET', '/v1/notifications', ama.token)).json().items[0].why).toMatchObject({ because: 'everything', what: 'yarns' });
+  });
+  it('Data Saver turns right away into the round-up only for who chose that, and nothing is lost', async () => {
+    const { ama, kofi } = await begin();
+    await keepUp(ama, kofi, {});
+    await call('POST', '/v1/me/push/here', ama.token, { saver: true });
+    expect(await post(kofi)).toBe(1);
+    await call('POST', '/v1/me/push/prefs', ama.token, { saverRoundUps: true });
+    expect(await post(kofi)).toBe(0);
+    clock = new Date('2026-12-01T17:05:00.000Z');
+    expect(await sendRoundUps(ctx)).toEqual({ sent: 1 });
+    expect((await notes(ama)).at(-1)!.link.news).toHaveLength(1);
+    await call('POST', '/v1/me/push/here', ama.token, { saver: false });
+    expect(await post(kofi)).toBe(1);
+  });
+  it('suggests making someone quieter once a month at most, never for someone opened, quiet or new', async () => {
+    const { ama, kofi } = await begin();
+    const efua = await person('efua', 'Efua');
+    const ask = async () => (await call('GET', '/v1/me/keep-ups/quieter', ama.token)).json().person?.displayName ?? null;
+    await keepUp(ama, kofi, {});
+    await keepUp(ama, efua, {});
+    await db.query("UPDATE sessions SET expires_at = '2028-01-01'");
+    for (let i = 0; i < 4; i++) { await post(kofi); await post(efua); }
+    expect(await ask()).toBeNull();
+    clock = new Date(clock.getTime() + 61 * DAY);
+    await call('POST', '/v1/me/push/here', ama.token, {});
+    for (let i = 0; i < 4; i++) { await post(kofi); await post(efua); }
+    await call('POST', '/v1/notifications/read', ama.token, { subject: efua.id });
+    // Asked again the same week it is the same person; answered, nothing more for a month.
+    expect([await ask(), await ask()]).toEqual(['Kofi', 'Kofi']);
+    await call('POST', '/v1/me/keep-ups/quieter', ama.token, {});
+    expect(await ask()).toBeNull();
+    clock = new Date(clock.getTime() + 31 * DAY);
+    await call('POST', '/v1/me/push/here', ama.token, {});
+    await post(kofi);
+    expect(await ask()).toBe('Kofi');
+    await db.query("UPDATE keep_up_settings SET setting = setting || '{\"level\": \"nothing\"}'::jsonb");
+    await db.query('UPDATE users SET push_quieter = NULL');
+    expect(await ask()).toBeNull();
   });
 });

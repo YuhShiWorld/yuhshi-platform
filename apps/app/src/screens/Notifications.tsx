@@ -15,6 +15,7 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
 import { setUnread } from '../dots';
+import { Quieter } from '../components/Quieter';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, onNote, takeMore, takeNote } from '../push-open';
 import type { Navigate } from './Shell';
@@ -149,7 +150,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
   return (
     <Page testID="notifications">
       <Section>
-        <PushCard />
+        <PushCard><Quieter /></PushCard>
         <Padded>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingTop: space.md }}>
             <Text variant="body.secondary" tone="secondary" style={{ flexGrow: 1, flexShrink: 1 }} accessibilityLiveRegion="polite" testID="notifications-unread">

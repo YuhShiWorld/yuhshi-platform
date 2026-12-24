@@ -140,11 +140,12 @@ export function pushModule(ctx: AppContext) {
     });
 
     // YuhShi was opened: the person's clock follows them when they travel, and this device's language stays right.
-    app.post<{ Body: { zone?: unknown; lang?: unknown } }>('/v1/me/push/here', async (req, reply) => {
+    app.post<{ Body: { zone?: unknown; lang?: unknown; saver?: unknown } }>('/v1/me/push/here', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;
       const zone = knownTimeZone(req.body?.zone) ? (req.body!.zone as string) : null;
       await db.query('UPDATE users SET push_seen_at = $2, push_zone = COALESCE($3, push_zone) WHERE id = $1', [s.userId, ctx.now().toISOString(), zone]);
+      if (typeof req.body?.saver === 'boolean') await db.query('UPDATE users SET push_saver = $2 WHERE id = $1', [s.userId, req.body.saver]);
       if (req.body?.lang !== undefined) await db.query('UPDATE users SET email_lang = $2 WHERE id = $1', [s.userId, langOf(req.body.lang)]);
       if (req.body?.lang !== undefined) await db.query('UPDATE push_devices SET lang = $2 WHERE session_id = $1', [s.sessionId, langOf(req.body.lang)]);
       return reply.send({ ok: true });

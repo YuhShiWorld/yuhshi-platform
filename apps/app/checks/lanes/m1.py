@@ -6,6 +6,16 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 
 STATES = [
+    ('m1-keep-all', '/settings/notifications/keep-ups', True, 'm1-keep-all'),
+    ('m1-keep-all-list', '/settings/notifications/keep-ups', True, 'm1-keep-all-list'),
+    ('m1-keep-all-pick', '/settings/notifications/keep-ups', True, 'm1-keep-all-pick'),
+    ('m1-keep-all-sheet', '/settings/notifications/keep-ups', True, 'm1-keep-all-sheet'),
+    ('m1-keep-all-undo', '/settings/notifications/keep-ups', True, 'm1-keep-all-undo'),
+    ('m1-keep-all-nobody', '/settings/notifications/keep-ups', True, 'm1-keep-all-nobody'),
+    ('m1-keep-all-offline', '/settings/notifications/keep-ups', True, 'm1-keep-all-offline'),
+    ('m1-notice-quieter', '/notifications', True, 'm1-notice-quieter'),
+    ('m1-assist-keep', '/assist', True, 'm1-assist-keep'),
+    ('m1-assist-keep-sheet', '/assist', True, 'm1-assist-keep-sheet'),
     ('m1-notice-several', '/notifications', True, 'm1-notice-several'),
     ('m1-notice-more', '/notifications', True, 'm1-notice-more'),
     ('m1-notice-live', '/notifications', True, 'm1-notice-live'),
@@ -109,6 +119,17 @@ def messages(can=True):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if setup.startswith(('m1-keep-all', 'm1-assist-keep')):
+        kept = [('Ama Owusu', 'ama.owusu', 'GH'), ('Bilal Haddad', 'bilal', 'LB'), ('Chiara Rossi', 'chiara', 'IT'), ('Kwame Mensah', 'kwame.walks', 'GH'), ('Lucía Torres', 'lucia.torres', 'ES'), ('Mei Lin', 'mei', 'SG'), ('Noor', 'noor', 'MA'), ('Priya Raman', 'priya', 'IN'), ('Sofía Ramírez', 'sofia.r', 'MX'), ('Tomás Silva', 'tomas', 'BR'), ('Yuki Tanaka', 'yuki', 'JP'), ('Zanele Dlamini', 'zanele', 'ZA')]
+        if path == '/v1/me/keep-up':
+            if setup.endswith('offline'):
+                return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
+            return 200, {'ok': True, 'withYou': None, 'keepingUpWith': [] if setup.endswith('nobody') else [{'userId': f'usr_a{i}', 'displayName': n, 'username': u, 'country': c} for i, (n, u, c) in enumerate(kept)]}
+        if path == '/v1/me/keep-up-settings':
+            one = lambda i, **x: {'target': 'person', 'targetId': f'usr_a{i}', 'setting': {'level': 'live-only', 'kinds': {}, 'roundUp': 'daily', 'where': ['phone', 'app'], 'pausedUntil': None, 'liveThroughQuiet': False, **x}}
+            return 200, {'ok': True, 'settings': [one(1), one(3, pausedUntil='2099-01-03T08:00:00.000Z'), one(4, level='nothing'), one(5, level='everything')]}
+    if path == '/v1/me/keep-ups/quieter':
+        return 200, {'ok': True, 'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'} if setup == 'm1-notice-quieter' and req.method == 'GET' else None}
     if setup.startswith('m1-notice') and path == '/v1/notifications':
         kwame = {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}
         several = {'id': 'live', 'kind': 'pub-live', 'subject': 'live', 'at': '2026-12-24T09:50:00.000Z', 'unread': True, 'others': 0, 'several': True, 'link': {}, 'person': None, 'actions': [], 'why': None, 'remindAt': None}
@@ -134,7 +155,7 @@ def answer(api, method, path, req):
             {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
         on = setup in ('m1-push-on', 'm1-push-more', 'm1-push-sounds')
-        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'sounds': True, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
                      'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}, {'id': 'dev_2', 'kind': 'android', 'name': 'Samsung Galaxy A14', 'here': False}] if on else []}
     if path == '/v1/me/push/here':
         return 200, {'ok': True}
@@ -264,6 +285,38 @@ def prepare(page, setup):
             page.get_by_test_id('push-holiday-until').scroll_into_view_if_needed()
         if setup == 'm1-push-sounds':
             page.get_by_test_id('push-hear-message').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-keep-all'):
+        page.get_by_test_id({'m1-keep-all-nobody': 'keep-all-nobody', 'm1-keep-all-offline': 'keep-all-offline'}.get(setup, 'keep-all-usr_a0')).wait_for()
+        if setup in ('m1-keep-all-pick', 'm1-keep-all-sheet', 'm1-keep-all-undo'):
+            page.get_by_test_id('keep-all-many').click()
+            for i in (0, 2, 3):
+                page.get_by_test_id(f'keep-all-usr_a{i}').click()
+        if setup in ('m1-keep-all-sheet', 'm1-keep-all-undo'):
+            page.get_by_test_id('keep-all-change').click()
+            page.get_by_test_id('keep-all-to-weekly').wait_for()
+        if setup == 'm1-keep-all-undo':
+            page.get_by_test_id('keep-all-to-weekly').click()
+            page.get_by_test_id('keep-all-undo').wait_for()
+        if setup in ('m1-keep-all-list', 'm1-keep-all-pick', 'm1-keep-all-undo'):
+            page.get_by_test_id('keep-all-search').evaluate('e => e.scrollIntoView({block: "start"})')
+        page.wait_for_timeout(400)
+        return
+    if setup.startswith('m1-assist-keep'):
+        page.get_by_test_id('assist').wait_for()
+        page.wait_for_timeout(500)
+        page.get_by_test_id('assist-words').fill('نبهني فقط عند بث Ama المباشر' if page.locator('html').get_attribute('lang') == 'ar' else 'Notify me only when Ama goes live')
+        page.get_by_test_id('assist-send').click()
+        page.get_by_test_id('assist-keep-open').wait_for()
+        if setup.endswith('sheet'):
+            page.get_by_test_id('assist-keep-open').click()
+            page.get_by_test_id('keepup-keep').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm1-notice-quieter':
+        page.get_by_test_id('push-card-no').click()
+        page.get_by_test_id('quieter').wait_for()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-notice'):
