@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "source": "claude/build-split-m1-m5.md, M1 list 4 (owner, 2026-12-24: \"Go\"); quiet hours and delivery in registers/notifications.v1.json; Keep up settings in build-brief-2026-12-17-keep-up-settings.md (LOCKED under RATING).",
+ "rule": "An alert outside YuhShi goes only to a device where the person switched alerts on, while they are still signed in there. It says who and what kind of thing, never the words of a message, never a count and never a sum. Nothing rings in quiet hours.",
+ "devices": {
+  "max": 10,
+  "never": "a shared phone or computer (signed in without \"My own phone\")",
+  "web": {
+   "what": "Web push (RFC 8030, 8291 and 8292). YuhShi makes its own keys, so no account is needed.",
+   "hosts": ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"]
+  },
+  "android": { "what": "Firebase Cloud Messaging, with the key push/fcm in the vault." },
+  "ios": { "what": "Apple Push Notification service, with the key push/apns in the vault.", "topic": "com.yuhshi.app" }
+ },
+ "olderThanMinutes": 60,
+ "keepSeconds": { "live": 3600, "other": 86400 },
+ "liveKinds": ["pub-live", "pub-guest", "missed-call", "event-live", "explore-live"],
+ "quietHours": { "suggested": { "from": 22, "to": 7 }, "through": "Only Live from the people chosen in Keep up settings (at most 5)." },
+ "names": { "default": true, "off": "The alert says only that there is something new in YuhShi." },
+ "roundUp": { "hour": 18, "weeklyDay": "sunday", "most": 60, "late": "In quiet hours it waits for their end." },
+ "holidayDays": [7, 14, 30],
+ "waitsFor": ["Android alerts: the owner's Firebase project (part of the Google Cloud account)", "iPhone app alerts: the owner's Apple developer account", "Both: the phone builds"]
+}
