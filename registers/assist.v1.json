@@ -139,6 +139,10 @@
    "screen": "profile.letter"
   },
   {
+   "id": "support",
+   "screen": "profile.support"
+  },
+  {
    "id": "leave",
    "screen": "settings.leave"
   },

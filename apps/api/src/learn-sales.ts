@@ -66,13 +66,19 @@ export function sellLearning(): void {
       const said = await giveSeatIn(tx, order.userId, order.id, true, now);
       if (said !== 'given') throw new CantGive(said === 'full' ? 'The last place was taken while you were paying.' : said === 'over' ? 'This time was cancelled or has already finished.' : 'You can’t take a place at this time.');
       const s = (await tx.query<{ experience_id: string; title: string; starts_at: string | Date }>('SELECT s.experience_id, x.title, s.starts_at FROM explore_sessions s JOIN explore_experiences x ON x.id = s.experience_id WHERE s.id = $1', [order.id]))[0]!;
-      await tx.query('UPDATE explore_people SET order_id = $3, back_until = $4 WHERE session_id = $1 AND user_id = $2', [order.id, order.userId, await orderFor(tx, now, order, 'session', 'place', s.experience_id, s.title), backUntil(s.starts_at).toISOString()]);
+      await tx.query('UPDATE explore_people SET order_id = $3, back_until = $4 WHERE session_id = $1 AND user_id = $2', [order.id, order.userId, await orderFor(tx, now, order, 'session', 'place', s.experience_id, s.title), backUntil(s.starts_at, now).toISOString()]);
     },
   });
 }
 
-/** Until when giving up a paid place brings all the money back. */
-export const backUntil = (startsAt: string | Date) => new Date(new Date(startsAt).getTime() - X.paid.moneyBackHoursBefore * HOUR);
+/**
+ * Until when giving up a paid place brings all the money back (the owner, 2026-12-24): a day before it starts, or for an
+ * hour after paying, whichever is later, and never past the start.
+ */
+export function backUntil(startsAt: string | Date, paidAt: string | Date): Date {
+  const start = new Date(startsAt).getTime();
+  return new Date(Math.max(start - X.paid.moneyBackHoursBefore * HOUR, Math.min(start, new Date(paidAt).getTime() + X.paid.moneyBackHoursAfterBooking * HOUR)));
+}
 
 /**
  * The thing paid for won't happen, or the guest gave it up in time: the whole amount goes back to the buyer. Only while

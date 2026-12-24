@@ -1,0 +1,10 @@
+/* YuhLearn's public pages: one column with even spacing, YuhShi's link colour, cards side by side where there is room. */
+.page { display: grid; gap: var(--yh-space-lg); width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.page > * { min-width: 0; margin: 0; }
+.page p, .page h2 { margin: 0; }
+.page ul, .page ol { margin: 0; }
+.page > h2 { margin-block-start: var(--yh-space-md); }
+.page > p a, .links a { color: var(--yh-brand-text); }
+.group { display: grid; gap: var(--yh-space-sm); justify-items: start; }
+.cards { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); align-items: start; }
+.cards > li { min-width: 0; }

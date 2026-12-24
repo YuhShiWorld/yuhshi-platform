@@ -6,6 +6,10 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 
 STATES = [
+    ('m1-search', '/settings', True, 'm1-search'),
+    ('m1-search-more', '/settings', True, 'm1-search-more'),
+    ('m1-search-none', '/settings', True, 'm1-search-none'),
+    ('m1-search-offline', '/settings', True, 'm1-search-offline'),
     ('m1-chat', '/chat', True, None),
     ('m1-chat-none', '/chat', True, 'm1-none'),
     ('m1-chat-with', '/chat', True, 'm1-with'),
@@ -34,6 +38,16 @@ STATES = [
     ('m1-data-making', '/settings/download-data', True, 'm1-data-making'),
     ('m1-data-ready', '/settings/download-data', True, 'm1-data-ready'),
     ('m1-welcome-back', '/keepups', True, 'm1-welcome-back'),
+    ('m1-support', '/support', True, None),
+    ('m1-support-here', '/support', True, 'm1-support-here'),
+    ('m1-support-first', '/support', True, 'm1-support-first'),
+    ('m1-support-write', '/support/write', True, 'm1-support-write'),
+    ('m1-support-danger', '/support/write', True, 'm1-support-danger'),
+    ('m1-support-case', '/support', True, 'm1-support-case'),
+    ('m1-support-closed', '/support', True, 'm1-support-closed'),
+    ('m1-help', '/help', True, None),
+    ('m1-help-answer', '/help', True, 'm1-help-answer'),
+    ('m1-help-find', '/help', True, 'm1-help-find'),
     ('m1-keepups', '/keepups', True, None),
     ('m1-yarn-reply', '/keepups', True, 'm1-yarn-reply'),
     ('m1-yarn-reply-words', '/keepups', True, 'm1-yarn-reply-words'),
@@ -73,12 +87,37 @@ def messages(can=True):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path == '/v1/search':
+        if setup == 'm1-search-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
+        if setup not in ('m1-search', 'm1-search-more'):
+            return 200, {'ok': True, 'people': [], 'videos': [], 'more': {'people': False, 'videos': False}}
+        who = lambda n, name, username, country, keep=False, script=None: {'userId': f'usr_s{n}', 'username': username, 'displayName': name, 'nameScript': script, 'country': country, 'keepingUp': keep}
+        clip = lambda n, title, by, country, wide=False, **more: {'id': f'vid_s{n}', 'format': 'glints', 'title': title, 'topic': None, 'hashtags': [], 'seconds': 34, 'wide': wide, 'country': country, 'by': by, **more}
+        return 200, {'ok': True, 'people': [
+            who(1, 'Culann Byrne', 'culann.byrne', 'IE', True), who(2, 'Culture Mbeki', 'culture_mbeki', 'ZA'), who(3, 'Amal Cultrera', 'amal.cultrera', 'IT', script='أمل'),
+            who(4, 'Cullen Ortega', 'cullen.o', 'MX'), who(5, 'Cula Tavares', 'cula', 'CV'), who(6, 'Culver Lindqvist', 'culver', 'SE')],
+            'videos': [clip(1, 'Cultivating yams with my grandmother in the hills above Bafoussam', 'Kwame Mensah', 'CM'), clip(2, 'Culture night in Accra', 'Efua Sarpong', 'GH', True),
+                       clip(3, None, 'Lucía Torres', 'ES', topic='Cultures'), clip(4, 'Cultivo de café paso a paso', 'Mateo Rojas', 'CO', format='lessons')],
+            'more': {'people': True, 'videos': False}}
     if path == '/v1/me/leaving':
         parts = [{'name': 'YuhShi-1.zip', 'bytes': 18_400_000, 'kind': 'data'}, {'name': 'Harvest day in Bafoussam with my grandmother and all her sisters.mp4', 'bytes': 62_000_000, 'kind': 'video'}, {'name': 'Market morning.mp4', 'bytes': 9_800_000, 'kind': 'video'}]
         d = {'m1-data-making': {'id': 'adl_1', 'status': 'making', 'until': None, 'again': False, 'parts': []}, 'm1-data-ready': {'id': 'adl_1', 'status': 'ready', 'until': '2026-12-30T08:00:00.000Z', 'again': False, 'parts': parts}}.get(setup)
         return 200, {'ok': True, 'leaving': None, 'first': ['orders', 'explore', 'live', 'staff'] if setup == 'm1-leave-first' else [], 'download': d}
     if path == '/v1/me/leaving/back':
         return 200, {'ok': True, 'back': setup == 'm1-welcome-back'}
+    if path == '/v1/me/support':
+        case = lambda n, topic, state, last, theirs, unread, at: {'id': f'sup_{n}', 'number': f'YS-4K7QW{n}', 'topic': topic, 'state': state, 'at': at, 'unread': unread, 'last': last, 'theirs': theirs}
+        return 200, {'ok': True, 'here': setup == 'm1-support-here', 'cases': [] if setup == 'm1-support-first' else [
+            case(2, 'videos', 'answered', 'Your video is checked now. Please look again and tell me if you can see it.', True, True, '2026-12-23T07:20:00.000Z'),
+            case(3, 'account', 'closed', 'Thank you, it works', False, False, '2026-12-20T10:00:00.000Z')]}
+    if path.startswith('/v1/me/support/sup_') and method == 'GET':
+        closed = setup == 'm1-support-closed'
+        m = lambda n, mine, at, words, **more: {'id': f'spm_{n}', 'mine': mine, 'words': words, 'translated': False, 'photo': None, 'checking': False, 'at': at, 'fresh': False, **more}
+        return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed' if closed else 'answered', 'stars': None, 'here': True, 'writing': not closed, 'messages': [
+            m(1, True, '2026-12-23T07:00:00.000Z', 'My video about the harvest in Bafoussam stays at Checking since this morning. I tried again twice.', sign='read'),
+            m(2, True, '2026-12-23T07:01:00.000Z', '', photo='pho_1', checking=True, sign='read'),
+            m(3, False, '2026-12-23T07:20:00.000Z', 'Thank you for telling us. Your video is checked now. Please look again and tell me if you can see it.', fresh=True)]}
     if path == '/v1/me/letter':
         on = setup == 'm1-letter-on'
         if method == 'PUT':
@@ -152,6 +191,17 @@ OWN = ('m1-yarn-own', 'm1-yarn-got', 'm1-yarn-who', 'm1-yarn-ask')
 def prepare(page, setup):
     if not setup:
         return
+    if setup.startswith('m1-search'):
+        page.keyboard.press('Control+k')
+        page.wait_for_timeout(300)
+        page.get_by_test_id('jump-query').fill('zzzz' if setup == 'm1-search-none' else 'cul')
+        page.get_by_test_id({'m1-search-none': 'jump-assist', 'm1-search-offline': 'search-offline'}.get(setup, 'search-people')).wait_for()
+        page.locator('[data-testid=search-videos], [data-testid=search-offline], [data-testid=jump-assist]').first.wait_for()
+        if setup == 'm1-search-more':
+            page.get_by_test_id('search-more-people').click()
+            page.get_by_test_id('search-apps').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        return
     if setup.startswith('m1-yarn'):
         page.locator('[data-testid^=yarns-usr]').first.click()
         page.get_by_test_id('yarn-card').wait_for()
@@ -207,6 +257,34 @@ def prepare(page, setup):
     if setup == 'm1-leave-sure':
         page.get_by_test_id('leave-sure').click()
         page.get_by_test_id('leave-go').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        return
+    if setup in ('m1-support-here', 'm1-support-first'):
+        page.get_by_test_id('support-write').wait_for()
+        return
+    if setup in ('m1-support-write', 'm1-support-danger'):
+        page.get_by_test_id('support-words').click()
+        arabic = page.evaluate("document.documentElement.dir") == 'rtl'
+        said = {'m1-support-danger': ('Someone is threatening me and I am scared', 'أنا في خطر'), 'm1-support-write': ('I want to change my username but the button is grey', 'أريد تغيير اسم المستخدم')}[setup]
+        page.get_by_test_id('support-words').fill(said[arabic])
+        page.get_by_test_id('support-urgent' if setup == 'm1-support-danger' else 'help-username').wait_for()
+        page.wait_for_timeout(600)
+        page.evaluate("document.activeElement.blur()")
+        page.wait_for_timeout(600)
+        return
+    if setup in ('m1-support-case', 'm1-support-closed'):
+        page.get_by_test_id('support-case-sup_2').click()
+        page.get_by_test_id('support-closed' if setup == 'm1-support-closed' else 'support-writing').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm1-help-answer':
+        page.get_by_test_id('help-block').click()
+        page.get_by_test_id('help-answer-block').wait_for()
+        return
+    if setup == 'm1-help-find':
+        page.get_by_test_id('help-find').click()
+        page.get_by_test_id('help-find').fill('مفاتيح' if page.evaluate("document.documentElement.dir") == 'rtl' else 'pass')
+        page.get_by_test_id('help-security').wait_for()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-letter'):

@@ -65,9 +65,9 @@ describe('YuhWallet', () => {
     const button = screen.getByTestId('wallet-cash-out');
     expect(button.textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Cash out 12,900 · $12.90');
     fireEvent.click(button);
-    expect((await screen.findByTestId('wallet-cash-note')).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Asked. $12.90 is on its way through the payout partner.');
+    expect((await screen.findByTestId('wallet-cash-note')).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Done. $12.90 is ready in Getting paid.');
     expect(api.cashOuts).toEqual([{ points: 12_900 }]);
-    expect((await screen.findByTestId('wallet-cash-requested')).textContent).toContain('Asked this month');
+    expect((await screen.findByTestId('wallet-cash-requested')).textContent).toContain('Cashed out this month');
   });
 
   it('says honestly when cash-out is not open in the country', async () => {

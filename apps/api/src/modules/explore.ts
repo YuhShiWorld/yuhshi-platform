@@ -429,7 +429,8 @@ export function exploreModule(ctx: AppContext) {
       if (!to || to.id === r.s.id || to.experience_id !== r.x.id || new Date(to.starts_at) <= ctx.now()) return fail(reply, 'invalid', 'Choose another time of this experience.', { field: 'to' });
       if (me.order_id && r.s.cancelled_at) return fail(reply, 'conflict', 'This time was cancelled and your money is on its way back. Buy a place at another time.');
       // The payment moves with the place. Moving never brings back a money-back time that has passed.
-      const back = me.order_id ? (me.back_until && new Date(me.back_until) > ctx.now() ? backUntil(to.starts_at) : (me.back_until && new Date(me.back_until))) : null;
+      const paidAt = me.order_id ? (await ctx.db.query<{ created_at: string | Date }>('SELECT created_at FROM market_orders WHERE id = $1', [me.order_id]))[0]!.created_at : null;
+      const back = paidAt ? (me.back_until && new Date(me.back_until) > ctx.now() ? backUntil(to.starts_at, paidAt) : (me.back_until && new Date(me.back_until))) : null;
       const said = await ctx.db.transaction(async (tx) => {
         const s = await giveSeatIn(tx, r.m.id, to.id, me.paid, ctx.now());
         if (s !== 'given') return s;

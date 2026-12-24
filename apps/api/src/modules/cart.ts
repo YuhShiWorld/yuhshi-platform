@@ -5,6 +5,7 @@ import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { inLocal, localMoney } from '../rates';
 import { featureOn } from '../switches';
+import { isOver, waysOf } from '../renewals';
 import { cartItems, inDollars, missingFor, moneyOpen, quote, type NotFor } from './billing';
 import { people } from './posts';
 
@@ -60,7 +61,7 @@ export function cartModule(ctx: AppContext) {
     const paying = items.filter((i) => i.state === 'in' && 'amountMinor' in i) as Array<{ kind: CartKind; id: string; amountMinor: number }>;
     const usdMinor = paying.reduce((n, i) => n + usdOf.get(`${i.kind}|${i.id}`)!.amount, 0);
     const totalMinor = paying.reduce((n, i) => n + i.amountMinor, 0);
-    const answer = { ok: true, items, totalMinor, ...inDollars(m, usdMinor), small: usdMinor > 0 && usdMinor < B.orders.smallestChargeCents, smallestMinor: inLocal(B.orders.smallestChargeCents, m), together: await featureOn(ctx.db, 'yuhcart', country), currency: m.currency, open: moneyOpen(ctx, country), test: ctx.environment === 'test', missing: await missingFor(ctx.db, userId, paying.map((i) => i.kind)) };
+    const answer = { ok: true, items, totalMinor, ...inDollars(m, usdMinor, country), small: usdMinor > 0 && usdMinor < B.orders.smallestChargeCents, smallestMinor: inLocal(B.orders.smallestChargeCents, m), together: await featureOn(ctx.db, 'yuhcart', country), currency: m.currency, ways: (await waysOf(ctx.db, userId)).filter((w) => !isOver(w.expires, ctx.now())).map((w) => ({ id: w.id, brand: w.brand, last4: w.last4, expires: w.expires })), canKeep: totalMinor > 0 && !!country && (await ctx.providers.payments.canSave(country)), open: moneyOpen(ctx, country), test: ctx.environment === 'test', missing: await missingFor(ctx.db, userId, paying.map((i) => i.kind)) };
     return { answer, usdOf };
   }
   /** `opened`: the person is looking at it now, so what changed has been shown and isn't shown again. */

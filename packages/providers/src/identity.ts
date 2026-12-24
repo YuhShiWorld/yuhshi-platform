@@ -5,10 +5,13 @@
  */
 export type IdentityOutcome = 'match' | 'no-match' | 'pending' | 'failed';
 
+/** What it is for: getting back into an account (when left out), or getting paid. The partner's page says which. */
+export type IdentityPurpose = 'account-recovery' | 'getting-paid';
+
 export interface IdentityCheckProvider {
   readonly name: string;
   /** `country` narrows the ID types offered to the account's country, where the partner needs it. */
-  start(input: { requestId: string; realName: string; returnUrl: string; country?: string | null }): Promise<{ ref: string; url: string }>;
+  start(input: { requestId: string; realName: string; returnUrl: string; country?: string | null; purpose?: IdentityPurpose }): Promise<{ ref: string; url: string }>;
   /** The real name is compared in memory with the name on the ID and never sent or kept. */
   outcome(ref: string, realName: string): Promise<IdentityOutcome>;
   /** Whether a partner is switched on for a country; absent means always available (test partner). */

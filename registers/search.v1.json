@@ -93,6 +93,32 @@
     }
    }
   },
+  "yuhsupport": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhSupport: get help from a person",
+     "description": "Find an answer, or write to a person from YuhShi. You can write even when you can’t sign in, and come back with a private link."
+    }
+   }
+  },
+  "yuhfaq": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Help centre: answers about YuhShi",
+     "description": "Short answers about your account, safety, messages, videos and settings on YuhShi, the same ones the app gives without a connection."
+    }
+   }
+  },
   "yuhletter": {
    "index": true,
    "structuredData": [
@@ -116,6 +142,36 @@
     "en": {
      "title": "YuhEvents: online events from around the world",
      "description": "Public online events hosted by people on YuhShi, shown in your own time zone. Going is free with a YuhShi account."
+    }
+   }
+  },
+  "yuhshi-day": {
+   "index": true,
+   "structuredData": ["BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhShi Day: World Exchange Day, every October",
+     "description": "One day a year when the whole world opens up to you. Meet anyone, anywhere, person to person. It starts at midnight in your own time zone."
+    }
+   }
+  },
+  "yuhlessons": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhLessons: short lessons from people around the world",
+     "description": "Lessons taught by people on YuhShi: languages, crafts, cooking, music and more. Watching is free with a YuhShi account."
+    }
+   }
+  },
+  "courses": {
+   "index": true,
+   "structuredData": ["ItemList", "BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhCourses: learn step by step from people around the world",
+     "description": "Courses of 3 or more YuhLessons, taught by people on YuhShi in the language they live in, at your own pace."
     }
    }
   }

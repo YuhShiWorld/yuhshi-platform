@@ -30,6 +30,8 @@ export type Price = {
   currency?: string;
   /** The same price in US dollars, left out when that is what they pay in. */
   usdMinor?: number;
+  /** Their own money has no fresh exchange rate, so it is charged in US dollars. */
+  dollarsOnly?: boolean;
   /** The least a payment partner takes. */
   smallestMinor?: number;
   period?: 'monthly' | 'yearly' | 'once';
@@ -46,8 +48,15 @@ export type Price = {
   missing?: Missing[];
   /** Too small for any payment partner on its own: paid together with something else in YuhCart. */
   small?: boolean;
+  /** Ways to pay they kept, newest first; whether this one could be kept; and for what can renew, how often and for how much. */
+  ways?: PayWay[];
+  canKeep?: boolean;
+  renews?: 'monthly' | 'yearly';
+  eachMinor?: number;
   note?: string;
 };
+/** A kept way to pay, as its owner knows it. */
+export type PayWay = { id: string; brand: string | null; last4: string | null; expires: string | null };
 /** What someone still has to do before they can pay. */
 export type Missing = 'age' | 'email' | 'phone';
 /** Several things with today's prices; one with a `problem` can't be bought now and isn't in the total. */
@@ -69,7 +78,7 @@ export type PricedItem = {
   wasWhen?: string;
   problem?: { why: 'notYet' | 'owned' | 'yours' | 'blocked' | 'renews' | 'tooMany' | 'refused' | 'gone' | 'soldOut' | 'country' | 'cancelled'; message: string };
 };
-export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; usdMinor?: number; smallestMinor?: number; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean };
+export type SeveralPrice = { items: PricedItem[]; totalMinor: number; currency: string; usdMinor?: number; dollarsOnly?: boolean; smallestMinor?: number; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean; ways?: PayWay[]; canKeep?: boolean };
 export type PayOrder = {
   orderId: string;
   kind: PayKind;
