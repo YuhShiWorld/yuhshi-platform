@@ -15,6 +15,9 @@
   "yuhevents": "home",
   "yuhlessons": "home",
   "courses": "home",
+  "yuhmarket": "home",
+  "yuhwork": "home",
+  "yuhstore": "home",
   "yuhshi-day": "home"
  },
  "labels": {
@@ -56,6 +59,15 @@
   },
   "courses": {
    "en": "YuhCourses"
+  },
+  "yuhmarket": {
+   "en": "YuhMarket"
+  },
+  "yuhwork": {
+   "en": "YuhWork"
+  },
+  "yuhstore": {
+   "en": "YuhStore"
   },
   "yuhshi-day": {
    "en": "YuhShi Day"

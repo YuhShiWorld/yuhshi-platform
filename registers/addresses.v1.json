@@ -94,7 +94,7 @@
   {
    "id": "yuhmarket",
    "path": "/market",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -112,7 +112,7 @@
   {
    "id": "yuhwork",
    "path": "/work",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -328,7 +328,7 @@
   {
    "id": "yuhstore",
    "path": "/apps",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -618,7 +618,7 @@
    {
     "id": "market",
     "path": "/market/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "structuredData": "Product"
    },
    {
@@ -630,13 +630,13 @@
    {
     "id": "work",
     "path": "/work/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "structuredData": "Service"
    },
    {
     "id": "app",
     "path": "/apps/{name}-{code}",
-    "status": "planned",
+    "status": "live",
     "structuredData": "SoftwareApplication"
    },
    {

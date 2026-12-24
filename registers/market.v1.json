@@ -199,5 +199,18 @@
   "fakes of real people",
   "malware or hacking tools",
   "anything resold without the rights to it"
- ]
+ ],
+ "publicPages": {
+  "source": "The web address system (owner, 2026-12-09: improvements 3, 4, 12 and 15) and the YuhShi Address Framework, for everything session M3 built: YuhMarket items, YuhStore apps and YuhWork services",
+  "where": "yuhshi.com/{lang}/market (with /market/{group} and /market/{group}/{category}), /apps and /work (lists, by kind), and /market, /apps and /work/{name}-{code}",
+  "shows": "Title, words, pictures at normal size, kind, languages, whether it is free, what the files are, what an app may ask for, a service's usual days, and who made it: name, @username and country",
+  "never": "How many people bought, added, saved or asked; stars; the files; anything about the reader; something paused, not approved yet or taken down",
+  "price": "Only Free or Paid. YuhShi shows the price where the reader lives, because each place has its own.",
+  "search": "Off until its maker turns it on (Show it on yuhshi.com). Off: the link works, the page is noindex and it is in no public list or sitemap.",
+  "removed": "Answers 410, so links and search engines let it go",
+  "actions": "Open in YuhShi: getting, buying, trying and asking happen there",
+  "structuredData": "schema.org Product, SoftwareApplication and Service",
+  "listMax": 60,
+  "cacheSeconds": 60
+ }
 }

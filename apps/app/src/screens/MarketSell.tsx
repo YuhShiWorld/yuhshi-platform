@@ -10,6 +10,7 @@ import type { WordKey, Words } from '@yuhshi/i18n';
 import { fileTypesFor, keptOf, market as M, marketCategory, plainDigits, priceIn, waysFor, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, IconButton, Row, Segmented, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { OnSite } from '../components/OnSite';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
 import { useApp } from '../context';
@@ -336,6 +337,7 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
                 ) : null}
               </View>
               <Check flush label={w.t('market.worksOffline')} checked={offline} onChange={setOffline} testID="market-edit-offline" />
+              {l ? <OnSite kind="market" id={l.id} /> : null}
               {l?.hasLive ? <TextField label={w.t('market.whatChanged')} hint={w.t('market.whatChangedHint')} value={whatsNew} onChangeText={setWhatsNew} maxLength={L.whatsNewMax} multiline counter error={err('whatsNew')} testID="market-edit-new" /> : null}
             </>
           ) : null}

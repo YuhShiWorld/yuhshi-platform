@@ -37,6 +37,8 @@ describe('web addresses', () => {
     expect(readAddress('/fr/Glint/M4X8WDZK/')).toEqual({ kind: 'glint', code: 'm4x8wdzk', name: '' });
     expect(readAddress('/courses/portuguese-in-30-days-k7fq2m9x/greetings-r4tw8hzn')).toMatchObject({ kind: 'course-lesson', code: 'r4tw8hzn' });
     expect(readAddress('/settings/security')).toBeNull();
+    // A shelf whose word looks like a code is still a shelf.
+    expect(readAddress('/en/market/templates/spreadsheets')).toBeNull();
   });
   it('never gives exchanges, YuhChat, calls, Wallet or settings a public address, and keeps people out of search', () => {
     for (const s of ['exchanges', 'yuhchat', 'calls', 'wallet', 'settings']) expect(neverPublic(s)).toBe(true);

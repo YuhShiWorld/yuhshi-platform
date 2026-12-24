@@ -117,6 +117,8 @@ export const idPrefixes = {
   exploreSession: 'exs',
   /** An invitation to YuhShi: a blank passport with a note. */
   invite: 'inv',
+  /** A Group YuhShi: one round of 3 to 6 people from different countries. */
+  group: 'grp',
   // M2 (YuhDrop): a whole call kept as a drop.
   drop: 'drp',
 } as const;

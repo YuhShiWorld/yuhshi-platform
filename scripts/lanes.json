@@ -125,7 +125,26 @@
       "apps/site/app/[lang]/support/page.tsx",
       "apps/site/app/[lang]/support/support.css",
       "packages/registers/src/push.ts",
-      "registers/push.v1.json"
+      "registers/push.v1.json",
+      "apps/api/src/blocked-words.ts",
+      "apps/api/src/blocked-words.v1.json",
+      "apps/api/src/modules/emails.ts",
+      "apps/api/src/post/finders.ts",
+      "apps/api/src/post/layout.ts",
+      "apps/api/src/post/send.ts",
+      "apps/app/src/screens/Emails.tsx",
+      "apps/console/components/EmailsView.tsx",
+      "apps/site/app/[lang]/emails/stop/page.tsx",
+      "apps/site/app/[lang]/help/page.tsx",
+      "apps/site/app/[lang]/support/case/page.tsx",
+      "apps/site/app/[lang]/support/page.tsx",
+      "apps/site/app/[lang]/support/support.css",
+      "apps/site/app/api/emails/stop/route.ts",
+      "apps/site/public/mail/yuhshi-dark.png",
+      "apps/site/public/mail/yuhshi-light.png",
+      "packages/registers/src/emails.ts",
+      "registers/emails.v1.json",
+      "scripts/build-blocked-words.py"
     ],
     "note": "In registers/video.v1.json only the `yarns` part."
   },
@@ -170,7 +189,8 @@
       "apps/app/scripts/copy-ort.mjs",
       "apps/app/public/ort/ort-wasm-simd-threaded.mjs",
       "apps/app/public/ort/ort-wasm-simd-threaded.wasm",
-      "apps/app/public/ort/ort.wasm.min.mjs"
+      "apps/app/public/ort/ort.wasm.min.mjs",
+      "packages/ui/src/components/OnPictureField.tsx"
     ],
     "note": "In registers/video.v1.json never the `yarns` part."
   },
@@ -298,7 +318,15 @@
       "apps/site/components/invite.module.css",
       "packages/registers/src/invites.ts",
       "packages/ui/src/components/PassportArt.tsx",
-      "registers/invites.v1.json"
+      "registers/invites.v1.json",
+      "apps/site/app/[lang]/courses/page.tsx",
+      "apps/site/app/[lang]/invite/[code]/page.tsx",
+      "apps/site/app/[lang]/item/course/[code]/page.tsx",
+      "apps/site/app/[lang]/item/lesson/[code]/page.tsx",
+      "apps/site/app/[lang]/lessons/page.tsx",
+      "apps/site/app/[lang]/yuhshi-day/page.tsx",
+      "apps/site/app/api/learn/pictures/[code]/route.ts",
+      "apps/site/app/invite/[code]/route.ts"
     ]
   },
   "m5": {
@@ -377,7 +405,15 @@
       "apps/app/src/way-words.ts",
       "scripts/giving/gift-moments-map.py",
       "apps/app/src/closed-here.tsx",
-      "packages/registers/src/launch-bar.ts"
+      "packages/registers/src/launch-bar.ts",
+      "apps/api/src/modules/orgs.ts",
+      "apps/api/src/orgs.ts",
+      "apps/api/src/pass.ts",
+      "apps/app/src/business.ts",
+      "apps/app/src/screens/Business.tsx",
+      "apps/app/src/screens/BusinessTeam.tsx",
+      "packages/registers/src/business.ts",
+      "registers/business.v1.json"
     ]
   }
 }
