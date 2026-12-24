@@ -313,7 +313,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         </View>
         {note ? <Banner tone="success" icon="check" message={note} testID="experience-note" /> : null}
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="experience-problem" /> : null}
-        {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Text variant="meta.footnote" tone="secondary" testID="experience-paying">{own ? w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) }) : w.t('explore.payGuest', { price: dollars(x.priceCents), hours: w.number(X.paid.moneyBackHoursBefore) })}</Text> : null}
+        {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Text variant="meta.footnote" tone="secondary" testID="experience-paying">{own ? w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) }) : w.t('explore.payGuest', { price: dollars(x.priceCents), hours: w.number(X.paid.moneyBackHoursBefore), after: w.number(X.paid.moneyBackHoursAfterBooking, { style: 'unit', unit: 'hour', unitDisplay: 'long' }) })}</Text> : null}
         {now ? <Button fullWidth icon="live" label={w.t(!own ? 'explore.join' : now.live ? 'explore.backIn' : 'explore.openRoom')} loading={busy === `enter-${now.id}`} onPress={() => enter(now)} testID={`time-${own ? 'open' : 'join'}-${now.id}`} /> : null}
         {own && !x.closed ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>

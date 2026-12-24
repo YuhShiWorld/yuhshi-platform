@@ -41,6 +41,19 @@
       "order": "a bought YuhCourse opens at once; its order has the review window of registers/orders.v1.json kind file"
     }
   },
+  "publicPages": {
+    "source": "The web address system (owner, 2026-12-09: improvements 3, 4, 12 and 15) and build session M4's part 3",
+    "where": "yuhshi.com/{lang}/lessons and /courses (lists, by subject), /lessons/{name}-{code} and /courses/{name}-{code}",
+    "shows": "Title, what it is about, what you will learn, the teacher's name, @username and country, subject, level, language, length, YuhSteps, chapters, the lesson's picture, the course it is part of, and the star average once 5 people have rated",
+    "never": "How many people watched, joined or finished; anything about the reader; a YuhLesson not posted to Everyone; the names, pictures or pages of a paid YuhCourse's lessons, except its free preview",
+    "paid": "A paid YuhCourse's page says how many lessons it has and how long they are. A link to one of its lessons goes to the course. The price is shown in YuhShi, where the person's country is known.",
+    "search": "Off until the teacher turns it on (Show it on yuhshi.com). Off: the link works, the page is noindex and it is in no public list or sitemap.",
+    "removed": "Answers 410, so links and search engines let it go",
+    "actions": "Open in YuhShi: watching, joining and buying happen there",
+    "structuredData": "schema.org LearningResource and Course",
+    "listMax": 60,
+    "cacheSeconds": 60
+  },
   "teacherTotalsFrom": 5,
   "listMax": 60,
   "waitsFor": {
