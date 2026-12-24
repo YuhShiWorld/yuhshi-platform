@@ -69,5 +69,5 @@
  "reasons": ["identity", "sensitive", "misleading", "length", "unclear", "words"],
  "refuse": ["notRead", "nonsense", "unkind"],
  "never": ["anyone under 18", "questions that would tell who or where someone is, or how to reach them", "health, sex, politics or religion, until counsel has said how consent is asked in each country", "deceiving people", "selling answers on"],
- "waitsFor": ["Counsel's word on the research terms for each country: YuhSurvey and YuhInsights Trends open one country at a time in the Console (registers/switches.v1.json)", "The owner's payment accounts: until then payments run in test mode", "Emails about surveys (registers/emails.v1.json, session M1): until then notices in YuhShi"]
+ "waitsFor": ["Counsel's word on the research terms for each country: YuhSurvey and YuhInsights Trends open one country at a time in the Console (registers/switches.v1.json)", "The owner's payment accounts: until then payments run in test mode"]
 }

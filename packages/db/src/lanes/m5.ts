@@ -878,4 +878,11 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_018_ad_money_told',
+    sql: `
+      -- When a business was told that its money for ads is almost used, for the email about it.
+      ALTER TABLE ad_money ADD COLUMN told_at timestamptz;
+    `,
+  },
 ];

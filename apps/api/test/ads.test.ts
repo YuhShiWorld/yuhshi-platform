@@ -270,6 +270,7 @@ describe('what it costs', () => {
     await did(v, (await one(v)).show, 'tap');
     await did(v, (await one(v)).show, 'tap');
     expect(await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'ad-money'", [o.userId])).toHaveLength(1);
+    expect(await db.query('SELECT 1 FROM ad_money WHERE told AND told_at IS NOT NULL')).toHaveLength(1);
     await db.query('UPDATE ad_money SET left_milli = 20000 WHERE org_id = $1', [oid]);
     expect(await one(v)).toBeNull();
     await db.query('UPDATE ad_money SET left_milli = 900000 WHERE org_id = $1', [oid]);
