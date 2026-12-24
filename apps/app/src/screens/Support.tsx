@@ -14,6 +14,7 @@ import { borderWidth, brand, parts, space } from '@yuhshi/tokens';
 import { Banner, Bridge, Button, Check, Choice, DoingNow, KeyboardGroup, KeyboardScroll, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ChatBar } from '../components/ChatBar';
+import { AssistFace } from '../components/AssistFace';
 import { SupportFace } from '../components/SupportFace';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PhotoButton, TurnPhoto } from '../components/TurnMedia';
@@ -56,7 +57,7 @@ export function Support({ nav }: { nav: Navigate }) {
       </Section>
       <Section>
         <Row icon="search" title={w.t('support.centre')} detail={w.t('support.centreHint')} onPress={() => nav.open('profile.help')} testID="support-centre" />
-        <Row icon="idea" title={w.t('assist.row')} detail={w.t('support.assistHint')} onPress={() => nav.open('profile.assist')} testID="support-assist" />
+        <Row leading={<AssistFace size={24} />} title={w.t('assist.row')} detail={w.t('support.assistHint')} onPress={() => nav.open('profile.assist')} testID="support-assist" />
       </Section>
       {away ? (
         <Padded><Banner icon="offline" tone="warning" message={w.t(offline ? 'support.offline' : 'common.unreachable')} {...(offline ? {} : { action: { label: w.t('common.tryAgain'), onPress: () => void load() } })} testID="support-offline" /></Padded>

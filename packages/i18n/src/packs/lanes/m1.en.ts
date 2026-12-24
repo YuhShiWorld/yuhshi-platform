@@ -154,6 +154,7 @@ export const m1En = {
   "notifications.settingHint.yarn-reaction": "Several reactions from one person come as one notice.",
   // YuhAssist
   "assist.name": "YuhAssist",
+  "assist.who": "YuhShi’s AI assistant",
   "assist.row": "Ask YuhAssist",
   "assist.rowHint": "Answers about YuhShi, made on your phone",
   "assist.hello": "Ask me how something works, or tell me what you want to open. I answer on your phone, and nothing you ask is kept.",

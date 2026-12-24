@@ -17,6 +17,7 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { ChatStarters } from '../components/AssistTips';
 import { openAssist } from '../assist';
+import { AssistFace } from '../components/AssistFace';
 import { ChatBar } from '../components/ChatBar';
 import { MessageTranslationSheet, MessageView, useChatTranslations, type ChatMessage, type Shown } from '../components/ChatMessage';
 import { SignsSheet } from '../components/SignsSheet';
@@ -61,7 +62,7 @@ export function Chat() {
       <KeyboardGroup style={{ gap: parts.page.sectionGap }}>
       {many ? <Padded><TextField label={w.t('chat.search')} value={query} onChangeText={setQuery} testID="chat-search" /></Padded> : null}
       {/* YuhAssist sits above your chats, like someone you can always ask. */}
-      {query.trim() ? null : <Section><Row icon="idea" title={w.t('assist.row')} detail={w.t('assist.rowHint')} onPress={() => openAssist()} testID="chat-assist" /></Section>}
+      {query.trim() ? null : <Section><Row leading={<AssistFace />} title={w.t('assist.row')} detail={w.t('assist.rowHint')} onPress={() => openAssist()} testID="chat-assist" /></Section>}
       {chats === null ? (
         failed ? <Padded><Banner tone="info" icon="offline" message={w.t('chat.needsConnection')} testID="chat-offline" /></Padded> : <Section><Skeleton shape="list" rows={4} /></Section>
       ) : found && !shownRows.length && !others.length ? (

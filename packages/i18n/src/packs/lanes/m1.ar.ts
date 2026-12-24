@@ -153,6 +153,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "notifications.settingHint.yarn-reaction": "عدة تفاعلات من شخص واحد تصل في إشعار واحد.",
   // YuhAssist
   "assist.name": "YuhAssist",
+  "assist.who": "المساعد الذكي في YuhShi",
   "assist.row": "اسأل YuhAssist",
   "assist.rowHint": "إجابات عن YuhShi، تُعدّ على هاتفك",
   "assist.hello": "اسألني كيف يعمل شيء ما، أو قل لي ماذا تريد أن تفتح. أجيب على هاتفك، ولا يُحفظ شيء مما تسأل عنه.",
