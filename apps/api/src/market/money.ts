@@ -7,11 +7,14 @@ import type { Db } from '@yuhshi/db';
 import { ecosystemPrices } from '@yuhshi/contracts';
 import { readSaleId, shareOf, type SaleWay } from '@yuhshi/registers/market';
 import type { PayKind } from '@yuhshi/registers/billing';
+import { teamItem } from '@yuhshi/registers/store';
 import { CantGive, onPaid, onPrice, type PaidOrder } from '../entitlements';
 import { fulfilSale, listingOf, salePrice } from '../modules/market';
 import { appOf, appSalePrice, fulfilApp } from '../modules/store';
 import { fulfilStage, stagePrice } from '../modules/work';
+import { orgById } from '../orgs';
 import type { AppContext } from '../server';
+import { givePlaces, placesPrice } from '../store/team';
 
 /** The payment's own transaction as this module's database: what is given is kept together with the payment. */
 const within = (ctx: AppContext, tx: Db): AppContext => ({ ...ctx, db: { ...tx, transaction: (fn) => fn(tx) } });
@@ -46,15 +49,30 @@ onPaid('listing', async ({ ctx, tx, order }) => {
   await fulfilSale(p.ctx, { ...p.buy, listingId: sale.listingId, way: sale.way });
 });
 
+const APP_SHARE = (100 - ecosystemPrices.dev.appSales.sharePercent) / 100;
 onPrice('app', async (ctx, id, buyerId) => {
-  const p = await appSalePrice(ctx.db, id, buyerId);
+  const team = teamItem(id);
+  const p = await appSalePrice(ctx.db, team?.appId ?? id, buyerId);
   if (!p) return { refuse: 'This app can’t be bought right now.' };
-  return { title: p.title, amountMinor: p.amount, sellerId: p.sellerId, sellerShare: (100 - ecosystemPrices.dev.appSales.sharePercent) / 100, ...(p.renews ? { renews: true } : {}) };
+  // Places for the people of a business: one payment for all of them (../store/team.ts).
+  if (team) {
+    const t = await placesPrice(ctx, team, buyerId);
+    if ('refuse' in t) return t;
+    return { title: `${p.title}, ${t.org.name}`, option: team.n === 1 ? '1 place' : `${team.n} places`, amountMinor: p.amount * team.n, sellerId: p.sellerId, sellerShare: APP_SHARE, ...(p.renews ? { renews: true } : {}) };
+  }
+  return { title: p.title, amountMinor: p.amount, sellerId: p.sellerId, sellerShare: APP_SHARE, ...(p.renews ? { renews: true } : {}) };
 });
 onPaid('app', async ({ ctx, tx, order }) => {
-  const a = await appOf(tx, order.id);
+  const team = teamItem(order.id);
+  const a = await appOf(tx, team?.appId ?? order.id);
   if (!a?.live || a.off_at) throw new CantGive('This app was switched off just before you paid.');
   const p = paid(ctx, tx, order);
+  if (team) {
+    const org = await orgById(tx, team.orgId);
+    if (!org || org.owner_id !== order.userId) throw new CantGive('The business changed just before you paid.');
+    await givePlaces(p.ctx.db, order.paidAt, a, team, p.buy);
+    return;
+  }
   await fulfilApp(p.ctx, { ...p.buy, appId: a.id });
 });
 

@@ -13,6 +13,7 @@ import { safety } from '@yuhshi/registers';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, KeyboardScroll, Row, Skeleton, Text, useInputKind, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useShopWords } from './ShopWords';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
 import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem } from '../market';
@@ -68,6 +69,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
     void load();
   }, [load]);
 
+  const words = useShopWords(item && !item.mine ? `/v1/market/items/${item.id}` : null, item?.about ?? '');
   const get = async () => {
     if (!item) return;
     setBusy(true);
@@ -187,7 +189,9 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
               )}
             </View>
           )}
-          {item.about ? <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="market-about">{isolate(item.about)}</Text> : null}
+          {item.about ? <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="market-about">{isolate(words.say(item.id, 'about', item.about))}</Text> : null}
+          {words.line(item.id)}
+          {words.sheet(() => item.about ?? '')}
           <View style={{ gap: space.xs }} testID="market-facts">
             {facts.map(([k, v]) => (
               <View key={k} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.sm }}>
