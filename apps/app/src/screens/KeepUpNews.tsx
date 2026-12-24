@@ -13,7 +13,7 @@ import { openKeepUpSettings } from '../components/KeepUp';
 import { KeptRoundUp, useKeptRoundUp } from '../components/KeptRoundUp';
 import { StillImage } from '../components/Still';
 import { useApp } from '../context';
-import { openLesson } from '../learn-bus';
+import { openCourse, openLesson } from '../learn-bus';
 import { openListing } from '../market';
 import { chosenNews, KEPT } from '../push-open';
 import { requestWatch } from '../viewer-bus';
@@ -21,7 +21,7 @@ import { openYarns } from '../yarns';
 import { openEvent } from './Events';
 import type { Navigate } from './Shell';
 
-type Thing = { what: 'video' | 'event' | 'listing' | 'list'; id: string; format: string; title: string | null; wide: boolean; startsAt: string | null };
+type Thing = { what: 'video' | 'event' | 'listing' | 'list' | 'course' | 'missed'; id: string; format: string; title: string | null; wide: boolean; startsAt: string | null };
 type Group = { person: { userId: string; displayName: string | null; username: string | null } | null; things: Thing[] };
 type Item = { id: string } & Record<string, unknown>;
 
@@ -55,6 +55,7 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
   const open = (g: Group, t: Thing) => {
     if (t.what === 'event') return openEvent(nav, t.id);
     if (t.what === 'list') return g.person ? requestWatch({ kind: 'list', userId: g.person.userId, list: t.id }) : undefined;
+    if (t.what === 'course') return openCourse(nav, t.id);
     if (t.what === 'listing') return openListing(nav, t.id);
     if (t.format === 'yarns') return openYarns({ one: t.id });
     if (t.format === 'lessons') return openLesson(nav, t.id);
@@ -79,10 +80,11 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
                 key={t.id}
                 leading={t.what === 'video' ? (
                   <View style={{ width: 56, height: 40, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}><Icon name="video" size={iconSize.sm} color={colors.text.muted} /><StillImage id={t.id} cover thumb /></View>
-                ) : <Icon name={t.what === 'event' ? 'events' : t.what === 'list' ? 'timer' : 'market'} size={iconSize.md} color={colors.text.secondary} />}
-                title={t.title ?? (t.what === 'list' ? w.t('lists.favourites') : w.t(`video.kind.${t.format}` as WordKey))}
-                detail={t.what === 'event' ? w.t('news.event', { when: w.date(t.startsAt!, { dateStyle: 'medium', timeStyle: 'short' }) }) : t.what === 'list' ? w.t('news.list') : t.what === 'listing' ? w.t('news.listing') : t.title ? w.t(`video.kind.${t.format}` as WordKey) : undefined}
-                onPress={() => open(g, t)}
+                ) : <Icon name={t.what === 'event' ? 'events' : t.what === 'list' ? 'timer' : t.what === 'course' ? 'learn' : t.what === 'missed' ? 'live' : 'market'} size={iconSize.md} color={colors.text.secondary} />}
+                title={t.title ?? (t.what === 'missed' ? w.t('news.missedTitle') : t.what === 'list' ? w.t('lists.favourites') : w.t(`video.kind.${t.format}` as WordKey))}
+                detail={t.what === 'event' ? w.t('news.event', { when: w.date(t.startsAt!, { dateStyle: 'medium', timeStyle: 'short' }) }) : t.what === 'course' ? w.t('news.course') : t.what === 'missed' ? w.t('news.missed', { when: w.date(t.startsAt!, { dateStyle: 'medium', timeStyle: 'short' }) }) : t.what === 'list' ? w.t('news.list') : t.what === 'listing' ? w.t('news.listing') : t.title ? w.t(`video.kind.${t.format}` as WordKey) : undefined}
+                // A Live that has ended is told, and there is nothing to open: only its host has a recording.
+                onPress={t.what === 'missed' ? undefined : () => open(g, t)}
                 testID={`news-${t.id}`}
               />
             ))}

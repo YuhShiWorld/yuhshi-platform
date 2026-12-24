@@ -69,6 +69,11 @@
    "reason": "scale"
   },
   {
+   "id": "keep-all-week",
+   "where": "app: screens/KeepUpsAll.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "push-round-up-hour",
    "where": "app: components/PushSettings.tsx",
    "reason": "scale"

@@ -17,6 +17,8 @@ export interface PushPrefs {
   start: KeepUpPreset | null;
   /** While this person's Data Saver is on, what would come right away waits for the round-up; Live still comes. */
   saverRoundUps: boolean;
+  /** The calm week: off, in YuhShi, or by email. */
+  week: 'off' | 'app' | 'letter';
   /** Holiday: no news from Keep ups until then. */
   holidayUntil: string | null;
 }
@@ -25,7 +27,7 @@ const hour = (x: unknown): x is number => Number.isInteger(x) && (x as number) >
 /** What is kept, whatever was sent: anything not valid falls back to how it was, or to the start. */
 export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
   const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
-  const base: PushPrefs = was ?? { quiet: null, names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, holidayUntil: null };
+  const base: PushPrefs = was ?? { quiet: null, names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null };
   const q = g.quiet as { from?: unknown; to?: unknown } | null | undefined;
   return {
     quiet: q === null ? null : q && hour(q.from) && hour(q.to) && q.from !== q.to ? { from: q.from, to: q.to } : base.quiet,
@@ -34,6 +36,7 @@ export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
     roundUpHour: hour(g.roundUpHour) ? g.roundUpHour : base.roundUpHour,
     start: g.start === null ? null : isStart(g.start) ? g.start : base.start,
     saverRoundUps: typeof g.saverRoundUps === 'boolean' ? g.saverRoundUps : base.saverRoundUps,
+    week: (push.week.places as unknown[]).includes(g.week) ? (g.week as PushPrefs['week']) : base.week,
     holidayUntil: g.holidayUntil === null ? null : typeof g.holidayUntil === 'string' && !Number.isNaN(Date.parse(g.holidayUntil)) ? new Date(g.holidayUntil).toISOString() : base.holidayUntil,
   };
 }
@@ -103,4 +106,9 @@ export function soundOf(kind: string, event = false): AlertSound {
   if (event) return 'event';
   for (const [sound, kinds] of Object.entries(push.sounds.of)) if ((kinds as string[]).includes(kind)) return sound as AlertSound;
   return push.sounds.rest as AlertSound;
+}
+
+/** What someone going to a YuhEvent hears at the start: the day before, starting, changes and the recording. */
+export function eventStart(): KeepUpSetting {
+  return { ...newKeepUp('event'), level: 'choice', kinds: Object.fromEntries(keepUp.targets.event.map((k) => [k, push.eventAlerts.start.includes(k) ? 'now' : 'off'])) as KeepUpSetting['kinds'] };
 }

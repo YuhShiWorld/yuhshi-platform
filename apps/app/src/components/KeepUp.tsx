@@ -11,10 +11,12 @@ import { applyPreset, keepUp, kindsFor, newKeepUp, presetOf, presetsFor, type Ke
 import { space } from '@yuhshi/tokens';
 import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, Choice, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
-import { isPersonSound, push as P, startSetting, type AlertSound } from '@yuhshi/registers/push';
+import { eventStart, isPersonSound, push as P, startSetting, type AlertSound } from '@yuhshi/registers/push';
 import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
+import { EventAlerts } from './EventAlerts';
+import { LetterNote } from './LetterNote';
 import { UndoBar, useUndo } from './Undo';
 
 /**
@@ -49,6 +51,15 @@ export function onEveryKeepUp(open: () => void): () => void {
   everyone = open;
   return () => {
     if (everyone === open) everyone = null;
+  };
+}
+/** A YuhSpace, from a sheet without its own way there. */
+let spaces: ((id: string) => void) | null = null;
+export const openSpaceOf = (id: string) => spaces?.(id);
+export function onSpaceOf(open: (id: string) => void): () => void {
+  spaces = open;
+  return () => {
+    if (spaces === open) spaces = null;
   };
 }
 export function openKeepUpSettings(o: Open) {
@@ -90,7 +101,7 @@ export function KeepUpSettingsHost() {
     if (!open) return;
     setView('alerts');
     const key = `${open.target}:${open.targetId}`;
-    const begin = open.target === 'person' ? startSetting(prefs.keepUpStart) : newKeepUp(open.target);
+    const begin = open.target === 'person' ? startSetting(prefs.keepUpStart) : open.target === 'event' ? eventStart() : newKeepUp(open.target);
     if (open.fresh) known.set(key, begin);
     setValue(known.get(key) ?? begin);
     void session.api.get<{ settings: { target: string; targetId: string; setting: KeepUpSetting }[] }>('/v1/me/keep-up-settings').then((r) => {
@@ -144,15 +155,16 @@ export function KeepUpSettingsHost() {
       {/* Mounted only while open, so it lands above a sheet that is already open (details, a person's card). */}
       {open ? <AppSheet
         open
-        title={w.t(view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
+        title={w.t(open.target === 'event' ? 'eventAlerts.title' : view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
         onClose={() => setOpen(null)}
         // In the details, Stop keeping up is always whole on the screen, a full-width danger button in the footer
         // (owner, 2026-12-22); in the short list it is the last row.
         footer={value && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : value && open.proposed ? <Button fullWidth label={w.t('assist.keep.keep')} onPress={() => { save(open, applyPreset(open.target, open.proposed!, value)); setOpen(null); }} testID="keepup-keep" /> : undefined}
         testID="keepup-sheet"
       >
+        {value && open.target === 'event' ? <EventAlerts key={open.targetId} id={open.targetId} name={open.name} value={value} onChange={(s) => save(open, s)} onClose={() => setOpen(null)} /> : null}
         {value && view === 'alerts' && open.proposed ? <Text variant="body.secondary" tone="secondary" style={{ paddingBottom: space.sm }} testID="keepup-proposed">{w.t('assist.keep.check')}</Text> : null}
-        {value && view === 'alerts' ? (
+        {value && view === 'alerts' && open.target !== 'event' ? (
           <KeepUpAlerts
             choices={presetsFor(open.target) as KeepUpAlert[]}
             value={(open.proposed ?? presetOf(open.target, value)) as KeepUpAlert}
@@ -182,6 +194,7 @@ export function KeepUpSettingsHost() {
             liveThroughAllowed
           />
         ) : null}
+        {value && view === 'details' && value.level !== 'nothing' && value.where.includes('letter') ? <LetterNote words={w.t('keepUpSettings.letterHint', { name: open.name })} onLeave={() => setOpen(null)} /> : null}
         {value && view === 'details' && value.level !== 'nothing' && value.liveThroughQuiet ? <PersonSound value={value as WithSound} onChange={(v) => save(open, v)} /> : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
         {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}

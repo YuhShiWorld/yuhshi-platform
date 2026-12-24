@@ -35,7 +35,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; supportId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
@@ -81,7 +81,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhChat, and a reaction to your YuhYarn, which lands there.
     else if ((n.kind === 'chat' || n.kind === 'yarn-reaction') && n.link.chatWith) openChat({ with: n.link.chatWith });
     // New from your Keep ups, or their round-up: its own page.
-    else if (n.kind === 'keep-up-new' || n.kind === 'keep-up-round-up') {
+    else if (n.kind === 'keep-up-new' || n.kind === 'keep-up-round-up' || n.kind === 'keep-up-week') {
       chooseNews(n.id);
       nav.open('keep-up-news');
     }
@@ -193,7 +193,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             const many = MANY[n.kind];
             // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".
             const inVideo = n.kind === 'mention' && !n.link.commentId;
-            const title = n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
+            const title = n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : n.kind === 'pub-live' && n.link.country ? w.t('notice.liveFrom', { name, place: w.country(n.link.country) }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
             const when = w.date(n.at, { dateStyle: 'medium', timeStyle: 'short' });
             return (
               <View key={n.id} style={{ flexDirection: 'row', alignItems: 'stretch' }}>

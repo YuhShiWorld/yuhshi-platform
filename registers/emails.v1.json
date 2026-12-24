@@ -215,6 +215,17 @@
    "by": "finder"
   },
   {
+   "id": "week",
+   "area": "keep-ups",
+   "send": "choose",
+   "choice": "keep-ups",
+   "sender": "notifications",
+   "what": "The week from your Keep ups, for who chose it or set someone to In YuhLetter",
+   "when": "weekly",
+   "opens": "/settings/notifications/keep-ups",
+   "by": "finder"
+  },
+  {
    "id": "receipt",
    "area": "money",
    "send": "must",

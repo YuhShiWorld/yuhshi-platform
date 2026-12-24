@@ -3,7 +3,7 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type NotificationKind } from '@yuhshi/registers/notifications';
 import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
-import { pushPrefs, startSetting } from '@yuhshi/registers/push';
+import { eventStart, push as P, pushPrefs, startSetting } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { actionsFor } from './notice-actions';
@@ -24,7 +24,16 @@ export type News = [kind: string, id: string];
 export type Link = { videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; /** YuhChat with this person. */ chatWith?: string; /** A YuhSupport case of yours. */ supportId?: string; /** A Keep up round-up. */ news?: News[] };
 
 /** Why someone got a Keep up notice: the level they chose then, and the kind of thing; or the first one, or a round-up. */
-export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited' | 'important'; what?: string };
+export type Why = { because: 'everything' | 'choice' | 'live-only' | 'first' | 'round-up' | 'invited' | 'important' | 'event'; what?: string };
+
+/** Which of an event's own kinds a notice is. The reminder a day before and the one just before are one notice elsewhere. */
+async function eventKind(db: Db, kind: string, eventId: string, now: Date): Promise<string> {
+  if (kind === 'event-changed') return 'changes';
+  if (kind === 'event-recording') return 'recordings';
+  if (kind === 'event-live') return 'starting';
+  const at = (await db.query<{ starts_at: string | Date }>('SELECT starts_at FROM yuh_events WHERE id = $1', [eventId]))[0]?.starts_at;
+  return at && new Date(at).getTime() - now.getTime() > P.eventAlerts.dayBeforeFromMinutes * 60_000 ? 'day-before' : 'starting';
+}
 
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
 export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; /** The one Live a week its host marked as important (modules/important-live.ts). */ important?: boolean; now: Date }): Promise<boolean> {
@@ -39,6 +48,16 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
   let inApp = true;
   let alert = true;
   let why = o.why ?? null;
+  // A YuhEvent they are going to follows its own alerts (improvement 10); no setting: as every event starts.
+  if (o.link?.eventId && o.kind.startsWith('event-')) {
+    const what = why?.what ?? (await eventKind(db, o.kind, o.link.eventId, o.now));
+    const s = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'event' AND target_id = $2", [o.userId, o.link.eventId]))[0]?.setting ?? eventStart();
+    const on = deliveryFor(s, what, { now: o.now, quietHours: false, teen: false }) === 'now';
+    // Money is in it: a change or a cancelled event always reaches someone with a ticket.
+    const must = what === 'changes' && (await db.query('SELECT 1 FROM yuh_event_people WHERE event_id = $1 AND user_id = $2 AND paid', [o.link.eventId, o.userId])).length > 0;
+    if (!on && !must) return false;
+    why = { because: 'event', what };
+  }
   if (o.actorId && (o.kind === 'pub-live' || o.kind === 'keep-up-new')) {
     const keeps = (await db.query('SELECT 1 FROM keep_up WHERE user_id = $1 AND creator_id = $2', [o.userId, o.actorId])).length > 0;
     // Never set for this person: their own start for new Keep ups. An invitation from someone else has no setting.

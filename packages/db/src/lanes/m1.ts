@@ -376,4 +376,15 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE TRIGGER saved_lists_public BEFORE INSERT OR UPDATE ON saved_lists FOR EACH ROW EXECUTE FUNCTION saved_lists_public();
     `,
   },
+  {
+    // YuhEvent alerts, "Live from {place}" and the calm week (Keep up settings, improvements 10, 24, 25 and 29).
+    id: 'm1_012_event_alerts',
+    sql: `
+      -- Told once that a recording can be watched; events before today are not told about again.
+      ALTER TABLE yuh_event_people ADD COLUMN recording_told boolean NOT NULL DEFAULT false;
+      UPDATE yuh_event_people p SET recording_told = true FROM yuh_events e WHERE e.id = p.event_id AND e.starts_at < now();
+      -- The YuhAtlas place a host chose to show with a Live; never found out, only chosen.
+      ALTER TABLE pub_streams ADD COLUMN place text;
+    `,
+  },
 ];

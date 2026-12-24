@@ -10,11 +10,12 @@ import { edits } from '@yuhshi/registers/edits';
 import { findMatches } from '@yuhshi/registers/find';
 import { applyPreset, isPaused, keepUp, presetOf, type KeepUpPreset, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { compareLabels } from '@yuhshi/registers/menu-order';
-import { startSetting, STARTS, type PushPrefs } from '@yuhshi/registers/push';
+import { push as P, startSetting, STARTS, type PushPrefs } from '@yuhshi/registers/push';
 import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Check, Choice, EmptyState, KEEP_UP_ALERT_ICONS, KeyboardGroup, Row, Skeleton, Text, TextField, threadHue } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { LetterNote } from '../components/LetterNote';
 import { onKeepUpSettings, openKeepUpSettings, setKnown, settingOf } from '../components/KeepUp';
 import { UndoBar, useUndo } from '../components/Undo';
 import { useApp } from '../context';
@@ -30,6 +31,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
   const me = snap.me?.userId ?? '';
   const [people, setPeople] = useState<KeptPerson[] | null>(null);
   const [saver, setSaver] = useState<boolean | null>(null);
+  const [week, setWeek] = useState<PushPrefs['week'] | null>(null);
   const [failed, setFailed] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -45,7 +47,10 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
       session.api.get<{ prefs: PushPrefs }>('/v1/me/push'),
     ]);
     if (s.ok) for (const x of s.data.settings) if (x.target === 'person') setKnown('person', x.targetId, x.setting);
-    if (p.ok) setSaver(p.data.prefs.saverRoundUps);
+    if (p.ok) {
+      setSaver(p.data.prefs.saverRoundUps);
+      setWeek(p.data.prefs.week ?? 'off');
+    }
     if (k.ok && s.ok) setPeople(k.data.keepingUpWith);
     setFailed(!(k.ok && s.ok));
   }, [session]);
@@ -101,6 +106,16 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
         </Padded>
         {saver === null ? null : <Check label={w.t('keepAll.saver')} hint={w.t('keepAll.saverHint')} checked={saver} onChange={(on) => { setSaver(on); void setPush({ saverRoundUps: on }).then((ok) => ok || setSaver(!on)); }} testID="keep-all-saver" />}
         {downloadsSupported() ? <Check label={w.t('keepAll.offline')} hint={w.t('keepAll.offlineHint')} checked={roundUpOfflineOn({ choice: prefs.roundUpOffline, saver: prefs.videoQuality === 'data-saver', lite })} onChange={(roundUpOffline) => setPrefs({ roundUpOffline })} testID="keep-all-ready" /> : null}
+        {week === null ? null : (
+          <Padded>
+            <View style={{ gap: space.sm, paddingVertical: space.md }}>
+              <Text variant="label.control" aria-hidden>{w.t('week.choice')}</Text>
+              <Choice flush layout="menu" order={{ fixed: 'scale' }} label={w.t('week.choice')} options={P.week.places.map((x) => ({ value: x, label: w.t(`week.${x}` as WordKey) }))} value={week} onChange={(x) => { const was = week; setWeek(x as PushPrefs['week']); void setPush({ week: x as PushPrefs['week'] }).then((ok) => ok || setWeek(was)); }} testID="keep-all-week" />
+              <Text variant="meta.footnote" tone="secondary">{w.t('week.hint')}</Text>
+              {week === 'letter' ? <LetterNote /> : null}
+            </View>
+          </Padded>
+        )}
         {note ? <Padded><Text variant="meta.footnote" accessibilityLiveRegion="polite" style={{ paddingVertical: space.sm }} testID="keep-all-note">{note}</Text></Padded> : null}
       </Section>
       {people === null ? (

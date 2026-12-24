@@ -10,7 +10,9 @@ import { setUnread } from '../dots';
 import { onAlerts, preparePush, pushNow, pushOff } from '../push';
 import { useRoundUpOffline } from '../round-up-offline';
 import { openNote } from '../push-open';
-import { onEveryKeepUp } from './KeepUp';
+import { onEveryKeepUp, onSpaceOf } from './KeepUp';
+import { onEmailSettings } from './LetterNote';
+import { openSpace } from '../screens/Spaces';
 import type { Navigate } from '../screens/Shell';
 
 export function PushHost({ nav }: { nav: Navigate }) {
@@ -35,6 +37,8 @@ export function PushHost({ nav }: { nav: Navigate }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, me, online, lang, saver]);
   useEffect(() => onEveryKeepUp(() => nav.open('settings.keep-ups')), [nav]);
+  useEffect(() => onSpaceOf((id) => openSpace(nav, id)), [nav]);
+  useEffect(() => onEmailSettings(() => nav.open('settings.emails')), [nav]);
   // The phone's names for each sound, and the words on the buttons, in the app's language.
   useEffect(() => void preparePush((k, v) => w.t(k, v)).catch(() => undefined), [w]);
   // Signed out here: this device forgets its address too, so nothing about anyone can show on it.

@@ -25,7 +25,8 @@
    "event-live": ["join", "remind-1h"],
    "explore-live": ["join", "remind-1h"],
    "keep-up-new": ["watch-later", "pause", "remind-1h"],
-   "keep-up-round-up": ["remind-1h"]
+   "keep-up-round-up": ["remind-1h"],
+   "keep-up-week": ["remind-1h"]
   },
   "webMost": 2,
   "remindMinutes": 60,
@@ -34,7 +35,7 @@
  "severalLive": { "withinMinutes": 60, "what": "When two or more Keep ups are Live, one alert says so, never how many, and opens who is Live now." },
  "sounds": {
   "what": "YuhShi's own sounds, made by scripts/alert-sounds.py: one gentle sound for each kind. The phone apps play them; browsers only allow their own sound.",
-  "of": { "live": ["pub-live", "pub-guest", "missed-call", "event-live", "explore-live"], "video": ["keep-up-new", "keep-up-round-up", "spotlight"], "event": ["event-reminder", "event-changed", "explore-reminder", "explore-changed", "day-reminder", "day-started"] },
+  "of": { "live": ["pub-live", "pub-guest", "missed-call", "event-live", "explore-live"], "video": ["keep-up-new", "keep-up-round-up", "keep-up-week", "spotlight"], "event": ["event-reminder", "event-changed", "event-recording", "explore-reminder", "explore-changed", "day-reminder", "day-started"] },
   "rest": "message",
   "kinds": ["live", "video", "event", "message"],
   "people": ["tine", "breath", "bell", "drum"],
@@ -42,6 +43,8 @@
   "default": true
  },
  "quieter": { "what": "Make it quieter? (YuhAssist, once a month at most): someone active in the last 60 days (at least this many notices and new videos together) whose notices were all left unopened. It suggests and never changes anything.", "from": 4, "leaves": ["nothing", "quiet", "weekly", "live-only"] },
+ "eventAlerts": { "what": "A YuhEvent you are going to: each kind on or off, in your time zone (Keep up settings, improvements 10 and 24). A change is always told to someone with a ticket.", "start": ["day-before", "starting", "changes", "recordings"], "hourBeforeMinutes": 60, "dayBeforeFromMinutes": 120 },
+ "week": { "what": "This week from your Keep ups (improvement 29): new YuhCourses, YuhEvents coming up and Lives missed, on the weekly day. Off until chosen; in YuhShi or by email with YuhLetter's sender. People set to In YuhLetter have everything new in that email.", "places": ["off", "app", "letter"], "days": 7, "most": 30 },
  "roundUp": { "hour": 18, "weeklyDay": "sunday", "most": 60, "late": "In quiet hours it waits for their end.", "offline": { "most": 10, "what": "On Wi-Fi the round-up's videos are kept sealed inside the app, before the round-up comes and until the next one, within the downloads space. Off with Data Saver unless switched on." } },
  "holidayDays": [7, 14, 30],
  "waitsFor": ["Android alerts: the owner's Firebase project (part of the Google Cloud account)", "iPhone app alerts: the owner's Apple developer account", "Both: the phone builds"]

@@ -3,8 +3,11 @@ import type { Db } from '@yuhshi/db';
 import { deliveryFor, isPaused, presetOf, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
 import { notifications as N } from '@yuhshi/registers/notifications';
 import { clockIn, isQuiet, push, pushPrefs, roundUpAt, saves, startSetting, type PushPrefs } from '@yuhshi/registers/push';
-import { requireUser } from '../auth';
+import { words } from '@yuhshi/i18n';
+import { appOrigin, requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { post } from '../post/send';
+import { maySeePub } from './pub';
 import { notify, type News, type Why } from './notifications';
 import { item, keepUpsOnly, maySee, people, type Post } from './posts';
 
@@ -16,7 +19,7 @@ import { item, keepUpsOnly, maySee, people, type Post } from './posts';
  */
 const MINUTE = 60_000;
 const DAY = 24 * 3600_000;
-type Thing = { owner: string; kind: string; what: 'video' | 'event' | 'listing' | 'list'; id: string; at: string };
+type Thing = { owner: string; kind: string; what: 'video' | 'event' | 'listing' | 'list' | 'course' | 'missed'; id: string; at: string };
 /** What someone posted in this time: videos shown to others, YuhEvents, YuhMarket items and lists made public. */
 async function things(db: Db, from: string, to: string, owners: string[] | null = null): Promise<Thing[]> {
   const who = (col: string) => `($3::text[] IS NULL OR ${col} = ANY($3))`;
@@ -46,6 +49,15 @@ async function maySeeThing(db: Db, me: string, t: Pick<Thing, 'what' | 'id' | 'o
     if (!(await db.query("SELECT 1 FROM saved_lists WHERE id = $1 AND visibility = 'public' AND deleted_at IS NULL", [t.id])).length) return false;
     for (const v of await db.query<Post>('SELECT v.* FROM saved_list_items i JOIN video_posts v ON v.id = i.video_id WHERE i.list_id = $1 LIMIT 50', [t.id])) if (await maySee(db, me, v)) return true;
     return false;
+  }
+  if (t.what === 'course') {
+    const c = (await db.query<{ audience: 'everyone' | 'connected' }>("SELECT audience FROM learn_courses WHERE id = $1 AND status = 'open' AND deleted_at IS NULL", [t.id]))[0];
+    return !!c && maySee(db, me, { owner_id: t.owner, status: 'posted', visibility: c.audience });
+  }
+  if (t.what === 'missed') {
+    const s = (await db.query<Parameters<typeof maySeePub>[1]>('SELECT * FROM pub_streams WHERE id = $1 AND ended_at IS NOT NULL', [t.id]))[0];
+    const viewer = (await db.query<Parameters<typeof maySeePub>[2]>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [me]))[0];
+    return !!s && !!viewer && maySeePub(db, s, viewer);
   }
   return (await db.query('SELECT 1 FROM market_listings WHERE id = $1 AND live IS NOT NULL AND paused_at IS NULL AND taken_down_at IS NULL', [t.id])).length > 0;
 }
@@ -112,12 +124,91 @@ async function roundUp(db: Db, u: { id: string; zone: string | null }, p: PushPr
   for (const t of await things(db, new Date(now.getTime() - days * DAY).toISOString(), now.toISOString(), [...by.keys()])) {
     const r = by.get(t.owner)!;
     if (told.has(t.id) || t.at < new Date(r.since).toISOString()) continue;
+    // Only in YuhLetter: the week's email has it.
+    if (r.setting && !r.setting.where.some((x) => x !== 'letter')) continue;
     // What came in quiet hours didn't ring, so it is here instead.
     const timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(u.zone, new Date(t.at)).hour), now);
     const fits = timing === 'weekly' ? weekly : timing === 'daily' && now.getTime() - Date.parse(t.at) <= DAY;
     if (fits && news.length < push.roundUp.most && (await maySeeThing(db, u.id, t, now))) news.push([t.what, t.id]);
   }
   return news;
+}
+
+/**
+ * The calm week (improvement 29): new YuhCourses, YuhEvents of the coming days and Lives missed, from everyone who
+ * isn't set to Nothing or paused, and only the kinds they chose to hear about.
+ */
+async function calmWeek(db: Db, u: { id: string }, p: PushPrefs, now: Date): Promise<Thing[]> {
+  const W = push.week;
+  const by = new Map((await db.query<Reader>(`${READERS} WHERE k.user_id = $1`, [u.id])).map((r) => [r.creator_id, r]));
+  const [from, to] = [new Date(now.getTime() - W.days * DAY).toISOString(), new Date(now.getTime() + W.days * DAY).toISOString()];
+  const owners = [...by.keys()];
+  const found: Thing[] = [
+    ...(await db.query<Thing>("SELECT teacher_id AS owner, id, opened_at AS at FROM learn_courses WHERE teacher_id = ANY($1) AND status = 'open' AND deleted_at IS NULL AND opened_at > $2 AND opened_at <= $3 ORDER BY opened_at", [owners, from, now.toISOString()])).map((c) => ({ ...c, what: 'course' as const, kind: 'lessons' })),
+    ...(await db.query<Thing>('SELECT host_id AS owner, id, starts_at AS at FROM yuh_events WHERE host_id = ANY($1) AND space_id IS NULL AND cancelled_at IS NULL AND ended_at IS NULL AND starts_at > $2 AND starts_at <= $3 ORDER BY starts_at', [owners, now.toISOString(), to])).map((e) => ({ ...e, what: 'event' as const, kind: 'events' })),
+    ...(await db.query<Thing>('SELECT s.host_id AS owner, s.id, s.started_at AS at FROM pub_streams s JOIN keep_up k ON k.user_id = $3 AND k.creator_id = s.host_id AND k.at <= s.started_at WHERE s.host_id = ANY($1) AND s.started_at > $2 AND s.ended_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pub_people x WHERE x.stream_id = s.id AND x.user_id = $3) ORDER BY s.started_at', [owners, from, u.id])).map((l) => ({ ...l, what: 'missed' as const, kind: 'live' })),
+  ];
+  const out: Thing[] = [];
+  for (const t of found) {
+    const r = by.get(t.owner)!;
+    if (out.length < W.most && deliveryFor(r.setting ?? startSetting(p.start), t.kind, { now, quietHours: false, teen: false }) && (await maySeeThing(db, u.id, t, now))) out.push(t);
+  }
+  return out;
+}
+
+/** The week by email: what is new from people set to "In YuhLetter", and the calm week when it goes there. */
+async function weekLetter(ctx: AppContext, u: { id: string }, calm: Thing[], date: string): Promise<boolean> {
+  const { db } = ctx;
+  const now = ctx.now();
+  const readers = new Map((await db.query<Reader>(`${READERS} WHERE k.user_id = $1 AND s.setting->'where' @> '["letter"]'::jsonb`, [u.id])).map((r) => [r.creator_id, r]));
+  const list = [...calm];
+  for (const t of readers.size ? await things(db, new Date(now.getTime() - push.week.days * DAY).toISOString(), now.toISOString(), [...readers.keys()]) : []) {
+    const r = readers.get(t.owner)!;
+    // A YuhYarn is gone after its day, so there would be nothing to open.
+    if (t.at < new Date(r.since).toISOString() || t.kind === 'yarns' || t.kind === 'text-yarns' || list.some((x) => x.id === t.id)) continue;
+    if (list.length < push.week.most && deliveryFor(r.setting!, t.kind, { now, quietHours: false, teen: false }) && (await maySeeThing(db, u.id, t, now))) list.push(t);
+  }
+  if (!list.length) return false;
+  const my = (await db.query<{ email_lang: string | null; push_zone: string | null }>('SELECT email_lang, push_zone FROM users WHERE id = $1', [u.id]))[0]!;
+  const lang = my.email_lang ?? 'en';
+  const w = words(lang);
+  const who = await people(db, [...new Set(list.map((t) => t.owner))], now);
+  const titles: Record<Thing['what'], string> = {
+    video: 'SELECT id, title FROM video_posts WHERE id = ANY($1)',
+    event: 'SELECT id, title, starts_at AS at FROM yuh_events WHERE id = ANY($1)',
+    course: 'SELECT id, title FROM learn_courses WHERE id = ANY($1)',
+    list: 'SELECT id, name AS title FROM saved_lists WHERE id = ANY($1)',
+    listing: "SELECT id, live->>'title' AS title FROM market_listings WHERE id = ANY($1)",
+    missed: 'SELECT id, title FROM pub_streams WHERE id = ANY($1)',
+  };
+  const facts = new Map<string, { title: string | null; at?: string | Date }>();
+  for (const what of new Set(list.map((t) => t.what))) for (const x of await db.query<{ id: string; title: string | null; at?: string | Date }>(titles[what], [list.filter((t) => t.what === what).map((t) => t.id)])) facts.set(x.id, x);
+  const lines = list.map((t) => {
+    const o = who.get(t.owner);
+    const name = o?.displayName ?? (o?.username ? `@${o.username}` : w.t('video.someone'));
+    const f = facts.get(t.id);
+    const when = w.date(new Date(f?.at ?? t.at).toISOString(), { dateStyle: 'medium', timeStyle: 'short', timeZone: my.push_zone ?? 'UTC' });
+    return w.t(`week.line.${f?.title ? t.what : `${t.what}Plain`}` as never, { name, title: f?.title ?? '', when } as never);
+  });
+  return (await post(ctx, { kind: 'week', key: `${u.id}:${date}`, userId: u.id, lang, said: { lines } })) !== 'already';
+}
+
+/** Every minute: an hour before a YuhEvent, for who chose that, and once a recording can be watched. */
+export async function tellEvents(ctx: AppContext): Promise<{ told: number }> {
+  const { db } = ctx;
+  const now = ctx.now();
+  let told = 0;
+  const hour = await db.query<{ event_id: string; user_id: string; host_id: string }>(
+    `UPDATE yuh_event_people p SET reminded = array_append(p.reminded, 'hour') FROM yuh_events e, keep_up_settings s
+      WHERE e.id = p.event_id AND s.user_id = p.user_id AND s.target_kind = 'event' AND s.target_id = e.id AND s.setting->'kinds'->>'hour-before' = 'now'
+        AND p.going_at IS NOT NULL AND p.removed_at IS NULL AND e.cancelled_at IS NULL AND e.started_at IS NULL AND e.ended_at IS NULL AND e.starts_at > $1 AND e.starts_at <= $2 AND NOT 'hour' = ANY(p.reminded)
+      RETURNING p.event_id, p.user_id, e.host_id`, [new Date(now.getTime() + 10 * MINUTE).toISOString(), new Date(now.getTime() + push.eventAlerts.hourBeforeMinutes * MINUTE).toISOString()]);
+  for (const h of hour) if (await notify(db, { userId: h.user_id, kind: 'event-reminder', subject: h.event_id, actorId: h.host_id, link: { eventId: h.event_id }, why: { because: 'event', what: 'hour-before' }, now })) told += 1;
+  const ready = await db.query<{ event_id: string; user_id: string; host_id: string }>(
+    `UPDATE yuh_event_people p SET recording_told = true FROM yuh_events e WHERE e.id = p.event_id AND NOT p.recording_told AND e.recording_status = 'ready' AND e.recording_shared AND p.user_id <> e.host_id AND p.removed_at IS NULL AND (p.going_at IS NOT NULL OR p.attended)
+      RETURNING p.event_id, p.user_id, e.host_id`, []);
+  for (const r of ready) if (await notify(db, { userId: r.user_id, kind: 'event-recording', subject: r.event_id, actorId: r.host_id, link: { eventId: r.event_id }, now })) told += 1;
+  return { told };
 }
 
 /** Every five minutes: round-ups whose hour has come on the person's own clock. One calm notice, once a day at most. */
@@ -134,6 +225,10 @@ export async function sendRoundUps(ctx: AppContext): Promise<{ sent: number }> {
     if (!(await db.query('UPDATE users SET push_round_up_at = $2 WHERE id = $1 AND push_round_up_at IS NOT DISTINCT FROM $3 RETURNING id', [u.id, now.toISOString(), u.last === null ? null : new Date(u.last).toISOString()])).length || onHoliday(p, now)) continue;
     const news = await roundUp(db, u, p, now);
     if (news.length && (await notify(db, { userId: u.id, kind: 'keep-up-round-up', subject: `round-up:${local.date}`, link: { news }, why: { because: 'round-up' }, now }))) sent += 1;
+    if (local.weekday !== push.roundUp.weeklyDay) continue;
+    const calm = p.week === 'off' ? [] : await calmWeek(db, u, p, now);
+    if (p.week === 'app' && calm.length && (await notify(db, { userId: u.id, kind: 'keep-up-week', subject: `week:${local.date}`, link: { news: calm.map((t): News => [t.what, t.id]) }, why: { because: 'round-up' }, now }))) sent += 1;
+    if (await weekLetter(ctx, u, p.week === 'letter' ? calm : [], local.date)) sent += 1;
   }
   return { sent };
 }
@@ -187,6 +282,19 @@ export function keepUpNewsModule(ctx: AppContext) {
       const who = await people(db, [...new Set(videos.map((v) => v.owner_id))], now);
       return reply.send({ ok: true, items: videos.map((v) => item(v, who.get(v.owner_id))) });
     });
+    /** What the alerts of one YuhEvent need to say, for someone going: quiet hours at its start, whether it is recorded, and its host. */
+    app.get<{ Params: { id: string } }>('/v1/me/event-alerts/:id', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      const e = (await db.query<{ title: string; about: string | null; starts_at: string | Date; minutes: number; record: boolean; space_id: string | null; host_id: string; paid: boolean; prefs: unknown; zone: string | null; kept: boolean }>(
+        `SELECT e.title, e.about, e.starts_at, e.minutes, e.record, e.space_id, e.host_id, p.paid, u.push_prefs AS prefs, u.push_zone AS zone, EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = e.host_id) AS kept
+           FROM yuh_events e JOIN yuh_event_people p ON p.event_id = e.id AND p.user_id = $2 JOIN users u ON u.id = $2 WHERE e.id = $1 AND e.cancelled_at IS NULL AND p.going_at IS NOT NULL AND p.removed_at IS NULL
+             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = e.host_id) OR (b.blocker_id = e.host_id AND b.blocked_id = $2))`, [req.params.id, me]))[0];
+      if (!e) return fail(reply, 'notFound', 'This event isn’t available.');
+      const starts = new Date(e.starts_at);
+      const host = e.host_id === me ? null : ((await people(db, [e.host_id], ctx.now())).get(e.host_id) ?? null);
+      return reply.send({ ok: true, title: e.title, about: e.about, startsAt: starts.toISOString(), minutes: e.minutes, link: `${appOrigin(ctx.siteOrigin)}/world/events/${req.params.id}`, recorded: e.record, spaceId: e.space_id, ticket: e.paid, quiet: isQuiet(pushPrefs(e.prefs), clockIn(e.zone, starts).hour), host, keepsUp: e.kept });
+    });
     /** Answered, whichever way: nothing more for a month. The choice itself goes the usual way, with the settings. */
     app.post('/v1/me/keep-ups/quieter', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
@@ -200,17 +308,21 @@ export function keepUpNewsModule(ctx: AppContext) {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
       const now = ctx.now();
-      const n = (await db.query<{ link: { news?: News[] }; at: string | Date }>("SELECT link, at FROM notifications WHERE id = $1 AND user_id = $2 AND kind IN ('keep-up-new', 'keep-up-round-up')", [req.params.id, me]))[0];
+      const n = (await db.query<{ link: { news?: News[] }; at: string | Date }>("SELECT link, at FROM notifications WHERE id = $1 AND user_id = $2 AND kind IN ('keep-up-new', 'keep-up-round-up', 'keep-up-week')", [req.params.id, me]))[0];
       if (!n) return fail(reply, 'notFound', 'This round-up isn’t available any more.');
       const ids = (what: string) => (n.link.news ?? []).filter((x) => x[0] === what).map((x) => x[1]);
       const videos = await db.query<Post>('SELECT * FROM video_posts WHERE id = ANY($1)', [ids('video')]);
       const events = await db.query<{ id: string; host_id: string; title: string; starts_at: string | Date; created_at: string | Date }>('SELECT id, host_id, title, starts_at, created_at FROM yuh_events WHERE id = ANY($1)', [ids('event')]);
       const listings = await db.query<{ id: string; owner_id: string; live: { title?: string }; listed_at: string | Date }>('SELECT id, owner_id, live, listed_at FROM market_listings WHERE id = ANY($1) AND live IS NOT NULL', [ids('listing')]);
       const lists = await db.query<{ id: string; owner_id: string; kind: string; name: string | null; public_at: string | Date }>("SELECT id, owner_id, kind, name, public_at FROM saved_lists WHERE id = ANY($1) AND visibility = 'public' AND deleted_at IS NULL", [ids('list')]);
+      const courses = await db.query<{ id: string; teacher_id: string; title: string; opened_at: string | Date }>('SELECT id, teacher_id, title, opened_at FROM learn_courses WHERE id = ANY($1)', [ids('course')]);
+      const missed = await db.query<{ id: string; host_id: string; title: string | null; started_at: string | Date }>('SELECT id, host_id, title, started_at FROM pub_streams WHERE id = ANY($1)', [ids('missed')]);
       const all = [
         ...videos.map((v) => ({ owner: v.owner_id, what: 'video' as const, id: v.id, format: v.format, title: v.title ?? v.topic ?? null, wide: v.width > v.height, startsAt: null as string | null, at: new Date(v.posted_at ?? v.created_at).toISOString() })),
         ...events.map((e) => ({ owner: e.host_id, what: 'event' as const, id: e.id, format: 'event', title: e.title as string | null, wide: false, startsAt: new Date(e.starts_at).toISOString() as string | null, at: new Date(e.created_at).toISOString() })),
         ...listings.map((l) => ({ owner: l.owner_id, what: 'listing' as const, id: l.id, format: 'listing', title: l.live.title ?? null, wide: false, startsAt: null as string | null, at: new Date(l.listed_at).toISOString() })),
+        ...courses.map((c) => ({ owner: c.teacher_id, what: 'course' as const, id: c.id, format: 'course', title: c.title as string | null, wide: false, startsAt: null as string | null, at: new Date(c.opened_at).toISOString() })),
+        ...missed.map((l) => ({ owner: l.host_id, what: 'missed' as const, id: l.id, format: 'missed', title: l.title, wide: false, startsAt: new Date(l.started_at).toISOString() as string | null, at: new Date(l.started_at).toISOString() })),
         ...lists.map((l) => ({ owner: l.owner_id, what: 'list' as const, id: l.kind === 'own' ? l.id : l.kind, format: l.kind === 'own' ? 'list' : l.kind, title: l.name, wide: false, startsAt: null as string | null, at: new Date(l.public_at).toISOString(), row: l.id })),
       ].sort((a, b) => a.at.localeCompare(b.at));
       const shown: typeof all = [];
