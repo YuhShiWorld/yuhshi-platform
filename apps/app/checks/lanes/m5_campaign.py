@@ -203,3 +203,18 @@ def prepare(page, setup):
                 tid('brief-report').click()
                 tid('work-report-send').wait_for()
     page.wait_for_timeout(700)
+
+
+# "Paid partnership" is said once, whole, and nothing on the video lies over it (M, by eye at 360 px and 200% text).
+LABEL = r"""() => {
+  const out = [];
+  const seen = [...document.querySelectorAll('[data-testid="paid-label"]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); });
+  if (seen.length !== 1) return [`"Paid partnership" shows ${seen.length} times`];
+  const a = seen[0].getBoundingClientRect();
+  if (a.top < 0 || a.bottom > innerHeight || a.left < 0 || a.right > innerWidth) out.push('"Paid partnership" runs off the screen');
+  for (const id of ['video-name', 'video-captions', 'video-kind-word', 'video-rail', 'open-market', 'yarn-name']) for (const e of document.querySelectorAll(`[data-testid="${id}"]`)) {
+    const b = e.getBoundingClientRect();
+    if (b.width && b.height && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) out.push(`"Paid partnership" and ${id} lie over each other`);
+  }
+  return out;
+}"""

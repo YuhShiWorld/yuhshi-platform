@@ -881,4 +881,6 @@ FOOT = """() => {
 
 
 def check(page, name):
+    if name.startswith('m5-camp-label'):
+        return page.evaluate(camp.LABEL)
     return page.evaluate(FOOT) if name.startswith(PAY) else []

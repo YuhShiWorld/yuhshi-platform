@@ -1289,7 +1289,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
 
   // The video's kind at the top start (owner, 2026-12-17; NEW UPDATE 2026-12-18): YuhGlint, YuhYarn, YuhLesson, or the
   // call it was cut from with its flags. "Watch the drop" is a row in More, never on the video.
-  const kindBadge = <KindLabel item={item} onVideo onKind={onKind ? () => onKind(item) : undefined} onFlags={(names) => say(names)} />;
+  const kindBadge = <KindLabel item={item} onVideo paid={!cramped || sideways} onKind={onKind ? () => onKind(item) : undefined} onFlags={(names) => say(names)} />;
 
   // The gesture surface: one responder under the controls, which keep their own taps.
   const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, endSeek: null as null | (() => void), lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, tapPaused: false, tapUnmuted: false, turnedShare: 0.5 });
@@ -1777,6 +1777,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                   room on the web, and an empty one over the lower half of the video took the swipe from the surface. It
                   scrolls only when the words don't fit (200% text on a small phone). */}
               <KeyboardScroll style={[{ flexGrow: 0, minHeight: 0, maxHeight: size.height * (cramped ? parts.videoZones.infoShareShort : parts.videoZones.infoShare) }]} contentContainerStyle={{ gap: parts.videoZones.gap }} testID="video-info">
+              {/* In very little room (200% text on a small phone) it stands over the name, first in what scrolls, so it never
+                  meets the captions or the icons. */}
+              {cramped && item.paidBy ? <PaidLabel brand={item.paidBy} color={cinema.ink} style={vshadow.text} /> : null}
               {prefs.captions ? <Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed> : null}
               <View style={{ gap: space.xxs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -2748,7 +2751,7 @@ const CALL_NAMES: Record<NonNullable<Item['source']>['kind'], string> = { yuhhop
  * shadow; on the wide video's page it takes the page's colours. A tap on the word plays more of that kind; a tap on the
  * flags shows the countries' names for a moment (screen readers hear them with the word).
  */
-export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVideo: boolean; onKind?: () => void; onFlags?: (names: string) => void }) {
+export function KindLabel({ item, onVideo, paid = true, onKind, onFlags }: { item: Item; onVideo: boolean; /** Off where the screen says "Paid partnership" itself, in very little room. */ paid?: boolean; onKind?: () => void; onFlags?: (names: string) => void }) {
   const { w } = useApp();
   const cinema = useCinema();
   const { colors } = useTheme();
@@ -2801,7 +2804,7 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
           </Pressable>
         ) : null}
       </View>
-      {item.paidBy ? <PaidLabel brand={item.paidBy} {...(onVideo ? { color: ink, style: shadow.text } : {})} /> : null}
+      {paid && item.paidBy ? <PaidLabel brand={item.paidBy} {...(onVideo ? { color: ink, style: shadow.text } : {})} /> : null}
     </View>
   );
 }

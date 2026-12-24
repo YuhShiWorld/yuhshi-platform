@@ -201,6 +201,9 @@ def prepare(page, setup):
         page.get_by_test_id('quick-camera-tools').wait_for()
         page.wait_for_timeout(800)
         if setup == 'm2-quick-camera-rec':
+            # No camera in this browser: it says so, with Try again and the phone's own camera, and there is nothing to record.
+            if page.get_by_test_id('create-camera-off').count():
+                return page.get_by_test_id('quick-camera-phone').wait_for()
             # Held: it records for as long as the finger stays down (the picture is taken while still held).
             b = page.get_by_test_id('quick-camera-shutter').bounding_box()
             page.mouse.move(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
@@ -421,7 +424,7 @@ QUICK = """(name) => {
   const out = [];
   if (!document.querySelector('[data-testid="quick-camera-shutter"]')) out.push('the shutter is missing');
   if (!document.querySelector('[data-testid="quick-camera-close"]')) out.push('there is no way to close the camera');
-  if (name === 'm2-quick-camera-rec' && !document.querySelector('[data-testid="quick-camera-recording"]')) out.push('recording is not said on the screen');
+  if (name === 'm2-quick-camera-rec' && !document.querySelector('[data-testid="create-camera-off"]') && !document.querySelector('[data-testid="quick-camera-recording"]')) out.push('recording is not said on the screen');
   return out;
 }"""
 

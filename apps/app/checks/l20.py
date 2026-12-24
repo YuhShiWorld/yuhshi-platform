@@ -1666,6 +1666,12 @@ def run():
                 # What the browser and this person already said about the camera and microphone (rule "permissions"): yes, so every
                 # call and camera state opens as before; M1's own states look at the asking.
                 page.add_init_script("window.__yuhPermissions = { camera: 'granted', microphone: 'granted', keep: 'granted', said: 'yes' };")
+                # A browser without a camera (WebKit here; L20_NO_CAMERA=1 tries the same in Chromium): YuhShi's card about it opens
+                # over a call, and is closed as a person would before the next tap. The states about that card look at it instead.
+                if os.environ.get('L20_NO_CAMERA'):
+                    page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));")
+                if not str(setup).startswith('m1-perm'):
+                    page.add_locator_handler(page.get_by_test_id('permission-blocked'), lambda: page.get_by_test_id('permission-blocked-close').click(), no_wait_after=True)
                 if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
                     # These states look at the in-app window; the computer window has its own state (float-desktop).
                     page.add_init_script("try { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true }); } catch (e) {}")
@@ -3787,6 +3793,9 @@ def run():
                 # Your own small picture in a call: its words and button stay inside it (2026-12-24: at 360 px, 200% text they ran out of it).
                 if page.evaluate("""() => [...document.querySelectorAll('[data-testid^="now-camera-"]:not([data-testid="now-camera-retry"])')].some((t) => { const b = t.getBoundingClientRect(); return b.width > 0 && [...t.querySelectorAll('*')].some((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1); }); })"""):
                     problems.append('the words in your own picture run out of it')
+                # The ＋ never lies over the tabs beside it (2026-12-24: over a video at 360 px, 200% text it covered half of two).
+                if page.evaluate("""() => { const m = document.querySelector('[data-testid="create-mark"]')?.getBoundingClientRect(); if (!m || !m.width) return false; return [...document.querySelectorAll('[data-testid^="tab-"]:not([data-testid="tab-create"]):not([data-testid^="tab-dot-"]) svg')].some((e) => { if (e.closest('[data-testid^="tab-dot-"], [data-testid="tab-create"]')) return false; const r = e.getBoundingClientRect(); return r.width > 0 && Math.min(m.right, r.right) - Math.max(m.left, r.left) > 1 && Math.min(m.bottom, r.bottom) - Math.max(m.top, r.top) > 1; }); }"""):
+                    problems.append('the ＋ button covers a tab beside it')
                 errs = [e for e in errors if 'Failed to load resource' not in e]
                 if problems or errs:
                     report.append({'state': tag, 'problems': problems, 'console': errs[:3]})

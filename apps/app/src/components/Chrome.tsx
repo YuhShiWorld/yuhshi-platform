@@ -349,7 +349,8 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
     );
   };
   // In a very small tile (200% text) the ＋ fills it and stays square, never squashed to a sliver.
-  const createWidth = !tiles ? parts.navBar.createWidth : tileSize - space.md >= parts.navBar.createHeight ? Math.min(parts.navBar.createWidth, tileSize - space.md) : tileSize - space.xs;
+  // Over a video there are no tiles: it keeps to its own share of the bar, never over YuhWorld or Keep ups.
+  const createWidth = wide ? parts.navBar.createWidth : !tiles ? Math.min(parts.navBar.createWidth, Math.floor((width - inset * 2) / slots) - space.xxs) : tileSize - space.md >= parts.navBar.createHeight ? Math.min(parts.navBar.createWidth, tileSize - space.md) : tileSize - space.xs;
   const create = (
     <Pressable
       key="create"
