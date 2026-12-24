@@ -134,4 +134,16 @@ export const m2En = {
   'editor.when.nowEnd': 'From here to the end',
   'editor.textHintTouch': 'Move with one finger, pinch to size, twist to turn. Drag to the bin to remove.',
   'editor.textHintButtons': 'Drag to move. Choose something on the picture to size, turn or remove it, or use the arrows, + and −.',
+  // The post screen's rows (minimal controls, step 2).
+  'studio.details': 'Details',
+  'studio.topicRow': 'YuhTopic and hashtags',
+  'studio.noTopic': 'No YuhTopic yet',
+  'studio.keptOut.one': '{count} kept out',
+  'studio.keptOut.other': '{count} kept out',
+  'studio.approveFirst': 'You approve first',
+  'studio.savingSound': 'Saving and sound',
+  'studio.saveOn': 'People can save it',
+  'studio.saveOff': 'Kept in YuhShi',
+  'studio.signedShort': 'Sign language',
+  'studio.musicShort': 'Music',
 } as const;
