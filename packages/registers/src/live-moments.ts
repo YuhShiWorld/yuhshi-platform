@@ -2,10 +2,10 @@
 import register from '../../../registers/live-moments.v1.json';
 
 export const liveMoments = register;
-export type AskKind = 'poll' | 'question' | 'word';
+export type AskKind = 'poll' | 'question' | 'word' | 'game';
 export type MomentRoom = 'pub' | 'event';
-/** How a poll went, in words only: one answer ahead, or none. */
-export type Outcome = { kind: 'most'; option: number } | { kind: 'split' };
+/** How a poll went, in words only: one answer ahead, or none; or a game's right answer, once the host shows it. */
+export type Outcome = { kind: 'most'; option: number } | { kind: 'split' } | { kind: 'answer'; option: number };
 
 /** The outcome of a poll, or null while too few have answered to say anything. `picks` are the chosen options. */
 export function outcomeOf(picks: readonly number[], options: number): Outcome | null {

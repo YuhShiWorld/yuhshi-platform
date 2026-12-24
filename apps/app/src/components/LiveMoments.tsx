@@ -1,25 +1,28 @@
 /**
  * Asking the room (registers/live-moments.v1.json; Master Blueprint L23, "Interactive lives"): the host of a YuhPub or a
  * YuhEvent asks one thing at a time: a poll, questions, or Teach me a word. The card sits on the picture; answering and
- * looking after it happen in one sheet each. Never a number: a poll ends in words, for the host too.
+ * looking after it happen in one sheet each. Never a number: a poll ends in words, for the host too. YuhAssist can host a
+ * light game when the host asks (`LiveGames.tsx`).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { liveMoments as L, type AskKind, type MomentRoom, type Outcome } from '@yuhshi/registers/live-moments';
+import type { GameView, LiveGame } from '@yuhshi/registers/live-games';
 import type { Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, KeyboardScroll, PassThroughPill, RailButton, Row, Skeleton, Text, TextField, useCinema, useSpacing } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, KeyboardScroll, PassThroughPill, RailButton, Row, Skeleton, Text, TextField, useCinema, useMenuSort, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import type { Level } from '../even-volume';
 import { languageLabel, languageOptions } from '../lists';
 import { isolate } from '../text-breaks';
 import type { Copies } from '../video-data';
 import { AppSheet } from './AppSheet';
+import { gameAsks, GameClues, optionIn } from './LiveGames';
 
 export type Said = { id: string; words: string; meaning: string | null; lang: string | null; by: { userId: string; name: string | null; country: string | null } };
-export type AskView = { id: string; kind: AskKind; words: string | null; options: string[]; mine: { choice: number | null; words: string | null; meaning: string | null; lang: string | null } | null; outcome: Outcome | null; shown: Said | null; answers: Said[] | null; ready: boolean | null };
+export type AskView = { id: string; kind: AskKind; words: string | null; options: string[]; mine: { choice: number | null; words: string | null; meaning: string | null; lang: string | null } | null; outcome: Outcome | null; game: GameView | null; shown: Said | null; answers: Said[] | null; ready: boolean | null };
 export type PartyVideo = { id: string; title: string | null; seconds: number; wide: boolean; by: string | null };
 export type PartyView = PartyVideo & { may: boolean; aspect: number; copies: Copies; captions: Captions | null; loudness: Level | null; playing: boolean; at: number };
 export type MomentsView = { youAreHost: boolean; ask: AskView | null; party: PartyView | null };
@@ -78,7 +81,17 @@ function speak(words: string, lang: string) {
     // The device has no voice for it: the word is on the screen.
   }
 }
-const outcomeWords = (w: Words, ask: AskView) => (ask.outcome?.kind === 'most' ? w.t('liveAsk.outcome.most', { option: isolate(ask.options[ask.outcome.option] ?? '') }) : w.t('liveAsk.outcome.split'));
+/** How it went. A game says the right answer, and "Yes" only to the person who chose it. */
+const outcomeWords = (w: Words, ask: AskView) => {
+  const o = ask.outcome;
+  if (o?.kind === 'answer') return w.t(ask.mine?.choice === o.option ? 'quiz.yes' : 'quiz.answer', { answer: optionIn(w, ask, o.option) });
+  return o?.kind === 'most' ? w.t('liveAsk.outcome.most', { option: optionIn(w, ask, o.option) }) : w.t('liveAsk.outcome.split');
+};
+/** What is asked: the host's own words, or YuhAssist's question in the reader's language. */
+const wordsOf = (w: Words, ask: AskView) => (ask.game ? gameAsks(w, ask.game) : ask.words ? isolate(ask.words) : null);
+/** Places and languages are A–Z in the reader's language; a poll and a pair keep the order they were given. */
+const byName = (ask: AskView) => Boolean(ask.game && ask.game.game !== 'choice');
+const choices = (k: AskKind) => k === 'poll' || k === 'game';
 
 /** The host's one door to asking the room, at the end of the top bar, so no tool is added below. */
 export function AskButton({ m }: { m: LiveMoments }) {
@@ -88,7 +101,7 @@ export function AskButton({ m }: { m: LiveMoments }) {
   return <RailButton icon="idea" size={iconSize.md + 4} selected={m.open} accessibilityLabel={w.t('liveAsk.title')} onPress={() => m.setOpen(true)} testID="live-ask" />;
 }
 
-const leadFor = (w: Words, ask: AskView, isHost: boolean, host: string) => (ask.kind === 'poll' ? w.t('liveAsk.card.poll') : isHost ? w.t(`liveAsk.youAsk.${ask.kind}`) : w.t(`liveAsk.card.${ask.kind}`, { name: isolate(host) }));
+const leadFor = (w: Words, ask: AskView, isHost: boolean, host: string) => (ask.kind === 'poll' || ask.kind === 'game' ? w.t(`liveAsk.card.${ask.kind}`) : isHost ? w.t(`liveAsk.youAsk.${ask.kind}`) : w.t(`liveAsk.card.${ask.kind}`, { name: isolate(host) }));
 
 /** The question or word the host shows, with who wrote it and their flag. `ink` and `soft` over a picture. */
 function Shown({ said, word, ink, soft, center = false }: { said: Said; word: boolean; ink?: string; soft?: string; center?: boolean }) {
@@ -116,16 +129,18 @@ export function AskCard({ m, host }: { m: LiveMoments; host: string }) {
   if (!ask) return isHost && compact ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="idea" label={w.t('liveAsk.title')} onPress={() => m.setOpen(true)} testID="live-ask" /></View> : null;
   const s = ask.shown;
   const lead = leadFor(w, ask, isHost, host);
+  const asked = wordsOf(w, ask);
   const open = () => m.setOpen(true);
-  const what = w.t(isHost ? 'liveAsk.manage' : ask.outcome ? 'liveAsk.see' : ask.mine ? 'liveAsk.answered' : 'liveAsk.answer');
-  const icon = isHost ? 'friends' : ask.outcome || ask.mine ? 'check' : 'reply';
+  const what = w.t(isHost ? (ask.game ? 'liveAsk.goOn' : 'liveAsk.manage') : ask.outcome ? 'liveAsk.see' : ask.mine ? 'liveAsk.answered' : 'liveAsk.answer');
+  const icon = isHost ? (ask.game ? 'idea' : 'friends') : ask.outcome || ask.mine ? 'check' : 'reply';
   // While a video plays for everyone it keeps the room too.
-  if (compact || m.view?.party) return <View style={{ alignItems: 'center' }} accessibilityLiveRegion="polite" testID="ask-card"><PassThroughPill icon={icon} label={lead} accessibilityLabel={[lead, ask.words, what].filter(Boolean).join('. ')} onPress={open} testID="ask-open" /></View>;
+  if (compact || m.view?.party) return <View style={{ alignItems: 'center' }} accessibilityLiveRegion="polite" testID="ask-card"><PassThroughPill icon={icon} label={lead} accessibilityLabel={[lead, asked, what].filter(Boolean).join('. ')} onPress={open} testID="ask-open" /></View>;
   return (
     <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1, maxHeight: parts.liveMoments.cardShare }} contentContainerStyle={{ alignItems: 'center' }} showsVerticalScrollIndicator={false} testID="ask-card">
       <View accessibilityLiveRegion="polite" style={{ maxWidth: parts.liveMoments.cardMax, borderRadius: parts.card.radius, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, paddingHorizontal: space.md, paddingTop: space.sm, gap: space.xxs, alignItems: 'center' }}>
         <Text variant="meta.footnote" color={cinema.inkSoft} align="center">{lead}</Text>
-        {ask.words ? <Text variant="body.primary" color={cinema.ink} align="center" style={{ fontWeight: s ? '400' : '700' }} testID="ask-words">{isolate(ask.words)}</Text> : null}
+        {asked ? <Text variant="body.primary" color={cinema.ink} align="center" style={{ fontWeight: s ? '400' : '700' }} testID="ask-words">{asked}</Text> : null}
+        {ask.game ? <GameClues game={ask.game} ink={cinema.ink} center /> : null}
         {ask.outcome ? <Text variant="body.primary" color={cinema.ink} align="center" testID="ask-outcome">{outcomeWords(w, ask)}</Text> : null}
         {s ? <Shown said={s} word={ask.kind === 'word'} ink={cinema.ink} soft={cinema.inkSoft} center /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.sm, maxWidth: '100%', minHeight: space.sm }}>
@@ -164,10 +179,12 @@ function AnswerSheet({ m, ask, host }: { m: LiveMoments; ask: AskView; host: str
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const s = ask.shown;
-  const ready = ask.kind === 'poll' ? choice !== null : ask.kind === 'question' ? Boolean(words.trim()) : Boolean(words.trim() && meaning.trim());
+  const asked = wordsOf(w, ask);
+  const ready = choices(ask.kind) ? choice !== null : ask.kind === 'question' ? Boolean(words.trim()) : Boolean(words.trim() && meaning.trim());
+  const given = { flush: true, layout: 'list' as const, label: asked ?? lead, value: choice, onChange: setChoice, options: ask.options.map((_, i) => ({ value: String(i), label: optionIn(w, ask, i) })), testID: 'ask-options' };
   const send = async () => {
     setBusy(true);
-    const wrong = await m.act('post', 'answer', { ask: ask.id, ...(ask.kind === 'poll' ? { choice: Number(choice) } : ask.kind === 'question' ? { words } : { words, meaning, lang }) });
+    const wrong = await m.act('post', 'answer', { ask: ask.id, ...(choices(ask.kind) ? { choice: Number(choice) } : ask.kind === 'question' ? { words } : { words, meaning, lang }) });
     setBusy(false);
     setNote(wrong);
     if (!wrong) m.setOpen(false);
@@ -175,7 +192,8 @@ function AnswerSheet({ m, ask, host }: { m: LiveMoments; ask: AskView; host: str
   return (
     <AppSheet open={m.open} title={lead} onClose={() => m.setOpen(false)} testID="ask-sheet">
       <View style={{ gap: space.md }}>
-        {ask.words ? <Text variant="body.primary" style={{ fontWeight: '600' }}>{isolate(ask.words)}</Text> : null}
+        {asked ? <Text variant="body.primary" style={{ fontWeight: '600' }}>{asked}</Text> : null}
+        {ask.game ? <GameClues game={ask.game} /> : null}
         {s ? (
           <View style={{ gap: space.sm }}>
             <Shown said={s} word={ask.kind === 'word'} />
@@ -184,10 +202,13 @@ function AnswerSheet({ m, ask, host }: { m: LiveMoments; ask: AskView; host: str
           </View>
         ) : null}
         {ask.outcome ? (
-          <Text variant="body.primary" testID="ask-sheet-outcome">{outcomeWords(w, ask)}</Text>
+          <View style={{ gap: space.xs }}>
+            <Text variant="body.primary" testID="ask-sheet-outcome">{outcomeWords(w, ask)}</Text>
+            {ask.outcome.kind === 'answer' && ask.mine && ask.mine.choice !== null && ask.mine.choice !== ask.outcome.option ? <Text variant="body.secondary" tone="secondary">{w.t('liveGame.yours', { answer: optionIn(w, ask, ask.mine.choice) })}</Text> : null}
+          </View>
         ) : (
           <>
-            {ask.kind === 'poll' ? <Choice flush layout="list" order={{ fixed: 'scale' }} label={ask.words ? isolate(ask.words) : lead} value={choice} onChange={setChoice} options={ask.options.map((o, i) => ({ value: String(i), label: isolate(o) }))} testID="ask-options" /> : null}
+            {!choices(ask.kind) ? null : byName(ask) ? <Choice {...given} /> : <Choice order={{ fixed: 'scale' }} {...given} />}
             {ask.kind === 'question' ? <TextField label={w.t('liveAsk.yourQuestion')} value={words} onChangeText={setWords} maxLength={L.questionMaxChars} multiline testID="ask-question" /> : null}
             {ask.kind === 'word' ? (
               <>
@@ -196,7 +217,7 @@ function AnswerSheet({ m, ask, host }: { m: LiveMoments; ask: AskView; host: str
                 <TextField label={w.t('liveAsk.meaning')} value={meaning} onChangeText={setMeaning} maxLength={L.word.meaningMaxChars} testID="ask-meaning" />
               </>
             ) : null}
-            <Text variant="meta.footnote" tone="secondary">{w.t(ask.kind === 'poll' ? 'liveAsk.privatePoll' : 'liveAsk.private', { name })}</Text>
+            <Text variant="meta.footnote" tone="secondary">{w.t(ask.outcome === null && ask.game && ask.game.game !== 'choice' ? 'liveGame.private' : choices(ask.kind) ? 'liveAsk.privatePoll' : 'liveAsk.private', { name })}</Text>
             {note ? <Banner tone="error" icon="failed" message={note} testID="ask-problem" /> : null}
             <Button fullWidth label={w.t(ask.mine ? 'liveAsk.change' : 'liveAsk.send')} disabled={!ready} loading={busy} onPress={() => void send()} testID="ask-send" />
           </>
@@ -253,8 +274,8 @@ function HostSheet({ m, room, open, onClose }: { m: LiveMoments; room: MomentRoo
           <NewAsk m={m} onAsked={onClose} />
         ) : (
           <View style={{ gap: space.md }} testID="host-asking">
-            <Text variant="body.primary" style={{ fontWeight: '600' }}>{ask.words ? isolate(ask.words) : w.t(ask.kind === 'poll' ? 'liveAsk.card.poll' : `liveAsk.youAsk.${ask.kind}`)}</Text>
-            {ask.kind === 'poll' ? (
+            <Text variant="body.primary" style={{ fontWeight: '600' }}>{wordsOf(w, ask) ?? leadFor(w, ask, true, '')}</Text>
+            {ask.game ? <HostGame ask={ask} game={ask.game} run={run} /> : ask.kind === 'poll' ? (
               ask.outcome ? <Text variant="body.primary" testID="host-outcome">{outcomeWords(w, ask)}</Text> : (
                 <>
                   <Text variant="body.secondary" tone="secondary">{w.t(ask.ready ? 'liveAsk.endHint' : 'liveAsk.notYet')}</Text>
@@ -272,6 +293,30 @@ function HostSheet({ m, room, open, onClose }: { m: LiveMoments; room: MomentRoo
         {party ? <PartyChooser m={m} onChosen={onClose} /> : null}
       </View>
     </AppSheet>
+  );
+}
+
+/** The host of a game: a clue, the answer and the next question, each at a tap. The host is not told the answer early either. */
+function HostGame({ ask, game, run }: { ask: AskView; game: GameView; run: (what: string, body?: Record<string, unknown>) => Promise<void> }) {
+  const { w } = useApp();
+  const sort = useMenuSort();
+  const either = game.game === 'choice';
+  const all = ask.options.map((_, i) => i);
+  const inOrder = byName(ask) ? sort(all, (i) => optionIn(w, ask, i)) : all;
+  const next = <Button fullWidth variant={ask.outcome ? 'primary' : 'secondary'} label={w.t('liveGame.next')} onPress={() => void run('ask', { kind: 'game', game: game.game })} testID="host-game-next" />;
+  return (
+    <View style={{ gap: space.md }} testID="host-game">
+      <GameClues game={game} />
+      <View>{inOrder.map((i) => <Row key={i} title={optionIn(w, ask, i)} {...(ask.outcome && ask.outcome.kind !== 'split' ? { chosen: ask.outcome.option === i } : {})} />)}</View>
+      {ask.outcome ? <Text variant="body.primary" testID="host-outcome">{outcomeWords(w, ask)}</Text> : (
+        <>
+          {either ? <Text variant="body.secondary" tone="secondary">{w.t(ask.ready ? 'liveAsk.endHint' : 'liveAsk.notYet')}</Text> : null}
+          {game.more ? <Button fullWidth variant="secondary" icon="idea" label={w.t('liveGame.moreClue')} onPress={() => void run('clue')} testID="host-game-clue" /> : null}
+          <Button fullWidth label={w.t(either ? 'liveAsk.end' : 'liveGame.reveal')} disabled={!ask.ready} onPress={() => void run('outcome')} testID="host-outcome-show" />
+        </>
+      )}
+      {next}
+    </View>
   );
 }
 
@@ -293,6 +338,7 @@ function AnswerRow({ m, said, on, onShow }: { m: LiveMoments; said: Said; on: bo
 function NewAsk({ m, onAsked }: { m: LiveMoments; onAsked: () => void }) {
   const { w } = useApp();
   const [kind, setKind] = useState<AskKind>('poll');
+  const [game, setGame] = useState<LiveGame>('quiz');
   const [words, setWords] = useState('');
   const [options, setOptions] = useState<string[]>(() => Array.from({ length: L.options.least }, () => ''));
   const [note, setNote] = useState<string | null>(null);
@@ -301,7 +347,7 @@ function NewAsk({ m, onAsked }: { m: LiveMoments; onAsked: () => void }) {
   const ready = kind !== 'poll' || (Boolean(words.trim()) && given.length >= L.options.least);
   const start = async () => {
     setBusy(true);
-    const wrong = await m.act('post', 'ask', { kind, words, ...(kind === 'poll' ? { options: given } : {}) });
+    const wrong = await m.act('post', 'ask', { kind, ...(kind === 'game' ? { game } : { words }), ...(kind === 'poll' ? { options: given } : {}) });
     setBusy(false);
     setNote(wrong);
     if (!wrong) onAsked();
@@ -310,11 +356,16 @@ function NewAsk({ m, onAsked }: { m: LiveMoments; onAsked: () => void }) {
     <View style={{ gap: space.md }} testID="host-new">
       <Text variant="body.secondary" tone="secondary">{w.t('liveAsk.about')}</Text>
       <Choice<AskKind> flush layout="full" label={w.t('liveAsk.what')} value={kind} onChange={setKind} options={(L.kinds as AskKind[]).map((k) => ({ value: k, label: w.t(`liveAsk.kind.${k}`), hint: w.t(`liveAsk.kindHint.${k}`) }))} testID="host-kind" />
-      <TextField label={kind === 'poll' ? w.t('liveAsk.pollWords') : w.t(`liveAsk.about.${kind}`)} hint={kind === 'poll' ? undefined : w.t('liveAsk.optional')} value={words} onChangeText={setWords} maxLength={L.promptMaxChars} testID="host-words" />
+      {kind === 'game' ? (
+        <>
+          <Choice<LiveGame> flush layout="full" label={w.t('liveGame.which')} value={game} onChange={setGame} options={(L.games.list as LiveGame[]).map((g) => ({ value: g, label: w.t(`liveGame.${g}`), hint: w.t(`liveGame.${g}Hint`) }))} testID="host-game-which" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('liveGame.about')}</Text>
+        </>
+      ) : <TextField label={kind === 'poll' ? w.t('liveAsk.pollWords') : w.t(`liveAsk.about.${kind}`)} hint={kind === 'poll' ? undefined : w.t('liveAsk.optional')} value={words} onChangeText={setWords} maxLength={L.promptMaxChars} testID="host-words" />}
       {kind === 'poll' ? options.map((o, i) => <TextField key={i} label={w.t('liveAsk.option', { n: w.number(i + 1) })} value={o} onChangeText={(v) => setOptions((all) => all.map((x, k) => (k === i ? v : x)))} maxLength={L.options.maxChars} testID={`host-option-${i}`} />) : null}
       {kind === 'poll' && options.length < L.options.most ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="add" label={w.t('liveAsk.addOption')} onPress={() => setOptions((all) => [...all, ''])} testID="host-add-option" /></View> : null}
       {note ? <Banner tone="error" icon="failed" message={note} testID="host-ask-problem" /> : null}
-      <Button fullWidth label={w.t('liveAsk.start')} disabled={!ready} loading={busy} onPress={() => void start()} testID="host-ask" />
+      <Button fullWidth label={w.t(kind === 'game' ? 'liveGame.start' : 'liveAsk.start')} disabled={!ready} loading={busy} onPress={() => void start()} testID="host-ask" />
     </View>
   );
 }
