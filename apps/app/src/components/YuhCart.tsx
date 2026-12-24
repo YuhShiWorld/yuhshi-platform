@@ -125,7 +125,7 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.md }} accessibilityLiveRegion="polite" aria-atomic>
           <Text variant="heading.card" accessibilityRole="header">{w.t('cart.total')}</Text>
           {cart.totalMinor === null ? <Text variant="body.secondary" tone="secondary" testID="cart-total">{w.t('cart.priceLater')}</Text> : <Text variant="heading.section" testID="cart-total">{shown(cart.totalMinor)}</Text>}
-          {cart.usdMinor && cart.totalMinor ? <Text variant="meta.footnote" tone="secondary" testID="cart-usd">{w.t('pay.rate', { usd: shown(cart.usdMinor, 'USD') })}</Text> : null}
+          {cart.usdMinor && cart.totalMinor ? <Text variant="meta.footnote" tone="secondary" testID="cart-usd">{w.t('pay.rate', { usd: shown(cart.usdMinor, 'USD') })}</Text> : cart.dollarsOnly && cart.totalMinor ? <Text variant="meta.footnote" tone="secondary" testID="cart-dollars">{w.t('pay.dollars')}</Text> : null}
         </View>
         <Text variant="meta.footnote" tone="secondary" testID="cart-counted">{w.tn('cart.things', paying.length)}</Text>
         {out ? <Text variant="body.secondary" testID="cart-left-out">{w.tn('cart.leftOut', out)}</Text> : null}

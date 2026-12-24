@@ -74,7 +74,15 @@
       "packages/ui/src/components/Signs.tsx",
       "registers/assist.v1.json",
       "registers/chat.v1.json",
-      "registers/letter.v1.json"
+      "registers/letter.v1.json",
+      "apps/api/src/leave/delete.ts",
+      "apps/api/src/leave/download.ts",
+      "apps/api/src/leave/tables.ts",
+      "apps/api/src/modules/leave.ts",
+      "apps/app/src/components/LeaveHost.tsx",
+      "apps/app/src/screens/Leave.tsx",
+      "packages/registers/src/leave.ts",
+      "registers/leave.v1.json"
     ],
     "note": "In registers/video.v1.json only the `yarns` part."
   },
@@ -112,7 +120,11 @@
       "apps/app/src/components/DropCard.tsx",
       "apps/app/src/drops.ts",
       "packages/ui/src/components/CheckIn.tsx",
-      "apps/app/src/components/Drops.tsx"
+      "apps/app/src/components/Drops.tsx",
+      "apps/app/public/.gitignore",
+      "apps/app/public/models/NOTICE.md",
+      "apps/app/public/models/open-nsfw.onnx",
+      "apps/app/scripts/copy-ort.mjs"
     ],
     "note": "In registers/video.v1.json never the `yarns` part."
   },
@@ -165,7 +177,8 @@
       "registers/work.v1.json",
       "apps/app/src/components/Lists.tsx",
       "apps/api/src/modules/lists.ts",
-      "apps/api/README.store.md"
+      "apps/api/README.store.md",
+      "apps/api/README.work.md"
     ]
   },
   "m4": {
@@ -193,7 +206,9 @@
       "packages/registers/src/explore.ts",
       "packages/registers/src/learn.ts",
       "registers/explore.v1.json",
-      "registers/learn.v1.json"
+      "registers/learn.v1.json",
+      "apps/api/src/learn-sales.ts",
+      "apps/api/src/tickets.ts"
     ]
   },
   "m5": {
@@ -247,7 +262,12 @@
       "apps/api/src/switches.ts",
       "apps/app/src/screens/Receipts.tsx",
       "packages/registers/src/switches.ts",
-      "registers/switches.v1.json"
+      "registers/switches.v1.json",
+      "apps/api/src/modules/pay-desk.ts",
+      "apps/api/src/modules/pay-notices.ts",
+      "apps/app/src/price-words.ts",
+      "packages/registers/src/currency-digits.ts",
+      "registers/currency-digits.v1.json"
     ]
   }
 }

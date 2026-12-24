@@ -12,7 +12,10 @@
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
   "yuhletter": "home",
-  "yuhevents": "home"
+  "yuhevents": "home",
+  "yuhlessons": "home",
+  "courses": "home",
+  "yuhshi-day": "home"
  },
  "labels": {
   "home": {
@@ -47,6 +50,15 @@
   },
   "yuhevents": {
    "en": "YuhEvents"
+  },
+  "yuhlessons": {
+   "en": "YuhLessons"
+  },
+  "courses": {
+   "en": "YuhCourses"
+  },
+  "yuhshi-day": {
+   "en": "YuhShi Day"
   }
  }
 }

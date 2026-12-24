@@ -1,0 +1,21 @@
+/* YuhShi Day on yuhshi.com: the night sky card of the approved boards (values from parts.day), the same in light and dark. */
+.page { display: grid; gap: var(--yh-space-lg); width: 100%; min-width: 0; }
+.page > * { min-width: 0; margin: 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-lg); align-items: center; padding: var(--yh-card-padding-fluid); border-radius: var(--yh-card-radius); background: var(--day-sky-image), var(--day-sky); color: var(--day-white); overflow: hidden; }
+.hero p { margin: 0; color: var(--day-white); }
+.globe { max-width: 14rem; justify-self: center; width: 100%; }
+.globe svg { display: block; width: 100%; height: auto; }
+.words { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-md); min-width: 0; }
+.words .edge { color: var(--day-edge); font-weight: 700; }
+.words .title { font-size: clamp(1.75rem, 9vw, 3rem); font-weight: 700; line-height: 1.15; justify-self: start; background: var(--day-title); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.words dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr)); gap: var(--yh-space-sm); margin: 0; max-width: 24rem; }
+.words dl > div { display: grid; text-align: center; }
+.words dt { grid-row: 2; color: var(--day-white); font-size: 0.875rem; }
+.words dd { margin: 0; color: var(--day-white); font-size: 1.5rem; font-weight: 700; border-radius: var(--yh-card-radius); background: var(--day-tile); padding-block: var(--yh-space-sm); font-variant-numeric: tabular-nums; }
+.links { display: flex; flex-wrap: wrap; gap: var(--yh-space-sm); }
+.links a { display: inline-flex; max-width: 100%; text-align: center; align-items: center; min-height: var(--yh-control-height); padding-inline: var(--yh-control-button-padding-inline, 1.25rem); border-radius: var(--yh-control-radius); color: var(--day-white); font-weight: 600; text-decoration: none; }
+.links .main { background: var(--day-main-image), var(--day-main); }
+.links .glass { border: 1px solid var(--day-line); }
+.countries { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--yh-space-md); }
+@media (min-width: 48rem) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); } .globe { order: 2; max-width: none; } }
+.countries li { display: inline-flex; align-items: center; gap: var(--yh-space-xs); }

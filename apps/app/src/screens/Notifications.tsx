@@ -82,6 +82,10 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
+    // YuhHop opened where you live.
+    else if (n.kind === 'hop-open') nav.open('world.now');
+    // YuhShi Day: tomorrow, or today.
+    else if (n.kind.startsWith('day-')) nav.open('day.home');
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update') nav.open('discover.market-library');
@@ -92,6 +96,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhWork: a service was checked, or something moved in a piece of work.
     else if (n.kind === 'work-answered') nav.open('discover.work-mine');
     else if (n.kind === 'work-moved') (n.subject ? openWork(nav, n.subject) : nav.open('discover.work-mine'));
+    // Renewals and payouts (M5): your own plan or money, each opens where it is settled.
+    else if (n.kind === 'renews-soon' || n.kind === 'ends-soon' || n.kind === 'renewed' || n.kind === 'renew-failed') nav.open('profile.paying');
+    else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped') nav.open('profile.getting-paid');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');

@@ -223,4 +223,209 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pay_looks_payment ON pay_looks (payment_id);
     `,
   },
+  {
+    id: 'm5_007_renewals',
+    sql: `
+      -- Ways to pay a person asked to keep. YuhShi has the partner's key to it, sealed, and what its owner knows it by;
+      -- never a card number.
+      CREATE TABLE pay_ways (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        partner     text        NOT NULL,
+        sealed      text,
+        brand       text,
+        last4       text,
+        expires     text,
+        added_at    timestamptz NOT NULL,
+        removed_at  timestamptz
+      );
+      CREATE INDEX pay_ways_user ON pay_ways (user_id) WHERE removed_at IS NULL;
+      -- What runs for a paid time, and whether it renews by itself: only ever because its owner switched it on.
+      CREATE TABLE pay_renewals (
+        user_id          text        NOT NULL REFERENCES users (id),
+        kind             text        NOT NULL,
+        item_id          text        NOT NULL,
+        title            text        NOT NULL,
+        period           text        NOT NULL CHECK (period IN ('monthly', 'yearly')),
+        ends_at          timestamptz NOT NULL,
+        is_on            boolean     NOT NULL DEFAULT false,
+        way_id           text        REFERENCES pay_ways (id),
+        lang             text        NOT NULL DEFAULT 'en',
+        -- What its owner was told it will cost, and from when it may be charged. Exactly this is charged, or less.
+        price_minor      integer,
+        charge_minor     bigint,
+        charge_currency  text,
+        told_at          timestamptz,
+        charge_from      timestamptz,
+        tries            integer     NOT NULL DEFAULT 0,
+        tried_at         timestamptz,
+        order_id         text        REFERENCES pay_orders (id),
+        problem          text        CHECK (problem IN ('declined', 'gone')),
+        PRIMARY KEY (user_id, kind, item_id)
+      );
+      CREATE INDEX pay_renewals_ends ON pay_renewals (ends_at);
+      ALTER TABLE pay_orders ADD COLUMN period text;
+      -- The buyer asked: keep this way to pay ('want', then 'done' or 'no'), and renew by itself with it.
+      ALTER TABLE pay_orders ADD COLUMN keep_way text;
+      ALTER TABLE pay_orders ADD COLUMN renew boolean NOT NULL DEFAULT false;
+      ALTER TABLE pay_orders ADD COLUMN lang text;
+      -- Charged by the clock to a kept way, or by its owner with one.
+      ALTER TABLE pay_orders ADD COLUMN by_itself boolean NOT NULL DEFAULT false;
+      ALTER TABLE pay_orders ADD COLUMN way_id text;
+      -- When its owner was told it renewed.
+      ALTER TABLE pay_orders ADD COLUMN said_at timestamptz;
+      ALTER TABLE pay_bundles ADD COLUMN way_id text;
+      -- A thing that is paid for a time is someone's until then.
+      ALTER TABLE pay_owned ADD COLUMN until timestamptz;
+      -- The receipt by email, once.
+      ALTER TABLE pay_orders ADD COLUMN receipt_at timestamptz;
+      ALTER TABLE pay_bundles ADD COLUMN receipt_at timestamptz;
+      -- Receipts by email start now: what was bought before is not sent.
+      UPDATE pay_orders SET receipt_at = created_at;
+      UPDATE pay_bundles SET receipt_at = created_at;
+    `,
+  },
+  {
+    id: 'm5_008_payouts',
+    sql: `
+      -- Where someone's money goes: the partner's own key to it, sealed, and what its owner knows it by.
+      CREATE TABLE pay_payees (
+        user_id      text        PRIMARY KEY REFERENCES users (id),
+        partner      text        NOT NULL,
+        country      text        NOT NULL,
+        sealed       text        NOT NULL,
+        place        text,
+        kind         text,
+        last4        text,
+        -- Whose it is: the partner said so and it matched, or a person at YuhShi looks at the first payout.
+        name_checked boolean     NOT NULL DEFAULT false,
+        name_hash    text        NOT NULL,
+        ready        boolean     NOT NULL DEFAULT false,
+        problem      boolean     NOT NULL DEFAULT false,
+        set_at       timestamptz NOT NULL,
+        usable_from  timestamptz NOT NULL
+      );
+      CREATE TABLE pay_payouts (
+        id             text        PRIMARY KEY,
+        user_id        text        NOT NULL REFERENCES users (id),
+        client_key     text        NOT NULL,
+        partner        text        NOT NULL,
+        country        text        NOT NULL,
+        -- US cents: all of it, the partner's fee in it, and what of it came from sales (the rest is YuhPoints cashed out).
+        usd_minor      integer     NOT NULL CHECK (usd_minor > 0),
+        fee_minor      integer     NOT NULL DEFAULT 0 CHECK (fee_minor >= 0),
+        sales_minor    integer     NOT NULL,
+        send_minor     bigint      NOT NULL CHECK (send_minor > 0),
+        send_currency  text        NOT NULL,
+        free           boolean     NOT NULL,
+        status         text        NOT NULL CHECK (status IN ('looking', 'sending', 'sent', 'failed', 'stopped')),
+        why            text,
+        partner_ref    text,
+        -- Sent again only after the partner said clearly it was not done: each time under its own number.
+        attempt        integer     NOT NULL DEFAULT 1,
+        next_at        timestamptz,
+        looked         boolean     NOT NULL DEFAULT false,
+        lang           text,
+        place          text,
+        last4          text,
+        created_at     timestamptz NOT NULL,
+        done_at        timestamptz,
+        environment    text        NOT NULL,
+        UNIQUE (user_id, client_key)
+      );
+      CREATE INDEX pay_payouts_status ON pay_payouts (status, next_at);
+      -- One at a time for each person.
+      CREATE UNIQUE INDEX pay_payouts_one ON pay_payouts (user_id) WHERE status IN ('looking', 'sending');
+      ALTER TABLE pay_seller_credits ADD COLUMN payout_id text REFERENCES pay_payouts (id);
+      ALTER TABLE points_payouts ADD COLUMN payout_id text REFERENCES pay_payouts (id);
+      -- A payout is about many orders, so its lines in the ledger name none.
+      ALTER TABLE pay_ledger ALTER COLUMN order_id DROP NOT NULL;
+      -- Who someone is, checked by a licensed partner before they are paid: only yes or no is kept.
+      CREATE TABLE pay_identity (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        status      text        NOT NULL CHECK (status IN ('checking', 'passed', 'no-match', 'failed')),
+        sealed_ref  text,
+        -- The real name it was checked for, only as a fingerprint: another name needs another check.
+        name_hash   text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX pay_identity_user ON pay_identity (user_id, at);
+      -- How often details were tried today, so nobody looks up other people's accounts here.
+      CREATE TABLE pay_payee_tries (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        day         text        NOT NULL,
+        tries       integer     NOT NULL
+      );
+      CREATE TABLE pay_payout_looks (
+        id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        payout_id   text        NOT NULL REFERENCES pay_payouts (id),
+        did         text        NOT NULL CHECK (did IN ('send', 'stop')),
+        by_id       text        NOT NULL REFERENCES users (id),
+        note        text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    id: 'm5_009_gift_shop',
+    sql: `
+      -- YuhGifts someone bought and hasn't sent yet: one row for each payment. What they paid for each is kept, so a
+      -- later price never changes what reaches the receiver or what comes back.
+      CREATE TABLE gift_lots (
+        order_id      text        PRIMARY KEY REFERENCES pay_orders (id),
+        user_id       text        NOT NULL REFERENCES users (id),
+        gift_id       text        NOT NULL,
+        qty           integer     NOT NULL CHECK (qty > 0),
+        left_qty      integer     NOT NULL CHECK (left_qty >= 0),
+        back_qty      integer     NOT NULL DEFAULT 0 CHECK (back_qty >= 0),
+        each_minor    integer     NOT NULL CHECK (each_minor > 0),
+        at            timestamptz NOT NULL,
+        back_until    timestamptz NOT NULL
+      );
+      CREATE INDEX gift_lots_user ON gift_lots (user_id, gift_id, at);
+      -- For people who asked for a day to think: what they want to buy, and from when they can pay.
+      CREATE TABLE gift_waits (
+        user_id       text        NOT NULL REFERENCES users (id),
+        item_id       text        NOT NULL,
+        ready_at      timestamptz NOT NULL,
+        PRIMARY KEY (user_id, item_id)
+      );
+      -- A gift paid with money (paid_with 'money'): its value in US cents, when it reaches the receiver, and how.
+      ALTER TABLE gifts_given ADD COLUMN lot_id text REFERENCES gift_lots (order_id);
+      ALTER TABLE gifts_given ADD COLUMN value_minor integer NOT NULL DEFAULT 0;
+      ALTER TABLE gifts_given ADD COLUMN arrives text NOT NULL DEFAULT 'points';
+      ALTER TABLE gifts_given ADD COLUMN cash_minor integer NOT NULL DEFAULT 0;
+      ALTER TABLE gifts_given ADD COLUMN ready_at timestamptz;
+      ALTER TABLE gifts_given ADD COLUMN released_at timestamptz;
+      ALTER TABLE gifts_given ADD COLUMN cash_status text;
+      ALTER TABLE gifts_given ADD COLUMN payout_id text REFERENCES pay_payouts (id);
+      CREATE INDEX gifts_given_coming ON gifts_given (ready_at) WHERE paid_with = 'money' AND released_at IS NULL;
+      -- Only part of an order given back: that part in US cents.
+      ALTER TABLE pay_orders ADD COLUMN back_usd_minor integer;
+    `,
+  },
+  {
+    id: 'm5_010_tickets',
+    sql: `
+      -- Tickets for YuhEvents (registers/events.v1.json tickets): the host's price in US cents, empty for a free event.
+      ALTER TABLE yuh_events ADD COLUMN price_cents integer CHECK (price_cents > 0);
+      -- A ticket: its order, and until when giving it up brings the money back.
+      ALTER TABLE yuh_event_people ADD COLUMN paid boolean NOT NULL DEFAULT false;
+      ALTER TABLE yuh_event_people ADD COLUMN order_id text REFERENCES market_orders (id);
+      ALTER TABLE yuh_event_people ADD COLUMN back_until timestamptz;
+      CREATE INDEX yuh_event_people_order ON yuh_event_people (order_id) WHERE order_id IS NOT NULL;
+      -- YuhAddon Event Extras: the payment it came with, and the recording it allows.
+      ALTER TABLE yuh_events ADD COLUMN extras_order_id text REFERENCES pay_orders (id);
+      ALTER TABLE yuh_events ADD COLUMN record boolean NOT NULL DEFAULT false;
+      ALTER TABLE yuh_events ADD COLUMN recording_status text CHECK (recording_status IN ('recording', 'checking', 'ready', 'removed', 'escalated', 'failed', 'deleted'));
+      ALTER TABLE yuh_events ADD COLUMN recording_ref text;
+      ALTER TABLE yuh_events ADD COLUMN recording_key text;
+      ALTER TABLE yuh_events ADD COLUMN recording_seconds integer;
+      ALTER TABLE yuh_events ADD COLUMN recording_until timestamptz;
+      ALTER TABLE yuh_events ADD COLUMN recording_tries integer NOT NULL DEFAULT 0;
+      ALTER TABLE yuh_events ADD COLUMN recording_shared boolean NOT NULL DEFAULT false;
+      CREATE INDEX yuh_events_recording ON yuh_events (recording_status) WHERE recording_status IN ('recording', 'checking', 'ready');
+    `,
+  },
 ];

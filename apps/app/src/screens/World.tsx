@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
+import { DayCard } from '../components/DayCard';
 import { useApp } from '../context';
 import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { useExchanges, type ExchangeView } from './Yuhshi';
@@ -59,6 +60,9 @@ export function World({ nav }: { nav: Navigate }) {
         <Text variant="heading.screen" accessibilityRole="header" testID="home-greeting">{name ? greeting : w.t(`home.greetingPlain.${partOfDay(new Date().getHours())}`)}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('app.tagline')}</Text>
       </View>
+
+      {/* YuhShi Day (L37). */}
+      <DayCard nav={nav} always />
 
       {/* YuhHop (owner, 2026-12-09): instant 1:1 video with someone in another country; free on every plan. */}
       <View

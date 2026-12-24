@@ -15,6 +15,8 @@ export type PublicEvent = {
   minutes: number;
   live: boolean;
   ended: boolean;
+  /** The host's price for a ticket in US cents; null when it is free. */
+  priceCents: number | null;
   host: { username: string | null; displayName: string | null; country: string | null } | null;
 };
 

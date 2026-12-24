@@ -64,6 +64,8 @@
     "./billing": "./src/billing.ts",
     "./learn": "./src/learn.ts",
     "./explore": "./src/explore.ts",
-    "./switches": "./src/switches.ts"
+    "./switches": "./src/switches.ts",
+    "./yuhshi-day": "./src/yuhshi-day.ts",
+    "./day-art": "./src/day-art.ts"
   }
 }

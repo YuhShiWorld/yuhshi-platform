@@ -14,7 +14,7 @@ import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/register
 import { space } from '@yuhshi/tokens';
 import { Choice, Text, useCinema, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { languageLabel, languageOptions } from '../lists';
+import { languageLabel, languageOptions, placeOptions } from '../lists';
 
 export type HopCallView = {
   id: string;
@@ -117,6 +117,8 @@ export function HopChoices({
   onWants,
   learning,
   onLearning,
+  country,
+  onCountry,
   onGender,
   onLocked,
   onStage = false,
@@ -128,6 +130,9 @@ export function HopChoices({
   onWants: (v: GenderPreference) => void;
   learning: string | null;
   onLearning: (v: string | null) => void;
+  /** Meet someone from one country (B9: "Meet someone from <country> now"), or anywhere (null). */
+  country?: string | null;
+  onCountry?: (c: string | null) => void;
   onGender: (g: Gender) => void;
   /** A locked choice was tapped: the honest reason (Plus, or not cleared in this country yet). */
   onLocked: (reason: string) => void;
@@ -184,6 +189,21 @@ export function HopChoices({
             layout="menu"
             flush
             testID={`${testID}-gender`}
+          />
+        </View>
+      ) : null}
+      {onCountry ? (
+        <View style={{ gap: space.sm }}>
+          {heading('now.fromTitle', 'now.fromHint')}
+          <Choice first={['any']}
+            label={w.t('now.from')}
+            value={country ?? 'any'}
+            onChange={(v) => onCountry(v === 'any' ? null : v)}
+            options={[{ value: 'any', label: w.t('now.from.any') }, ...placeOptions(w, w.lang).filter((o) => o.value !== snap.me?.country)]}
+            layout="menu"
+            search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }}
+            flush
+            testID={`${testID}-from`}
           />
         </View>
       ) : null}

@@ -1111,6 +1111,25 @@
    "path": "/world/events/new"
   },
   {
+   "id": "day.home",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "YuhShi Day"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/yuhshi-day"
+  },
+  {
    "id": "explore.home",
    "kind": "screen",
    "tab": "world",
@@ -1964,6 +1983,63 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/receipts"
+  },
+   {
+   "id": "profile.paying",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Paying"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/paying"
+  },
+  {
+   "id": "profile.getting-paid",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Getting paid"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/getting-paid"
+  },
+  {
+   "id": "profile.gifts",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "YuhGifts"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts"
   },
   {
    "id": "profile.plans",
