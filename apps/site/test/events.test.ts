@@ -3,9 +3,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stepFor } from '../lib/addresses';
+import { priceLine } from '../components/Events';
 import { calendarFile, eventIdFrom, eventPath, slugOf, type PublicEvent } from '../lib/events';
 
-const e: PublicEvent = { id: 'yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2', title: 'Language café: Twi, Sunday edition!', about: 'Practise Twi; bring a friend, a song and questions.', topic: 'language', place: 'GH', language: 'tw', startsAt: '2027-01-10T15:00:00.000Z', minutes: 90, live: false, ended: false, host: { username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH' } };
+const e: PublicEvent = { id: 'yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2', title: 'Language café: Twi, Sunday edition!', about: 'Practise Twi; bring a friend, a song and questions.', topic: 'language', place: 'GH', language: 'tw', startsAt: '2027-01-10T15:00:00.000Z', minutes: 90, live: false, ended: false, priceCents: null, host: { username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH' } };
 
 describe('YuhEvents public pages', () => {
   it('gives each event one lower-case address and reads the event back from it', () => {
@@ -26,6 +27,12 @@ describe('YuhEvents public pages', () => {
     expect(ics).toContain('Practise Twi\\; bring a friend\\, a song and questions.');
     expect(ics).toContain('URL:https://yuhshi.com/en/events/x');
     expect(ics.endsWith('\r\n')).toBe(true);
+  });
+
+  it('says what a ticket costs, or that it is free', () => {
+    expect(priceLine(e, 'en')).toBe('Free');
+    expect(priceLine({ ...e, priceCents: 1200 }, 'en')).toBe('Ticket $12');
+    expect(priceLine({ ...e, priceCents: 1250 }, 'en')).toBe('Ticket $12.50');
   });
 
   it('never shows a count or who is going', () => {

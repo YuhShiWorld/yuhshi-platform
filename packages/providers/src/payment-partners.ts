@@ -6,7 +6,7 @@
  */
 import type { Money } from '@yuhshi/contracts';
 import { currencyDigits } from '@yuhshi/registers';
-import { PartnerRefused, type PaymentIntent, type PaymentsProvider, type RefundStatus } from './payments';
+import { PartnerRefused, type PaymentIntent, type PaymentsProvider, type RefundStatus, type SavedWay } from './payments';
 
 export type PayFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
@@ -24,9 +24,9 @@ export interface PartnerSetup {
   now?: () => Date;
 }
 
-type Data = Record<string, any>;
+export type Data = Record<string, any>;
 
-const major = (m: Money): number => Number((m.minor / 10 ** currencyDigits(m.currency)).toFixed(currencyDigits(m.currency)));
+export const major = (m: Money): number => Number((m.minor / 10 ** currencyDigits(m.currency)).toFixed(currencyDigits(m.currency)));
 const fromMajor = (amount: unknown, currency: string): Money => ({ minor: Math.round(Number(amount) * 10 ** currencyDigits(currency)), currency });
 const enc = new TextEncoder();
 const hmacHex = async (secret: string, text: string): Promise<string> => {
@@ -40,7 +40,7 @@ const same = (a: string, b: string): boolean => {
   for (let i = 0; i < a.length; i += 1) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 };
-const idOf = (partner: string, ref: string): string => {
+export const idOf = (partner: string, ref: string): string => {
   if (!ref.startsWith(`${partner}:`)) throw new Error(`${partner}: this payment belongs to another partner`);
   return ref.slice(partner.length + 1);
 };
@@ -53,12 +53,35 @@ const parse = (raw: string): Data | null => {
   }
 };
 
+const BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', verve: 'Verve', discover: 'Discover', diners: 'Diners Club', jcb: 'JCB', unionpay: 'UnionPay' };
+const brandOf = (b: unknown): string | null => (typeof b === 'string' && b ? (BRANDS[b.toLowerCase()] ?? b) : null);
+const digits4 = (d: unknown): string | null => (/^\d{4}$/.test(String(d ?? '')) ? String(d) : null);
+const monthOf = (year: unknown, month: unknown): string | null => {
+  const [y, m] = [Number(year), Number(month)];
+  return y > 0 && m >= 1 && m <= 12 ? `${y < 100 ? 2000 + y : y}-${String(m).padStart(2, '0')}` : null;
+};
+/** dLocal's and Razorpay's pages can't keep a way to pay yet: there, people are asked to pay each time. */
+const NO_SAVING: Pick<PaymentsProvider, 'canSave' | 'savedFrom' | 'chargeSaved' | 'forgetSaved'> = {
+  canSave: async () => false,
+  savedFrom: async (): Promise<SavedWay | null> => null,
+  chargeSaved: async () => {
+    throw new PartnerRefused('this partner can’t charge a kept way to pay');
+  },
+  forgetSaved: async () => undefined,
+};
+
 /** One call. A clear no (4xx, but not "too many" or "busy") is `PartnerRefused`; anything else is unknown. */
-async function ask(partner: string, fetch: PayFetch, url: string, init: Parameters<PayFetch>[1]): Promise<Data> {
+export async function ask(partner: string, fetch: PayFetch, url: string, init: Parameters<PayFetch>[1]): Promise<Data> {
   const res = await fetch(url, init);
   if (!res.ok) {
     if (res.status === 401 || res.status === 403) throw new PartnerRefused(`${partner}: the partner refused the keys`);
-    if (res.status >= 400 && res.status < 500 && ![408, 409, 425, 429].includes(res.status)) throw new PartnerRefused(`${partner}: the partner refused the request (${res.status})`);
+    if (res.status >= 400 && res.status < 500 && ![408, 409, 425, 429].includes(res.status)) {
+      const no = new PartnerRefused(`${partner}: the partner refused the request (${res.status})`);
+      const why = (await Promise.resolve().then(() => res.json()).catch(() => null)) as { error?: { code?: unknown }; message?: unknown } | null;
+      const code = why?.error?.code ?? why?.message;
+      no.code = typeof code === 'string' ? code.slice(0, 200) : null;
+      throw no;
+    }
     throw new Error(`${partner}: the partner answered with an error (${res.status})`);
   }
   const data = (await res.json()) as unknown;
@@ -86,7 +109,13 @@ export function stripePayments(creds: { secretKey: string; webhookSecret: string
       headers: { authorization: `Bearer ${creds.secretKey}`, ...(form ? { 'content-type': 'application/x-www-form-urlencoded' } : {}), ...extra },
       ...(form ? { body: new URLSearchParams(Object.entries(form).map(([k, v]) => [k, String(v)])).toString() } : {}),
     });
-  const session = (ref: string) => call('GET', `checkout/sessions/${encodeURIComponent(idOf('stripe', ref))}?expand[]=payment_intent`);
+  /** A page's payment, or a kept way's, which has no page. */
+  const session = async (ref: string): Promise<Data> => {
+    const id = encodeURIComponent(idOf('stripe', ref));
+    if (!id.startsWith('pi_')) return call('GET', `checkout/sessions/${id}?expand[]=payment_intent`);
+    const pi = await call('GET', `payment_intents/${id}`);
+    return { payment_intent: pi, currency: pi.currency, amount_total: pi.amount };
+  };
   const refundWords = (status: unknown): RefundStatus => (status === 'succeeded' ? 'succeeded' : status === 'failed' || status === 'canceled' ? 'failed' : 'pending');
   return {
     name: 'stripe',
@@ -108,6 +137,8 @@ export function stripePayments(creds: { secretKey: string; webhookSecret: string
           'adaptive_pricing[enabled]': 'false',
           ...(i.buyer?.email ? { customer_email: i.buyer.email } : {}),
           ...(i.hold ? { 'payment_intent_data[capture_method]': 'manual' } : {}),
+          // Kept with the partner for later, because the person asked for it.
+          ...(i.save ? { customer_creation: 'always', 'payment_intent_data[setup_future_usage]': 'off_session' } : {}),
         },
         { 'idempotency-key': i.idempotencyKey },
       );
@@ -144,6 +175,35 @@ export function stripePayments(creds: { secretKey: string; webhookSecret: string
     },
     refundStatus: async (ref) => refundWords((await call('GET', `refunds/${encodeURIComponent(idOf('stripe', ref))}`)).status),
     repeatsRefundsSafely: () => true,
+    canSave: async () => true,
+    async savedFrom(ref) {
+      const pi = (await session(ref)).payment_intent as Data | null;
+      if (typeof pi?.customer !== 'string' || typeof pi.payment_method !== 'string') return null;
+      const m = await call('GET', `payment_methods/${encodeURIComponent(pi.payment_method)}`);
+      // Paid another way than by card: only kept when the partner attached it to this buyer.
+      if (m.customer !== pi.customer) return null;
+      const c = m.card as Data | undefined;
+      return { token: `${pi.customer}|${pi.payment_method}`, brand: brandOf(c?.brand), last4: digits4(c?.last4), expires: monthOf(c?.exp_year, c?.exp_month) };
+    },
+    async chargeSaved(i) {
+      const [customer, method] = i.token.split('|');
+      let d: Data;
+      try {
+        d = await call('POST', 'payment_intents', { amount: toStripe(i.amount), currency: i.amount.currency.toLowerCase(), customer: customer!, payment_method: method!, off_session: 'true', confirm: 'true', description: i.description.slice(0, 250), ...(i.hold ? { capture_method: 'manual' } : {}) }, { 'idempotency-key': i.idempotencyKey });
+      } catch (err) {
+        // 402: declined, or the bank wants its owner to confirm. The other refusals are certain too: nothing was charged.
+        if (err instanceof PartnerRefused && !err.message.includes('keys')) return { ref: '', amount: i.amount, status: 'failed' };
+        throw err;
+      }
+      const status = d.status === 'succeeded' ? 'succeeded' : d.status === 'requires_capture' ? 'authorised' : d.status === 'processing' ? 'processing' : 'failed';
+      return { ref: `stripe:${d.id}`, amount: i.amount, status };
+    },
+    async forgetSaved(_partner, token) {
+      await call('POST', `payment_methods/${encodeURIComponent(token.split('|')[1]!)}/detach`, {}).catch((err: unknown) => {
+        // Gone at the partner already.
+        if (!(err instanceof PartnerRefused) || err.message.includes('keys')) throw err;
+      });
+    },
     async notice(raw, headers, now) {
       const parts = (headers['stripe-signature'] ?? '').split(',').map((p) => p.split('=') as [string, string]);
       const t = parts.find(([k]) => k === 't')?.[1];
@@ -151,7 +211,7 @@ export function stripePayments(creds: { secretKey: string; webhookSecret: string
       const mine = await hmacHex(creds.webhookSecret, `${t}.${raw}`);
       if (!parts.some(([k, v]) => k === 'v1' && !!v && same(v, mine))) return { ok: false };
       const o = parse(raw)?.data?.object as Data | undefined;
-      return { ok: true, ref: o?.object === 'checkout.session' && typeof o.id === 'string' ? `stripe:${o.id}` : null };
+      return { ok: true, ref: (o?.object === 'checkout.session' || o?.object === 'payment_intent') && typeof o.id === 'string' ? `stripe:${o.id}` : null };
     },
     async rates(currencies) {
       const form = new URLSearchParams([['to_currency', 'usd'], ['lock_duration', 'none'], ...currencies.map((c) => ['from_currencies[]', c.toLowerCase()])] as [string, string][]);
@@ -213,6 +273,32 @@ export function flutterwavePayments(creds: { secretKey: string; webhookHash: str
     },
     refundStatus: async (ref) => refundWords(((await call('GET', `refunds/${encodeURIComponent(idOf('flutterwave', ref))}`)).data as Data | undefined)?.status),
     repeatsRefundsSafely: () => false,
+    canSave: async () => true,
+    async savedFrom(ref) {
+      const c = (await transaction(ref))?.card as Data | undefined;
+      const [month, year] = String(c?.expiry ?? '').split('/');
+      return typeof c?.token === 'string' && c.token ? { token: c.token, brand: brandOf(c.type), last4: digits4(c.last_4digits), expires: monthOf(year, month) } : null;
+    },
+    async chargeSaved(i) {
+      const ref = `flutterwave:${i.idempotencyKey}`;
+      // Flutterwave has no key against charging twice, so our own reference is looked for first, and a charge without an
+      // answer is followed, never sent again.
+      const before = await transaction(ref);
+      if (before) return this.getIntent(ref);
+      try {
+        const d = await call('POST', 'tokenized-charges', { token: i.token, currency: i.amount.currency, country: i.country, amount: major(i.amount), email: i.buyer.email, tx_ref: i.idempotencyKey, narration: i.description.slice(0, 100) });
+        const s = (d.data as Data | undefined)?.status;
+        return { ref, amount: i.amount, status: s === 'successful' ? 'succeeded' : s === 'failed' ? 'failed' : 'processing' };
+      } catch (err) {
+        if (err instanceof PartnerRefused) {
+          if (err.message.includes('keys')) throw err;
+          return { ref, amount: i.amount, status: 'failed' };
+        }
+        return { ref, amount: i.amount, status: 'processing' };
+      }
+    },
+    // Flutterwave has no way to delete one: YuhShi deletes its only copy of the key.
+    forgetSaved: async () => undefined,
     async notice(raw, headers) {
       if (!same(headers['verif-hash'] ?? '', creds.webhookHash)) return { ok: false };
       const ref = (parse(raw)?.data as Data | undefined)?.tx_ref;
@@ -251,6 +337,7 @@ export function dlocalPayments(creds: { login: string; transKey: string; secretK
   const STATUS: Record<string, PaymentIntent['status']> = { PAID: 'succeeded', PENDING: 'requires-action', VERIFIED: 'requires-action', REJECTED: 'failed', CANCELLED: 'failed', EXPIRED: 'failed' };
   const refundWords = (status: unknown): RefundStatus => (status === 'SUCCESS' ? 'succeeded' : status === 'REJECTED' || status === 'CANCELLED' ? 'failed' : 'pending');
   return {
+    ...NO_SAVING,
     name: 'dlocal',
     async createIntent(i) {
       const d = await call('POST', 'payments', {
@@ -310,6 +397,7 @@ export function razorpayPayments(creds: { keyId: string; keySecret: string; webh
   const link = (ref: string) => call('GET', `payment_links/${encodeURIComponent(idOf('razorpay', ref))}`);
   const refundWords = (status: unknown): RefundStatus => (status === 'processed' ? 'succeeded' : status === 'failed' ? 'failed' : 'pending');
   return {
+    ...NO_SAVING,
     name: 'razorpay',
     async createIntent(i) {
       const d = await call('POST', 'payment_links', {

@@ -96,7 +96,7 @@ describe('prices', () => {
 
   it('a kind nobody sells yet says so', async () => {
     const u = await member('a@example.com');
-    const r = await app.inject({ url: '/v1/pay/price?kind=ticket&id=yev_1', headers: u.h });
+    const r = await app.inject({ url: '/v1/pay/price?kind=ticket&id=zzz_1', headers: u.h });
     expect(r.statusCode).toBe(403);
     expect(r.json().code).toBe('notOpenYet');
   });

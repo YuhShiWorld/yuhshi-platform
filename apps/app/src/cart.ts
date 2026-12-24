@@ -20,7 +20,7 @@ import type { AppSession } from './session';
 
 export type CartItem = PricedItem & { state: 'in' | 'later'; /** Changed here and not sent yet. */ waiting?: boolean };
 type Change = { kind: CartKind; id: string; qty: number; state: 'in' | 'later' | 'gone'; at: string; title?: string };
-type View = { items: CartItem[]; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean; currency?: string; usdMinor?: number; smallestMinor?: number };
+type View = { items: CartItem[]; open: boolean; test: boolean; missing: Missing[]; small?: boolean; together?: boolean; currency?: string; usdMinor?: number; dollarsOnly?: boolean; smallestMinor?: number };
 type Kept = { view: View | null; changes: Change[]; changedAt: number };
 export type Cart = {
   items: CartItem[];
@@ -32,6 +32,7 @@ export type Cart = {
   /** The money every price here is in, its total in US dollars where that is another currency, and the least a partner takes. */
   currency: string;
   usdMinor?: number;
+  dollarsOnly?: boolean;
   smallestMinor?: number;
   /** The whole total is too small for any payment partner. */
   small: boolean;
@@ -87,7 +88,7 @@ function show(): void {
     missing: view?.missing ?? [],
     currency: view?.currency ?? 'USD',
     // Of the server's total, so only while nothing has changed here since.
-    ...(changes.length ? {} : { usdMinor: view?.usdMinor }),
+    ...(changes.length ? {} : { usdMinor: view?.usdMinor, dollarsOnly: view?.dollarsOnly }),
     smallestMinor: view?.smallestMinor,
     small: !changes.length && !!view?.small,
     together: view?.together !== false,
@@ -116,7 +117,7 @@ function talk(opened = false): Promise<void> {
       const r = sent.length ? await s.api.post<View & { refused: Array<{ kind: CartKind; id: string }> }>('/v1/me/cart/changes', { changes: sent.map(({ title: _title, ...c }) => c) }) : await s.api.get<View>(opened ? '/v1/me/cart?opened=1' : '/v1/me/cart');
       if (me !== who) return;
       if (r.ok) {
-        view = { items: r.data.items, open: r.data.open, test: r.data.test, missing: r.data.missing, small: r.data.small, together: r.data.together, currency: r.data.currency, usdMinor: r.data.usdMinor, smallestMinor: r.data.smallestMinor };
+        view = { items: r.data.items, open: r.data.open, test: r.data.test, missing: r.data.missing, small: r.data.small, together: r.data.together, currency: r.data.currency, usdMinor: r.data.usdMinor, dollarsOnly: r.data.dollarsOnly, smallestMinor: r.data.smallestMinor };
         changes = changes.filter((c) => !sent.includes(c));
         problem = null;
       } else {

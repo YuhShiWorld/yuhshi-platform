@@ -15,9 +15,23 @@ export interface PaymentIntent {
 }
 
 /** The partner said no, for certain: nothing was made or moved. Any other error leaves it unknown. */
-export class PartnerRefused extends Error {}
+export class PartnerRefused extends Error {
+  /** The partner's own word for why ("balance_insufficient"), when it gave one. */
+  code: string | null = null;
+}
 
 export type RefundStatus = 'pending' | 'succeeded' | 'failed';
+
+/** A way to pay a person asked to keep, as the partner describes it: enough to recognise it, never enough to use it. */
+export interface SavedWay {
+  /** The partner's own key to it. Kept sealed, and of no use to anyone without YuhShi's partner keys. */
+  token: string;
+  /** "Visa", "Mastercard"; null when the partner doesn't say. */
+  brand: string | null;
+  last4: string | null;
+  /** "2028-04", the last month it works. */
+  expires: string | null;
+}
 
 export interface PaymentsProvider {
   readonly name: string;
@@ -25,7 +39,18 @@ export interface PaymentsProvider {
    * `hold`: where the way of paying allows it, the partner first only holds the money (`authorised`); then `take` takes
    * what was really given, once, and lets the rest go. Ways of paying that can't hold (mobile money) answer `succeeded`.
    */
-  createIntent(input: { idempotencyKey: string; amount: Money; description: string; country: string; returnUrl: string; hold?: boolean; buyer?: { name: string; email: string } }): Promise<PaymentIntent>;
+  createIntent(input: { idempotencyKey: string; amount: Money; description: string; country: string; returnUrl: string; hold?: boolean; buyer?: { name: string; email: string }; /** The person asked to keep this way to pay: only with a partner that can. */ save?: boolean }): Promise<PaymentIntent>;
+  /** Whether a way to pay can be kept in this country, so nobody is offered what can't be done. */
+  canSave(country: string): Promise<boolean>;
+  /** The way that paid a payment made with `save`; null when it turned out to be one that can't be kept. */
+  savedFrom(ref: string): Promise<SavedWay | null>;
+  /**
+   * Charges a kept way, without its owner there. 'failed' is a certain no (declined, expired, the bank wants its owner to
+   * confirm). An error leaves it unknown: the same key asked again never charges twice.
+   */
+  chargeSaved(input: { idempotencyKey: string; partner: string; token: string; amount: Money; description: string; country: string; hold?: boolean; buyer: { name: string; email: string } }): Promise<PaymentIntent>;
+  /** Forgets a kept way at the partner too, where the partner can. */
+  forgetSaved(partner: string, token: string): Promise<void>;
   /** Takes held money, up to what is held; nothing (0) lets it all go. */
   take(input: { idempotencyKey: string; ref: string; amount: Money }): Promise<{ status: 'pending' | 'succeeded' | 'failed' }>;
   getIntent(ref: string): Promise<PaymentIntent>;
@@ -91,6 +116,31 @@ export class TestPaymentsProvider implements PaymentsProvider {
   /** How much held money was taken, for tests; null while none was. */
   took(ref: string): number | null {
     return this.taken.get(ref) ?? null;
+  }
+  /** Kept ways, for tests: whether they can be kept, what charging one answers, and which were forgotten. */
+  savesWays = true;
+  savedCharge: 'succeeded' | 'failed' | 'processing' | 'no-answer' = 'succeeded';
+  readonly charged: Array<{ key: string; token: string; amount: Money }> = [];
+  readonly forgotten: string[] = [];
+  async canSave(): Promise<boolean> {
+    return this.savesWays;
+  }
+  async savedFrom(ref: string): Promise<SavedWay | null> {
+    return this.savesWays ? { token: `way-${ref}`, brand: 'Visa', last4: '4242', expires: '2030-04' } : null;
+  }
+  async chargeSaved(input: { idempotencyKey: string; token: string; amount: Money; hold?: boolean }): Promise<PaymentIntent> {
+    if (this.savedCharge === 'no-answer') throw new Error('no answer');
+    const ref = `saved-${input.idempotencyKey}`;
+    const before = this.intents.get(ref);
+    if (before) return before;
+    this.charged.push({ key: input.idempotencyKey, token: input.token, amount: input.amount });
+    const intent: PaymentIntent = { ref, amount: input.amount, status: this.savedCharge === 'succeeded' && input.hold && this.canHold ? 'authorised' : this.savedCharge };
+    if (input.hold && this.canHold) this.holds.add(ref);
+    this.intents.set(ref, intent);
+    return intent;
+  }
+  async forgetSaved(_partner: string, token: string): Promise<void> {
+    this.forgotten.push(token);
   }
   /** What `refund` and `refundStatus` answer, and whether a repeat is safe, for tests. */
   refunds: RefundStatus = 'succeeded';

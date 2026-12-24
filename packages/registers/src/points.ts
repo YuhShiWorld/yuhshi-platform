@@ -36,6 +36,12 @@ export function minutesPoints(rule: EarnRule, minutes: number, earnedToday: numb
 type Plan = keyof typeof pointsRegister.gifts.receiverShare;
 const planOf = (plan: string): Plan => (plan in pointsRegister.gifts.receiverShare ? (plan as Plan) : 'free');
 
+/** "wingspark:10": which gift, and how many are bought together. Null for anything else. */
+export function giftSale(id: string): { gift: string; n: number } | null {
+  const m = /^([a-z]+):([1-9]\d{0,3})$/.exec(id);
+  return m ? { gift: m[1]!, n: Number(m[2]) } : null;
+}
+
 /** What a gift costs in YuhPoints: its value in the giver's price band (US cents) at 1,000 YuhPoints = $1. */
 export function giftPoints(bandCents: number): number {
   if (!Number.isSafeInteger(bandCents) || bandCents < 0) throw new RangeError('gift value must be whole cents');

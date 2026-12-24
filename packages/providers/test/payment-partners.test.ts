@@ -183,3 +183,47 @@ describe('Razorpay', () => {
     expect(await p.notice(raw, { 'x-razorpay-signature': hex('other', raw) }, NOW)).toEqual({ ok: false });
   });
 });
+
+describe('ways to pay that are kept', () => {
+  const token = 'cus_1|pm_1';
+  const charge = { idempotencyKey: 'ord_2', partner: 'stripe', token, amount: { minor: 1520400, currency: 'NGN' }, description: 'YuhPass Plus', country: 'NG', buyer: naira.buyer };
+  it('Stripe keeps one only when asked, and tells its brand and last four digits', async () => {
+    const { p, calls } = make('stripe', (c) => (c.url.includes('payment_methods') ? { id: 'pm_1', customer: 'cus_1', card: { brand: 'visa', last4: '4242', exp_month: 4, exp_year: 2030 } } : c.method === 'POST' ? { id: 'cs_1', url: 'https://x' } : { payment_intent: { id: 'pi_1', customer: 'cus_1', payment_method: 'pm_1' } }));
+    await p.createIntent(naira);
+    await p.createIntent({ ...naira, save: true });
+    expect(calls[0]!.body).not.toContain('setup_future_usage');
+    expect(new URLSearchParams(calls[1]!.body).get('payment_intent_data[setup_future_usage]')).toBe('off_session');
+    expect(await p.savedFrom('stripe:cs_1')).toEqual({ token, brand: 'Visa', last4: '4242', expires: '2030-04' });
+    expect(await make('stripe', () => ({ payment_intent: { id: 'pi_1', customer: null, payment_method: 'pm_1' } })).p.savedFrom('stripe:cs_1')).toBeNull();
+  });
+  it('Stripe charges it once for one key; declined is a certain no, wrong keys and no answer are not', async () => {
+    const { p, calls } = make('stripe', () => ({ id: 'pi_9', status: 'succeeded' }));
+    expect(await p.chargeSaved(charge)).toMatchObject({ ref: 'stripe:pi_9', status: 'succeeded' });
+    expect(calls[0]).toMatchObject({ url: 'https://api.stripe.com/v1/payment_intents', headers: { 'idempotency-key': 'ord_2' } });
+    expect(Object.fromEntries(new URLSearchParams(calls[0]!.body))).toMatchObject({ customer: 'cus_1', payment_method: 'pm_1', off_session: 'true', confirm: 'true', amount: '1520400' });
+    expect((await make('stripe', () => ({ status: 402 })).p.chargeSaved(charge)).status).toBe('failed');
+    for (const status of [401, 500]) await expect(make('stripe', () => ({ status })).p.chargeSaved(charge)).rejects.toThrow();
+    // A payment without a page is read by its own number.
+    const later = make('stripe', () => ({ id: 'pi_9', status: 'succeeded', amount: 1520400, amount_received: 1520400, currency: 'ngn' }));
+    expect(await later.p.getIntent('stripe:pi_9')).toMatchObject({ status: 'succeeded', amount: { minor: 1520400, currency: 'NGN' } });
+    expect(later.calls[0]!.url).toContain('/payment_intents/pi_9');
+  });
+  it('Flutterwave looks for our own number first, and never sends a charge again that had no answer', async () => {
+    const f = { ...charge, partner: 'flutterwave', token: 'flw-t1nf-x' };
+    const fresh = make('flutterwave', (c) => (c.method === 'POST' ? { data: { status: 'successful' } } : { status: 400 }));
+    expect((await fresh.p.chargeSaved(f)).status).toBe('succeeded');
+    expect(JSON.parse(fresh.calls[1]!.body)).toMatchObject({ token: 'flw-t1nf-x', amount: 15204, currency: 'NGN', country: 'NG', email: 'ama@example.com', tx_ref: 'ord_2' });
+    const known = make('flutterwave', () => ({ data: { id: 5, amount: 15204, currency: 'NGN', status: 'successful' } }));
+    expect((await known.p.chargeSaved(f)).status).toBe('succeeded');
+    expect(known.calls.every((c) => c.method === 'GET')).toBe(true);
+    const quiet = make('flutterwave', (c) => (c.method === 'POST' ? { status: 500 } : { status: 400 }));
+    expect(await quiet.p.chargeSaved(f)).toMatchObject({ ref: 'flutterwave:ord_2', status: 'processing' });
+    expect(await make('flutterwave', () => ({ data: { card: { token: 'flw-t', type: 'VERVE', last_4digits: '1234', expiry: '09/29' } } })).p.savedFrom('flutterwave:ord_1')).toEqual({ token: 'flw-t', brand: 'Verve', last4: '1234', expires: '2029-09' });
+  });
+  it('dLocal and Razorpay say they can’t', async () => {
+    for (const id of ['dlocal', 'razorpay']) {
+      expect(await make(id, () => ({})).p.canSave('KE')).toBe(false);
+      await expect(make(id, () => ({})).p.chargeSaved(charge)).rejects.toBeInstanceOf(PartnerRefused);
+    }
+  });
+});

@@ -10,8 +10,10 @@ import { newId } from '@yuhshi/contracts';
 import { formatMoney } from '@yuhshi/registers';
 import { billing as B, isCartKind } from '@yuhshi/registers/billing';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Skeleton, Text } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Skeleton, Text } from '@yuhshi/ui';
 import type { ApiResult } from '../api';
+import { withConfirm } from './Confirm';
+import { wayWords } from '../way-words';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import { asPrice } from '../price-words';
@@ -88,6 +90,11 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
   const [price, setPrice] = useState<(Omit<Price, 'kind' | 'id'> & { items?: PricedItem[] }) | null>(null);
   const [order, setOrder] = useState<PayOrder | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  // Nothing is ever ticked beforehand: keeping a way to pay and renewing are the person's own choice, each time.
+  const [renew, setRenew] = useState(false);
+  const [keep, setKeep] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [withWay, setWithWay] = useState(false);
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
   // One key for one purchase, so a second tap or a try after a lost connection can never charge twice.
@@ -136,11 +143,16 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     if (RNPlatform.OS === 'web') platform.location.open(url);
     else void Linking.openURL(url).catch(() => setProblem(w.t('pay.pageFailed')));
   };
-  const pay = async () => {
+  const ways = price?.ways ?? [];
+  const way = ways.find((x) => x.id === chosen) ?? ways[0] ?? null;
+  const canRenew = !!price?.renews && !!price.eachMinor && (!!price.canKeep || !!way);
+  const pay = async (using: string | null = null) => {
     if (price?.amountMinor === undefined) return;
     setBusy(true);
     setProblem(null);
-    const r = await session.api.post<PayOrder>('/v1/pay/orders', { ...(price.items ? { items: price.items.filter((i) => !i.problem).map(({ kind, id, qty }) => ({ kind, id, qty })) } : ask.what), key: key.current, seenMinor: price.amountMinor, seenCurrency: price.currency });
+    setWithWay(!!using);
+    const choice = { lang: w.lang, ...(using ? { wayId: using } : {}), ...(renew && canRenew ? { renew: true } : keep && !using ? { keep: true } : {}) };
+    const r = await withConfirm(() => session.api.post<PayOrder>('/v1/pay/orders', { ...(price.items ? { items: price.items.filter((i) => !i.problem).map(({ kind, id, qty }) => ({ kind, id, qty })) } : ask.what), key: key.current, seenMinor: price.amountMinor, seenCurrency: price.currency, ...choice }));
     setBusy(false);
     if (r.ok) {
       setOrder(r.data);
@@ -153,6 +165,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
       key.current = newId('operation');
       await loadPrice();
     }
+    if (r.code === 'confirmNeeded') return;
     setHelp(r.field === 'paused');
     setProblem(r.kind === 'offline' ? w.t('pay.offline') : (r.message ?? w.t('common.somethingWrong')));
   };
@@ -182,7 +195,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     const said = {
       waiting: { tone: 'info', icon: 'pending', message: w.t(order.asked === false ? 'pay.partnerQuiet' : testPage(order) ? 'pay.testWaiting' : 'pay.waiting') },
       paid: { tone: 'success', icon: 'check', message: order.items ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
-      failed: { tone: 'warning', icon: 'failed', message: w.t('pay.failed') },
+      failed: { tone: 'warning', icon: 'failed', message: w.t(withWay ? 'pay.declined' : 'pay.failed') },
       expired: { tone: 'warning', icon: 'failed', message: w.t('pay.expired') },
       'needs-attention': { tone: 'info', icon: 'pending', message: w.t('pay.attention') },
       released: { tone: 'info', icon: 'pending', message: w.t('pay.released') },
@@ -233,7 +246,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
           <Text variant="heading.section" testID="pay-price">
             {shown(price.amountMinor)}
           </Text>
-          {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : null}
+          {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : price.dollarsOnly ? <Text variant="meta.footnote" tone="secondary" testID="pay-dollars">{w.t('pay.dollars')}</Text> : null}
           <Text variant="body.secondary" tone="secondary" testID="pay-for">
             {price.items ? w.tn('cart.things', price.items.filter((i) => !i.problem).length) : price.period === 'monthly' ? w.t('pay.month') : price.period === 'yearly' ? w.t('pay.year') : w.t('pay.once')}
           </Text>
@@ -285,6 +298,24 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
             {!('items' in ask.what) && isCartKind(ask.what.kind) ? <AddToCart kind={ask.what.kind} id={ask.what.id} title={price.title} size="sm" /> : null}
           </View>
         ) : null}
+        {!price.open || missing.length || price.small ? null : (
+          <>
+            {canRenew ? (
+              <Check
+                flush
+                label={w.t('pay.renew')}
+                hint={w.t(price.renews === 'yearly' ? 'pay.renewYear' : 'pay.renewMonth', { price: shown(price.eachMinor!), n: w.number(B.renewals.tellDaysBefore[price.renews!]) })}
+                checked={renew}
+                onChange={setRenew}
+                testID="pay-renew"
+              />
+            ) : null}
+            {price.canKeep && !renew && !ways.length ? <Check flush label={w.t('pay.keep')} hint={w.t('pay.keepHint')} checked={keep} onChange={setKeep} testID="pay-keep" /> : null}
+            {ways.length > 1 ? (
+              <Choice order={{ fixed: 'dates' }} flush label={w.t('paying.with')} value={way!.id} onChange={(v) => v && setChosen(v)} options={ways.map((x) => ({ value: x.id, label: wayWords(w, x) }))} testID="pay-ways" />
+            ) : null}
+          </>
+        )}
         {price.test && price.amountMinor ? <Banner tone="warning" icon="pending" message={w.t('pay.test')} testID="pay-test" /> : null}
         {/* With nothing to pay there is no partner's page to speak of. */}
         {price.amountMinor ? <Text variant="meta.footnote" tone="secondary">{w.t('pay.partnerPage')}</Text> : null}
@@ -293,6 +324,11 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     foot =
       price.open === false || missing.length || price.small ? (
         <Button fullWidth variant="secondary" label={w.t('pay.close')} onPress={close} testID="pay-close" />
+      ) : way && price.amountMinor ? (
+        <View style={{ gap: space.sm }}>
+          <Button fullWidth icon="lock" label={w.t('pay.withWay', { price: shown(price.amountMinor), way: wayWords(w, way) })} loading={busy && withWay} disabled={snap.connection === 'offline' || busy} onPress={() => void pay(way.id)} testID="pay-way" />
+          <Button fullWidth variant="ghost" label={w.t('pay.another')} loading={busy && !withWay} disabled={snap.connection === 'offline' || busy} onPress={() => void pay()} testID="pay-go" />
+        </View>
       ) : (
         <Button fullWidth icon="lock" label={price.amountMinor ? w.t('pay.button', { price: shown(price.amountMinor) }) : w.t('pay.buttonFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="pay-go" />
       );

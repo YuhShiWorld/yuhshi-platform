@@ -110,6 +110,11 @@ export function Plans({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.xs }}>
               <Text variant="heading.section">{data.plan === 'free' ? w.t('plans.now.free', { plan: isolate(planName) }) : planName}</Text>
               <Text variant="body.secondary" tone="secondary" testID="plans-status">{status}</Text>
+              {data.endsAt && !data.familyOf ? (
+                <View style={{ alignItems: 'flex-start', paddingTop: space.xs }}>
+                  <Button size="sm" variant="secondary" label={w.t('paying.title')} onPress={() => nav.open('profile.paying')} testID="plans-paying" />
+                </View>
+              ) : null}
               {data.familyOf ? (
                 <View style={{ alignItems: 'flex-start', paddingTop: space.xs }}>
                   <Button size="sm" variant="secondary" label={w.t('plans.leave')} onPress={() => setSure({ kind: 'leave' })} testID="plans-leave" />

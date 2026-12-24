@@ -11,7 +11,7 @@ import type { Db } from '@yuhshi/db';
 import { currencyFor } from '@yuhshi/registers';
 import { billing as B, DOLLARS, type LocalMoney } from '@yuhshi/registers/billing';
 import type { AppContext } from './server';
-import { payingIn, payPartner } from './pay-partners';
+import { payingIn, payingOutIn, payPartner } from './pay-partners';
 
 export { DOLLARS, inLocal, type LocalMoney } from '@yuhshi/registers/billing';
 
@@ -23,6 +23,9 @@ const currencyOf = (country: string): string | null => {
     return null;
   }
 };
+
+/** Their country has its own money, but there is no rate for it young enough: prices are in dollars, and that is said. */
+export const dollarsOnly = (country: string | null, m: LocalMoney): boolean => m.currency === 'USD' && !!country && !['USD', null].includes(currencyOf(country));
 
 /** The money someone from this country pays in, and what one US dollar is in it now. */
 export async function localMoney(db: Db, now: Date, country: string | null): Promise<LocalMoney> {
@@ -45,7 +48,8 @@ export async function refreshRates(ctx: AppContext): Promise<{ kept: number; dou
   for (const country of [...new Set(rows.flatMap((r) => r.countries))].sort()) {
     const currency = currencyOf(country);
     if (!currency || currency === 'USD') continue;
-    const partners = await payingIn(p, country);
+    // People are paid in their own money too, so the partners that pay out are asked as well.
+    const partners = [...new Set([...(await payingIn(p, country)), ...(await payingOutIn(p, country))])];
     if (partners.length) wanted.set(currency, [...new Set([...(wanted.get(currency) ?? []), ...partners])]);
   }
   const was = new Map((await ctx.db.query<{ currency: string; rate: number; at: string | Date }>('SELECT currency, rate, at FROM fx_rates')).map((r) => [r.currency, r]));
