@@ -69,6 +69,11 @@
    "reason": "scale"
   },
   {
+   "id": "emails-pause",
+   "where": "app: screens/Emails.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "letter-hour",
    "where": "app: screens/Letter.tsx",
    "reason": "scale"

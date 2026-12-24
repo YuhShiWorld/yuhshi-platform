@@ -17,8 +17,10 @@ const SupportCase = sup('SupportCase');
 const HelpCentre = sup('HelpCentre');
 
 const KeepUpNews = lazy(() => import('../screens/KeepUpNews').then((m) => ({ default: m.KeepUpNews })));
+const Emails = lazy(() => import('../screens/Emails').then((m) => ({ default: m.Emails })));
 
 export const m1: LaneScreens = {
+  'settings.emails': { title: 'emails.title', show: (nav) => <Emails nav={nav} /> },
   'keep-up-news': { title: 'news.screen', show: (nav) => <KeepUpNews nav={nav} /> },
   'keepups.chat': { title: 'chat.name', show: () => <Chat /> },
   'keepups.chat.with': { title: 'chat.one', show: (nav) => <ChatWith nav={nav} /> },
