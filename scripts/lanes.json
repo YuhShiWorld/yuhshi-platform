@@ -149,6 +149,11 @@
       "apps/site/app/[lang]/help/page.tsx",
       "apps/site/app/[lang]/support/case/page.tsx",
       "apps/site/app/[lang]/support/page.tsx",
+      "apps/site/app/[lang]/support/support.css",
+      "apps/site/app/[lang]/emails/stop/page.tsx",
+      "apps/site/app/[lang]/help/page.tsx",
+      "apps/site/app/[lang]/support/case/page.tsx",
+      "apps/site/app/[lang]/support/page.tsx",
       "apps/site/app/[lang]/support/support.css"
     ],
     "note": "In registers/video.v1.json only the `yarns` part."
@@ -263,7 +268,15 @@
       "apps/site/checks/m3.py",
       "apps/site/components/Shop.tsx",
       "apps/site/components/shop.module.css",
-      "apps/site/lib/shop.ts"
+      "apps/site/lib/shop.ts",
+      "apps/site/app/[lang]/apps/page.tsx",
+      "apps/site/app/[lang]/item/app/[code]/page.tsx",
+      "apps/site/app/[lang]/item/market/[code]/page.tsx",
+      "apps/site/app/[lang]/item/work/[code]/page.tsx",
+      "apps/site/app/[lang]/market/[[...shelf]]/page.tsx",
+      "apps/site/app/[lang]/work/page.tsx",
+      "apps/site/app/api/shop/[kind]/[code]/[id]/route.ts",
+      "apps/site/app/market/[...shelf]/route.ts"
     ]
   },
   "m4": {
@@ -371,7 +384,15 @@
       "packages/registers/src/world-games.ts",
       "registers/group-yuhshi.v1.json",
       "registers/swap-games.v1.json",
-      "registers/world-games.v1.json"
+      "registers/world-games.v1.json",
+      "apps/site/app/[lang]/courses/page.tsx",
+      "apps/site/app/[lang]/invite/[code]/page.tsx",
+      "apps/site/app/[lang]/item/course/[code]/page.tsx",
+      "apps/site/app/[lang]/item/lesson/[code]/page.tsx",
+      "apps/site/app/[lang]/lessons/page.tsx",
+      "apps/site/app/[lang]/yuhshi-day/page.tsx",
+      "apps/site/app/api/learn/pictures/[code]/route.ts",
+      "apps/site/app/invite/[code]/route.ts"
     ]
   },
   "m5": {
