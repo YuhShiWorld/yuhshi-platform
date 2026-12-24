@@ -85,7 +85,7 @@ export function LineRow({ line, fresh }: { line: SupportLine; fresh: boolean }) 
   return (
     <View accessible {...(fresh ? { accessibilityLiveRegion: 'polite' as const } : {})} accessibilityLabel={`${words}. ${ago.spoken}`} style={{ alignSelf: 'center', maxWidth: L.lineShare, flexDirection: 'row', gap: space.xs }} testID={`support-line-${line.kind}`} {...({ dataSet: { part: 'support-line' } } as object)}>
       <View style={{ paddingTop: 1 }}><Icon name={icon} size={L.icon} color={color} /></View>
-      <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1, textAlign: 'center', ...(Platform.OS === 'web' ? ({ textWrap: 'balance' } as object) : {}) }}>{`${words} · ${ago.short}`}</Text>
+      <Text variant="meta.footnote" tone="secondary" style={{ flexShrink: 1, textAlign: 'center' }}>{`${words} · ${ago.short}`}</Text>
     </View>
   );
 }
