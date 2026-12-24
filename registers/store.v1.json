@@ -23,10 +23,16 @@
   "innerWhy": "Added for the developer's own page: words turned into HTML while it runs pass YuhShi's helper, which refuses a frame with a page of its own inside (srcdoc). Such a frame would have WebRTC back, the one way to the network that these rules can't close by name." },
  "connectedApp": { "maxReturnAddresses": 5, "codeMinutes": 5, "accessMinutes": 60, "callsPerDay": 2000, "proof": "PKCE with S256, and the app's own secret, always both" },
  "price": { "currency": "USD", "minCents": 99, "maxCents": 50000, "ways": ["once", "monthly"], "trialDays": [0, 7, 14, 30], "places": "Each buyer pays their own place's band. A developer may set lower prices for Bands B to D, never higher ones (geo pricing, LOCKED 2026-12-10)." },
+ "family": {
+  "what": "Someone who paid for an app can share it with the people in their YuhPass Fam, when its developer offers that",
+  "choice": "Off until the buyer turns it on for that one app. The others are offered it and add it themselves; nobody is told who shares, or who uses it",
+  "each": "Everyone has their own switches, their own progress and their own access",
+  "ends": "With the family, a refund, the end of the month that was paid, a block between the two, or when the buyer stops sharing or removes it. What someone kept in the app stays if they get it themselves"
+ },
  "reviews": { "wordsMax": 600, "replyMax": 400, "stars": [1, 5] },
  "picksMax": 3,
  "checks": ["rules", "privacy", "accessibility", "works"],
  "order": ["how well the words match", "the person's languages", "works on YuhShi Lite, for people on Lite", "stars, once there are enough reviews", "newest"],
  "never": ["selling visibility, ranking or matching", "gambling or loot boxes", "selling or sharing members' data", "dark patterns", "ads aimed with YuhShi data", "asking people to pay outside YuhShi"],
- "waitsFor": ["payments through the one checkout (M5's pay.ts and entitlements.ts)", "saved payment methods, for monthly apps that renew by themselves", "YuhPass Fam sharing of a purchase (M5's family)", "YuhOrg's allow list and one bill (YuhBusiness)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
+ "waitsFor": ["the payment accounts (test mode until then)", "YuhOrg's allow list and one bill (YuhBusiness)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
 }

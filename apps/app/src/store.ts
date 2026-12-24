@@ -13,11 +13,11 @@ export type StoreCard = {
   id: string; code: string; name: string; line: string; kind: AppKind; category: string; lite: boolean; icon: string | null; stars: number | null; reviews: number | null;
   price: number | null; currency: string; monthly: boolean; trialDays: number; dev: { id: string; name: string; verified: boolean }; has: boolean; mine: boolean; pick: boolean;
 };
-export type StoreInstall = { allowed: AppUse[]; toAsk: AppUse[]; openedAt: string; ended: boolean; endsAt: string | null; trialUntil: string | null; mayUse: boolean; paidUntil: string | null; orderId: string | null };
+export type StoreInstall = { allowed: AppUse[]; toAsk: AppUse[]; openedAt: string; ended: boolean; endsAt: string | null; trialUntil: string | null; mayUse: boolean; paidUntil: string | null; orderId: string | null; fromFamily: boolean; shared: boolean };
 export type StoreReview = { id: string; stars: number; words: string; usedDays: number; at: string; reply: string | null; mine: boolean };
 export type StoreApp = StoreCard & {
   about: string; uses: AppUse[]; keeps: string; languages: string[]; offline: 'yes' | 'partly' | 'no'; bytes: number | null; family: boolean; age: number; version: number; whatsNew: string | null; site: string | null;
-  priceCountry: string | null; running: boolean; offReason: string | null; pictures: { id: string; width: number; height: number }[]; install: StoreInstall | null; refundUntil: string | null; reviewList: StoreReview[]; canReview: boolean;
+  priceCountry: string | null; running: boolean; offReason: string | null; pictures: { id: string; width: number; height: number }[]; install: StoreInstall | null; familyHas: boolean; canShare: boolean; refundUntil: string | null; reviewList: StoreReview[]; canReview: boolean;
 };
 export type YourApp = StoreCard & { uses: AppUse[]; keeps: string; install: StoreInstall; running: boolean; offReason: string | null };
 type Pic = { id: string; status: string; width: number; height: number };

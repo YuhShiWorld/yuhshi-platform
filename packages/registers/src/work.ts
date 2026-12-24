@@ -29,7 +29,7 @@ export function quoteProblem(stages: readonly QuoteStage[]): QuoteProblem | null
   }
   return null;
 }
-/** The seller's part, in whole cents, by their YuhPass (87 to 90%; YuhOrg seats count as Free until they have a plan of their own). */
+/** The seller's part, in whole cents, by their YuhPass (87 to 90%); a YuhOrg seat keeps 90%. */
 export const workShare = (plan: string): number => creatorShares.work[plan as keyof typeof creatorShares.work] ?? creatorShares.work.free;
 export function workKept(cents: number, plan: string): number {
   return Math.floor((cents * Math.round(workShare(plan) * 100)) / 100);

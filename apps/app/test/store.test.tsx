@@ -14,8 +14,8 @@ afterEach(() => {
 });
 const dev = { id: 'usr_dev', name: 'LinguaWorks', verified: true };
 const card = (over: object = {}) => ({ id: 'app_1', code: 'a7m2p9q1', name: 'PhraseQuest', line: 'A phrase game', kind: 'mini-app', category: 'learning', lite: true, icon: null, stars: null, reviews: null, price: null, currency: 'USD', monthly: false, trialDays: 0, dev, has: false, mine: false, pick: false, ...over });
-const install = (over: object = {}) => ({ allowed: [], toAsk: ['languages', 'save'], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, ...over });
-const full = (over: object = {}) => ({ ...card(), about: 'Match phrases with their meaning.', uses: ['languages', 'save'], keeps: 'Your game progress', languages: ['en'], offline: 'yes', bytes: 9000, family: false, age: 18, version: 1, whatsNew: null, site: null, priceCountry: null, running: true, offReason: null, pictures: [], install: null, refundUntil: null, reviewList: [], canReview: false, ...over });
+const install = (over: object = {}) => ({ allowed: [], toAsk: ['languages', 'save'], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, fromFamily: false, shared: false, ...over });
+const full = (over: object = {}) => ({ ...card(), about: 'Match phrases with their meaning.', uses: ['languages', 'save'], keeps: 'Your game progress', languages: ['en'], offline: 'yes', bytes: 9000, family: false, age: 18, version: 1, whatsNew: null, site: null, priceCountry: null, running: true, offReason: null, pictures: [], install: null, familyHas: false, canShare: false, refundUntil: null, reviewList: [], canReview: false, ...over });
 
 async function open(path: string, answers: Record<string, unknown>) {
   const api = fakeApi();
@@ -78,6 +78,28 @@ describe('YuhStore', () => {
     expect(screen.queryByTestId('store-get')).toBeNull();
     expect(screen.queryByTestId('store-open')).toBeNull();
   }, 15000);
+
+  it('an app the family shares is added without paying, and its buyer chooses to share it', async () => {
+    const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, family: true, familyHas: true, uses: [] }) }, 'POST /v1/store/apps/app_1/add': {} });
+    expect(screen.queryByTestId('store-buy')).toBeNull();
+    expect(screen.getByTestId('store-facts').textContent).toContain('Can be shared in a YuhPass Fam');
+    fireEvent.click(screen.getByTestId('store-family-get'));
+    await waitFor(() => expect(api.calls.some((c) => c.path.endsWith('/add'))).toBe(true), slow);
+    cleanup();
+    const bought = install({ orderId: 'ord_1', toAsk: [] });
+    const { api: his } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ price: 499, family: true, has: true, canShare: true, install: bought }) }, 'POST /v1/store/apps/app_1/family': { install: { ...bought, shared: true } } });
+    const tick = screen.getByRole('checkbox', { name: /Share with your family/ });
+    fireEvent.click(tick);
+    await waitFor(() => expect(his.calls.find((c) => c.path.endsWith('/family'))?.body).toEqual({ on: true }), slow);
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /Share with your family/ }).getAttribute('aria-checked')).toBe('true'), slow);
+  }, 25000);
+
+  it('says so when the family stops sharing, and offers what it shares in Connected apps', async () => {
+    const lapsed = { ...card({ has: true, price: 499 }), uses: [], keeps: 'Nothing', running: true, offReason: null, install: install({ mayUse: false, toAsk: [] }) };
+    await open('/settings/apps', { 'GET /v1/store/mine': { items: [lapsed], family: [card({ id: 'app_2', name: 'TutorBridge', price: 499 })] } });
+    expect((await screen.findByTestId('store-state-app_1', {}, slow)).textContent).toContain('Your family no longer shares this app');
+    expect(screen.getByTestId('store-family-app_2').textContent).toContain('TutorBridge');
+  }, 20000);
 
   it('runs a mini app in a sealed frame and hears only that frame', async () => {
     const { api } = await openApp({ 'GET /v1/store/apps/app_1': { app: full({ has: true, install: install({ allowed: ['languages'], toAsk: [] }) }) }, 'POST /v1/store/apps/app_1/opened': {}, 'POST /v1/store/apps/app_1/use': { answer: { ok: true, value: ['en'] } } });

@@ -47,6 +47,9 @@ STATES = [
     ('m3-store-allow', '/apps/allow?app=app_2&back=https%3A%2F%2Ftutorbridge.com%2Fback&want=name%20languages&state=s&challenge=' + 'a' * 43, True, 'm3-store'),
     ('m3-store-rules', '/market/apps/making', True, 'm3-store-rules'),
     ('m3-store-making', '/market/apps/making', True, 'm3-store'),
+    ('m3-store-family', '/settings/apps', True, 'm3-store-family'),
+    ('m3-store-family-get', '/market/app?id=app_2', True, 'm3-store-family-get'),
+    ('m3-store-family-share', '/market/app?id=app_2', True, 'm3-store-family-share'),
     ('m3-store-edit', '/market/apps/making', True, 'm3-store-edit'),
     ('m3-store-edit-connected', '/market/apps/making', True, 'm3-store-edit-connected'),
     ('m3-work', '/work', True, 'm3-work'),
@@ -143,6 +146,8 @@ def store(setup, method, path, q):
         return 200, {'ok': True, 'picks': [] if words or not items else [APPS[0], APPS[2]], 'items': items, 'more': not words and bool(items)}
     if path == '/v1/store/mine':
         full = lambda a, **i: {**a, 'has': True, 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'install': {**HAS, **i}, 'running': True, 'offReason': None}
+        if setup == 'm3-store-family':
+            return 200, {'ok': True, 'family': [APPS[1]], 'items': [full(APPS[0], allowed=['languages'], fromFamily=True, orderId=None), full(APPS[3], allowed=[], mayUse=False)]}
         return 200, {'ok': True, 'items': [] if setup == 'm3-store-empty' else [
             full(APPS[0], allowed=['languages', 'phrases', 'save']), full(APPS[1], allowed=['name'], trialUntil='2099-01-04T10:00:00.000Z'), full(APPS[2], allowed=['languages'], openedAt='2026-10-01T10:00:00.000Z', endsAt='2099-12-30T10:00:00.000Z'),
             {**full(APPS[4], allowed=[]), 'running': False, 'offReason': 'It asked people for their passwords.'}]}
@@ -156,13 +161,13 @@ def store(setup, method, path, q):
     m = re.match(r'^/v1/store/apps/(app_\d)(/\w+)?$', path)
     if m:
         a = next(x for x in APPS if x['id'] == m.group(1))
-        have = {'m3-store-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
+        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
         if m.group(2) == '/allow':
             return 200, {'ok': True, 'install': HAS}
         if m.group(2):
             return 200, {'ok': True, 'answer': {'ok': True, 'value': None}}
         return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
-                                         'family': False, 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
+                                         'family': setup.startswith('m3-store-family'), 'familyHas': setup == 'm3-store-family-get', 'canShare': setup == 'm3-store-family-share', 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
                                          'install': have, 'has': bool(have), 'refundUntil': None, 'canReview': setup == 'm3-store-review', 'reviewList': [
                                              {'id': 'arv_1', 'stars': 5, 'words': 'Made practising Twi fun. My aunt noticed.', 'usedDays': 21, 'at': '2026-12-20T10:00:00.000Z', 'reply': 'Thank you! More Twi rounds are coming.', 'mine': False},
                                              {'id': 'arv_2', 'stars': 3, 'words': 'Good, but I’d like longer rounds.', 'usedDays': 4, 'at': '2026-12-18T10:00:00.000Z', 'reply': None, 'mine': False}]}}

@@ -87,6 +87,97 @@ async function listed(d: T, s: T, over: Record<string, unknown> = {}): Promise<s
 const use = async (w: T, id: string, u: string, write?: unknown) => (await send(w, `/v1/store/apps/${id}/use`, { use: u, ...(write === undefined ? {} : { write }) })).json().answer;
 const kinds = async (w: T) => (await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1 ORDER BY at, id', [w.userId])).map((n) => n.kind);
 
+describe('YuhStore in a YuhPass Fam (registers/store.v1.json family)', () => {
+  const PRICE = { free: false, way: 'once', amount: 999, trialDays: 0 };
+  const inFamily = (owner: T, m: T, state = 'in') => db.query('INSERT INTO pay_family (owner_id, member_id, state, at) VALUES ($1, $2, $3, now())', [owner.userId, m.userId, state]);
+  const seen = async (w: T, id: string) => (await get(w, `/v1/store/apps/${id}`)).json().app;
+  const offers = async (w: T) => (await get(w, '/v1/store/mine')).json().family.map((a: { id: string }) => a.id);
+  async function set(over: Record<string, unknown> = {}) {
+    const [d, s, ama, kofi, esi] = [await maker('dev.one'), await staffer('staff.one'), await member('ama'), await member('kofi'), await member('esi')];
+    const id = await listed(d, s, { price: PRICE, family: true, ...over });
+    await fulfilApp(ctx(), { userId: kofi.userId, appId: id, amount: 999, currency: 'USD', paymentRef: 'pay-1' });
+    return { id, ama, kofi, esi };
+  }
+
+  it('is shared only once its buyer chooses it, with the people in the family and nobody else, and never says who', async () => {
+    const { id, ama, kofi, esi } = await set();
+    expect((await send(kofi, `/v1/store/apps/${id}/family`, { on: true })).statusCode).toBe(409);
+    await inFamily(ama, kofi);
+    expect((await seen(kofi, id)).canShare).toBe(true);
+    expect(await seen(ama, id)).toMatchObject({ familyHas: false, canShare: false });
+    expect((await send(ama, `/v1/store/apps/${id}/add`)).statusCode).toBe(403);
+    expect((await send(ama, `/v1/store/apps/${id}/family`, { on: true })).statusCode).toBe(404);
+    expect((await send(kofi, `/v1/store/apps/${id}/family`, { on: true })).json().install.shared).toBe(true);
+    // The one who pays for the plan has it from a person in the family; someone only asked to join, or outside, does not.
+    expect(await seen(ama, id)).toMatchObject({ familyHas: true, install: null });
+    expect(await offers(ama)).toEqual([id]);
+    await inFamily(ama, esi, 'invited');
+    expect((await seen(esi, id)).familyHas).toBe(false);
+    expect((await send(esi, `/v1/store/apps/${id}/add`)).statusCode).toBe(403);
+    expect((await send(ama, `/v1/store/apps/${id}/add`)).statusCode).toBe(200);
+    const page = await get(ama, `/v1/store/apps/${id}`);
+    expect(page.json().app.install).toMatchObject({ fromFamily: true, mayUse: true, orderId: null, allowed: [] });
+    expect(page.body).not.toContain(kofi.userId);
+    expect(await offers(ama)).toEqual([]);
+    expect((await get(ama, `/v1/store/apps/${id}/run`)).statusCode).toBe(200);
+    // Each has their own switches: the buyer's say nothing for anyone else.
+    await send(kofi, `/v1/store/apps/${id}/allow`, { allow: ['languages'] });
+    expect(await use(ama, id, 'languages')).toEqual({ ok: false, why: 'not-allowed' });
+    // Someone who yes joins has it too, from another member.
+    await db.query("UPDATE pay_family SET state = 'in' WHERE member_id = $1", [esi.userId]);
+    expect((await seen(esi, id)).familyHas).toBe(true);
+  });
+
+  it('ends by itself when it is stopped, removed, blocked, given back or the family ends, and keeps what was theirs', async () => {
+    const { id, ama, kofi } = await set();
+    await inFamily(ama, kofi);
+    const share = () => send(kofi, `/v1/store/apps/${id}/family`, { on: true });
+    const can = async () => (await seen(ama, id)).install.mayUse;
+    await share();
+    await send(ama, `/v1/store/apps/${id}/add`);
+    await db.query("INSERT INTO store_saves (user_id, app_id, data, at) VALUES ($1, $2, '{\"level\":3}', now())", [ama.userId, id]);
+    expect(await can()).toBe(true);
+    await send(kofi, `/v1/store/apps/${id}/family`, { on: false });
+    expect(await can()).toBe(false);
+    expect((await get(ama, `/v1/store/apps/${id}/run`)).statusCode).toBe(404);
+    await share();
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, now())', [ama.userId, kofi.userId]);
+    expect(await can()).toBe(false);
+    await db.query('DELETE FROM blocks');
+    expect(await can()).toBe(true);
+    await db.query('DELETE FROM pay_family');
+    expect(await can()).toBe(false);
+    await inFamily(ama, kofi);
+    await send(kofi, `/v1/store/apps/${id}/remove`);
+    expect(await can()).toBe(false);
+    // Adding it again shares nothing by itself.
+    await send(kofi, `/v1/store/apps/${id}/add`);
+    expect(await can()).toBe(false);
+    await share();
+    expect((await send(kofi, `/v1/store/apps/${id}/refund`)).statusCode).toBe(200);
+    expect(await can()).toBe(false);
+    // Bought by themselves, their progress is still there.
+    await fulfilApp(ctx(), { userId: ama.userId, appId: id, amount: 999, currency: 'USD', paymentRef: 'pay-2' });
+    expect((await seen(ama, id)).install).toMatchObject({ mayUse: true, fromFamily: false });
+    expect((await db.query<{ data: unknown }>('SELECT data FROM store_saves WHERE user_id = $1', [ama.userId]))[0]!.data).toEqual({ level: 3 });
+  });
+
+  it('follows the month that was paid, and needs a developer who offers it', async () => {
+    const { id, ama, kofi } = await set({ price: { ...PRICE, way: 'monthly' } });
+    await inFamily(ama, kofi);
+    await fulfilApp(ctx(), { userId: kofi.userId, appId: id, amount: 999, currency: 'USD', paymentRef: 'pay-m', until: new Date(clock.getTime() + 30 * day) });
+    await send(kofi, `/v1/store/apps/${id}/family`, { on: true });
+    await send(ama, `/v1/store/apps/${id}/add`);
+    expect((await seen(ama, id)).install.mayUse).toBe(true);
+    await db.query('UPDATE store_installs SET paid_until = $2 WHERE user_id = $1', [kofi.userId, clock.toISOString()]);
+    expect((await seen(ama, id)).install.mayUse).toBe(false);
+    await db.query('UPDATE store_installs SET shared_at = NULL');
+    await db.query("UPDATE store_apps SET live = jsonb_set(live, '{family}', 'false')");
+    expect((await seen(kofi, id)).canShare).toBe(false);
+    expect((await send(kofi, `/v1/store/apps/${id}/family`, { on: true })).statusCode).toBe(403);
+  });
+});
+
 describe('YuhStore: making and checking', () => {
   it('needs the rules, a whole app, every check and another person before anyone sees it', async () => {
     const [d, s, kofi] = [await member('dev.one'), await staffer('staff.one'), await member('kofi')];

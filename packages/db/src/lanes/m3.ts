@@ -434,4 +434,12 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE work_services ADD COLUMN searchable boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    // An app its buyer shares with the people in their YuhPass Fam (registers/store.v1.json family): only once they choose it.
+    id: 'm3_006_family_apps',
+    sql: `
+      ALTER TABLE store_installs ADD COLUMN shared_at timestamptz;
+      CREATE INDEX store_installs_shared ON store_installs (app_id) WHERE shared_at IS NOT NULL;
+    `,
+  },
 ];
