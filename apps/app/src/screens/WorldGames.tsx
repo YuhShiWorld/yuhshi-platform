@@ -3,7 +3,7 @@
  * often as any other, and five questions made on the device. No score, clock, streak or ranking; nothing is sent or kept.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, PixelRatio, Platform, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { places } from '@yuhshi/registers';
 import { greetingOf, quizRound, spinner, type QuizQuestion } from '@yuhshi/registers/world-games';
@@ -121,6 +121,9 @@ let going: { round: { at: Date; questions: QuizQuestion[] } | null; n: number; p
 
 export function WorldQuiz({ nav }: { nav: Navigate }) {
   const { w } = useApp();
+  // Very large text or a very narrow screen: ticks and icons step aside, so a long name (Liechtenstein) never breaks.
+  const { width } = useWindowDimensions();
+  const roomy = width >= 300 && PixelRatio.getFontScale() <= 1.6;
   const sort = useMenuSort();
   const [round, setRound] = useState(going.round);
   const [n, setN] = useState(going.n);
@@ -175,13 +178,13 @@ export function WorldQuiz({ nav }: { nav: Navigate }) {
             {q.kind === 'flag' ? <View accessible accessibilityRole="image" accessibilityLabel={w.t('quiz.flagSaid')} style={{ alignItems: 'center' }}><Flag code={q.ask} size={G.askFlag} /></View> : null}
             <View>
               {choices.map((c) => (
-                <Row key={c} action={!picked} title={label(q.kind, c)} {...(picked ? { chosen: c === q.answer } : { onPress: () => {
+                <Row key={c} action={!picked} title={label(q.kind, c)} {...(picked ? (roomy ? { chosen: c === q.answer } : {}) : { onPress: () => {
                   setPicked(c);
                   AccessibilityInfo.announceForAccessibility(w.t(c === q.answer ? 'quiz.yes' : 'quiz.answer', { answer }));
                 } })} testID={`quiz-choice-${c}`} />
               ))}
             </View>
-            {said ? <Banner tone="info" icon="check" message={said} testID="quiz-said" /> : null}
+            {!said ? null : roomy ? <Banner tone="info" icon="check" message={said} testID="quiz-said" /> : <Text variant="body.secondary" testID="quiz-said">{said}</Text>}
           </View>
         </Card>
         {picked ? (
@@ -190,7 +193,7 @@ export function WorldQuiz({ nav }: { nav: Navigate }) {
               setPicked(null);
               setN(n + 1);
             }} testID="quiz-next" />
-            {q.kind === 'greeting' ? (canSpeak ? <Button variant="secondary" icon="sound" label={w.t('home.hear')} onPress={() => say(q.ask, q.answer)} testID="quiz-hear" /> : null) : <Button variant="secondary" icon="map" label={w.t('quiz.visit', { country: answer })} onPress={() => openPlace(nav, q.answer)} testID="quiz-visit" />}
+            {q.kind === 'greeting' ? (canSpeak ? <Button variant="secondary" icon="sound" label={w.t('home.hear')} onPress={() => say(q.ask, q.answer)} testID="quiz-hear" /> : null) : <Button variant="secondary" icon={roomy ? 'map' : undefined} label={w.t('quiz.visit', { country: answer })} onPress={() => openPlace(nav, q.answer)} testID="quiz-visit" />}
           </View>
         ) : null}
       </Padded>

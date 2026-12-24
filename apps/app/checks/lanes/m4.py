@@ -4,10 +4,13 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm4-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import json
 import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, '../../../../registers/places.v1.json'), encoding='utf-8') as listed:
+    PLACES = [p['code'] for p in json.load(listed)['places']]
 LEARN = '/home/lessons'
 EXPLORE = '/world/explore'
 EXPLORE_EDIT = '/world/explore/details'
@@ -357,6 +360,34 @@ def world_games(page, tid, setup):
     raise AssertionError('that question never came')
 
 
+# Spin and the quiz pick a place at random, so one picture proves little: every place's name is put where a place's name
+# shows, in the page's language, and none may break inside a word (CI met Turkmenistan at 360 px and 200% text).
+EVERY_NAME = '''(codes) => {
+  const names = new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'region' });
+  const all = codes.map((c) => { try { return names.of(c); } catch { return null; } }).filter(Boolean).sort((a, b) => b.length - a.length);
+  const longest = (n) => Math.max(...n.split(/[\\s\\-]+/).map((x) => x.length));
+  const tried = [...all].sort((a, b) => longest(b) - longest(a)).slice(0, 25);
+  const nodes = [], bad = new Set();
+  const walk = document.createTreeWalker(document.querySelector('#root'), NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) if (n.parentElement.getClientRects().length && !n.parentElement.closest('[aria-hidden="true"]')) nodes.push(n);
+  let places = 0;
+  for (const n of nodes) {
+    const was = n.data, here = all.find((x) => was.includes(x));
+    if (!here) continue;
+    places++;
+    for (const x of tried) {
+      n.data = was.replace(here, x);
+      for (const m of n.data.matchAll(/[\\p{L}\\p{M}]{4,}/gu)) {
+        const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+        if (new Set([...r.getClientRects()].filter((q) => q.width > 0).map((q) => Math.round(q.top))).size > 1) bad.add(m[0] + ' in ' + (n.parentElement.closest('[data-testid]')?.dataset.testid ?? '?').replace(/-[A-Z]{2}$/, ''));
+      }
+    }
+    n.data = was;
+  }
+  return { places, bad: [...bad] };
+}'''
+
+
 PAID = ('m4-course-paid', 'm4-course-checkout', 'm4-course-bought')
 HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4-explore-cancel')
 
@@ -601,7 +632,9 @@ def check(page, name):
         out.append('a count of invited people shows')
     if name.startswith(('m4-game-', 'm4-group-')):
         said = page.evaluate("() => document.querySelector('#root').innerText")
-        if re.search(r'\b(score|points|streak|wins?|\d+ of \d+|\d+/\d+)\b', said, re.I):
+        # A date is not a score: Firefox writes Arabic dates as 27/12/2026, without the marks Chromium puts between them.
+        plain = re.sub(r'\d{1,4}\W{0,2}/\W{0,2}\d{1,2}\W{0,2}/\W{0,2}\d{1,4}', '', said)
+        if re.search(r'\b(score|points|streak|wins?|\d+ of \d+|\d+/\d+)\b', plain, re.I):
             out.append('a game shows a score')
         if name == 'm4-game-drawn':
             if page.locator('[data-testid=draw-paper] svg path').count() != 1:
@@ -610,6 +643,11 @@ def check(page, name):
                 out.append('a finished drawing can’t be sent')
         if name.startswith('m4-game-guess') and name != 'm4-game-guess' and re.search(r'It was', said):
             out.append('the answer shows before the guess')
+    if name in ('m4-spin-landed', 'm4-spin-plain', 'm4-quiz-flag', 'm4-quiz-phone', 'm4-quiz-time', 'm4-quiz-said', 'm4-quiz-end'):
+        got = page.evaluate(EVERY_NAME, PLACES)
+        if not got['places'] and name != 'm4-quiz-said':
+            out.append('no place name was found to try')
+        out += [f'a place name breaks: {x}' for x in got['bad'][:6]]
     if name.startswith('m4-quiz-') and re.search(r'\b(score|points|streak|\d+ (right|correct))\b', page.evaluate("() => document.querySelector('#root').innerText").replace('No score', ''), re.I):
         out.append('the quiz shows a score')
     # No public counts anywhere in YuhLearn (rule 31).
