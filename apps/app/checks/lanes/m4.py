@@ -58,6 +58,8 @@ if mounted('Yuhshi.tsx', '<SwapGame'):
     STATES += [(f'm4-game-{x}', GAMES, True, f'm4-game-{x}') for x in ('offer', 'choose', 'act', 'draw', 'drawn', 'sound', 'lines', 'dish', 'move', 'guess', 'guess-line', 'guess-dish', 'said', 'card')]
 if mounted('Yuhshi.tsx', '<TurnWing'):
     STATES += [(f'm4-wing-{x}', GAMES, True, f'm4-wing-{x}') for x in ('offer', 'choose', 'given', 'back', 'theirs')]
+if mounted('../create/video/VideoEditor.tsx', '<LensPanel'):
+    STATES += [(f'm4-lens-{x}', '/discover' if x.startswith('camera') else '/yuhshi', True, f'm4-lens-{x}') for x in ('camera', 'camera-on', 'camera-rail', 'video', 'video-hello', 'video-none', 'quick', 'photo', 'culture', 'tell')]
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
@@ -297,6 +299,61 @@ def wings(page, tid, x):
     if x == 'back':
         return tid('wing-back-xch_1-share').scroll_into_view_if_needed()
     choices.scroll_into_view_if_needed()
+
+
+# A made-up picture and words: real culture lenses come only from YuhShi's advisors.
+LENS = {'id': 'lns_1', 'name': 'Sample weave of the northern highlands', 'origin': 'A sample people of the highlands', 'meaning': 'A sample meaning, in the words the people who draw it would choose for it.', 'artist': 'A sample artist', 'places': ['CM'], 'way': 'corners', 'aspect': 1.33}
+LENS_ART = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><path d="M0 0H400L0 300Z" fill="#F5B942"/><path d="M0 0H300L0 225Z" fill="#5141D7"/><circle cx="70" cy="60" r="36" fill="#20C6B2"/></svg>'
+
+
+def lens_screens(page, tid, x):
+    page.route('**/v1/lenses/*/art', lambda route: route.fulfill(status=200, content_type='image/svg+xml', headers={'access-control-allow-origin': '*'}, body=LENS_ART))
+    if x.startswith('camera'):
+        tid('tab-create').click()
+        tid('create').wait_for()
+        page.wait_for_timeout(600)
+        page.keyboard.press('1')
+        page.wait_for_timeout(2900)
+        if tid('create-lens').count():
+            tid('create-lens').click()
+        else:
+            tid('create-more').click()
+            page.wait_for_timeout(400)
+            tid('create-more-lens').click()
+        tid('create-lenses').wait_for()
+        if x == 'camera':
+            return
+        tid('create-lenses-orbit' if x == 'camera-on' else 'create-lenses-evening-lights').click()
+        if x == 'camera-rail':
+            page.keyboard.press('Escape')
+            page.wait_for_timeout(400)
+        return
+    tid('yuhshi').first.wait_for()
+    page.wait_for_function("() => window.yuhshiEditVideo && window.yuhshiEditPhoto")
+    if x == 'photo':
+        page.evaluate("""() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d'); x.fillStyle = '#7d6a58'; x.fillRect(0, 0, 1200, 900);
+          x.fillStyle = '#f6ede4'; x.beginPath(); x.arc(600, 420, 220, 0, 7); x.fill(); void window.yuhshiEditPhoto(c.toDataURL('image/jpeg'), 'exchange'); }""")
+        tid('editor-tools').wait_for()
+        page.wait_for_timeout(500)
+        tid('editor-tools-lens').click()
+        return tid('editor-lenses-planet').click()
+    page.route('**/l20-video.mp4', lambda route: route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, '..', 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
+    page.evaluate("(quick) => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b, { quick }); })", x == 'quick')
+    tid('video-editor-tools').wait_for()
+    page.wait_for_timeout(600)
+    tid('video-editor-tools-lens').click()
+    tid('video-lenses').wait_for()
+    if x in ('video', 'quick'):
+        tid('video-lenses-' + ('sparks' if x == 'quick' else 'evening-lights')).click()
+    if x == 'video-hello':
+        tid('video-lenses-hello').click()
+    if x in ('culture', 'tell'):
+        tid('video-culture-lenses-lns_1').click()
+        tid('lens-about').wait_for()
+    if x == 'tell':
+        tid('lens-tell').click()
+        tid('lens-tell-words').fill('The pattern is the wrong way up')
+        tid('lens-tell-send').scroll_into_view_if_needed()
 
 
 def games(page, tid, x):
@@ -648,6 +705,8 @@ def answer(api, method, path, req):
         got = game_answer(st, method, path)
         if got:
             return got
+    if path == '/v1/lenses':
+        return 200, {'ok': True, 'lenses': [LENS] if st in ('m4-lens-culture', 'm4-lens-tell') else []}
     if st.startswith('m4-wing-'):
         got = wing_answer(st, method, path)
         if got:
@@ -792,6 +851,9 @@ def prepare(page, setup):
     if setup.startswith('m4-game-'):
         games(page, tid, setup[len('m4-game-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-lens-'):
+        lens_screens(page, tid, setup[len('m4-lens-'):])
+        return page.wait_for_timeout(700)
     if setup.startswith('m4-wing-'):
         wings(page, tid, setup[len('m4-wing-'):])
         return page.wait_for_timeout(1700)

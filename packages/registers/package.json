@@ -80,6 +80,7 @@
     "./live-games": "./src/live-games.ts",
     "./duets": "./src/duets.ts",
     "./turn-wings": "./src/turn-wings.ts",
+    "./lenses": "./src/lenses.ts",
     "./swap-games": "./src/swap-games.ts",
     "./world-games": "./src/world-games.ts"
   }
