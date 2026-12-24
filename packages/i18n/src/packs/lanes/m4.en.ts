@@ -275,7 +275,7 @@ export const m4En = {
   "learn.yourOrder": "Your order",
   "learn.orderHint": "What you paid, its steps, and Report a problem",
   "explore.buySaid": "Buy a place, {when}",
-  "explore.payGuest": "You pay {price} for one place at one time. Give it up at least {hours} hours before it starts and you get all your money back. If the host cancels, it comes back by itself.",
+  "explore.payGuest": "You pay {price} for one place at one time. Give it up within {after} of booking, or at least {hours} hours before it starts, and you get all your money back. If the host cancels, it comes back by itself.",
   "explore.payHost": "You keep {share} of what each guest pays, once the time has happened. If you cancel, they get all their money back.",
   "explore.backUntil": "Give it up before {when} and you get all your money back.",
   "explore.backOver": "It is too late to get your money back, but you can still move to another time.",

@@ -204,6 +204,33 @@ describe('buying a place in YuhExplore', () => {
     expect((await back(o))!.money).toBe('refund');
   });
 
+  it('a late booking can be given up for an hour with all the money back, once, and never after it starts', async () => {
+    const [ama, ana, ken, eve] = [await member('ama'), await member('ana'), await member('ken'), await member('eve')];
+    const { id, s } = await experience(ama, { groupSize: 6 }, 5);
+    const at = clock.getTime();
+    const give = (u: Who, on: string) => call('POST', u, `/v1/explore/sessions/${on}/book`, { on: false }).then((r) => r.json());
+    const more = async (hours: number) => (await call('POST', ama, `/v1/explore/experiences/${id}/sessions`, { startsAt: new Date(clock.getTime() + hours * HOUR).toISOString() })).json().experience.sessions.find((q: { startsAt: string }) => q.startsAt === new Date(clock.getTime() + hours * HOUR).toISOString()).id as string;
+    const soon = await more(8);
+    await buy(ana, 'ticket', s);
+    await buy(ken, 'ticket', s);
+    expect((await session(ana, id, s)).backUntil).toBe(new Date(at + HOUR).toISOString());
+    await forward(59 / 60);
+    expect((await give(ana, s)).ok).toBe(true);
+    expect(await back(await order(ana))).toEqual({ step: 'cancelled', money: 'refund' });
+    // Moving to another time that is near does not start the hour again.
+    expect((await call('POST', ken, `/v1/explore/sessions/${s}/move`, { to: soon })).json().ok).toBe(true);
+    expect((await session(ken, id, soon)).backUntil).toBe(new Date(at + HOUR).toISOString());
+    await forward(2 / 60);
+    expect(await give(ken, soon)).toMatchObject({ ok: false, field: 'noMoney' });
+    // Booked 40 minutes before the start: the hour ends when it starts.
+    await forward(4 - 61 / 60 + 20 / 60);
+    await buy(eve, 'ticket', s);
+    expect((await session(eve, id, s)).backUntil).toBe(new Date(at + 5 * HOUR).toISOString());
+    await db.query('UPDATE explore_sessions SET started_at = $2 WHERE id = $1', [s, clock.toISOString()]);
+    expect((await give(eve, s)).ok).toBe(false);
+    expect((await back(await order(eve)))!.money).toBe('held');
+  });
+
   it('a block before it starts takes the place away and pays it back, whoever blocked', async () => {
     const [ama, ana] = [await member('ama'), await member('ana')];
     const { s } = await experience(ama);
