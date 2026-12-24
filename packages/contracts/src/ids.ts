@@ -18,6 +18,7 @@ export const idPrefixes = {
   accountDownload: 'adl',
   supportCase: 'sup',
   supportMessage: 'spm',
+  supportNote: 'spn',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',

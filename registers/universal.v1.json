@@ -464,7 +464,7 @@
   },
   {
    "id": "support",
-   "rule": "YuhSupport: people reach YuhShi's staff only through YuhSupport; help answers are written once, in `registers/assist.v1.json`; live help shows as open only while a person is there. Nothing written by a machine is sent as a person."
+   "rule": "YuhSupport: people reach YuhShi's staff only through YuhSupport; help answers are written once, in `registers/assist.v1.json`; live help shows as open only while a person is there. Nothing written by a machine is sent as a person. A case is taken by one person from YuhShi (taking over is noted), notes are seen only by staff and given in Download my data, a closed case can be reopened for 30 days and a new one follows it after that, only two cases of the same signed-in person are joined, saved replies come from the YuhAssist register and are sent only by a person, and the desk's totals are never per staff member or public (`registers/support.v1.json` desk). YuhAssist works on the person's phone: it offers a topic and, until the first answer, its own answer with Yes, this solved it, always labelled as YuhAssist and never in the conversation (`assist`)."
   },
   {
    "id": "blocked-words",

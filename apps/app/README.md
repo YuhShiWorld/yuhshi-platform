@@ -1042,3 +1042,12 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | A game shames someone for a wrong answer | Everyone | Nobody, the host included, is told who was right or how many |
 | A question offends or is disputed | Everyone | Only facts YuhShi already shows; places whose status people disagree on are never asked about |
 | The camera stays on after Quick hide | Everyone | Quick hide closes it at once and leaves nothing half taken |
+
+### The YuhSupport desk, with YuhAssist
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Two staff answering one person differently | Members | One person takes a case; taking over is noted |
+| Someone joins cases to see another person's | Members | Only cases of the same signed-in person, never signed-out ones |
+| A machine answer taken for a person | Members | YuhAssist is labelled, isn't a person and never writes in the conversation; danger never gets an answer from it, only Get help now |
+| Notes that hurt the person | Members | Written knowing the person can download them; no card or account numbers |
