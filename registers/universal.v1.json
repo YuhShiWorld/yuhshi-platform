@@ -452,7 +452,7 @@
   },
   {
    "id": "alerts",
-   "rule": "Alerts while YuhShi is closed (`registers/push.v1.json`): only on a device where the person switched them on, never a pop-up, never on a shared device, ended with the sign-in. An alert says who and what kind of thing, never a message's words, a count or a sum. Every notice goes through `notify()` and follows Notification settings, quiet hours and Keep up settings. People can switch off being found by name in Settings › Safety (`FindMe`). Tests `apps/api/test/push.test.ts`; L20 states `m1-push*`, `m1-keep-up-news*`, `m1-find-me`."
+   "rule": "Alerts while YuhShi is closed (`registers/push.v1.json`): only on a device where the person switched them on, never a pop-up, never on a shared device, ended with the sign-in. An alert says who and what kind of thing, never a message's words, a count or a sum. Every notice goes through `notify()` and follows Notification settings, quiet hours and Keep up settings. People can switch off being found by name in Settings › Safety (`FindMe`). An alert's buttons come only from `actions` in `registers/push.v1.json` and are done only through `/v1/notifications/:id/act`; a Keep up notice says why it came (`why` in `notify()`); sounds come only from `scripts/alert-sounds.py`. Tests `apps/api/test/push.test.ts`; L20 states `m1-push*`, `m1-keep-up-news*`, `m1-find-me`."
   },
   {
    "id": "yuhbusiness",
@@ -481,6 +481,14 @@
   {
    "id": "permissions",
    "rule": "Permissions (Master Blueprint L40; `registers/permissions.v1.json`): anything a phone or browser must allow is on the register and is asked for only through `apps/app/src/permissions.ts`, after YuhShi says why, with a way without; after a no it asks again at most once in 30 days. The camera and microphone are on only while in use, with the dot (`MediaDot`), and Quick hide turns them off at once. Location, contacts, tracking and the calendar are never asked for; a library that adds more is taken out (`blockedPermissions`). Test `apps/app/test/permissions-list.test.ts`; L20 states `m1-permissions*`, `m1-perm-*`."
+  },
+  {
+   "id": "yuhads",
+   "rule": "YuhAds (`registers/ads.v1.json`; every format from launch day, owner, 2026-12-24): an ad shows only through `AdSlot`, and `AdGlint` between two sets; no screen draws its own. It is chosen by place, country, language and topic of what is open now, never by anything about a person. Every ad says \"Ad\", says why it is shown, and passes every check before it runs and after every change. Never in calls, messages, YuhYarns or YuhLessons, on Lite, with Data Saver, in the first week or on YuhPass Plus and above. Money is added before and never charged after; a business sees numbers from 5 people on, never who. The places are in the register (`places`): among others the YuhVista list, the end of a set, one card in YuhHome's YuhVista row, YuhStore (its own order is never sold), YuhWork, YuhExplore and YuhKin lists, a YuhSpace's feed only where its founder or owner switched ads on, the phrase of the day's sponsor and one untracked sponsor block in YuhLetter. Across all places at most one ad in any 5 minutes of use, counted on the device (`visit`). Ads people hide or report are worth less (`quality`); with no paid ad a list place may show YuhShi's own card, which says From YuhShi (`house`). Ask the business sends words only, never who asked (`ask`). Tests `apps/api/test/ads.test.ts`, `apps/api/test/ads-more.test.ts`, `apps/app/test/ads.test.tsx`; L20 states `m5-ad*`, `m5-slot-*`."
+  },
+  {
+   "id": "live-moments",
+   "rule": "Asking the room and watch parties (`registers/live-moments.v1.json`): the host of a YuhPub or YuhEvent asks one thing at a time and nobody has to answer. Answers go to the host alone, who shows one at a time. A poll ends in words from 5 answers, never numbers, for the host too. A watch party plays only videos posted to Everyone, and each person's app asks for the video itself. Tests `apps/api/test/live-moments.test.ts`, `packages/registers/test/live-moments.test.ts`, `apps/app/test/live-moments.test.ts`; L20 states `m4-ask-*`, `m4-party-*`."
   }
  ]
 }

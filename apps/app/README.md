@@ -980,3 +980,34 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Someone seeing the screen in a dangerous moment | Everyone | Quick hide |
 | A tip in a call pushes a conversation somewhere unwanted | Both people | Tips are fixed, reviewed lines, never personal, never on a sensitive topic; off in one tap |
 | Listening in calls for profit | Everyone | Tips are chosen on the phone from captions already shown; nothing is kept or sent |
+
+## Safety risk assessment (S1): the ninth join
+
+### YuhAds
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Scams and false claims | Everyone | Word lists in 5 languages, a person for the first ad and every new page, reports stop an ad at 3 |
+| A page that changes after approval | Everyone | Opened again every day; a password field or another address stops the ad |
+| Following people | Everyone | No ids kept with views; each ad's codes can't be compared with another's |
+| An ad taken for YuhShi's own words | Everyone | "Ad" on every one; YuhShi's name can't be used |
+| Staff deciding for a friend | Businesses | Not on their own business; every decision is kept |
+| Questions used to reach people | Members | The business never sees who asked, contact details are refused, answers come through YuhShi |
+| Ads crowding the app | Members | One ad in any 5 minutes across places; none on Plus, Lite, Data Saver or in the first week |
+| Space members surprised by ads | Members | Off unless the founder or an owner switches them on, and each says Ad |
+
+### Asking the room and watch parties
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Harmful words shown to the whole room | Everyone | Only the host can show one; Report beside it for everyone, with Block; the host can take it off at once |
+| Contact or payment details in a question or answer | Everyone | Refused by the server |
+| Someone taken out or blocked keeps writing | Hosts, watchers | They cannot answer, and what they wrote no longer shows |
+| People feel ranked or pushed | Everyone | No numbers, scores, timers, points or gifts; the host never sees who has not answered |
+| A video reaches people it was not meant for | Creators | Only videos posted to Everyone; each app asks for the video itself; blocks still apply |
+
+### Buttons on alerts
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Someone else taps a button on a locked screen | Everyone | No button opens a chat, pays, or changes anything that can't be undone in Settings; alerts stay off on shared devices |
