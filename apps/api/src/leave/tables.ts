@@ -101,6 +101,8 @@ export const plans: Record<string, Plan> = {
   gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
+  // YuhAds (M5).
+  ads: special('maker_id', 'Stopped at once and removed with their pictures (dropAds).'), ad_money: money('user_id', 'at'), ad_days: none('Totals of an ad.'), ad_shows: none('Made with a code of the ad’s own; gone the next day.'), ad_reach: none('Counted with a code of the ad’s own, never an id.'), ad_decisions: none('What staff decided about an ad.', ['by_id']),
   gifts_given: money(['giver_id', 'recipient_id'], 'created_at'), gift_reviews: safety(['giver_id', 'recipient_id'], 'created_at', { others: ['reviewer_id'], notGiven: 'How YuhShi looks for misuse of YuhGifts.' }), giving_settings: del('user_id'),
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 

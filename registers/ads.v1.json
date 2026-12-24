@@ -1,0 +1,61 @@
+{
+ "id": "ads",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5. The approved boards YuhAds on \"Content layouts\" (owner, 2026-12-08: \"Great all previews approved\") and its page Ads, support and automations; prices (owner, 2026-12-08: \"Approve\"), in @yuhshi/contracts ecosystemPrices.ads; one short ad between YuhHop matches for Free (owner, 2026-12-09). Nothing here changes a price.",
+ "rule": "Every ad says \"Ad\" and is chosen only by the place it shows in, the country, the language and the topic of what is open now. Nothing about a person is used or kept to choose one: no tracking, no cookies, no interests, no history. Every ad passes every check before it runs, and again after every change. Nobody can pay to be higher in a list, a search or a match: an ad has its own marked place beside them.",
+ "never": {
+  "places": ["calls", "messages", "YuhYarns", "inside a YuhLesson", "YuhShi Lite", "Data Saver", "money, safety and sign-in screens"],
+  "people": ["people on YuhPass Plus and above, or with a seat in a business", "a member's first week", "anyone across a block from the business"],
+  "using": ["YuhCart", "messages or calls", "YuhAssist questions", "YuhFeedback", "purchases", "YuhCheck answers", "precise location"],
+  "words": ["YuhShi Day's name or look", "YuhShi's own name or look, as if the ad came from YuhShi"]
+ },
+ "newMemberDays": 7,
+ "places": {
+  "market": { "screen": "discover.market", "formats": ["listing", "search"], "topics": ["books", "music-audio", "art-photos", "video", "templates", "design", "software", "culture"], "after": 1 },
+  "country": { "screen": "world.country", "formats": ["window"], "topics": [] },
+  "events": { "screen": "world.events", "formats": ["event"], "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration"] },
+  "learn": { "screen": "home.lessons", "formats": ["lesson"], "topics": ["art", "business", "computers", "cooking", "crafts", "culture", "history", "languages", "maths", "music", "science", "sport", "writing"] },
+  "search": { "screen": "search", "formats": ["search"], "topics": [] },
+  "hop": { "screen": "world.now", "formats": ["break"], "topics": [] }
+ },
+ "formats": {
+  "listing": { "shape": "4:5", "things": ["listing"], "own": true },
+  "event": { "shape": "16:9", "things": ["event"], "own": true },
+  "lesson": { "shape": "16:9", "things": ["lesson", "course"], "own": true },
+  "window": { "shape": "16:9", "headline": 40, "text": 125, "things": ["listing", "event", "lesson", "course", "experience", "link"] },
+  "search": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "searchWords": 10 },
+  "break": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "seconds": 6 }
+ },
+ "later": {
+  "mission": "The sponsored mission is paid for each one finished (US$0.15, from US$500), so it comes with YuhCampaign (session M5, next).",
+  "glint": "The sponsored YuhGlint: about 6 months after launch, only if the numbers show a need; at most one in a set, skippable (registers/video.v1.json ads). A moving picture in a country window comes with it.",
+  "store": "YuhStore never has ads: its ranking is never sold."
+ },
+ "limits": { "nameMax": 60, "searchWordMax": 30, "countriesMax": 248, "perPersonADay": 3, "adsPerBusiness": 50, "aheadDays": 90, "bidMaxTimes": 20, "dailyMaxCents": 500000 },
+ "picture": { "minWidth": 600, "ratioRoom": 0.03 },
+ "money": {
+  "rule": "Paid before: a business adds money through the one checkout and ads use it. Nothing is ever charged after. An ad stops by itself when its day's amount or the money is used.",
+  "addMin": 500, "addMax": 500000, "amounts": [1000, 2500, 5000, 10000],
+  "auction": "Where two ads want the same place, the one worth more for that view shows, and pays only what it takes to win: never less than the lowest price, never more than its own highest price.",
+  "bands": "The lowest prices are the approved ones where prices are full, and follow the price level of the country where the ad is seen, like everything on YuhShi. An advertiser's highest price follows it the same way.",
+  "counted": "A view is counted once at least half of the ad was on the screen for a second; a tap counts once. The business's own people never count. One person sees an ad at most perPersonADay times a day.",
+  "back": "Money that isn't used can be given back at any time in backDays, the way it was paid. Later, YuhSupport helps.",
+  "backDays": 180,
+  "nearlyUsed": 0.2
+ },
+ "seen": "People reached is counted with a code made for each ad from its own secret key, so the same person can't be followed from one ad to another. The codes go after reachDays, and the key when the ad is removed. A business sees numbers from few people on, never who.",
+ "reachDays": 30, "few": 5, "showMinutes": 30,
+ "checks": ["words", "label", "sizes", "scams", "landing", "claims", "countries", "audience"],
+ "team": "What the checks can't be sure of goes to a person within teamHours: a business's first ad, a web page not seen before, words in a language without its own list, a picture the scan held, and the subject \"other\". Nobody decides on an ad of their own business. After reportsStop reports an ad stops until a person has looked.",
+ "teamHours": 24, "reportsStop": 3,
+ "subjects": ["art", "books", "clothes", "education", "electronics", "events", "food", "home", "music", "nonprofit", "software", "travel", "work", "other"],
+ "notAllowed": ["gambling", "alcohol, tobacco and vapes", "weapons", "sexual content and dating", "politics and elections", "loans, investments and crypto money", "medicines, cures and weight loss", "anything against the law where it shows"],
+ "reasons": ["misleading", "scam", "landing", "picture", "subject", "country", "words", "brand"],
+ "phrases": {
+  "languages": ["en", "ar", "fr", "es", "pt"],
+  "scams": ["pay outside", "pay me directly", "send money", "western union", "gift card code", "crypto giveaway", "double your money", "guaranteed profit", "guaranteed income", "get rich", "winner selected", "you have won", "verify your account", "ادفع خارج", "ضاعف أموالك", "ربح مضمون", "payez en dehors", "gain garanti", "doublez votre argent", "paga fuera", "ganancia garantizada", "duplica tu dinero", "pague por fora", "lucro garantido", "dobre seu dinheiro"],
+  "claims": ["guaranteed", "100% safe", "risk free", "risk-free", "cure", "cures", "miracle", "lose weight", "weight loss", "doctors hate", "number one in the world", "best in the world", "مضمون", "علاج", "معجزة", "خسارة الوزن", "garanti", "guérit", "miracle", "perdre du poids", "garantizado", "cura", "milagro", "bajar de peso", "garantido", "milagre", "emagrecer"],
+  "notAllowed": ["casino", "betting", "bet now", "sportsbook", "jackpot", "poker", "vodka", "whisky", "beer", "cigarette", "vape", "escort", "hookup", "dating", "bitcoin", "forex", "payday loan", "viagra", "vote for", "كازينو", "رهان", "مراهنات", "سجائر", "بيتكوين", "pari sportif", "cigarette", "rencontre coquine", "apuestas", "cigarrillos", "apostas", "cigarro"]
+ },
+ "waitsFor": ["The owner's payment accounts: until then money is in test mode", "A list of known harmful sites (registers/link-previews.v1.json waitsFor): until then every new web page is seen by a person", "Emails about ads (registers/emails.v1.json waitsFor, session M1): until then notices in YuhShi"]
+}

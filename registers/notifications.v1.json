@@ -208,6 +208,16 @@
    "what": "A business you are in was handed over to you"
   },
   {
+   "id": "ad-answered",
+   "default": true,
+   "what": "An ad of your business was checked, or its web page changed"
+  },
+  {
+   "id": "ad-money",
+   "default": true,
+   "what": "The money you added for ads is almost used"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"

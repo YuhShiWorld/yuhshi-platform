@@ -114,9 +114,9 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
     await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4 WHERE id = $1", [row.id, d.rule, by, now.toISOString()]);
     return { status: 'held' };
   }
-  // A new profile or cover photo replaces the one shown; exchange and comment photos each belong to their own turn or comment.
-  // YuhBlog pictures (B25) each belong to their own post, like exchange and comment photos.
-  if (row.kind !== 'exchange' && row.kind !== 'comment' && row.kind !== 'blog') {
+  // A new profile or cover photo replaces the one shown. Every other picture belongs to its own turn, comment, post,
+  // event, business or ad, so a person's second event or ad never takes the picture of the first.
+  if ((KINDS as string[]).includes(row.kind)) {
     for (const old of await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])) {
       await removePhoto(ctx, old);
     }

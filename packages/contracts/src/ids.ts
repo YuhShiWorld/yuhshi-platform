@@ -35,6 +35,8 @@ export const idPrefixes = {
   ledgerEntry: 'led',
   /** A business (registers/business.v1.json; build session M5). */
   org: 'org',
+  ad: 'adv',
+  adShow: 'ash',
   event: 'evt',
   operation: 'op',
   file: 'fil',
