@@ -176,6 +176,16 @@
    "id": "family-invite",
    "default": true,
    "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
+  },
+  {
+   "id": "keep-up-new",
+   "default": true,
+   "what": "Something new from someone you keep up with, only for what you chose to hear right away in Keep up settings; one notice an hour for each person at most, never a count"
+  },
+  {
+   "id": "keep-up-round-up",
+   "default": true,
+   "what": "Once a day or once a week, one calm notice that opens what is new from your Keep ups, at your hour on your own clock"
   }
  ],
  "never": [
@@ -188,7 +198,7 @@
  "keepDays": 90,
  "delivery": {
   "inApp": true,
-  "push": "when the phone apps ship; follows the same settings and quiet hours",
+  "push": "on each device where the person switched alerts on; the same settings, and nothing in quiet hours (registers/push.v1.json)",
   "email": "never for these kinds"
  },
  "quietHours": {

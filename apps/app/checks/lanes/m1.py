@@ -6,6 +6,14 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 """
 
 STATES = [
+    ('m1-push-off', '/settings/notifications', True, 'm1-push-off'),
+    ('m1-push-on', '/settings/notifications', True, 'm1-push-on'),
+    ('m1-push-more', '/settings/notifications', True, 'm1-push-more'),
+    ('m1-push-install', '/settings/notifications', True, 'm1-push-install'),
+    ('m1-push-blocked', '/settings/notifications', True, 'm1-push-blocked'),
+    ('m1-push-card', '/notifications', True, 'm1-push-card'),
+    ('m1-keep-up-news', '/notifications', True, 'm1-keep-up-news'),
+    ('m1-keep-up-news-none', '/notifications', True, 'm1-keep-up-news-none'),
     ('m1-chat', '/chat', True, None),
     ('m1-chat-none', '/chat', True, 'm1-none'),
     ('m1-chat-with', '/chat', True, 'm1-with'),
@@ -83,6 +91,21 @@ def messages(can=True):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path == '/v1/notifications' and setup.startswith('m1-keep-up-news'):
+        return 200, {'ok': True, 'unread': 1, 'items': [
+            {'id': 'evt_r1', 'kind': 'keep-up-round-up', 'subject': 'round-up:2026-12-23', 'at': '2026-12-23T17:00:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': None},
+            {'id': 'evt_r2', 'kind': 'keep-up-new', 'subject': 'usr_k1', 'at': '2026-12-23T12:00:00.000Z', 'unread': False, 'others': 0, 'link': {}, 'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}}]}
+    if path.startswith('/v1/me/keep-up-news/'):
+        thing = lambda i, fmt, title, what='video', at=None: {'what': what, 'id': i, 'format': fmt, 'title': title, 'wide': False, 'startsAt': at}
+        return 200, {'ok': True, 'at': '2026-12-23T17:00:00.000Z', 'groups': [] if setup == 'm1-keep-up-news-none' else [
+            {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Mensah', 'username': 'kwame.walks', 'country': 'GH'}, 'things': [thing('vid_k1', 'glints', 'Weaving kente with my uncle, from the first thread to the last'), thing('vid_k2', 'glints', None), thing('vid_k3', 'yarns', None)]},
+            {'person': {'userId': 'usr_k2', 'displayName': 'Lucía Torres', 'username': 'lucia.torres', 'country': 'ES'}, 'things': [thing('yev_1', 'event', 'Sunday drawing together', 'event', '2026-12-27T16:00:00.000Z'), thing('lst_1', 'listing', 'Basket patterns to print', 'listing'), thing('vid_k4', 'lessons', 'Three first strokes with a brush')]}]}
+    if path in ('/v1/me/push', '/v1/me/push/prefs'):
+        on = setup in ('m1-push-on', 'm1-push-more')
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'prefs': {'quiet': {'from': 22, 'to': 7} if on else None, 'names': True, 'roundUpHour': 18, 'holidayUntil': '2099-01-03T08:00:00.000Z' if setup == 'm1-push-more' else None},
+                     'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}, {'id': 'dev_2', 'kind': 'android', 'name': 'Samsung Galaxy A14', 'here': False}] if on else []}
+    if path == '/v1/me/push/here':
+        return 200, {'ok': True}
     if path == '/v1/me/leaving':
         parts = [{'name': 'YuhShi-1.zip', 'bytes': 18_400_000, 'kind': 'data'}, {'name': 'Harvest day in Bafoussam with my grandmother and all her sisters.mp4', 'bytes': 62_000_000, 'kind': 'video'}, {'name': 'Market morning.mp4', 'bytes': 9_800_000, 'kind': 'video'}]
         d = {'m1-data-making': {'id': 'adl_1', 'status': 'making', 'until': None, 'again': False, 'parts': []}, 'm1-data-ready': {'id': 'adl_1', 'status': 'ready', 'until': '2026-12-30T08:00:00.000Z', 'again': False, 'parts': parts}}.get(setup)
@@ -173,6 +196,20 @@ OWN = ('m1-yarn-own', 'm1-yarn-got', 'm1-yarn-who', 'm1-yarn-ask')
 
 def prepare(page, setup):
     if not setup:
+        return
+    if setup.startswith('m1-push'):
+        want = {'m1-push-on': 'on', 'm1-push-more': 'on', 'm1-push-install': 'install', 'm1-push-blocked': 'blocked'}.get(setup, 'off')
+        page.add_init_script(f"window.__yuhPush = '{want}'")
+        page.reload()
+        page.get_by_test_id('push-card' if setup == 'm1-push-card' else f'push-{want}').wait_for()
+        if setup == 'm1-push-more':
+            page.get_by_test_id('push-holiday-until').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-keep-up-news'):
+        page.get_by_test_id('note-evt_r1').click()
+        page.get_by_test_id('news-none' if setup.endswith('none') else 'news-vid_k1').wait_for()
+        page.wait_for_timeout(300)
         return
     if setup.startswith('m1-yarn'):
         page.locator('[data-testid^=yarns-usr]').first.click()

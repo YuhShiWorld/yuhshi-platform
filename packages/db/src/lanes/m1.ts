@@ -281,4 +281,34 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       INSERT INTO search_waiting SELECT 'video', id FROM video_posts ON CONFLICT DO NOTHING;
     `,
   },
+  {
+    // Alerts while YuhShi is closed, quiet hours and Keep up round-ups (registers/push.v1.json).
+    id: 'm1_008_push',
+    sql: `
+      CREATE TABLE push_devices (
+        id         text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id),
+        -- Alerts end with the sign-in they were switched on in.
+        session_id text        NOT NULL,
+        kind       text        NOT NULL CHECK (kind IN ('web', 'android', 'ios')),
+        -- The browser's push address or the phone's token: one device, one row.
+        address    text        NOT NULL UNIQUE,
+        p256dh     text,
+        auth       text,
+        lang       text        NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX push_devices_user ON push_devices (user_id);
+      ALTER TABLE users ADD COLUMN push_prefs jsonb NOT NULL DEFAULT '{}';
+      -- The person's own clock, from their newest device, and when they last opened YuhShi.
+      ALTER TABLE users ADD COLUMN push_zone text;
+      ALTER TABLE users ADD COLUMN push_seen_at timestamptz;
+      ALTER TABLE users ADD COLUMN push_round_up_at timestamptz;
+      -- Notices already there never ring; each new one waits to be sent once.
+      ALTER TABLE notifications ADD COLUMN push text NOT NULL DEFAULT 'none' CHECK (push IN ('none', 'wait', 'sent'));
+      ALTER TABLE notifications ALTER COLUMN push SET DEFAULT 'wait';
+      CREATE INDEX notifications_push ON notifications (at) WHERE push = 'wait';
+      CREATE TABLE push_news (id int PRIMARY KEY CHECK (id = 1), at timestamptz NOT NULL);
+    `,
+  },
 ];
