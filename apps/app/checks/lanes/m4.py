@@ -135,7 +135,10 @@ def day(page, tid, x):
         return tid('day-card').first.scroll_into_view_if_needed()
     if x in ('far', 'soon', 'soon-reminding'):
         tid('day-count').wait_for()
-        return tid('day-reminding').wait_for() if x == 'soon-reminding' else None
+        if x == 'soon-reminding':
+            tid('day-reminding').wait_for()
+        # The picture shows the countdown, which is what these states are about.
+        return tid('day-count').scroll_into_view_if_needed()
     if x.startswith('recap'):
         if x == 'recap':
             tid('day-keep-going').click()
