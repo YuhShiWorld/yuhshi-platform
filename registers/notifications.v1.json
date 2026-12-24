@@ -108,6 +108,11 @@
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
   {
+   "id": "hop-open",
+   "default": true,
+   "what": "YuhHop opened in your country, for people who asked to be told"
+  },
+  {
    "id": "pub-live",
    "default": true,
    "what": "Someone you keep up with started a YuhPub (or invited you to a Private one); follows your Keep up settings and quiet hours"

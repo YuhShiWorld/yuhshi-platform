@@ -80,6 +80,11 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "nudity.cantStart": "لا يستطيع هذا المتصفح تشغيل فحص الأمان في YuhHop، لذلك لا يمكن بدء YuhHop هنا. جرّب Chrome أو Edge أو Firefox أو Safari.",
   "nudity.blurred": "طمسنا هذه المكالمة وأوقفنا كاميرتك. أبلغ عمّا رأيته إن أردت؛ تنتهي المكالمة عند إغلاق هذا.",
   "nudity.ended": "انتهت المكالمة. طُمست الصورتان.",
+  // YuhHop opened in your country.
+  'notifications.hop-open': 'YuhHop متاح الآن في بلدك',
+  'notifications.open.hop-open': 'يفتح YuhHop',
+  'notifications.setting.hop-open': 'افتتاح YuhHop في بلدك',
+  'notifications.settingHint.hop-open': 'مرة واحدة، عندما يُفتح YuhHop حيث تعيش، إذا طلبت إخبارك.',
   'now.fromTitle': 'تعرّف على شخص من',
   'now.fromHint': 'من أي مكان، أو من بلد واحد تختاره.',
   'now.from': 'البلد',

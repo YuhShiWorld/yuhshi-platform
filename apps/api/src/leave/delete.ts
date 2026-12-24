@@ -211,6 +211,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);
+    // YuhDrop: a YuhGlint or YuhYarn cut from a drop that shows this person clearly is taken down, as Remove me does (M2).
+    await tx.query("UPDATE video_posts SET status = 'removed', rule = 'yuhdrop-remove-me', reason = 'Someone shown in it removed themselves from its YuhDrop.', removed_at = $2 WHERE id IN (SELECT video_id FROM drop_cuts WHERE $1 = ANY(people)) AND status <> 'removed'", [me, now.toISOString()]);
     // YuhStore: an app nobody else has goes; another one stops for everyone, and those who have it read why.
     await remove(tx, 'store_apps', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM store_installs i WHERE i.app_id = store_apps.id AND i.user_id <> $1 AND i.removed_at IS NULL)', [me], files);
     for (const a of await tx.query<Record<string, unknown>>('SELECT * FROM store_apps WHERE owner_id = $1', [me])) {
