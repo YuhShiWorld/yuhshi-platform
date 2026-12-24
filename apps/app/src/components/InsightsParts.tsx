@@ -163,7 +163,6 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
   const big = useLittleRoom();
-  const most = Math.max(...t.counts, 1);
   const names = q.kind === 'scale' ? t.counts.map((_, i) => w.number(i + 1)) : q.options;
   const percent = (n: number) => w.t('ins.percent', { n: w.number(t.answered ? Math.round((n / t.answered) * 100) : 0) });
   const people = (n: number) => w.tn('ins.peopleN', n, { count: w.number(n) });
@@ -185,7 +184,7 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
             ))}
             {t.words.length > shown.length ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('ins.allWords', { n: w.number(t.words.length) })} onPress={() => setAll(true)} testID="ins-all-words" /></View> : null}
           </View>
-        ) : t.counts.map((n, i) => <BarLine key={i} name={isolate(names[i]!)} value={percent(n)} share={n / most} label={`${names[i]}: ${percent(n)}, ${people(n)}`} />)}
+        ) : t.counts.map((n, i) => <BarLine key={i} name={isolate(names[i]!)} value={percent(n)} share={t.answered ? n / t.answered : 0} label={`${names[i]}: ${percent(n)}, ${people(n)}`} />)}
       </View>
     </Card>
   );
