@@ -79,4 +79,13 @@ export const m2En = {
   "nudity.cantStart": "This browser can't run YuhHop's safety check, so YuhHop can't start here. Try Chrome, Edge, Firefox or Safari.",
   "nudity.blurred": "We blurred this call and turned your camera off. Report what you saw if you want; the call ends when you close this.",
   "nudity.ended": "The call ended. Both pictures were blurred.",
+  'now.fromTitle': 'Meet someone from',
+  'now.fromHint': 'Anywhere, or one country you choose.',
+  'now.from': 'Country',
+  'now.from.any': 'Anywhere',
+  'now.meetFrom': 'Meet someone from {country}',
+  'now.meetFromNow': 'Meet someone from {country} now',
+  'now.meetNowRow': 'Meet someone now',
+  'now.meetNowDetail': 'YuhHop · A video call with someone in another country',
+  'drops.moreLabel': 'More: record together and small player',
 } as const;

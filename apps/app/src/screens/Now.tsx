@@ -16,7 +16,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, moveCss } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -26,6 +26,7 @@ import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { KeepUpPill } from '../components/KeepUp';
+import { hopCountries, useHopCountry } from '../calls/meet-now';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
 import { useDropRecording } from '../calls/drop-record';
@@ -88,6 +89,7 @@ export function Now({ nav }: { nav: Navigate }) {
   const [call, setCall] = useState<CallView | null>(null);
   // The choices are asked before every YuhHop (owner, 2026-12-10), filled in from last time.
   const { wants, setWants, learning, setLearning, fit } = useHopChoices();
+  const [country, setCountry] = useHopCountry(snap.me?.country);
   const [matches, setMatches] = useState(0);
   const [notice, setNotice] = useState<string | null>(() => {
     const how = handedOver;
@@ -119,7 +121,7 @@ export function Now({ nav }: { nav: Navigate }) {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = async () => {
-      const r = await session.api.post<{ state: 'waiting' | 'matched'; call?: CallView }>('/v1/now/queue', { wants, learning });
+      const r = await session.api.post<{ state: 'waiting' | 'matched'; call?: CallView }>('/v1/now/queue', { wants, learning, countries: hopCountries(country) });
       if (!live || stageRef.current !== 'finding') return;
       if (!r.ok) {
         setNotice(r.kind === 'offline' ? w.t('now.offline') : r.message ?? w.t('now.failed'));
@@ -139,7 +141,7 @@ export function Now({ nav }: { nav: Navigate }) {
       live = false;
       if (timer) clearTimeout(timer);
     };
-  }, [stage, session, wants, learning, w]);
+  }, [stage, session, wants, learning, country, w]);
 
   const find = useCallback(() => {
     setNotice(null);
@@ -233,7 +235,7 @@ export function Now({ nav }: { nav: Navigate }) {
           <View style={[{ marginHorizontal: edge, backgroundColor: colors.brand.fill, ...hero }]} {...({ dataSet: { part: 'card' } } as object)} testID="now-start-card">
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Icon name="video" color={colors.brand.onFill} />
-              <Text variant="heading.card" color={colors.brand.onFill} style={{ flexShrink: 1 }}>{w.t('now.meetSomeone')}</Text>
+              <Text variant="heading.card" color={colors.brand.onFill} style={{ flexShrink: 1 }} testID="now-start-title">{country ? w.t('now.meetFrom', { country: w.country(country) }) : w.t('now.meetSomeone')}</Text>
             </View>
             <Text variant="body.secondary" color={colors.brand.onFill}>
               {w.t('now.freeLine', { height: String(status.quality.mobile) })}
@@ -275,6 +277,8 @@ export function Now({ nav }: { nav: Navigate }) {
                 onWants={setWants}
                 learning={learning}
                 onLearning={setLearning}
+                country={country}
+                onCountry={setCountry}
                 onGender={(g) => {
                   setStatus({ ...status, gender: g });
                   void session.api.put('/v1/me/gender', { gender: g });
@@ -396,7 +400,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
   const [cameraTry, setCameraTry] = useState(0);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'report' | 'phrases'>(null);
+  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
   const [wrapWaiting, setWrapWaiting] = useState(false);
   const onCall = useRef(true);
@@ -493,6 +497,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       setSheet('report');
     },
   });
+  const foldTools = recordTile && width < 600;
+  const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
   }, [both, ringing, since]);
@@ -800,10 +806,16 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               <PassThroughTools testID="now-tools">
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
-                <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
+                {/* On phones (under 600 CSS px, any text size) Record together and Small player share one More tile, so
+                    the call's tools never add a row and the check-ins keep their place (rule 63). */}
+                {foldTools ? (
+                  <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('drops.moreLabel')} onPress={() => setSheet('more')} compactIcon testID="now-more" />
+                ) : (
+                  <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
+                )}
                 <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} onPress={() => setSheet('phrases')} compactIcon testID="now-phrases" />
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
-                {recordTile ? (
+                {recordTile && !foldTools ? (
                   <PassThroughTile
                     icon="live"
                     label={w.t(rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether', { name })}
@@ -818,6 +830,13 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
             </View>
           </View>
         </OnVideo>
+
+        <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="now-more-sheet">
+          <MenuGroup>
+            <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" />
+            <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="now-small" />
+          </MenuGroup>
+        </AppSheet>
 
         <AppSheet
           open={sheet === 'report'}

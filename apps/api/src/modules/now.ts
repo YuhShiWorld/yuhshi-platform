@@ -10,6 +10,7 @@ import { fail, type AppContext } from '../server';
 import { inRoom, mutualsOf, roomInvite, roomVideoToday } from './calls-shared';
 import { awardCallMinutes } from './points';
 import { clearBetween, notify } from './notifications';
+import { NOTIFICATION_KINDS, type NotificationKind } from '@yuhshi/registers/notifications';
 import { people } from './posts';
 
 /**
@@ -61,6 +62,31 @@ async function me(db: Db, id: string): Promise<Me | null> {
 
 /** Open in this country: in tests and previews always; live only when the whole launch bar is met there. */
 const isOpen = (ctx: AppContext, country: string | null) => ctx.environment !== 'live' || nowOpen(country);
+
+/** The notice when YuhHop opens in your country (B9); its kind joins the notifications register through M. */
+const HOP_OPEN = 'hop-open';
+const hopOpenKind = (): NotificationKind | null => ((NOTIFICATION_KINDS as readonly string[]).includes(HOP_OPEN) ? (HOP_OPEN as NotificationKind) : null);
+
+/**
+ * Tells everyone who was waiting for YuhHop in their country once it opens there, then forgets them (B9). Runs every
+ * hour. A person whose country changed is told only if their country now is open. Until the notice kind is in the
+ * register, nobody is dropped from the list, so nobody misses it.
+ */
+export async function hopOpenSweep(ctx: AppContext, open: (country: string | null) => boolean = (c) => isOpen(ctx, c)): Promise<{ told: number }> {
+  const kind = hopOpenKind();
+  if (!kind) return { told: 0 };
+  const rows = await ctx.db.query<{ user_id: string; country: string | null }>(
+    'SELECT w.user_id, u.country FROM now_waitlist w JOIN users u ON u.id = w.user_id',
+  );
+  const t = ctx.now();
+  let told = 0;
+  for (const r of rows) {
+    if (!open(r.country)) continue;
+    if (await notify(ctx.db, { userId: r.user_id, kind, subject: `hop-open:${r.country}`, actorId: null, link: r.country ? { country: r.country } : {}, now: t })) told++;
+    await ctx.db.query('DELETE FROM now_waitlist WHERE user_id = $1', [r.user_id]);
+  }
+  return { told };
+}
 const isPreview = (ctx: AppContext) => ctx.environment !== 'live';
 
 async function callsToday(db: Db, userId: string, now: Date): Promise<number> {
@@ -216,9 +242,14 @@ export function nowModule(ctx: AppContext) {
       const t = ctx.now();
       const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
       const genderOpen = isPreview(ctx) || (m.country !== null && (NOW.gender.openCountries as readonly string[]).includes(m.country));
+      const open = isOpen(ctx, m.country);
+      // "We'll tell you when": the person is kept on the list for their country until it opens there (B9).
+      if (!open && m.country) {
+        await ctx.db.query('INSERT INTO now_waitlist (user_id, country, asked_at) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO UPDATE SET country = $2', [m.id, m.country, t.toISOString()]);
+      }
       return reply.send({
         ok: true,
-        open: isOpen(ctx, m.country),
+        open,
         preview: isPreview(ctx),
         ageChecked: Boolean(m.age_checked_at),
         plus: plusOf(m),
