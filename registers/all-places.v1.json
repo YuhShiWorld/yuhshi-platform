@@ -143,6 +143,14 @@
      "art": "idea"
     },
     {
+     "screen": "insights.home",
+     "art": "checklist"
+    },
+    {
+     "screen": "survey.home",
+     "art": "exam"
+    },
+    {
      "screen": "business.home",
      "art": "briefcase"
     },

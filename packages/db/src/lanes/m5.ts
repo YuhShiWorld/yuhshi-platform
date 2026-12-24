@@ -681,4 +681,130 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_015_insights',
+    sql: `
+      -- YuhInsights (registers/insights.v1.json). Who opened what a business's owner offers, by a code made with the owner's
+      -- own key: never an id, and it can't be compared with another owner's.
+      CREATE TABLE insight_keys (
+        user_id text PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        key     text NOT NULL
+      );
+      CREATE TABLE insight_visits (
+        owner_id text NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        day      date NOT NULL,
+        who      text NOT NULL,
+        country  text,
+        PRIMARY KEY (owner_id, day, who)
+      );
+      CREATE INDEX insight_visits_day ON insight_visits (day);
+      CREATE TABLE insight_reports (
+        id         text        PRIMARY KEY,
+        org_id     text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        maker_id   text        NOT NULL REFERENCES users (id),
+        name       text        NOT NULL,
+        days       integer,
+        from_day   date        NOT NULL,
+        to_day     date        NOT NULL,
+        data       jsonb       NOT NULL,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE INDEX insight_reports_org ON insight_reports (org_id, updated_at);
+      -- Who in the team may open a report or a survey's results.
+      CREATE TABLE insight_shares (
+        subject_id text        NOT NULL,
+        org_id     text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        user_id    text        NOT NULL REFERENCES users (id),
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (subject_id, user_id)
+      );
+      CREATE INDEX insight_shares_user ON insight_shares (user_id);
+      -- A registered non-profit or a university, checked by a person: the lower fee.
+      ALTER TABLE orgs ADD COLUMN nonprofit_at timestamptz;
+      CREATE TABLE surveys (
+        id          text        PRIMARY KEY,
+        org_id      text        REFERENCES orgs (id) ON DELETE SET NULL,
+        maker_id    text        REFERENCES users (id),
+        brand       text        NOT NULL,
+        title       text        NOT NULL DEFAULT '',
+        purpose     text        NOT NULL DEFAULT '',
+        lang        text        NOT NULL,
+        countries   text[]      NOT NULL DEFAULT '{}',
+        questions   jsonb       NOT NULL DEFAULT '[]',
+        minutes     integer     NOT NULL,
+        hour_cents  integer     NOT NULL,
+        people      integer     NOT NULL,
+        open_days   integer     NOT NULL,
+        registered  text        NOT NULL DEFAULT '',
+        state       text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'team', 'declined', 'ready', 'open', 'closed', 'gone')),
+        reason      text,
+        note        text,
+        pay_cents   integer,
+        fee_cents   integer,
+        order_id    text        REFERENCES pay_orders (id),
+        sent_at     timestamptz,
+        decided_at  timestamptz,
+        opened_at   timestamptz,
+        closes_at   timestamptz,
+        closed_at   timestamptz,
+        settled_at  timestamptz,
+        totals      jsonb,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX surveys_org ON surveys (org_id, created_at);
+      CREATE INDEX surveys_open ON surveys (opened_at) WHERE state = 'open';
+      CREATE INDEX surveys_team ON surveys (sent_at) WHERE state = 'team';
+      CREATE INDEX surveys_maker ON surveys (maker_id);
+      -- One person's answers to one survey. The business never sees this row, only totals.
+      CREATE TABLE survey_takes (
+        id          text        PRIMARY KEY,
+        survey_id   text        NOT NULL REFERENCES surveys (id),
+        user_id     text        NOT NULL REFERENCES users (id),
+        country     text,
+        state       text        NOT NULL DEFAULT 'started' CHECK (state IN ('started', 'left', 'sent', 'look', 'paid', 'refused', 'appealed', 'final')),
+        answers     jsonb,
+        signs       text[]      NOT NULL DEFAULT '{}',
+        started_at  timestamptz NOT NULL,
+        until       timestamptz NOT NULL,
+        sent_at     timestamptz,
+        decided_at  timestamptz,
+        reason      text,
+        appeal      text,
+        by_id       text        REFERENCES users (id),
+        UNIQUE (survey_id, user_id)
+      );
+      CREATE INDEX survey_takes_user ON survey_takes (user_id, started_at);
+      CREATE INDEX survey_takes_waits ON survey_takes (state, sent_at) WHERE state IN ('started', 'sent', 'look', 'refused', 'appealed');
+      CREATE TABLE survey_decisions (
+        id        bigserial   PRIMARY KEY,
+        survey_id text        NOT NULL,
+        take_id   text,
+        did       text        NOT NULL CHECK (did IN ('approve', 'decline', 'stop', 'pay', 'refuse')),
+        reason    text,
+        note      text,
+        by_id     text        REFERENCES users (id),
+        at        timestamptz NOT NULL
+      );
+      -- YuhInsights Trends paid by the month for one business, and what it shows: an order and a direction, never a number.
+      CREATE TABLE insight_trends (
+        org_id   text        PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        until    timestamptz NOT NULL,
+        order_id text        NOT NULL
+      );
+      CREATE TABLE insight_trend_rows (
+        country text    NOT NULL,
+        kind    text    NOT NULL,
+        place   integer NOT NULL,
+        name    text    NOT NULL,
+        level   text    NOT NULL,
+        day     date    NOT NULL,
+        PRIMARY KEY (country, kind, place)
+      );
+      -- A survey's one payment is shared by everyone who answered it.
+      ALTER TABLE pay_seller_credits DROP CONSTRAINT pay_seller_credits_pkey;
+      ALTER TABLE pay_seller_credits ADD PRIMARY KEY (order_id, user_id);
+    `,
+  },
 ];

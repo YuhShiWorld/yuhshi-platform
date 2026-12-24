@@ -68,6 +68,7 @@
     "./business": "./src/business.ts",
     "./ads": "./src/ads.ts",
     "./campaign": "./src/campaign.ts",
+    "./insights": "./src/insights.ts",
     "./launch-bar": "./src/launch-bar.ts",
     "./switches": "./src/switches.ts",
     "./yuhshi-day": "./src/yuhshi-day.ts",

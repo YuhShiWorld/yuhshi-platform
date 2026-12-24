@@ -3,12 +3,14 @@ import { AdsView } from '../AdsView';
 import { CampaignsView } from '../CampaignsView';
 import { PaymentsView } from '../PaymentsView';
 import { PayoutsView } from '../PayoutsView';
+import { SurveysView } from '../SurveysView';
 import { SwitchesView } from '../SwitchesView';
 import type { LaneTab } from './index';
 
 export const m5: LaneTab[] = [
   { id: 'm5-ads', label: 'YuhAds', role: 'content', area: 'Content', show: (announce) => <AdsView announce={announce} /> },
   { id: 'm5-campaigns', label: 'YuhCampaign', role: 'content', area: 'Content', show: (announce) => <CampaignsView announce={announce} /> },
+  { id: 'm5-surveys', label: 'YuhSurvey', role: 'content', area: 'Content', show: (announce) => <SurveysView announce={announce} /> },
   { id: 'm5-payments', label: 'Payments', role: 'connections', area: 'Connections', show: (announce) => <PaymentsView announce={announce} /> },
   { id: 'm5-payouts', label: 'Payouts', role: 'connections', area: 'Connections', show: (announce) => <PayoutsView announce={announce} /> },
   { id: 'm5-switches', label: 'Switches', role: 'connections', area: 'Connections', show: (announce) => <SwitchesView announce={announce} /> },

@@ -9,6 +9,7 @@ import os
 import re
 
 from . import m5_campaign as camp
+from . import m5_insights as ins
 
 PAY = 'm5-pay-'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -189,7 +190,7 @@ STATES += [(n, p, True, s) for n, p, s, f in (
 ) if shows(f)]
 
 # YuhCampaign keeps its own answers and pictures beside this file.
-STATES += camp.STATES
+STATES += camp.STATES + ins.STATES
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
@@ -413,6 +414,10 @@ def answer(api, method, path, req):
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if st.startswith(ins.C):
+        r = ins.said(st, method, path)
+        if r is not None:
+            return r
     if st.startswith(camp.C):
         r = camp.said(st, method, path)
         if r:
@@ -659,6 +664,8 @@ def slot(page, setup):
 def prepare(page, setup):
     if setup == 'm4-learn-ads':
         setup = 'm5-slot-learn'
+    if setup.startswith(ins.C):
+        return ins.prepare(page, setup)
     if setup.startswith(camp.C):
         return camp.prepare(page, setup)
     if setup.startswith('m5-ad'):

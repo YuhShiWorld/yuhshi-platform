@@ -14,6 +14,7 @@ import { post } from '../post/send';
 import { forgetPayee } from '../payouts';
 import { dropAds } from '../ads';
 import { leaveCampaigns } from '../campaigns';
+import { leaveSurveys } from '../surveys';
 import { leaveAllOrgs } from '../orgs';
 import { forgetWays } from '../renewals';
 import { seal } from '../seal';
@@ -207,6 +208,7 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     await dropAds(tx, { makerId: me }, now);
     for (const h of await leaveAllOrgs(tx, me, now)) await notify(tx, { userId: h.to, kind: 'org-owner', subject: `org:${h.orgId}:owner:${now.getTime()}`, now });
     await leaveCampaigns(tx, me, now);
+    await leaveSurveys(tx, me);
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);
