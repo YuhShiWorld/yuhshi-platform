@@ -440,7 +440,7 @@
   },
   {
    "id": "leaving",
-   "rule": "Leaving and your data (`registers/leave.v1.json`): every table says in `apps/api/src/leave/tables.ts` what happens to a person's rows when their account is deleted and whether they are in Download my data; a new table, or a column holding a person's id, is added there in the same pull request, and `apps/api/test/leave.test.ts` refuses one that is not. What other people have stays, as \"Deleted account\"."
+   "rule": "Leaving and your data (`registers/leave.v1.json`): every table says in `apps/api/src/leave/tables.ts` what happens to a person's rows when their account is deleted and whether they are in Download my data; a new table, or a column holding a person's id, is added there in the same pull request, and `apps/api/test/leave.test.ts` refuses one that is not. What other people have stays, as \"Deleted account\". Every way of making an account or adding an email or number asks `barred()` first, and every way in by username asks `leavingOwner()` (`apps/api/src/leave/join.ts`)."
   },
   {
    "id": "invites",
@@ -497,6 +497,18 @@
   {
    "id": "yuhinsights",
    "rule": "YuhInsights and YuhSurvey (`registers/insights.v1.json`): a business sees what it sells and to where, never to whom. Numbers about people show only from 5, a country only from 5 and never so that the rest can be worked out; a trend is an order and a direction. Sales are the owner's alone unless shared. Visitors are counted by `countVisit` with a code made for that owner. A survey is checked by a person, paid for before it opens, and everyone who answers receives all of their pay; its answers never reach the business with a name, and only a person at YuhShi refuses them, with a reason and an appeal to someone else. Nothing here reads a YuhCart, messages, calls or check-ins. Tests `apps/api/test/insights.test.ts`, `packages/registers/test/insights.test.ts`, `apps/app/test/insights.test.tsx`; L20 states `m5-ins*`."
+  },
+  {
+   "id": "yuhduet",
+   "rule": "YuhDuet (`registers/duets.v1.json`): a YuhDuet shows two people at the same size and takes the creator's yes twice: the switch on the video (off by default) and each finished one. Until then only the two of them can watch it, and nothing of it is saved or shared out. It follows the first video in the database (`duets_follow`). Never from a call, a YuhYarn, a YuhLesson or a YuhDuet. No counts, and a no never says why. Recorded only through `DuetHost`. Tests `apps/api/test/duets.test.ts`, `packages/registers/test/duets.test.ts`, `apps/app/test/duets.test.ts`; L20 states `m4-duet-*`."
+  },
+  {
+   "id": "turn-wings",
+   "rule": "Wing reactions (`registers/turn-wings.v1.json`): a reaction to a turn in a YuhShi is one of four leaf-wing gestures with its phrase in a language its giver speaks, seen only by the two people. Never a count, points or a notice; the log never says which one. Drawn only by `WingGesture` through `TurnWing`, never with the logo's wings. Tests `apps/api/test/turn-wings.test.ts`, `packages/registers/test/turn-wings.test.ts`, `apps/app/test/turn-wing.test.tsx`; L20 states `m4-wing-*`."
+  },
+  {
+   "id": "bank-claims",
+   "rule": "Payments a bank asks back (`registers/billing.v1.json` claims): the bank decides, and only the partner's own answer is believed (`checkClaim` in `apps/api/src/bank-claims.ts`). While one is open the seller's part waits, nothing is given back a second time, and the buyer can't pay for anything new. The bank gets facts from the order alone: never messages, calls or where someone was. Money that has gone to a seller stays theirs. Anything new that is sold and gives something other than `pay_owned` ends it in `end()` there. Nobody decides on their own payment or sale. Tests `apps/api/test/bank-claims.test.ts`; L20 states `m5-receipts-one-bank`, `m5-payouts-bank`, Console `claims*`."
   }
  ]
 }

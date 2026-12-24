@@ -23,6 +23,7 @@ import { checkSound, matchWords } from './rights';
 import { planSwapGame, swapRoundsFor } from '../swap-games';
 import { signChoices } from './chat-signs';
 import { turnSign, turnSignRoutes } from './turn-signs';
+import { giveWing, wingsOf } from '../turn-wings';
 
 /**
  * A YuhShi, the cultural exchange (Master Blueprint sections 6 to 9, 20; registers/exchanges.v1.json).
@@ -60,7 +61,7 @@ interface Row {
   camera_off: boolean;
 }
 
-export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
+export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'turn.reacted', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
 const FEEDBACK = new Set(exchanges.feedback.options);
 const NEVER_AGAIN = exchanges.feedback.never;
 const VIDEO = exchanges.video;
@@ -210,6 +211,12 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
 
   const other = x.asker_id === userId ? (x.partner_id ?? x.asked_to) : x.asker_id;
   if (other && (await blockedEitherWay(tx, userId, other))) return { refused: unavailable(opId) };
+
+  if (type === 'turn.reacted') {
+    // The YuhShi's log never says which one (registers/turn-wings.v1.json).
+    const r = await giveWing(tx, { exchangeId: x.id, status: x.status, userId, otherId: other, payload, now });
+    return 'refused' in r ? { refused: refused(opId, 'invalid', r.refused) } : { payload: {} };
+  }
 
   if (type === 'exchange.accepted') {
     if (x.status !== 'asked' || x.asked_to !== userId) return { refused: unavailable(opId) };
@@ -447,6 +454,7 @@ export function exchangesModule(ctx: AppContext) {
                 WHERE t.exchange_id = $1 ORDER BY t.created_at`,
               [x.id],
             );
+        const wing = await wingsOf(ctx.db, x);
         const has = (r: string, s: string) => turns.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
         const mineDone = ORDER.filter(([r]) => r === role).every(([r, s]) => has(r, s));
         const next =
@@ -489,6 +497,8 @@ export function exchangesModule(ctx: AppContext) {
               : {}),
             words: t.words,
             card: t.card,
+            // The other person's wing on it, seen by the two of them only.
+            wing: t.removed_at ? null : wing(t.user_id, t.step),
             at: iso(t.created_at),
             // The other person sees a photo only once YuhShi's scan has shown it; held or refused stays "checking" for them.
             photo: t.photo_id ? { id: t.photo_id, status: t.photo_status === 'shown' ? 'shown' : t.user_id === userId ? (t.photo_status === 'refused' ? 'refused' : 'checking') : 'checking' } : null,

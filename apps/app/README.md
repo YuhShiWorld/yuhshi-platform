@@ -1075,3 +1075,20 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | An app learning who is in a call | People in a G-YuhGo | It runs in the sealed frame with only what the person switched on; the call is never passed to it |
 | Shown clearly in a YuhDrop without having answered | People in a dropped call | A notice asks, with one reminder; without a yes only the blurred copy shows |
 | A harmful file sold, handed over or run | Buyers, clients | ClamAV on YuhShi's own server (owner, 2026-12-24): once it runs nothing is approved unchecked, clean files are checked again each month, and a harmful one is stopped for everyone and whoever has it is told. Until then files say Not checked for viruses |
+
+## YuhDuet, wing reactions and payments a bank asks back (2026-12-24)
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A YuhDuet mocks or bullies the person in the first video | Creators | Off by default; the creator sees each one first and no other member can; Report beside it; taken down at any time |
+| Someone keeps sending YuhDuets to wear a creator down | Creators | At most 3 waiting from one person; blocking ends them all; the switch stops new ones |
+| People who can't agree are shown in a YuhDuet | People in calls, minors | Never from a call, a YuhYarn, a YuhLesson or another YuhDuet; both people have passed the age check |
+| A blocked person sees or uses the video | Both | Refused across a block, both ways, for making and for watching |
+| A copy leaves YuhShi before the yes | Creators | No saving or sharing out until then; afterwards only where the first video allows saving |
+| The maker feels shamed by a no | Makers | Told once that it isn't shown, never why; never public |
+| A wing reaction used to bother someone, or to chase numbers | Both people | Four kind phrases only, one for each turn, no notice, nothing counted; blocking ends it |
+| A stolen card | Buyers, sellers | While a bank asks, paying stops, the seller's part waits and gifts don't arrive |
+| Money given back twice, or a false notice from a bank | YuhShi, sellers | YuhShi's own refund waits while a bank has the money; the signature is checked and the partner is asked anyway |
+| Private things sent to a bank | Buyers | The facts are written by the server from the order; staff see them first and are told what never to add |
+| Staff deciding for themselves | Everyone | Refused for their own payment or sale; every step is kept |
+| A banned person joining again after deleting the account | Members | Every way of signing up, and adding an email or number, asks the fingerprints kept for two years; a mistake goes to YuhSupport |

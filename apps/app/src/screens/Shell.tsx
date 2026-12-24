@@ -6,6 +6,7 @@ import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
+import { DuetHost } from '../components/DuetHost';
 import { YarnHost } from './YarnPlayer';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
@@ -664,6 +665,8 @@ export function Shell() {
         <CheckoutHost nav={nav} />
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
+        {/* Recording a YuhDuet beside someone's video. */}
+        <DuetHost />
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}

@@ -21,6 +21,8 @@ import { seal } from '../seal';
 import type { AppContext } from '../server';
 import { plans } from './tables';
 
+export { barred, leavingOwner } from './join';
+
 /** Holds the names of people who are leaving or have left, so nobody finds or takes them. Never a real person. */
 export const AWAY = 'usr_00000000000000000000000000';
 export type First = 'orders' | 'explore' | 'live' | 'payout' | 'staff';
@@ -102,16 +104,6 @@ export async function comeBack(ctx: AppContext, me: string): Promise<boolean> {
     if (p.developer) await tx.query("UPDATE store_developers SET paused_at = NULL, paused_reason = NULL WHERE user_id = $1 AND paused_reason = 'leaving'", [me]);
     return true;
   });
-}
-
-/** Whether someone banned from YuhShi is trying to join again after deleting their account. */
-export async function barred(db: Db, who: { email?: string | null; phoneHash?: string | null }, now: Date): Promise<boolean> {
-  const hashes = [who.email ? hashToken(`email:${who.email.trim().toLowerCase()}`) : null, who.phoneHash ? hashToken(`phone:${who.phoneHash}`) : null].filter((x): x is string => !!x);
-  return hashes.length > 0 && (await db.query('SELECT 1 FROM account_bars WHERE hash = ANY($1) AND until > $2 LIMIT 1', [hashes, now.toISOString()])).length > 0;
-}
-/** The account a username belongs to while it waits to be deleted, so its owner can still sign in with it. */
-export async function leavingOwner(db: Db, name: string): Promise<string | null> {
-  return (await db.query<{ user_id: string }>("SELECT user_id FROM account_leaving WHERE gone_at IS NULL AND parked->'names' @> $1::jsonb", [JSON.stringify([{ name, status: 'current' }])]))[0]?.user_id ?? null;
 }
 
 // ---------- Really deleting ----------

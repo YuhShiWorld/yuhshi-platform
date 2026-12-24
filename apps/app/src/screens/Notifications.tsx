@@ -103,6 +103,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
+    // A YuhDuet waits for your yes, or yours was answered.
+    else if (n.kind.startsWith('duet-')) nav.open('discover.duets');
     // YuhDrop: may you be shown clearly? The question opens over wherever you are.
     else if (n.kind === 'drop-ask' && n.link.dropId) openDropAsk(n.link.dropId);
     else if (n.kind === 'invite-joined') nav.open('profile.invite');
@@ -121,7 +123,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'work-moved') (n.subject ? openWork(nav, n.subject) : nav.open('discover.work-mine'));
     // Renewals and payouts (M5): your own plan or money, each opens where it is settled.
     else if (n.kind === 'renews-soon' || n.kind === 'ends-soon' || n.kind === 'renewed' || n.kind === 'renew-failed') nav.open('profile.paying');
-    else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped') nav.open('profile.getting-paid');
+    else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped' || n.kind === 'sale-asked') nav.open('profile.getting-paid');
+    else if (n.kind === 'bank-asked') nav.open('profile.receipts');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.

@@ -163,6 +163,10 @@
      "art": "suitcase"
     },
     {
+     "screen": "discover.duets",
+     "art": "friends"
+    },
+    {
      "screen": "discover.mine",
      "art": "notebook"
     }

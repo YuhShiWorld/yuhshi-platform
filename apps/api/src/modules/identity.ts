@@ -6,6 +6,7 @@ import { appOrigin, cleanDeviceName, clearedSessionCookie, createSession, hashTo
 import { fail, type AppContext } from '../server';
 import { seal, unseal } from '../seal';
 import { issueCode } from './security';
+import { BARRED_WORDS, barred, leavingOwner } from '../leave/join';
 import { settleVisit } from './points';
 import { SECURITY, requireConfirmed } from '../sign-in';
 import { openTicket, twoStepNeeded } from '../two-step';
@@ -67,9 +68,10 @@ export function identityModule(ctx: AppContext) {
       const name = normaliseUsername(typeof req.body?.username === 'string' ? req.body.username : '');
       if (!name) return fail(reply, 'invalid', 'Enter your username.', { field: 'username' });
       // The link and code go to the account's email, or by text message when it has only a phone number.
+      // An account waiting to be deleted is found too, so its owner can come back.
       const owner = (await ctx.db.query<{ email: string | null; email_confirmed_at: string | null; phone_sealed: string | null; phone_confirmed_at: string | null }>(
-        "SELECT u.email, u.email_confirmed_at, u.phone_sealed, u.phone_confirmed_at FROM usernames n JOIN users u ON u.id = n.owner_id WHERE n.name = $1 AND n.status = 'current'",
-        [name],
+        "SELECT email, email_confirmed_at, phone_sealed, phone_confirmed_at FROM users WHERE id = COALESCE($2, (SELECT owner_id FROM usernames WHERE name = $1 AND status = 'current'))",
+        [name, await leavingOwner(ctx.db, name)],
       ))[0];
       let codeId: string | null = null;
       let channel: 'email' | 'phone' = 'email';
@@ -98,6 +100,7 @@ export function identityModule(ctx: AppContext) {
         let user = (await tx.query<{ id: string }>('SELECT id FROM users WHERE email = $1', [email]))[0];
         let isNew = false;
         if (!user) {
+          if (await barred(tx, { email }, now)) return { barred: true as const };
           user = { id: newId('user', now.getTime()) };
           isNew = true;
           // The link proves the email: it is confirmed now (Sign-Up and Sign-In Framework).
@@ -120,6 +123,7 @@ export function identityModule(ctx: AppContext) {
         return { userId: user.id, sessionToken: created.token, sessionId: created.sessionId, isNew, next: links[0]!.next_path ?? null, shared };
       });
       if (!result) return fail(reply, 'invalid', 'This sign-in link has expired or was already used. Ask for a new one.');
+      if ('barred' in result) return fail(reply, 'forbidden', BARRED_WORDS);
       if ('twoStep' in result) return reply.send({ ok: true, twoStep: result.twoStep });
       if (req.body?.cookie === true) reply.header('set-cookie', sessionCookie(result.sessionToken, result.shared));
       return reply.send({ ok: true, ...result });

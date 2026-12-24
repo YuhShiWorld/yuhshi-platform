@@ -23,6 +23,7 @@ import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnSound, TurnVi
 import { isolate } from '../text-breaks';
 import { MomentCard } from '../components/MomentCard';
 import { SwapGame, SwapNote, type SwapRound } from '../components/SwapGame';
+import { TurnWing, type Wing } from '../components/TurnWing';
 import type { Navigate } from './Shell';
 
 /**
@@ -30,7 +31,7 @@ import type { Navigate } from './Shell';
  * turns (Share, Try, Switch), say yes to keeping in touch (Connect). Asking and turns work offline through the outbox.
  */
 type Person = { userId: string; displayName: string | null; username: string | null; country: string | null };
-type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null; file?: boolean; seconds?: number | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean; sign?: TurnSign };
+type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; wing?: Wing | null; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null; file?: boolean; seconds?: number | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean; sign?: TurnSign };
 export interface ExchangeView {
   id: string;
   status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
@@ -420,6 +421,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 codes={(x.role === 'asker' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
               />
             ) : null}
+            <TurnWing x={x} by={t.by} step={t.step} wing={t.wing ?? null} who={who} />
             {t.by === 'me' ? (
               <View style={{ gap: space.xs }}>
                 {i === newestMine ? (
