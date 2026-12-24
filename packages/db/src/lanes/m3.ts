@@ -442,4 +442,32 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX store_installs_shared ON store_installs (app_id) WHERE shared_at IS NOT NULL;
     `,
   },
+  {
+    // Apps in a business (registers/store.v1.json team): what an admin allows or marks as not for work, and the places
+    // the owner paid for. A person takes a place themselves; which person has one is only on their own install. The businesses themselves are session
+    // M5's and are made after this, so a closed one's rows are cleared by YuhStore's hourly job.
+    id: 'm3_007_team_apps',
+    sql: `
+      CREATE TABLE org_apps (
+        org_id  text        NOT NULL,
+        app_id  text        NOT NULL REFERENCES store_apps (id) ON DELETE CASCADE,
+        state   text        NOT NULL CHECK (state IN ('allowed', 'not-for-work')),
+        at      timestamptz NOT NULL,
+        PRIMARY KEY (org_id, app_id)
+      );
+      CREATE TABLE org_app_places (
+        -- What the checkout was asked for ("app_…|org_…|5|1"): a renewal of the same places comes back to the same line.
+        id        text        PRIMARY KEY,
+        org_id    text        NOT NULL,
+        app_id    text        NOT NULL REFERENCES store_apps (id) ON DELETE CASCADE,
+        places    integer     NOT NULL CHECK (places > 0),
+        order_id  text        NOT NULL,
+        until     timestamptz,
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX org_app_places_org ON org_app_places (org_id, app_id);
+      ALTER TABLE store_installs ADD COLUMN org_id text, ADD COLUMN place_at timestamptz;
+      CREATE INDEX store_installs_org ON store_installs (org_id, app_id) WHERE org_id IS NOT NULL;
+    `,
+  },
 ];

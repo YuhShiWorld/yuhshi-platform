@@ -127,6 +127,7 @@ export const plans: Record<string, Plan> = {
   // YuhStore: the developer's own apps, and what each person has and lets an app use (M3's own wording, m3-leave-tables.patch).
   store_developers: del('user_id'), store_apps: special('owner_id', 'Switched off and emptied where someone has it; otherwise deleted.', { others: ['checked_by'], files: ['code_key', 'live'] }), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
   store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts an app’s requests for a day.' }),
+  org_apps: none('Which apps a business chose for its team; no person.'), org_app_places: none('How many places a business paid for; no person.'),
   // YuhWork: the other person keeps the work, its messages and what was handed over.
   work_sellers: del('user_id'), work_services: special('owner_id', 'Emptied where someone has work from it; otherwise deleted.', { others: ['checked_by'] }), work_pictures: { what: 'none', why: 'Goes with its service.', files: ['storage_key'] },
   work_jobs: shared(['buyer_id', 'seller_id'], { why: 'The other person keeps the work.' }), work_stages: none('Goes with its work.'), work_notes: shared('user_id', { why: 'The other person keeps the messages.' }), work_deliveries: none('Goes with its work.'),

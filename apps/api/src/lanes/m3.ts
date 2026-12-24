@@ -6,10 +6,11 @@ import { shopPublicModule } from '../modules/shop-public';
 import { storeModule, sweepStore } from '../modules/store';
 import { sweepWork, workModule } from '../modules/work';
 import { connectModule } from '../store/connect';
+import { storeTeamModule } from '../store/team';
 import type { Lane } from './index';
 
 export const m3: Lane = {
-  modules: [marketModule, storeModule, connectModule, workModule, shopPublicModule, marketMoneyModule],
+  modules: [marketModule, storeModule, connectModule, storeTeamModule, workModule, shopPublicModule, marketMoneyModule],
   jobs: [
     { name: 'market-previews', every: 60_000, run: sweepMarket },
     { name: 'market-orders', every: 5 * 60_000, run: sweepOrders },

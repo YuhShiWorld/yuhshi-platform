@@ -6,7 +6,7 @@
  "kinds": [
   { "id": "mini-app", "what": "runs inside YuhShi in a sealed frame: one file, no network, no camera, microphone, files or storage of its own" },
   { "id": "connected-app", "what": "lives outside YuhShi and links with Sign in with YuhShi" },
-  { "id": "business-tool", "what": "for YuhOrg teams", "opens": false, "why": "YuhOrg teams come with YuhBusiness (session M5)" }
+  { "id": "business-tool", "what": "for YuhOrg teams", "opens": false, "why": "See team.businessTools" }
  ],
  "categories": ["learning", "calls", "business", "tools"],
  "uses": [
@@ -29,10 +29,19 @@
   "each": "Everyone has their own switches, their own progress and their own access",
   "ends": "With the family, a refund, the end of the month that was paid, a block between the two, or when the buyer stops sharing or removes it. What someone kept in the app stays if they get it themselves"
  },
+ "team": {
+  "what": "Apps for the people in a business (YuhBusiness). An owner or admin allows an app for the team or marks it as not for work; the owner pays for places in one payment, and each person takes one themselves",
+  "needs": "A YuhOrg plan that runs, to choose apps and to pay for places. Places already paid for go on without it",
+  "own": "It never reaches into anyone's own account: an app marked as not for work says so on its page, and whether someone has it on their own account stays theirs. The business sees how many places are taken, never by whom",
+  "placesMax": 1000,
+  "places": "Taken in the order people come; free again when someone removes the app or leaves. With fewer places than people, those who came first keep theirs",
+  "money": "The price where the owner lives, for each place, as one order. Money back for 14 days, like any app; monthly places renew like any monthly app",
+  "businessTools": "The kind stays closed: nothing yet needs more from a team than a mini app or a connected app gives, and names of colleagues are not YuhShi's to hand to a developer"
+ },
  "reviews": { "wordsMax": 600, "replyMax": 400, "stars": [1, 5] },
  "picksMax": 3,
  "checks": ["rules", "privacy", "accessibility", "works"],
  "order": ["how well the words match", "the person's languages", "works on YuhShi Lite, for people on Lite", "stars, once there are enough reviews", "newest"],
  "never": ["selling visibility, ranking or matching", "gambling or loot boxes", "selling or sharing members' data", "dark patterns", "ads aimed with YuhShi data", "asking people to pay outside YuhShi"],
- "waitsFor": ["the payment accounts (test mode until then)", "YuhOrg's allow list and one bill (YuhBusiness)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
+ "waitsFor": ["the payment accounts (test mode until then)", "the Mini apps button inside a G-YuhGo (session M2's calls)", "YuhDev's own site for developers (session M)"]
 }
