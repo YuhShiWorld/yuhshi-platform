@@ -60,7 +60,7 @@ export function Permissions({ nav }: { nav: Navigate }) {
         </Padded>
       ) : null}
       <Section>
-        {shown.map((id) => <Row key={id} leading={<IconTile row icon={permission(id).icon as IconName} />} title={w.t(`perm.${id}` as WordKey)} detail={w.t(`perm.is.${now[id]}`)} onPress={() => show(id)} testID={`permission-${id}`} />)}
+        {shown.map((id) => <Row key={id} leading={<IconTile row icon={permission(id).icon as IconName} />} title={w.t(`perm.${id}` as WordKey)} detail={w.t(`perm.is.${now[id]}`)} detailTone={now[id] === 'blocked' ? 'error' : ['allowed', 'on', 'safe'].includes(now[id]) ? 'success' : undefined} onPress={() => show(id)} testID={`permission-${id}`} />)}
       </Section>
       <Section title={w.t('perm.device')}>
         <Padded><View style={{ paddingVertical: space.md }}><Text variant="body.secondary" tone="secondary">{w.t('perm.deviceLine')}</Text></View></Padded>

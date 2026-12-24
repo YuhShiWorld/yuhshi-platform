@@ -22,6 +22,9 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
+import { roomSender } from './peer-media';
+import { useCallMedia } from './use-media';
+import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck, sendWhenBack } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
@@ -111,11 +114,13 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const fold = compact || width < 600;
   const reduced = useReducedMotion();
   const [view, setView] = useState(room);
-  const [local, setLocal] = useState<MediaStream | null>(null);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
-  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
-  const [cameraTry, setCameraTry] = useState(0);
+  // Your camera and microphone (rule "permissions"), at the free height: the group server sends each phone only the size it can show.
+  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: NOW.quality.free.height });
+  const localNow = useRef(local);
+  localNow.current = local;
+  const sender = useRef<ReturnType<typeof roomSender> | null>(null);
   const [micOn, setMicOn] = useState(true);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
@@ -215,28 +220,6 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
     local?.getVideoTracks().forEach((t) => (t.enabled = camOn && !onBreak && !videoOut));
   }, [local, micOn, camOn, onBreak, videoOut]);
 
-  // Your camera, at the free height (the group server sends each phone only the size it can show).
-  useEffect(() => {
-    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) return setCamera('none');
-    setCamera('asking');
-    let live = true;
-    let got: MediaStream | null = null;
-    md.getUserMedia({ video: { facingMode: 'user', height: { ideal: NOW.quality.free.height } }, audio: true }).then(
-      (s) => {
-        if (!live) return s.getTracks().forEach((t) => t.stop());
-        got = s;
-        setLocal(s);
-        setCamera('on');
-      },
-      (e: DOMException) => live && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
-    );
-    return () => {
-      live = false;
-      got?.getTracks().forEach((t) => t.stop());
-    };
-  }, [cameraTry]);
-
   // Who is in the room, every couple of seconds; the room ending, or you being out of it, ends the screen.
   useEffect(() => {
     let live = true;
@@ -261,7 +244,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
 
   // The group server: your picture goes up once; everyone else's comes down at the size this screen shows.
   useEffect(() => {
-    if (PREVIEW || camera === 'asking' || typeof RTCPeerConnection === 'undefined') return;
+    if (PREVIEW || !settled || typeof RTCPeerConnection === 'undefined') return;
     let live = true;
     let leave = () => undefined as void;
     void (async () => {
@@ -284,16 +267,19 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
         .on(lk.RoomEvent.ActiveSpeakersChanged, (ps) => setSpeaking(new Set(ps.map((p) => p.identity))));
       await r.connect(pass.data.url, pass.data.token);
       if (!live) return void r.disconnect();
-      for (const t of local?.getTracks() ?? []) await r.localParticipant.publishTrack(t, { simulcast: t.kind === 'video' });
+      sender.current = roomSender(r);
+      sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
       setCaptionLink(null);
+      sender.current = null;
       leave();
     };
-  }, [room.id, camera, local, session]);
+  }, [room.id, settled, session]);
+  useEffect(() => sender.current?.(local), [local]);
 
   // In the preview nobody is on the other end: whoever is in takes turns speaking, so the ring can be seen.
   useEffect(() => {
@@ -431,7 +417,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
         testID={`group-tile-${p.userId}`}
       >
         {self && camera !== 'on' ? (
-          <SelfCameraOff state={camera} roomy={!small && grid.w >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
+          <SelfCameraOff state={camera} roomy={!small && grid.w >= SELF_ROOMY} onRetry={retryCamera} />
         ) : showVideo ? (
           <VideoTile stream={self ? local : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self} soft={false} label={label} testID={`group-${p.userId}`} />
         ) : (
@@ -444,6 +430,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
             )}
           </View>
         )}
+        {self && local ? <MediaDot /> : null}
         {/* Who it is, at the foot of each picture: flag, name, Host. Never a number or a rank. */}
         {small ? null : (
           <View style={{ position: 'absolute', bottom: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">

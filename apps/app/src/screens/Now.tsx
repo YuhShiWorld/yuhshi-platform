@@ -25,6 +25,9 @@ import { PREVIEW } from '../settings';
 import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
+import { answerLines, offerLines, receivedMedia, sendMedia } from '../calls/peer-media';
+import { useCallMedia } from '../calls/use-media';
+import { MediaDot } from '../components/PermissionsHost';
 import { KeepUpPill } from '../components/KeepUp';
 import { hopCountries, useHopCountry } from '../calls/meet-now';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
@@ -396,11 +399,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const { width, height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const [view, setView] = useState(call);
-  const [local, setLocal] = useState<MediaStream | null>(null);
   const [remote, setRemote] = useState<MediaStream | null>(null);
-  // off: the camera was refused (blocked); none: no camera, or it could not be opened (busy in another app).
-  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
-  const [cameraTry, setCameraTry] = useState(0);
   const [notSent, setNotSent] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
@@ -428,6 +427,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const other = view.other;
   // Kept in its own direction inside right-to-left words ("اتصال Kofi Boateng ضعيف").
   const name = isolate(other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone')));
+  // Your camera and microphone (rule "permissions"), at the plan's height: HD on Wi-Fi in Plus, 360p otherwise.
+  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height, name });
+  const localNow = useRef(local);
+  localNow.current = local;
   // YuhGo (registers/calls.v1.json): rings until answered, no softened start, no Next; the same call otherwise.
   const go = (call.kind ?? 'hop') === 'go';
   const ringing = Boolean(view.ringing);
@@ -511,32 +514,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     local?.getVideoTracks().forEach((t) => (t.enabled = camOn && !onBreak && !videoOut));
   }, [local, micOn, camOn, onBreak, videoOut]);
 
-  // Your camera, at the plan's height: HD on Wi-Fi in Plus, 360p otherwise (registers/now.v1.json quality).
-  useEffect(() => {
-    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) return setCamera('none');
-    setCamera('asking');
-    let live = true;
-    let got: MediaStream | null = null;
-    const h = plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height;
-    md.getUserMedia({ video: { facingMode: 'user', height: { ideal: h } }, audio: true }).then(
-      (s) => {
-        if (!live) return s.getTracks().forEach((t) => t.stop());
-        got = s;
-        setLocal(s);
-        setCamera('on');
-      },
-      (e: DOMException) => live && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
-    );
-    return () => {
-      live = false;
-      got?.getTracks().forEach((t) => t.stop());
-    };
-  }, [plus, cameraTry]);
 
   // The connection: through the relay only. The preview has nobody on the other end, so a sample picture stands in.
   useEffect(() => {
-    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || camera === 'asking' || ringing) return;
+    if (PREVIEW || typeof RTCPeerConnection === 'undefined' || !settled || ringing) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const waiting: RTCIceCandidateInit[] = [];
@@ -547,8 +528,12 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current = p;
       // Made on both phones before the offer, with the same number, so no second offer is needed.
       setCaptionChannel(p.createDataChannel('yuh-captions', { negotiated: true, id: 7 }));
-      local?.getTracks().forEach((t) => p.addTrack(t, local));
-      p.ontrack = (e) => setRemote(e.streams[0] ?? null);
+      // One line each way for sound and picture, so the camera can be turned on, or shut by Quick hide, in the call.
+      if (call.makesOffer) {
+        offerLines(p);
+        await sendMedia(p, localNow.current);
+      }
+      p.ontrack = () => setRemote(receivedMedia(p));
       p.onicecandidate = (e) => e.candidate && void session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'candidate', body: e.candidate.toJSON() });
       if (call.makesOffer) {
         await p.setLocalDescription(await p.createOffer());
@@ -563,6 +548,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
           for (const s of r.data.signals ?? []) {
             if (s.kind === 'offer') {
               await p.setRemoteDescription(s.body as RTCSessionDescriptionInit);
+              answerLines(p);
+              await sendMedia(p, localNow.current);
               await p.setLocalDescription(await p.createAnswer());
               await session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'answer', body: p.localDescription?.toJSON() });
             } else if (s.kind === 'answer') await p.setRemoteDescription(s.body as RTCSessionDescriptionInit);
@@ -582,7 +569,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current = null;
       setCaptionChannel(null);
     };
-  }, [call.id, call.makesOffer, camera, local, session, ringing]);
+  }, [call.id, call.makesOffer, settled, session, ringing]);
+  useEffect(() => {
+    if (pc.current) void sendMedia(pc.current, local);
+  }, [local]);
 
   // Ringing (YuhGo): wait for the answer; a decline or no answer comes back as how the last call ended.
   useEffect(() => {
@@ -686,7 +676,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const selfPicture = (
     <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
       {camera !== 'on' ? (
-        <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={() => setCameraTry((n) => n + 1)} />
+        <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={retryCamera} />
       ) : camOn && !onBreak && !videoOut ? (
         <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" />
       ) : (
@@ -694,6 +684,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
           <Icon name="camera-off" color={cinema.inkSoft} />
         </View>
       )}
+      {local ? <MediaDot /> : null}
     </View>
   );
   const phrases = phrasesFor(other?.languages ?? []);
@@ -931,10 +922,10 @@ export const SELF_ROOMY = 150;
  * ask twice); no camera, or one busy in another app: says so and offers Try again. Roomy tiles (tablets, computers)
  * also show what to do; small ones read it out.
  */
-export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none'; roomy: boolean; onRetry: () => void }) {
+export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'off' | 'none' | 'quiet'; roomy: boolean; onRetry: () => void }) {
   const { w } = useApp();
   const cinema = cinemaFor('dark');
-  const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : w.t('now.noCamera');
+  const title = state === 'asking' ? w.t('now.cameraAsking') : state === 'off' ? w.t('now.cameraBlocked') : state === 'quiet' ? w.t('perm.self.quiet') : w.t('now.noCamera');
   const line = state === 'off' ? w.t('now.cameraBlockedLine') : state === 'none' ? w.t('now.noCameraLine') : null;
   const settings = state === 'off' && canOpenSettings;
   return (
@@ -945,7 +936,7 @@ export function SelfCameraOff({ state, roomy, onRetry }: { state: 'asking' | 'of
         {line && roomy ? <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{line}</Text> : null}
       </View>
       {state === 'asking' ? null : (
-        <PassThroughPill label={w.t(settings ? 'create.openSettings' : 'create.tryAgain')} onPress={settings ? openSettings : onRetry} testID="now-camera-retry" />
+        <PassThroughPill label={w.t(settings ? 'create.openSettings' : state === 'quiet' ? 'perm.self.turnOn' : 'create.tryAgain')} onPress={settings ? openSettings : onRetry} testID="now-camera-retry" />
       )}
     </View>
   );

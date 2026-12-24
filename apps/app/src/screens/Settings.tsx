@@ -24,6 +24,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="video" title={w.t('video.settings')} detail={w.t(`video.quality.${prefs.videoQuality}`)} onPress={() => nav.open('settings.video')} testID="open-video-settings" />
         <Row icon="notifications" title={w.t('notifications.settingsTitle')} detail={w.t('notifications.settingsDetail')} onPress={() => nav.open('settings.notifications')} testID="open-notification-settings" />
         <Row icon="send" title={w.t('emails.title')} detail={w.t('emails.row')} onPress={() => nav.open('settings.emails')} testID="open-emails" />
+        <Row icon="settings" title={w.t('perm.title')} detail={w.t('perm.row')} onPress={() => nav.open('settings.permissions')} testID="open-permissions" />
         <Row icon="safety" title={w.t('safety.title')} detail={w.t('safety.report')} onPress={() => nav.open('settings.safety')} testID="open-safety" />
         <Row icon="lock" title={w.t('settings.security')} onPress={() => nav.open('settings.security')} testID="open-security" />
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />
