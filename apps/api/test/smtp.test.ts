@@ -1,6 +1,7 @@
 /** Real email through any email company (build session M1), against a pretend server that speaks SMTP. */
 import { describe, expect, it } from 'vitest';
-import { headerWords, SmtpEmailProvider, smtpFromSettings, type SmtpWire } from '../src/smtp';
+import { MemoryVault, vaultName, type EmailProvider } from '@yuhshi/providers';
+import { ConnectedEmail, headerWords, SmtpEmailProvider, smtpFromSettings, type SmtpWire } from '../src/smtp';
 
 function server(refuse: Record<string, string> = {}) {
   const said: string[] = [];
@@ -68,4 +69,19 @@ describe('SMTP', () => {
     expect(() => smtpFromSettings({ SMTP_HOST: 'mail.example' })).toThrow('user name and a password');
     expect(headerWords('Plain words')).toBe('Plain words');
   });
+});
+
+it('the email company connected in the Console is used within a minute, and the fallback until then', async () => {
+  const vault = new MemoryVault();
+  const sent: string[] = [];
+  const by = (name: string): EmailProvider => ({ name, send: async () => void sent.push(name) });
+  let clock = 0;
+  const mail = new ConnectedEmail(vault, 'test', by('none'), (s) => by(`${s.host}:${s.port}:${s.user}`), () => clock);
+  const letter = {} as Parameters<EmailProvider['send']>[0];
+  await mail.send(letter);
+  for (const [k, v] of [['host', 'smtp.example.com'], ['port', '465'], ['user', 'yuhshi'], ['password', 'secret']] as const) await vault.put(vaultName('email-company', 'test', k), v);
+  await mail.send(letter);
+  clock = 61_000;
+  await mail.send(letter);
+  expect(sent).toEqual(['none', 'none', 'smtp.example.com:465:yuhshi']);
 });

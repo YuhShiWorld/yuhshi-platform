@@ -5,6 +5,7 @@
     "first": "Google Cloud (owner, 2026-12-02), with its own deploy scripts in infra/gcloud.",
     "others": "Owner, 2026-12-18: \"I can also use a different service for this and not only google cloud\". Nothing is tied to one provider: the parts below run anywhere, and only the deploy script is per provider.",
     "portable": {
+      "web": "apps/edge/Dockerfile runs on the same container services: one image, started once with YUHSHI_SERVE=app and once with YUHSHI_SERVE=site, with YUHSHI_API_ORIGIN.",
       "api": "apps/api/Dockerfile runs on any container service (Cloud Run, AWS App Runner or ECS, Azure Container Apps, Fly.io, Render, Railway, DigitalOcean App Platform, any server with Docker).",
       "database": "Any PostgreSQL 17 (DATABASE_URL): Cloud SQL, Amazon RDS, Azure Database, Neon, Supabase, DigitalOcean, or a server of our own.",
       "media": "Cloud Storage (YUHSHI_FILES_BUCKET) or any S3-compatible storage (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY): Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, DigitalOcean Spaces, MinIO.",
@@ -31,8 +32,28 @@
         "YUHSHI_VAULT": "google",
         "YUHSHI_FILES_BUCKET": "<project>-media",
         "YUHSHI_PARTNER_ENV": "test on staging, live on live",
-        "DATABASE_URL": "from Secret Manager: database/<environment>/url"
-      }
+        "DATABASE_URL": "from Secret Manager: database/<environment>/url",
+        "SITE_ORIGIN": "https://yuhshi.com on live, https://staging.yuhshi.com on staging",
+        "YUHSHI_H2C": "1: HTTP/2 all the way, because Cloud Run takes at most 32 MiB in one HTTP/1 request"
+      },
+      "clock": "Its processor stays awake between requests (--no-cpu-throttling): reminders, checks and payments run on the API's own clock.",
+      "host": "api.yuhshi.com",
+      "hostIs": "Partners' notices only (registers/connectors.v1.json webhookBase); people reach the API through app.yuhshi.com"
+    },
+    {
+      "id": "web",
+      "what": "YuhShi's two web addresses from one image: the app with the Console (/staff) and the way to the API, and the public site (apps/edge)",
+      "runsOn": "Cloud Run",
+      "image": "apps/edge/Dockerfile",
+      "services": { "app": "app.yuhshi.com", "site": "yuhshi.com" },
+      "size": { "cpu": 1, "memory": "1Gi", "timeoutSeconds": 3600 },
+      "env": {
+        "YUHSHI_SERVE": "app or site",
+        "YUHSHI_API_ORIGIN": "where the API answers",
+        "YUHSHI_H2C": "1, as for the API",
+        "YUHSHI_PRIVATE_PASSWORD": "staging only, from Secret Manager: private/<environment>/password"
+      },
+      "headers": "What each address may use at all (Permissions-Policy) comes from registers/permissions.v1.json pages; the app also says it can never be shown inside another page"
     },
     {
       "id": "database",
@@ -77,7 +98,7 @@
       "keys": "scan/<environment>/secret in Secret Manager, made by deploy.sh if missing; scan/<environment>/url says where it is. Until the server answers, new files wait and say they are being checked"
     }
   ],
-  "staging": "On staging the hosts are rooms.staging.yuhshi.com, relay.staging.yuhshi.com and scan.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it.",
+  "staging": "On staging the hosts are rooms.staging.yuhshi.com, relay.staging.yuhshi.com and scan.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it: app.staging.yuhshi.com and staging.yuhshi.com ask for one password first (infra/gcloud/settings.sh).",
   "dns": "Cloud DNS zone yuhshi-com when the owner moves yuhshi.com's DNS there; otherwise deploy.sh prints the A records to add at the current DNS provider.",
   "github": {
     "variables": ["GCP_PROJECT", "GCP_WORKLOAD_IDENTITY_PROVIDER", "GCP_DEPLOY_SERVICE_ACCOUNT"],

@@ -15,12 +15,19 @@ account is set up. What runs where: `registers/hosting.v1.json`.
 
 3. Save the three values it prints in GitHub (Settings › Secrets and variables › Actions › Variables). They are not
    secret: no key ever leaves Google.
-4. Either move yuhshi.com's DNS to Cloud DNS (zone `yuhshi-com`), or add the records the first deploy prints at the
-   current DNS provider.
+4. Tell Google that yuhshi.com is yours, so it may answer at app.yuhshi.com and the other names: in Cloud Shell run
+   `gcloud domains verify yuhshi.com`, add the one TXT record the page shows at yuhshi.com's DNS provider, and press
+   Verify. Then add `deploy@…` (the third value of step 3) as an owner on that same page (Settings › Users and
+   permissions), because the deploys run under that name.
+5. Either move yuhshi.com's DNS to Cloud DNS (zone `yuhshi-com`), or add the records the first deploy prints at the
+   current DNS provider. Google makes the certificates by itself, usually within the hour.
+6. In Cloud Shell run `bash infra/gcloud/settings.sh staging`: it asks for the password of the private test address and
+   for the email company's four values, and keeps them in Secret Manager. Nothing typed is shown.
+7. Open https://app.staging.yuhshi.com on any phone and type that password once; it is remembered for 30 days.
 
 ## What happens then, by itself
 
-- Every change merged to main deploys to staging (the API on Cloud Run, PostgreSQL on Cloud SQL, the media bucket, the
+- Every change merged to main deploys to staging (the API, the app with the Console and the public site on Cloud Run, PostgreSQL on Cloud SQL, the media bucket, the
   room server and the relay on Compute Engine, keys in Secret Manager made once and never printed).
 - Live deploys only when started by hand (Actions › Deploy to Google Cloud › live). The API refuses to start on live
   until real partners are connected (L4), so nothing reaches people early.
@@ -32,9 +39,11 @@ account is set up. What runs where: `registers/hosting.v1.json`.
 | --- | --- |
 | `bootstrap.sh` | The owner's one-time set-up: projects, billing, Google services, budget alerts, keyless GitHub sign-in |
 | `deploy.sh` | Makes or updates everything in one project; safe to run again |
+| `settings.sh` | The owner's own settings: the private test address's password and the email company, typed once, never shown |
 | `../servers/rooms-startup.sh` | The room server (LiveKit with Caddy for its certificate), set up at each boot |
 | `../servers/relay-startup.sh` | The relay (coturn with a Let's Encrypt certificate), set up at each boot; never relays into private networks |
 | `../../apps/api/Dockerfile` | The API container, with the LGPL FFmpeg build (G10); CI builds and starts it on every change |
+| `../../apps/edge/Dockerfile` | app.yuhshi.com and yuhshi.com from one image: the app's files, the Console, the public site, the way to the API and the private door; CI builds and starts it on every change |
 | `../../.github/workflows/deploy.yml` | Runs the above; says "not set up yet" and stops until the three values are saved |
 
 ## Cost estimate (staging, one European region, before traffic)

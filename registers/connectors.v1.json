@@ -2081,6 +2081,50 @@
    "countries": "global"
   },
   {
+   "id": "email-company",
+   "name": "Email company (Amazon SES, or any other)",
+   "roles": [
+    "email"
+   ],
+   "status": "ready",
+   "integration": "smtp",
+   "fields": [
+    {
+     "id": "host",
+     "label": "Server",
+     "secret": false,
+     "hint": "For Amazon SES in Ireland: email-smtp.eu-west-1.amazonaws.com"
+    },
+    {
+     "id": "port",
+     "label": "Port",
+     "secret": false,
+     "hint": "465"
+    },
+    {
+     "id": "user",
+     "label": "User name",
+     "secret": false,
+     "hint": "The SMTP user name, not the one you sign in to the company with"
+    },
+    {
+     "id": "password",
+     "label": "Password",
+     "secret": true,
+     "hint": "The SMTP password that belongs to it"
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://aws.amazon.com/ses",
+   "docs": "https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html",
+   "test": "manual",
+   "coverage": "worldwide",
+   "note": "Every email YuhShi sends (registers/emails.v1.json) leaves through this one company, over TLS. Any company that takes SMTP works. The first staff sign-in needs it too, so infra/gcloud/settings.sh can set it before the Console is open.",
+   "countries": "global"
+  },
+  {
    "id": "google-web-risk",
    "name": "Google Web Risk",
    "roles": [

@@ -55,7 +55,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/fetch-ffmpeg.sh "$GITHUB_WORKSPACE/.ffmpeg"
-      - name: Build and push the API image
+      - name: Build and push the two images
         if: steps.ready.outputs.go == 'yes'
         id: image
         run: |
@@ -69,6 +69,10 @@ jobs:
           docker build -f apps/api/Dockerfile -t "$image" .
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
+          web="$region-docker.pkg.dev/$project/yuhshi/web:${{ github.event.workflow_run.head_sha || github.sha }}"
+          docker build -f apps/edge/Dockerfile -t "$web" .
+          docker push "$web"
+          echo "web=$web" >> "$GITHUB_OUTPUT"
       - name: Deploy
         if: steps.ready.outputs.go == 'yes'
-        run: infra/gcloud/deploy.sh "$TARGET" "${{ steps.image.outputs.image }}"
+        run: infra/gcloud/deploy.sh "$TARGET" "${{ steps.image.outputs.image }}" "${{ steps.image.outputs.web }}"

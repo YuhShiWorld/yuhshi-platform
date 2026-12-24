@@ -122,7 +122,7 @@ jobs:
   # perfectly on all devices and browsers if applicable across the entire YuhShi ecosystem"), for the screens people
   # use most and everywhere people write. Chromium above covers Chrome, Edge, Android and Samsung Internet.
   other-browsers:
-    # In three parts for each browser (2026-12-24: Firefox was cut off at 25 minutes on main as screens were added).
+    # In five parts for each browser (2026-12-24: Firefox was cut off at 25 minutes as screens were added).
     name: App screens in ${{ matrix.browser }} (part ${{ matrix.part }} of 5)
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -281,12 +281,41 @@ jobs:
       - name: Server scripts are valid
         run: for f in infra/gcloud/*.sh infra/servers/*.sh scripts/fetch-ffmpeg.sh; do bash -n "$f"; done
 
+  # The two web addresses' container (registers/hosting.v1.json web): built as the deploy workflow builds it, started as
+  # each address, and asked for its pages over the same HTTP/2 Cloud Run uses.
+  web-container:
+    name: Web container
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: docker build -f apps/edge/Dockerfile -t yuhshi-web .
+      - name: Both addresses open
+        run: |
+          docker run -d --name app -p 8081:8080 -e YUHSHI_SERVE=app -e YUHSHI_H2C=1 -e YUHSHI_API_ORIGIN=http://127.0.0.1:9 yuhshi-web
+          docker run -d --name site -p 8082:8080 -e YUHSHI_SERVE=site -e YUHSHI_H2C=1 -e YUHSHI_API_ORIGIN=http://127.0.0.1:9 yuhshi-web
+          docker run -d --name private -p 8083:8080 -e YUHSHI_SERVE=site -e YUHSHI_H2C=1 -e YUHSHI_API_ORIGIN=http://127.0.0.1:9 -e YUHSHI_PRIVATE_PASSWORD=only-for-this-check yuhshi-web
+          ask() { # address, what comes back
+            for i in $(seq 1 60); do
+              code=$(curl -s --http2-prior-knowledge -o /dev/null -w '%{http_code}' "$1" || true)
+              [ "$code" = "$2" ] && { echo "$1 answered $code"; return 0; }
+              sleep 2
+            done
+            echo "$1 answered $code, not $2"; docker logs app | tail -30; docker logs site | tail -30; return 1
+          }
+          ask http://127.0.0.1:8081/home 200
+          ask http://127.0.0.1:8081/staff 200
+          ask http://127.0.0.1:8081/v1/me 502
+          ask http://127.0.0.1:8082/en 200
+          ask http://127.0.0.1:8083/en 401
+
   # The one check main requires keeps its name: it passes only when every job above passed (a skipped or cancelled
   # job counts as a failure here), so main still accepts only changes that pass everything.
   check:
     name: Typecheck, test, build
     runs-on: ubuntu-latest
-    needs: [session-files, build, app-screens, other-browsers, web-screens, api-container]
+    needs: [session-files, build, app-screens, other-browsers, web-screens, api-container, web-container]
     if: always()
     steps:
       - name: Every job passed
