@@ -29,5 +29,5 @@
  },
  "order": ["how well the words match", "the person's languages", "newest"],
  "never": ["public ratings or counts", "paid places", "contact details, outside links or payments outside YuhShi", "homework, essays or exams to hand in", "likes, reviews or people to keep up with for money", "adult content", "fakes of real people", "anything physical or anywhere you have to go"],
- "waitsFor": ["payments through the one checkout, with a kind for YuhWork stages (M5)", "the identity and payout partners for seller checks", "a malware scanning service (every file's type is read from its bytes until then)"]
+ "waitsFor": ["the payment, identity and payout partners' accounts (test mode until then)", "the virus-scanning service's account (files say they are not checked until then)"]
 }

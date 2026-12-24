@@ -4,13 +4,14 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
 import { safety } from '@yuhshi/registers';
 import { marketCategory, SALE_WAYS, type SaleWay } from '@yuhshi/registers/market';
 import { call } from '../lib/api';
+import { FileCheckWords, type FileCheck } from './FileCheckWords';
 
 /**
  * The YuhMarket desk (session M3). Content staff check every item before anyone sees it and approve sellers in twos;
  * safety staff take items down, pause sellers and decide order problems. Nobody decides on their own item or order, and
  * YuhShi never holds the money: a decision only tells the licensed partner whose it is.
  */
-interface MarketFile { id: string; name: string; bytes: number; ext: string; clip: { kind: 'audio' | 'video'; status: string; seconds: number } | null }
+interface MarketFile { id: string; name: string; bytes: number; ext: string; check?: FileCheck; clip: { kind: 'audio' | 'video'; status: string; seconds: number } | null }
 interface Waiting {
   id: string; code: string; category: string; title: string; about: string; languages: string[]; prices: { free?: true } & Partial<Record<SaleWay, number>>; sample: string | null;
   culture: 'mine' | 'advisor' | null; whatsNew: string | null; files: MarketFile[]; clip: MarketFile | null; pictures: { id: string; status: string }[];
@@ -136,8 +137,8 @@ function ItemCard({ l, announce, done }: { l: Waiting; announce: Announce; done:
       <ul className="partners" aria-label="Files people get">
         {l.files.map((f) => (
           <li key={f.id}>
-            <span className="pname break">{f.name} <span className="muted small">{size(f.bytes)}</span></span>
-            <a className="button secondary" href={`${base}/file/${f.id}`} aria-label={`Download ${f.name}`}>Download</a>
+            <span className="pname break">{f.name} <span className="muted small">{size(f.bytes)}</span><br /><FileCheckWords check={f.check} /></span>
+            {f.check === 'harmful' ? null : <a className="button secondary" href={`${base}/file/${f.id}`} aria-label={`Download ${f.name}`}>Download</a>}
           </li>
         ))}
       </ul>

@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { work as W } from '@yuhshi/registers/work';
 import { call } from '../lib/api';
 import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Announce } from './MarketViews';
+import { FileCheckWords, type FileCheck } from './FileCheckWords';
 
 /**
  * The YuhWork desk (session M3). Content staff check every service before anyone sees it. Safety staff take a service
@@ -13,7 +14,7 @@ import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Annou
 interface Waiting { id: string; code: string; category: string; title: string; about: string; languages: string[]; from: number | null; days: number | null; pictures: { id: string; status: string }[]; by: string | null; country: string | null; own: boolean; isUpdate: boolean }
 interface Found { id: string; code: string; title: string; category: string; by: string | null; shown: boolean; takenDown: boolean; own: boolean; reasons: string[] }
 interface Open { id: string; title: string; problem: boolean; reasons: string[] }
-interface FileRow { id: string; name: string; bytes: number }
+interface FileRow { id: string; name: string; bytes: number; check?: FileCheck }
 interface Job {
   id: string; title: string; brief: string; quoteNote: string | null; briefFiles: FileRow[];
   stages: { id: string; n: number; title: string; what: string; amount: number; days: number; revisions: number; number: string | null; step: string | null; dueAt: string | null; late: boolean; deliveries: { id: string; n: number; words: string; changes: string | null; at: string; files: FileRow[] }[] }[];
@@ -159,7 +160,7 @@ function JobCard({ j }: { j: Open }) {
     setJob(r.job);
     setOpen(true);
   };
-  const files = (rows: FileRow[]) => (rows.length ? <ul className="stack-sm">{rows.map((f) => <li key={f.id} className="small break"><a href={`/internal/v1/work/jobs/${j.id}/files/${f.id}`}>{f.name}, {size(f.bytes)}</a></li>)}</ul> : null);
+  const files = (rows: FileRow[]) => (rows.length ? <ul className="stack-sm">{rows.map((f) => <li key={f.id} className="small break">{f.check === 'harmful' || f.check === 'checking' ? <span>{f.name}, {size(f.bytes)}</span> : <a href={`/internal/v1/work/jobs/${j.id}/files/${f.id}`}>{f.name}, {size(f.bytes)}</a>}<br /><FileCheckWords check={f.check} /></li>)}</ul> : null);
   return (
     <li className="card review" data-part="card">
       <div className="stack-sm">
