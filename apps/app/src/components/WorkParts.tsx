@@ -58,7 +58,7 @@ export function FileLine({ jobId, file, onRemove, onProblem }: { jobId: string; 
         <Text variant="meta.footnote" tone="secondary">{w.size(file.bytes)}</Text>
         <FileCheckLine check={file.check} who={onRemove ? 'mine' : 'work'} id={file.id} />
       </View>
-      {file.check === 'harmful' ? null : <IconButton icon="download" accessibilityLabel={w.t('work.download', { name: file.name })} onPress={() => void saveFile({ url: `${platform.apiBase}/v1/work/jobs/${jobId}/files/${file.id}`, name: file.name, ...(headers ? { headers } : {}) }).then((r) => r === 'failed' && onProblem(w.t('work.downloadFailed')))} testID={`work-file-get-${file.id}`} />}
+      {file.check === 'harmful' || file.check === 'checking' ? null : <IconButton icon="download" accessibilityLabel={w.t('work.download', { name: file.name })} onPress={() => void saveFile({ url: `${platform.apiBase}/v1/work/jobs/${jobId}/files/${file.id}`, name: file.name, ...(headers ? { headers } : {}) }).then((r) => r === 'failed' && onProblem(w.t('work.downloadFailed')))} testID={`work-file-get-${file.id}`} />}
       {onRemove ? <IconButton icon="delete" accessibilityLabel={w.t('work.takeOut', { name: file.name })} onPress={onRemove} testID={`work-file-remove-${file.id}`} /> : null}
     </View>
   );

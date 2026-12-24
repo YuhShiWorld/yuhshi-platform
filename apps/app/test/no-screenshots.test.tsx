@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { market } from '@yuhshi/registers/market';
 import { App } from '../src/App';
 import { fakeApi, fakeDevice } from './fakes';
@@ -52,6 +52,18 @@ describe('screenshots of a preview', () => {
 });
 
 describe('what the virus check says', () => {
+  it('a file still being checked says so, and the page asks again without touching what was typed', async () => {
+    const listing = (check: string) => ({ id: 'lst_9', code: 'k7m2p9q9', category: 'ebooks', title: 'Lagos nights', about: 'A novella.', languages: ['en'], offline: true, prices: { free: true }, sample: null, culture: null, whatsNew: null, state: 'draft', reason: null, onSale: false, paused: false, takenDown: false, hasLive: false, changed: true, files: [{ id: 'f1', name: 'Lagos.pdf', bytes: 9, ext: 'pdf', check, clip: null }], clip: null, pictures: [], keeps: {}, missing: [] });
+    const answers = { '/v1/market/selling': { seller: { ageChecked: true, rulesRead: true, asked: false, identity: false, payout: false, approved: false, paused: null }, listings: [listing('checking')] } };
+    await open('/market/selling', answers);
+    (await screen.findByTestId('market-listing-lst_9', {}, { timeout: 8000 })).click();
+    expect((await screen.findByTestId('file-check-f1', {}, { timeout: 8000 })).textContent).toBe('Checking for viruses');
+    fireEvent.change(screen.getByTestId('market-edit-title'), { target: { value: 'Lagos nights, second try' } });
+    answers['/v1/market/selling'].listings = [listing('harmful')];
+    await waitFor(() => expect(screen.getByTestId('file-check-f1').textContent).toMatch(/add a clean one/), { timeout: 18000 });
+    expect((screen.getByTestId('market-edit-title') as HTMLInputElement).value).toBe('Lagos nights, second try');
+  }, 40000);
+
   it('a harmful file in the library has no Download and says what to do; a clean one says nothing', async () => {
     const file = (id: string, check: string) => ({ id, name: `${id}.pdf`, bytes: 9, ext: 'pdf', check });
     await open('/market/library', { '/v1/market/library': { items: [{ ...card, way: 'once', gotAt: '2026-12-20T10:00:00.000Z', until: null, orderId: null, whatsNew: null, files: [file('bad', 'harmful'), file('good', 'clean'), file('new', 'none')] }] } });

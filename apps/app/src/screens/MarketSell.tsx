@@ -157,6 +157,18 @@ export function MarketEdit({ nav }: { nav: Navigate }) {
       else setProblem({ message: problemWords(w, r) ?? w.t('market.itemGone') });
     });
   }, [session, w, fill]);
+  // While a file is being checked for viruses, only what the check says is asked again; nothing typed is touched.
+  const checking = Boolean(l?.files.some((f) => f.check === 'checking'));
+  useEffect(() => {
+    if (!checking) return;
+    const t = setInterval(() => {
+      void session.api.get<Selling>('/v1/market/selling').then((r) => {
+        const mine = r.ok ? r.data.listings.find((x) => x.id === id.current) : undefined;
+        if (mine) setListing((was) => was && { ...was, files: was.files.map((f) => ({ ...f, check: mine.files.find((x) => x.id === f.id)?.check ?? f.check })) });
+      });
+    }, 15_000);
+    return () => clearInterval(t);
+  }, [checking, session]);
 
   const ways = useMemo(() => (category ? waysFor(category) : []), [category]);
   const lowest = Math.min(...ways.map((x) => centsOf(amounts[x] ?? '') || Infinity).concat(Infinity));
