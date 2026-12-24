@@ -2,7 +2,8 @@
  * Every minute: files not checked yet are sent to the scanning service, and it is asked about the ones it has. Newest
  * first, so a file just added never waits behind older ones; once a service is connected, everything already on YuhShi
  * is checked too. A service that is down is tried again, further and further apart; after a day the file says it
- * couldn't be checked, and is still tried now and then. A harmful file comes off sale, off YuhStore or out of the work
+ * couldn't be checked, and is still tried now and then. A clean file is checked again each month where that costs
+ * nothing, for viruses nobody knew before. A harmful file comes off sale, off YuhStore or out of the work
  * at once.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -35,7 +36,7 @@ export async function sweepFileChecks(ctx: AppContext): Promise<{ sent: number; 
   const later = (m: number) => new Date(now.getTime() + m * MINUTE).toISOString();
   let answered = 0;
   // The files it has already.
-  for (const c of await ctx.db.query<CheckRow>("SELECT * FROM shop_file_checks WHERE ref IS NOT NULL AND state IN ('waiting', 'unsure') AND next_at <= $1 ORDER BY next_at LIMIT $2", [now.toISOString(), V.asksPerMinute])) {
+  for (const c of await ctx.db.query<CheckRow>("SELECT * FROM shop_file_checks WHERE ref IS NOT NULL AND next_at <= $1 ORDER BY next_at LIMIT $2", [now.toISOString(), V.asksPerMinute])) {
     try {
       const a = await scanner.answer(c.ref!);
       if (a === 'waiting') {
@@ -52,7 +53,7 @@ export async function sweepFileChecks(ctx: AppContext): Promise<{ sent: number; 
   // New files, and ones whose turn has come again.
   const due = await ctx.db.query<{ storage_key: string; ext: string }>(
     `SELECT f.storage_key, f.ext FROM ${FILES} LEFT JOIN shop_file_checks c ON c.storage_key = f.storage_key
-     WHERE c.storage_key IS NULL OR (c.ref IS NULL AND c.state IN ('waiting', 'unsure') AND c.next_at <= $1) ORDER BY f.created_at DESC, f.storage_key LIMIT $2`,
+     WHERE c.storage_key IS NULL OR (c.ref IS NULL AND c.state <> 'harmful' AND c.next_at <= $1) ORDER BY coalesce(c.state = 'clean', false), f.created_at DESC, f.storage_key LIMIT $2`,
     [now.toISOString(), V.sentPerMinute],
   );
   let sent = 0;
@@ -61,7 +62,7 @@ export async function sweepFileChecks(ctx: AppContext): Promise<{ sent: number; 
     const c = (await ctx.db.query<CheckRow>(
       `INSERT INTO shop_file_checks (storage_key, state, tries, next_at, created_at) VALUES ($1, 'waiting', 0, $2, $3)
        ON CONFLICT (storage_key) DO UPDATE SET next_at = $2 WHERE shop_file_checks.next_at <= $3 RETURNING *`,
-      [f.storage_key, later(5), now.toISOString()],
+      [f.storage_key, later(V.sendingMinutes), now.toISOString()],
     ))[0];
     if (!c) continue;
     const dir = await mkdtemp(join(tmpdir(), 'yuhshi-check-'));
@@ -73,9 +74,12 @@ export async function sweepFileChecks(ctx: AppContext): Promise<{ sent: number; 
       }
       const path = join(dir, 'in');
       if (!(await saveTo(ctx.files, f.storage_key, path))) throw new Error('The file is gone');
-      const ref = await scanner.send(path, f.ext);
-      await ctx.db.query('UPDATE shop_file_checks SET ref = $2, next_at = $3 WHERE storage_key = $1', [f.storage_key, ref, now.toISOString()]);
+      const r = await scanner.send(path, f.ext);
       sent += 1;
+      if ('answer' in r) {
+        await settle(ctx, scanner, f.storage_key, r.answer);
+        answered += 1;
+      } else await ctx.db.query('UPDATE shop_file_checks SET ref = $2, next_at = $3 WHERE storage_key = $1', [f.storage_key, r.ref, now.toISOString()]);
     } catch {
       await failed(ctx, c, later);
     } finally {
@@ -88,11 +92,12 @@ export async function sweepFileChecks(ctx: AppContext): Promise<{ sent: number; 
 /** Not checked this time: sent again later, further apart each time; after a day it says so. */
 async function failed(ctx: AppContext, c: CheckRow, later: (minutes: number) => string): Promise<void> {
   const old = ctx.now().getTime() - new Date(c.created_at).getTime() > V.giveUpHours * 60 * MINUTE;
-  await ctx.db.query('UPDATE shop_file_checks SET ref = NULL, tries = tries + 1, next_at = $2, state = $3 WHERE storage_key = $1', [c.storage_key, later(Math.min(2 ** c.tries, V.lostAfterMinutes)), old ? 'unsure' : 'waiting']);
+  await ctx.db.query("UPDATE shop_file_checks SET ref = NULL, tries = tries + 1, next_at = $2, state = CASE WHEN state = 'clean' THEN 'clean' ELSE $3 END WHERE storage_key = $1", [c.storage_key, later(Math.min(2 ** c.tries, V.lostAfterMinutes)), old ? 'unsure' : 'waiting']);
 }
 
 async function settle(ctx: AppContext, scanner: FileScanner, key: string, a: Exclude<ScanAnswer, 'waiting'>): Promise<void> {
-  await ctx.db.query('UPDATE shop_file_checks SET state = $2, ref = NULL, next_at = NULL, checked_by = $3, checked_at = $4 WHERE storage_key = $1', [key, a, scanner.id, ctx.now().toISOString()]);
+  const again = scanner.againDays && a !== 'harmful' ? new Date(ctx.now().getTime() + scanner.againDays * 1440 * MINUTE).toISOString() : null;
+  await ctx.db.query('UPDATE shop_file_checks SET state = $2, ref = NULL, tries = 0, next_at = $5, checked_by = $3, checked_at = $4 WHERE storage_key = $1', [key, a, scanner.id, ctx.now().toISOString(), again]);
   if (a === 'harmful') await stop(ctx, key);
 }
 

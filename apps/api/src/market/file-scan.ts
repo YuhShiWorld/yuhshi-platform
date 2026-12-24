@@ -1,9 +1,10 @@
 /**
  * The virus check's outside service, behind one interface so it can be changed without touching anything else
  * (registers/market.v1.json files.virusCheck). A file is sent, then asked about later: nothing waits on a request.
- * MetaDefender Cloud (OPSWAT) is ready: it is asked over the network, so no scanner's code is inside YuhShi (G10), and
- * only ever in its private mode, where the file is not shared or kept. An account without that mode is refused before
- * anything is sent. The service never learns a file's name, or whose it is.
+ * YuhShi's own is ClamAV on a server of its own (owner, 2026-12-24: the one exception to G10, for ClamAV only, running
+ * unchanged; `infra/servers/scan-startup.sh`), so no file leaves YuhShi. MetaDefender Cloud (OPSWAT) stays ready beside
+ * it: asked only in its private mode, where the file is not shared or kept, and an account without that mode is refused
+ * before anything is sent. Neither learns a file's name, or whose it is.
  */
 import { openAsBlob } from 'node:fs';
 import type {} from '@yuhshi/providers';
@@ -14,8 +15,10 @@ export interface FileScanner {
   id: string;
   /** The largest file it takes, in bytes. */
   maxBytes(): Promise<number>;
-  /** Sends the file and gives back its number there. Throws when the service can't take it now. */
-  send(path: string, ext: string): Promise<string>;
+  /** Checked again this many days later, for viruses nobody knew before; left out where each check costs money. */
+  againDays?: number;
+  /** Sends the file: the answer at once, or its number there to ask about. Throws when the service can't take it now. */
+  send(path: string, ext: string): Promise<{ ref: string } | { answer: Exclude<ScanAnswer, 'waiting'> }>;
   /** What it found. Throws when the service doesn't answer or lost the file. */
   answer(ref: string): Promise<ScanAnswer>;
 }
@@ -48,7 +51,7 @@ export class TestFileScanner implements FileScanner {
     this.up();
     const ref = `scan-${++this.sent}`;
     this.found.set(ref, Buffer.from(await (await openAsBlob(path)).arrayBuffer()).includes(TEST_VIRUS) ? 'harmful' : 'clean');
-    return ref;
+    return { ref };
   }
   async answer(ref: string) {
     this.up();
@@ -73,7 +76,7 @@ export function metadefenderAnswer(body: unknown): ScanAnswer {
   return code === 0 ? 'clean' : 'unsure';
 }
 
-type Ask = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+type Ask = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: unknown; signal?: AbortSignal }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 export function metadefender(o: { apiKey: string; fetch: Ask }): FileScanner {
   const base = 'https://api.metadefender.com/v4';
   const ask = async (path: string, init: { method?: string; headers?: Record<string, string>; body?: unknown } = {}) => {
@@ -96,10 +99,29 @@ export function metadefender(o: { apiKey: string; fetch: Ask }): FileScanner {
       body.append('file', await openAsBlob(path), `file.${ext}`);
       const { data_id: ref } = await ask('/file', { method: 'POST', headers: { samplesharing: '0', privateprocessing: '1' }, body });
       if (typeof ref !== 'string' || !ref) throw new Error('MetaDefender gave the file no number');
-      return ref;
+      return { ref };
     },
     async answer(ref) {
       return metadefenderAnswer(await ask(`/file/${encodeURIComponent(ref)}`));
+    },
+  };
+}
+
+/** YuhShi's own ClamAV server: it answers at once, and a file is checked again each month against what is known by then. */
+export function ownScanner(o: { url: string; secret: string; fetch: Ask }): FileScanner {
+  return {
+    id: 'clamav',
+    againDays: 30,
+    maxBytes: async () => 200 * 1024 * 1024,
+    async send(path) {
+      const r = await o.fetch(`${o.url}/scan`, { method: 'POST', headers: { authorization: `Bearer ${o.secret}`, 'content-type': 'application/octet-stream' }, body: await openAsBlob(path), signal: AbortSignal.timeout(10 * 60_000) });
+      if (!r.ok) throw new Error(`The virus check answered ${r.status}`);
+      const { answer } = (await r.json()) as { answer?: unknown };
+      if (answer !== 'clean' && answer !== 'harmful' && answer !== 'unsure') throw new Error('The virus check gave no answer');
+      return { answer };
+    },
+    async answer() {
+      throw new Error('ClamAV answers at once');
     },
   };
 }

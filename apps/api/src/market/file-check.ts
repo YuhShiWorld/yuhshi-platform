@@ -7,17 +7,22 @@ import type { Db } from '@yuhshi/db';
 import { vaultName } from '@yuhshi/providers';
 import type { AppContext } from '../server';
 import { partnersOn } from '../switches';
-import { metadefender, type FileScanner } from './file-scan';
+import { metadefender, ownScanner, type FileScanner } from './file-scan';
 
 export type FileCheck = 'none' | 'checking' | 'clean' | 'harmful' | 'unsure';
 export type CheckRow = { storage_key: string; state: 'waiting' | 'clean' | 'harmful' | 'unsure'; ref: string | null; tries: number; next_at: string | Date | null; created_at: string | Date };
 
-/** The service switched on: one passed in (tests), or MetaDefender once its key is in the vault. Null: none yet. */
+/**
+ * The service switched on: one passed in (tests), MetaDefender where its key is in the vault, else YuhShi's own ClamAV
+ * server once it is set up (`infra/gcloud/deploy.sh` keeps its address and secret in the vault). Null: none yet.
+ */
 export async function fileScanner(ctx: AppContext): Promise<FileScanner | null> {
   if (ctx.providers.fileScan) return ctx.providers.fileScan;
-  const key = await ctx.vault.get(vaultName('metadefender', ctx.environment, 'apiKey')).catch(() => undefined);
-  if (!key || !(await partnersOn(ctx.db, ['metadefender'], null)).length) return null;
-  return metadefender({ apiKey: key, fetch: ctx.fetch as never });
+  const kept = (name: string) => ctx.vault.get(name).catch(() => undefined);
+  const key = await kept(vaultName('metadefender', ctx.environment, 'apiKey'));
+  if (key && (await partnersOn(ctx.db, ['metadefender'], null)).length) return metadefender({ apiKey: key, fetch: ctx.fetch as never });
+  const [url, secret] = [await kept(`scan/${ctx.environment}/url`), await kept(`scan/${ctx.environment}/secret`)];
+  return url && secret ? ownScanner({ url, secret, fetch: ctx.fetch as never }) : null;
 }
 
 /** What the check says about each of these files. */

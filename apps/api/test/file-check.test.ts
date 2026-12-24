@@ -155,6 +155,40 @@ describe('The virus check: YuhMarket', () => {
   });
 });
 
+describe('The virus check: YuhShi’s own server', () => {
+  it('answers at once, checks a clean file again a month later, and keeps it clean while the server is away', async () => {
+    let answer = 'clean';
+    let away = false;
+    let asked = 0;
+    providers.fileScan = {
+      id: 'clamav', againDays: 30, maxBytes: async () => 1e9, answer: async () => { throw new Error('never asked'); },
+      send: async () => {
+        asked += 1;
+        if (away) throw new Error('away');
+        return { answer: answer as 'clean' };
+      },
+    };
+    const ama = await member('ama.mensah');
+    const id = await ebook(ama, CLEAN);
+    await minute();
+    expect((await mine(ama, id)).files[0].check).toBe('clean');
+    await minute(3);
+    expect(asked).toBe(1);
+    clock = new Date(clock.getTime() + 31 * 86_400_000);
+    await db.query("UPDATE sessions SET expires_at = $1", [new Date(clock.getTime() + 86_400_000).toISOString()]);
+    away = true;
+    await minute();
+    expect((await db.query('SELECT state FROM shop_file_checks'))).toEqual([{ state: 'clean' }]);
+    away = false;
+    answer = 'harmful';
+    await minute(3);
+    expect((await db.query('SELECT state FROM shop_file_checks'))).toEqual([{ state: 'harmful' }]);
+    expect(asked).toBe(3);
+    await minute(3);
+    expect(asked).toBe(3);
+  });
+});
+
 describe('The virus check: YuhWork and YuhStore', () => {
   it('a delivery waits for its check before anyone opens it, and a harmful one is stopped and told to both', async () => {
     const [ama, kofi, staff] = [await member('ama.designs'), await member('kofi.bakes'), await staffer('staff.one')];
@@ -237,7 +271,7 @@ describe('MetaDefender Cloud, as its own pages describe it', () => {
       await expect(service(0).send(path, 'pdf')).rejects.toThrow(/private/);
       expect(calls.map((c) => c.url)).toEqual(['https://api.metadefender.com/v4/apikey/']);
       calls.length = 0;
-      expect(await service(1).send(path, 'pdf')).toBe('ref 1');
+      expect(await service(1).send(path, 'pdf')).toEqual({ ref: 'ref 1' });
       const up = calls[1]!;
       expect(up).toMatchObject({ url: 'https://api.metadefender.com/v4/file', headers: { samplesharing: '0', privateprocessing: '1', apikey: 'k-1' } });
       const sent = (up.body as FormData).get('file') as File;
@@ -255,5 +289,9 @@ describe('MetaDefender Cloud, as its own pages describe it', () => {
     expect((await fileScanner(c))?.id).toBe('metadefender');
     await db.query("INSERT INTO feature_switches (feature, place, is_on, changed_at) VALUES ('partner:metadefender', '*', false, now())");
     expect(await fileScanner(c)).toBeNull();
+    // YuhShi's own server is used wherever its address and secret are kept, and MetaDefender only where the owner added its key.
+    const own: Record<string, string> = { 'scan/test/url': 'https://scan.staging.yuhshi.com', 'scan/test/secret': 's' };
+    expect((await fileScanner({ ...c, vault: { get: async (n: string) => own[n] } } as unknown as AppContext))?.id).toBe('clamav');
+    expect(await fileScanner({ ...c, vault: { get: async (n: string) => (n === 'scan/test/url' ? 'https://x' : undefined) } } as unknown as AppContext)).toBeNull();
   });
 });
