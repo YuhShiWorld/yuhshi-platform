@@ -29,8 +29,8 @@ export function answerWords(w: Words, game: Game | null, value: string): string 
   return game?.answer === 'line' ? w.t('game.line', { n: w.number(Number(value)) }) : game?.answer === 'own' ? isolate(value) : w.t(`game.word.${value}` as WordKey);
 }
 
-type Draft = { game: SwapGameId | null; answer: string; photo: string | null; video: string | null; voice: string | null; truths: [string, string, string]; words: string; lines: Line[]; guess: string; plain: boolean };
-const empty = (): Draft => ({ game: null, answer: '', photo: null, video: null, voice: null, truths: ['', '', ''], words: '', lines: [], guess: '', plain: false });
+export type Draft = { game: SwapGameId | null; answer: string; photo: string | null; video: string | null; voice: string | null; truths: [string, string, string]; words: string; lines: Line[]; guess: string; plain: boolean };
+export const emptyDraft = (): Draft => ({ game: null, answer: '', photo: null, video: null, voice: null, truths: ['', '', ''], words: '', lines: [], guess: '', plain: false });
 /** What was started stays here while YuhShi is open: another screen, or Undo after sending, loses nothing. */
 const drafts = new Map<string, Draft>();
 const anyOf = (list: readonly string[], not?: string) => {
@@ -41,7 +41,7 @@ const anyOf = (list: readonly string[], not?: string) => {
 export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 'share' | 'try'; who: string; onSend: (payload: Record<string, unknown>) => void; children: ReactNode }) {
   const { w } = useApp();
   const key = `${x.id}:${next}`;
-  const [d, setD] = useState<Draft>(() => drafts.get(key) ?? empty());
+  const [d, setD] = useState<Draft>(() => drafts.get(key) ?? emptyDraft());
   const [choosing, setChoosing] = useState(false);
   const change = (part: Partial<Draft>) =>
     setD((old) => {
@@ -53,7 +53,7 @@ export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 's
   const start = (id: SwapGameId) => {
     const g = swapGame(id)!;
     // A word is dealt; a place, the tradition and a dish are the person's own to say.
-    change({ ...empty(), game: id, answer: g.answer === 'act' || g.answer === 'draw' ? anyOf(answersOf(g)!) : '' });
+    change({ ...emptyDraft(), game: id, answer: dealt(g) });
     setChoosing(false);
   };
 
@@ -79,12 +79,7 @@ export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 's
     const guess = d.guess.trim();
     return (
       <View style={{ gap: space.md }} testID={`game-guess-${x.id}`}>
-        {theirs!.choices ? <Text variant="body.primary">{w.t(`game.guess.${g.id}` as WordKey, { name: who })}</Text> : null}
-        {theirs!.choices ? (
-          <Choice flush layout="list" label={w.t(`game.guess.${g.id}` as WordKey, { name: who })} value={d.guess || null} onChange={(v) => change({ guess: v })} options={theirs!.choices.map((c) => ({ value: c, label: answerWords(w, g, c) }))} testID={`game-choices-${x.id}`} />
-        ) : (
-          <TextField label={w.t('game.guess.taste-tell')} value={d.guess} onChangeText={(v) => change({ guess: v })} maxLength={G.own.maxChars} testID={`game-guess-words-${x.id}`} />
-        )}
+        <Guess id={x.id} game={g} choices={theirs!.choices} who={who} value={d.guess} onChange={(v) => change({ guess: v })} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button size="sm" label={w.t('game.sendGuess')} disabled={!guess} onPress={() => onSend({ game: { guess } })} testID={`game-send-guess-${x.id}`} />
           <Button size="sm" variant="ghost" label={w.t('game.noGuess')} onPress={() => change({ plain: true })} testID={`game-no-guess-${x.id}`} />
@@ -99,7 +94,7 @@ export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 's
   return (
     <View style={{ gap: space.md }}>
       {game ? (
-        <Clue key={game.id} x={x} game={game} who={who} d={d} change={change} onSend={onSend} onOther={() => setChoosing(true)} onNone={() => change(empty())} />
+        <Clue key={game.id} x={x} game={game} who={who} d={d} change={change} onSend={onSend} onOther={() => setChoosing(true)} onNone={() => change(emptyDraft())} />
       ) : (
         <>
           {children}
@@ -118,8 +113,24 @@ export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 's
   );
 }
 
-/** The clue of one game: what to do, the one thing to add, and Send. */
-function Clue({ x, game, who, d, change, onSend, onOther, onNone }: { x: Swap; game: Game; who: string; d: Draft; change: (p: Partial<Draft>) => void; onSend: (payload: Record<string, unknown>) => void; onOther: () => void; onNone: () => void }) {
+/** What the guesser is asked: one of the answers, or a dish in their own words. */
+export function Guess({ id, game, choices, who, value, onChange }: { id: string; game: Game; choices: string[] | null; who: string; value: string; onChange: (v: string) => void }) {
+  const { w } = useApp();
+  const ask = w.t(`game.guess.${game.id}` as WordKey, { name: who });
+  if (!choices) return <TextField label={ask} value={value} onChangeText={onChange} maxLength={G.own.maxChars} testID={`game-guess-words-${id}`} />;
+  return (
+    <View>
+      <Text variant="body.primary">{ask}</Text>
+      <Choice flush layout="list" label={ask} value={value || null} onChange={onChange} options={choices.map((c) => ({ value: c, label: answerWords(w, game, c) }))} testID={`game-choices-${id}`} />
+    </View>
+  );
+}
+
+/** The word a game deals; empty where the person says it themselves. */
+export const dealt = (g: Game): string => (g.answer === 'act' || g.answer === 'draw' ? anyOf(answersOf(g)!) : '');
+
+/** The clue of one game: what to do, the one thing to add, and Send. `base` is where its files go; a group has no other game to choose. */
+export function Clue({ x, base = `/v1/exchanges/${x.id}`, game, who, d, change, sending = false, onSend, onOther, onNone }: { x: { id: string }; base?: string; game: Game; who: string; d: Draft; change: (p: Partial<Draft>) => void; sending?: boolean; onSend: (payload: Record<string, unknown>) => void; onOther?: () => void; onNone?: () => void }) {
   const { w, session, snap, lite } = useApp();
   const { colors } = useTheme();
   const offline = snap.connection === 'offline';
@@ -127,7 +138,6 @@ function Clue({ x, game, who, d, change, onSend, onOther, onNone }: { x: Swap; g
   const [note, setNote] = useState<string | null>(null);
   const video: AssetRef = useRef(null);
   const paper = useRef<unknown>(null);
-  const dealt = game.answer === 'act' || game.answer === 'draw';
   const ready =
     game.clue === 'video' ? !!d.video
     : game.clue === 'drawing' ? !!d.photo || (d.lines.length > 0 && !offline)
@@ -160,7 +170,7 @@ function Clue({ x, game, who, d, change, onSend, onOther, onNone }: { x: Swap; g
     if (!photo) {
       setBusy(true);
       const picture = await drawingPicture(d.lines, Math.round(G.drawing.sizePx / parts.swap.paperAspect), paper.current);
-      const r = picture ? await session.api.post<{ id: string; status: string }>(`/v1/exchanges/${x.id}/photos`, { data: picture }) : null;
+      const r = picture ? await session.api.post<{ id: string; status: string }>(`${base}/photos`, { data: picture }) : null;
       setBusy(false);
       if (!r?.ok || r.data.status === 'refused') return setNote(r && !r.ok && r.kind === 'offline' ? w.t('game.offline') : ((r && !r.ok && r.message) || w.t('game.drawingFailed')));
       photo = r.data.id;
@@ -175,7 +185,7 @@ function Clue({ x, game, who, d, change, onSend, onOther, onNone }: { x: Swap; g
         <Text variant="heading.card">{w.t(`game.name.${game.id}` as WordKey)}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t(`game.about.${game.id}` as WordKey)}</Text>
       </View>
-      {dealt ? (
+      {game.answer === 'act' || game.answer === 'draw' ? (
         <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, borderWidth: borderWidth.control, borderColor: colors.brand.fill }}>
           <Text variant="label.control" tone="secondary">{w.t(game.answer === 'draw' ? 'game.draw' : 'game.act')}</Text>
           <Text variant="heading.section" testID="game-word">{answerWords(w, game, d.answer)}</Text>
@@ -202,7 +212,7 @@ function Clue({ x, game, who, d, change, onSend, onOther, onNone }: { x: Swap; g
             {d.lines.length ? null : (
               <View style={{ gap: space.xs }}>
                 <Text variant="meta.footnote" tone="secondary">{w.t('game.orPhoto')}</Text>
-                <PhotoButton exchangeId={x.id} quiet onAdded={(photo) => change({ photo })} />
+                <PhotoButton exchangeId={x.id} base={base} quiet onAdded={(photo) => change({ photo })} />
               </View>
             )}
           </>
@@ -232,9 +242,9 @@ function Clue({ x, game, who, d, change, onSend, onOther, onNone }: { x: Swap; g
       ) : null}
       {note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="game-note">{note}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button size="sm" label={w.t('game.send')} disabled={!ready} loading={busy} onPress={() => void send()} testID={`game-send-${x.id}`} />
-        <Button size="sm" variant="secondary" label={w.t('game.other')} onPress={onOther} testID={`game-other-${x.id}`} />
-        <Button size="sm" variant="ghost" label={w.t('game.none')} onPress={onNone} testID={`game-none-${x.id}`} />
+        <Button size="sm" label={w.t('game.send')} disabled={!ready} loading={busy || sending} onPress={() => void send()} testID={`game-send-${x.id}`} />
+        {onOther ? <Button size="sm" variant="secondary" label={w.t('game.other')} onPress={onOther} testID={`game-other-${x.id}`} /> : null}
+        {onNone ? <Button size="sm" variant="ghost" label={w.t('game.none')} onPress={onNone} testID={`game-none-${x.id}`} /> : null}
       </View>
     </View>
   );

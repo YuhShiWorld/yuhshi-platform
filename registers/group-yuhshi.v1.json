@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L23, Play and delight: \"Group Yuhshi\", 3 to 6 people from different countries play one round together, with a host card that keeps turns fair; open only to age-checked members who opted in (owner, 2026-12-01, LOCKED).",
+  "rule": "Nobody is put in a group they did not ask for. Everyone writes a clue in the same time, and no clue shows until all are in or the time is up, so nobody goes first and nobody is hurried by the others. Then everyone guesses, and each answer shows once you have guessed it. YuhShi's host card says what happens now. Leaving needs no reason and is never held against anyone. Nothing is scored, counted or ranked.",
+  "people": { "least": 3, "most": 6, "differentCountries": true },
+  "waiting": { "fillMinutes": 30, "hours": 72 },
+  "clueHours": 24,
+  "guessHours": 24,
+  "openMost": 1,
+  "keepDays": 30,
+  "games": ["draw-word", "taste-tell", "two-truths"],
+  "gamesWhy": "The games made of words or a drawing. Videos and sounds stay between two people.",
+  "never": ["scores", "streaks", "counts", "rankings", "points", "gifts", "anything to pay", "naming who left"]
+}

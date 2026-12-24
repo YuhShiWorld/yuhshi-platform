@@ -244,4 +244,44 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Group YuhShi (registers/group-yuhshi.v1.json): who asked for one, each round, its people with their clues, and the guesses.
+    id: 'm4_009_groups',
+    sql: `
+      CREATE TABLE group_waits (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        since timestamptz NOT NULL
+      );
+      CREATE TABLE group_rounds (
+        id text PRIMARY KEY,
+        game text NOT NULL,
+        status text NOT NULL,
+        created_at timestamptz NOT NULL,
+        due_at timestamptz NOT NULL,
+        ended_at timestamptz
+      );
+      CREATE INDEX group_rounds_due ON group_rounds (status, due_at);
+      CREATE TABLE group_people (
+        group_id text NOT NULL REFERENCES group_rounds (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        country text NOT NULL,
+        words text,
+        photo_id text,
+        answer text,
+        choices text[],
+        clue_at timestamptz,
+        left_at timestamptz,
+        PRIMARY KEY (group_id, user_id)
+      );
+      CREATE INDEX group_people_user ON group_people (user_id);
+      CREATE TABLE group_guesses (
+        group_id text NOT NULL REFERENCES group_rounds (id) ON DELETE CASCADE,
+        of_id text NOT NULL REFERENCES users (id),
+        by_id text NOT NULL REFERENCES users (id),
+        guess text NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (group_id, of_id, by_id)
+      );
+    `,
+  },
 ];

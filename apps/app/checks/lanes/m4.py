@@ -43,6 +43,7 @@ STATES = [
 STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
 STATES += [(f'm4-spin-{x}', '/world/spin', True, f'm4-spin-{x}') for x in ('start', 'landed', 'plain')] + [(f'm4-quiz-{x}', '/world/quiz', True, f'm4-quiz-{x}') for x in ('start', 'flag', 'phone', 'greeting', 'time', 'said', 'end')]
+STATES += [(f'm4-group-{x}', '/world/group', True, f'm4-group-{x}') for x in ('ask', 'age', 'waiting', 'clue', 'written', 'guess', 'done', 'ended', 'error', 'report', 'leave')]
 
 
 def mounted(screen, part):
@@ -283,6 +284,46 @@ def games(page, tid, x):
         tid('game-tell').fill('Red rice with a smoky taste, at every wedding')
 
 
+def group_answer(st, method, path):
+    x = st[len('m4-group-'):]
+    if x == 'error':
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
+    if '/photos/' in path or method != 'GET':
+        return 200, {'ok': True, 'waitingSince': None, 'groups': []}
+    if x in ('ask', 'age'):
+        return 200, {'ok': True, 'waitingSince': None, 'groups': []}
+    if x == 'waiting':
+        return 200, {'ok': True, 'waitingSince': '2027-01-04T10:00:00.000Z', 'groups': []}
+    ready = lambda u: x in ('done', 'ended') or u in ('usr_k', 'usr_1' if x == 'written' else '')
+    who = [('usr_1', 'Ama Mensah', 'ama.mensah', 'NG'), ('usr_a', 'Ana Souza', 'ana.souza', 'BR'), ('usr_f', 'Fatoumata Diallo-Christensen', 'fatou.diallo', 'SN'), ('usr_k', 'Kofi Boateng', 'kofi.boateng', 'GH')]
+    lines = '1. I learned to swim in the river behind our house\n2. We throw white flowers into the sea at New Year\n3. I have never tasted snow'
+    mine = {'of': 'usr_1', 'words': '1. We share the first yam together\n2. I have four sisters\n3. I walk to work', 'photo': None, 'choices': ['1', '2', '3'], 'guess': None, 'answer': '1', 'guesses': []}
+    game, clues = 'two-truths', []
+    if x == 'clue':
+        game = 'taste-tell'
+    elif x == 'written':
+        clues = [mine]
+    elif x in ('guess', 'report', 'leave'):
+        clues = [mine, {'of': 'usr_a', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': None, 'answer': None, 'guesses': []}, {'of': 'usr_k', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': '3', 'answer': '2', 'guesses': []}]
+    elif x == 'done':
+        clues = [{**mine, 'guesses': [{'by': 'usr_a', 'guess': '1'}, {'by': 'usr_f', 'guess': '3'}]}, {'of': 'usr_a', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': '2', 'answer': '2', 'guesses': [{'by': 'usr_k', 'guess': '1'}]}]
+    status = {'clue': 'clues', 'written': 'clues', 'done': 'done', 'ended': 'ended'}.get(x, 'guesses')
+    return 200, {'ok': True, 'waitingSince': None, 'groups': [{'id': 'grp_1', 'game': game, 'status': status, 'dueAt': '2027-01-05T10:00:00.000Z', 'clues': clues, 'people': [{'userId': u, 'displayName': n, 'username': h, 'country': c, 'isYou': u == 'usr_1', 'ready': ready(u)} for u, n, h, c in who]}]}
+
+
+def group_round(page, tid, x):
+    first = {'ask': 'group-join', 'age': 'group-age', 'waiting': 'group-waiting', 'error': 'group-problem'}.get(x, 'group-host')
+    tid(first).wait_for()
+    if x == 'guess':
+        tid('group-guess-usr_a').scroll_into_view_if_needed()
+    if x == 'report':
+        tid('group-report-usr_a').click()
+        tid('group-report-send').wait_for()
+    if x == 'leave':
+        tid('group-leave').click()
+        tid('group-leave-yes').wait_for()
+
+
 QUIZ_KIND = {'flag': ('Whose flag', 'لمن هذا'), 'phone': ('phone numbers', 'أرقام هواتف'), 'greeting': ('In which language', 'بأي لغة'), 'time': ('right now', 'أين الساعة')}
 
 
@@ -325,10 +366,12 @@ HOSTED = ('m4-explore-hosted', 'm4-explore-hosted-sheet', 'm4-explore-time', 'm4
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
     # Everyone here has finished the age check, except where the screen that asks for it is the one looked at.
-    if st.startswith('m4-') and st not in ('m4-learn-teaching', 'm4-invite-age'):
+    if st.startswith('m4-') and st not in ('m4-learn-teaching', 'm4-invite-age', 'm4-group-age'):
         api.age = 'done'
     if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
         return invite_answer(st, method, path)
+    if st.startswith('m4-group-') and path.startswith('/v1/groups'):
+        return group_answer(st, method, path)
     if st.startswith('m4-game-'):
         got = game_answer(st, method, path)
         if got:
@@ -463,6 +506,9 @@ def prepare(page, setup):
     if setup.startswith('m4-game-'):
         games(page, tid, setup[len('m4-game-'):])
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-group-'):
+        group_round(page, tid, setup[len('m4-group-'):])
+        return page.wait_for_timeout(300)
     if setup.startswith(('m4-spin-', 'm4-quiz-')):
         world_games(page, tid, setup)
         return page.wait_for_timeout(300)
@@ -555,7 +601,7 @@ def check(page, name):
         out.append('YuhShi Day shows a count of people or a ranking')
     if name.startswith('m4-invite-') and re.search(r'(?<!up to )\b\d+ (friends|people|joined|invited)', page.evaluate("() => document.querySelector('#root').innerText")):
         out.append('a count of invited people shows')
-    if name.startswith('m4-game-'):
+    if name.startswith(('m4-game-', 'm4-group-')):
         said = page.evaluate("() => document.querySelector('#root').innerText")
         if re.search(r'\b(score|points|streak|wins?|\d+ of \d+|\d+/\d+)\b', said, re.I):
             out.append('a game shows a score')
