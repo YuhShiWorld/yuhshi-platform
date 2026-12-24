@@ -12,7 +12,7 @@ export type OrgMember = OrgPerson & { role: OrgRole; state: 'invited' | 'in' };
 export type OrgLine = { id: string; name: string; role: OrgRole; asked: boolean; owner: OrgPerson | null };
 export type OrgNeed = { kind: 'problem' | 'send' | 'ask'; id: string; work: boolean; title: string; buyer: OrgPerson | null; at: string };
 export type Org = {
-  id: string; name: string; kind: OrgKind; country: string | null; about: string | null; role: OrgRole;
+  id: string; name: string; /** Its picture, once checked. */ logo?: string | null; kind: OrgKind; country: string | null; about: string | null; role: OrgRole;
   people: OrgMember[];
   plan: { tier: OrgTier; period: OrgPeriod; seats: number; endsAt?: string; laterSeats?: number | null; laterFrom?: string | null } | null;
   used: number;

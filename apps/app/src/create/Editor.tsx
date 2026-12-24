@@ -44,7 +44,7 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
   async function done() {
     setBusy(true);
     const kind = use === 'exchange' ? 'exchange' : use;
-    const max = { exchange: lite ? 640 : 1280, profile: lite ? 256 : 512, cover: lite ? 600 : 1200, thumbnailUpright: lite ? 720 : 1280, thumbnailWide: lite ? 720 : 1280 }[kind];
+    const max = { exchange: lite ? 640 : 1280, profile: lite ? 256 : 512, cover: lite ? 600 : 1200, thumbnailUpright: lite ? 720 : 1280, thumbnailWide: lite ? 720 : 1280, square: lite ? 720 : 1280 }[kind];
     // Every flag and sticker is ready before the picture is made, so none is left out.
     await readyItems(e.texts);
     const data = await preview.current!.export(max);

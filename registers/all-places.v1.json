@@ -123,6 +123,10 @@
      "art": "boarding-pass"
     },
     {
+     "screen": "ads.home",
+     "art": "speaker"
+    },
+    {
      "screen": "business.home",
      "art": "briefcase"
     },

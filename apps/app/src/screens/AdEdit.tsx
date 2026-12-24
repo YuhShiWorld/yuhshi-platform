@@ -1,0 +1,395 @@
+/**
+ * Making an ad (registers/ads.v1.json; the approved boards): where it shows, what kind it is, what it says, who sees it,
+ * what it may cost, and every check it has to pass. Sizes, lengths and lowest prices are set by the register. Once it was
+ * sent, the last step says where it stands and what it brought.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { languageCodes } from '@yuhshi/registers';
+import type { WordKey } from '@yuhshi/i18n';
+import { ads as R, adFormat, adPlaces, formatsAt, highestCents, lowestCents, placesOf, topicsOf, type AdFormat, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { iconSize, parts, radius, space } from '@yuhshi/tokens';
+import { Banner, Button, Card, Choice, ChipTabs, Icon, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
+import { adProblem, adsOrg, chosenAd, dayWords, keepAd, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
+import type { ApiResult } from '../api';
+import { AdMark, AdWords } from '../components/AdSlot';
+import { AppSheet } from '../components/AppSheet';
+import { Padded, Page } from '../components/Chrome';
+import { useApp } from '../context';
+import { languageLabel, languageOptions, placeOptions } from '../lists';
+import { groupName } from '../market';
+import { pickPicture } from '../pick-picture';
+import { isolate } from '../text-breaks';
+import { centsOf, plain } from './MarketSell';
+import type { Navigate } from './Shell';
+
+const STEPS = ['where', 'format', 'content', 'audience', 'budget', 'checks'] as const;
+type Step = (typeof STEPS)[number];
+type Thing = { kind: AdThing; id: string; title: string };
+type Problem = { field?: string | undefined; message: string } | null;
+const EVERY = '*';
+const dayKey = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+
+export function AdEdit({ nav }: { nav: Navigate }) {
+  const { w, session } = useApp();
+  const { compact } = useSpacing();
+  const org = adsOrg();
+  const [ad, setAd] = useState<AdView | null>(null);
+  const [home, setHome] = useState<AdsHome | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState<Step>('where');
+  const [place, setPlace] = useState<AdPlace | null>(null);
+  const [format, setFormat] = useState<AdFormat | null>(null);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  const [f, setF] = useState({ name: '', headline: '', words: '', link: '', lang: w.lang as string, search: '', bid: '', daily: '' });
+  const fill = useCallback((a: AdView) => {
+    setAd(a);
+    setFormat(a.format);
+    setPlace((p) => p ?? placesOf(a.format)[0]!);
+    setF({ name: a.name, headline: a.headline, words: a.words, link: a.link ?? '', lang: a.lang, search: a.searchWords.join(', '), bid: plain(w, a.bidCents), daily: plain(w, a.dailyCents) });
+  }, [w]);
+  useEffect(() => {
+    if (!org) return setLoading(false);
+    void (async () => {
+      const id = chosenAd();
+      const [h, a] = await Promise.all([session.api.get<AdsHome>(`/v1/ads?org=${org}`), id ? session.api.get<{ ad: AdView }>(`/v1/ads/${id}`) : null]);
+      if (h.ok) setHome(h.data);
+      else setProblem({ message: adProblem(w, h)! });
+      if (a?.ok) {
+        fill(a.data.ad);
+        setStep(a.data.ad.state === 'draft' ? 'content' : 'checks');
+      } else if (a) setProblem({ message: adProblem(w, a)! });
+      setLoading(false);
+    })();
+  }, [org, session, fill, w]);
+
+  if (loading || !org || !home)
+    return (
+      <Page testID="screen-ads.edit">
+        <Padded>{loading ? <Skeleton shape="record" /> : <Banner tone="info" icon="offline" message={problem?.message ?? w.t('ads.offline')} action={{ label: w.t('ads.title'), onPress: () => nav.open('ads.home') }} testID="ad-problem" />}</Padded>
+      </Page>
+    );
+
+  const err = (k: string) => (problem?.field === k ? { error: problem.message } : {});
+  const took = (r: ApiResult<{ ad: AdView }>): boolean => {
+    if (!r.ok) return setProblem({ field: r.field, message: adProblem(w, r)! }), false;
+    setProblem(null);
+    fill(r.data.ad);
+    return true;
+  };
+  const save = async (body: object): Promise<boolean> => took(await session.api.put<{ ad: AdView }>(`/v1/ads/${ad!.id}`, body));
+  const run = async (what: string, go: () => Promise<unknown>) => {
+    setBusy(what);
+    await go();
+    setBusy(null);
+  };
+  const go = (s: Step) => {
+    setProblem(null);
+    setStep(s);
+  };
+  const spec = format ? adFormat(format) : null;
+  // Money typed in the reader's own way; an amount nobody can read is said at once.
+  const amounts = (): { bidCents: number; dailyCents: number } | null => {
+    const [bidCents, dailyCents] = [centsOf(f.bid), centsOf(f.daily)];
+    if (bidCents === null) return setProblem({ field: 'bidCents', message: w.t('market.notAPrice') }), null;
+    if (dailyCents === null) return setProblem({ field: 'dailyCents', message: w.t('market.notAPrice') }), null;
+    return { bidCents, dailyCents };
+  };
+  const content = () => ({ name: f.name, ...(spec?.headline ? { headline: f.headline, words: f.words, lang: f.lang } : {}), ...(ad?.thing?.kind === 'link' ? { link: f.link } : {}), ...(spec?.searchWords ? { searchWords: f.search.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean) } : {}) });
+  const next = () =>
+    run('next', async () => {
+      if (step === 'where') return place && go('format');
+      if (step === 'format') {
+        if (!format) return;
+        if (!ad || ad.format !== format) {
+          const r = await session.api.post<{ ad: AdView }>('/v1/ads', { org, format, lang: w.lang, name: w.t(`ads.format.${format}` as WordKey) });
+          if (!took(r)) return;
+          // A new kind of ad starts afresh; the empty one before it isn't kept.
+          if (ad?.state === 'draft') void session.api.del(`/v1/ads/${ad.id}`);
+          if (r.ok) keepAd(r.data.ad.id);
+        }
+        return go('content');
+      }
+      if (step === 'content') return (await save(content())) && go('audience');
+      if (step === 'audience') return go('budget');
+      if (step === 'budget') {
+        const a = amounts();
+        return a && (await save(a)) && go('checks');
+      }
+    });
+  const change = (body: object) => run('change', () => save(body));
+  const send = () =>
+    run('send', async () => {
+      const r = await session.api.post<{ ad: AdView }>(`/v1/ads/${ad!.id}/send`, {});
+      if (!took(r) && !r.ok && r.field) setStep(['thing', 'headline', 'words', 'picture', 'subject', 'searchWords'].includes(r.field) ? 'content' : 'checks');
+    });
+  const picture = () =>
+    run('picture', async () => {
+      if (!(await save(content()))) return;
+      const p = await pickPicture(spec!.shape === '16:9' ? 'thumbnailWide' : 'square', () => setProblem({ field: 'picture', message: w.t('comments.filesBlocked') }));
+      if (!p) return;
+      if (typeof p !== 'string') return setProblem({ field: 'picture', message: w.t('turn.photoWrongType') });
+      const r = await session.api.post<{ status: string }>(`/v1/ads/${ad!.id}/picture`, { data: p });
+      if (!r.ok) return setProblem({ field: 'picture', message: adProblem(w, r)! });
+      took(await session.api.get<{ ad: AdView }>(`/v1/ads/${ad!.id}`));
+      if (r.data.status === 'refused') setProblem({ field: 'picture', message: w.t('ads.why.picture') });
+    });
+  const at = STEPS.indexOf(step);
+  const reach = ad ? STEPS.length - 1 : format ? 1 : 0;
+  const nextWord: Partial<Record<Step, WordKey>> = { where: 'ads.next.format', format: 'ads.next.content', content: 'ads.next.audience', audience: 'ads.next.budget', budget: 'ads.next.checks' };
+
+  return (
+    <Page testID="screen-ads.edit">
+      <Padded>
+        <View style={{ gap: space.lg, paddingTop: space.md }}>
+          <ChipTabs label={w.t('ads.steps')} wrap={!compact} value={step} onChange={(s) => s && STEPS.indexOf(s) <= reach && go(s)} tabs={STEPS.map((s, i) => ({ value: s, label: w.t('ads.stepN', { n: w.number(i + 1), step: w.t(`ads.step.${s}`) }) }))} testID="ad-step" />
+          {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ad-problem" /> : null}
+
+          {step === 'where' ? (
+            <Choice<AdPlace> flush label={w.t('ads.whereTitle')} layout="list" value={place} onChange={(p) => {
+              setPlace(p);
+              if (!format || !formatsAt(p).includes(format)) setFormat(formatsAt(p)[0]!);
+            }} options={adPlaces.map((p) => ({ value: p, label: w.t(`ads.place.${p}`), hint: w.t(`ads.placeHint.${p}`) }))} testID="ad-place" />
+          ) : null}
+
+          {step === 'format' && place ? (
+            <View style={{ gap: space.md }}>
+              <Text variant="body.secondary" tone="secondary">{w.t('ads.fitThere', { place: w.t(`ads.place.${place}`) })}</Text>
+              <Choice<AdFormat> flush label={w.t('ads.formatTitle')} layout="list" value={format} onChange={setFormat} options={formatsAt(place).map((x) => ({ value: x, label: w.t(`ads.format.${x}`), hint: w.t(`ads.formatHint.${x}`, { shape: isolate(adFormat(x).shape) }) }))} testID="ad-format" />
+              <Text variant="body.secondary" tone="secondary">{w.t('ads.setForYou')}</Text>
+            </View>
+          ) : null}
+
+          {step === 'content' && ad ? (
+            <Content ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} busy={busy} orgId={org} business={home.name} onChoose={(body) => change({ ...content(), ...body })} onPicture={() => void picture()} />
+          ) : null}
+          {step === 'audience' && ad ? <Audience ad={ad} onChange={change} error={problem?.field ? problem.message : null} /> : null}
+          {step === 'budget' && ad ? <Budget ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} least={home.leastDaily} left={home.money.leftCents} onChange={change} /> : null}
+          {step === 'checks' && ad ? <Checks ad={ad} onFix={go} /> : null}
+
+          {step !== 'checks' ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {at > 0 ? <Button variant="secondary" label={w.t('ads.back1')} onPress={() => go(STEPS[at - 1]!)} testID="ad-back" /> : null}
+              <Button label={w.t(nextWord[step]!)} loading={busy === 'next'} disabled={step === 'where' ? !place : step === 'format' ? !format : false} onPress={() => void next()} testID="ad-next" />
+            </View>
+          ) : ad ? (
+            <View style={{ gap: space.sm }}>
+              {ad.state === 'draft' || ad.state === 'fix' || ad.state === 'declined' || ad.state === 'ended' ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  <Button variant="secondary" label={w.t('ads.backToContent')} onPress={() => go('content')} testID="ad-to-content" />
+                  <Button label={w.t(ad.state === 'draft' ? 'ads.checkAndRun' : 'ads.sendAgain')} loading={busy === 'send'} disabled={ad.missing.length > 0} onPress={() => void send()} testID="ad-send" />
+                </View>
+              ) : null}
+              <View>
+                {ad.state === 'running' ? <Row icon={ad.paused ? 'play' : 'pause'} action title={w.t(ad.paused ? 'ads.goOn' : 'ads.pause')} onPress={() => void run('pause', async () => took(await session.api.post<{ ad: AdView }>(`/v1/ads/${ad.id}/pause`, { on: !ad.paused })))} testID="ad-pause" /> : null}
+                <Row icon="delete" danger action title={w.t('ads.delete')} onPress={() => setSure(true)} testID="ad-delete" />
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Padded>
+      <AppSheet open={sure} title={w.t('ads.delete')} onClose={() => setSure(false)} testID="ad-delete-sheet" footer={
+        <View style={{ gap: space.sm }}>
+          <Button fullWidth variant="destructive" loading={busy === 'delete'} label={w.t('ads.delete')} onPress={() => void run('delete', async () => {
+            const r = await session.api.del(`/v1/ads/${ad!.id}`);
+            setSure(false);
+            if (r.ok) nav.back();
+            else setProblem({ message: adProblem(w, r)! });
+          })} testID="ad-delete-yes" />
+          <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSure(false)} testID="ad-delete-no" />
+        </View>
+      }>
+        <Text variant="body.primary">{w.t('ads.deleteSure')}</Text>
+      </AppSheet>
+    </Page>
+  );
+}
+
+type Fields = { name: string; headline: string; words: string; link: string; lang: string; search: string; bid: string; daily: string };
+type Err = (k: string) => { error?: string };
+
+function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture }: { ad: AdView; f: Fields; set: (x: Partial<Fields>) => void; err: Err; busy: string | null; orgId: string; business: string; onChoose: (body: object) => void; onPicture: () => void }) {
+  const { w, session } = useApp();
+  const { colors } = useTheme();
+  const spec = adFormat(ad.format);
+  const [things, setThings] = useState<Thing[] | null>(null);
+  const [linking, setLinking] = useState(ad.thing?.kind === 'link');
+  useEffect(() => {
+    void session.api.get<{ things: Thing[] }>(`/v1/ads/things?org=${orgId}`).then((r) => setThings(r.ok ? r.data.things : []));
+  }, [orgId, session]);
+  const mine = things?.filter((t) => spec.things.includes(t.kind)) ?? null;
+  const LINK = 'link|';
+  const chosen = linking ? LINK : ad.thing?.id ? `${ad.thing.kind}|${ad.thing.id}` : null;
+  const bad = (k: string) => (err(k).error ? <Text variant="meta.footnote" color={colors.state.error.text} accessibilityRole="alert">{err(k).error}</Text> : null);
+  return (
+    <View style={{ gap: space.lg }}>
+      <TextField label={w.t('ads.f.name')} hint={w.t('ads.f.nameHint')} value={f.name} onChangeText={(name) => set({ name })} maxLength={R.limits.nameMax} {...err('name')} testID="ad-name" />
+      <View style={{ gap: space.sm }}>
+        <Text variant="label.control" aria-hidden>{w.t(spec.own ? 'ads.f.promote' : 'ads.f.opens')}</Text>
+        {mine === null ? <Skeleton shape="list" rows={1} /> : !mine.length && spec.own ? (
+          <Text variant="body.primary" testID="ad-nothing">{w.t(`ads.nothing.${ad.format}` as WordKey)}</Text>
+        ) : (
+          <Choice flush label={w.t(spec.own ? 'ads.f.promote' : 'ads.f.opens')} layout="menu" value={chosen} onChange={(v) => {
+            if (v === LINK) return setLinking(true);
+            setLinking(false);
+            const [kind, id] = v.split('|');
+            onChoose({ link: undefined, thing: { kind, id } });
+          }} options={[...mine.map((t) => ({ value: `${t.kind}|${t.id}`, label: isolate(t.title || w.t('learn.untitled')), hint: w.t(`ads.thing.${t.kind}`) })), ...(spec.things.includes('link') ? [{ value: LINK, label: w.t('ads.thing.link') }] : [])]} testID="ad-thing" />
+        )}
+        {linking ? <TextField label={w.t('ads.f.link')} hint={w.t('ads.f.linkHint')} value={f.link} onChangeText={(link) => set({ link })} onBlur={() => f.link.trim() && f.link !== ad.link && onChoose({ link: f.link.trim() })} autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url" {...err('link')} testID="ad-link" /> : null}
+        {bad('thing')}
+      </View>
+      {spec.headline ? (
+        <>
+          <TextField label={w.t('ads.f.headline')} value={f.headline} onChangeText={(headline) => set({ headline })} maxLength={spec.headline} counter {...err('headline')} testID="ad-headline" />
+          <TextField label={w.t('ads.f.words')} value={f.words} onChangeText={(words) => set({ words })} maxLength={spec.text!} counter multiline {...err('words')} testID="ad-words" />
+          <View style={{ gap: space.sm }}>
+            <Text variant="label.control" aria-hidden>{w.t('ads.f.lang')}</Text>
+            <Choice flush label={w.t('ads.f.lang')} layout="menu" value={f.lang} onChange={(lang) => set({ lang })} first={[w.lang]} options={languageOptions(w.lang)} search={{ label: w.t('ads.f.lang'), empty: (query) => w.t('country.noResults', { query }) }} testID="ad-lang" />
+          </View>
+        </>
+      ) : null}
+      {spec.searchWords ? <TextField label={w.t('ads.f.search')} hint={w.t('ads.f.searchHint', { n: w.number(spec.searchWords) })} value={f.search} onChangeText={(search) => set({ search })} maxLength={spec.searchWords * (R.limits.searchWordMax + 2)} {...err('searchWords')} testID="ad-search-words" /> : null}
+      <View style={{ gap: space.sm }}>
+        <Text variant="label.control" aria-hidden>{w.t('ads.f.subject')}</Text>
+        <Choice flush label={w.t('ads.f.subject')} layout="menu" value={ad.subject} onChange={(subject) => onChoose({ subject })} options={R.subjects.map((s) => ({ value: s, label: w.t(`ads.subject.${s}` as WordKey) }))} testID="ad-subject" />
+        <Text variant="meta.footnote" tone="secondary">{w.t('ads.notAllowed')}</Text>
+        {bad('subject')}
+      </View>
+      {spec.headline ? (
+        <View style={{ gap: space.sm }}>
+          <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="photo" label={w.t(ad.picture ? 'ads.changePicture' : 'ads.addPicture')} loading={busy === 'picture'} onPress={onPicture} testID="ad-picture-choose" /></View>
+          <Text variant="meta.footnote" tone="secondary">{w.t('ads.pictureHint', { shape: isolate(spec.shape), n: w.number(R.picture.minWidth) })}</Text>
+          {bad('picture')}
+          <Text variant="heading.card" accessibilityRole="header">{w.t('ads.preview')}</Text>
+          <Card testID="ad-preview">
+            <View style={{ gap: space.sm }}>
+              <AdMark />
+              <AdWords ad={{ by: business, headline: f.headline, words: f.words, host: null, lang: f.lang }} picture={ad.picture ? `/v1/ads/${ad.id}/picture?w=720&v=${ad.picture}` : null} wide={ad.format === 'window'} />
+            </View>
+          </Card>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Several of a long list: chosen from a menu, shown as buttons that take them out again. */
+function Many({ label, all, every, value, options, search, onChange, testID }: { label: string; all: string; every?: string; value: string[]; options: Array<{ value: string; label: string; keywords?: string }>; search?: string; onChange: (v: string[]) => void; testID: string }) {
+  const { w } = useApp();
+  const name = (v: string) => options.find((o) => o.value === v)?.label ?? v;
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="label.control" aria-hidden>{label}</Text>
+      <Choice flush label={value.length ? w.t('ads.addMore') : all} layout="menu" value={null} onChange={(v) => onChange(v === EVERY ? [] : [...value, v])} first={[EVERY]} options={[...(value.length ? [{ value: EVERY, label: every ?? all }] : []), ...options.filter((o) => !value.includes(o.value))]} {...(search ? { search: { label: search, empty: (query: string) => w.t('country.noResults', { query }) } } : {})} testID={testID} />
+      {value.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {value.map((v) => <Button key={v} size="sm" variant="secondary" icon="close" label={name(v)} accessibilityLabel={w.t('market.removeName', { name: name(v) })} onPress={() => onChange(value.filter((x) => x !== v))} testID={`${testID}-${v}`} />)}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => (f === 'listing' ? groupName(w, t) : f === 'event' ? w.t(`events.topic.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey));
+
+function Audience({ ad, onChange, error }: { ad: AdView; onChange: (body: object) => void; error: string | null }) {
+  const { w } = useApp();
+  const topics = topicsOf(ad.format);
+  return (
+    <View style={{ gap: space.lg }}>
+      <Text variant="body.primary">{w.t('ads.whoSeesBody')}</Text>
+      <Many label={w.t(ad.format === 'window' ? 'ads.a.pages' : 'ads.a.countries')} all={w.t(ad.format === 'window' ? 'ads.a.everyPage' : 'ads.a.everywhere')} value={ad.countries} onChange={(countries) => onChange({ countries })} options={placeOptions(w, w.lang)} search={w.t('country.search')} testID="ad-countries" />
+      <Many label={w.t('ads.a.languages')} all={w.t('ads.a.everyLanguage')} value={ad.languages} onChange={(languages) => onChange({ languages })} options={languageCodes.length ? languageOptions(w.lang).map((o) => ({ value: o.value, label: languageLabel(o.value, w.lang) })) : []} search={w.t('ads.a.languages')} testID="ad-languages" />
+      {topics.length ? <Many label={w.t('ads.a.topics')} all={w.t('ads.a.everyTopic')} value={ad.topics} onChange={(t) => onChange({ topics: t })} options={topics.map((t) => ({ value: t, label: topicWords(w, ad.format, t) }))} testID="ad-topics" /> : <Text variant="body.secondary" tone="secondary">{w.t(ad.format === 'search' ? 'ads.a.searchNote' : 'ads.a.noTopic')}</Text>}
+      {error ? <Banner tone="warning" icon="failed" message={error} testID="ad-audience-problem" /> : null}
+    </View>
+  );
+}
+
+function Budget({ ad, f, set, err, least, left, onChange }: { ad: AdView; f: Fields; set: (x: Partial<Fields>) => void; err: Err; least: number; left: number; onChange: (body: object) => void }) {
+  const { w } = useApp();
+  const bid = centsOf(f.bid) ?? 0;
+  const daily = centsOf(f.daily) ?? 0;
+  const most = bid ? Math.floor(ad.payBy === 'views' ? (daily / bid) * 1000 : daily / bid) : 0;
+  const days = Array.from({ length: R.limits.aheadDays + 1 }, (_, i) => dayKey(i));
+  const option = (d: string, i: number) => ({ value: d, label: i === 0 ? w.t('events.today') : dayWords(w, d) });
+  return (
+    <View style={{ gap: space.lg }}>
+      <Choice<AdPay> flush label={w.t('ads.b.pay')} layout="list" value={ad.payBy} onChange={(payBy) => {
+        set({ bid: plain(w, lowestCents(payBy)) });
+        onChange({ payBy, bidCents: lowestCents(payBy), ...(centsOf(f.daily) !== null ? { dailyCents: centsOf(f.daily) } : {}) });
+      }} options={[{ value: 'views', label: w.t('ads.b.views'), hint: w.t('ads.b.viewsHint') }, { value: 'clicks', label: w.t('ads.b.clicks'), hint: w.t('ads.b.clicksHint') }]} testID="ad-pay" />
+      <TextField label={w.t(ad.payBy === 'views' ? 'ads.b.bidViews' : 'ads.b.bidClicks')} hint={w.t('ads.b.bidHint', { low: usd(w, lowestCents(ad.payBy)), high: usd(w, highestCents(ad.payBy)) })} value={f.bid} onChangeText={(t) => set({ bid: t })} keyboardType="decimal-pad" maxLength={8} {...err('bidCents')} testID="ad-bid" />
+      <TextField label={w.t('ads.b.daily')} hint={w.t('ads.b.dailyHint', { low: usd(w, least) })} value={f.daily} onChangeText={(t) => set({ daily: t })} keyboardType="decimal-pad" maxLength={8} {...err('dailyCents')} testID="ad-daily" />
+      {most > 0 ? <Text variant="body.primary" testID="ad-most">{w.tn(ad.payBy === 'views' ? 'ads.b.mostViews' : 'ads.b.mostTaps', most, { count: w.number(most) })}</Text> : null}
+      <View style={{ gap: space.sm }}>
+        <Text variant="label.control" aria-hidden>{w.t('ads.b.start')}</Text>
+        <Choice flush label={w.t('ads.b.start')} layout="menu" order={{ fixed: 'dates' }} value={ad.startsOn} onChange={(startsOn) => onChange({ startsOn, ...(ad.endsOn && ad.endsOn < startsOn ? { endsOn: null } : {}) })} options={[...(days.includes(ad.startsOn) ? [] : [{ value: ad.startsOn, label: dayWords(w, ad.startsOn) }]), ...days.map(option)]} testID="ad-start" />
+      </View>
+      <View style={{ gap: space.sm }}>
+        <Text variant="label.control" aria-hidden>{w.t('ads.b.end')}</Text>
+        <Choice flush label={w.t('ads.b.end')} layout="menu" order={{ fixed: 'dates' }} value={ad.endsOn ?? EVERY} onChange={(d) => onChange({ endsOn: d === EVERY ? null : d })} options={[{ value: EVERY, label: w.t('ads.b.noEnd') }, ...days.filter((d) => d >= ad.startsOn).map(option)]} testID="ad-end" />
+      </View>
+      <Text variant="body.secondary" tone="secondary">{w.t(left ? 'ads.b.left' : 'ads.b.none', { price: usd(w, left) })}</Text>
+    </View>
+  );
+}
+
+const STEP_OF: Record<string, Step> = { words: 'content', scams: 'content', landing: 'content', claims: 'content', sizes: 'content', countries: 'audience', audience: 'audience' };
+
+function Checks({ ad, onFix }: { ad: AdView; onFix: (s: Step) => void }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const fixes = ad.checks.filter((c) => c.state === 'fix').length;
+  const today = dayKey(0);
+  const say = (c: AdSaid): string => (c.why ? w.t(`ads.why.${c.why}` as WordKey, { said: isolate(c.why === 'closed' && c.said ? c.said.split(',').map((x) => (x.length === 2 ? w.country(x) : x)).join(', ') : (c.said ?? '')) }) : w.t(`ads.fine.${c.id}` as WordKey));
+  const tone = ad.state === 'running' ? 'success' : ad.state === 'fix' || ad.state === 'declined' ? 'warning' : 'info';
+  return (
+    <View style={{ gap: space.lg }}>
+      <Card testID="ad-state">
+        <View style={{ gap: space.xs }}>
+          <Text variant="heading.section" accessibilityRole="header">{ad.state === 'fix' ? w.tn('ads.needs', fixes, { count: w.number(fixes) }) : w.t(stateKey(ad, today))}</Text>
+          <Text variant="body.primary">{ad.missing.length ? w.t('ads.stillMissing', { what: ad.missing.map((m) => w.t(`ads.miss.${m}` as WordKey)).join(', ') }) : ad.state === 'declined' ? w.t(`ads.reason.${ad.reason ?? 'misleading'}` as WordKey) : ad.state === 'ended' && ad.reason === 'gone' ? w.t('ads.endedGone') : w.t(`ads.stateSays.${ad.state === 'running' && ad.paused ? 'paused' : ad.state}` as WordKey)}</Text>
+          {ad.note ? <Banner tone={tone} icon="text" message={isolate(ad.note)} testID="ad-note" /> : null}
+        </View>
+      </Card>
+      {ad.checks.length ? (
+        <Card testID="ad-checks">
+          <View style={{ gap: space.md }}>
+            {ad.checks.map((c) => {
+              const mark = c.state === 'ok' ? colors.state.success.text : c.state === 'fix' ? colors.state.error.text : colors.text.secondary;
+              return (
+                <View key={c.id} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, alignItems: 'center' }} testID={`ad-check-${c.id}`}>
+                  <View style={{ width: parts.ads.check, height: parts.ads.check, borderRadius: radius.full, borderWidth: 1, borderColor: mark, alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon name={c.state === 'ok' ? 'check' : c.state === 'fix' ? 'failed' : 'pending'} size={iconSize.xs} color={mark} />
+                  </View>
+                  <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xxs }}>
+                    <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t(`ads.check.${c.id}` as WordKey)}</Text>
+                    <Text variant="body.secondary" tone="secondary">{say(c)}</Text>
+                  </View>
+                  {c.state === 'fix' ? <Button size="sm" variant="secondary" label={w.t('ads.fix')} accessibilityLabel={`${w.t('ads.fix')}: ${w.t(`ads.check.${c.id}` as WordKey)}`} onPress={() => onFix(STEP_OF[c.id] ?? 'content')} testID={`ad-fix-${c.id}`} /> : null}
+                </View>
+              );
+            })}
+          </View>
+        </Card>
+      ) : null}
+      {ad.results.views ? (
+        <Card testID="ad-results">
+          <View style={{ gap: space.xs }}>
+            <Text variant="heading.card" accessibilityRole="header">{w.t('ads.col.results')}</Text>
+            {([[w.t('ads.viewsWord'), w.number(ad.results.views)], [w.t('ads.reached'), ad.results.reached === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.reached)], [w.t('ads.clicks'), w.number(ad.results.clicks)], [w.t('ads.spent'), usd(w, ad.results.spentCents)], [w.t('ads.spentToday'), usd(w, ad.results.todayCents)]] as const).map(([k, v]) => (
+              <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }}>
+                <Text variant="body.primary" tone="secondary">{k}</Text>
+                <Text variant="body.primary" style={{ fontWeight: '700' }}>{v}</Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+      ) : null}
+    </View>
+  );
+}

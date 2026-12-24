@@ -2099,6 +2099,44 @@
    "path": "/profile/business/team"
   },
   {
+   "id": "ads.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "YuhAds"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/ads"
+  },
+  {
+   "id": "ads.edit",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "ads.home",
+   "title": {
+    "en": "Create ad"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/ads/ad"
+  },
+  {
    "id": "profile.gifts",
    "kind": "screen",
    "tab": "profile",
