@@ -17,7 +17,7 @@ import { MarketItemSheet } from '../components/MarketItemSheet';
 import { StoreList } from '../components/StoreList';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
-import { categoryName, chosenItem, closeItem, ELSEWHERE, groupName, onItemChosen, problemWords, takeStoreKind, type MarketCard } from '../market';
+import { categoryName, chosenItem, closeItem, ELSEWHERE, groupName, onItemChosen, problemWords, storeKindAsked, takeStoreKind, type MarketCard } from '../market';
 import type { Navigate } from './Shell';
 
 type Group = (typeof M.tabs)[number];
@@ -30,7 +30,7 @@ export function MarketHome({ nav }: { nav: Navigate }) {
   const { compact } = useSpacing();
   // Opened at one kind of app (Find mini apps in a call): the Apps tab, that kind chosen.
   const [storeAt, setStoreAt] = useState<{ kind: string; turn: number } | null>(() => {
-    const k = takeStoreKind();
+    const k = storeKindAsked();
     return k ? { kind: k, turn: 1 } : null;
   });
   const [tab, setTab] = useState<string>(storeAt ? 'apps' : kept.tab);
@@ -43,6 +43,8 @@ export function MarketHome({ nav }: { nav: Navigate }) {
   const [adding, setAdding] = useState(false);
   const asked = useRef(0);
   Object.assign(kept, { tab, category, q });
+  // Used up only once the screen really stands: a drawing React throws away must not lose it.
+  useEffect(() => void takeStoreKind(), []);
   useEffect(
     () =>
       onItemChosen(() => {

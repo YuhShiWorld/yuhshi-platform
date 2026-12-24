@@ -63,6 +63,10 @@ export function onItemChosen(f: () => void): () => void {
 }
 /** Opens YuhMarket on its Apps tab at one kind of app (Find mini apps, from a G-YuhGo). */
 let storeKind: string | null = null;
+/** The kind asked for, left in place: a screen reads it while it is drawn, which can happen more than once before it stays. */
+export function storeKindAsked(): string | null {
+  return storeKind;
+}
 export function takeStoreKind(): string | null {
   const k = storeKind;
   storeKind = null;

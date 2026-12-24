@@ -5,7 +5,7 @@ import { hashToken } from '../auth';
 // delete.ts, which needs most of the server, so the sign-in modules can use it.
 
 /** Said only to someone who has just proved the email or number is theirs, so it tells nobody else anything. */
-export const BARRED_WORDS = "This email or number can't be used for a YuhShi account. If you think that's a mistake, write to us at yuhshi.com/support.";
+export const BARRED_WORDS = "This email or number can't be used for a YuhShi account. If you think that's a mistake, write to YuhSupport at yuhshi.com/support.";
 
 /** Whether someone banned from YuhShi is trying to join again after deleting their account. */
 export async function barred(db: Db, who: { email?: string | null; phoneHash?: string | null }, now: Date): Promise<boolean> {
