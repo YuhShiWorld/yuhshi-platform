@@ -8,7 +8,7 @@ import { importantFrom, markImportant } from '../src/modules/important-live';
 import { sendReminders } from '../src/modules/notice-actions';
 import { sendAlerts } from '../src/modules/push';
 import { apns, fcm } from '../src/push/phones';
-import { sealed, webKeys } from '../src/push/web';
+import { pair, sealed, vapid, webKeys } from '../src/push/web';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -119,6 +119,17 @@ describe('the standards', () => {
     const raw = Buffer.from(k!, 'base64url');
     const key = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: raw.subarray(1, 33).toString('base64url'), y: raw.subarray(33).toString('base64url') }, format: 'jwk' });
     expect(createVerify('sha256').update(`${h}.${c}`).verify({ key, dsaEncoding: 'ieee-p1363' }, Buffer.from(s!, 'base64url'))).toBe(true);
+  });
+  it('signs with every key, also one that comes a byte short', () => {
+    // 1 key in 256 starts with a zero byte, which the library leaves out: without filling it, no alert was ever sent.
+    const e = createECDH('prime256v1');
+    e.setPrivateKey(Buffer.concat([Buffer.alloc(1), Buffer.alloc(31, 7)]));
+    const keys = pair(e);
+    expect(Buffer.from(keys.privateKey, 'base64url')).toHaveLength(32);
+    const [, head, sign] = /^vapid t=(.+)\.([^.]+), k=/.exec(vapid('https://updates.push.services.mozilla.com/x', keys, 'https://yuhshi.com', clock))!;
+    const raw = Buffer.from(keys.publicKey, 'base64url');
+    const key = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: raw.subarray(1, 33).toString('base64url'), y: raw.subarray(33).toString('base64url') }, format: 'jwk' });
+    expect(createVerify('sha256').update(head!).verify({ key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sign!, 'base64url'))).toBe(true);
   });
   it('writes to phones through Google and Apple once their keys are there', async () => {
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
