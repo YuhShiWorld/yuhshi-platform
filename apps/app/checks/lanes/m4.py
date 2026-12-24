@@ -41,6 +41,17 @@ STATES = [
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', DAY, True, f'm4-day-{x}') for x in ('far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
  + [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
+
+def mounted(screen, part):
+    return part in open(os.path.join(HERE, '..', '..', 'src', 'screens', screen), encoding='utf-8').read()
+
+
+# These are looked at once M's own screens show them (claude/patches/m4-day-doors.patch and m4-invite-doors.patch).
+if mounted('World.tsx', '<DayCard'):
+    STATES += [('m4-day-card-world', '/world', True, 'm4-day-card-world'), ('m4-day-card-home', '/home', True, 'm4-day-card-home')]
+if mounted('Shell.tsx', '<InviteHost'):
+    STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
+
 KOFI = {'userId': 'usr_k', 'username': 'kofi.boateng', 'displayName': 'Kofi Boateng', 'country': 'GH'}
 AMARA = {'userId': 'usr_o', 'username': 'amara.okafor', 'displayName': 'Amara Okafor', 'country': 'NG'}
 
@@ -130,6 +141,12 @@ def invite_answer(st, method, path):
 
 
 def invites(page, tid, x):
+    if x in ('from', 'told'):
+        tid('invite-tell').wait_for()
+        if x == 'told':
+            tid('invite-tell').click()
+            tid('invite-told').wait_for()
+        return
     if x == 'error':
         return tid('invite-problem').wait_for()
     tid('invite-make').wait_for()
@@ -166,6 +183,9 @@ def day_answer(st, path):
 
 
 def day(page, tid, x):
+    if x.startswith('card-'):
+        tid('day-card').first.wait_for()
+        return tid('day-card').first.scroll_into_view_if_needed()
     if x in ('far', 'soon', 'soon-reminding'):
         tid('day-count').wait_for()
         return tid('day-reminding').wait_for() if x == 'soon-reminding' else None
@@ -320,6 +340,8 @@ def prepare(page, setup):
     pictures(page)
     if setup.startswith('m4-day-'):
         page.clock.set_fixed_time(DAY_AT.get(setup[len('m4-day-'):], '2027-10-09T09:38:00Z'))
+    if setup in ('m4-invite-from', 'm4-invite-told'):
+        page.evaluate("() => localStorage.setItem('yuh_invite', 'k7m2p9qa ' + Date.now())")
     page.reload()
     tid = page.get_by_test_id
     if setup.startswith('m4-day-'):
