@@ -20,9 +20,10 @@ describe('message signs in YuhTurns', () => {
   it('shows what they are doing round their picture, coral while recording a video', () => {
     expect(screen).toMatch(/<DoingNow words=\{doingWords\(w, turnNow\.doing, who\)\} hue=\{hue\} recording=\{turnNow\.doing === 'video'\}/);
   });
-  it('tells only the kind of thing: writing, a photo or video from the gallery, recording from the camera', () => {
+  it('tells only the kind of thing, and never a wrong one: the phone camera is "a photo or video", never recording', () => {
     expect(screen).toMatch(/p\.tell\(v\.trim\(\) \? 'writing' : null\)/);
-    expect(screen).toMatch(/onLongPress=\{\(\) => \{ p\.tell\('video'\); begin\(cameraStart\); \}\}/);
+    expect(screen).toMatch(/onLongPress=\{\(\) => \{ p\.tell\('photo'\); begin\(cameraStart\); \}\}/);
+    expect(screen).not.toMatch(/tell\('video'\)/);
     expect(screen).toMatch(/onPress=\{\(\) => \{ p\.tell\('photo'\); begin\(mediaStart\); \}\}/);
     expect(screen).toMatch(/onSend=\{\(\) => \{ tell\(null\); void send\(next\); \}\}/);
     expect(signs).toMatch(/\{ doing: what \}/);

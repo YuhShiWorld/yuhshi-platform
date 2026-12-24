@@ -537,7 +537,10 @@ function TurnComposer(p: {
   setSigned: (v: boolean) => void;
   saveOk: boolean;
   setSaveOk: (v: boolean) => void;
-  /** Tells the other person what is happening here (writing, adding a photo or video, recording). */
+  /**
+   * Tells the other person what is happening here: writing, or adding a photo or video. The phone's own camera never
+   * says beforehand whether it takes a photo or a video, so it is never told as recording: the sign is never wrong.
+   */
   tell: (what: 'writing' | 'photo' | 'video' | null) => void;
   onSend: () => void;
 }) {
@@ -613,7 +616,7 @@ function TurnComposer(p: {
         tools={
           <>
             {/* Facebook's two tools (owner, 2026-12-18): the camera picks a photo or video (held: take one), ＋ everything else; cards stay a turn's own kind. */}
-            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => { p.tell('video'); begin(cameraStart); }} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => { p.tell('photo'); begin(mediaStart); }} testID={`photo-${x.id}`} />
+            <IconButton icon="camera" accessibilityLabel={w.t('comments.gallery')} onLongPress={() => { p.tell('photo'); begin(cameraStart); }} longPressLabel={w.t('comments.takePhotoOrVideo')} disabled={offline} onPress={() => { p.tell('photo'); begin(mediaStart); }} testID={`photo-${x.id}`} />
             {tool('attach', 'add', w.t('turn.attach'), `attach-${x.id}`)}
             {tool('cards', 'text', w.t('turn.cardsButton'), `cards-${x.id}`)}
           </>

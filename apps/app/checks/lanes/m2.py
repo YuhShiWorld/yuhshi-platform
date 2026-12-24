@@ -31,7 +31,7 @@ STATES = [
     ('m2-call-recording', '/discover', True, 'm2-call-recording'),
     # YuhHop's on-phone nudity check: the runtime and model load from YuhShi's own files and give a score here.
     ('m2-hop-safety-check', '/discover', True, 'm2-hop-safety-check'),
-    # Message signs in YuhTurns: your newest turn Read, and the other person recording a video (coral spark).
+    # Message signs in YuhTurns: your newest turn Read, and the other person adding a photo or video.
     ('m2-turn-signs', '/yuhshi', True, 'm2-turn-signs'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call'}
@@ -70,7 +70,7 @@ def answer(api, method, path, req):
         if path.endswith('/doing'):
             return (200, {})
         if getattr(api, 'setup', None) == 'm2-turn-signs' and '/xch_3/' in path:
-            return (200, {'doing': 'video', 'sign': 'read'})
+            return (200, {'doing': 'photo', 'sign': 'read'})
         return (200, {'doing': None, 'sign': None})
     if mine in DROP_SETUPS:
         if path == '/v1/drops/available':
@@ -153,7 +153,7 @@ def _text_photo(page):
 
 def prepare(page, setup):
     if setup == 'm2-turn-signs':
-        page.get_by_test_id('turn-doing-xch_3-video').wait_for()
+        page.get_by_test_id('turn-doing-xch_3-photo').wait_for()
         page.get_by_test_id('exchange-xch_3').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
         return
@@ -340,7 +340,7 @@ TEXT_CHECK = r"""(name) => {
 
 def check(page, name):
     if name == 'm2-turn-signs':
-        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"turn-state-xch_3-share\"] [data-testid=\"sign-read\"]') && !!document.querySelector('[data-testid=\"turn-doing-xch_3-video\"] [data-testid=\"doing-ring\"]')") else ['the newest turn has no sign, or the recording spark is missing']
+        return [] if page.evaluate("() => !!document.querySelector('[data-testid=\"turn-state-xch_3-share\"] [data-testid=\"sign-read\"]') && !!document.querySelector('[data-testid=\"turn-doing-xch_3-photo\"] [data-testid=\"doing-ring\"]')") else ['the newest turn has no sign, or the spark round their picture is missing']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
     if name in ('m2-text-photo', 'm2-text-drag'):
