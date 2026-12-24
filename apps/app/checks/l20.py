@@ -18,6 +18,7 @@ import socketserver
 import sys
 from urllib.parse import parse_qs, urlparse
 import threading
+import time
 from functools import partial
 
 from playwright.sync_api import sync_playwright
@@ -158,6 +159,11 @@ class FakeApi:
         path = req.url.split('://', 1)[1].split('/', 1)[1]
         path = '/' + path.split('?')[0]
         body = lambda status, data: route.fulfill(status=status, content_type='application/json', body=json.dumps(data))
+        if getattr(self, 'setup', None) == 'home-day' and path.startswith('/v1/day'):
+            # The Day as M4's own check answers it, but today, so YuhHome keeps its real rows round the card.
+            status, said = LANES[3].day_answer('m4-day-card-home', path)
+            today = time.strftime('%Y-%m-%d', time.gmtime())
+            return body(status, json.loads(json.dumps(said).replace('2027-10-09', today).replace('"year": 2027', f'"year": {today[:4]}')))
         for lane in LANES:
             said = lane.answer(self, req.method, path, req)
             if said is not None:
@@ -876,6 +882,8 @@ STATES = [
     ('signin-lite', '/signin', False, 'signin-lite'),
     ('home-new-person', '/home', True, 'home-newperson'),
     ('home-scrolled', '/home', True, 'home-scroll'),
+    # YuhShi Day's card between YuhHome's own rows (owner, 2026-12-24).
+    ('home-day', '/home', True, 'home-day'),
     ('home-end', '/home', True, 'home-end'),
     ('home-why', '/home', True, 'home-why'),
     ('home-errors', '/home', True, 'home-errors'),
@@ -1833,6 +1841,14 @@ def run():
                         page.evaluate(f"(() => {{ const s = document.querySelector('[data-testid=home-scroll]'); s.scrollTop = {y}; s.dispatchEvent(new Event('scroll')); }})()")
                         page.wait_for_timeout(150)
                     page.wait_for_timeout(400)
+                if setup == 'home-day':
+                    # The clock is on the Day itself and keeps running, so YuhHome's rows come in as they do for people.
+                    page.clock.install(time='2027-10-09T09:38:00Z')
+                    page.reload()
+                    page.get_by_test_id('day-card').first.wait_for()
+                    page.wait_for_timeout(1500)
+                    page.evaluate("(() => { const s = document.querySelector('[data-testid=home-scroll]'); const c = document.querySelector('[data-testid=day-card]'); s.scrollTop += c.getBoundingClientRect().top - s.getBoundingClientRect().top - 220; s.dispatchEvent(new Event('scroll')); })()")
+                    page.wait_for_timeout(500)
                 if setup == 'still-watching':
                     page.get_by_test_id('still-watching-keep').wait_for(timeout=20000)
                     page.wait_for_timeout(400)

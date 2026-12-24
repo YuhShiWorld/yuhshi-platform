@@ -277,7 +277,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
         ) : null;
       case 'world':
         // YuhShi Day (L37; owner, 2026-12-24): its card sits above YuhWorld today, only from 7 days before the Day until 7 days after.
-        return <Fragment key={b}><DayCard nav={nav} /><WorldToday nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} languages={me?.languages} /></Fragment>;
+        return <Fragment key={b}><DayCard nav={nav} spaced /><WorldToday nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} languages={me?.languages} /></Fragment>;
       case 'drops':
       case 'glints':
       case 'vista': {
