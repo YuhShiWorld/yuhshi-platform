@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { support as S } from '@yuhshi/registers/support';
 import { call } from '../lib/api';
+import { AssistSays, LivePanel, lineWords, PassOn, useLiveDesk, type About, type Helper, type Line } from './SupportLive';
 
 /**
  * YuhSupport's desk (registers/support.v1.json; build session M1): the people waiting, the most urgent first, one
- * conversation at a time, and "I'm here", which opens live help only while this page is open. Every opening is logged.
+ * conversation at a time, and live chats that ring for whoever is here (SupportLive.tsx). Every opening is logged.
  */
 type State = 'open' | 'answered' | 'closed';
 /** The three states in their order (steps), then the cases taken by you and those rated low to look at again. */
@@ -19,8 +20,8 @@ type Totals = { days: number; waiting: number; urgent: number; untaken: number; 
 type Note = { id: string; you: boolean; words: string; at: string };
 type Linked = { id: string; number: string; state: State; why: 'follows' | 'followed' | 'joined' };
 type Reply = { id: string; fits: boolean; question: string; words: string; theirs: string | null };
-type Msg = { id: string; staff: boolean; you: boolean; words: string; translated: string | null; photo: string | null; at: string; sign?: 'sent' | 'received' | 'read' };
-type Open = { id: string; number: string; topic: string; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; taken: Taken; mergedInto: string | null; solvedBy: string | null; notes: Note[]; linked: Linked[]; joinable: Array<{ id: string; number: string; topic: string }>; messages: Msg[] };
+type Msg = { id: string; staff: boolean; you: boolean; by?: string | null; words: string; translated: string | null; photo: string | null; at: string; sign?: 'sent' | 'received' | 'read' };
+type Open = { id: string; number: string; topic: string; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; taken: Taken; with?: boolean; helper?: string | null; events?: Line[]; assist?: (About & { team: string | null }) | null; tried?: About[]; mergedInto: string | null; solvedBy: string | null; notes: Note[]; linked: Linked[]; joinable: Array<{ id: string; number: string; topic: string }>; messages: Msg[] };
 const STATES: Record<State, string> = { open: 'Waiting', answered: 'Answered', closed: 'Closed' };
 const VIEWS: Record<View, string> = { ...STATES, mine: 'Taken by you', low: 'Rated low' };
 const TAKEN = { you: 'Taken by you', other: 'Taken by someone else' };
@@ -35,7 +36,7 @@ const language = (code: string) => new Intl.DisplayNames('en', { type: 'language
 export function SupportView({ announce }: { announce: (words: string) => void }) {
   const [state, setState] = useState<View>('open');
   const [desk, setDesk] = useState<Desk | null>(null);
-  const [here, setHere] = useState(false);
+  const { desk: live, again } = useLiveDesk();
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -48,35 +49,20 @@ export function SupportView({ announce }: { announce: (words: string) => void })
     const t = setInterval(() => void load(), 15_000);
     return () => clearInterval(t);
   }, [load]);
-  // Live help stays open only while this page says so; closing it, or losing the connection, closes live help.
-  useEffect(() => {
-    if (!here) return;
-    const beat = () => void call('POST', '/internal/v1/support/here', { on: true });
-    beat();
-    const t = setInterval(beat, S.live.beatSeconds * 1000);
-    return () => {
-      clearInterval(t);
-      void call('POST', '/internal/v1/support/here', { on: false });
-    };
-  }, [here]);
   return (
     <div className="stack">
       <div className="intro">
         <h1 className="name-title">YuhSupport</h1>
-        <p className="muted">People who wrote to YuhShi. They see “YuhSupport” and the YuhShi emblem, never your name or picture. Opening a case is logged. Never ask for a password, a code or a card number.</p>
+        <p className="muted">People who wrote to YuhShi. They see your first name or work name with the YuhShi emblem, never your surname or picture. Opening a case is logged. Never ask for a password, a code or a card number.</p>
       </div>
-      <div className="card review stack-sm" data-part="card">
-        <p><strong>Live help is {here ? 'open' : 'closed'}</strong></p>
-        <p className="muted">{here ? 'People are told that a person is here now. Keep this page open.' : 'People are told that nobody is here right now, and can leave a message.'}</p>
-        <div><button type="button" className={`button ${here ? 'secondary' : 'primary'}`} aria-pressed={here} onClick={() => { setHere(!here); announce(here ? 'Live help is closed.' : 'Live help is open.'); }}>{here ? 'I’m leaving' : 'I’m here'}</button></div>
-      </div>
+      {live ? <LivePanel desk={live} again={again} announce={announce} topics={TOPICS} brief={openId !== null} onOpen={setOpenId} /> : null}
       {error ? (
         <div className="message attention" role="alert">
           <p>{error}</p>
           <button type="button" className="button secondary" onClick={() => void load()}>Try again</button>
         </div>
       ) : null}
-      {openId ? <CaseCard key={openId} id={openId} announce={announce} onOpen={setOpenId} onBack={() => { setOpenId(null); void load(); }} /> : (
+      {openId ? <CaseCard key={openId} id={openId} helpers={live?.helpers ?? []} lead={live?.me.lead ?? false} announce={announce} onOpen={setOpenId} onBack={() => { setOpenId(null); void load(); }} /> : (
         <>
         <TotalsCard />
         <section className="stack-sm" aria-labelledby="support-list">
@@ -127,7 +113,7 @@ function TotalsCard() {
   );
 }
 
-function CaseCard({ id, announce, onBack, onOpen }: { id: string; announce: (words: string) => void; onBack: () => void; onOpen: (id: string) => void }) {
+function CaseCard({ id, helpers, lead, announce, onBack, onOpen }: { id: string; helpers: Helper[]; lead: boolean; announce: (words: string) => void; onBack: () => void; onOpen: (id: string) => void }) {
   const field = useId();
   const [c, setC] = useState<Open | null>(null);
   const [words, setWords] = useState('');
@@ -162,7 +148,8 @@ function CaseCard({ id, announce, onBack, onOpen }: { id: string; announce: (wor
     if (r.ok) await load();
     return r.ok;
   };
-  const other = c?.taken === 'other';
+  // A specialist who joined answers beside the first helper.
+  const other = c?.taken === 'other' && !c.with;
   const useReply = (rid: string) => {
     setSaved(rid);
     const r = replies?.replies.find((x) => x.id === rid);
@@ -178,7 +165,7 @@ function CaseCard({ id, announce, onBack, onOpen }: { id: string; announce: (wor
       <div className="card review stack" data-part="card">
         <div className="stack-sm">
           <h2 id={`${field}-title`}>{TOPICS[c.topic]}</h2>
-          <p className="muted">{[c.number, STATES[c.state], language(c.lang), c.stars ? `rated ${c.stars} of 5` : null, c.solvedBy === 'assist' ? 'solved by YuhAssist’s answer' : null, c.taken ? TAKEN[c.taken] : 'Not taken'].filter(Boolean).join(' · ')}</p>
+          <p className="muted">{[c.number, STATES[c.state], language(c.lang), c.stars ? `rated ${c.stars} of 5` : null, c.solvedBy === 'assist' ? 'solved by YuhAssist’s answer' : null, c.taken ? (c.taken === 'other' && c.helper ? `${c.helper} has it` : TAKEN[c.taken]) : 'Not taken'].filter(Boolean).join(' · ')}</p>
           {c.username ? <p className="muted">@{c.username.split(/(?<=[._])/).map((x, n) => <span key={n}>{n ? <wbr /> : null}{x}</span>)}</p> : null}
           {Object.keys(c.details).length ? <p className="muted">{Object.entries(c.details).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p> : null}
         </div>
@@ -187,17 +174,21 @@ function CaseCard({ id, announce, onBack, onOpen }: { id: string; announce: (wor
         {c.state !== 'closed' && !c.mergedInto ? (
           <div className="row">
             {c.taken === 'you' ? <button type="button" className="button secondary" disabled={busy} onClick={() => void step('/release', {}, 'Handed back. Anyone can take it now.')}>Hand back</button>
-              : c.taken === 'other' ? <button type="button" className="button secondary" disabled={busy} onClick={() => void step('/take', { over: true }, 'You took this case over. It is noted.')}>Take over</button>
+              : c.with ? null : c.taken === 'other' ? <button type="button" className="button secondary" disabled={busy} onClick={() => void step('/take', { over: true }, 'You took this case over. It is noted.')}>Take over</button>
                 : <button type="button" className="button secondary" disabled={busy} onClick={() => void step('/take', {}, 'You took this case.')}>Take this case</button>}
           </div>
         ) : null}
-        {other ? <p className="message attention">Someone else is answering this case. Take it over only if they can’t carry on: it is noted.</p> : null}
+        {c.state !== 'closed' && !c.mergedInto && (c.taken === 'you' || c.with || lead) ? <PassOn id={c.id} helpers={helpers} guess={c.assist?.team ?? null} inChat={c.taken === 'you' || Boolean(c.with)} step={step} /> : null}
+        <AssistSays assist={c.assist ?? null} tried={c.tried ?? []} />
+        {other ? <p className="message attention">{c.helper ?? 'Someone else'} is answering this case. Take it over only if they can’t carry on: it is noted.</p> : null}
         {c.linked.length ? <div className="row" role="group" aria-label="Cases linked to this one">{c.linked.map((l) => <button key={l.id} type="button" className="button quiet" onClick={() => onOpen(l.id)} aria-label={`${LINKS[l.why]} ${l.number}. Open it`}>{`${LINKS[l.why]} ${l.number} · ${STATES[l.state]}`}</button>)}</div> : null}
         {c.signedIn ? null : <p className="message attention"><strong>Not signed in.</strong> Nobody has checked who this is. Never change an account, or say whether one exists, on their word.</p>}
         <ul className="stack-sm" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Messages">
-          {c.messages.map((m) => (
+          {[...c.messages.map((m) => ({ at: m.at, m, e: null })), ...(c.events ?? []).map((e) => ({ at: e.at, m: null, e }))].sort((x, y) => x.at.localeCompare(y.at)).map(({ m, e }) => e ? (
+            <li key={e.id} className="muted" style={{ textAlign: 'center' }}>{lineWords(e)} · {when(e.at)}</li>
+          ) : (
             <li key={m.id} className={`message${m.staff ? ' good' : ''}`}>
-              <p className="muted">{m.staff ? (m.you ? 'You' : 'Another staff member') : 'They wrote'} · {when(m.at)}{m.sign ? ` · ${SIGNS[m.sign]}` : ''}</p>
+              <p className="muted">{m.staff ? (m.you ? 'You' : m.by ?? 'Another staff member') : 'They wrote'} · {when(m.at)}{m.sign ? ` · ${SIGNS[m.sign]}` : ''}</p>
               {m.words ? <p dir="auto" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{!m.staff && m.translated ? m.translated : m.words}</p> : null}
               {!m.staff && m.translated ? <p className="muted" dir="auto">Their own words: {m.words}</p> : null}
               {m.photo ? <img src={`/internal/v1/support/${c.id}/photos/${m.photo}`} alt="The picture they sent" style={{ maxInlineSize: '100%', borderRadius: 'var(--yh-card-radius)' }} /> : null}

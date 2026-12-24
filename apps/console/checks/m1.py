@@ -14,12 +14,20 @@ BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m1'
 os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(HERE, '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
+ABOUT = {'fact': 'signOut', 'about': 'Sign out'}
+HELPERS = [{'id': f'usr_{i}', 'you': i == 1, 'name': n, 'status': st, 'load': l, 'max': 3, 'langs': ['en'], 'teams': t, 'lead': i == 1} for i, (n, st, l, t) in enumerate([('Aisha', 'here', 1, ['safety']), ('John', 'here', 2, []), ('Mercy', 'here', 1, ['payments', 'account']), ('Mireille', 'away', 0, ['learning'])])]
+LIVE = {'ok': True, 'me': {'name': 'John', 'langs': ['en', 'fr'], 'teams': [], 'lead': True, 'max': 3, 'status': 'here', 'resting': False},
+        'offers': [{'id': 'sup_1', 'purpose': 'helper', 'team': 'payments', 'topic': 'payments', 'lang': 'fr', 'urgent': False, 'signedIn': True, 'from': 'Mercy', 'speaks': True, 'again': True, 'waited': 4, 'left': 38, 'note': 'Passed on to the payments team: Paid twice this morning, please check the second one.', 'assist': ABOUT, 'tried': [ABOUT]}],
+        'chats': [{'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'urgent': False, 'unread': True, 'mine': True}, {'id': 'sup_2', 'number': 'YS-7RTW4M', 'topic': 'videos', 'urgent': False, 'unread': False, 'mine': True}],
+        'helpers': HELPERS, 'known': ['videos'],
+        'lead': {'waiting': [{'id': 'sup_5', 'number': 'YS-2PLX9K', 'topic': 'account', 'team': 'safety', 'lang': 'en', 'purpose': 'helper', 'urgent': True, 'waited': 48, 'close': True}], 'faults': [{'topic': 'calls', 'n': 7}]}}
+QUIET = {**LIVE, 'me': {**LIVE['me'], 'name': None, 'lead': False, 'status': 'away'}, 'offers': [], 'chats': [], 'helpers': [], 'known': [], 'lead': None}
 CASE = {'id': 'sup_1', 'number': 'YS-4K7QW2', 'topic': 'cart', 'lang': 'fr', 'urgent': True, 'signedIn': False, 'state': 'open', 'at': '2026-12-23T07:20:00.000Z', 'taken': 'other', 'stars': None}
 TOTALS = {'ok': True, 'days': 30, 'waiting': 14, 'urgent': 1, 'untaken': 9, 'oldestMinutes': 1820, 'firstAnswerMinutes': 95, 'opened': 412, 'solvedByAssist': 57,
           'byTopic': [{'id': 'payments', 'n': 6}, {'id': 'videos', 'n': 5}, {'id': 'other', 'n': 3}], 'byLang': [{'id': 'en', 'n': 8}, {'id': 'fr', 'n': 6}], 'byCountry': [{'id': 'CM', 'n': 7}, {'id': 'other', 'n': 7}]}
 REPLIES = {'ok': True, 'lang': 'fr', 'replies': [{'id': 'wallet', 'fits': True, 'question': 'YuhWallet', 'words': 'Your YuhWallet shows what you have and what you bought.', 'theirs': None},
            {'id': 'signOut', 'fits': False, 'question': 'Sign out', 'words': 'Before you sign out, YuhShi tells you if anything is still waiting to be sent.', 'theirs': None}]}
-OPEN = {**CASE, 'state': 'answered', 'stars': None, 'details': {'device': 'web', 'language': 'fr', 'country': 'CM'}, 'username': 'amara.ngozi.okafor', 'writing': True, 'translates': False, 'cart': True, 'taken': 'you', 'mergedInto': None, 'solvedBy': None,
+OPEN = {**CASE, 'state': 'answered', 'stars': None, 'details': {'device': 'web', 'language': 'fr', 'country': 'CM'}, 'username': 'amara.ngozi.okafor', 'writing': True, 'with': False, 'helper': 'John', 'assist': {**ABOUT, 'team': 'account'}, 'tried': [ABOUT], 'events': [{'id': 'spe_1', 'kind': 'joined', 'name': 'John', 'to': None, 'team': None, 'at': '2026-12-23T07:15:00.000Z'}, {'id': 'spe_2', 'kind': 'moved', 'name': 'John', 'to': 'Mercy', 'team': 'payments', 'at': '2026-12-23T07:25:00.000Z'}], 'translates': False, 'cart': True, 'taken': 'you', 'mergedInto': None, 'solvedBy': None,
         'notes': [{'id': 'n1', 'you': False, 'words': 'The cart service was slow at 07:00. Asked the payments team to look.', 'at': '2026-12-23T07:10:00.000Z'}],
         'linked': [{'id': 'sup_9', 'number': 'YS-9RTW4M', 'state': 'closed', 'why': 'follows'}], 'joinable': [], 'messages': [
     {'id': 'a', 'staff': False, 'you': False, 'words': 'Mon panier est vide depuis ce matin et quelqu’un me menace.', 'translated': 'My cart is empty since this morning and someone is threatening me.', 'photo': None, 'at': '2026-12-23T07:00:00.000Z'},
@@ -34,7 +42,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error'):
+        for state in ('waiting', 'live', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -50,6 +58,8 @@ with sync_playwright() as p:
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'emails-error' else MAILS
                 elif url.endswith('/cart'):
                     data = {'ok': True, 'items': [{'kind': 'listing', 'title': 'Basket patterns from Bamenda', 'qty': 1, 'later': False}]}
+                elif url.endswith('/support/live'):
+                    data = LIVE if state in ('live', 'case') else QUIET
                 elif url.endswith('/support/totals'):
                     data = TOTALS if state != 'empty' else {**TOTALS, 'waiting': 0, 'urgent': 0, 'untaken': 0, 'oldestMinutes': None, 'byTopic': [], 'byLang': [], 'byCountry': []}
                 elif url.endswith('/replies'):
@@ -71,12 +81,17 @@ with sync_playwright() as p:
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
             if state == 'case':
-                page.get_by_role('button', name='I’m here').click()
+                page.get_by_role('button', name='Here', exact=True).click()
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='See their YuhCart (logged)').click()
                 page.get_by_text('Basket patterns').wait_for()
                 page.get_by_label('Start from a saved reply').select_option('wallet')
                 page.get_by_role('button', name='Hand back').wait_for()
+                page.get_by_role('button', name='Pass on').click()
+                page.get_by_label('Note for the next helper').fill('Paid twice this morning.')
+            if state == 'live':
+                page.get_by_role('button', name='Accept').wait_for()
+                page.get_by_role('button', name='Set the teams of Mercy').click()
             if state == 'case-other':
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='Take over').wait_for()
