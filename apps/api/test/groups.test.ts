@@ -52,7 +52,7 @@ async function group(game: string) {
   const id = (await call('GET', all[0]!, '/v1/groups')).groups[0].id as string;
   return { all, id };
 }
-const notices = async (u: Who) => (await db.query<{ subject: string }>("SELECT subject FROM notifications WHERE user_id = $1 AND kind = 'group-ready' ORDER BY at", [u.userId])).map((n) => n.subject.split(':')[1]);
+const notices = async (u: Who) => (await db.query<{ subject: string }>("SELECT subject FROM notifications WHERE user_id = $1 AND kind = 'group-ready' ORDER BY at, id", [u.userId])).map((n) => n.subject.split(':')[1]);
 
 describe('Group YuhShi', () => {
   it('puts together only people who asked, checked their age, and may meet', async () => {
