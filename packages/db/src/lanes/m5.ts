@@ -682,7 +682,7 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
-    id: 'm5_015_insights',
+    id: 'm5_016_insights',
     sql: `
       -- YuhInsights (registers/insights.v1.json). Who opened what a business's owner offers, by a code made with the owner's
       -- own key: never an id, and it can't be compared with another owner's.
