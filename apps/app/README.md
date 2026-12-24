@@ -1120,3 +1120,13 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Flashing harms someone | People with photosensitive epilepsy | Lights change slowly, well under three flashes a second; still with reduced motion |
 | Beauty effects and face data | Everyone | No face is looked for; the middle of the picture stays clear |
 | Staff read what they don't need | People who write to YuhSupport | People who answer YuhSupport have their own role |
+
+### YuhLive Support finds a helper by itself, the private test address, open-source credits
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A helper is found and harassed outside YuhShi | Staff | First name or work name only, the emblem in place of a photo |
+| Danger waits behind other chats | Members | It goes first, to anyone here when the safety team isn't, and to a senior after an hour |
+| A blocked or reported person is given the chat | Members | Never offered to them |
+| Strangers find the test address | The owner and staff | One password before anything shows, ten tries a minute, never in search engines; test partners only, never real people |
+| Reasons for leaving point to someone | People who left | Totals for a month only, nothing under 5, never with a name |
