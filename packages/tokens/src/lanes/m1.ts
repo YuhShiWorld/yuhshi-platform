@@ -19,4 +19,12 @@ export const m1Parts = {
   signs: { bridge: 30, sheet: 44, spark: 14, bell: 16, tab: 14, ring: 48, face: 32, faceSmall: 28, changeMs: 200, breatheMs: 1400, sparkMs: 2400, turnMs: 1600 },
   /** Permissions (owner approved, 2026-12-08): the icon tiles in the Fusion colours, the blocked card over a call, and the word beside a browser's own question. */
   permission: { tile: 52, tileRow: 36, radius: 16, radiusRow: 12, icon: 24, iconRow: 20, card: { bottom: 176, maxWidth: 440 }, beside: { from: 768, start: 380, top: 24, width: 400, arrow: 12 }, dot: 8 },
+  /**
+   * The YuhShi emblem as a profile picture (owner, 2026-12-24: "a little bigger to fill in without crop"): its share of
+   * the circle's width, and how far it moves down (of its height) so its own shape, not its box, sits in the middle.
+   * Above 0.9 the wings would come within a hair of the edge.
+   */
+  emblemFace: { share: 0.84, drop: 0.12 },
+  /** YuhLive Support (owner approved, 2026-12-24): the small line for each change in a chat, and the ring while someone is found. */
+  liveSupport: { lineShare: '92%', icon: 16, ring: 3, ringOut: 5, dot: 8, header: 60, littleBelow: { width: 320, height: 520 } },
 } as const;

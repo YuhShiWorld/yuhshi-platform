@@ -117,7 +117,7 @@ describe('a conversation with YuhShi', () => {
     const mine = await get(`/v1/me/support/${made.id}`, ama.sessionToken);
     expect(mine.messages.map((m: { fresh: boolean }) => m.fresh)).toEqual([false, true, true]);
     expect(mine.writing).toBe(false);
-    expect(JSON.stringify(mine)).not.toContain('staff');
+    expect(JSON.stringify(mine)).not.toMatch(/staff|desk@/);
     expect((await get('/v1/me/support', ama.sessionToken)).cases[0].unread).toBe(false);
   });
   it('is closed to everyone else', async () => {
@@ -134,7 +134,7 @@ describe('a conversation with YuhShi', () => {
     const desk = await staff('desk@example.com');
     const here = async () => (await get('/v1/me/support', ama.sessionToken)).here;
     expect(await here()).toBe(false);
-    await post('/internal/v1/support/here', { on: true }, desk);
+    await post('/internal/v1/support/me', { status: 'here', name: 'John' }, desk);
     expect(await here()).toBe(true);
     later(S.live.awaySeconds / 60 + 0.1);
     expect(await here()).toBe(false);

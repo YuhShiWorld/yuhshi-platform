@@ -27,7 +27,8 @@
   "beatSeconds": 30,
   "awaySeconds": 90,
   "doingSeconds": 8,
-  "lookEverySeconds": 3
+  "lookEverySeconds": 3,
+  "doing": "Asked every few seconds while the desk is open; that is also how YuhShi knows a helper is here."
  },
  "unreadEmailMinutes": 10,
  "closesAfterDays": 7,
@@ -42,7 +43,7 @@
   "a person always answers; nothing written by a machine is sent as a person",
   "words that may be about danger show Get help now first, and the case goes to the top",
   "YuhShi support never asks for a password, a code or a card number, and says so in every case",
-  "the person sees YuhSupport with the YuhShi emblem, never a staff member's name or picture (owner, 2026-12-24)",
+  "the person sees the helper’s first name (or work name) with the YuhShi emblem, never a surname, photo or profile (owner, 2026-12-24, 22:58; before: never a name)",
   "ratings of a case are seen only by staff"
  ],
  "helpCentre": {
@@ -119,7 +120,7 @@
  },
  "desk": {
   "source": "Owner, 2026-12-24: \"Apply all recommendations and any other improvements to make this more better\" and \"Put YuhAssist into consideration\".",
-  "taking": "A case is taken by one person from YuhShi, so two never answer the same one. Answering a case nobody has taken takes it. Someone else's case is answered only after Take over, which the desk records in the case's notes. People never see who took it.",
+  "taking": "A case is taken by one person from YuhShi, so two never answer the same one. Answering a case nobody has taken takes it. Someone else's case is answered only after Take over, which the desk records in the case's notes. The person sees only the helper’s first name or work name (changes).",
   "notes": {
    "maxChars": 2000,
    "rule": "Notes are for YuhShi's staff and never shown in the conversation. Write them as if the person will read them: they are part of Download my data."
@@ -160,6 +161,93 @@
    "events": "calls",
    "spaces": "calls",
    "practise": "learning"
+  },
+  "live": "While someone waits, YuhAssist keeps helping on their phone with everything they wrote so far: one answer at a time, \"Yes, this solved it\" or \"That’s not it\". Only those two taps are told to YuhSupport, so a helper never sends the same answer again. YuhAssist hands over to a person from its own screen (\"Talk to a person\"), with the question filled in to check. For helpers it says what the chat seems to be about and which team fits; a person decides. It steps back when a person joins."
+ },
+ "assigning": {
+  "source": "Owner, 2026-12-24: \"YuhSupport should have the live agent assigning system with the notification notes in between chats of such changes\" (21:59), \"John joined, transferred to Mercy\" (22:58), \"Apply all plus YuhAssist integration\" (23:04).",
+  "who": "Someone who is here, in the right team, with room and the fewest open chats; the same helper as in the last 7 days first, then one who speaks the person’s language, then whoever has waited longest for a chat. Never by plan, country, followers or spending.",
+  "order": "Words about danger first, then someone whose helper was lost or who was passed on, then whoever has waited longest.",
+  "decided": "In the database under one lock, so two helpers never get the same chat, however many servers run.",
+  "acceptSeconds": 45,
+  "missesToAway": 2,
+  "maxChats": 3,
+  "sameHelperDays": 7,
+  "againAfterSeconds": 60,
+  "restMinutesAfterDanger": 5,
+  "quietMinutes": 10,
+  "askOtherOnce": 1,
+  "levels": {
+   "hours": 24,
+   "dangerHours": 1,
+   "remindShare": 0.75,
+   "rule": "Master Blueprint L36: at 75% of the time a lead sees it as close to its time, at 100% it goes to a senior helper by itself."
+  },
+  "statuses": [
+   "here",
+   "finishing",
+   "break",
+   "away"
+  ],
+  "teams": [
+   "accessibility",
+   "account",
+   "calls",
+   "cart",
+   "learning",
+   "market",
+   "payments",
+   "privacy",
+   "safety",
+   "videos"
+  ],
+  "sensitive": [
+   "account",
+   "payments",
+   "privacy"
+  ],
+  "sensitiveRule": "Chats about accounts, payments and privacy go only to helpers a lead put in that team, or to a lead. Danger goes to the safety team or a lead, and to anyone who is here when they aren’t.",
+  "never": "Never to the person themselves, to someone they blocked or reported, or to a helper they asked to leave.",
+  "faults": {
+   "casesFrom": 5,
+   "withinMinutes": 60,
+   "rule": "When many write about one topic, leads are told it may be a fault, and can show everyone waiting one line: \"We know about this and are working on it\"."
+  },
+  "noScores": "No totals, scores or ranking of a helper, for anyone."
+ },
+ "changes": {
+  "rule": "Every change is a small line between the messages, only when it really happened, with the helper’s first name. Never a waiting time, a number of people, a surname or the private reason. The header reads the same record.",
+  "kinds": [
+   "looking",
+   "queue",
+   "next",
+   "joined",
+   "fresh",
+   "passing",
+   "moved",
+   "specialist",
+   "senior",
+   "lost",
+   "left",
+   "out",
+   "stays",
+   "other",
+   "leftQueue",
+   "nobody",
+   "both",
+   "quiet",
+   "reopened",
+   "closedBy",
+   "closedYou"
+  ],
+  "staffOnly": [
+   "assistTried",
+   "assistSolved"
+  ],
+  "foldFrom": 5,
+  "foldKeeps": 3,
+  "name": {
+   "maxChars": 20
   }
  }
 }
