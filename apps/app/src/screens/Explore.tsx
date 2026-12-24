@@ -20,7 +20,7 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
-import { facts, LearnCard, teacherName, useDollars } from '../components/LessonCard';
+import { facts, LearnCard, teacherName, usePrice } from '../components/LessonCard';
 import { PictureImage } from '../components/Still';
 import { momentOf, whenFrom, WhenFields, zoneName, type When } from '../components/WhenFields';
 import { editPhoto } from '../create/host';
@@ -48,10 +48,10 @@ const coverOf = (x: ExperienceView, width: number, v = 0) => `/v1/explore/experi
 
 function ExperienceCard({ x, nav }: { x: ExperienceView; nav: Navigate }) {
   const { w } = useApp();
-  const dollars = useDollars();
+  const price = usePrice();
   const next = x.sessions.find((s) => !s.cancelled && !s.ended);
   const when = next ? (next.live ? w.t('events.liveNow') : whenSaid(w, next.startsAt)) : w.t(x.sessions.some((s) => s.cancelled) ? 'explore.cancelled' : 'explore.noTimes');
-  const details = facts([w.t(`explore.kind.${x.kind}` as WordKey), x.language ? languageName(x.language, w.lang) : null, x.priceCents ? dollars(x.priceCents) : w.t('learn.free')]);
+  const details = facts([w.t(`explore.kind.${x.kind}` as WordKey), x.language ? languageName(x.language, w.lang) : null, x.priceCents ? price(x.priceCents, x.youHost) : w.t('learn.free')]);
   const state = next?.booked ? w.t('explore.booked') : x.youHost && next ? w.tn('explore.bookedCount', next.guests?.length ?? 0) : x.sessions.length && x.sessions.every((s) => s.full) ? w.t('explore.full') : null;
   const minutes = w.t('learn.minutes', { n: w.number(x.minutes) });
   return (
@@ -164,7 +164,7 @@ type SheetName = null | 'place' | 'late' | 'move' | 'hosted' | 'time' | 'cancel'
 export function ExperiencePage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const { colors } = useTheme();
-  const dollars = useDollars();
+  const price = usePrice();
   const [id] = useState(chosenExperience);
   const [x, setX] = useState<ExperienceView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -301,7 +301,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
           </View>
         ) : null}
         <Text variant="heading.section" accessibilityRole="header" {...AUTO} testID="experience-title">{x.title}</Text>
-        <Text variant="body.secondary" tone="secondary" testID="experience-facts">{facts([w.t(`explore.kind.${x.kind}` as WordKey), x.language ? languageName(x.language, w.lang) : null, w.t('learn.minutes', { n: w.number(x.minutes) }), w.t('explore.group', { count: w.number(x.groupSize) }), x.priceCents ? w.t('explore.perPlace', { price: dollars(x.priceCents) }) : w.t('learn.free')])}</Text>
+        <Text variant="body.secondary" tone="secondary" testID="experience-facts">{facts([w.t(`explore.kind.${x.kind}` as WordKey), x.language ? languageName(x.language, w.lang) : null, w.t('learn.minutes', { n: w.number(x.minutes) }), w.t('explore.group', { count: w.number(x.groupSize) }), x.priceCents ? w.t('explore.perPlace', { price: price(x.priceCents, own) }) : w.t('learn.free')])}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Avatar name={name} size={parts.thread.avatar} hue={threadHue(x.host?.userId)} />
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -313,7 +313,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
         </View>
         {note ? <Banner tone="success" icon="check" message={note} testID="experience-note" /> : null}
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="experience-problem" /> : null}
-        {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Text variant="meta.footnote" tone="secondary" testID="experience-paying">{own ? w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) }) : w.t('explore.payGuest', { price: dollars(x.priceCents), hours: w.number(X.paid.moneyBackHoursBefore), after: w.number(X.paid.moneyBackHoursAfterBooking, { style: 'unit', unit: 'hour', unitDisplay: 'long' }) })}</Text> : null}
+        {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Text variant="meta.footnote" tone="secondary" testID="experience-paying">{own ? w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) }) : w.t('explore.payGuest', { price: price(x.priceCents), hours: w.number(X.paid.moneyBackHoursBefore), after: w.number(X.paid.moneyBackHoursAfterBooking, { style: 'unit', unit: 'hour', unitDisplay: 'long' }) })}</Text> : null}
         {now ? <Button fullWidth icon="live" label={w.t(!own ? 'explore.join' : now.live ? 'explore.backIn' : 'explore.openRoom')} loading={busy === `enter-${now.id}`} onPress={() => enter(now)} testID={`time-${own ? 'open' : 'join'}-${now.id}`} /> : null}
         {own && !x.closed ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
