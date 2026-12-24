@@ -3,7 +3,7 @@
  "version": 1,
  "decided": "Build split M1 to M5 (owner, 2026-12-23): session M5 builds plans, billing and payouts, and first the doors every other session buys, owns and pays through. Prices are the locked ones in @yuhshi/contracts (planPrices, creatorShares); nothing here changes a price. Rules from Master Blueprint L4, L17, L18, L25, G2, G3 and registers/orders.v1.json.",
  "rule": "One checkout sells everything in YuhShi: plans, YuhAddon hours, YuhMarket listings, YuhCourses, event tickets and YuhGifts. The server works out every price from the registers in the buyer's price band; the app only shows it, and what the button says is what is charged. An order is paid only when the licensed payment partner says so and the amount matches; then, in one step, the money is written in the double-entry ledger, the thing is given and whoever sells it is told. The partner holds a seller's money until the buyer has received what they bought; YuhShi never holds it and never pays anyone from its own money. Repeating any step changes nothing.",
- "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app"],
+ "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app", "event-extras"],
  "plans": {
   "order": ["free", "plus", "pro", "max", "fam", "life"],
   "periods": ["monthly", "yearly"],
@@ -11,7 +11,7 @@
   "upgrade": "Moving up starts the new period now. The unused part of what was paid for the running period comes off the price; anything left over becomes extra days. Moving down waits for the end of the period.",
   "sameAgain": "The same plan again, monthly or yearly, adds its period after the one that is running, so nothing paid is ever lost. Not when more than aheadDays are already paid.",
   "aheadDays": 400,
-  "ends": "A plan ends with its period and nothing is charged again by itself until saved payment methods are connected; then YuhPass Free, with everything the person made kept.",
+  "ends": "A plan ends with its period and nothing is charged again, unless its owner switched on Renew by itself (renewals); then YuhPass Free, with everything the person made kept.",
   "family": { "seats": 5, "what": "YuhPass Fam: the person who pays and up to 4 more. They ask people who keep up with them too; each says yes themselves, sees nothing about the payer's payments, and can leave at any time. The monthly bonus YuhPoints (5,000) and YuhPub hours belong to the family and are the payer's to use; the others have every Max feature. When the plan ends, each goes back to a plan of their own that is still running, or to YuhPass Free." },
   "smallestChargeCents": 50,
   "smallestChargeNote": "Where the unused part leaves less than this to pay, nothing is charged: payment partners refuse smaller payments."
@@ -38,6 +38,47 @@
   "none": "Without a rate younger than goodForHours, prices are shown and charged in US dollars; never at a guessed or old rate.",
   "doubt": "A rate that moved more than doubtShare while the last one is still good isn't believed until the last one is too old."
  },
+ "renewals": {
+  "decided": "Session M5, 2026-12-23, from the build split (saved methods, renewals) and the rules already locked: nothing ticked beforehand, no pressure, stopping is one tap.",
+  "what": "A plan, a monthly app or a monthly pack renews by itself only when its owner switched that on. It is off at every purchase until they do.",
+  "tellDaysBefore": { "monthly": 7, "yearly": 30 },
+  "endsDaysBefore": 7,
+  "tellHow": "By email always, and in YuhShi: what, how much in their own money, when, from which card, and how to stop.",
+  "chargeDaysBefore": [3, 1],
+  "atLeastDaysAfterTelling": 3,
+  "charge": "Exactly what they were told, or less if the price went down. Charged before the end, so nothing stops in between; the new time starts when the old one ends.",
+  "failed": "Tried twice, a day or more apart. Then the owner is told, nothing more is charged, and it ends on its day with everything they made kept.",
+  "change": "Moving to another plan or period switches it off, because that is another price.",
+  "waysMax": 5,
+  "ways": "Kept by the payment partner. YuhShi keeps the partner's key to it, sealed, with the brand, the last four digits and the month it ends. Removing one deletes both.",
+  "partners": "Stripe and Flutterwave. With dLocal and Razorpay people pay each time and are reminded once before it ends."
+ },
+ "receipts": { "email": "One for each payment, to the account's email, in the buyer's language; the same receipt stays in YuhWallet (owner, 2026-12-03)." },
+ "payouts": {
+  "decided": "Session M5, 2026-12-23, from the build split (payouts, sellers' onboarding), Master Blueprint L18 and what was already decided: one free payout a month above each country's amount, and below it the partner's fee is shown first and paid by the person (registers/gifts.v1.json freePayoutUsdByCountry); a real name that matches; both contacts and Confirm it's you; nothing for 24 hours after a recovery or new details.",
+  "what": "What buyers have received is ready to pay out, with cash-outs of YuhPoints. The person sends it to themselves whenever they like, from minimumUsd. The licensed partner pays; YuhShi never holds the money and never keeps a bank account or phone number, only its last digits.",
+  "minimumUsd": 10,
+  "ownerKnownIn": ["NG", "GH"],
+  "newDetailsWaitHours": 24,
+  "lookAt": "A person at YuhShi looks at everyone's first payout, and at any above lookAboveUsd, before it goes: a stolen card used to buy from oneself is found here.",
+  "lookAboveUsd": 1000,
+  "tryAgainHours": 6,
+  "tries": 4,
+  "slowDays": 3,
+  "name": "The account must be in the person's own real name. Where the partner can say whose it is, that is checked at once; elsewhere the partner gets the real name and the person at YuhShi looks.",
+  "partners": ["stripe", "flutterwave"],
+  "later": "dLocal: it needs each bank's code for each country and has no list of them to ask for, so the form is made with its sandbox. Razorpay Route: with India's account.",
+  "mobile": {
+   "CI": { "orangemoney": "Orange Money", "FMM": "Mobile money", "Moov": "Moov Money", "WAVE": "Wave" },
+   "GH": { "MTN": "MTN MoMo", "TELECEL": "Telecel Cash", "VODAFONE": "Vodafone Cash", "AIRTELTIGO": "AirtelTigo Money" },
+   "KE": { "MPS": "M-Pesa", "Airtel": "Airtel Money", "T-Kash": "T-Kash" },
+   "RW": { "MTN": "MTN MoMo", "MPS": "Other mobile money" },
+   "SN": { "orangemoney": "Orange Money", "WAVE": "Wave", "freemoney": "Free Money" },
+   "UG": { "MTN": "MTN MoMo", "Airtel": "Airtel Money" },
+   "EG": { "EGPWALLETS": "Mobile wallet" }
+  },
+  "mobileNote": "From Flutterwave's published list. FMM is one code for francophone mobile money; confirm its name with the partner."
+ },
  "refunds": {
   "how": "Given back at the partner that took the payment, in the same currency and the same amount that was charged. The partner is asked once, and then how it is going, until it says it is done.",
   "answerMinutes": 10,
@@ -62,7 +103,6 @@
  "needs": ["the age check, for everything another member sells", "confirmed email and phone", "no recovery in the last 24 hours", "money open in the buyer's country"],
  "testMode": "Until the owner's payment accounts exist every payment runs in the partner's test mode and no money moves. Live payments also need the country open and money allowed there (registers/countries.v1.json).",
  "waitsFor": [
-  "Saved payment methods with the payment partners: renewing a plan by itself",
   "The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay), pasted and switched on per country on the Connections page: everything for charging, own currencies, notices and refunds is built and starts with them. dLocal's sandbox shows whether a payer's document number is needed in some countries",
   "Download your data and Delete account, when they are built: cartData() and clearCart() in apps/api/src/modules/cart.ts are ready for them", "Support cases, when they are built: staff see a cart only inside one the person opened, and every look is logged", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
 }

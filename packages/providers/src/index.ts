@@ -2,6 +2,7 @@ export * from './email';
 export * from './age';
 export * from './payments';
 export * from './payment-partners';
+export * from './payout-partners';
 export * from './messaging';
 export * from './vault';
 export * from './connection-tests';
@@ -16,6 +17,7 @@ export * from './gifs';
 import type { EmailProvider } from './email';
 import type { AgeCheckProvider } from './age';
 import type { PaymentsProvider } from './payments';
+import type { PayoutPartner } from './payout-partners';
 import type { TextMessageProvider } from './messaging';
 import type { ImageScanner } from './image-scan';
 import type { IdentityCheckProvider } from './identity';
@@ -27,6 +29,8 @@ export interface Providers {
   email: EmailProvider;
   ageCheck: AgeCheckProvider;
   payments: PaymentsProvider;
+  /** Paying people out, in tests only: the real partners are chosen for each country (`payouts.ts`). */
+  payouts?: PayoutPartner;
   textMessages: TextMessageProvider;
   /** YuhShi's own image scan (L26): never an outside service. Tests and local runs use the test scanner. */
   imageScan?: ImageScanner;

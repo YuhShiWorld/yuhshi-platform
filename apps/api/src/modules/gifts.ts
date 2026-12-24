@@ -6,6 +6,7 @@ import { giving as GIFTS, gift as giftById, type Gift } from '@yuhshi/registers/
 import { cashOutCents, cashOutMinimumPoints, giftChoiceAllowed, giftPoints, points as P, receiverPoints, roomSplit, spendFrom } from '@yuhshi/registers/points';
 import { requireSession, requireUser } from '../auth';
 import { decideGive, fraudSignals, type GiveRefusal } from '../giving-rules';
+import { arrivesAs, nextLot, putBack, takeOne, unusedGifts } from '../gift-shop';
 import { requireBothContacts, requireConfirmed } from '../sign-in';
 import { requireStaffRole } from '../staff';
 import { fail, type AppContext } from '../server';
@@ -26,6 +27,7 @@ import { activeLimit } from './safety';
  * restrictions, the self-pause and the new-account limit. Fraud signals never refuse a gift: it is held for a person.
  */
 const G = P.gifts;
+const S = GIFTS.safety.holds;
 const DAY = 86_400_000;
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const month = (d: Date) => d.toISOString().slice(0, 7);
@@ -96,9 +98,10 @@ export function giftsModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     /**
      * Send YuhGift. Body: gift, place ("post" or "group-call"), placeId, to (a person in the call, or "room"),
-     * speakerId (who is speaking in the call when it is sent), confirm (true after "Send for 20,000 YuhPoints?").
+     * speakerId (who is speaking in the call when it is sent), confirm (true after "Send for 20,000 YuhPoints?"), pay
+     * ("bought": one they bought in the Gift Shop, else YuhPoints).
      */
-    app.post<{ Body: { gift?: unknown; place?: unknown; placeId?: unknown; to?: unknown; speakerId?: unknown; confirm?: unknown } }>('/v1/gifts/send', async (req, reply) => {
+    app.post<{ Body: { gift?: unknown; place?: unknown; placeId?: unknown; to?: unknown; speakerId?: unknown; confirm?: unknown; pay?: unknown } }>('/v1/gifts/send', async (req, reply) => {
       const giverId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!giverId) return reply;
       const now = ctx.now();
@@ -117,7 +120,10 @@ export function giftsModule(ctx: AppContext) {
       if (typeof t === 'string') return fail(reply, t.startsWith('YuhGifts can’t') ? 'forbidden' : 'notFound', t);
 
       const free = g.giftValueUsd === 0;
-      const cents = bandCents(g, giver.country);
+      // One they bought is worth what they paid for it, whatever it costs today.
+      const lot = b.pay === 'bought' && !free ? await nextLot(ctx.db, giverId, g.id) : null;
+      if (b.pay === 'bought' && !free && !lot) return fail(reply, 'conflict', `You have no ${g.name} left to send.`, { field: 'bought' });
+      const cents = lot ? lot.each_minor : bandCents(g, giver.country);
       const cost = giftPoints(cents);
       // Buying with points is buying: the giver's country must be open (Thanks works everywhere).
       if (!free && !open(ctx, giver.country, 'buy')) return fail(reply, 'forbidden', REFUSALS['giver-country-closed']);
@@ -129,17 +135,17 @@ export function giftsModule(ctx: AppContext) {
       // Every Giving rule, for each person it reaches.
       const settings = await givingSettings(ctx.db, giverId, now);
       const lastDay = new Date(now.getTime() - DAY).toISOString();
-      const givenLastDay = Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(from_spending + from_cashable), 0) AS n FROM gifts_given WHERE giver_id = $1 AND created_at >= $2 AND status <> 'returned'", [giverId, lastDay]))[0]?.n ?? 0) / P.pointsPerUsd;
-      const last30 = Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(from_spending + from_cashable), 0) AS n FROM gifts_given WHERE giver_id = $1 AND created_at >= $2 AND created_at < $3 AND status <> 'returned'", [giverId, new Date(now.getTime() - 31 * DAY).toISOString(), lastDay]))[0]?.n ?? 0) / P.pointsPerUsd / 30;
+      const givenLastDay = Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(from_spending + from_cashable + value_minor * 10), 0) AS n FROM gifts_given WHERE giver_id = $1 AND created_at >= $2 AND status <> 'returned'", [giverId, lastDay]))[0]?.n ?? 0) / P.pointsPerUsd;
+      const last30 = Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(from_spending + from_cashable + value_minor * 10), 0) AS n FROM gifts_given WHERE giver_id = $1 AND created_at >= $2 AND created_at < $3 AND status <> 'returned'", [giverId, new Date(now.getTime() - 31 * DAY).toISOString(), lastDay]))[0]?.n ?? 0) / P.pointsPerUsd / 30;
       const shares = t.recipients.length === 2 ? roomSplit(cost, true) : { host: cost, speaker: 0 };
-      const plan: Array<{ id: string; role: 'host' | 'speaker' | null; cost: number; receiverPlan: string; review: string[] }> = [];
+      const plan: Array<{ id: string; role: 'host' | 'speaker' | null; cost: number; receiverPlan: string; receiverCountry: string | null; review: string[]; holdDays: number }> = [];
       let confirm = false;
       for (const r of t.recipients) {
         const to = await person(ctx.db, r.id);
         if (!to) return fail(reply, 'notFound', 'This person isn’t on YuhShi any more.');
         const part = t.recipients.length === 2 ? (r.role === 'speaker' ? shares.speaker : shares.host) : cost;
         const toSettings = await givingSettings(ctx.db, r.id, now);
-        const toGiver = Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(from_spending + from_cashable), 0) AS n FROM gifts_given WHERE giver_id = $1 AND recipient_id = $2 AND created_at >= $3 AND status <> 'returned'", [giverId, r.id, lastDay]))[0]?.n ?? 0) / P.pointsPerUsd;
+        const toGiver = Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(from_spending + from_cashable + value_minor * 10), 0) AS n FROM gifts_given WHERE giver_id = $1 AND recipient_id = $2 AND created_at >= $3 AND status <> 'returned'", [giverId, r.id, lastDay]))[0]?.n ?? 0) / P.pointsPerUsd;
         const circle = (await ctx.db.query("SELECT 1 FROM gifts_given WHERE giver_id = $1 AND recipient_id = $2 AND created_at >= $3 AND status <> 'returned' LIMIT 1", [r.id, giverId, new Date(now.getTime() - GIFTS.safety.review.circleDays * DAY).toISOString()])).length > 0;
         const d = decideGive({
           place,
@@ -158,13 +164,13 @@ export function giftsModule(ctx: AppContext) {
           giverPausedUntil: settings.pausedUntil ? new Date(settings.pausedUntil) : null,
           giverAccountCreatedAt: new Date(giver.created_at),
           givenToRecipientLastDayUsd: toGiver,
-          recipientGiftsBefore: 0,
+          recipientGiftsBefore: Number((await ctx.db.query<{ n: number | string }>("SELECT count(*) AS n FROM gifts_given WHERE recipient_id = $1 AND paid_with = 'money' AND status <> 'returned'", [r.id]))[0]!.n),
           // Points carry no card and no stolen payment: the signals that can apply are a circle and a sudden spike.
           signals: fraudSignals({ sameDevice: false, sameCard: false, linkedAccounts: false, recipientGaveToGiverRecently: circle, givenLastDayUsd: givenLastDay + cost / P.pointsPerUsd, averageDailyLast30Usd: last30, paymentRisk: false }),
         });
         if (!d.ok) return fail(reply, d.reason === 'age-check-giver' ? 'ageCheckNeeded' : 'forbidden', REFUSALS[d.reason], { field: d.reason });
         confirm ||= cost / P.pointsPerUsd >= GIFTS.safety.confirmAtUsd;
-        plan.push({ id: r.id, role: r.role, cost: part, receiverPlan: to.plan, review: d.review });
+        plan.push({ id: r.id, role: r.role, cost: part, receiverPlan: to.plan, receiverCountry: to.country, review: d.review, holdDays: d.review.length ? S.reviewDays : d.holdDays });
       }
       if (confirm && b.confirm !== true) return reply.send({ ok: true, sent: false, needsConfirm: true, points: cost });
 
@@ -172,6 +178,26 @@ export function giftsModule(ctx: AppContext) {
       const held = !free && plan.some((p) => p.review.length > 0);
       const result = await ctx.db.transaction(async (tx) => {
         await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [giverId]);
+        if (lot) {
+          if (!(await takeOne(tx, lot.order_id))) return null;
+          const given: string[] = [];
+          let rest = cents;
+          for (const [i, p] of plan.entries()) {
+            // Whole cents: the host has the odd one, as with points.
+            const value = plan.length === 1 ? cents : i === plan.length - 1 ? rest : roomSplit(cents, true)[p.role === 'speaker' ? 'speaker' : 'host'];
+            rest -= value;
+            const id = newId('giftGiven', now.getTime() + i);
+            given.push(id);
+            const how = await arrivesAs(ctx, tx, { id: p.id, plan: p.receiverPlan, country: p.receiverCountry }, giftPoints(value));
+            await tx.query(
+              `INSERT INTO gifts_given (id, send_id, gift_id, giver_id, recipient_id, place, place_id, room_role, paid_with, lot_id, value_minor, received, arrives, cash_minor, status, created_at, ready_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'money', $9, $10, $11, $12, $13, $14, $15, $16)`,
+              [id, sendId, g.id, giverId, p.id, place, t.placeId, p.role, lot.order_id, value, receiverPoints(giftPoints(value), p.receiverPlan), how.arrives, how.cashMinor, held ? 'held' : 'given', now.toISOString(), new Date(now.getTime() + p.holdDays * DAY).toISOString()],
+            );
+            if (held) await tx.query('INSERT INTO gift_reviews (id, given_id, giver_id, recipient_id, signals, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('giftReview'), id, giverId, p.id, [...new Set(plan.flatMap((x) => x.review))].join(','), now.toISOString()]);
+          }
+          return given;
+        }
         const paid = spendFrom(await balances(tx, giverId), cost);
         if (!paid) return null;
         const at = now.toISOString();
@@ -202,11 +228,12 @@ export function giftsModule(ctx: AppContext) {
         }
         return given;
       });
+      if (!result && lot) return fail(reply, 'conflict', `You have no ${g.name} left to send.`, { field: 'bought' });
       if (!result) return fail(reply, 'conflict', `You need ${cost.toLocaleString('en')} YuhPoints for ${g.name}.`, { field: 'points' });
       if (!held) for (const p of plan) await notify(ctx.db, { userId: p.id, kind: 'gift-received', subject: sendId, actorId: giverId, now, link: place === 'post' ? { videoId: t.placeId } : {} });
       const left = await balances(ctx.db, giverId);
       // The giver sees the gift, who it reached and their own balance; never what anyone received.
-      return reply.send({ ok: true, sent: true, sendId, gift: g.id, points: cost, to: plan.map((p) => ({ userId: p.id, role: p.role })), held, balance: left.spending + left.cashable });
+      return reply.send({ ok: true, sent: true, sendId, gift: g.id, points: cost, to: plan.map((p) => ({ userId: p.id, role: p.role })), held, balance: left.spending + left.cashable, ...(lot ? { owned: (await unusedGifts(ctx.db, giverId, now)).find((x) => x.gift === g.id)?.left ?? 0 } : {}) });
     });
 
     // The receiver's choice for gifts paid with money: cashable points or kept for a cash payout (Pro and above).
@@ -263,8 +290,8 @@ export function giftsModule(ctx: AppContext) {
     app.get('/internal/v1/gifts/held', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
-      const rows = await ctx.db.query<{ send_id: string; gift_id: string; giver_id: string; recipient_id: string; place: string; place_id: string; from_spending: number; from_cashable: number; created_at: string | Date; signals: string }>(
-        `SELECT g.send_id, g.gift_id, g.giver_id, g.recipient_id, g.place, g.place_id, g.from_spending, g.from_cashable, g.created_at, r.signals
+      const rows = await ctx.db.query<{ send_id: string; gift_id: string; giver_id: string; recipient_id: string; place: string; place_id: string; from_spending: number; from_cashable: number; value_minor: number; created_at: string | Date; signals: string }>(
+        `SELECT g.send_id, g.gift_id, g.giver_id, g.recipient_id, g.place, g.place_id, g.from_spending, g.from_cashable, g.value_minor, g.created_at, r.signals
            FROM gifts_given g JOIN gift_reviews r ON r.given_id = g.id AND r.status = 'open'
           WHERE g.status = 'held' ORDER BY g.created_at, g.id LIMIT 200`,
       );
@@ -274,7 +301,7 @@ export function giftsModule(ctx: AppContext) {
       for (const r of rows) {
         const s = sends.get(r.send_id) ?? { sendId: r.send_id, gift: r.gift_id, from: name(r.giver_id), to: [], place: r.place, placeId: r.place_id, points: 0, at: iso(r.created_at), signals: r.signals.split(',').filter(Boolean) };
         s.to.push(name(r.recipient_id));
-        s.points += r.from_spending + r.from_cashable;
+        s.points += r.from_spending + r.from_cashable + r.value_minor * 10;
         sends.set(r.send_id, s);
       }
       return reply.send({ ok: true, items: [...sends.values()] });
@@ -284,10 +311,23 @@ export function giftsModule(ctx: AppContext) {
       if (!staffId) return reply;
       const now = ctx.now();
       const at = now.toISOString();
-      const rows = await ctx.db.query<{ id: string; giver_id: string; recipient_id: string; from_spending: number; from_cashable: number; place: string; place_id: string }>("SELECT id, giver_id, recipient_id, from_spending, from_cashable, place, place_id FROM gifts_given WHERE send_id = $1 AND status = 'held'", [req.params.sendId]);
+      const rows = await ctx.db.query<{ id: string; giver_id: string; recipient_id: string; from_spending: number; from_cashable: number; lot_id: string | null; created_at: string | Date; place: string; place_id: string }>("SELECT id, giver_id, recipient_id, from_spending, from_cashable, lot_id, created_at, place, place_id FROM gifts_given WHERE send_id = $1 AND status = 'held'", [req.params.sendId]);
       if (!rows.length) return fail(reply, 'notFound', 'There is no held gift with this id.');
       if (rows.some((r) => r.giver_id === staffId || r.recipient_id === staffId)) return fail(reply, 'forbidden', 'Someone else must decide on a gift you’re part of.');
       await ctx.db.transaction(async (tx) => {
+        const lotId = rows[0]!.lot_id;
+        if (lotId) {
+          // Decided once, even by two people at the same moment. Let go: its worth still waits for the usual hold.
+          let moved = 0;
+          for (const r of rows) {
+            const first = Number((await tx.query<{ n: number | string }>("SELECT count(*) AS n FROM gifts_given WHERE recipient_id = $1 AND paid_with = 'money' AND status <> 'returned' AND created_at < $2", [r.recipient_id, new Date(r.created_at).toISOString()]))[0]!.n) < S.firstGiftsCount;
+            const ready = new Date(new Date(r.created_at).getTime() + (first ? S.firstGiftsDays : S.webDays) * DAY);
+            moved += (await tx.query("UPDATE gifts_given SET status = $2, decided_at = $3, ready_at = $4 WHERE id = $1 AND status = 'held' RETURNING id", [r.id, release ? 'given' : 'returned', at, ready.toISOString()])).length;
+            await tx.query("UPDATE gift_reviews SET status = $2, decided_at = $3, reviewer_id = $4 WHERE given_id = $1 AND status = 'open'", [r.id, release ? 'released' : 'returned', at, staffId]);
+          }
+          if (moved && !release) await putBack(tx, lotId, now);
+          return;
+        }
         for (const r of rows) {
           const line = (user: string, amount: number, source: string, rule: string) =>
             amount !== 0 ? tx.query('INSERT INTO points_ledger (id, user_id, amount, source, rule, ref, at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING', [newId('points'), user, amount, source, rule, r.id, at]) : Promise.resolve([]);

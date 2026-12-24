@@ -1,20 +1,40 @@
 /** The server modules and timed jobs of build session M5 (plans, money and the Console). Only session M5 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. */
-import { billingModule, sweepOrders, sweepPlans } from '../modules/billing';
+import { billingModule, sweepOrders, sweepPlans, sweepReceipts, sweepRenewing } from '../modules/billing';
 import { cartModule, sweepCarts } from '../modules/cart';
 import { payNoticesModule } from '../modules/pay-notices';
+import { payingModule } from '../modules/paying';
+import { gettingPaidModule } from '../modules/getting-paid';
+import { payoutDeskModule } from '../modules/payout-desk';
+import { giftShopModule } from '../modules/gift-shop';
 import { payDeskModule } from '../modules/pay-desk';
 import { plansModule } from '../modules/plans';
 import { switchesModule } from '../modules/switches';
+import { sweepPayouts } from '../payouts';
+import { releaseGifts } from '../gift-shop';
+import { sweepTickets } from '../event-tickets';
+import { sweepRecordings } from '../event-recordings';
 import { refreshRates } from '../rates';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule],
   jobs: [
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
     // Payments finished after the app was closed, asked of the partner every minute.
     { name: 'pay-orders', every: 60_000, run: sweepOrders },
+    // What renews by itself: told before, charged on its day, before the plans that end are looked at.
+    { name: 'pay-renewals', every: 60 * 60_000, run: sweepRenewing },
+    // Receipts by email, one for each payment.
+    { name: 'pay-receipts', every: 5 * 60_000, run: sweepReceipts },
+    // Money on its way to people: sent, and asked about until the partner says it arrived.
+    { name: 'pay-payouts', every: 60_000, run: sweepPayouts },
+    // YuhGifts paid with money reach their receivers when the safety hold is over.
+    { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
+    // Tickets of events that happened, and the money back for those that didn't.
+    { name: 'pay-tickets', every: 60_000, run: sweepTickets },
+    // Event recordings: fetched, checked, and removed after their days.
+    { name: 'event-recordings', every: 60_000, run: sweepRecordings },
     // Paid plan periods that are over.
     { name: 'pay-plans', every: 60 * 60_000, run: sweepPlans },
     // YuhCarts nobody changed for 90 days, cleared without a notice.

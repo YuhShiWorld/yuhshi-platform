@@ -41,3 +41,16 @@ export function remindersDue(o: { startsAt: Date; now: Date; sent: readonly stri
   const closest = due.sort((a, b) => a.minutesBefore - b.minutesBefore)[0];
   return closest ? [closest.id as ReminderId] : [];
 }
+
+/** The host's price for a ticket, from what they typed: null for free, or why it can't be used. */
+export function ticketPrice(cents: unknown): { cents: number | null } | 'invalid' {
+  if (cents === null || cents === undefined || cents === 0) return { cents: null };
+  const { minCents, maxCents } = eventsRegister.tickets;
+  return Number.isInteger(cents) && (cents as number) >= minCents && (cents as number) <= maxCents ? { cents: cents as number } : 'invalid';
+}
+
+/** Until when giving a ticket up brings all the money back. */
+export const ticketBackUntil = (startsAt: Date): Date => new Date(startsAt.getTime() - eventsRegister.tickets.moneyBackHoursBefore * 60 * MIN);
+
+/** Tickets are sold until the planned end, also while the event is live. */
+export const ticketsOnSale = (o: { startsAt: Date; minutes: number; now: Date }): boolean => o.now.getTime() < o.startsAt.getTime() + o.minutes * MIN;

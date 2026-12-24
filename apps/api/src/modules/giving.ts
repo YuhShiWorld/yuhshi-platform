@@ -69,13 +69,14 @@ export function givingModule(ctx: AppContext) {
       // Send YuhGift with YuhPoints (owner, 2026-12-16): the same value at 1,000 YuhPoints = $1, no pack minimum, open
       // where the country's buy switch is on. The giver's own balance is shown; never what the receiver gets.
       const b = await balances(ctx.db, userId);
+      const mine = await ctx.db.query<{ n: number | string }>('SELECT coalesce(sum(left_qty), 0) AS n FROM gift_lots WHERE user_id = $1 AND gift_id = $2', [userId, g.id]);
       const usd = each / 100;
       return reply.send({
         ok: true,
         gift: g.id,
         currency: 'USD',
-        // Gifts already bought and not yet sent: none until the Gift Shop keeps them.
-        owned: 0,
+        // Gifts already bought and not yet sent: these go first, before YuhPoints.
+        owned: Number(mine[0]!.n),
         ...offer,
         points: giftPoints(each),
         balance: b.spending + b.cashable,

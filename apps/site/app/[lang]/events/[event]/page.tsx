@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { company, ORIGIN } from '@yuhshi/registers';
 import { PublicPage } from '../../../../components/PublicPage';
-import { eventLine, hostName } from '../../../../components/Events';
+import { eventLine, hostName, priceLine } from '../../../../components/Events';
 import { LocalTime } from '../../../../components/LocalTime';
 import { eventIdFrom, eventOne, eventPath, inApp, slugOf } from '../../../../lib/events';
 
@@ -63,7 +63,8 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
     eventStatus: 'https://schema.org/EventScheduled',
     location: { '@type': 'VirtualLocation', url },
     organizer: { '@type': 'Person', name: hostName(e), ...(e.host?.username ? { url: `${ORIGIN}/${lang}/@${e.host.username}` } : {}) },
-    isAccessibleForFree: true,
+    isAccessibleForFree: !e.priceCents,
+    offers: { '@type': 'Offer', url, price: ((e.priceCents ?? 0) / 100).toFixed(2), priceCurrency: 'USD', ...(e.ended ? { availability: 'https://schema.org/SoldOut' } : {}) },
     inLanguage: e.language ?? undefined,
     url,
   };
@@ -72,7 +73,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
       <div className="blog stack">
         {e.live ? <p className="notice" role="status"><strong>Live now.</strong> Open it in YuhShi to join.</p> : e.ended ? <p className="notice" role="status">This event has ended.</p> : null}
         <p className="lead"><LocalTime iso={e.startsAt} minutes={e.minutes} lang={lang} /></p>
-        <p className="blog-meta">{eventLine(e, lang)}</p>
+        <p className="blog-meta">{eventLine(e, lang)} · {priceLine(e, lang)}</p>
         <p>Hosted by {e.host?.username ? <a href={`/${lang}/@${e.host.username}`}>{hostName(e)}</a> : hostName(e)}</p>
         {e.about ? e.about.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>) : null}
         {e.ended ? null : (
@@ -81,7 +82,12 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
             <a className="button secondary" href={`${eventPath(e, lang)}/calendar`} download>Add to calendar</a>
           </div>
         )}
-        <p className="blog-meta">Going is free with a YuhShi account (adults who finished the age check). Only the host sees how many are going.</p>
+        <p className="blog-meta">
+          {e.priceCents
+            ? 'You buy the ticket in YuhShi, with an account that has finished the age check. In some countries it costs less. If the host cancels, you get all your money back.'
+            : 'Going is free with a YuhShi account (adults who finished the age check).'}{' '}
+          Only the host sees how many are going.
+        </p>
         <p><a href={`/${lang}/events`}>More events</a></p>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
       </div>
