@@ -3,6 +3,7 @@ import { ORIGIN, siteLanguages, sitemapEntries } from '@yuhshi/registers';
 import { blogList } from '../lib/blog';
 import { eventList, eventPath } from '../lib/events';
 import { courseList, lessonList } from '../lib/learn';
+import { shopList } from '../lib/shop';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,5 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const events = ((await eventList({}))?.data?.events ?? []).map((e) => ({ url: `${ORIGIN}${eventPath(e, 'en')}`, alternates: { languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${eventPath(e, l)}`])) } }));
   // YuhLessons and YuhCourses: only the ones their teacher put on yuhshi.com (registers/learn.v1.json publicPages).
   const learn = [...((await courseList())?.data?.courses ?? []), ...((await lessonList())?.data?.lessons ?? [])].map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
-  return [...pages, ...(posts.length ? blog : []), ...events, ...learn];
+  // YuhMarket items, YuhStore apps and YuhWork services: only the ones their maker put there (registers/market.v1.json publicPages).
+  const shops = await Promise.all((['market', 'app', 'work'] as const).map((k) => shopList(k)));
+  const shop = shops.flatMap((r) => r?.data?.items ?? []).map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
+  return [...pages, ...(posts.length ? blog : []), ...events, ...learn, ...shop];
 }

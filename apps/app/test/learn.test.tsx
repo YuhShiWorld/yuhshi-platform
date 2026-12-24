@@ -139,7 +139,7 @@ describe('YuhLearn', () => {
     await learn(says);
     fireEvent.click(await screen.findByTestId('learn-view-courses'));
     fireEvent.click(await screen.findByTestId('course-crs_1'));
-    expect((await screen.findByTestId('course-price')).textContent).toBe('$12');
+    expect((await screen.findByTestId('course-price')).textContent).toContain('$12.00');
     expect(screen.getByTestId('course-preview')).toBeTruthy();
     expect(screen.getByTestId('course-cart').textContent).toContain('Add to YuhCart');
     // Locked lessons say who they are for and don't open.

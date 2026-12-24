@@ -97,6 +97,9 @@ export function World({ nav }: { nav: Navigate }) {
           <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
         </View>
         <Row icon="passport" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
+        <Row icon="friends" title={w.t('round.title')} detail={w.t('places.world.group')} onPress={() => nav.open('world.group')} testID="open-group" />
+        <Row icon="world" title={w.t('spin.title')} detail={w.t('places.world.spin')} onPress={() => nav.open('world.spin')} testID="open-spin" />
+        <Row icon="idea" title={w.t('quiz.title')} detail={w.t('places.world.quiz')} onPress={() => nav.open('world.quiz')} testID="open-quiz" />
         </MenuGroup>
       </Section>
 
