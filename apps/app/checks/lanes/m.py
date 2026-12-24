@@ -11,10 +11,11 @@ MINE = [
 ]
 SAYS = {
     'checked': {'result': 'checked', 'host': 'museum.example', 'because': None, 'notes': ['not-private'], 'to': None},
-    'unknown': {'result': 'unknown', 'host': 'traditional-weaving-workshops.example', 'because': None, 'notes': ['nearly-ours', 'goes-on'], 'to': 'shop.weavers-of-northern-ghana.example'},
+    'unknown': {'result': 'unknown', 'host': 'traditional-weaving-workshops.example', 'because': None, 'notes': ['goes-on'], 'to': 'shop.weavers-of-northern-ghana.example'},
     'blocked': {'result': 'blocked', 'host': 'yuhshi-login.example', 'because': 'look-alike', 'notes': [], 'to': None},
 }
 HELD = []  # an answer that never comes, let go once it has been looked at
+ADDRESS = {'checked': 'http://museum.example/kente', 'blocked': 'https://yuhshi-login.example/prize', 'ours': 'https://yuhshi.com/en/blog'}  # the address each answer is about
 LONG = 'https://www.traditional-weaving-workshops.example/courses/2027/spring/kente-for-beginners-in-kumasi?place=online&from=yuhshi'
 
 
@@ -64,7 +65,7 @@ def prepare(page, setup):
     if n == 'error':
         tid('yuhcheck-failed').wait_for()
     if n.startswith('link-'):
-        tid('yuhcheck-address').fill(LONG if n != 'link-wrong' else 'hello')
+        tid('yuhcheck-address').fill('hello' if n == 'link-wrong' else ADDRESS.get(n.split('-')[-1], LONG))
         tid('yuhcheck-look').click()
         what = n[5:]
         if what == 'wrong':
@@ -82,7 +83,7 @@ def prepare(page, setup):
     if n.startswith('leaving'):
         if n == 'leaving-looking':
             page.route('**/v1/yuhcheck/links', lambda route: HELD.append(route))
-        page.evaluate('([url, from]) => window.__yuhshiLeave(url, from)', [LONG, 'page' if n == 'leaving-page' else 'person'])
+        page.evaluate('([url, from]) => window.__yuhshiLeave(url, from)', [ADDRESS.get(n.split('-')[-1], LONG), 'page' if n == 'leaving-page' else 'person'])
         tid('leaving').wait_for()
         if n == 'leaving-looking':
             tid('leaving-checking').wait_for()
