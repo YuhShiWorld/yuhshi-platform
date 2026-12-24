@@ -93,6 +93,13 @@ describe('a mini app shown to everyone', () => {
       if (me.shared.fromApp({ set: [`k${i}`, i] }).ok) kept += 1;
     }
     expect(kept).toBe(T.limits.keys);
+    // What is taken away makes room again, for as long as the call lasts.
+    for (let i = 0; i < 300; i += 1) {
+      c.wait(1001);
+      expect(me.shared.fromApp({ set: [i ? `n${i - 1}` : 'k0', null] }).ok).toBe(true);
+      expect(me.shared.fromApp({ set: [`n${i}`, i] }).ok).toBe(true);
+    }
+    expect(Object.keys(c.state(c.all[1]!))).toHaveLength(T.limits.keys);
     const before = me.heard.length;
     for (let i = 0; i < 200; i += 1) me.shared.hear(JSON.stringify({ v: 1, id: 'shn_1', k: 'say', d: i }), 2);
     expect(me.heard.length - before).toBe(T.limits.heardPerSecond);

@@ -61,6 +61,13 @@ export class Shared {
   private snapshot(): ToApp {
     return { you: this.o.seat, seats: this.seats, state: Object.fromEntries([...this.values].filter(([, x]) => x.value !== null).map(([k, x]) => [k, x.value])) };
   }
+  /** What was taken away is remembered only so an older message can't bring it back; the oldest of these go first. */
+  private keep(key: string, x: { value: unknown; n: number; seat: number }) {
+    this.values.set(key, x);
+    if (this.values.size <= L.keys * 2) return;
+    const gone = [...this.values].filter(([, v]) => v.value === null).sort((a, b) => a[1].n - b[1].n)[0];
+    if (gone) this.values.delete(gone[0]);
+  }
   private changed() {
     this.tell?.(this.snapshot());
   }
@@ -95,17 +102,18 @@ export class Shared {
     const [key, value = null] = w.set as [string, unknown];
     if (!key || key.length > L.keyMax) return { ok: false, why: 'too-big' };
     if (!this.fits(key, value)) return { ok: false, why: 'too-big' };
-    this.values.set(key, { value, n: (this.clock += 1), seat: this.o.seat });
+    this.keep(key, { value, n: (this.clock += 1), seat: this.o.seat });
     this.put({ k: 'set', e: [[key, value, this.clock, this.o.seat]] });
     this.changed();
     return { ok: true, value: true };
   }
   private fits(key: string, value: unknown): boolean {
     if (size(value) > L.valueMaxBytes) return false;
-    if (!this.values.has(key) && this.values.size >= L.keys) return false;
+    if (value === null) return true;
     let all = size(value);
-    for (const [k, x] of this.values) if (k !== key) all += size(x.value);
-    return all <= L.stateMaxBytes;
+    let n = 1;
+    for (const [k, x] of this.values) if (k !== key && x.value !== null) (all += size(x.value)), (n += 1);
+    return n <= L.keys && all <= L.stateMaxBytes;
   }
 
   /** A message from the copy in `seat`; anything that isn't exactly right is left out. */
@@ -129,7 +137,7 @@ export class Shared {
         if (typeof key !== 'string' || !key || key.length > L.keyMax || !Number.isSafeInteger(n) || n < 1 || n > this.clock + 1_000_000 || !Number.isSafeInteger(from)) continue;
         const had = this.values.get(key);
         if ((had && (had.n > n || (had.n === n && had.seat >= from))) || !this.fits(key, value ?? null)) continue;
-        this.values.set(key, { value: value ?? null, n, seat: from });
+        this.keep(key, { value: value ?? null, n, seat: from });
         this.clock = Math.max(this.clock, n);
         any = true;
       }
