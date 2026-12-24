@@ -9,23 +9,27 @@ import type { ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { ORIGIN } from '@yuhshi/registers';
 import { assist as A, assistFind, assistPosts, type AssistFact } from '@yuhshi/registers/assist';
+import { keepRequest } from '@yuhshi/registers/assist-keep';
 import { edits } from '@yuhshi/registers/edits';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Button, Check, KeyboardScroll, Row, Text, useInputKind, useSpacing, useTheme } from '@yuhshi/ui';
+import type { KeepUpPreset } from '@yuhshi/registers/keepup';
 import { useApp } from '../context';
 import { takeQuestion, useAssistTips } from '../assist';
 import { AssistFace } from '../components/AssistFace';
 import { ChatBar } from '../components/ChatBar';
+import { openKeepUpSettings } from '../components/KeepUp';
 import { SheetRows } from '../components/ChatRows';
 import { buzz } from '../haptics';
 import { useWritingBar } from '../typing';
+import type { KeptPerson } from './KeepUps';
 import type { Navigate } from './Shell';
 
 const P = parts.chat;
 type Post = { slug: string; title: string; summary: string; publishedAt: string | null };
 type Turn =
   | { id: number; mine: true; words: string }
-  | { id: number; mine: false; words: string; fact?: AssistFact; also?: AssistFact[]; posts?: Post[]; none?: string };
+  | { id: number; mine: false; words: string; fact?: AssistFact; also?: AssistFact[]; posts?: Post[]; none?: string; /** Somebody's alerts, filled in to check. */ keep?: { person: KeptPerson; name: string; preset: KeepUpPreset | null } };
 
 export function Assist({ nav }: { nav: Navigate }) {
   const { w, session, prefs, setPrefs } = useApp();
@@ -49,6 +53,9 @@ export function Assist({ nav }: { nav: Navigate }) {
     return r.ok ? (r.data.posts ?? []) : null;
   }, [session, w.lang]);
   useEffect(() => void loadPosts(), [loadPosts]);
+  // Who you keep up with, so "only when Ama goes live" is understood here, on the phone.
+  const people = useRef<KeptPerson[]>([]);
+  useEffect(() => void session.api.get<{ keepingUpWith: KeptPerson[] }>('/v1/me/keep-up').then((r) => r.ok && (people.current = r.data.keepingUpWith)), [session]);
 
   const say = (question: string, answer: Omit<Extract<Turn, { mine: false }>, 'id' | 'mine'>) => {
     setTurns((l) => [...l, { id: (next.current += 1), mine: true, words: question }, { id: (next.current += 1), mine: false, ...answer }]);
@@ -64,6 +71,11 @@ export function Assist({ nav }: { nav: Navigate }) {
     const found = assistFind(q, t);
     const written = assistPosts(q, w.t('jump.askingWords'), posts ?? []);
     const [best, ...rest] = found;
+    const keep = best && A.safetyFirst.includes(best.id) ? null : keepRequest(q, people.current, (p) => [p.displayName, p.username], t);
+    if (keep) {
+      const name = keep.person.displayName ?? `@${keep.person.username ?? ''}`;
+      return say(q, { words: keep.preset ? w.t('assist.keep.said', { name, what: w.t(`keepUpAlerts.${keep.preset}` as WordKey) }) : w.t('assist.keep.who', { name }), keep: { ...keep, name } });
+    }
     if (best) return say(q, answer(best, rest.slice(0, A.alsoMax), written));
     if (written.length) return say(q, { words: w.t('assist.posts'), posts: written });
     say(q, { words: w.t('assist.none'), none: q });
@@ -129,11 +141,16 @@ export function Assist({ nav }: { nav: Navigate }) {
           {turns.map((m) => m.mine ? (
             <View key={m.id} onLayout={(e) => (questionY.current = e.nativeEvent.layout.y)} accessible accessibilityLabel={w.t('assist.you', { words: m.words })} style={bubble(m)}><Text variant="body.primary">{m.words}</Text></View>
           ) : (
-            <View key={m.id} style={{ gap: space.sm }} testID={`assist-answer-${m.fact?.id ?? (m.none !== undefined ? 'none' : 'posts')}`}>
+            <View key={m.id} style={{ gap: space.sm }} testID={`assist-answer-${m.keep ? 'keep' : m.fact?.id ?? (m.none !== undefined ? 'none' : 'posts')}`}>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, width: '100%' }}>
                 <AssistFace size={32} />
                 <View accessible accessibilityLiveRegion="polite" accessibilityLabel={w.t('assist.said', { words: m.words })} style={{ ...bubble(m), flexShrink: 1 }}><Text variant="body.primary">{m.words}</Text></View>
               </View>
+              {m.keep ? (
+                <View style={{ flexDirection: 'row' }}>
+                  <Button size="sm" label={w.t(m.keep.preset ? 'assist.keep.open' : 'news.change', { name: m.keep.name })} onPress={() => openKeepUpSettings({ target: 'person', targetId: m.keep!.person.userId, name: m.keep!.name, ...(m.keep!.preset ? { proposed: m.keep!.preset } : {}), hide: () => undefined, restore: () => undefined })} testID="assist-keep-open" />
+                </View>
+              ) : null}
               {m.fact?.screen ? (
                 <View style={{ flexDirection: 'row' }}>
                   <Button size="sm" label={w.t('assist.open', { screen: t(`assist.screen.${m.fact.id}`) })} onPress={() => nav.open(m.fact!.screen!)} testID={`assist-open-${m.fact.id}`} />

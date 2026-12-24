@@ -24,5 +24,7 @@ export function takeMore(): boolean {
 }
 /** The notice whose Keep up news is on the screen. */
 let news: string | null = null;
+/** Not a notice: the round-up kept on this device, opened without a connection. */
+export const KEPT = 'kept';
 export const chosenNews = () => news;
 export const chooseNews = (id: string) => void (news = id);

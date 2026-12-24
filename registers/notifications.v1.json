@@ -48,6 +48,11 @@
    "what": "The host changed the time of, or cancelled, an event you're going to"
   },
   {
+   "id": "event-recording",
+   "default": true,
+   "what": "The host shared the recording of a YuhEvent you were going to"
+  },
+  {
    "id": "explore-reminder",
    "default": true,
    "what": "An experience you booked in YuhExplore is coming up (a day before and 10 minutes before)"
@@ -271,6 +276,11 @@
    "id": "keep-up-round-up",
    "default": true,
    "what": "Once a day or once a week, one calm notice that opens what is new from your Keep ups, at your hour on your own clock"
+  },
+  {
+   "id": "keep-up-week",
+   "default": true,
+   "what": "This week from your Keep ups, only for who chose it: once a week, new YuhCourses, YuhEvents coming up and Lives missed"
   }
  ],
  "never": [

@@ -1,9 +1,10 @@
 /** Alerts while YuhShi is closed, quiet hours and Keep up news (registers/push.v1.json; build session M1). */
 import { createECDH, createVerify, createPublicKey, generateKeyPairSync, createDecipheriv, createHmac } from 'node:crypto';
 import { newKeepUp } from '@yuhshi/registers/keepup';
-import { actionSet, actionSets, clockIn, isPushAddress, isQuiet, pushPrefs, roundUpAt, soundOf } from '@yuhshi/registers/push';
-import { sendRoundUps, tellKeepUps } from '../src/modules/keep-up-news';
+import { actionSet, actionSets, clockIn, eventStart, isPushAddress, isQuiet, pushPrefs, roundUpAt, soundOf } from '@yuhshi/registers/push';
+import { sendRoundUps, tellEvents, tellKeepUps } from '../src/modules/keep-up-news';
 import { notify } from '../src/modules/notifications';
+import { importantFrom, markImportant } from '../src/modules/important-live';
 import { sendReminders } from '../src/modules/notice-actions';
 import { sendAlerts } from '../src/modules/push';
 import { apns, fcm } from '../src/push/phones';
@@ -143,7 +144,7 @@ describe('the standards', () => {
     expect(roundUpAt(p)).toBe(7);
     expect(clockIn('Asia/Tokyo', new Date('2026-12-24T16:30:00Z'))).toEqual({ date: '2026-12-25', weekday: 'friday', hour: 1 });
     expect(clockIn('Nowhere/Land', new Date('2026-12-24T16:30:00Z')).hour).toBe(16);
-    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, sounds: true, roundUpHour: 18, holidayUntil: null });
+    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, sounds: true, roundUpHour: 18, start: null, saverRoundUps: false, week: 'off', holidayUntil: null });
     expect(['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://db5p.notify.windows.com/w/?token=x'].every(isPushAddress)).toBe(true);
     expect(['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.com/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8080/x', 'https://169.254.169.254/x'].some(isPushAddress)).toBe(false);
   });
@@ -496,5 +497,253 @@ describe('buttons on alerts, why a notice came, and the sounds', () => {
     expect(names).toContain(actionSet(['watch-later', 'remind-1h']));
     expect(new Set(names).size).toBe(names.length);
     expect(names.every((n) => /^[a-z0-9_]+$/.test(n))).toBe(true);
+  });
+});
+
+describe('every Keep up in one place', () => {
+  const begin = async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'Africa/Douala' });
+    await tellKeepUps(ctx);
+    later(1);
+    return { ama, kofi };
+  };
+  const post = async (who: Who, format = 'glints') => {
+    later(61);
+    await video(who, format);
+    later(1);
+    return (await tellKeepUps(ctx)).told;
+  };
+  it('your own start counts for someone never set, a new thing and a Live alike', async () => {
+    const { ama, kofi } = await begin();
+    await call('POST', '/v1/me/push/prefs', ama.token, { start: 'nothing' });
+    await keepUp(ama, kofi);
+    expect(await post(kofi)).toBe(0);
+    expect(await notify(db, { userId: ama.id, kind: 'pub-live', subject: 'pub_1', actorId: kofi.id, link: { pubId: 'pub_1' }, now: clock })).toBe(false);
+    await call('POST', '/v1/me/push/prefs', ama.token, { start: 'everything' });
+    expect(await post(kofi, 'yarns')).toBe(1);
+    expect((await call('GET', '/v1/notifications', ama.token)).json().items[0].why).toMatchObject({ because: 'everything', what: 'yarns' });
+  });
+  it('Data Saver turns right away into the round-up only for who chose that, and nothing is lost', async () => {
+    const { ama, kofi } = await begin();
+    await keepUp(ama, kofi, {});
+    await call('POST', '/v1/me/push/here', ama.token, { saver: true });
+    expect(await post(kofi)).toBe(1);
+    await call('POST', '/v1/me/push/prefs', ama.token, { saverRoundUps: true });
+    expect(await post(kofi)).toBe(0);
+    clock = new Date('2026-12-01T17:05:00.000Z');
+    expect(await sendRoundUps(ctx)).toEqual({ sent: 1 });
+    expect((await notes(ama)).at(-1)!.link.news).toHaveLength(1);
+    await call('POST', '/v1/me/push/here', ama.token, { saver: false });
+    expect(await post(kofi)).toBe(1);
+  });
+  it('suggests making someone quieter once a month at most, never for someone opened, quiet or new', async () => {
+    const { ama, kofi } = await begin();
+    const efua = await person('efua', 'Efua');
+    const ask = async () => (await call('GET', '/v1/me/keep-ups/quieter', ama.token)).json().person?.displayName ?? null;
+    await keepUp(ama, kofi, {});
+    await keepUp(ama, efua, {});
+    await db.query("UPDATE sessions SET expires_at = '2028-01-01'");
+    for (let i = 0; i < 4; i++) { await post(kofi); await post(efua); }
+    expect(await ask()).toBeNull();
+    clock = new Date(clock.getTime() + 61 * DAY);
+    await call('POST', '/v1/me/push/here', ama.token, {});
+    for (let i = 0; i < 4; i++) { await post(kofi); await post(efua); }
+    await call('POST', '/v1/notifications/read', ama.token, { subject: efua.id });
+    // Asked again the same week it is the same person; answered, nothing more for a month.
+    expect([await ask(), await ask()]).toEqual(['Kofi', 'Kofi']);
+    await call('POST', '/v1/me/keep-ups/quieter', ama.token, {});
+    expect(await ask()).toBeNull();
+    clock = new Date(clock.getTime() + 31 * DAY);
+    await call('POST', '/v1/me/push/here', ama.token, {});
+    await post(kofi);
+    expect(await ask()).toBe('Kofi');
+    await db.query("UPDATE keep_up_settings SET setting = setting || '{\"level\": \"nothing\"}'::jsonb");
+    await db.query('UPDATE users SET push_quieter = NULL');
+    expect(await ask()).toBeNull();
+  });
+  it('an important Live reaches who hears of Live in a round-up, once a week, never Nothing, a pause or Live not chosen', async () => {
+    const { kofi } = await begin();
+    const live = async (id: string) => {
+      await db.query("INSERT INTO pub_streams (id, host_id, audience, except_ids, invited_ids, keep_replay, started_at, counted_at) VALUES ($3, $1, 'everyone', '{}', '{}', false, $2, $2)", [kofi.id, clock.toISOString(), id]);
+      return markImportant(db, kofi.id, id, clock);
+    };
+    const kinds = newKeepUp('person').kinds;
+    const who = [['daily', { kinds: { ...kinds, live: 'daily' } }], ['off', { kinds: { ...kinds, live: 'off' } }], ['nothing', { level: 'nothing' }], ['paused', { pausedUntil: '2027-01-01T00:00:00.000Z' }]] as const;
+    expect(await live('pub_1')).toBe(true);
+    const got: Record<string, boolean[]> = {};
+    for (const [name, setting] of who) {
+      const p = await person(name, name);
+      await keepUp(p, kofi, setting);
+      const send = (important: boolean) => notify(db, { userId: p.id, kind: 'pub-live', subject: 'pub_1', actorId: kofi.id, link: { pubId: 'pub_1' }, important, now: clock });
+      got[name] = [await send(false), await send(true)];
+      if (name === 'daily') expect((await call('GET', '/v1/notifications', p.token)).json().items[0].why.because).toBe('important');
+    }
+    expect(got).toEqual({ daily: [false, true], off: [false, false], nothing: [false, false], paused: [false, false] });
+    later(60);
+    expect(await live('pub_2')).toBe(false);
+    expect((await call('GET', '/v1/me/important-live', kofi.token)).json().from).toBe('2026-12-08T10:01:00.000Z');
+    clock = new Date('2026-12-08T10:02:00.000Z');
+    expect(await importantFrom(db, kofi.id, clock)).toBeNull();
+  });
+  it('a list made public is news once it holds something to watch; the round-up’s videos can be kept ready', async () => {
+    const { ama, kofi } = await begin();
+    await keepUp(ama, kofi, {});
+    const v = await video(kofi, 'glints');
+    later(1);
+    await tellKeepUps(ctx);
+    const list = async (id: string, items: string[]) => {
+      await db.query("INSERT INTO saved_lists (id, owner_id, kind, name, visibility, created_at, updated_at) VALUES ($1, $2, 'own', $1, 'private', $3, $3)", [id, kofi.id, clock.toISOString()]);
+      for (const x of items) await db.query('INSERT INTO saved_list_items (list_id, video_id, at) VALUES ($1, $2, $3)', [id, x, clock.toISOString()]);
+      later(1);
+      await db.query("UPDATE saved_lists SET visibility = 'public', updated_at = $2 WHERE id = $1", [id, clock.toISOString()]);
+    };
+    await list('Harvest songs', [v]);
+    await list('Empty', []);
+    await call('POST', '/v1/me/push/prefs', ama.token, { quiet: { from: 11, to: 17 } });
+    later(5);
+    const second = await video(kofi, 'glints');
+    const hidden = await video(kofi, 'glints', { except: [ama.id] });
+    later(1);
+    await tellKeepUps(ctx);
+    // Before it comes, the next round-up's videos are known to the person's own device only.
+    expect((await call('GET', '/v1/me/keep-ups/ready', ama.token)).json().items.map((i: { id: string }) => i.id)).toEqual([second]);
+    clock = new Date('2026-12-01T17:05:00.000Z');
+    expect(await sendRoundUps(ctx)).toEqual({ sent: 1 });
+    const n = (await notes(ama)).at(-1)!;
+    const things = (await call('GET', `/v1/me/keep-up-news/${n.id}`, ama.token)).json().groups[0].things;
+    expect(things.map((t: { what: string; title: string }) => [t.what, t.title])).toEqual([['list', 'Harvest songs'], ['video', 'Harvest']]);
+    expect(JSON.stringify(things)).not.toContain(hidden);
+    expect((await call('GET', '/v1/me/keep-ups/ready', ama.token)).json().items.map((i: { id: string }) => i.id)).toEqual([second]);
+    expect((await call('GET', '/v1/me/keep-ups/ready', kofi.token)).json().items).toEqual([]);
+  });
+});
+
+describe('YuhEvent reminders, where a Live is from, and the calm week', () => {
+  const HOUR = 3_600_000;
+  const event = async (host: Who, hours: number, going: Who[], more: { record?: boolean; paid?: boolean } = {}) => {
+    const id = newId('yuhEvent');
+    await db.query("INSERT INTO yuh_events (id, host_id, title, topic, starts_at, minutes, audience, record, created_at, updated_at) VALUES ($1, $2, 'Drawing together', 'language', $3, 60, 'public', $4, $5, $5)", [id, host.id, new Date(clock.getTime() + hours * HOUR).toISOString(), more.record ?? false, clock.toISOString()]);
+    for (const g of going) await db.query('INSERT INTO yuh_event_people (event_id, user_id, going_at, paid) VALUES ($1, $2, $3, $4)', [id, g.id, clock.toISOString(), more.paid ?? false]);
+    return id;
+  };
+  const set = (w: Who, id: string, kinds: Record<string, string>) => call('POST', '/v1/me/push/prefs', w.token, {}).then(() => db.query("INSERT INTO keep_up_settings (user_id, target_kind, target_id, setting, updated_at) VALUES ($1, 'event', $2, $3, $4) ON CONFLICT (user_id, target_kind, target_id) DO UPDATE SET setting = $3", [w.id, id, JSON.stringify({ ...eventStart(), kinds: { ...eventStart().kinds, ...kinds } }), clock.toISOString()]));
+  const about = (host: Who, to: Who, id: string, kind: string) => notify(db, { userId: to.id, kind: kind as never, subject: id, actorId: host.id, link: { eventId: id }, now: clock });
+
+  it('each kind follows what was chosen for that event; an hour before only for who asked, once', async () => {
+    const [ama, kofi, lin] = [await person('ama', 'Ama'), await person('kofi', 'Kofi'), await person('lin', 'Lin')];
+    const id = await event(kofi, 1.5, [ama, lin]);
+    await set(ama, id, { 'hour-before': 'now', starting: 'off', changes: 'off' });
+    expect(await tellEvents(ctx)).toEqual({ told: 0 });
+    later(35);
+    expect(await tellEvents(ctx)).toEqual({ told: 1 });
+    expect(await tellEvents(ctx)).toEqual({ told: 0 });
+    expect((await call('GET', '/v1/notifications', ama.token)).json().items[0].why).toEqual({ because: 'event', what: 'hour-before' });
+    expect(await notes(lin)).toHaveLength(0);
+    expect(await about(kofi, ama, id, 'event-live')).toBe(false);
+    expect(await about(kofi, lin, id, 'event-live')).toBe(true);
+    expect(await about(kofi, ama, id, 'event-changed')).toBe(false);
+    // With a ticket, a change is always told.
+    await db.query('UPDATE yuh_event_people SET paid = true WHERE user_id = $1', [ama.id]);
+    expect(await about(kofi, ama, id, 'event-changed')).toBe(true);
+  });
+  it('tells once that a shared recording is ready, to who was going and wants it, never across a block', async () => {
+    const [ama, kofi, lin, sam] = [await person('ama', 'Ama'), await person('kofi', 'Kofi'), await person('lin', 'Lin'), await person('sam', 'Sam')];
+    const id = await event(kofi, -2, [ama, lin, sam], { record: true });
+    await set(lin, id, { recordings: 'off' });
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [kofi.id, sam.id, clock.toISOString()]);
+    await db.query("UPDATE yuh_events SET recording_status = 'ready' WHERE id = $1", [id]);
+    expect(await tellEvents(ctx)).toEqual({ told: 0 });
+    await db.query('UPDATE yuh_events SET recording_shared = true WHERE id = $1', [id]);
+    expect(await tellEvents(ctx)).toEqual({ told: 1 });
+    expect(await tellEvents(ctx)).toEqual({ told: 0 });
+    expect((await notes(ama)).map((n) => n.kind)).toEqual(['event-recording']);
+    expect(await notes(lin)).toHaveLength(0);
+    expect(await notes(sam)).toHaveLength(0);
+  });
+  it('says when an event starts in your own quiet hours, only to someone going', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const id = await event(kofi, 12, [ama], { record: true });
+    await call('POST', '/v1/me/push/prefs', ama.token, { quiet: { from: 22, to: 7 } });
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'Africa/Douala' });
+    const facts = (await call('GET', `/v1/me/event-alerts/${id}`, ama.token)).json();
+    expect(facts).toMatchObject({ title: 'Drawing together', recorded: true, quiet: true, ticket: false, keepsUp: false, host: { displayName: 'Kofi' } });
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'America/New_York' });
+    expect((await call('GET', `/v1/me/event-alerts/${id}`, ama.token)).json().quiet).toBe(false);
+    expect((await call('GET', `/v1/me/event-alerts/${id}`, kofi.token)).statusCode).toBe(404);
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [kofi.id, ama.id, clock.toISOString()]);
+    expect((await call('GET', `/v1/me/event-alerts/${id}`, ama.token)).statusCode).toBe(404);
+  });
+  it('a Live says where it is from only when the host chose a place', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await keepUp(ama, kofi, {});
+    const b = browser('one');
+    await on(ama, b);
+    for (const [id, link] of [['pub_1', { pubId: 'pub_1' }], ['pub_2', { pubId: 'pub_2', country: 'CM' }]] as const) {
+      await db.query("UPDATE pub_streams SET ended_at = $1 WHERE ended_at IS NULL", [clock.toISOString()]);
+      await db.query("INSERT INTO pub_streams (id, host_id, audience, except_ids, invited_ids, keep_replay, started_at, counted_at) VALUES ($1, $2, 'public', '{}', '{}', false, $3, $3)", [id, kofi.id, clock.toISOString()]);
+      await notify(db, { userId: ama.id, kind: 'pub-live', subject: id, actorId: kofi.id, link, now: clock });
+      await sendAlerts(ctx);
+      later(1);
+    }
+    const said = calls.map((c) => b.read(c.body).title);
+    expect(said[0]).not.toContain('Cameroon');
+    expect(said[1]).toBe('Kofi is live from Cameroon');
+  });
+  const sunday = async () => {
+    const [ama, kofi, lin] = [await person('ama', 'Ama'), await person('kofi', 'Kofi'), await person('lin', 'Lin')];
+    clock = new Date('2026-12-02T10:00:00.000Z');
+    await keepUp(ama, kofi, {});
+    await keepUp(ama, lin, { level: 'nothing' });
+    for (const [t, who] of [['Basket weaving', kofi], ['Silent course', lin]] as const) await db.query("INSERT INTO learn_courses (id, code, teacher_id, title, subject, status, opened_at, created_at, updated_at) VALUES ($1, $1, $2, $3, 'language', 'open', $4, $4, $4)", [newId('course'), who.id, t, clock.toISOString()]);
+    await db.query("INSERT INTO pub_streams (id, host_id, audience, except_ids, invited_ids, keep_replay, started_at, counted_at, ended_at) VALUES ('pub_1', $1, 'public', '{}', '{}', false, $2, $2, $2), ('pub_2', $1, 'public', '{}', '{}', false, $2, $2, $2)", [kofi.id, new Date(clock.getTime() + HOUR).toISOString()]);
+    await db.query('INSERT INTO pub_people (stream_id, user_id, joined_at, seen_at, on_screen) VALUES ($1, $2, $3, $3, false)', ['pub_2', ama.id, clock.toISOString()]);
+    const id = await event(kofi, 24 * 6, []);
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'UTC' });
+    return { ama, kofi, id };
+  };
+  it('the calm week comes on Sunday only when chosen: new courses, events coming up and Lives missed', async () => {
+    const { ama, id } = await sunday();
+    clock = new Date('2026-12-06T18:01:00.000Z');
+    await sendRoundUps(ctx);
+    expect((await notes(ama)).filter((n) => n.kind === 'keep-up-week')).toHaveLength(0);
+    await db.query('UPDATE users SET push_round_up_at = NULL');
+    expect((await call('POST', '/v1/me/push/prefs', ama.token, { week: 'app' })).json().prefs.week).toBe('app');
+    await sendRoundUps(ctx);
+    const n = (await notes(ama)).find((x) => x.kind === 'keep-up-week')!;
+    expect(n.link.news!.map((x) => x[0]).sort()).toEqual(['course', 'event', 'missed']);
+    expect(n.link.news).toContainEqual(['event', id]);
+    expect(n.link.news).toContainEqual(['missed', 'pub_1']);
+    const page = (await call('GET', `/v1/me/keep-up-news/${n.id}`, ama.token)).json();
+    expect(page.groups).toHaveLength(1);
+    expect(page.groups[0].things.map((t: { what: string }) => t.what).sort()).toEqual(['course', 'event', 'missed']);
+    // The Monday after, nothing.
+    clock = new Date('2026-12-07T18:01:00.000Z');
+    await sendRoundUps(ctx);
+    expect((await notes(ama)).filter((x) => x.kind === 'keep-up-week')).toHaveLength(1);
+  });
+  it('In YuhLetter means one email on Sunday and nothing before it; the calm week can go there too', async () => {
+    const { ama, kofi } = await sunday();
+    await db.query("UPDATE keep_up_settings SET setting = setting || $1::jsonb WHERE target_id = $2", [JSON.stringify({ where: ['letter'] }), kofi.id]);
+    await video(kofi, 'glints');
+    await video(kofi, 'yarns');
+    await video(kofi, 'glints', { except: [ama.id] });
+    await tellKeepUps(ctx);
+    later(1);
+    await tellKeepUps(ctx);
+    clock = new Date('2026-12-04T18:01:00.000Z');
+    await sendRoundUps(ctx);
+    expect(await notes(ama)).toHaveLength(0);
+    await call('POST', '/v1/me/push/prefs', ama.token, { week: 'letter' });
+    clock = new Date('2026-12-06T18:01:00.000Z');
+    await sendRoundUps(ctx);
+    await sendRoundUps(ctx);
+    const got = mail.outbox.filter((m) => m.subject === 'This week from your keep ups');
+    expect(got).toHaveLength(1);
+    expect(got[0]!.to).toBe(ama.email);
+    expect(got[0]!.text.match(/Kofi: Harvest/g)).toHaveLength(1);
+    expect(got[0]!.text).toContain('Kofi: Basket weaving, a new YuhCourse');
+    expect(got[0]!.text).not.toContain('Silent course');
+    expect(await notes(ama)).toHaveLength(0);
   });
 });

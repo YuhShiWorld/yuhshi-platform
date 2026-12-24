@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { LANGUAGES, words } from '@yuhshi/i18n';
-import { newKeepUp, type KeepUpSetting } from '@yuhshi/registers/keepup';
-import { actionsOf, clockIn, isQuiet, push as P, pushPrefs, type AlertAction } from '@yuhshi/registers/push';
+import type { KeepUpSetting } from '@yuhshi/registers/keepup';
+import { actionsOf, clockIn, isQuiet, push as P, pushPrefs, startSetting, type AlertAction } from '@yuhshi/registers/push';
 import { video } from '@yuhshi/registers/video';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -93,7 +93,7 @@ export function noticeActionsModule(ctx: AppContext) {
 
       // Pause: for a day, on top of whatever they had chosen; the person is never told.
       const until = new Date(now.getTime() + P.actions.pauseDays * 86_400_000).toISOString();
-      const was = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [me, n.actor_id]))[0]?.setting ?? newKeepUp('person');
+      const was = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [me, n.actor_id]))[0]?.setting ?? startSetting(pushPrefs((await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [me]))[0]?.push_prefs).start);
       // A longer pause already chosen stays.
       const pausedUntil = was.pausedUntil && was.pausedUntil > until ? was.pausedUntil : until;
       await db.query("INSERT INTO keep_up_settings (user_id, target_kind, target_id, setting, updated_at) VALUES ($1, 'person', $2, $3, $4) ON CONFLICT (user_id, target_kind, target_id) DO UPDATE SET setting = $3, updated_at = $4", [me, n.actor_id, JSON.stringify({ ...was, pausedUntil }), now.toISOString()]);

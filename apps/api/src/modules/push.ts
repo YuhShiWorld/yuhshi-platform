@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { LANGUAGES, words } from '@yuhshi/i18n';
 import type { KeepUpSetting } from '@yuhshi/registers/keepup';
+import { choiceOn, emailPrefs } from '@yuhshi/registers/emails';
 import { knownTimeZone } from '@yuhshi/registers/letter';
 import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, soundOf, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
@@ -60,6 +61,8 @@ export function line(lang: string, n: Pick<Waiting, 'kind' | 'link'>, name: stri
   if (!names) return w.t('push.something');
   const who = name ?? w.t('video.someone');
   if (n.kind === 'mention' && !n.link.commentId) return w.t('notifications.mentionVideo', { name: who });
+  // Where a host chose to say they are (improvement 25).
+  if (n.kind === 'pub-live' && n.link.country) return w.t('notice.liveFrom' as never, { name: who, place: w.country(n.link.country) } as never);
   return w.t(`notifications.${n.kind}` as never, { name: who, country: n.link.country ? w.country(n.link.country) : '' } as never);
 }
 
@@ -129,10 +132,10 @@ export function pushModule(ctx: AppContext) {
   const langOf = (x: unknown) => (typeof x === 'string' && LANGUAGES.some((l) => l.code === x) ? x : 'en');
   return async (app: FastifyInstance) => {
     const view = async (userId: string, sessionId: string) => {
-      const u = (await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [userId]))[0];
+      const u = (await db.query<{ push_prefs: unknown; email_prefs: unknown; confirmed: boolean }>('SELECT push_prefs, email_prefs, email_confirmed_at IS NOT NULL AS confirmed FROM users WHERE id = $1', [userId]))[0];
       const s = (await db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [sessionId]))[0];
       const list = await db.query<Device & { device_name: string | null; session_id: string }>(`${DEVICES.replace('d.*', 'd.*, s.device_name')} AND d.user_id = $1 ORDER BY d.at DESC`, [userId, ctx.now().toISOString()]);
-      return { ok: true, key: (await webKeys(ctx.vault)).publicKey, shared: s?.shared === true, prefs: pushPrefs(u?.push_prefs), devices: list.map((d) => ({ id: d.id, kind: d.kind, name: d.device_name, here: d.session_id === sessionId })) };
+      return { ok: true, key: (await webKeys(ctx.vault)).publicKey, shared: s?.shared === true, prefs: pushPrefs(u?.push_prefs), letter: !u?.confirmed ? 'no-email' : choiceOn(emailPrefs(u.email_prefs), 'keep-ups') ? 'on' : 'off', devices: list.map((d) => ({ id: d.id, kind: d.kind, name: d.device_name, here: d.session_id === sessionId })) };
     };
     app.get('/v1/me/push', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
@@ -140,11 +143,12 @@ export function pushModule(ctx: AppContext) {
     });
 
     // YuhShi was opened: the person's clock follows them when they travel, and this device's language stays right.
-    app.post<{ Body: { zone?: unknown; lang?: unknown } }>('/v1/me/push/here', async (req, reply) => {
+    app.post<{ Body: { zone?: unknown; lang?: unknown; saver?: unknown } }>('/v1/me/push/here', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;
       const zone = knownTimeZone(req.body?.zone) ? (req.body!.zone as string) : null;
       await db.query('UPDATE users SET push_seen_at = $2, push_zone = COALESCE($3, push_zone) WHERE id = $1', [s.userId, ctx.now().toISOString(), zone]);
+      if (typeof req.body?.saver === 'boolean') await db.query('UPDATE users SET push_saver = $2 WHERE id = $1', [s.userId, req.body.saver]);
       if (req.body?.lang !== undefined) await db.query('UPDATE users SET email_lang = $2 WHERE id = $1', [s.userId, langOf(req.body.lang)]);
       if (req.body?.lang !== undefined) await db.query('UPDATE push_devices SET lang = $2 WHERE session_id = $1', [s.sessionId, langOf(req.body.lang)]);
       return reply.send({ ok: true });

@@ -2,7 +2,7 @@
  * Settings › Notifications, first part (registers/push.v1.json; build session M1): alerts on this device, quiet hours,
  * names in alerts, the hour of the Keep up round-up and a holiday from Keep up news. What cannot work here says why.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { push as P, type AlertSound, type PushPrefs } from '@yuhshi/registers/push';
 import { space } from '@yuhshi/tokens';
@@ -12,6 +12,7 @@ import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
+import { openEveryKeepUp } from './KeepUp';
 
 declare module '../settings' {
   interface Prefs {
@@ -143,6 +144,7 @@ export function PushSettings() {
         ) : null}
       </Section>
       <Section title={w.t('news.title')}>
+        <Row icon="mutual-yes" title={w.t('keepAll.title')} detail={w.t('keepAll.row')} onPress={openEveryKeepUp} testID="push-keep-ups" />
         <Padded>
           <View style={{ gap: space.xs, paddingVertical: space.md }}>
             <Text variant="label.control" aria-hidden>{w.t('push.roundUpHour')}</Text>
@@ -164,14 +166,15 @@ export function PushSettings() {
 }
 
 /** Once, at the top of Notifications, where it makes sense: never a pop-up, and Not now is the end of it on this device. */
-export function PushCard() {
+export function PushCard({ children }: { /** What may stand here when this card doesn't: one card at a time. */ children?: ReactNode }) {
   const { w, prefs, setPrefs } = useApp();
-  if (prefs.pushAsked) return null;
-  return <Ask onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
+  if (prefs.pushAsked) return <>{children}</>;
+  return <Ask instead={children} onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
 }
-function Ask({ onDone, words }: { onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
+function Ask({ onDone, words, instead }: { instead: ReactNode; onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
   const push = usePush();
-  if (push.state !== 'off' || !push.data || push.data.shared) return null;
+  if (!push.state || (!push.data && !push.problem)) return null;
+  if (push.state !== 'off' || !push.data || push.data.shared) return <>{instead}</>;
   return (
     <Padded>
       <View style={{ gap: space.sm, paddingVertical: space.md }} testID="push-card">
