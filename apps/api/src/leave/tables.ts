@@ -73,7 +73,7 @@ export const plans: Record<string, Plan> = {
   go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
   pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'),
   kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: del('author_id', { others: ['hidden_by'] }),
-  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), room_asks: del('host_id'), room_answers: del('user_id'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
+  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), duets: del('maker_id', { others: ['creator_id'] }), room_asks: del('host_id'), room_answers: del('user_id'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
   yuh_spaces: special('founder_id', 'Passes to the person who has helped run it longest, or closes when nobody else is in it.'),
   yuh_space_members: del('user_id'), yuh_space_asks: del(['user_id', 'by_id']), yuh_space_bans: safety('user_id', 'at', { others: ['by_id'] }), yuh_space_channel_seen: del('user_id'), yuh_space_channels: shared('created_by'), yuh_space_contacts: del('from_id'),
   yuh_space_discussions: special('author_id', 'With replies from others only its first words go; without, all of it.', { others: ['hidden_by'] }),

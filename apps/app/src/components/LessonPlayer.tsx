@@ -33,10 +33,16 @@ export const clock = (s: number) => {
   return `${h ? `${h}:` : ''}${h ? String(Math.floor((t % 3600) / 60)).padStart(2, '0') : Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 };
 
+export type Played = Pick<LessonView, 'id' | 'title' | 'aspect' | 'seconds' | 'copies' | 'still' | 'captionTracks' | 'loudness' | 'stepList'>;
 export type LessonPlayerHandle = { seek: (s: number) => void };
 
-export function LessonPlayer({ lesson, startAt, next, onStep, onWatched, onNext, control }: {
-  lesson: LessonView;
+export function LessonPlayer({ lesson, path = `/v1/learn/lessons/${lesson.id}`, kind, startAt, next, onStep, onWatched, onNext, control }: {
+  /** What this player reads of a lesson; a YuhDuet waiting for a yes gives the same. */
+  lesson: Played;
+  /** Its own address on the server, where it isn't a YuhLesson. */
+  path?: string;
+  /** What a screen reader calls it. */
+  kind?: string;
   startAt: number;
   /** There is a next lesson in the course. */
   next: boolean;
@@ -52,11 +58,11 @@ export function LessonPlayer({ lesson, startAt, next, onStep, onWatched, onNext,
   const [width, setWidth] = useState(0);
   const height = Math.max(parts.learn.playerMin, Math.min((width || win.width) / lesson.aspect, win.height * parts.learn.playerShare));
   const name = lesson.title ?? w.t('learn.untitled');
-  const picture = lesson.still ? <PictureImage path={`/v1/learn/lessons/${lesson.id}/still`} /> : null;
+  const picture = lesson.still ? <PictureImage path={`${path}/still`} /> : null;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ width: '100%', height, backgroundColor: stage.night, overflow: 'hidden' }} testID="lesson-player" {...({ dataSet: { part: 'video-stage' } } as object)}>
       {go ? (
-        <Watching key={lesson.id} {...{ lesson, startAt, next, onStep, onWatched, onNext, control, width, height, name }} copy={plan.copy} />
+        <Watching key={lesson.id} {...{ lesson, path, kind, startAt, next, onStep, onWatched, onNext, control, width, height, name }} copy={plan.copy} />
       ) : (
         <View style={[fill, { alignItems: 'center', justifyContent: 'center' }]} testID="lesson-still">
           {picture}
@@ -67,14 +73,14 @@ export function LessonPlayer({ lesson, startAt, next, onStep, onWatched, onNext,
   );
 }
 
-function Watching({ lesson, startAt, next, onStep, onWatched, onNext, control, copy, width, height, name }: Parameters<typeof LessonPlayer>[0] & { copy: 'main' | 'small'; width: number; height: number; name: string }) {
+function Watching({ lesson, path, kind, startAt, next, onStep, onWatched, onNext, control, copy, width, height, name }: Parameters<typeof LessonPlayer>[0] & { copy: 'main' | 'small'; width: number; height: number; name: string }) {
   const { w, platform, prefs, setPrefs, lite } = useApp();
   const [token, setToken] = useState<string | null>(null);
   useEffect(() => {
     if (platform.kind === 'native') void platform.session.get().then(setToken);
   }, [platform]);
   // Opened by YuhLearn's own route, so a course's lessons play for the people who have the course.
-  const source = useMemo(() => ({ uri: `${platform.apiBase}/v1/learn/lessons/${lesson.id}/file?copy=${copy}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, lesson.id, copy, token]);
+  const source = useMemo(() => ({ uri: `${platform.apiBase}${path}/file?copy=${copy}`, ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}) }), [platform, path, copy, token]);
   const chosenMute = prefs.videoMuted === true;
   const player = useVideoPlayer(source, (p) => {
     p.loop = false;
@@ -282,11 +288,11 @@ function Watching({ lesson, startAt, next, onStep, onWatched, onNext, control, c
     return () => window.removeEventListener('keydown', press);
   }, [player]);
 
-  const label = (k: number) => (steps.length > 1 ? w.t('learn.stepOf', { n: k + 1, of: steps.length }) : w.t('video.kind.lessons'));
+  const label = (k: number) => (steps.length > 1 ? w.t('learn.stepOf', { n: k + 1, of: steps.length }) : (kind ?? w.t('video.kind.lessons')));
   return (
     <>
       {/* The video whole on its own picture, never black bars. */}
-      {lesson.still ? <View pointerEvents="none" style={[fill, { opacity: 0.35 }]}><PictureImage path={`/v1/learn/lessons/${lesson.id}/still`} /></View> : null}
+      {lesson.still ? <View pointerEvents="none" style={[fill, { opacity: 0.35 }]}><PictureImage path={`${path}/still`} /></View> : null}
       <VideoView ref={view} player={player} nativeControls={false} allowsPictureInPicture contentFit="contain" accessibilityLabel={name} style={fill} testID={`video-player-${lesson.id}`} />
       <OnVideo>
         <PassThroughScrims />

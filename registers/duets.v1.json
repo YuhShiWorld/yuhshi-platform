@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "name": "YuhDuet",
+  "source": "Master Blueprint L23, Play and delight: duets \"only with the creator's yes\" (owner, 2026-12-01, LOCKED); \"Go\", then the name \"Give name YuhDuet\" (owner, 2026-12-24).",
+  "rule": "Someone records themselves beside another person's YuhGlint, and both show at the same size. It takes the creator's yes twice: the creator turns YuhDuets on for a video (off by default), and sees each finished YuhDuet before anyone else does. Until that yes only the two of them can watch it. The creator can take it down at any time, and it goes by itself when the first video is deleted, stops being for Everyone, or one of them blocks the other. A no, or no answer in keepAskedDays, deletes it.",
+  "onByDefault": false,
+  "formats": ["glints"],
+  "needs": ["both people passed the age check", "the first video is posted to Everyone", "nobody else is in the first video (never a cut from a call, never a YuhDuet of a YuhDuet)", "no block between them"],
+  "minSeconds": 5,
+  "countSeconds": 3,
+  "keepAskedDays": 14,
+  "keepAnswerDays": 30,
+  "waitingForOneCreator": 3,
+  "layouts": {
+    "rule": "Both pictures always have the same size. The first video is on the left or on top. Side by side shows an upright video whole; one above the other fills an upright screen and trims the sides. A wide first video is always one above the other, whole.",
+    "beside": { "width": 1080, "height": 960 },
+    "stacked": { "width": 720, "height": 1280 },
+    "wide": { "width": 1080, "height": 1216 }
+  },
+  "sound": { "first": 0.7, "you": 1, "hint": "Headphones keep the first video's sound out of the microphone." },
+  "waitsFor": ["the phone apps record YuhDuets with their device builds; browsers record them now"],
+  "never": ["a YuhDuet anyone else sees before the creator's yes", "one person shown bigger than the other", "a count of YuhDuets or requests", "telling anyone why a creator said no", "a YuhDuet made from a call, a YuhYarn or a YuhLesson"]
+}

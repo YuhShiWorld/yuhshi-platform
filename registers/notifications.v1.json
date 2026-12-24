@@ -63,6 +63,16 @@
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
   },
   {
+   "id": "duet-asked",
+   "default": true,
+   "what": "Someone made a YuhDuet with your video and it waits for your yes; nobody else sees it until then"
+  },
+  {
+   "id": "duet-answered",
+   "default": true,
+   "what": "The other creator answered about your YuhDuet, never why"
+  },
+  {
    "id": "group-ready",
    "default": true,
    "what": "Your Group YuhShi is ready for a clue, for guesses, or for a look at the answers; never who wrote or left"
