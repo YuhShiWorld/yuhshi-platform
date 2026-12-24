@@ -95,6 +95,8 @@ export type Post = {
   captions: Captions | null;
   saveable: boolean;
   place?: string | null;
+  /** The business that paid for it (YuhCampaign, session M5): shown with the video everywhere. */
+  paid_by?: string | null;
   reply_yarn?: boolean;
   reply_to?: string | null;
   /** In sign language, marked by the creator (registers/video.v1.json signLanguage). */
@@ -760,6 +762,7 @@ export function item(v: Post, creator: Person | undefined, mine?: { reaction: st
     // The YuhYarn player (owner, 2026-12-23): a place only when the creator shares it; replying with a YuhYarn only
     // where they allow it; the YuhYarn this one replies to.
     place: v.place ?? null,
+    ...(v.paid_by ? { paidBy: v.paid_by } : {}),
     replyable: v.format === 'yarns' && v.reply_yarn === true,
     replyTo: v.reply_to ?? null,
     // Cards say what helps you watch (the agreed YuhHome design): sign language, and New voice for new creators.

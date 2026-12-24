@@ -7,7 +7,7 @@ export const ads = register;
 
 export type AdPlace = keyof typeof register.places;
 export type AdFormat = keyof typeof register.formats;
-export type AdThing = 'listing' | 'event' | 'lesson' | 'course' | 'experience' | 'link';
+export type AdThing = 'listing' | 'event' | 'lesson' | 'course' | 'experience' | 'app' | 'service' | 'link';
 /** What is paid for: 1,000 views, a tap, or a sponsored mission someone finished. */
 export type AdPay = 'views' | 'clicks' | 'done';
 export type AdCheck = (typeof register.checks)[number];
@@ -40,18 +40,19 @@ export const unitMilli = (pay: AdPay, cents: number, bandShare: number): number 
 
 /** How often an ad is tapped, from what it has had so far; a new ad starts at one tap in 100 views. */
 export const tapShare = (views: number, clicks: number): number => (clicks + 1) / (Math.max(views, clicks) + 100);
-export interface Bidder { id: string; pay: AdPay; cents: number; views: number; clicks: number }
+export interface Bidder { id: string; pay: AdPay; cents: number; views: number; clicks: number; /** 0.25 to 1: how little it is hidden and reported (`qualityOf`). */ quality?: number }
 /** Which ad shows and what one view or tap of it costs, in thousandths of a cent. `spin` (0 to 1) settles a draw. */
 export function auction<T extends Bidder>(all: readonly T[], bandShare: number, spin: number): { ad: T; milli: number } | null {
   if (!all.length) return null;
   // Everything compared as what one view is worth.
-  const worth = (a: T) => (a.pay === 'views' ? unitMilli('views', a.cents, bandShare) : unitMilli('clicks', a.cents, bandShare) * tapShare(a.views, a.clicks));
+  const worth = (a: T) => (a.pay === 'views' ? unitMilli('views', a.cents, bandShare) : unitMilli('clicks', a.cents, bandShare) * tapShare(a.views, a.clicks)) * (a.quality ?? 1);
   const best = Math.max(...all.map(worth));
   const top = all.filter((a) => worth(a) === best);
   const ad = top[Math.min(top.length - 1, Math.floor(spin * top.length))]!;
   const next = Math.max(0, ...all.filter((a) => a !== ad).map(worth));
   const low = unitMilli(ad.pay, lowestCents(ad.pay), bandShare);
-  const toWin = ad.pay === 'views' ? next : next / tapShare(ad.views, ad.clicks);
+  // A better ad (fewer hides and reports) pays less to win the same place.
+  const toWin = (ad.pay === 'views' ? next : next / tapShare(ad.views, ad.clicks)) / (ad.quality ?? 1);
   return { ad, milli: Math.max(low, Math.min(unitMilli(ad.pay, ad.cents, bandShare), Math.ceil(toWin))) };
 }
 
@@ -76,4 +77,38 @@ export function adMoney(id: string): { orgId: string; cents: number } | null {
   if (!orgId || what !== 'money' || !n || more !== undefined || !/^[1-9]\d{2,5}$/.test(n)) return null;
   const cents = Number(n);
   return cents >= register.money.addMin && cents <= register.money.addMax ? { orgId, cents } : null;
+}
+
+/**
+ * Better ads cost less (registers/ads.v1.json `quality`): an ad people hide or report is worth less in the auction, so
+ * it reaches fewer people for the same money and pays more to win; one nobody hides keeps its full worth.
+ */
+export function qualityOf(views: number, hides: number, reports: number): number {
+  const Q = register.quality;
+  const lost = (hides * Q.hideWeight + reports * Q.reportWeight) / Math.max(views, 100);
+  return Math.max(Q.floor, Math.min(1, 1 - lost));
+}
+
+/** Where a list place puts its ad: after the `after`th item, then after every `every` more (0: once). */
+export function adSpots(place: AdPlace, count: number): number[] {
+  const L = (register.places[place] as { list?: { after: number; every: number } }).list;
+  if (!L || count < L.after) return [];
+  const at: number[] = [];
+  for (let k = L.after; k <= count; k += L.every || Infinity) at.push(k);
+  return at;
+}
+
+/** One ad in any `visit.oneEveryMinutes` of use, across places (kept on the device). Search, missions and YuhLetter count apart. */
+export const visitApart = (p: AdPlace): boolean => p === 'search' || p === 'missions' || p === 'letter';
+export function visitAllows(lastShownAt: number | null, now: number, place: AdPlace): boolean {
+  return visitApart(place) || lastShownAt === null || now - lastShownAt >= register.visit.oneEveryMinutes * 60_000;
+}
+
+/** YuhShi's own card for an empty list place, or null (never between matches or sets). */
+export type HouseCard = (typeof register.house.cards)[number];
+export function houseFor(place: AdPlace, turn: number): HouseCard | null {
+  if (!(register.house.places as readonly string[]).includes(place)) return null;
+  // Never YuhShi's own card for the place it is already in.
+  const cards = register.house.cards.filter((c) => c !== place);
+  return cards[Math.abs(turn) % cards.length] ?? null;
 }

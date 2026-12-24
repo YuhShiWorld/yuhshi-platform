@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { DropsSide } from '../components/Drops';
+import { PaidLabel } from '../components/PaidLabel';
 import { openDrop } from '../drops';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useWritingBar } from '../typing';
@@ -40,6 +41,9 @@ import { canShareOut, shareOut } from '../save/share-out';
 import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { FromYuhShi } from '../components/FromYuhShi';
+import { AdGlint, useBreak } from '../components/AdGlint';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
 import { hasFloatWindow, openFloatWindow } from '../float-window';
 import { ringStep } from './VolumeRing';
@@ -130,6 +134,8 @@ export type Item = {
   language?: string | null;
   /** @mentions in the title and description that open someone for this viewer (owner, 2026-12-09). */
   links?: Record<string, string>;
+  /** The business that paid for it (YuhCampaign): said wherever the video is. */
+  paidBy?: string;
   /** Its public address on yuhshi.com. */
   code?: string;
   link?: string;
@@ -289,6 +295,13 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
 
   // Each set that starts by itself is a new round, so its first video starts afresh even if it is the same video.
   const [round, setRound] = useState(0);
+  // A sponsored YuhGlint may come between two sets, never inside one and never before the first (registers/ads.v1.json).
+  const between = useBreak();
+  const askBreak = between.ask;
+  const busyThen = useCallback(() => {
+    update({ busy: true });
+    return askBreak();
+  }, [update, askBreak]);
   const here = side !== 'drops' ? (place.set?.items[place.at] ?? null) : null;
   // A YuhYarn never plays here, whatever set it arrived in (a list, a notice, a search, one video): it opens in the
   // YuhYarn player and this set moves past it (rule "yarn-player").
@@ -390,9 +403,11 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
     void session.api.post(`/v1/videos/${item.id}/seen`);
     const mine = ++latest.current;
     const format = set.format === 'yarns' ? 'glints' : set.format;
-    void session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=fresh${format === 'glints' ? `&shape=${sideRef.current === 'watch' ? 'wide' : 'vertical'}` : ''}`).then((r) => {
+    void session.api.get<{ set: SetView }>(`/v1/videos/sets?format=${format}&kind=fresh${format === 'glints' ? `&shape=${sideRef.current === 'watch' ? 'wide' : 'vertical'}` : ''}`).then(async (r) => {
       if (latest.current !== mine) return;
       if (!r.ok || !r.data.set.items.length) return update({ at: set.items.length });
+      await between.ask();
+      if (latest.current !== mine) return;
       update({ busy: false, problem: null, set: { ...r.data.set, items: r.data.set.items.map((i) => ({ ...i, links: r.data.set.links ?? {} })) }, at: 0 });
       setRound((n) => n + 1);
     });
@@ -423,6 +438,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
   );
   const top = topFor();
 
+  if (item && !ended && place.set && between.ad) return <AdGlint key={between.ad.show} ad={between.ad} nav={nav} active={active} onDone={between.done} />;
   if (item && !ended && place.set) {
     const player = (
       <Watch key={`${item.id}-${place.at}-${round}`} item={item} at={place.at} total={place.set.items.length} nav={nav} active={active} onNext={next} onPrevious={previous} onMoreFrom={(userId, format, topics) => void load('from', { creator: userId, format: format ?? (item.format as Format), ...(topics ? { topics } : {}) })} onKind={(it) => void load('fresh', { format: it.format as Format, ...(it.source ? { source: it.source.kind } : {}), shape: shapeOf(it) })} onSimilar={(topics) => loadSimilar(topics, item.format as Format)} onEndSet={endSet} onAuto={autoNext} alone={place.set.items.length === 1} upNext={place.set.items.slice(place.at + 1)} onPlay={(it) => {
@@ -449,6 +465,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
         // Watch (NEW UPDATE, owner 2026-12-18): wide videos as a list like YouTube's Home; a tap plays the list from there
         // on the wide page, and a row of Glints every few videos opens the swipe feed at that one.
         <WatchFeed
+          nav={nav}
           onPlay={(items, at) => update({ busy: false, problem: null, set: { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true }, at })}
           onGlints={(items, at) => {
             chooseSide('glints');
@@ -457,17 +474,18 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
         />
       ) : ended && place.set ? (
         <SetEnd
+          nav={nav}
           set={place.set}
           busy={place.busy}
           offline={offline}
           others={others}
           place={pick}
-          onAgain={() => void load('fresh')}
+          onAgain={() => void busyThen().then(() => load('fresh'))}
           onCountry={(c) => {
             setPick(c);
-            void load('country', { where: c });
+            void busyThen().then(() => load('country', { where: c }));
           }}
-          onDifferent={() => void load('different')}
+          onDifferent={() => void busyThen().then(() => load('different'))}
           onYuhshi={() => nav.open('world.yuhshi')}
           onDone={() => nav.switchTo('world')}
           onWatch={(items, at) => {
@@ -545,7 +563,7 @@ function ShelfRow({ shape, title, onPlay, testID }: { shape: Shape; title: strin
  * picture with the creator's picture, the kind, the title and the quiet line. A tap opens the wide page and plays the
  * list on from there; every few videos a row of Glints. More arrive as you near the end.
  */
-function WatchFeed({ onPlay, onGlints }: { onPlay: (items: Item[], at: number) => void; onGlints: (items: Item[], at: number) => void }) {
+function WatchFeed({ nav, onPlay, onGlints }: { nav: Navigate; onPlay: (items: Item[], at: number) => void; onGlints: (items: Item[], at: number) => void }) {
   const { w, session, me } = { ...useApp(), me: useApp().snap.me?.userId ?? '' };
   const { edge } = useSpacing();
   const [items, setItems] = useState<Item[] | null>(null);
@@ -598,6 +616,8 @@ function WatchFeed({ onPlay, onGlints }: { onPlay: (items: Item[], at: number) =
         items.map((it, k) => (
           <View key={it.id} style={{ gap: space.lg }}>
             {k > 0 && k % every === 0 ? <ShelfRow shape="vertical" title={w.t('discover.glints')} onPlay={onGlints} testID={`watch-shelf-${k}`} /> : null}
+            {/* A promoted wide video after the 3rd, then after every 12 (registers/ads.v1.json places.watch). */}
+            {adSpots('watch', items.length).includes(k) ? <View style={{ paddingHorizontal: edge }}><AdSlot nav={nav} place="watch" /></View> : null}
             <View style={{ gap: space.xs }}>
               <View style={{ paddingHorizontal: edge }}><KindLabel item={it} onVideo={false} /></View>
               <PageCard it={it} onPress={() => onPlay(items, k)} onLater={() => {
@@ -1269,7 +1289,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
 
   // The video's kind at the top start (owner, 2026-12-17; NEW UPDATE 2026-12-18): YuhGlint, YuhYarn, YuhLesson, or the
   // call it was cut from with its flags. "Watch the drop" is a row in More, never on the video.
-  const kindBadge = <KindLabel item={item} onVideo onKind={onKind ? () => onKind(item) : undefined} onFlags={(names) => say(names)} />;
+  const kindBadge = <KindLabel item={item} onVideo paid={!cramped || sideways} onKind={onKind ? () => onKind(item) : undefined} onFlags={(names) => say(names)} />;
 
   // The gesture surface: one responder under the controls, which keep their own taps.
   const g = useRef({ x0: 0, y0: 0, ly0: 0, t0: 0, moved: false, hold: null as null | 'ff' | 'rw' | 'circle', timer: null as ReturnType<typeof setTimeout> | null, endSeek: null as null | (() => void), lastTap: 0, tapTimer: null as ReturnType<typeof setTimeout> | null, viaMove: false, tapPaused: false, tapUnmuted: false, turnedShare: 0.5 });
@@ -1757,6 +1777,9 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                   room on the web, and an empty one over the lower half of the video took the swipe from the surface. It
                   scrolls only when the words don't fit (200% text on a small phone). */}
               <KeyboardScroll style={[{ flexGrow: 0, minHeight: 0, maxHeight: size.height * (cramped ? parts.videoZones.infoShareShort : parts.videoZones.infoShare) }]} contentContainerStyle={{ gap: parts.videoZones.gap }} testID="video-info">
+              {/* In very little room (200% text on a small phone) it stands over the name, first in what scrolls, so it never
+                  meets the captions or the icons. */}
+              {cramped && item.paidBy ? <PaidLabel brand={item.paidBy} color={cinema.ink} style={vshadow.text} /> : null}
               {prefs.captions ? <Timed handle={handle}>{(t) => <CaptionLines captions={item.captions} time={t.time} />}</Timed> : null}
               <View style={{ gap: space.xxs }}>
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
@@ -2728,7 +2751,7 @@ const CALL_NAMES: Record<NonNullable<Item['source']>['kind'], string> = { yuhhop
  * shadow; on the wide video's page it takes the page's colours. A tap on the word plays more of that kind; a tap on the
  * flags shows the countries' names for a moment (screen readers hear them with the word).
  */
-export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVideo: boolean; onKind?: () => void; onFlags?: (names: string) => void }) {
+export function KindLabel({ item, onVideo, paid = true, onKind, onFlags }: { item: Item; onVideo: boolean; /** Off where the screen says "Paid partnership" itself, in very little room. */ paid?: boolean; onKind?: () => void; onFlags?: (names: string) => void }) {
   const { w } = useApp();
   const cinema = useCinema();
   const { colors } = useTheme();
@@ -2743,42 +2766,45 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
   const ink = onVideo ? cinema.ink : colors.text.primary;
   const flagSize = Math.round((compact ? typeScale.h3.fontSize * 0.8 : typeScale.h3.fontSize) * 0.9);
   return (
-    // The kind is one word and never breaks; in very little room the flags go under it.
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={names ? `${word}, ${names}` : word}
-        accessibilityHint={onKind ? w.t('video.kindMore', { kind: word }) : undefined}
-        disabled={!onKind}
-        onPress={onKind}
-        hitSlop={space.xs}
-        // A full touch area however small the word is drawn (44 points).
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 0, minHeight: touchTarget.min, justifyContent: 'center' })}
-        testID="video-kind-word"
-      >
-        {onVideo ? (
-          <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, shadow.text]}>{word}</Text>
-        ) : (
-          // On a page the kind is a small badge in Spirit, so it never reads as the title under it (owner, 2026-12-23).
-          <View style={{ paddingHorizontal: parts.kindBadge.padX, paddingVertical: parts.kindBadge.padY, borderRadius: radius.full, borderWidth: 1, borderColor: colors.text.link, alignSelf: 'flex-start' }} testID="video-kind-badge">
-            <Text variant="label.control" color={colors.text.link} style={{ fontWeight: '800', letterSpacing: parts.kindBadge.spacing }}>{word}</Text>
-          </View>
-        )}
-      </Pressable>
-      {countries.length ? (
+    <View style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+      {/* The kind is one word and never breaks; in very little room the flags go under it. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
         <Pressable
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          onPress={() => onFlags?.(names)}
+          accessibilityRole="button"
+          accessibilityLabel={names ? `${word}, ${names}` : word}
+          accessibilityHint={onKind ? w.t('video.kindMore', { kind: word }) : undefined}
+          disabled={!onKind}
+          onPress={onKind}
           hitSlop={space.xs}
-          style={{ flexDirection: 'row' }}
-          testID="video-kind-flags"
+          // A full touch area however small the word is drawn (44 points).
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 0, minHeight: touchTarget.min, justifyContent: 'center' })}
+          testID="video-kind-word"
         >
-          {countries.map((c, k) => (
-            <View key={c} style={{ marginStart: k ? -Math.round(flagSize / 3) : 0 }}><Flag code={c} size={flagSize} ring={onVideo ? cinema.ink : colors.background.main} /></View>
-          ))}
+          {onVideo ? (
+            <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, shadow.text]}>{word}</Text>
+          ) : (
+            // On a page the kind is a small badge in Spirit, so it never reads as the title under it (owner, 2026-12-23).
+            <View style={{ paddingHorizontal: parts.kindBadge.padX, paddingVertical: parts.kindBadge.padY, borderRadius: radius.full, borderWidth: 1, borderColor: colors.text.link, alignSelf: 'flex-start' }} testID="video-kind-badge">
+              <Text variant="label.control" color={colors.text.link} style={{ fontWeight: '800', letterSpacing: parts.kindBadge.spacing }}>{word}</Text>
+            </View>
+          )}
         </Pressable>
-      ) : null}
+        {countries.length ? (
+          <Pressable
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            onPress={() => onFlags?.(names)}
+            hitSlop={space.xs}
+            style={{ flexDirection: 'row' }}
+            testID="video-kind-flags"
+          >
+            {countries.map((c, k) => (
+              <View key={c} style={{ marginStart: k ? -Math.round(flagSize / 3) : 0 }}><Flag code={c} size={flagSize} ring={onVideo ? cinema.ink : colors.background.main} /></View>
+            ))}
+          </Pressable>
+        ) : null}
+      </View>
+      {paid && item.paidBy ? <PaidLabel brand={item.paidBy} {...(onVideo ? { color: ink, style: shadow.text } : {})} /> : null}
     </View>
   );
 }
@@ -3083,7 +3109,7 @@ export function BottomSheet({ title, onClose, children, footer, testID }: { titl
 }
 
 /** The end of a set: calm, all dots filled, the choices, and a gentle word late at night. */
-function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone, onWatch }: { set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void; onWatch?: (items: Item[], at: number) => void }) {
+function SetEnd({ nav, set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone, onWatch }: { nav: Navigate; set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void; onWatch?: (items: Item[], at: number) => void }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -3102,6 +3128,8 @@ function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDiffe
         {set.items.length < set.size ? <Text variant="body.primary" color={cinema.inkSoft} align="center">{w.t('video.endShort')}</Text> : null}
         {late ? <Text variant="body.primary" color={cinema.inkSoft} align="center" testID="video-late">{w.t('video.lateNight')}</Text> : null}
       </View>
+      {/* People have stopped watching: one ad at the end of a set, never inside it (registers/ads.v1.json places.end). */}
+      {offline ? null : <AdSlot nav={nav} place="end" />}
       <View style={{ gap: space.md }}>
         <Button fullWidth label={w.t('video.again')} loading={busy} disabled={offline} onPress={onAgain} testID="video-again" />
         <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={offline || busy} onPress={onDifferent} testID="video-different" />

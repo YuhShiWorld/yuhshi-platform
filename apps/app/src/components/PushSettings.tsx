@@ -2,15 +2,17 @@
  * Settings › Notifications, first part (registers/push.v1.json; build session M1): alerts on this device, quiet hours,
  * names in alerts, the hour of the Keep up round-up and a holiday from Keep up news. What cannot work here says why.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { push as P, type PushPrefs } from '@yuhshi/registers/push';
+import { push as P, type AlertSound, type PushPrefs } from '@yuhshi/registers/push';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
+import { openEveryKeepUp } from './KeepUp';
 
 declare module '../settings' {
   interface Prefs {
@@ -78,6 +80,7 @@ export function PushSettings() {
   const push = usePush();
   const [tested, setTested] = useState<string | null>(null);
   const { state, data } = push;
+  useEffect(() => stopSound, []);
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const set = (x: object) => void push.send('/v1/me/push/prefs', x);
@@ -118,6 +121,14 @@ export function PushSettings() {
           return <Row key={d.id} icon={d.kind === 'web' ? 'world' : 'notifications'} title={name} trailing={<Button size="sm" variant="ghost" label={w.t('push.stop')} accessibilityLabel={w.t('push.removeFrom', { name })} onPress={() => void push.send('/v1/me/push/devices/remove', { id: d.id })} testID={`push-remove-${d.id}`} />} testID={`push-device-${d.id}`} />;
         })}
         <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
+        <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
+        {p.sounds ? (
+          <Padded>
+            <View accessibilityRole="toolbar" accessibilityLabel={w.t('push.soundsHear')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md }}>
+              {(P.sounds.kinds as AlertSound[]).map((s) => <Button key={s} size="sm" variant="secondary" icon="play" label={w.t(`push.sound.${s}` as WordKey)} accessibilityLabel={w.t('push.soundPlay', { sound: w.t(`push.sound.${s}` as WordKey) })} onPress={() => hearSound(s)} testID={`push-hear-${s}`} />)}
+            </View>
+          </Padded>
+        ) : null}
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (
           <Padded>
@@ -133,6 +144,7 @@ export function PushSettings() {
         ) : null}
       </Section>
       <Section title={w.t('news.title')}>
+        <Row icon="mutual-yes" title={w.t('keepAll.title')} detail={w.t('keepAll.row')} onPress={openEveryKeepUp} testID="push-keep-ups" />
         <Padded>
           <View style={{ gap: space.xs, paddingVertical: space.md }}>
             <Text variant="label.control" aria-hidden>{w.t('push.roundUpHour')}</Text>
@@ -154,14 +166,15 @@ export function PushSettings() {
 }
 
 /** Once, at the top of Notifications, where it makes sense: never a pop-up, and Not now is the end of it on this device. */
-export function PushCard() {
+export function PushCard({ children }: { /** What may stand here when this card doesn't: one card at a time. */ children?: ReactNode }) {
   const { w, prefs, setPrefs } = useApp();
-  if (prefs.pushAsked) return null;
-  return <Ask onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
+  if (prefs.pushAsked) return <>{children}</>;
+  return <Ask instead={children} onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
 }
-function Ask({ onDone, words }: { onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
+function Ask({ onDone, words, instead }: { instead: ReactNode; onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
   const push = usePush();
-  if (push.state !== 'off' || !push.data || push.data.shared) return null;
+  if (!push.state || (!push.data && !push.problem)) return null;
+  if (push.state !== 'off' || !push.data || push.data.shared) return <>{instead}</>;
   return (
     <Padded>
       <View style={{ gap: space.sm, paddingVertical: space.md }} testID="push-card">

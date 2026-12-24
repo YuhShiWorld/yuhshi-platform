@@ -76,9 +76,10 @@ describe('YuhHop from ＋', () => {
     const n = queued(api).length;
     await new Promise((r) => setTimeout(r, 50));
     expect(queued(api)).toHaveLength(n);
-    // Free: one short ad between matches, then finding again, still inside ＋.
+    // Free: one short ad between matches when there is one; with none, finding goes on at once, still inside ＋.
     fireEvent.click(screen.getByTestId('create-live-now'));
-    expect(await screen.findByTestId('now-ad')).toBeTruthy();
+    await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/ads/one' && (c.body as { place?: string }).place === 'hop')).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId('now-ad')).toBeNull());
     expect(screen.getByTestId('create-live')).toBeTruthy();
   });
 

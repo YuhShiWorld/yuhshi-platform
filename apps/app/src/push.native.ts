@@ -5,6 +5,8 @@
  */
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
+import type { WordKey } from '@yuhshi/i18n';
+import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -28,8 +30,18 @@ async function address(): Promise<PushAddress | null> {
     return null;
   }
 }
+/**
+ * Android keeps one channel for each of YuhShi's sounds and a quiet one, by name in the phone's own settings; both
+ * phones keep each set of buttons ready. A button opens YuhShi, which does it at once: a closed app can't be sure to.
+ */
+export async function preparePush(say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {
+  if (Platform.OS === 'android') {
+    for (const s of ALERT_SOUNDS) await Notifications.setNotificationChannelAsync(`yuhshi-${s}`, { name: say(`push.sound.${s}` as WordKey), importance: Notifications.AndroidImportance.DEFAULT, sound: `yuhshi_${s}.wav` });
+    await Notifications.setNotificationChannelAsync('yuhshi-quiet', { name: say('push.sound.none'), importance: Notifications.AndroidImportance.DEFAULT, sound: null });
+  }
+  for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say(`notice.do.${a}` as WordKey), options: { opensAppToForeground: true } })));
+}
 export async function pushOn(_key: string): Promise<PushAddress | null> {
-  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('yuhshi', { name: 'YuhShi', importance: Notifications.AndroidImportance.DEFAULT });
   const p = await Notifications.requestPermissionsAsync();
   if (!p.granted) {
     if (!p.canAskAgain) void Linking.openSettings();
@@ -45,12 +57,14 @@ export async function pushOff(): Promise<void> {
 export async function pushNow(): Promise<PushAddress | null> {
   return (await Notifications.getPermissionsAsync()).granted ? address() : null;
 }
-export function onAlerts(tapped: (t: Tapped) => void, arrived: () => void): () => void {
+export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
   const read = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;
     const q = r.notification.request;
     const d = { ...((q.trigger as { payload?: Record<string, unknown> } | null)?.payload ?? {}), ...(q.content.data ?? {}) } as { id?: string; url?: string };
-    if (d.id && d.url) tapped({ id: d.id, url: d.url });
+    if (!d.id || !d.url) return;
+    if (r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER || r.actionIdentifier === 'join') tapped({ id: d.id, url: d.url });
+    else acted(d.id, r.actionIdentifier);
   };
   // The alert that opened YuhShi, and those tapped while it is open.
   void Notifications.getLastNotificationResponseAsync().then(read);

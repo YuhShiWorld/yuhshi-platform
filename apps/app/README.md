@@ -980,3 +980,74 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Someone seeing the screen in a dangerous moment | Everyone | Quick hide |
 | A tip in a call pushes a conversation somewhere unwanted | Both people | Tips are fixed, reviewed lines, never personal, never on a sensitive topic; off in one tap |
 | Listening in calls for profit | Everyone | Tips are chosen on the phone from captions already shown; nothing is kept or sent |
+
+## Safety risk assessment (S1): the ninth join
+
+### YuhAds
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Scams and false claims | Everyone | Word lists in 5 languages, a person for the first ad and every new page, reports stop an ad at 3 |
+| A page that changes after approval | Everyone | Opened again every day; a password field or another address stops the ad |
+| Following people | Everyone | No ids kept with views; each ad's codes can't be compared with another's |
+| An ad taken for YuhShi's own words | Everyone | "Ad" on every one; YuhShi's name can't be used |
+| Staff deciding for a friend | Businesses | Not on their own business; every decision is kept |
+| Questions used to reach people | Members | The business never sees who asked, contact details are refused, answers come through YuhShi |
+| Ads crowding the app | Members | One ad in any 5 minutes across places; none on Plus, Lite, Data Saver or in the first week |
+| Space members surprised by ads | Members | Off unless the founder or an owner switches them on, and each says Ad |
+
+### Asking the room and watch parties
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Harmful words shown to the whole room | Everyone | Only the host can show one; Report beside it for everyone, with Block; the host can take it off at once |
+| Contact or payment details in a question or answer | Everyone | Refused by the server |
+| Someone taken out or blocked keeps writing | Hosts, watchers | They cannot answer, and what they wrote no longer shows |
+| People feel ranked or pushed | Everyone | No numbers, scores, timers, points or gifts; the host never sees who has not answered |
+| A video reaches people it was not meant for | Creators | Only videos posted to Everyone; each app asks for the video itself; blocks still apply |
+
+### Buttons on alerts
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Someone else taps a button on a locked screen | Everyone | No button opens a chat, pays, or changes anything that can't be undone in Settings; alerts stay off on shared devices |
+
+## Safety risk assessment (S1): the tenth join
+
+### YuhCampaign
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Hidden advertising | Everyone | The label goes on with the video and stays; the creator can't post for the campaign without adding the video there |
+| Bought opinions, likes or reviews | Everyone | Refused in every brief by a person; the page says the opinion stays the creator's own |
+| Work without pay | Creators | The money is held before the creator starts; silence counts as accepted after 7 days |
+| Pay without work | Businesses | The review days start only when everyone can watch; taken down early, the money stays held |
+| Moving people to other apps to cheat them | Both | Contact details, links and payment details are refused in briefs, applications and messages |
+| Children | Young people | Age-checked adults only |
+
+### Keep ups, Important Lives and event reminders
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Creators pressing people with alerts | Everyone | One Important Live a week, never past Nothing, a pause or Live switched off; no counts |
+| Learning who has gone quiet | Everyone | Nothing about anyone's choices is ever shown to the other person |
+| Giving away where a host is | Hosts | Countries only, chosen each time, "Don't say" at the start |
+| Missing a changed time that was paid for | Ticket holders | Changes always reach them |
+
+### Mini apps over a call, YuhAssist's games in lives, YuhShi's own camera
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A mini app listens to or films a call | Everyone in it | It is never told about the call; the seal is tried over a call too, with the camera already allowed for YuhShi |
+| A game shames someone for a wrong answer | Everyone | Nobody, the host included, is told who was right or how many |
+| A question offends or is disputed | Everyone | Only facts YuhShi already shows; places whose status people disagree on are never asked about |
+| The camera stays on after Quick hide | Everyone | Quick hide closes it at once and leaves nothing half taken |
+
+### The YuhSupport desk, with YuhAssist
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Two staff answering one person differently | Members | One person takes a case; taking over is noted |
+| Someone joins cases to see another person's | Members | Only cases of the same signed-in person, never signed-out ones |
+| A machine answer taken for a person | Members | YuhAssist is labelled, isn't a person and never writes in the conversation; danger never gets an answer from it, only Get help now |
+| Notes that hurt the person | Members | Written knowing the person can download them; no card or account numbers |

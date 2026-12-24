@@ -9,6 +9,8 @@ import { store as S } from '@yuhshi/registers/store';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, ChipTabs, Skeleton, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import type { Navigate } from '../screens/Shell';
 import { openApp, storeProblem, type StoreCard } from '../store';
 import { AppRow } from './StoreParts';
@@ -42,7 +44,11 @@ export function StoreList({ nav, q, wrap }: { nav: Navigate; q: string; wrap: bo
   }, [load, q]);
   const list = (apps: StoreCard[], pick = false) => (
     <View accessibilityRole="list" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: parts.store.gap }}>
-      {apps.map((a) => <AppRow key={a.id} app={a} pick={pick} onPress={() => openApp(nav, a.id)} />)}
+      {apps.map((a, k) => [
+        // One promoted app beside the list, after the first; the list's own order is never sold (registers/ads.v1.json places.store).
+        !pick && adSpots('store', apps.length).includes(k) ? <View key="ad" style={{ width: '100%', minWidth: 0 }}><AdSlot nav={nav} place="store" /></View> : null,
+        <AppRow key={a.id} app={a} pick={pick} onPress={() => openApp(nav, a.id)} />,
+      ])}
       {/* Keeps an odd last app the width of the others where there are two across. */}
       {apps.length % 2 ? <View style={{ flexGrow: 1, flexBasis: parts.store.cardMin, height: 0 }} /> : null}
     </View>

@@ -149,4 +149,22 @@ export const m2En = {
   // Tips from YuhAssist in a call: the Phrases tile says a new tip waits.
   "now.phrasesNewTip": "Phrases, a new tip from YuhAssist",
   "now.phrasesHear": "Tap a phrase to hear it. Captions shows their words as they speak.",
+  // YuhShi's own camera in a writing bar (owner, 2026-12-24).
+  "quickCamera.recording": "Recording · {seconds}s",
+  "quickCamera.phoneCamera": "Use the phone's camera",
+  "quickCamera.hint": "Tap for a photo, hold for a video",
+  "quickCamera.hintButtons": "Take a photo, or record a video",
+  "quickCamera.flip": "Flip",
+  "quickCamera.photo": "Photo",
+  "quickCamera.video": "Video",
+  "quickCamera.record": "Record a video",
+  "quickCamera.shutter": "Take a photo",
+  "quickCamera.recordHint": "Records until you stop it.",
+  "quickCamera.shutterHint": "Tap for a photo, hold to record a video.",
+  // YuhPub hours in YuhPass Fam: one pool for the family; bought minutes carry on.
+  "pub.minutesLeftNow.one": "{count} YuhPub minute left",
+  "pub.minutesLeftNow.other": "{count} YuhPub minutes left",
+  "pub.minutesShared.one": "{count} YuhPub minute left, shared with your family",
+  "pub.minutesShared.other": "{count} YuhPub minutes left, shared with your family",
+  "pub.addHours": "Add YuhPub hours",
 } as const;

@@ -20,7 +20,7 @@
     { "id": "day", "minutesBefore": 1440 },
     { "id": "soon", "minutesBefore": 10 }
   ],
-  "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration"],
+  "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration", "watch-party"],
   "tickets": {
     "paid": true,
     "decided": "Owner, 2026-12-17: the host keeps 90% (creatorShares.eventTickets). It replaces the 3% plus a small fixed fee of earlier notes.",

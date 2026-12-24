@@ -15,6 +15,7 @@ import { Padded, Page } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
 import { MarketItemSheet } from '../components/MarketItemSheet';
 import { StoreList } from '../components/StoreList';
+import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
 import { categoryName, chosenItem, closeItem, ELSEWHERE, groupName, onItemChosen, problemWords, type MarketCard } from '../market';
 import type { Navigate } from './Shell';
@@ -100,6 +101,7 @@ export function MarketHome({ nav }: { nav: Navigate }) {
           </View>
         </Padded>
         <Padded>
+          {q.trim() && tab !== 'apps' && !problem && !lives ? <View style={{ paddingBottom: space.md }}><AdSlot nav={nav} place="market" query={q.trim()} /></View> : null}
           {tab === 'apps' ? (
             <StoreList nav={nav} q={q} wrap={wrap} />
           ) : problem ? (
@@ -115,7 +117,11 @@ export function MarketHome({ nav }: { nav: Navigate }) {
           ) : found.items.length ? (
             <View style={{ gap: space.lg }}>
               <View accessibilityRole="list" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: parts.market.gap }} testID="market-items">
-                {found.items.map((c) => <MarketCardView key={c.id} card={c} width={cell || undefined} onPress={() => setOpen(c.id)} />)}
+                {/* One ad after the first item, or a search ad above what was found (YuhAds, registers/ads.v1.json). */}
+                {found.items.map((c, i) => [
+                  <MarketCardView key={c.id} card={c} width={cell || undefined} onPress={() => setOpen(c.id)} />,
+                  i === 0 && !q.trim() ? <AdSlot key="ad" nav={nav} place="market" topic={tab === 'all' ? null : tab} width={cell || undefined} /> : null,
+                ])}
               </View>
               {found.more ? (
                 <Button variant="secondary" fullWidth label={w.t('market.more')} loading={adding} onPress={() => { setAdding(true); void load(found.items.at(-1)!.id).finally(() => setAdding(false)); }} testID="market-more" />

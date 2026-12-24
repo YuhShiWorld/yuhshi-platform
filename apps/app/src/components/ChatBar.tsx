@@ -173,7 +173,7 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
             {wordsOnly ? null : (
               <>
                 {/* The media tools have no buttons of their own here: they send while the bar shows their progress. */}
-                <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} />
+                <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} onDoing={tell} />
                 <PhotoButton exchangeId={to} base={base} quiet take={photoTake} onAdded={(id) => onAttachment({ kind: 'photo', id })} />
                 <SoundFileButton exchangeId={to} base={base} quiet start={soundStart} onAdded={(id, seconds) => onAttachment({ kind: 'audio', id, seconds })} />
                 <VideoButton exchangeId={to} base={base} quiet take={videoTake} onAdded={(v) => onAttachment({ kind: 'video', id: v.id, seconds: v.seconds })} />

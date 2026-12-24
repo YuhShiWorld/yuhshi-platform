@@ -71,9 +71,9 @@ export const plans: Record<string, Plan> = {
   exchanges: shared(['asker_id', 'partner_id', 'asked_to'], { others: ['ended_by'] }), exchange_turns: shared('user_id'), swap_rounds: shared('user_id'), group_waits: del('user_id'), group_rounds: none('Which game a group played, and when; its people are in group_people.'), group_people: shared('user_id'), group_guesses: shared('by_id', { others: ['of_id'] }), exchange_feedback: del(['user_id', 'about_id'], { notGiven: 'Feedback about a person is private to its writer; yours is in your YuhShis.' }), passport_stamps: del('user_id'),
   now_queue: del('user_id'), now_waitlist: del('user_id', { notGiven: 'Only that you asked to be told when YuhHop opens in your country.' }), now_calls: shared(['a_id', 'b_id'], { others: ['ended_by'], notGiven: 'Only that a call was held; no sound or picture is kept.' }), now_signals: del('to_id', { notGiven: 'Technical messages of a call that has ended.' }), now_evidence: none('Kept with a report, deleted by its own date.'),
   go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
-  pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'),
+  pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'), pub_hour_spent: del('user_id'),
   kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: del('author_id', { others: ['hidden_by'] }),
-  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'),
+  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), room_asks: del('host_id'), room_answers: del('user_id'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
   yuh_spaces: special('founder_id', 'Passes to the person who has helped run it longest, or closes when nobody else is in it.'),
   yuh_space_members: del('user_id'), yuh_space_asks: del(['user_id', 'by_id']), yuh_space_bans: safety('user_id', 'at', { others: ['by_id'] }), yuh_space_channel_seen: del('user_id'), yuh_space_channels: shared('created_by'), yuh_space_contacts: del('from_id'),
   yuh_space_discussions: special('author_id', 'With replies from others only its first words go; without, all of it.', { others: ['hidden_by'] }),
@@ -102,7 +102,7 @@ export const plans: Record<string, Plan> = {
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
   // YuhAds (M5).
-  ads: special('maker_id', 'Stopped at once and removed with their pictures (dropAds).'), ad_money: money('user_id', 'at'), ad_days: none('Totals of an ad.'), ad_shows: none('Made with a code of the ad’s own; gone the next day.'), ad_reach: none('Counted with a code of the ad’s own, never an id.'), ad_done: none('Counted with a code of the ad’s own, never an id.'), ad_decisions: none('What staff decided about an ad.', ['by_id']),
+  ads: special('maker_id', 'Stopped at once and removed with their pictures (dropAds).'), ad_money: money('user_id', 'at'), ad_days: none('Totals of an ad.'), ad_shows: none('Made with a code of the ad’s own; gone the next day.'), ad_reach: none('Counted with a code of the ad’s own, never an id.'), ad_done: none('Counted with a code of the ad’s own, never an id.'), ad_today: none('Which ad is the phrase of the day in a country today.'), ad_asks: del('asker_id', { others: ['answered_by'] }), ad_decisions: none('What staff decided about an ad.', ['by_id']),
   // YuhCampaign (M5).
   campaigns: special('maker_id', 'The business keeps its briefs; the owner looks after them (leaveCampaigns).'), campaign_places: shared('user_id', { why: 'The business keeps that they took part; their words are emptied (leaveCampaigns).' }), campaign_videos: none('Goes with its video.'), campaign_notes: shared('user_id', { why: 'The other side keeps the words.' }), campaign_decisions: none('What staff decided about a brief.', ['by_id']),
   // YuhInsights and YuhSurvey (M5).
@@ -119,7 +119,7 @@ export const plans: Record<string, Plan> = {
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
   push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),
   post_log: del('user_id'), post_since: none('Until when each kind of email was looked for.'), post_paused: none('Which email staff paused for safety.', ['staff_id']), post_stopped: none('Fingerprints of addresses that bounced; never the address.'),
-  support_cases: del('user_id'), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']),
+  support_cases: del('user_id', { others: ['taken_by'] }), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']), support_notes: none('Goes with its case; given with it in Download my data.', ['staff_id']),
 
   // Feedback and wording
   feedback_items: del('user_id'), feedback_prompts: del('user_id'), feedback_ratings: del('user_id'), feedback_views: none('Which staff member opened what.', ['staff_id']),

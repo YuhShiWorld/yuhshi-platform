@@ -21,7 +21,8 @@ describe('rule "yuhpub"', () => {
     expect(planCanGoLive('plus')).toBe(true);
   });
   it('waits only for what truly cannot be built yet', () => {
-    expect(pub.waitsFor.map((x) => x.split(':')[0])).toEqual(['roomServer', 'billing']);
+    // Buying YuhAddon YuhPub Hours goes through the one checkout, so only the room server is left (M2, 2026-12-24).
+    expect(pub.waitsFor.map((x) => x.split(':')[0])).toEqual(['roomServer']);
   });
   it('draws the stage from the pass-through parts and the one writing bar, and numbers only for the host', () => {
     const stage = src('calls/PubStage.tsx');

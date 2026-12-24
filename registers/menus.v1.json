@@ -84,6 +84,16 @@
    "reason": "scale"
   },
   {
+   "id": "keep-all",
+   "where": "app: screens/KeepUpsAll.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "keep-all-week",
+   "where": "app: screens/KeepUpsAll.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "push-round-up-hour",
    "where": "app: components/PushSettings.tsx",
    "reason": "scale"
@@ -143,6 +153,16 @@
    "id": "yarn-ask-kind",
    "where": "app: components/YarnReplies.tsx",
    "reason": "pairs"
+  },
+  {
+   "id": "ask-options",
+   "where": "app: components/LiveMoments.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ask-report-reason",
+   "where": "app: components/LiveMoments.tsx",
+   "reason": "scale"
   },
   {
    "id": "report-reason",

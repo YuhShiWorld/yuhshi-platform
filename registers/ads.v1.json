@@ -4,42 +4,474 @@
  "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5. The approved boards YuhAds on \"Content layouts\" (owner, 2026-12-08: \"Great all previews approved\") and its page Ads, support and automations; prices (owner, 2026-12-08: \"Approve\"), in @yuhshi/contracts ecosystemPrices.ads; one short ad between YuhHop matches for Free (owner, 2026-12-09). Nothing here changes a price.",
  "rule": "Every ad says \"Ad\" and is chosen only by the place it shows in, the country, the language and the topic of what is open now. Nothing about a person is used or kept to choose one: no tracking, no cookies, no interests, no history. Every ad passes every check before it runs, and again after every change. Nobody can pay to be higher in a list, a search or a match: an ad has its own marked place beside them.",
  "never": {
-  "places": ["calls", "messages", "YuhYarns", "inside a YuhLesson", "YuhShi Lite", "Data Saver", "money, safety and sign-in screens"],
-  "people": ["people on YuhPass Plus and above, or with a seat in a business", "a member's first week", "anyone across a block from the business"],
-  "using": ["YuhCart", "messages or calls", "YuhAssist questions", "YuhFeedback", "purchases", "YuhCheck answers", "precise location"],
-  "words": ["YuhShi Day's name or look", "YuhShi's own name or look, as if the ad came from YuhShi"]
+  "places": [
+   "calls",
+   "messages",
+   "YuhYarns",
+   "inside a YuhLesson",
+   "YuhShi Lite",
+   "Data Saver",
+   "money, safety and sign-in screens",
+   "notifications"
+  ],
+  "people": [
+   "people on YuhPass Plus and above, or with a seat in a business",
+   "a member's first week",
+   "anyone across a block from the business"
+  ],
+  "using": [
+   "YuhCart",
+   "messages or calls",
+   "YuhAssist questions",
+   "YuhFeedback",
+   "purchases",
+   "YuhCheck answers",
+   "precise location"
+  ],
+  "words": [
+   "YuhShi Day's name or look",
+   "YuhShi's own name or look, as if the ad came from YuhShi"
+  ]
  },
  "newMemberDays": 7,
  "places": {
-  "market": { "screen": "discover.market", "formats": ["listing", "search"], "topics": ["books", "music-audio", "art-photos", "video", "templates", "design", "software", "culture"], "after": 1 },
-  "country": { "screen": "world.country", "formats": ["window"], "topics": [] },
-  "events": { "screen": "world.events", "formats": ["event"], "topics": ["workshop", "cultural-night", "language", "music", "food", "talk", "storytelling", "celebration"] },
-  "learn": { "screen": "home.lessons", "formats": ["lesson"], "topics": ["art", "business", "computers", "cooking", "crafts", "culture", "history", "languages", "maths", "music", "science", "sport", "writing"] },
-  "search": { "screen": "search", "formats": ["search"], "topics": [] },
-  "hop": { "screen": "world.now", "formats": ["break"], "topics": [] },
-  "sets": { "screen": "tab.discover", "formats": ["glint"], "topics": [], "maxPerSet": 1 },
-  "missions": { "screen": "discover.missions", "formats": ["mission"], "topics": [] }
+  "market": {
+   "screen": "discover.market",
+   "formats": [
+    "listing",
+    "search"
+   ],
+   "topics": [
+    "books",
+    "music-audio",
+    "art-photos",
+    "video",
+    "templates",
+    "design",
+    "software",
+    "culture"
+   ],
+   "after": 1
+  },
+  "country": {
+   "screen": "world.country",
+   "formats": [
+    "window"
+   ],
+   "topics": []
+  },
+  "events": {
+   "screen": "world.events",
+   "formats": [
+    "event"
+   ],
+   "topics": [
+    "workshop",
+    "cultural-night",
+    "language",
+    "music",
+    "food",
+    "talk",
+    "storytelling",
+    "celebration"
+   ]
+  },
+  "learn": {
+   "screen": "home.lessons",
+   "formats": [
+    "lesson"
+   ],
+   "topics": [
+    "art",
+    "business",
+    "computers",
+    "cooking",
+    "crafts",
+    "culture",
+    "history",
+    "languages",
+    "maths",
+    "music",
+    "science",
+    "sport",
+    "writing"
+   ]
+  },
+  "search": {
+   "screen": "search",
+   "formats": [
+    "search"
+   ],
+   "topics": []
+  },
+  "hop": {
+   "screen": "world.now",
+   "formats": [
+    "break"
+   ],
+   "topics": []
+  },
+  "sets": {
+   "screen": "tab.discover",
+   "formats": [
+    "glint"
+   ],
+   "topics": [],
+   "maxPerSet": 1
+  },
+  "missions": {
+   "screen": "discover.missions",
+   "formats": [
+    "mission"
+   ],
+   "topics": []
+  },
+  "watch": {
+   "screen": "tab.discover",
+   "formats": [
+    "vista"
+   ],
+   "topics": [],
+   "list": {
+    "after": 3,
+    "every": 12
+   },
+   "what": "the YuhVista list: one promoted wide video after the 3rd, then after every 12"
+  },
+  "end": {
+   "screen": "tab.discover",
+   "formats": [
+    "window"
+   ],
+   "topics": [],
+   "what": "the end of a set and You're all caught up, when people have stopped watching"
+  },
+  "home": {
+   "screen": "tab.home",
+   "formats": [
+    "vista"
+   ],
+   "topics": [],
+   "list": {
+    "after": 3,
+    "every": 0
+   },
+   "what": "one card inside YuhHome's YuhVista row, the 4th (owner, 2026-12-24: approved for the locked HOME)"
+  },
+  "store": {
+   "screen": "discover.market",
+   "formats": [
+    "app"
+   ],
+   "topics": [],
+   "list": {
+    "after": 1,
+    "every": 0
+   },
+   "what": "one promoted app beside YuhStore's list, after the first; the list's own order is never sold"
+  },
+  "work": {
+   "screen": "discover.work",
+   "formats": [
+    "service"
+   ],
+   "topics": [],
+   "list": {
+    "after": 1,
+    "every": 0
+   },
+   "what": "one promoted service in YuhWork's list, after the first"
+  },
+  "explore": {
+   "screen": "explore.home",
+   "formats": [
+    "experience"
+   ],
+   "topics": [],
+   "list": {
+    "after": 1,
+    "every": 0
+   },
+   "what": "one promoted experience in YuhExplore's list, after the first"
+  },
+  "kin": {
+   "screen": "discover.kin",
+   "formats": [
+    "post"
+   ],
+   "topics": [
+    "languages",
+    "music",
+    "food",
+    "education",
+    "technology",
+    "arts",
+    "culture",
+    "sports",
+    "hobbies",
+    "learning",
+    "collaboration"
+   ],
+   "list": {
+    "after": 3,
+    "every": 15
+   },
+   "what": "one promoted post in a YuhKin feed, matched to that group's YuhInterest"
+  },
+  "space": {
+   "screen": "world.space",
+   "formats": [
+    "post"
+   ],
+   "topics": [
+    "languages",
+    "music",
+    "food",
+    "education",
+    "technology",
+    "arts",
+    "culture",
+    "sports",
+    "hobbies",
+    "learning",
+    "collaboration"
+   ],
+   "list": {
+    "after": 3,
+    "every": 15
+   },
+   "ownerSwitch": true,
+   "what": "the same in a YuhSpace feed, only when the space's owner switches it on (off by default)"
+  },
+  "today": {
+   "screen": "tab.home",
+   "formats": [
+    "today"
+   ],
+   "topics": [],
+   "what": "\"Phrase of the day, brought to you by …\" under YuhWorld today, one business per country a day"
+  },
+  "letter": {
+   "screen": "letter",
+   "formats": [
+    "letter"
+   ],
+   "topics": [],
+   "what": "one marked sponsor block in a YuhLetter issue, matched to the topics the reader chose, with no tracking"
+  }
  },
  "formats": {
-  "listing": { "shape": "4:5", "things": ["listing"], "own": true },
-  "event": { "shape": "16:9", "things": ["event"], "own": true },
-  "lesson": { "shape": "16:9", "things": ["lesson", "course"], "own": true },
-  "window": { "shape": "16:9", "headline": 40, "text": 125, "things": ["listing", "event", "lesson", "course", "experience", "link"], "video": "optional" },
-  "search": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "searchWords": 10 },
-  "break": { "shape": "1:1", "headline": 40, "text": 90, "things": ["listing", "event", "lesson", "course", "experience", "link"], "seconds": 6 },
-  "glint": { "shape": "9:16", "headline": 40, "text": 125, "things": ["listing", "event", "lesson", "course", "experience", "link"], "video": "needed" },
-  "mission": { "shape": "1:1", "headline": 40, "text": 125, "things": [], "tag": 40, "reward": 60, "pay": "done" }
+  "listing": {
+   "shape": "4:5",
+   "things": [
+    "listing"
+   ],
+   "own": true
+  },
+  "event": {
+   "shape": "16:9",
+   "things": [
+    "event"
+   ],
+   "own": true
+  },
+  "lesson": {
+   "shape": "16:9",
+   "things": [
+    "lesson",
+    "course"
+   ],
+   "own": true
+  },
+  "window": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "optional"
+  },
+  "search": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 90,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "searchWords": 10
+  },
+  "break": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 90,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "seconds": 6
+  },
+  "glint": {
+   "shape": "9:16",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "needed"
+  },
+  "mission": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 125,
+   "things": [],
+   "tag": 40,
+   "reward": 60,
+   "pay": "done"
+  },
+  "vista": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "needed"
+  },
+  "app": {
+   "shape": "1:1",
+   "things": [
+    "app"
+   ],
+   "own": true
+  },
+  "service": {
+   "shape": "4:5",
+   "things": [
+    "service"
+   ],
+   "own": true
+  },
+  "experience": {
+   "shape": "16:9",
+   "things": [
+    "experience"
+   ],
+   "own": true
+  },
+  "post": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ]
+  },
+  "today": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 60,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "onePerCountryADay": true
+  },
+  "letter": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "event",
+    "link"
+   ],
+   "counted": "each issue sent with it counts as one view, never opened or read"
+  }
  },
  "launch": "Every format is live from launch day (owner, 2026-12-24: \"All ads formats go live from launch date\"). This replaces the sponsored YuhGlint's wait of about 6 months and brings moving pictures and the sponsored mission in with the rest.",
- "video": { "rule": "A moving picture is one of the maker's own posted videos that everyone can watch, so it has passed every video check, the copyright check included. It plays with sound where a video is watched; in a country window the still shows with Play.", "minSeconds": 5, "maxSeconds": 30, "upright": 1.15 },
+ "video": {
+  "rule": "A moving picture is one of the maker's own posted videos that everyone can watch, so it has passed every video check, the copyright check included. It plays with sound where a video is watched; in a country window the still shows with Play.",
+  "minSeconds": 5,
+  "maxSeconds": 30,
+  "upright": 1.15
+ },
  "glint": "The sponsored YuhGlint comes only between two sets, never inside one, at most one before a set and never before the first set of a visit. It says \"Ad\" and Skip is there from the first moment; it never replays.",
- "mission": { "rule": "The sponsored mission sits with YuhShi's own missions and says \"Ad\" and who pays. Taking part is posting a YuhGlint or YuhYarn that everyone can watch on the mission's own new YuhTopic. The business pays for each person who finishes it, once; showing and tapping it are free. The reward is said in words: no money, no ranking and nothing counted for others.", "fromCents": 50000 },
- "store": "YuhStore never has ads: its ranking is never sold.",
- "limits": { "nameMax": 60, "searchWordMax": 30, "countriesMax": 248, "perPersonADay": 3, "adsPerBusiness": 50, "aheadDays": 90, "bidMaxTimes": 20, "dailyMaxCents": 500000 },
- "picture": { "minWidth": 600, "ratioRoom": 0.03 },
+ "mission": {
+  "rule": "The sponsored mission sits with YuhShi's own missions and says \"Ad\" and who pays. Taking part is posting a YuhGlint or YuhYarn that everyone can watch on the mission's own new YuhTopic. The business pays for each person who finishes it, once; showing and tapping it are free. The reward is said in words: no money, no ranking and nothing counted for others.",
+  "fromCents": 50000
+ },
+ "store": "YuhStore's own order is never sold: a promoted app has its own place beside the list and says \"Ad\" (owner, 2026-12-24).",
+ "limits": {
+  "nameMax": 60,
+  "searchWordMax": 30,
+  "countriesMax": 248,
+  "perPersonADay": 3,
+  "adsPerBusiness": 50,
+  "aheadDays": 90,
+  "bidMaxTimes": 20,
+  "dailyMaxCents": 500000
+ },
+ "picture": {
+  "minWidth": 600,
+  "ratioRoom": 0.03
+ },
  "money": {
   "rule": "Paid before: a business adds money through the one checkout and ads use it. Nothing is ever charged after. An ad stops by itself when its day's amount or the money is used.",
-  "addMin": 500, "addMax": 500000, "amounts": [1000, 2500, 5000, 10000],
+  "addMin": 500,
+  "addMax": 500000,
+  "amounts": [
+   1000,
+   2500,
+   5000,
+   10000
+  ],
   "auction": "Where two ads want the same place, the one worth more for that view shows, and pays only what it takes to win: never less than the lowest price, never more than its own highest price.",
   "bands": "The lowest prices are the approved ones where prices are full, and follow the price level of the country where the ad is seen, like everything on YuhShi. An advertiser's highest price follows it the same way.",
   "counted": "A view is counted once at least half of the ad was on the screen for a second; a tap counts once. The business's own people never count. One person sees an ad at most perPersonADay times a day.",
@@ -48,18 +480,209 @@
   "nearlyUsed": 0.2
  },
  "seen": "People reached is counted with a code made for each ad from its own secret key, so the same person can't be followed from one ad to another. The codes go after reachDays, and the key when the ad is removed. A business sees numbers from few people on, never who.",
- "reachDays": 30, "few": 5, "showMinutes": 30,
- "checks": ["words", "label", "sizes", "scams", "landing", "claims", "countries", "audience"],
+ "reachDays": 30,
+ "few": 5,
+ "showMinutes": 30,
+ "checks": [
+  "words",
+  "label",
+  "sizes",
+  "scams",
+  "landing",
+  "claims",
+  "countries",
+  "audience"
+ ],
  "team": "What the checks can't be sure of goes to a person within teamHours: a business's first ad, a web page not seen before, words in a language without its own list, a picture the scan held, and the subject \"other\". Nobody decides on an ad of their own business. After reportsStop reports an ad stops until a person has looked.",
- "teamHours": 24, "reportsStop": 3,
- "subjects": ["art", "books", "clothes", "education", "electronics", "events", "food", "home", "music", "nonprofit", "software", "travel", "work", "other"],
- "notAllowed": ["gambling", "alcohol, tobacco and vapes", "weapons", "sexual content and dating", "politics and elections", "loans, investments and crypto money", "medicines, cures and weight loss", "anything against the law where it shows"],
- "reasons": ["misleading", "scam", "landing", "picture", "subject", "country", "words", "brand"],
+ "teamHours": 24,
+ "reportsStop": 3,
+ "subjects": [
+  "art",
+  "books",
+  "clothes",
+  "education",
+  "electronics",
+  "events",
+  "food",
+  "home",
+  "music",
+  "nonprofit",
+  "software",
+  "travel",
+  "work",
+  "other"
+ ],
+ "notAllowed": [
+  "gambling",
+  "alcohol, tobacco and vapes",
+  "weapons",
+  "sexual content and dating",
+  "politics and elections",
+  "loans, investments and crypto money",
+  "medicines, cures and weight loss",
+  "anything against the law where it shows"
+ ],
+ "reasons": [
+  "misleading",
+  "scam",
+  "landing",
+  "picture",
+  "subject",
+  "country",
+  "words",
+  "brand"
+ ],
  "phrases": {
-  "languages": ["en", "ar", "fr", "es", "pt"],
-  "scams": ["pay outside", "pay me directly", "send money", "western union", "gift card code", "crypto giveaway", "double your money", "guaranteed profit", "guaranteed income", "get rich", "winner selected", "you have won", "verify your account", "ادفع خارج", "ضاعف أموالك", "ربح مضمون", "payez en dehors", "gain garanti", "doublez votre argent", "paga fuera", "ganancia garantizada", "duplica tu dinero", "pague por fora", "lucro garantido", "dobre seu dinheiro"],
-  "claims": ["guaranteed", "100% safe", "risk free", "risk-free", "cure", "cures", "miracle", "lose weight", "weight loss", "doctors hate", "number one in the world", "best in the world", "مضمون", "علاج", "معجزة", "خسارة الوزن", "garanti", "guérit", "miracle", "perdre du poids", "garantizado", "cura", "milagro", "bajar de peso", "garantido", "milagre", "emagrecer"],
-  "notAllowed": ["casino", "betting", "bet now", "sportsbook", "jackpot", "poker", "vodka", "whisky", "beer", "cigarette", "vape", "escort", "hookup", "dating", "bitcoin", "forex", "payday loan", "viagra", "vote for", "كازينو", "رهان", "مراهنات", "سجائر", "بيتكوين", "pari sportif", "cigarette", "rencontre coquine", "apuestas", "cigarrillos", "apostas", "cigarro"]
+  "languages": [
+   "en",
+   "ar",
+   "fr",
+   "es",
+   "pt"
+  ],
+  "scams": [
+   "pay outside",
+   "pay me directly",
+   "send money",
+   "western union",
+   "gift card code",
+   "crypto giveaway",
+   "double your money",
+   "guaranteed profit",
+   "guaranteed income",
+   "get rich",
+   "winner selected",
+   "you have won",
+   "verify your account",
+   "ادفع خارج",
+   "ضاعف أموالك",
+   "ربح مضمون",
+   "payez en dehors",
+   "gain garanti",
+   "doublez votre argent",
+   "paga fuera",
+   "ganancia garantizada",
+   "duplica tu dinero",
+   "pague por fora",
+   "lucro garantido",
+   "dobre seu dinheiro"
+  ],
+  "claims": [
+   "guaranteed",
+   "100% safe",
+   "risk free",
+   "risk-free",
+   "cure",
+   "cures",
+   "miracle",
+   "lose weight",
+   "weight loss",
+   "doctors hate",
+   "number one in the world",
+   "best in the world",
+   "مضمون",
+   "علاج",
+   "معجزة",
+   "خسارة الوزن",
+   "garanti",
+   "guérit",
+   "miracle",
+   "perdre du poids",
+   "garantizado",
+   "cura",
+   "milagro",
+   "bajar de peso",
+   "garantido",
+   "milagre",
+   "emagrecer"
+  ],
+  "notAllowed": [
+   "casino",
+   "betting",
+   "bet now",
+   "sportsbook",
+   "jackpot",
+   "poker",
+   "vodka",
+   "whisky",
+   "beer",
+   "cigarette",
+   "vape",
+   "escort",
+   "hookup",
+   "dating",
+   "bitcoin",
+   "forex",
+   "payday loan",
+   "viagra",
+   "vote for",
+   "كازينو",
+   "رهان",
+   "مراهنات",
+   "سجائر",
+   "بيتكوين",
+   "pari sportif",
+   "cigarette",
+   "rencontre coquine",
+   "apuestas",
+   "cigarrillos",
+   "apostas",
+   "cigarro"
+  ]
  },
- "waitsFor": ["The owner's payment accounts: until then money is in test mode", "A list of known harmful sites (registers/link-previews.v1.json waitsFor): until then every new web page is seen by a person", "Emails about ads (registers/emails.v1.json waitsFor, session M1): until then notices in YuhShi"]
+ "waitsFor": [
+  "The owner's payment accounts: until then money is in test mode",
+  "A list of known harmful sites (registers/link-previews.v1.json waitsFor): until then every new web page is seen by a person",
+  "Emails about ads (registers/emails.v1.json waitsFor, session M1): until then notices in YuhShi",
+  "YuhPartners' reseller share (agencies.waitsFor)"
+ ],
+ "decidedMore": "More places and ways to earn (owner, 2026-12-24 13:15: \"Approved all, apply and build fully\", the fourteen points): the YuhVista list, end screens, YuhStore, YuhWork and YuhExplore, YuhKin and YuhSpace feeds, YuhWorld today, YuhLetter and YuhHome; better ads cost less, local packs, Ask the business, results without tracking, agencies and resellers, YuhShi's own ads in empty places, and one ad per visit's minutes. No price changed: every new kind is paid by views or taps at the approved lowest prices.",
+ "visit": {
+  "oneEveryMinutes": 5,
+  "rule": "Across every place, at most one ad in any 5 minutes of use, counted on the device and never sent, so adding places never means more ads. A search ad, a sponsored mission and YuhLetter count apart."
+ },
+ "quality": {
+  "rule": "Ads people hide or report reach fewer people for the same money; ads people don't hide reach more. A hide counts hideWeight views lost, a report reportWeight, out of every view; an ad never drops under floor of its worth.",
+  "hideWeight": 20,
+  "reportWeight": 100,
+  "floor": 0.25
+ },
+ "local": {
+  "rule": "A local pack: one country, from the least a day at that country's price level, for 7 days, paid with the payment partners' local ways, mobile money included.",
+  "days": 7
+ },
+ "ask": {
+  "rule": "Ask the business: a question to the business from the ad, at most askMax characters, checked by Kind Words. The business sees the words and never who asked; its answer comes back as a notice in YuhShi. Nobody's name, number or address is handed over.",
+  "askMax": 500,
+  "answerMax": 1000,
+  "keepDays": 30
+ },
+ "results": {
+  "rule": "Sales inside YuhShi of what an ad opens, by someone who tapped it in the last salesDays, counted with the ad's own code and shown only as a total from few people on, never who.",
+  "salesDays": 7
+ },
+ "agencies": {
+  "rule": "One person can run the ads of every business they hold a seat in, switching business at the top of YuhAds. A reseller earns YuhPartners Reseller's share of what businesses they bring spend on ads.",
+  "waitsFor": "YuhPartners (registers/partners) for the reseller's share; running many businesses works now"
+ },
+ "house": {
+  "rule": "With no paid ad, a list place may show one of YuhShi's own: YuhPass Plus (no ads at all), YuhCourses, YuhExplore. Never between YuhHop matches or between sets, never to people on YuhPass Plus, and it says \"From YuhShi\", never \"Ad\".",
+  "places": [
+   "market",
+   "events",
+   "learn",
+   "watch",
+   "end",
+   "home",
+   "store",
+   "work",
+   "explore",
+   "kin"
+  ],
+  "cards": [
+   "pass",
+   "learn",
+   "explore"
+  ]
+ }
 }

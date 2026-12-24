@@ -7,22 +7,61 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
-import { applyPreset, keepUp, kindsFor, newKeepUp, presetOf, presetsFor, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
+import { applyPreset, keepUp, kindsFor, newKeepUp, presetOf, presetsFor, type KeepUpPreset, type KeepUpSetting, type KeepUpTarget } from '@yuhshi/registers/keepup';
 import { space } from '@yuhshi/tokens';
-import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
+import { Button, Check, KeepUpAlerts, KeepUpSettings, KeepUpStop, Choice, PassThroughPill, Row, Text, useTheme, type KeepUpAlert, type KeepUpValue } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { eventStart, isPersonSound, push as P, startSetting, type AlertSound } from '@yuhshi/registers/push';
+import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
+import { EventAlerts } from './EventAlerts';
+import { LetterNote } from './LetterNote';
 import { UndoBar, useUndo } from './Undo';
 
 /**
  * Keep up settings (owner, 2026-12-17, LOCKED under RATING): one sheet for everything people keep up with, opened
  * from "Keeping up" anywhere. Kept through the outbox (works offline), private both ways.
  */
+declare module '../settings' {
+  interface Prefs {
+    /** Your own start for new Keep ups (unset: The essentials); kept with the account, and here so it works offline. */
+    keepUpStart?: KeepUpPreset | undefined;
+  }
+}
 /** `hide` shows it stopped at once; `restore` puts it back on Undo. The stop is sent only once Undo has passed. */
-type Open = { target: KeepUpTarget; targetId: string; name: string; /** Just kept up: the starting setting is the one ticked until the server answers. */ fresh?: boolean; hide: () => void; restore: () => void; /** Where the place has its own Undo line (in a sheet), it stops there. */ stop?: () => void };
+type Open = { target: KeepUpTarget; targetId: string; name: string; /** Just kept up: the starting setting is the one ticked until the server answers. */ fresh?: boolean; /** Filled in by YuhAssist for the person to check; nothing is kept until they choose. */ proposed?: KeepUpPreset; hide: () => void; restore: () => void; /** Where the place has its own Undo line (in a sheet), it stops there. */ stop?: () => void };
 let host: ((o: Open | null) => void) | null = null;
 const known = new Map<string, KeepUpSetting>();
+/** What is set for someone, as last known here, and word of a change, for the list of every Keep up. */
+const heard = new Set<() => void>();
+export const settingOf = (target: KeepUpTarget, id: string): KeepUpSetting | undefined => known.get(`${target}:${id}`);
+export function setKnown(target: KeepUpTarget, id: string, s: KeepUpSetting): void {
+  known.set(`${target}:${id}`, s);
+  heard.forEach((f) => f());
+}
+export function onKeepUpSettings(f: () => void): () => void {
+  heard.add(f);
+  return () => void heard.delete(f);
+}
+/** Settings › Notifications › Keep ups, from any place without its own way there. */
+let everyone: (() => void) | null = null;
+export const openEveryKeepUp = () => everyone?.();
+export function onEveryKeepUp(open: () => void): () => void {
+  everyone = open;
+  return () => {
+    if (everyone === open) everyone = null;
+  };
+}
+/** A YuhSpace, from a sheet without its own way there. */
+let spaces: ((id: string) => void) | null = null;
+export const openSpaceOf = (id: string) => spaces?.(id);
+export function onSpaceOf(open: (id: string) => void): () => void {
+  spaces = open;
+  return () => {
+    if (spaces === open) spaces = null;
+  };
+}
 export function openKeepUpSettings(o: Open) {
   host?.(o);
 }
@@ -32,7 +71,7 @@ const ALERTS = keepUp.presets.order as readonly KeepUpAlert[];
 
 /** Mounted once in the shell: the sheet, and the one quiet line after a new Keep up. */
 export function KeepUpSettingsHost() {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs } = useApp();
   const { colors } = useTheme();
   const [open, setOpen] = useState<Open | null>(null);
   const [line, setLine] = useState<Open | null>(null);
@@ -62,21 +101,24 @@ export function KeepUpSettingsHost() {
     if (!open) return;
     setView('alerts');
     const key = `${open.target}:${open.targetId}`;
-    if (open.fresh) known.set(key, newKeepUp(open.target));
-    setValue(known.get(key) ?? newKeepUp(open.target));
+    const begin = open.target === 'person' ? startSetting(prefs.keepUpStart) : open.target === 'event' ? eventStart() : newKeepUp(open.target);
+    if (open.fresh) known.set(key, begin);
+    setValue(known.get(key) ?? begin);
     void session.api.get<{ settings: { target: string; targetId: string; setting: KeepUpSetting }[] }>('/v1/me/keep-up-settings').then((r) => {
       if (!r.ok) return;
       for (const x of r.data.settings) known.set(`${x.target}:${x.targetId}`, x.setting);
+      heard.forEach((f) => f());
       const mine = known.get(key);
       // A choice made while the answer was on its way stands.
       if (mine) setValue((now) => (chosen.current ? now : mine));
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, session]);
   const chosen = useRef(false);
   useEffect(() => { chosen.current = false; }, [open]);
   const save = (o: Open, s: KeepUpSetting) => {
     chosen.current = true;
-    known.set(`${o.target}:${o.targetId}`, s);
+    setKnown(o.target, o.targetId, s);
     setValue(s);
     void session.queue('keep_up.settings_set', me, { target: o.target, targetId: o.targetId, setting: s }, 'essential');
   };
@@ -112,18 +154,22 @@ export function KeepUpSettingsHost() {
     <>
       {/* Mounted only while open, so it lands above a sheet that is already open (details, a person's card). */}
       {open ? <AppSheet
+        // A sheet that turns into another person or event starts at its top.
+        key={`${open.target}:${open.targetId}`}
         open
-        title={w.t(view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
+        title={w.t(open.target === 'event' ? 'eventAlerts.title' : view === 'alerts' ? 'keepUpAlerts.title' : 'keepUpSettings.title', { name: open.name })}
         onClose={() => setOpen(null)}
         // In the details, Stop keeping up is always whole on the screen, a full-width danger button in the footer
         // (owner, 2026-12-22); in the short list it is the last row.
-        footer={value && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : undefined}
+        footer={value && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : value && open.proposed ? <Button fullWidth label={w.t('assist.keep.keep')} onPress={() => { save(open, applyPreset(open.target, open.proposed!, value)); setOpen(null); }} testID="keepup-keep" /> : undefined}
         testID="keepup-sheet"
       >
-        {value && view === 'alerts' ? (
+        {value && open.target === 'event' ? <EventAlerts key={open.targetId} id={open.targetId} name={open.name} value={value} onChange={(s) => save(open, s)} onClose={() => setOpen(null)} /> : null}
+        {value && view === 'alerts' && open.proposed ? <Text variant="body.secondary" tone="secondary" style={{ paddingBottom: space.sm }} testID="keepup-proposed">{w.t('assist.keep.check')}</Text> : null}
+        {value && view === 'alerts' && open.target !== 'event' ? (
           <KeepUpAlerts
             choices={presetsFor(open.target) as KeepUpAlert[]}
-            value={presetOf(open.target, value) as KeepUpAlert}
+            value={(open.proposed ?? presetOf(open.target, value)) as KeepUpAlert}
             onChoose={(a) => {
               save(open, applyPreset(open.target, a, value));
               // One tap chooses and closes, like YouTube's; My choice opens every detail instead.
@@ -150,6 +196,8 @@ export function KeepUpSettingsHost() {
             liveThroughAllowed
           />
         ) : null}
+        {value && view === 'details' && value.level !== 'nothing' && value.where.includes('letter') ? <LetterNote words={w.t('keepUpSettings.letterHint', { name: open.name })} onLeave={() => setOpen(null)} /> : null}
+        {value && view === 'details' && value.level !== 'nothing' && value.liveThroughQuiet ? <PersonSound value={value as WithSound} onChange={(v) => save(open, v)} /> : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
         {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
       </AppSheet> : null}
@@ -164,7 +212,7 @@ export function KeepUpSettingsHost() {
  * with "Stopped keeping up with Kofi · Undo", so a slip of the finger costs nothing; leaving the screen sends it.
  */
 export function useKeepUpToggle() {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs } = useApp();
   const undo = useUndo(edits.deleting.undoSeconds);
   const [line, setLine] = useState<Open | null>(null);
   useEffect(() => {
@@ -191,8 +239,8 @@ export function useKeepUpToggle() {
       if (on) {
         set(true);
         void session.queue('keep_up.started', me, { creator }, 'essential');
-        // The starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily.
-        void session.queue('keep_up.settings_set', me, { target: 'person', targetId: creator, setting: newKeepUp('person') }, 'essential');
+        // The person's own start for new Keep ups, or the starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily.
+        void session.queue('keep_up.settings_set', me, { target: 'person', targetId: creator, setting: startSetting(prefs.keepUpStart) }, 'essential');
         // Keep up applies at once, and Alerts opens so the person chooses what to hear (owner, 2026-12-23: "when you
         // click Keep up, you should choose your alert options for that person"). Closing it keeps the starting setting.
         return openKeepUpSettings({ target: 'person', targetId: creator, name, fresh: true, hide, restore, stop });
@@ -227,7 +275,7 @@ export function KeepUpUndo({ state, testID }: { state: ReturnType<typeof useKeep
 }
 
 export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }: { userId: string; name: string; /** Given where the screen also changes it elsewhere (More). */ value?: boolean; onChange?: (on: boolean) => void; testID?: string }) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, prefs } = useApp();
   const [own, setOwn] = useState(false);
   const keeping = value ?? own;
   const me = snap.me?.userId ?? '';
@@ -239,7 +287,7 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
     setOwn(true);
     onChange?.(true);
     void session.queue('keep_up.started', me, { creator: userId }, 'essential');
-    void session.queue('keep_up.settings_set', me, { target: 'person', targetId: userId, setting: newKeepUp('person') }, 'essential');
+    void session.queue('keep_up.settings_set', me, { target: 'person', targetId: userId, setting: startSetting(prefs.keepUpStart) }, 'essential');
     // Alerts opens over the video too (owner, 2026-12-23).
     openKeepUpSettings({ target: 'person', targetId: userId, name, fresh: true, hide: () => { setOwn(false); onChange?.(false); }, restore: () => { setOwn(true); onChange?.(true); } });
   };
@@ -254,6 +302,34 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
       bold
       testID={testID}
     />
+  );
+}
+
+/** A sound of their own for someone whose Live comes through quiet hours (improvement 27); choosing one plays it. */
+type WithSound = KeepUpSetting & { sound?: AlertSound };
+function PersonSound({ value, onChange }: { value: WithSound; onChange: (v: WithSound) => void }) {
+  const { w } = useApp();
+  useEffect(() => stopSound, []);
+  const same = 'live';
+  return (
+    <View style={{ gap: space.xs, paddingTop: space.sm }} testID="keepup-sound">
+      <Text variant="label.control" aria-hidden>{w.t('push.sound.theirs')}</Text>
+      <Choice
+        flush
+        layout="menu"
+        label={w.t('push.sound.theirs')}
+        first={[same]}
+        options={[{ value: same, label: w.t('push.sound.same') }, ...(P.sounds.people as AlertSound[]).map((s) => ({ value: s as string, label: w.t(`push.sound.${s}` as WordKey) }))]}
+        value={value.sound ?? same}
+        onChange={(s) => {
+          const { sound: _was, ...rest } = value;
+          hearSound(s as AlertSound);
+          onChange(isPersonSound(s) ? { ...rest, sound: s } : rest);
+        }}
+        testID="keepup-sound-choice"
+      />
+      <Text variant="meta.footnote" tone="secondary">{w.t('push.sound.where')}</Text>
+    </View>
   );
 }
 

@@ -32,7 +32,7 @@ const EVERY = '*';
 const dayKey = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 export function AdEdit({ nav }: { nav: Navigate }) {
-  const { w, session } = useApp();
+  const { w, session, country } = useApp();
   const [org, setOrg] = useState(adsOrg);
   const [ad, setAd] = useState<AdView | null>(null);
   const [home, setHome] = useState<AdsHome | null>(null);
@@ -183,7 +183,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
             <Content ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} busy={busy} orgId={org} business={home.name} onChoose={(body) => change({ ...content(), ...body })} onPicture={() => void picture()} />
           ) : null}
           {step === 'audience' && ad ? <Audience ad={ad} onChange={change} error={problem?.field ? problem.message : null} /> : null}
-          {step === 'budget' && ad ? <Budget ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} least={home.leastDaily} left={home.money.leftCents} onChange={change} /> : null}
+          {step === 'budget' && ad ? <Budget ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} least={home.leastDaily} left={home.money.leftCents} onChange={change} country={country} /> : null}
           {step === 'checks' && ad ? <Checks ad={ad} onFix={go} /> : null}
 
           {step !== 'checks' ? (
@@ -331,7 +331,7 @@ export function Many({ label, all, every, value, options, search, onChange, test
   );
 }
 
-const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => (f === 'listing' ? groupName(w, t) : f === 'event' ? w.t(`events.topic.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey));
+const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => (f === 'listing' ? groupName(w, t) : f === 'event' ? w.t(`events.topic.${t}` as WordKey) : f === 'post' ? w.t(`interest.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey));
 
 function Audience({ ad, onChange, error }: { ad: AdView; onChange: (body: object) => void; error: string | null }) {
   const { w } = useApp();
@@ -347,8 +347,15 @@ function Audience({ ad, onChange, error }: { ad: AdView; onChange: (body: object
   );
 }
 
-function Budget({ ad, f, set, err, least, left, onChange }: { ad: AdView; f: Fields; set: (x: Partial<Fields>) => void; err: Err; least: number; left: number; onChange: (body: object) => void }) {
+function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdView; f: Fields; set: (x: Partial<Fields>) => void; err: Err; least: number; left: number; onChange: (body: object) => void; country: string | null }) {
   const { w } = useApp();
+  // A local pack (registers/ads.v1.json local): your own country, the least a day, for 7 days.
+  const localPack = () => {
+    if (!country) return;
+    const end = dayKey(R.local.days - 1);
+    set({ daily: plain(w, least) });
+    onChange({ countries: [country], dailyCents: least, startsOn: dayKey(0), endsOn: end });
+  };
   const bid = centsOf(f.bid) ?? 0;
   const daily = centsOf(f.daily) ?? 0;
   const most = bid ? Math.floor(ad.payBy === 'views' ? (daily / bid) * 1000 : daily / bid) : 0;
@@ -356,6 +363,15 @@ function Budget({ ad, f, set, err, least, left, onChange }: { ad: AdView; f: Fie
   const option = (d: string, i: number) => ({ value: d, label: i === 0 ? w.t('events.today') : dayWords(w, d) });
   return (
     <View style={{ gap: space.lg }}>
+      {ad.payBy !== 'done' && country ? (
+        <Card testID="ad-local-pack">
+          <View style={{ gap: space.sm }}>
+            <Text variant="heading.card">{w.t('ads.localPack')}</Text>
+            <Text variant="body.secondary" tone="secondary">{w.t('ads.localPackHint')}</Text>
+            <View><Button size="sm" variant="secondary" label={w.t('ads.localPack')} onPress={localPack} testID="ad-local-pack-use" /></View>
+          </View>
+        </Card>
+      ) : null}
       {ad.payBy === 'done' ? <Text variant="body.primary" testID="ad-done-price">{w.t('ads.b.done', { price: usd(w, lowestCents('done')), from: usd(w, missionFrom) })}</Text> : <>
       <Text variant="label.control" aria-hidden>{w.t('ads.b.pay')}</Text>
       <PickCards<AdPay> label={w.t('ads.b.pay')} value={ad.payBy} onChange={(payBy) => {
@@ -422,7 +438,7 @@ function Checks({ ad, onFix }: { ad: AdView; onFix: (s: Step) => void }) {
         <Card testID="ad-results">
           <View style={{ gap: space.xs }}>
             <Text variant="heading.card" accessibilityRole="header">{w.t('ads.col.results')}</Text>
-            {([...(ad.payBy === 'done' ? [[w.t('ads.finished'), w.number(ad.results.done)] as const] : []), [w.t('ads.viewsWord'), w.number(ad.results.views)], [w.t('ads.reached'), ad.results.reached === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.reached)], [w.t('ads.clicks'), w.number(ad.results.clicks)], [w.t('ads.spent'), usd(w, ad.results.spentCents)], [w.t('ads.spentToday'), usd(w, ad.results.todayCents)]] as const).map(([k, v]) => (
+            {([...(ad.payBy === 'done' ? [[w.t('ads.finished'), w.number(ad.results.done)] as const] : []), [w.t('ads.viewsWord'), w.number(ad.results.views)], [w.t('ads.reached'), ad.results.reached === null ? w.t('ads.few', { n: w.number(R.few) }) : w.number(ad.results.reached)], [w.t('ads.clicks'), w.number(ad.results.clicks)], ...(ad.results.sales === undefined ? [] : [[w.t('ads.r.sales'), ad.results.sales === null ? w.t('ads.r.salesFew') : w.number(ad.results.sales)] as const]), [w.t('ads.spent'), usd(w, ad.results.spentCents)], [w.t('ads.spentToday'), usd(w, ad.results.todayCents)]] as const).map(([k, v]) => (
               <View key={k} accessible accessibilityLabel={`${k}: ${v}`} style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md }}>
                 <Text variant="body.primary" tone="secondary">{k}</Text>
                 <Text variant="body.primary" style={{ fontWeight: '700' }}>{v}</Text>
@@ -431,6 +447,52 @@ function Checks({ ad, onFix }: { ad: AdView; onFix: (s: Step) => void }) {
           </View>
         </Card>
       ) : null}
+      {ad.results.views ? <Text variant="meta.footnote" tone="secondary">{w.t('ads.r.salesHint')}</Text> : null}
+      {ad.state === 'running' || ad.state === 'ended' ? <Asks ad={ad} /> : null}
     </View>
+  );
+}
+
+/** Questions people asked from this ad: the words only, never who; an answer reaches them as a notice. */
+function Asks({ ad }: { ad: AdView }) {
+  const { w, session } = useApp();
+  const { colors } = useTheme();
+  type Ask = { id: string; words: string; lang: string; answer: string | null; askedAt: string };
+  const [asks, setAsks] = useState<Ask[] | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const load = useCallback(() => void session.api.get<{ asks: Ask[] }>(`/v1/ads/${ad.id}/asks`).then((r) => setAsks(r.ok ? r.data.asks : [])), [session, ad.id]);
+  useEffect(load, [load]);
+  const answer = async (k: Ask) => {
+    setBusy(k.id);
+    const r = await session.api.post(`/v1/ads/${ad.id}/asks/${k.id}`, { answer: draft[k.id] ?? '' });
+    setBusy(null);
+    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
+    setProblem(null);
+    load();
+  };
+  return (
+    <Card testID="ad-asks">
+      <View style={{ gap: space.sm }}>
+        <Text variant="heading.card" accessibilityRole="header">{w.t('ads.asks')}</Text>
+        <Text variant="body.secondary" tone="secondary">{w.t(asks?.length ? 'ads.asksHint' : 'ads.asksNone')}</Text>
+        {asks === null ? <Skeleton shape="list" rows={2} /> : null}
+        {(asks ?? []).map((k, i) => (
+          <View key={k.id} style={{ gap: space.xs, paddingTop: space.sm, borderTopWidth: i ? borderWidth.hairline : 0, borderTopColor: colors.border.subtle }} testID={`ad-ask-${k.id}`}>
+            <Text variant="body.primary" {...({ dir: 'auto', lang: k.lang } as object)}>{k.words}</Text>
+            {k.answer ? (
+              <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{`${w.t('ads.answered')}: ${k.answer}`}</Text>
+            ) : (
+              <>
+                <TextField label={w.t('ads.answer')} value={draft[k.id] ?? ''} onChangeText={(t) => setDraft((d) => ({ ...d, [k.id]: t }))} multiline maxLength={R.ask.answerMax} testID={`ad-answer-${k.id}`} />
+                <View><Button size="sm" label={w.t('ads.answerSend')} disabled={!(draft[k.id] ?? '').trim()} loading={busy === k.id} onPress={() => void answer(k)} testID={`ad-answer-send-${k.id}`} /></View>
+              </>
+            )}
+          </View>
+        ))}
+        {problem ? <Banner tone="warning" icon="failed" message={problem} testID="ad-asks-problem" /> : null}
+      </View>
+    </Card>
   );
 }

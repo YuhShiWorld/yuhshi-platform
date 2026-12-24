@@ -14,6 +14,8 @@ import { meet } from '@yuhshi/registers/meet';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Composer, IconButton, Row, Skeleton, Text, TextField, useInputKind } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -150,8 +152,10 @@ export function KinGroupPage({ nav }: { nav: Navigate }) {
         </Padded>
       ) : posts.length ? (
         <Section title={w.t('kin.feedTitle')}>
-          {posts.map((p) => (
+          {posts.map((p, k) => (
             <Fragment key={p.id}>
+              {/* One promoted post now and then, matched to the group's YuhInterest (registers/ads.v1.json places.kin). */}
+              {adSpots('kin', posts.length).includes(k) ? <Padded><AdSlot nav={nav} place="kin" topic={g.interest} /></Padded> : null}
               <Row title={isolate(p.body)} detail={`${nameOf(w, p.author)} · ${w.ago(p.at).short}`} accessibilityHint={w.t('spaces.itemHint')} onPress={() => { setReason(null); setItem(p); }} testID={`kin-post-${p.id}`} />
               <RowLink words={p.body} testID={`kin-post-link-${p.id}`} />
             </Fragment>

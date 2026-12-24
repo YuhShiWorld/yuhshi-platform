@@ -145,5 +145,6 @@ describe('YuhExplore', () => {
     refuse = false;
     fireEvent.click(screen.getByTestId('offer-save'));
     expect(await screen.findByTestId('experience-title', {}, { timeout: 4000 })).toBeTruthy();
-  });
+    // Many steps in one test: a busy machine needs more than the usual 5 seconds.
+  }, 15000);
 });

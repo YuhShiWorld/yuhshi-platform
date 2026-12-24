@@ -4,6 +4,12 @@ const shown = () => self.clients.matchAll({ type: 'window', includeUncontrolled:
 // Safari takes alerts away from a site that receives one without showing it.
 const mustShow = /^((?!chrome|chromium|android|firefox).)*safari/i.test(self.navigator.userAgent);
 
+/** The buttons this browser can show; one that shows none simply shows the alert. */
+const buttons = (list) => {
+  const most = (self.Notification && self.Notification.maxActions) || 0;
+  return Array.isArray(list) && most ? { actions: list.slice(0, most).map((x) => ({ action: x.id, title: x.title })) } : {};
+};
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -15,16 +21,39 @@ self.addEventListener('push', (e) => {
     pages.forEach((p) => p.postMessage({ yuhshi: 'new' }));
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
-    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', data: { id: a.id, url: a.url } });
+    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent ? { silent: true } : {}), ...buttons(a.actions), data: { id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
   })());
 });
 
+const act = async (id, action, lang) => {
+  try {
+    const r = await fetch(`/v1/notifications/${encodeURIComponent(id)}/act`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: JSON.stringify({ action, lang }) });
+    return r.ok ? (await r.json()).said : null;
+  } catch {
+    return null;
+  }
+};
+
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const { id, url } = e.notification.data || {};
+  const { id, url, lang, tag, dir } = e.notification.data || {};
   e.waitUntil((async () => {
+    let more = '';
+    // A button that needs no screen: done here with this device's own sign-in, and a quiet line says what was done.
+    if (e.action && e.action !== 'join') {
+      const said = await act(id, e.action, lang);
+      if (said) {
+        (await shown()).forEach((p) => p.postMessage({ yuhshi: 'new' }));
+        await self.registration.showNotification(said, { tag, lang, dir, silent: true, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', data: { url: '/notifications', id: 'done' } });
+        await new Promise((go) => setTimeout(go, 4000));
+        for (const n of await self.registration.getNotifications({ tag })) if (n.data && n.data.id === 'done') n.close();
+        return;
+      }
+      // No connection, or signed out: YuhShi opens at the notice, where the same button says why.
+      more = '&more=1';
+    }
     // Only YuhShi's own pages are ever opened.
-    const to = new URL(url || '/', self.location.origin);
+    const to = new URL((url || '/') + more, self.location.origin);
     if (to.origin !== self.location.origin) return;
     const page = (await shown())[0];
     if (!page) return self.clients.openWindow(to.href);

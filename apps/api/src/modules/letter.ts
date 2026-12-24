@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { switches } from '@yuhshi/registers/switches';
 import { offFor } from '../switches';
+import { letterSent, letterSponsor, type Sponsor } from '../ads';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { languageInfo, words, type WordKey } from '@yuhshi/i18n';
@@ -60,7 +61,7 @@ async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: st
 }
 
 /** One person's issue as plain text, which every mail app and screen reader can read. */
-export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null): { subject: string; text: string } {
+export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null, sponsor: Sponsor | null = null): { subject: string; text: string } {
   const w = words(s.lang);
   const note = issue.notes[s.lang] ?? issue.note;
   const blocks = posts.map((p) => [p.title, ...(p.translated ? [] : [w.t('letter.english')]), ...(p.inShort.length ? p.inShort.map((x) => `• ${x}`) : [p.summary]), w.t('letter.read', { url: `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}` })].join('\n'));
@@ -70,6 +71,8 @@ export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
       ...(word ? [`${w.t('post.word')} ${word}`] : []),
       ...(note ? [`${w.t('letter.from')}\n${note}`] : []),
       ...blocks,
+      // One marked sponsor block, with no tracking (YuhAds, places.letter).
+      ...(sponsor ? [[w.t('letter.ad', { business: sponsor.org }), sponsor.headline, sponsor.words, sponsorUrl(ctx, s.lang, sponsor)].filter(Boolean).join('\n')] : []),
       `${w.t('letter.web', { url: page(ctx, s.lang, `/issues/${issue.id.toLowerCase()}`) })}`,
       [w.t('letter.why'), w.t('letter.change', { url: page(ctx, s.lang, `/settings?key=${s.manage_key}`) }), w.t('letter.stop', { url: page(ctx, s.lang, `/settings?key=${s.manage_key}&stop=1`) })].join('\n'),
     ].join('\n\n'),
@@ -82,7 +85,7 @@ const safe = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
  * (each has its words), nothing is loaded that could tell anyone the email was opened (the pictures have the same
  * address for everybody), and no part needs a script. Colours are the tokens' own, light and dark.
  */
-export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null): string {
+export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null, sponsor: Sponsor | null = null): string {
   const w = words(s.lang);
   const c = lightTheme;
   const d = darkTheme;
@@ -95,10 +98,17 @@ export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
     const url = `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}`;
     return `<tr><td class="card"${p.translated ? '' : ' lang="en"'} style="background:${c.background.card};border-radius:20px;padding:20px">${p.cover ? `<img src="${safe(`${ctx.siteOrigin}/api/blog/pictures/${p.cover.id}?w=800`)}" alt="${safe(p.cover.alt)}" width="520" class="t" style="color:${c.text.primary};font-size:16px;display:block;width:100%;height:auto;border-radius:14px;margin:0 0 16px">` : ''}<h2 dir="auto" class="t" style="margin:0 0 8px;font-size:20px;line-height:1.3;color:${c.text.primary}">${safe(p.title)}</h2>${p.translated ? '' : `<p class="s" style="margin:0 0 8px;font-size:14px;color:${c.text.secondary}">${safe(w.t('letter.english'))}</p>`}${p.inShort.length ? `<ul class="t" style="margin:0 0 12px;padding-inline-start:20px;font-size:16px;line-height:1.5;color:${c.text.primary}">${p.inShort.map((x) => `<li dir="auto">${safe(x)}</li>`).join('')}</ul>` : `<p dir="auto" class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(p.summary)}</p>`}<p style="margin:0;font-size:16px;font-weight:700">${line(w.t('letter.read', { url }), url)}</p></td></tr><tr><td style="height:12px"></td></tr>`;
   };
+  // The sponsor block: says "Ad" and who pays; its link is the business's own address, never a tracked one.
+  const ad = sponsor ? `<tr><td class="card" style="background:${c.background.card};border-radius:20px;padding:20px"><p class="s" style="margin:0 0 8px;font-size:14px;font-weight:700;color:${c.text.secondary}">${safe(w.t('letter.ad', { business: sponsor.org }))}</p><h2 dir="auto" lang="${safe(sponsor.lang)}" class="t" style="margin:0 0 8px;font-size:18px;line-height:1.3;color:${c.text.primary}">${safe(sponsor.headline)}</h2><p dir="auto" lang="${safe(sponsor.lang)}" class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(sponsor.words)}</p>${sponsorUrl(ctx, s.lang, sponsor) ? `<p style="margin:0;font-size:16px;font-weight:700">${link(sponsorUrl(ctx, s.lang, sponsor)!, sponsor.headline)}</p>` : ''}</td></tr><tr><td style="height:12px"></td></tr>` : '';
   const web = page(ctx, s.lang, `/issues/${issue.id.toLowerCase()}`);
   const change = page(ctx, s.lang, `/settings?key=${s.manage_key}`);
   const stop = page(ctx, s.lang, `/settings?key=${s.manage_key}&stop=1`);
-  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1>${word ? `<p class="s" style="margin:4px 0 0;font-size:14px;color:${c.text.secondary}">${safe(w.t('post.word'))} <strong class="t" dir="auto" style="color:${c.text.primary}">${safe(word)}</strong></p>` : ''}</td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${posts.map(post).join('')}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1>${word ? `<p class="s" style="margin:4px 0 0;font-size:14px;color:${c.text.secondary}">${safe(w.t('post.word'))} <strong class="t" dir="auto" style="color:${c.text.primary}">${safe(word)}</strong></p>` : ''}</td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${posts.map(post).join('')}${ad}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
+}
+
+/** Where the sponsor block goes: the business's web page, or the event's public page on yuhshi.com. */
+function sponsorUrl(ctx: AppContext, lang: string, s: Sponsor): string | null {
+  return s.link ?? (s.eventId ? `${ctx.siteOrigin}/${lang}/events/${s.eventId}` : null);
 }
 
 /** Leaves at once: the address and what it chose are deleted; only the issue's total remains. */
@@ -139,6 +149,8 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
     );
     const inLang = new Map<string, Post[]>();
     const closedIn = new Map<string | null, Set<string>>();
+    // One sponsor for each country and language of this issue (YuhAds, places.letter), never for anything about a reader.
+    const sponsors = new Map<string, Sponsor | null>();
     for (const s of people.filter((x) => isDue({ day: x.day, hour: x.hour, timeZone: x.time_zone }, now))) {
       if (!inLang.has(s.lang)) inLang.set(s.lang, await postsOf(ctx, issue, s.lang));
       // Nothing about a service that isn't open where they are, except Safety, which goes to everyone: the country on their account; without one, only what is off everywhere.
@@ -151,7 +163,13 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
       try {
         // A member's safety word is in every email they get; it goes only to their own confirmed address.
         const word = emailPrefs((await ctx.db.query<{ email_prefs: unknown }>('SELECT email_prefs FROM users WHERE email = $1 AND email_confirmed_at IS NOT NULL', [s.email]))[0]?.email_prefs).word;
-        await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts, word), html: letterHtml(ctx, issue, s, posts, word), unsubscribeUrl: `${ctx.siteOrigin}/api/letter/stop?key=${s.manage_key}` });
+        // No ads for people on YuhPass Plus and above, as everywhere.
+        const plan = s.user_id ? ((await ctx.db.query<{ plan: string }>('SELECT pass_plan AS plan FROM users WHERE id = $1', [s.user_id]))[0]?.plan ?? 'free') : 'free';
+        const key = `${country ?? ''}|${s.lang}`;
+        if (plan === 'free' && !sponsors.has(key)) sponsors.set(key, await letterSponsor(ctx, { country, lang: s.lang }).catch(() => null));
+        const sponsor = plan === 'free' ? (sponsors.get(key) ?? null) : null;
+        await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts, word, sponsor), html: letterHtml(ctx, issue, s, posts, word, sponsor), unsubscribeUrl: `${ctx.siteOrigin}/api/letter/stop?key=${s.manage_key}` });
+        if (sponsor) await letterSent(ctx, sponsor.id, country).catch(() => undefined);
         await ctx.db.query('UPDATE letter_issues SET sent = sent + 1 WHERE id = $1', [issue.id]);
         sent++;
       } catch {

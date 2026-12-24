@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "source": "Master Blueprint L23, Play and delight, \"Interactive lives\": polls, questions, \"teach me a word\" moments, guests from other countries (each with their own yes), watch parties for YuhEvents and YuhShi Day (owner, 2026-12-01, LOCKED; \"Go\", 2026-12-24).",
+  "rule": "The host of a YuhPub or a YuhEvent asks the room one thing at a time: a poll, questions for the host, Teach me a word, or a light game YuhAssist hosts. Nobody has to answer. Answers go to the host alone; the host shows one question or word at a time, with the name and country of who wrote it. A poll ends in words (most people chose this, or the room is split), never in numbers, for the host too, and only from outcomeFrom answers. A watch party plays one video for everyone in a YuhEvent at the same moment; each person's own app plays it, so who may see a video never changes.",
+  "rooms": ["pub", "event"],
+  "kinds": ["poll", "question", "word", "game"],
+  "games": {
+    "rule": "YuhAssist hosts a light game when the host asks for one, and only then (Master Blueprint L23: \"YuhAssist can host light games on request\"; owner, 2026-12-24, \"Go\"). It brings one question at a time, only from YuhShi's own facts and the pairs below: nothing is made up and no AI partner is used. The host taps for each clue, for the answer and for the next one; nothing moves on by itself. Everyone answers privately and sees only their own answer beside the right one; nobody, the host included, is told who was right or how many. The answer stays on the server until the host shows it (a flag has to be drawn, so its place travels with it).",
+    "list": ["choice", "guess", "quiz"],
+    "choices": 4,
+    "quizKinds": ["flag", "phone", "greeting", "time"],
+    "clues": ["time", "phone", "flag"],
+    "cluesNote": "Never the money: most money is named after its country, so it would give the answer away.",
+    "pairs": ["bookFilm", "cityVillage", "cookWash", "earlyLate", "letterCall", "marketGarden", "rainSun", "seaMountains", "singDance", "sweetSpicy", "teaCoffee", "trainBoat"]
+  },
+  "promptMaxChars": 120,
+  "options": { "least": 2, "most": 4, "maxChars": 40 },
+  "questionMaxChars": 200,
+  "word": { "maxChars": 40, "meaningMaxChars": 120 },
+  "outcomeFrom": 5,
+  "answersShownToHost": 50,
+  "checkSeconds": 2,
+  "keepHours": 24,
+  "keepNote": "Everything asked and answered is deleted keepHours after it was put away or the room ended; a report keeps its own copy of the words it is about.",
+  "party": {
+    "rooms": ["event"],
+    "formats": ["glints", "sagas"],
+    "visibility": "everyone",
+    "choicesMax": 60,
+    "from": "The host's own videos and videos they saved, only those posted to Everyone. Paid lessons never.",
+    "driftSeconds": 1.5,
+    "stepSeconds": 10
+  },
+  "never": ["scores", "counts", "streaks", "rankings", "prizes", "betting", "timers", "points", "gifts for answering", "who has not answered"]
+}

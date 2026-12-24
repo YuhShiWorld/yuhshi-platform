@@ -18,6 +18,7 @@ export const idPrefixes = {
   accountDownload: 'adl',
   supportCase: 'sup',
   supportMessage: 'spm',
+  supportNote: 'spn',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',
@@ -37,6 +38,8 @@ export const idPrefixes = {
   org: 'org',
   ad: 'adv',
   adShow: 'ash',
+  /** A question to a business from its ad (YuhAds, Ask the business). */
+  adAsk: 'aak',
   /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */
   campaign: 'cmp',
   campaignPlace: 'cpl',
@@ -129,6 +132,9 @@ export const idPrefixes = {
   invite: 'inv',
   /** A Group YuhShi: one round of 3 to 6 people from different countries. */
   group: 'grp',
+  /** Something the host of a live asks the room, and one person's answer to it. */
+  roomAsk: 'ask',
+  roomAnswer: 'ans',
   // M2 (YuhDrop): a whole call kept as a drop.
   drop: 'drp',
 } as const;

@@ -1,7 +1,7 @@
 /** YuhAds in the app (registers/ads.v1.json): what the server sends, which ad is open, and its words. */
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import type { AdFormat, AdPay, AdThing } from '@yuhshi/registers/ads';
+import { visitAllows, visitApart, type AdFormat, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -13,13 +13,39 @@ export type AdView = {
   headline: string; words: string; lang: string; subject: string | null; searchWords: string[]; countries: string[]; languages: string[]; topics: string[]; payBy: AdPay; bidCents: number; dailyCents: number;
   startsOn: string; endsOn: string | null; state: AdState; paused: boolean; checks: AdSaid[]; reason: string | null; note: string | null; mine: boolean; picture: string | null; pictureRefused: boolean; missing: string[];
   video: { id: string; title: string | null; seconds: number; live: boolean } | null; tag: string | null; reward: string;
-  results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number };
+  results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number; /** Sales inside YuhShi after a tap, from 5 on. */ sales?: number | null; /** Questions not answered yet. */ asks?: number };
 };
 export type AdsHome = {
   orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; ads: AdView[];
 };
 /** One ad a place was given. */
-export type ShownAd = { show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; aspect: number; copies: Copies }; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string; why: { country: boolean; language: boolean; topic: string | null; search: boolean } };
+export type ShownAd = { show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null; /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; aspect: number; copies: Copies }; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string; why: { country: boolean; language: boolean; topic: string | null; search: boolean } };
+
+/**
+ * One ad in any few minutes of use, across every place (registers/ads.v1.json visit): kept here on the device only,
+ * never sent. Search, sponsored missions and YuhLetter count apart.
+ */
+let lastShown: number | null = null;
+export const adAllowedNow = (place: AdPlace): boolean => visitAllows(lastShown, Date.now(), place);
+export const adShownNow = (place: AdPlace): void => {
+  if (!visitApart(place)) lastShown = Date.now();
+};
+/**
+ * The ad this place was given for what is open: kept for the visit's minutes, so a list that draws itself again (its
+ * words arrived, a filter went back) shows the same ad and never loses it to the limit above. Never for someone else who signs in.
+ */
+let given: { key: string; who: string | null; at: number; ad: ShownAd } | null = null;
+export const keepShownAd = (key: string, who: string | null, ad: ShownAd): void => void (given = { key, who, at: Date.now(), ad });
+export const keptAd = (key: string, who: string | null): ShownAd | null =>
+  given && given.key === key && (!given.who || !who || given.who === who) && !visitAllows(given.at, Date.now(), 'events') ? given.ad : null;
+export const dropAd = (id: string): void => void (given?.ad.id === id && (given = null));
+/** For tests: a fresh visit. */
+export const resetVisit = (): void => {
+  lastShown = null;
+  given = null;
+};
+/** YuhShi's own card for an empty list place (never an ad, never paid for). */
+export type { HouseCard } from '@yuhshi/registers/ads';
 
 let org: string | null = null;
 let ad: string | null = null;

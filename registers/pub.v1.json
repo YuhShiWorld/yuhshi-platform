@@ -2,7 +2,7 @@
   "version": 1,
   "decided": "YuhPub (Public Live; owner 2026-12-08 and 2026-12-10: \"Live Broadcast on Plus and above\", audiences Public / Keep ups only / Private with Except…; YuhAddon YuhPub Hours; open build list B7; the audiences and their default follow the approved ＋ Create design, registers/create.v1.json live). Built 2026-12-18 under rule 47 (build everything now): it works the moment YuhShi's room server is switched on.",
   "plans": ["plus", "pro", "max", "fam", "life", "team", "business", "enterprise"],
-  "hours": "Included hours a month follow the plan and the price band (planAllowances, liveHoursFor in @yuhshi/contracts); YuhAddon YuhPub Hours add more once billing is connected. One YuhPub hour is up to 20 people watching (liveRules.viewersPerHour): each minute live uses one minute for every 20 watching, rounded up, and at least one.",
+  "hours": "Included hours a month follow the plan and the price band (planAllowances, liveHoursFor in @yuhshi/contracts); In a YuhPass Fam the hours belong to the family together: one pool for the owner and everyone in it, counted against the owner's plan. YuhAddon YuhPub Hours add more, bought through the one checkout; included minutes end with the month, bought minutes carry on into the next until used (pub_hour_spent). One YuhPub hour is up to 20 people watching (liveRules.viewersPerHour): each minute live uses one minute for every 20 watching, rounded up, and at least one.",
   "warnMinutesLeft": 5,
   "maxMinutes": 240,
   "audiences": ["public", "keepups", "private"],
@@ -21,6 +21,6 @@
   },
   "notices": "People who keep up with the host and chose Live right away in their Keep up settings are told when a YuhPub starts (never in quiet hours, except their chosen few); a Private YuhPub tells only the people invited.",
   "safety": "Report and Block are always one tap away for the host, guests and everyone watching. Report sends the last 10 seconds of the picture to the safety team, as in calls. A report ends nothing by itself; the safety team decides.",
-  "waitsFor": ["roomServer: switched on by the owner's Google Cloud account (infra/gcloud/bootstrap.sh); the server set-up itself is built (registers/hosting.v1.json)", "billing: buying YuhAddon YuhPub Hours"],
+  "waitsFor": ["roomServer: switched on by the owner's Google Cloud account (infra/gcloud/bootstrap.sh); the server set-up itself is built (registers/hosting.v1.json)"],
   "livePicture": "While a YuhPub is live, the host's app sends a still of its own camera every 30 seconds (photo kind live in registers/photos.v1.json); each is rebuilt and scanned like every picture, YuhLive cards show the newest shown one to the people who may watch, older ones are removed at once and every one when the YuhPub ends (held or escalated stills stay for the safety team). Nothing is sent with the camera off (owner, 2026-12-19: YuhHome filled like the agreed design)."
 }

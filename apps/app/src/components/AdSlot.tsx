@@ -8,10 +8,12 @@ import { Linking, Platform, Pressable, useWindowDimensions, View } from 'react-n
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
-import type { AdPlace } from '@yuhshi/registers/ads';
+import { ads as ADS, type AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
-import { Button, cardLift, Choice, Icon, Row, Text, useTheme } from '@yuhshi/ui';
-import type { ShownAd } from '../ads';
+import { Button, cardLift, Choice, Icon, Row, Text, TextField, useTheme } from '@yuhshi/ui';
+import { adAllowedNow, adShownNow, dropAd, keepShownAd, keptAd, type HouseCard, type ShownAd } from '../ads';
+import { openApp } from '../store';
+import { openService } from '../work';
 import { useApp } from '../context';
 import { openExperience } from '../explore-bus';
 import { openCourse, openLesson } from '../learn-bus';
@@ -28,7 +30,7 @@ import { MarketCardView } from './ListingCard';
 import { PictureImage, StillImage } from './Still';
 
 const A = parts.ads;
-type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null };
+type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null };
 
 /** The small dark "Ad" mark. Never in another word, colour or size. */
 export function AdMark() {
@@ -41,34 +43,56 @@ export function AdMark() {
 }
 
 /** One ad for a place, or null. Asked again when what is open changes; a search is asked only once typing rests. */
-export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is none (or it was hidden). */ none: boolean; hide: () => void } {
+export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is none (or it was hidden). */ none: boolean; hide: () => void; /** YuhShi's own card, with no paid ad in a list place. */ house: HouseCard | null } {
   const { session, lite, platform, snap, w } = useApp();
   const [ad, setAd] = useState<ShownAd | null>(null);
+  const [house, setHouse] = useState<HouseCard | null>(null);
   const [none, setNone] = useState(false);
-  const { place, country = null, topic = null, query = null } = ask;
+  const { place, country = null, topic = null, query = null, space: spaceId = null } = ask;
   const quiet = lite || platform.reducedData?.() === true || snap.connection === 'offline';
+  // A slot that already showed an ad may ask again (what is open changed); the visit's limit is for new places.
+  const mine = useRef(false);
+  const who = useRef<string | null>(null);
+  who.current = snap.me?.userId ?? null;
   useEffect(() => {
     let live = true;
     setAd(null);
+    setHouse(null);
     setNone(false);
-    if (quiet || (place === 'search' && !query)) return setNone(true);
+    const key = JSON.stringify([place, country, topic, query, spaceId, w.lang]);
+    const kept = quiet ? null : keptAd(key, who.current);
+    if (kept) {
+      mine.current = true;
+      return setAd(kept);
+    }
+    // One ad in any few minutes of use, across every place (registers/ads.v1.json visit).
+    if (quiet || (place === 'search' && !query) || (!mine.current && !adAllowedNow(place))) return setNone(true);
     const t = setTimeout(() => {
-      void session.api.post<{ ad: ShownAd | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang }).then((r) => {
+      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, ...(spaceId ? { space: spaceId } : {}) }).then((r) => {
         if (!live) return;
-        setAd(r.ok ? (r.data.ad ?? null) : null);
-        setNone(!r.ok || !r.data.ad);
+        const got = r.ok ? (r.data.ad ?? null) : null;
+        if (got) {
+          mine.current = true;
+          adShownNow(place);
+          keepShownAd(key, who.current, got);
+        }
+        setAd(got);
+        setHouse(r.ok && !got ? (r.data.house ?? null) : null);
+        setNone(!r.ok || !got);
       });
     }, query ? 700 : 0);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [session, place, country, topic, query, quiet, w.lang]);
+  }, [session, place, country, topic, query, quiet, w.lang, spaceId]);
   const hide = useCallback(() => {
+    if (ad) dropAd(ad.id);
     setAd(null);
+    setHouse(null);
     setNone(true);
-  }, []);
-  return { ad, none, hide };
+  }, [ad]);
+  return { ad, none, hide, house };
 }
 
 /** Counts the view once at least half of it has been on the screen for a second. */
@@ -110,7 +134,7 @@ export function useOpenAd(nav: Navigate) {
         if (page) page.location.href = r.data.link;
         else void Linking.openURL(r.data.link).catch(() => undefined);
       });
-    } else if (kind && id) ({ listing: openListing, event: openEvent, lesson: openLesson, course: openCourse, experience: openExperience })[kind](nav, id);
+    } else if (kind && id) ({ listing: openListing, event: openEvent, lesson: openLesson, course: openCourse, experience: openExperience, app: openApp, service: openService })[kind](nav, id);
   };
 }
 
@@ -232,6 +256,7 @@ function MissionCard({ ad, nav, onOpen }: { ad: ShownAd; nav: Navigate; onOpen: 
 /** What an ad promotes on YuhShi, as its own card, with its own title, date and price. */
 function ThingCard({ ad, nav, width, open }: { ad: ShownAd; nav: Navigate; width?: number | undefined; open: () => void }) {
   const { w, session } = useApp();
+  const narrow = useWindowDimensions().width;
   const price = useLocalPrice();
   const { kind, id } = ad.thing;
   const [thing, setThing] = useState<MarketCard | EventView | { title: string; still: string | null; seconds: number; lessonCount: number; teacher: Parameters<typeof LearnCard>[0]['by']; rating: number | null } | null>(null);
@@ -245,6 +270,24 @@ function ThingCard({ ad, nav, width, open }: { ad: ShownAd; nav: Navigate; width
     };
   }, [kind, id, session]);
   if (kind === 'lesson') return <LessonCard id={id!} nav={nav} onPress={open} testID="ad-open" />;
+  // A promoted app, service or experience: its own name, from YuhStore, YuhWork or YuhExplore, with a plain way in.
+  if (kind === 'app' || kind === 'service' || kind === 'experience') {
+    const title = ad.thing.title ?? '';
+    // In very little room (small phones, large text) the picture sits above the words, so no name breaks.
+    const stacked = narrow < 300;
+    return (
+      <Pressable accessibilityRole="link" accessibilityLabel={`${w.t('ads.mark')}. ${title}. ${ad.by}`} onPress={open} style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'flex-start' : 'center', gap: space.md, minHeight: touchTarget.min }} testID="ad-open">
+        <View style={{ width: A.square, height: A.square, borderRadius: A.squareRadius, alignItems: 'center', justifyContent: 'center', backgroundColor: A.mark }}>
+          <Icon name={kind === 'app' ? 'studio' : kind === 'service' ? 'services' : 'passport'} color={A.markText} />
+        </View>
+        <View style={{ ...(stacked ? { alignSelf: 'stretch' } : { flex: 1 }), minWidth: 0, gap: space.xxs }}>
+          <Text variant="body.primary" style={{ fontWeight: '700' }} {...({ dir: 'auto' } as object)}>{title}</Text>
+          <Text variant="meta.footnote" tone="secondary">{w.t(`ads.thing.${kind}` as WordKey)}</Text>
+          <Text variant="meta.footnote" tone="secondary">{isolate(ad.by)}</Text>
+        </View>
+      </Pressable>
+    );
+  }
   if (!thing) return null;
   if (kind === 'listing') return <MarketCardView card={thing as MarketCard} {...(width ? { width } : {})} onPress={open} />;
   if (kind === 'event') {
@@ -271,7 +314,9 @@ function ThingCard({ ad, nav, width, open }: { ad: ShownAd; nav: Navigate; width
  */
 export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask & { nav: Navigate; width?: number | undefined; frame?: boolean; onAd?: (there: boolean) => void; footer?: ReactNode }) {
   const { colors } = useTheme();
-  const { ad, none, hide } = useAd(ask);
+  const { w } = useApp();
+  const { ad, none, hide, house } = useAd(ask);
+  const [asking, setAsking] = useState(false);
   const ref = useSeen(ad);
   const openAd = useOpenAd(nav);
   const [why, setWhy] = useState(false);
@@ -280,7 +325,20 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
     else if (none) onAd?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ad, none]);
-  if (!ad) return null;
+  if (!ad) return house ? <HouseSlot card={house} nav={nav} place={ask.place} frame={frame} /> : null;
+  // The phrase of the day's one line: brought to you by the business, under YuhWorld today.
+  if (ask.place === 'today') {
+    return (
+      <View ref={ref} collapsable={false} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }} testID="ad-today">
+        <MarkButton onPress={() => setWhy(true)} />
+        <Pressable accessibilityRole="link" accessibilityLabel={`${w.t('ads.mark')}. ${w.t('ads.today', { business: ad.by })}. ${ad.headline ?? ''}`} onPress={() => openAd(ad)} style={{ flex: 1, minWidth: 160, minHeight: touchTarget.min, justifyContent: 'center' }} testID="ad-open">
+          <Text variant="meta.footnote" tone="secondary">{w.t('ads.today', { business: isolate(ad.by) })}</Text>
+          {ad.headline ? <Text variant="body.secondary" style={{ fontWeight: '700' }} {...({ dir: 'auto', lang: ad.lang } as object)}>{ad.headline}</Text> : null}
+        </Pressable>
+        <WhySheet ad={ad} place={ask.place} country={ask.country ?? null} open={why} onClose={() => setWhy(false)} onHide={hide} />
+      </View>
+    );
+  }
   const own = ad.headline === undefined;
   const listing = own && ad.thing.kind === 'listing';
   const open = () => openAd(ad);
@@ -289,8 +347,68 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
     <View ref={ref} collapsable={false} style={listing ? { flexDirection: 'row', ...(width ? { width } : { flexGrow: 1 }) } : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
       <MarkButton over={listing || (ad.format === 'window' && !ad.video)} onPress={() => setWhy(true)} />
       {inside}
+      {/* Ask the business: the words reach it, never who asked; its answer comes back as a notice. */}
+      {ad.format !== 'mission' && ad.format !== 'break' && !listing ? (
+        <Button size="sm" variant="secondary" icon="reply" label={w.t('ads.ask')} onPress={() => setAsking(true)} testID="ad-ask" />
+      ) : null}
       {footer}
       <WhySheet ad={ad} place={ask.place} country={ask.country ?? null} open={why} onClose={() => setWhy(false)} onHide={hide} />
+      <AskSheet ad={ad} open={asking} onClose={() => setAsking(false)} />
     </View>
+  );
+}
+
+/** Ask the business (registers/ads.v1.json ask): words only, checked here and on the server; never who asked. */
+export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; onClose: () => void }) {
+  const { w, session } = useApp();
+  const [words, setWords] = useState('');
+  const [sent, setSent] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    onClose();
+    setSent(false);
+    setProblem(null);
+  };
+  const send = async () => {
+    setBusy(true);
+    const r = await session.api.post(`/v1/ads/shows/${ad.show}/ask`, { words, lang: w.lang });
+    setBusy(false);
+    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
+    setWords('');
+    setSent(true);
+  };
+  return (
+    <AppSheet open={open} title={w.t('ads.askTitle', { business: isolate(ad.by) })} onClose={close} closesWithKeyboard={false} testID="ad-ask-sheet">
+      {sent ? (
+        <View style={{ gap: space.md }}>
+          <Text variant="body.primary" testID="ad-asked">{w.t('ads.asked', { business: isolate(ad.by) })}</Text>
+          <Button fullWidth label={w.t('common.close')} onPress={close} testID="ad-ask-close" />
+        </View>
+      ) : (
+        <View style={{ gap: space.md }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('ads.askHint')}</Text>
+          <TextField label={w.t('ads.askLabel')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
+          <Button fullWidth label={w.t('ads.askSend')} disabled={[...words.trim()].length < 2} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
+        </View>
+      )}
+    </AppSheet>
+  );
+}
+
+/**
+ * YuhShi's own card, where a list place has no paid ad (registers/ads.v1.json house): YuhPass Plus, YuhCourses or
+ * YuhExplore. It says "From YuhShi", never "Ad", and is never paid for.
+ */
+function HouseSlot({ card, nav, place, frame }: { card: HouseCard; nav: Navigate; place: AdPlace; frame: boolean }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  const to = card === 'pass' ? 'profile.plans' : card === 'learn' ? 'home.lessons' : 'explore.home';
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`${w.t('ads.house')}. ${w.t(`ads.house.${card}` as WordKey)}`} onPress={() => nav.open(to)} style={frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-house-${place}`}>
+      <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '700' }}>{w.t('ads.house')}</Text>
+      <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t(`ads.house.${card}` as WordKey)}</Text>
+      <Text variant="body.secondary" tone="secondary">{w.t(`ads.houseBody.${card}` as WordKey)}</Text>
+    </Pressable>
   );
 }

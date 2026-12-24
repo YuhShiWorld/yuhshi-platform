@@ -17,6 +17,8 @@ import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
+import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
+import { besideStage, WatchTogether } from '../components/WatchTogether';
 import { PREVIEW } from '../settings';
 import { calls as CALLS_REG, plannedEndOffset, type CheckChoice } from '@yuhshi/registers/calls';
 import { CallCaptions } from './CallCaptions';
@@ -104,6 +106,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [plan, setPlan] = useState<{ startsAt: string; minutes: number } | null>(null);
   const [hostWrap, setHostWrap] = useState<string | null>(null);
   const isHost = Boolean(room?.youAreHost);
+  // Asking the room and watching together (registers/live-moments.v1.json): a YuhEvent's room, not a YuhSpace's.
+  const moments = useLiveMoments('event', eventId, kind === 'event' && Boolean(room));
   useEffect(() => {
     if (kind !== 'event' || !isHost) return;
     let live = true;
@@ -259,6 +263,19 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
 
+  const hostName = nameOf(room?.stage.find((p) => p.isHost));
+  // Live captions lie over the foot of the stage, like a video's captions, so they never squeeze it. On small
+  // screens and at large text a question or a shared video leaves the stage little room: they may rise above it there, so no
+  // line is ever cut.
+  const captionsOver = compact && kind === 'event' && !room?.youInvited && Boolean(isHost || moments.view?.ask || moments.view?.party);
+  const captionsBar = captionsOn && room ? (
+    <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: space.xs, alignItems: 'center' }} testID="call-captions-over">
+      {/* Over the video's own words a solid ground keeps the caption easy to read. */}
+      <View style={{ width: '100%', borderRadius: parts.card.radius, ...(captionsOver && captions.lines.length ? { backgroundColor: cinema.background } : {}) }}>
+        <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(room.stage.find((p) => p.userId === id))} compact />
+      </View>
+    </View>
+  ) : null;
   const others = room?.stage.filter((p) => !p.isYou) ?? [];
   const tiles = room?.stage ?? [];
   const space_ = { w: area.w || width - 2 * edge, h: area.h || height * 0.5 };
@@ -313,7 +330,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="event-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={title}>
         <OnVideo>
           <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-            <PassThroughBar start={<RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />}>
+            <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />{isHost && kind === 'event' ? <AskButton m={moments} /> : null}</View>}>
               {/* One short line: Live now, with the title (and, for the host, how many are in) where there is room. */}
               <PassThroughPill
                 icon="live"
@@ -323,6 +340,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
               />
             </PassThroughBar>
 
+            <AskCard m={moments} host={hostName} />
             {/* Notes above the stage push it smaller, never over a picture or a tool. */}
             {room && (room.youInvited || (!room.youOnStage && room.yourHand) || (room.youAreHost && room.hands.length > 0) || !room.youOnStage) ? (
               <KeyboardScroll style={{ flexGrow: 0, maxHeight: '45%' }} contentContainerStyle={{ gap: space.sm, alignItems: 'center' }} showsVerticalScrollIndicator={false} testID="call-middle">
@@ -336,7 +354,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                       <PassThroughPill icon="close" label={w.t('events.notNow')} onPress={() => void post('stage/answer', { yes: false }).then(apply)} testID="event-invited-no" />
                     </View>
                   </View>
-                ) : !room.youOnStage ? (
+                ) : !room.youOnStage && !(compact && (moments.view?.ask || moments.view?.party)) ? (
                   <PassThroughPill icon={room.yourHand ? 'check' : 'hide'} label={w.t(room.yourHand ? 'events.handUpNote' : 'events.listening')} testID="event-listening" />
                 ) : null}
                 {room.youAreHost && room.hands.length ? <PassThroughPill icon="friends" label={w.tn('events.handsWaiting', room.hands.length)} onPress={() => openSheet('hands', null)} testID="event-hands-note" /> : null}
@@ -350,12 +368,15 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                   kind={kind === 'room' ? 'space-host' : 'event-host'}
                   since={joinedAt}
                   offsetMinutes={kind === 'event' && plan ? plannedEndOffset({ joinedAt, ...plan }) : undefined}
-                  deferred={sheet !== null || camera === 'asking' || hostWrap !== null}
+                  deferred={sheet !== null || moments.open || camera === 'asking' || hostWrap !== null}
                   onChoice={hostCheck}
                 />
               </View>
             ) : null}
 
+            {/* A video for everyone: over the people, or beside them on wide screens. */}
+            <View style={{ flex: 1, minHeight: 0, gap: space.sm, flexDirection: moments.view?.party && besideStage(width) ? 'row' : 'column' }}>
+            <WatchTogether m={moments} host={hostName} soundOn={soundOn} />
             <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="event-stage">
               {grid.scroll ? (
                 <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} showsVerticalScrollIndicator={false}>
@@ -364,12 +385,9 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
               ) : (
                 <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignContent: 'center', justifyContent: 'center' }}>{tiles.map(tile)}</View>
               )}
-              {/* Live captions lie over the foot of the stage, like a video's captions, so they never squeeze it. */}
-              {captionsOn && room ? (
-                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: space.xs, alignItems: 'center' }} testID="call-captions-over">
-                  <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(room.stage.find((p) => p.userId === id))} compact />
-                </View>
-              ) : null}
+              {captionsOver ? null : captionsBar}
+            </View>
+            {captionsOver ? captionsBar : null}
             </View>
 
             <View style={{ gap: compact ? space.sm : space.md }}>
@@ -395,6 +413,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           </View>
         </OnVideo>
 
+        {kind === 'event' ? <MomentSheets m={moments} room="event" host={hostName} /> : null}
         {/* Raised hands, oldest first: the host invites; the person says yes first. */}
         <AppSheet open={sheet === 'hands'} title={w.t('events.hands')} onClose={() => setSheet(null)} testID="event-hands-sheet">
           <View>

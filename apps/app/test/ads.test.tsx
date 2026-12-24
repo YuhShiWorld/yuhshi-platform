@@ -3,8 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from '../src/App';
 import { fakeApi, fakeDevice } from './fakes';
+import { resetVisit } from '../src/ads';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetVisit();
+});
 
 const AD = { show: 'ash_1', id: 'adv_1', format: 'search', by: 'Okafor Textiles', lang: 'en', headline: 'Weave your own scarf', words: 'A two-hour workshop.', thing: { kind: 'link', id: null }, host: 'okafor.example', why: { country: true, language: false, topic: null, search: false } };
 const VIEW = { id: 'adv_1', orgId: 'org_1', name: 'Workshop', format: 'window', thing: null, link: null, headline: '', words: '', lang: 'en', subject: null, searchWords: [], countries: [], languages: [], topics: [], payBy: 'views', bidCents: 600, dailyCents: 1000, startsOn: '2026-12-24', endsOn: null, state: 'draft', paused: false, checks: [], reason: null, note: null, mine: true, picture: null, pictureRefused: false, missing: ['thing', 'headline'], results: { views: 0, clicks: 0, reached: null, spentCents: 0, todayCents: 0 } };
@@ -39,6 +43,15 @@ describe('an ad in its place', () => {
     await waitFor(() => expect(screen.queryByTestId('ad-events')).toBeNull());
     expect(asked.some((a) => a.path === '/v1/ads/adv_1/hide')).toBe(true);
   });
+  it('stays when the list draws itself again, without asking for another one', async () => {
+    const { asked } = start('/world/events', EVENTS);
+    await screen.findByTestId('ad-events');
+    fireEvent.click(screen.getByTestId('events-view-going'));
+    await waitFor(() => expect(screen.queryByTestId('ad-events')).toBeNull());
+    fireEvent.click(screen.getByTestId('events-view-upcoming'));
+    expect(await screen.findByTestId('ad-events')).toBeTruthy();
+    expect(asked.filter((a) => a.path === '/v1/ads/one').length).toBe(1);
+  });
   it('is never even asked for on YuhShi Lite', async () => {
     const { asked } = start('/world/events', EVENTS, { lite: 'on' });
     await screen.findByTestId('event-yev_1');
@@ -61,5 +74,34 @@ describe('making an ad', () => {
     fireEvent.click(screen.getByTestId('ad-next'));
     expect(await screen.findByTestId('ad-headline')).toBeTruthy();
     expect(asked.filter((a) => a.path === '/v1/ads' && a.method === 'POST')).toHaveLength(1);
+  });
+});
+
+describe('more places and ways to earn (owner, 2026-12-24)', () => {
+  it('shows one ad in any few minutes across places: the next place asks for none', async () => {
+    const { asked } = start('/world/events', EVENTS);
+    await screen.findByTestId('ad-events');
+    cleanup();
+    const again = start('/world/events', EVENTS);
+    await screen.findByTestId('event-yev_1');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(asked.filter((a) => a.path === '/v1/ads/one')).toHaveLength(1);
+    expect(again.asked.some((a) => a.path === '/v1/ads/one')).toBe(false);
+  });
+  it('shows YuhShi’s own card where no business paid, saying "From YuhShi", never "Ad"', async () => {
+    start('/world/events', { ...EVENTS, 'POST /v1/ads/one': { ad: null, house: 'pass' } });
+    const card = await screen.findByTestId('ad-house-events');
+    expect(card.textContent).toContain('From YuhShi');
+    expect(card.textContent).toContain('YuhPass Plus');
+    expect(screen.queryByTestId('ad-mark')).toBeNull();
+  });
+  it('asks the business a question without who asked, and says the answer comes as a notice', async () => {
+    const { asked } = start('/world/events', { ...EVENTS, 'POST /v1/ads/shows/ash_1/ask': { id: 'aak_1' } });
+    await screen.findByTestId('ad-events');
+    fireEvent.click(screen.getByTestId('ad-ask'));
+    fireEvent.change(await screen.findByTestId('ad-ask-words'), { target: { value: 'Do you teach online?' } });
+    fireEvent.click(screen.getByTestId('ad-ask-send'));
+    expect((await screen.findByTestId('ad-asked')).textContent).toContain('not who you are');
+    expect(asked.find((a) => a.path === '/v1/ads/shows/ash_1/ask')?.body).toMatchObject({ words: 'Do you teach online?' });
   });
 });

@@ -2,6 +2,8 @@
  * Alerts on this device, web version (registers/push.v1.json; build session M1). Phones use push.native.ts with the
  * same shape. Nothing is asked for until the person taps Turn on alerts.
  */
+import type { WordKey } from '@yuhshi/i18n';
+
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
 export type Tapped = { id: string; url: string };
@@ -56,8 +58,11 @@ export async function pushNow(): Promise<PushAddress | null> {
   return s ? address(s) : null;
 }
 
-/** An alert that was tapped while YuhShi is open, and word that something new arrived. */
-export function onAlerts(tapped: (t: Tapped) => void, arrived: () => void): () => void {
+/** Phones keep their sounds and buttons ready; a browser gets the buttons with each alert and plays its own sound. */
+export async function preparePush(_say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {}
+
+/** A button on an alert is done by alerts.js here, so `acted` is for the phones. An alert that was tapped while YuhShi is open, and word that something new arrived. */
+export function onAlerts(tapped: (t: Tapped) => void, _acted: (id: string, action: string) => void, arrived: () => void): () => void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {
     const d = e.data as { yuhshi?: string; id?: string; url?: string } | null;
