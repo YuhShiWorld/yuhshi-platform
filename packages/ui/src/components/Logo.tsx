@@ -1,4 +1,5 @@
-import { Text as RNText, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Easing, Platform, Text as RNText, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { logoAt, type Surface } from '@yuhshi/brand';
 import * as logoLight from '@yuhshi/brand/svg/logo-light';
@@ -7,6 +8,7 @@ import * as emblemLight from '@yuhshi/brand/svg/emblem-light';
 import * as emblemDark from '@yuhshi/brand/svg/emblem-dark';
 import { brand, fusion, parts } from '@yuhshi/tokens';
 import { fontFamilyFor } from '../fonts';
+import { useReducedMotion } from '../motion';
 import { useTheme } from '../theme';
 
 const FILES: Record<string, { svg: string }> = {
@@ -27,6 +29,30 @@ export interface LogoProps {
   label?: string;
   /** YuhShi Lite: the Lite tag sits at the wordmark's foot (beside the emblem where only the emblem fits). */
   lite?: boolean;
+  /** YuhShi Day only: the slow brand ring round the emblem. The emblem's shape and colours never change (L37). */
+  ring?: boolean;
+}
+
+/** A ring in the brand's colours round the emblem, turning once in 24 seconds; still with reduced motion. */
+function DayRing({ height, emblemWidth }: { height: number; emblemWidth: number }) {
+  const R = parts.day.ring;
+  const reduced = useReducedMotion();
+  const turn = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) return turn.setValue(0);
+    const a = Animated.loop(Animated.timing(turn, { toValue: 1, duration: R.ms, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+    a.start();
+    return () => a.stop();
+  }, [reduced, turn, R.ms]);
+  const size = Math.round(height * R.size);
+  const line = Math.max(1.75, height * R.line);
+  const stops = R.colours.map((c, i) => `<stop offset="${i / (R.colours.length - 1)}" stop-color="${c}"/>`).join('');
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}"><defs><linearGradient id="yh-day-ring" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient></defs><circle cx="${size / 2}" cy="${size / 2}" r="${(size - line) / 2}" fill="none" stroke="url(#yh-day-ring)" stroke-width="${line}"/></svg>`;
+  return (
+    <Animated.View testID="yuhshi-day-ring" pointerEvents="none" style={{ position: 'absolute', left: (emblemWidth - size) / 2, top: (height - size) / 2, width: size, height: size, transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+      <SvgXml xml={xml} width={size} height={size} />
+    </Animated.View>
+  );
 }
 
 /**
@@ -59,7 +85,7 @@ export function LiteTag({ logoHeight }: { logoHeight: number }) {
  * The official YuhShi logo or emblem, never redrawn and never mirrored in right-to-left. The light file sits on
  * light screens and the dark file on dark ones; the drawing's edges sit on the ink, so spacing comes from the layout.
  */
-export function Logo({ surface, height, emblemOnly = false, label, lite = false }: LogoProps) {
+export function Logo({ surface, height, emblemOnly = false, label, lite = false, ring = false }: LogoProps) {
   const said = label ?? (lite ? 'YuhShi Lite' : 'YuhShi');
   const { scheme } = useTheme();
   const pick = logoAt(surface, scheme, height);
@@ -81,6 +107,7 @@ export function Logo({ surface, height, emblemOnly = false, label, lite = false 
       testID="yuhshi-logo"
       style={lite ? { flexDirection: 'row', direction: 'ltr', alignItems: 'flex-end', alignSelf: 'flex-start', height } : { width, height }}
     >
+      {ring ? <DayRing height={height} emblemWidth={logoAt('social-avatar', scheme, height).width} /> : null}
       <SvgXml xml={xml} width={width} height={height} />
       {lite ? (
         <View style={{ marginLeft: Math.round(height * T.gap), marginBottom: foot }}>

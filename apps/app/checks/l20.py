@@ -879,6 +879,7 @@ STATES = [
     ('still-watching', '/discover', True, 'still-watching'),
     # YuhShi Lite's mark (owner approved, 2026-12-23): the Lite tag at the wordmark's foot, here and on sign-in.
     ('home-lite', '/home', True, 'home-lite'),
+    ('home-ring', '/home', True, 'home-ring'),
     ('signin-lite', '/signin', False, 'signin-lite'),
     ('home-new-person', '/home', True, 'home-newperson'),
     ('home-scrolled', '/home', True, 'home-scroll'),
@@ -1322,6 +1323,7 @@ STATES = [
     ('feedback-mine', '/settings/feedback', True, None),
     ('feedback-sheet', '/settings/feedback', True, 'feedback-sheet'),
     ('feedback-rate', '/settings/feedback', True, 'feedback-rate'),
+    ('feedback-broken', '/market', True, 'feedback-broken'),
     ('yuhshi-video', '/yuhshi', True, 'video-added'),
     ('yuhshi-attach', '/yuhshi', True, 'turn-attach'),
     ('yuhshi-cards', '/yuhshi', True, 'turn-cards'),
@@ -1497,7 +1499,7 @@ CHECK = r"""
   }
   // Proportion, not only breakage (owner, 2026-12-02): the top bar is one row, and in the compact layout
   // (below 360 CSS px: small phones, browser zoom, very large text) cards keep at least 88% of the width.
-  const title = document.querySelector('[data-testid="screen-title"]');
+  const title = [...document.querySelectorAll('[data-testid="screen-title"]')].find((e) => e.getBoundingClientRect().height > 0);
   // Only what shows: a screen kept behind another tab has a hidden top bar with no height (M5, 2026-12-24).
   const ends = [...document.querySelectorAll('[data-testid="sync-pill"], [data-testid="quick-hide"]')].filter((e) => e.getBoundingClientRect().height > 0);
   if (title && ends.length) {
@@ -1855,6 +1857,12 @@ def run():
                         page.evaluate(f"(() => {{ const s = document.querySelector('[data-testid=home-scroll]'); s.scrollTop = {y}; s.dispatchEvent(new Event('scroll')); }})()")
                         page.wait_for_timeout(150)
                     page.wait_for_timeout(400)
+                if setup == 'home-ring':
+                    # The slow brand ring round the emblem, only on YuhShi Day.
+                    page.clock.install(time='2027-10-09T09:38:00Z')
+                    page.reload()
+                    page.get_by_test_id('yuhshi-day-ring').first.wait_for()
+                    page.wait_for_timeout(1500)
                 if setup == 'home-day':
                     # The clock is on the Day itself and keeps running, so YuhHome's rows come in as they do for people.
                     page.clock.install(time='2027-10-09T09:38:00Z')
@@ -2580,6 +2588,15 @@ def run():
                 if setup in ('now-report', 'now-phrases'):
                     page.get_by_test_id(setup).click()
                     page.get_by_test_id(setup + '-sheet').wait_for()
+                    page.wait_for_timeout(600)
+                if setup == 'feedback-broken':
+                    # "Something's not working" opens Write to us with the topic and the words already there.
+                    page.keyboard.press('Alt+Shift+F')
+                    page.get_by_test_id('feedback-words').fill('The preview of my download stays grey after I tap Play.')
+                    page.get_by_test_id('feedback-not-working').scroll_into_view_if_needed()
+                    page.get_by_test_id('feedback-not-working').click()
+                    page.get_by_test_id('support-write-screen').wait_for()
+                    page.get_by_text('stays grey').first.wait_for()
                     page.wait_for_timeout(600)
                 if setup in ('feedback-sheet', 'feedback-rate'):
                     page.get_by_test_id('feedback-open-suggest' if setup == 'feedback-sheet' else 'feedback-open-rate').click()

@@ -6,7 +6,8 @@ WORKDIR /srv/yuhshi
 COPY package.json ./
 RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 COPY . .
-RUN pnpm install --frozen-lockfile --filter "@yuhshi/edge..." --filter "@yuhshi/app..." --filter "@yuhshi/site..." --filter "@yuhshi/console..." \
+# Everything is installed here, because the open-source credits page lists what every part of YuhShi uses.
+RUN pnpm install --frozen-lockfile \
  && pnpm -r --filter './packages/*' build \
  && (cd apps/app && npx expo export --platform web --output-dir dist --clear) \
  && (cd apps/edge && node --import tsx src/squeeze.ts ../app/dist) \

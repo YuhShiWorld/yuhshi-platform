@@ -16,7 +16,7 @@ import type { WordKey } from '@yuhshi/i18n';
  */
 export type FeedbackStart = 'suggest' | 'rate';
 
-export function FeedbackSheet({ open, onClose, service, serviceName, screen, start = 'suggest', prefill = null, onHelp, onReport }: { open: boolean; onClose: () => void; service: string; serviceName: string; screen: string | null; start?: FeedbackStart; prefill?: { kind: string; words: string } | null; onHelp: () => void; onReport: () => void }) {
+export function FeedbackSheet({ open, onClose, service, serviceName, screen, start = 'suggest', prefill = null, onHelp, onReport }: { open: boolean; onClose: () => void; service: string; serviceName: string; screen: string | null; start?: FeedbackStart; prefill?: { kind: string; words: string } | null; onHelp: (words: string) => void; onReport: () => void }) {
   const { w, session, snap, lang, country, lite } = useApp();
   const { colors } = useTheme();
   const [part, setPart] = useState<FeedbackStart>(start);
@@ -90,7 +90,7 @@ export function FeedbackSheet({ open, onClose, service, serviceName, screen, sta
             </View>
             {/* Where things go instead: faults to Help, safety to the safety report (never the ideas pile). */}
             <View>
-              <Row icon="failed" title={w.t('yuhFeedback.notWorking')} detail={w.t('yuhFeedback.notWorkingDetail')} onPress={onHelp} testID="feedback-not-working" />
+              <Row icon="failed" title={w.t('yuhFeedback.notWorking')} detail={w.t('yuhFeedback.notWorkingDetail')} onPress={() => onHelp(words.trim())} testID="feedback-not-working" />
               <Row icon="safety" title={w.t('yuhFeedback.safety')} detail={w.t('yuhFeedback.safetyDetail')} onPress={onReport} testID="feedback-safety" />
             </View>
           </View>

@@ -416,6 +416,12 @@
    "indexable": true
   },
   {
+   "id": "open-source",
+   "path": "/open-source",
+   "status": "live",
+   "indexable": true
+  },
+  {
    "id": "yuhfaq",
    "path": "/help",
    "status": "live",

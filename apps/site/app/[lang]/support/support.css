@@ -1,11 +1,14 @@
 /* YuhSupport's own parts; everything else is the site's shared styles. */
-.help-group { display: grid; gap: 0; margin-block: var(--yh-space-xl); }
+.help-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-block: var(--yh-space-xl); }
 .help-group h2 { margin-block: 0 var(--yh-space-sm); }
 .help-group details { border-block-end: 1px solid var(--yh-border-subtle); }
 .help-group summary { min-height: var(--yh-control-height); display: flex; align-items: center; justify-content: space-between; gap: var(--yh-space-md); cursor: pointer; font-weight: 600; color: var(--yh-text-primary); list-style: none; }
 .help-group summary::-webkit-details-marker { display: none; }
 .help-group summary::after { content: '+'; color: var(--yh-text-secondary); font-weight: 400; }
 .help-group details[open] summary::after { content: '−'; }
+.help-group details .fact-list { margin-block: 0 var(--yh-space-lg); }
+.help-group .fact-list li { min-width: 0; overflow-wrap: break-word; }
+.facts .fact-list a { color: var(--yh-text-link); }
 .help-group details p { margin-block: 0 var(--yh-space-md); max-width: 60ch; }
 .support-who { display: flex; align-items: center; gap: var(--yh-space-sm); margin-block: var(--yh-space-lg); }
 .support-face { width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid var(--yh-border-default); background: var(--yh-background-card); display: grid; place-items: center; }

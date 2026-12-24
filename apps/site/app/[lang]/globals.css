@@ -26,6 +26,19 @@ p { margin: 0; }
 main > section { padding: clamp(2.5rem, 8vw, 5rem) var(--yh-page-edge-fluid); display: grid; gap: var(--yh-page-section-gap); }
 .band { background: var(--yh-background-card); border-block: 1px solid var(--yh-border-subtle); }
 
+/* YuhShi Day (L37): one line from 30 days before, and a slow ring round the emblem on the day. The logo never changes. */
+.day-line, .day-soon, .day-on { display: none; }
+html[data-day] .day-line { display: block; text-align: center; }
+html[data-day='soon'] .day-soon, html[data-day='on'] .day-on { display: inline; }
+.day-line a { display: flex; align-items: center; justify-content: center; min-height: var(--yh-control-height); padding: var(--yh-space-xs) var(--yh-page-edge-fluid); color: inherit; font-size: 0.875rem; text-decoration: none; }
+.day-line a:hover { text-decoration: underline; }
+html[data-day='on'] .top > a:first-child { position: relative; }
+/* --day-*: parts.day.ring (the layout sets them). The emblem is 1.358 times as wide as the logo is high. */
+html[data-day='on'] .top > a:first-child::before { content: ''; position: absolute; --h: 2.25rem; left: calc(var(--h) * (0.679 - var(--day-ring) / 2)); top: calc(var(--h) * (0.5 - var(--day-ring) / 2)); width: calc(var(--h) * var(--day-ring)); height: calc(var(--h) * var(--day-ring)); border-radius: 50%; background: var(--day-ring-image); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.75px)); mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.75px)); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { html[data-day='on'] .top > a:first-child::before { animation: day-ring var(--day-ring-ms) linear infinite; } }
+@keyframes day-ring { to { transform: rotate(360deg); } }
+@media print { html[data-day] .day-line { display: none; } }
+
 .hero { position: relative; overflow: hidden; }
 .eyebrow { color: var(--yh-connection-text); font-weight: 600; font-size: var(--yh-type-label-control-size); letter-spacing: 0.02em; }
 .lead { color: var(--yh-text-secondary); font-size: 1.125rem; line-height: 1.6; max-width: 60ch; }

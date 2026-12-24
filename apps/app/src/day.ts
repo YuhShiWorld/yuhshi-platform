@@ -1,4 +1,5 @@
 /** What YuhShi Day's screen works out on the device (registers/yuhshi-day.v1.json): it needs no connection to know the date. */
+import { useEffect, useState } from 'react';
 import { places } from '@yuhshi/registers';
 import { dayFor, dayTimes, worldTimes, type DayPart, type DayPhase } from '@yuhshi/registers/yuhshi-day';
 import { timeIn } from './home';
@@ -14,6 +15,15 @@ export const myZone = (): string => {
     return 'UTC';
   }
 };
+/** Whether it is YuhShi Day where this person is, asked again every minute while something shows it. */
+export function useDayOn(): boolean {
+  const [on, setOn] = useState(() => dayFor(new Date(), myZone()).phase === 'on');
+  useEffect(() => {
+    const t = setInterval(() => setOn(dayFor(new Date(), myZone()).phase === 'on'), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return on;
+}
 /** The Day as this device knows it, with what the server last said when it is about the same year. */
 export function dayNow(now: Date, last: DayState | null) {
   const zone = last && last.year === dayFor(now, last.timeZone).year && now >= worldTimes(last.year).from ? last.timeZone : myZone();

@@ -106,6 +106,19 @@
     }
    }
   },
+  "open-source": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Open-source credits: the free software in YuhShi",
+     "description": "The open-source software, fonts and drawings YuhShi is built with, who made them and the licence each one comes under."
+    }
+   }
+  },
   "yuhcheck": {
    "index": true,
    "structuredData": [

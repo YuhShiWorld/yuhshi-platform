@@ -12,6 +12,7 @@
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
   "yuhcheck": "home",
+  "open-source": "home",
   "yuhletter": "home",
   "yuhevents": "home",
   "yuhlessons": "home",
@@ -55,6 +56,9 @@
   },
   "yuhcheck": {
    "en": "YuhCheck"
+  },
+  "open-source": {
+   "en": "Open-source credits"
   },
   "yuhletter": {
    "en": "YuhLetter"

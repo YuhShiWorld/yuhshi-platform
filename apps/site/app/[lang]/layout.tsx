@@ -1,8 +1,9 @@
 import type { Viewport } from 'next';
 import localFont from 'next/font/local';
 import { notFound } from 'next/navigation';
-import { darkTheme, lightTheme } from '@yuhshi/tokens';
+import { darkTheme, lightTheme, parts } from '@yuhshi/tokens';
 import { siteLanguages } from '@yuhshi/registers';
+import { DayBanner } from '../../components/DayBanner';
 import '@yuhshi/tokens/tokens.css';
 import './globals.css';
 
@@ -23,6 +24,10 @@ const figtree = localFont({
 const speculationRules = JSON.stringify({
   prefetch: [{ source: 'document', where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }] }, eagerness: 'moderate' }],
 });
+
+/** The ring round the emblem on YuhShi Day (globals.css). */
+const R = parts.day.ring;
+const dayRing = { '--day-ring': R.size, '--day-ring-ms': `${R.ms}ms`, '--day-ring-image': `conic-gradient(${[...R.colours, R.colours[0]].join(', ')})` } as React.CSSProperties;
 
 const rtl = new Set(['ar', 'fa', 'he', 'ur', 'ps', 'dv', 'yi', 'ckb', 'sd', 'ug']);
 
@@ -48,8 +53,9 @@ export default async function LangLayout({ children, params }: { children: React
   const { lang } = await params;
   if (!siteLanguages.includes(lang)) notFound();
   return (
-    <html lang={lang} dir={rtl.has(lang.split('-')[0]!) ? 'rtl' : 'ltr'} className={figtree.variable}>
+    <html lang={lang} dir={rtl.has(lang.split('-')[0]!) ? 'rtl' : 'ltr'} className={figtree.variable} style={dayRing} suppressHydrationWarning>
       <body>
+        <DayBanner lang={lang} />
         {children}
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />
       </body>

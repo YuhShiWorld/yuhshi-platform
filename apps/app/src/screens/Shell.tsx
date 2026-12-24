@@ -2,6 +2,7 @@
  * The signed-in app: the four tabs and the ＋ (YuhHome · YuhWorld · ＋ · Keep ups · Profile, HOME 2026-12-19) with a history each, Back that always has somewhere to go, the Android
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
+import { writeToSupport } from '../support';
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
 import { CheckoutHost } from '../components/Checkout';
@@ -650,9 +651,10 @@ export function Shell() {
           service={feedbackService}
           serviceName={FB.services.find((x) => x.id === feedbackService)?.name ?? 'YuhShi'}
           screen={here}
-          onHelp={() => {
+          onHelp={(words) => {
             setFeedbackOpen(null);
-            nav.open('settings.safety.help');
+            const topic = (FB.notWorking.topics as Record<string, string>)[feedbackService];
+            writeToSupport(nav, { ...(topic ? { topic } : {}), ...(words ? { words } : {}) });
           }}
           onReport={() => {
             setFeedbackOpen(null);
