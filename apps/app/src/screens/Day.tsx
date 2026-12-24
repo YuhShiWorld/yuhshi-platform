@@ -300,7 +300,7 @@ function Countdown({ at, now, wide, nav, onRemind }: { at: At; now: Date; wide: 
             {([['days', left.days], ['hours', left.hours], ['minutes', left.minutes]] as const).map(([unit, n]) => (
               // On small screens and large text each unit is one line (the number, then its word), so no word is squeezed into a third of the width and broken.
               <View key={unit} style={compact ? { flexDirection: 'row', alignItems: 'center', gap: space.sm } : { flex: 1, minWidth: 0, gap: space.xxs }}>
-                <View style={[{ borderRadius: radius.md, backgroundColor: Y.glass, paddingVertical: space.sm, alignItems: 'center' }, compact ? { paddingHorizontal: space.md } : null, image(Y.tileImage)]}>
+                <View style={[{ borderRadius: radius.md, backgroundColor: Y.glass, paddingVertical: space.sm, alignItems: 'center' }, compact ? { paddingHorizontal: space.md, minWidth: space.giant } : null, image(Y.tileImage)]}>
                   <Text variant="heading.section" color={neutral.white} {...({ accessibilityRole: undefined } as object)}>{two(n)}</Text>
                 </View>
                 <Text variant="meta.footnote" tone="secondary" align={compact ? undefined : 'center'} style={compact ? { flexShrink: 1 } : undefined}>{w.t(`day.${unit}` as WordKey)}</Text>

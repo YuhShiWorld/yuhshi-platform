@@ -7,7 +7,7 @@
  * so in place, and offline puts what is on the phone first.
  */
 import { openYarns } from '../yarns';
-import { useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Fragment, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, RefreshControl, ScrollView, View, PixelRatio } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
@@ -18,6 +18,7 @@ import { borderWidth, brand, cinemaDark, fusion, iconSize, neutral, parts, radiu
 import type { WordKey } from '@yuhshi/i18n';
 import { Avatar, Button, Flag, GlassButton, Icon, Logo, OnVideo, PassThroughScrims, Skeleton, Text, KeyboardScroll, move, pressStyle, threadHue, useOnVideoShadow, useSpacing, useTheme, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { DayCard } from '../components/DayCard';
 import { Bell, HomeBar } from '../components/Chrome';
 import { useUnread } from '../dots';
 import { AppSheet } from '../components/AppSheet';
@@ -275,7 +276,8 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
           <Widget key={b} icon="play" title={w.t('home.finish')} detail={w.t('home.finishLeft', { time: clock(Math.max(0, finish.item.seconds - finish.s)), title: titleOf(w, finish.item) })} progress={finish.s / Math.max(1, finish.item.seconds)} still={finish.item} action={w.t('home.play')} actionIcon="play" onPress={() => playRow([finish.item], 0, sideOf(finish.item))} testID="home-finish" />
         ) : null;
       case 'world':
-        return <WorldToday key={b} nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} languages={me?.languages} />;
+        // YuhShi Day (L37; owner, 2026-12-24): its card sits above YuhWorld today, only from 7 days before the Day until 7 days after.
+        return <Fragment key={b}><DayCard nav={nav} /><WorldToday nav={nav} now={now} clocks={clocks} name={me?.displayName?.split(/\s+/)[0] ?? null} languages={me?.languages} /></Fragment>;
       case 'drops':
       case 'glints':
       case 'vista': {
