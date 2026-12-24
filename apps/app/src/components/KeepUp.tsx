@@ -173,7 +173,9 @@ export function KeepUpSettingsHost() {
         onClose={() => setOpen(null)}
         // In the details, Stop keeping up is always whole on the screen, a full-width danger button in the footer
         // (owner, 2026-12-22); in the short list it is the last row.
-        footer={value && open.target !== 'event' && !isThing(open.target) && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : value && open.target === 'person' && open.proposed ? <Button fullWidth label={w.t('assist.keep.keep')} onPress={() => { save(open, applyPreset(open.target, open.proposed!, value)); setOpen(null); }} testID="keepup-keep" /> : undefined}
+        footer={value && view === 'details' ? <KeepUpStop label={w.t('keepUpSettings.stop')} onPress={stop} /> : value && open.target === 'person' && open.proposed ? <Button fullWidth label={w.t('assist.keep.keep')} onPress={() => { save(open, applyPreset(open.target, open.proposed!, value)); setOpen(null); }} testID="keepup-keep" /> : undefined}
+        // An event and a thing have no Stop there: it is in their own short list, or on their own page.
+        {...(open.target === 'person' ? {} : { footer: undefined })}
         testID="keepup-sheet"
       >
         {value && open.target === 'event' ? <EventAlerts key={open.targetId} id={open.targetId} name={open.name} value={value} onChange={(s) => save(open, s)} onClose={() => setOpen(null)} /> : null}
