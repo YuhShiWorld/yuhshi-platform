@@ -213,7 +213,17 @@
       "apps/site/app/[lang]/support/page.tsx",
       "apps/site/app/[lang]/support/support.css",
       "packages/registers/src/assist-keep.ts",
-      "scripts/alert-sounds.py"
+      "scripts/alert-sounds.py",
+      "apps/api/src/modules/keep-up-things.ts",
+      "apps/app/src/blog-link.ts",
+      "apps/app/src/components/ThingAlerts.tsx",
+      "apps/app/src/things.ts",
+      "apps/site/app/[lang]/emails/stop/page.tsx",
+      "apps/site/app/[lang]/help/page.tsx",
+      "apps/site/app/[lang]/support/case/page.tsx",
+      "apps/site/app/[lang]/support/page.tsx",
+      "apps/site/app/[lang]/support/support.css",
+      "packages/registers/src/arabic.ts"
     ],
     "note": "In registers/video.v1.json only the `yarns` part."
   },
@@ -381,7 +391,22 @@
       "apps/site/app/[lang]/market/[[...shelf]]/page.tsx",
       "apps/site/app/[lang]/work/page.tsx",
       "apps/site/app/api/shop/[kind]/[code]/[id]/route.ts",
-      "apps/site/app/market/[...shelf]/route.ts"
+      "apps/site/app/market/[...shelf]/route.ts",
+      "apps/app/modules/yuh-no-screenshots/android/build.gradle",
+      "apps/app/modules/yuh-no-screenshots/android/src/main/java/com/yuhshi/noscreenshots/NoScreenshotsModule.kt",
+      "apps/app/modules/yuh-no-screenshots/expo-module.config.json",
+      "apps/app/src/no-screenshots.native.tsx",
+      "apps/app/src/no-screenshots.tsx",
+      "apps/console/components/FileCheckWords.tsx",
+      "apps/site/app/[lang]/apps/page.tsx",
+      "apps/site/app/[lang]/item/app/[code]/page.tsx",
+      "apps/site/app/[lang]/item/market/[code]/page.tsx",
+      "apps/site/app/[lang]/item/work/[code]/page.tsx",
+      "apps/site/app/[lang]/market/[[...shelf]]/page.tsx",
+      "apps/site/app/[lang]/work/page.tsx",
+      "apps/site/app/api/shop/[kind]/[code]/[id]/route.ts",
+      "apps/site/app/market/[...shelf]/route.ts",
+      "infra/servers/scan-startup.sh"
     ]
   },
   "m4": {
@@ -544,7 +569,28 @@
       "apps/site/app/invite/[code]/route.ts",
       "packages/registers/src/live-games.ts",
       "packages/registers/src/live-moments.ts",
-      "registers/live-moments.v1.json"
+      "registers/live-moments.v1.json",
+      "apps/api/src/modules/duets.ts",
+      "apps/api/src/turn-wings.ts",
+      "apps/app/src/components/DuetHost.tsx",
+      "apps/app/src/components/DuetParts.tsx",
+      "apps/app/src/components/TurnWing.tsx",
+      "apps/app/src/duet-bus.ts",
+      "apps/app/src/duet-record.ts",
+      "apps/app/src/screens/Duets.tsx",
+      "apps/site/app/[lang]/courses/page.tsx",
+      "apps/site/app/[lang]/invite/[code]/page.tsx",
+      "apps/site/app/[lang]/item/course/[code]/page.tsx",
+      "apps/site/app/[lang]/item/lesson/[code]/page.tsx",
+      "apps/site/app/[lang]/lessons/page.tsx",
+      "apps/site/app/[lang]/yuhshi-day/page.tsx",
+      "apps/site/app/api/learn/pictures/[code]/route.ts",
+      "apps/site/app/invite/[code]/route.ts",
+      "packages/registers/src/duets.ts",
+      "packages/registers/src/turn-wings.ts",
+      "packages/ui/src/components/WingGesture.tsx",
+      "registers/duets.v1.json",
+      "registers/turn-wings.v1.json"
     ]
   },
   "m5": {
@@ -659,7 +705,10 @@
       "packages/registers/src/ads.ts",
       "packages/registers/src/campaign.ts",
       "registers/ads.v1.json",
-      "registers/campaign.v1.json"
+      "registers/campaign.v1.json",
+      "apps/api/src/bank-claims.ts",
+      "apps/api/src/modules/bank-desk.ts",
+      "apps/app/src/permission-card.ts"
     ]
   }
 }

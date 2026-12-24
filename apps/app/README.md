@@ -1106,3 +1106,17 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | False reports to stop a site | Businesses | A report never blocks by itself; a person decides, and nobody sees who reported |
 | A harmful file sent to be checked | YuhShi | It is read once by the virus server and deleted; 10 a day, 25 MB, never given to anyone |
 | The check is down or not connected | Everyone | It says so, and the person decides; nothing pretends to have been checked |
+
+### Posting to other platforms, lenses, staff access
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Someone posts another person's video elsewhere | Creators | Only your own videos can be posted |
+| Copyright on other platforms | Creators | Videos with music are refused; the copyright check already ran on YuhShi |
+| A stolen key to an account elsewhere | Creators | Sealed on the server, never on the phone; disconnecting or deleting the account deletes it |
+| A hidden paid partnership elsewhere | Viewers | The label goes with the post and into the platform's own paid label |
+| Posting to the wrong people on TikTok | Creators | Who can see it is chosen each time, with no default |
+| A sacred design is offered as decoration, or a stereotype | The people it belongs to | Refused when added; two advisors from that culture must say yes, one no stops it; taken down at once when reported |
+| Flashing harms someone | People with photosensitive epilepsy | Lights change slowly, well under three flashes a second; still with reduced motion |
+| Beauty effects and face data | Everyone | No face is looked for; the middle of the picture stays clear |
+| Staff read what they don't need | People who write to YuhSupport | People who answer YuhSupport have their own role |
