@@ -1,0 +1,332 @@
+{
+ "version": 1,
+ "source": "Master Blueprint L40 (locked 2026-12-08) and the six approved boards \"Permissions\"; built by session M1, 2026-12-24.",
+ "rule": "One list for every phone, tablet, browser and computer. Anything not on it can't be asked for: the build fails. Asked only when the person starts what needs it, after YuhShi has said why, always with a way without it. After a no, YuhShi asks again only when they start it again, at most once in 30 days. The camera and microphone are on only while in use.",
+ "againAfterDays": 30,
+ "permissions": [
+  {
+   "id": "camera",
+   "icon": "video",
+   "ask": "when-needed",
+   "for": "YuhHop, YuhGo, G-YuhGo, YuhPub, YuhEvent stages, ＋ Create and taking a photo",
+   "when": "When someone first starts something that films",
+   "without": "Sound only, or words; Upload instead of filming",
+   "android": [
+    "android.permission.CAMERA"
+   ],
+   "ios": {
+    "NSCameraUsageDescription": "YuhShi uses the camera only while you record a video, take a picture or are in a call you started or answered."
+   },
+   "web": [
+    "camera"
+   ],
+   "stores": {
+    "google": [
+     {
+      "data": "Photos and videos",
+      "why": "App functionality",
+      "optional": true
+     }
+    ],
+    "apple": [
+     {
+      "data": "Photos or Videos",
+      "why": "App Functionality",
+      "linked": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "microphone",
+   "icon": "audio",
+   "ask": "when-needed",
+   "for": "Calls, YuhPub, YuhEvent stages, ＋ Create, voice-over and saying your name",
+   "when": "When someone first starts something that records sound",
+   "without": "Words and captions instead",
+   "android": [
+    "android.permission.RECORD_AUDIO",
+    "android.permission.MODIFY_AUDIO_SETTINGS"
+   ],
+   "ios": {
+    "NSMicrophoneUsageDescription": "YuhShi uses the microphone only while you record a video, your name or are in a call you started or answered."
+   },
+   "web": [
+    "microphone"
+   ],
+   "stores": {
+    "google": [
+     {
+      "data": "Audio",
+      "why": "App functionality",
+      "optional": true
+     }
+    ],
+    "apple": [
+     {
+      "data": "Audio Data",
+      "why": "App Functionality",
+      "linked": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "notifications",
+   "icon": "notifications",
+   "ask": "optional",
+   "for": "Replies, calls, bookings, YuhShi Day",
+   "when": "From Turn on alerts, never when YuhShi first opens",
+   "without": "Notifications in YuhShi, and emails",
+   "android": [
+    "android.permission.POST_NOTIFICATIONS"
+   ],
+   "ios": {},
+   "web": [],
+   "stores": {
+    "google": [
+     {
+      "data": "Device or other IDs",
+      "why": "App functionality",
+      "optional": true
+     }
+    ],
+    "apple": [
+     {
+      "data": "Device ID",
+      "why": "App Functionality",
+      "linked": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "locked-calls",
+   "icon": "sound",
+   "ask": "optional",
+   "for": "Ringing like a phone call, and calls that keep going in other apps",
+   "when": "The first time someone calls",
+   "without": "Calls ring only while YuhShi is open",
+   "android": [],
+   "ios": {},
+   "web": [],
+   "waitsFor": "the phone builds: the phone's own call screen"
+  },
+  {
+   "id": "small-window",
+   "icon": "picture-in-picture",
+   "ask": "optional",
+   "for": "A small window for a video or call when someone leaves YuhShi",
+   "when": "Set by the phone or browser; can be turned off",
+   "without": "The call goes on with sound only",
+   "android": [],
+   "ios": {},
+   "web": [
+    "picture-in-picture"
+   ],
+   "lite": false
+  },
+  {
+   "id": "photos",
+   "icon": "photo",
+   "ask": "not-asked",
+   "for": "Sharing a photo, a video or a file",
+   "when": "Not asked: people pick in the phone's own picker. Save to phone may ask once on some phones, only to add",
+   "without": "Nothing changes",
+   "android": [
+    "android.permission.WRITE_EXTERNAL_STORAGE"
+   ],
+   "androidNote": "Only on Android 9 and older, for Save to phone.",
+   "ios": {
+    "NSPhotoLibraryUsageDescription": "YuhShi sees only the photos and videos you pick, never your whole library.",
+    "NSPhotoLibraryAddUsageDescription": "YuhShi adds a photo or video to your library only when you tap Save to phone."
+   },
+   "web": [],
+   "stores": {
+    "google": [
+     {
+      "data": "Photos and videos",
+      "why": "App functionality",
+      "optional": true
+     }
+    ],
+    "apple": [
+     {
+      "data": "Photos or Videos",
+      "why": "App Functionality",
+      "linked": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "face",
+   "icon": "lock",
+   "ask": "optional",
+   "for": "Opening YuhShi and confirming payments",
+   "when": "Only if someone turns it on in Security",
+   "without": "Your password or a code",
+   "android": [],
+   "ios": {
+    "NSFaceIDUsageDescription": "YuhShi uses Face ID only to open what you locked with it. Your face never leaves this phone."
+   },
+   "web": [
+    "publickey-credentials-get",
+    "publickey-credentials-create"
+   ],
+   "lite": false
+  },
+  {
+   "id": "keep-offline",
+   "icon": "storage",
+   "ask": "optional",
+   "for": "Saved videos, drafts and messages kept safe on this device",
+   "when": "When someone first saves something offline",
+   "without": "It works, but the browser may clear it",
+   "android": [],
+   "ios": {},
+   "web": [],
+   "only": "web"
+  },
+  {
+   "id": "screen",
+   "icon": "share",
+   "ask": "optional",
+   "for": "Showing your screen in a call or lesson",
+   "when": "Every time, by the phone or browser",
+   "without": "Describe it or send a picture",
+   "android": [],
+   "ios": {},
+   "web": [],
+   "waitsFor": "screen sharing itself, which is not built yet"
+  },
+  {
+   "id": "location",
+   "icon": "map",
+   "ask": "never",
+   "for": "Not used. A country is the one people choose; events use the city people type",
+   "when": "Never",
+   "without": null,
+   "android": [],
+   "ios": {},
+   "web": []
+  },
+  {
+   "id": "contacts",
+   "icon": "friends",
+   "ask": "never",
+   "for": "Not used. YuhShi never reads an address book",
+   "when": "Never",
+   "without": null,
+   "android": [],
+   "ios": {},
+   "web": []
+  },
+  {
+   "id": "tracking",
+   "icon": "hide",
+   "ask": "never",
+   "for": "Not used. No tracking and no ad IDs",
+   "when": "Never",
+   "without": null,
+   "android": [],
+   "ios": {},
+   "web": []
+  },
+  {
+   "id": "calendar",
+   "icon": "events",
+   "ask": "never",
+   "for": "Not needed: Add to calendar gives a calendar file",
+   "when": "Never",
+   "without": null,
+   "android": [],
+   "ios": {},
+   "web": []
+  }
+ ],
+ "givenWithoutAsking": {
+  "why": "The phone gives these to every app without asking anyone. Each still needs a reason here.",
+  "android": [
+   {
+    "name": "android.permission.INTERNET",
+    "why": "Reaching YuhShi"
+   },
+   {
+    "name": "android.permission.VIBRATE",
+    "why": "A short buzz when something is held or arrives"
+   },
+   {
+    "name": "android.permission.FOREGROUND_SERVICE",
+    "why": "Sound that goes on while the screen is off"
+   },
+   {
+    "name": "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "why": "Sound that goes on while the screen is off"
+   }
+  ],
+  "iosBackground": [
+   {
+    "name": "audio",
+    "why": "Sound that goes on while the screen is off"
+   }
+  ]
+ },
+ "takenOut": {
+  "why": "Libraries add these by themselves. YuhShi doesn't need them, so the phone builds take them out.",
+  "android": [
+   "android.permission.ACCESS_COARSE_LOCATION",
+   "android.permission.ACCESS_FINE_LOCATION",
+   "android.permission.ACCESS_BACKGROUND_LOCATION",
+   "android.permission.ACCESS_MEDIA_LOCATION",
+   "android.permission.READ_CONTACTS",
+   "android.permission.WRITE_CONTACTS",
+   "android.permission.GET_ACCOUNTS",
+   "android.permission.READ_CALENDAR",
+   "android.permission.WRITE_CALENDAR",
+   "android.permission.READ_PHONE_STATE",
+   "android.permission.READ_EXTERNAL_STORAGE",
+   "android.permission.READ_MEDIA_IMAGES",
+   "android.permission.READ_MEDIA_VIDEO",
+   "android.permission.READ_MEDIA_AUDIO",
+   "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+   "android.permission.SYSTEM_ALERT_WINDOW",
+   "com.google.android.gms.permission.AD_ID"
+  ]
+ },
+ "pages": {
+  "why": "What each web address may use at all: the Permissions-Policy it sends. Everything else is shut.",
+  "app": [
+   "camera",
+   "microphone",
+   "picture-in-picture",
+   "publickey-credentials-get",
+   "publickey-credentials-create"
+  ],
+  "site": [],
+  "console": [
+   "publickey-credentials-get"
+  ],
+  "shut": [
+   "camera",
+   "microphone",
+   "geolocation",
+   "display-capture",
+   "usb",
+   "bluetooth",
+   "serial",
+   "hid",
+   "midi",
+   "accelerometer",
+   "gyroscope",
+   "magnetometer",
+   "browsing-topics"
+  ]
+ },
+ "stores": {
+  "tracking": false,
+  "location": false,
+  "contacts": false,
+  "note": "What people type, buy and send is in the Privacy Policy; these lines are only what a permission gives."
+ }
+}

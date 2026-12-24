@@ -20,7 +20,7 @@ const titled = (v: string) => {
 describe('rule "sentence-case" for the app (owner, 2026-12-18)', () => {
   it('writes every title, menu, tab, row, button and label in sentence case; names keep their capitals', () => {
     // Labels that name another button or screen inside them ("Saved to Watch later", "Set up in Security").
-    const NAMING = new Set(['confirm.setUp', 'group.personLabel', 'keepUpSettings.level.live-only', 'keepUpSettings.liveThrough', 'yarnReply.onlyKeepUps']);
+    const NAMING = new Set(['confirm.setUp', 'group.personLabel', 'keepUpSettings.level.live-only', 'keepUpSettings.liveThrough', 'yarnReply.onlyKeepUps', /* the phone's own menus, word for word */ 'perm.steps.phone', 'perm.steps.iphone']);
     const wrong = Object.entries(en as Record<string, string>)
       .filter(([k, v]) => !NAMES.test(k) && !NAMING.has(k) && /\s/.test(v.trim()) && !/[.?!…]\s*$/.test(v) && (titled(v) || v.split(/\s+/).length <= 6) && toSentenceCase(v) !== v)
       .map(([k, v]) => `${k}: "${v}" should be "${toSentenceCase(v)}"`);

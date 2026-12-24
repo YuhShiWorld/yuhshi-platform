@@ -237,7 +237,8 @@
    "on": true,
    "screens": [
     "business.home",
-    "business.team"
+    "business.team",
+    "business.apps"
    ],
    "stops": [
     "POST /v1/orgs",
@@ -304,6 +305,7 @@
    ],
    "stops": [
     "POST /v1/store/apps/:id/add",
+    "POST /v1/store/teams/:org/apps/:id/take",
     "POST /v1/store/making/apps",
     "POST /v1/store/making/apps/:id/send"
    ],

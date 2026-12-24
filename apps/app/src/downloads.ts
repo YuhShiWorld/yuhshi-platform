@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
  * offline database; phones keep them as app files once phone builds run on real devices.
  */
 import type { Level } from './even-volume';
+import { keepOffline } from './permissions';
 
 export type Download = {
   id: string;
@@ -78,6 +79,8 @@ export async function addDownload(meta: Download, sealed: Uint8Array): Promise<v
     t.objectStore('files').put(sealed, meta.id);
     t.objectStore('meta').put(meta, meta.id);
   });
+  // The browser is asked to keep what is saved here, once (rule "permissions").
+  void keepOffline().catch(() => undefined);
 }
 
 /** The sealed file, and the time it was opened (the 30 days start again). */

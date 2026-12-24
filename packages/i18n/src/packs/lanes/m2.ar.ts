@@ -135,4 +135,23 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   'editor.when.nowEnd': 'من هنا حتى النهاية',
   'editor.textHintTouch': 'حرّك بإصبع واحد، وكبّر أو صغّر بإصبعين، ولُفّ للتدوير. اسحب إلى سلة المهملات للإزالة.',
   'editor.textHintButtons': 'اسحب للتحريك. اختر شيئًا على الصورة لتغيير حجمه أو تدويره أو إزالته، أو استخدم الأسهم و+ و−.',
+  // The post screen's rows (minimal controls, step 2).
+  'studio.details': 'التفاصيل',
+  'studio.topicRow': 'YuhTopic والوسوم',
+  'studio.noTopic': 'لا يوجد YuhTopic بعد',
+  'studio.keptOut.zero': 'لا أحد مستبعد',
+  'studio.keptOut.one': 'شخص واحد مستبعد',
+  'studio.keptOut.two': 'شخصان مستبعدان',
+  'studio.keptOut.few': '{count} أشخاص مستبعدون',
+  'studio.keptOut.many': '{count} شخصًا مستبعدًا',
+  'studio.keptOut.other': '{count} شخص مستبعد',
+  'studio.approveFirst': 'توافق أنت أولًا',
+  'studio.savingSound': 'الحفظ والصوت',
+  'studio.saveOn': 'يمكن للناس حفظه',
+  'studio.saveOff': 'يبقى في YuhShi',
+  'studio.signedShort': 'لغة الإشارة',
+  'studio.musicShort': 'موسيقى',
+  // Tips from YuhAssist in a call.
+  "now.phrasesNewTip": "عبارات، نصيحة جديدة من YuhAssist",
+  "now.phrasesHear": "اضغط على عبارة لتسمعها. تعرض الترجمة النصية كلماتهم أثناء حديثهم.",
 };

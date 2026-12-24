@@ -29,6 +29,9 @@ import { useLiveStill } from './live-still';
 import { onPubRequest, type PubLine, type PubPerson, type PubView } from './pub';
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
+import { roomSender } from './peer-media';
+import { useCallMedia } from './use-media';
+import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { DropHost } from './DropHost';
@@ -68,11 +71,13 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [emoji, setEmoji] = useState(false);
   const touch = !useInputKind().buttons;
   const [chatNote, setChatNote] = useState<string | null>(null);
-  const [local, setLocal] = useState<MediaStream | null>(null);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
-  const [camera, setCamera] = useState<'asking' | 'on' | 'off' | 'none'>('asking');
-  const [cameraTry, setCameraTry] = useState(0);
+  // Your camera and microphone (rule "permissions") open only when you send: the host, or someone who said yes to coming on screen.
+  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(pub?.live && (pub.youAreHost || pub.youOnScreen)), need: 'stage', height: 720 });
+  const localNow = useRef(local);
+  localNow.current = local;
+  const sender = useRef<ReturnType<typeof roomSender> | null>(null);
   const [micOn, setMicOn] = useState(true);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
@@ -155,31 +160,6 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     };
   }, [at, session, live]);
 
-  // Your camera and microphone open only when you send (the host, or someone who said yes to coming on screen).
-  useEffect(() => {
-    if (!sends || !live) {
-      setLocal(null);
-      return;
-    }
-    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
-    if (!md?.getUserMedia) return setCamera('none');
-    setCamera('asking');
-    let on = true;
-    let got: MediaStream | null = null;
-    md.getUserMedia({ video: { facingMode: 'user', height: { ideal: 720 } }, audio: true }).then(
-      (s) => {
-        if (!on) return s.getTracks().forEach((t) => t.stop());
-        got = s;
-        setLocal(s);
-        setCamera('on');
-      },
-      (e: DOMException) => on && setCamera(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'off' : 'none'),
-    );
-    return () => {
-      on = false;
-      got?.getTracks().forEach((t) => t.stop());
-    };
-  }, [sends, live, cameraTry]);
   useEffect(() => {
     local?.getAudioTracks().forEach((t) => (t.enabled = micOn));
     local?.getVideoTracks().forEach((t) => (t.enabled = camOn));
@@ -187,7 +167,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
 
   // YuhShi's room server: the host and guests send (720p and 360p); everyone receives at the size this screen shows.
   useEffect(() => {
-    if (PREVIEW || !live || typeof RTCPeerConnection === 'undefined' || (sends && camera === 'asking')) return;
+    if (PREVIEW || !live || typeof RTCPeerConnection === 'undefined' || (sends && !settled)) return;
     let on = true;
     let leave = () => undefined as void;
     void (async () => {
@@ -212,16 +192,19 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         .on(lk.RoomEvent.ActiveSpeakersChanged, (ps) => setSpeaking(new Set(ps.map((p) => p.identity))));
       await r.connect(pass.data.url, pass.data.token);
       if (!on) return void r.disconnect();
-      if (sends) for (const t of local?.getTracks() ?? []) await r.localParticipant.publishTrack(t, { simulcast: t.kind === 'video' });
+      sender.current = roomSender(r);
+      sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       refresh();
     })().catch(() => undefined);
     return () => {
       on = false;
       setCaptionLink(null);
+      sender.current = null;
       leave();
     };
-  }, [at, sends, camera, local, session, live]);
+  }, [at, sends, settled, session, live]);
+  useEffect(() => sender.current?.(local), [local]);
 
   const captions = useLiveCaptions(captionLink, {
     on: captionsOn && live,
@@ -354,7 +337,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         testID={`pub-tile-${p.userId}`}
       >
         {you && camera !== 'on' ? (
-          <SelfCameraOff state={camera} roomy={!small} onRetry={() => setCameraTry((n) => n + 1)} />
+          <SelfCameraOff state={camera} roomy={!small} onRetry={retryCamera} />
         ) : showVideo ? (
           <VideoTile stream={you ? local : (streams[p.userId] ?? null)} src={you ? undefined : sampleSrc} muted={you || !soundOn} mirror={you} soft={false} label={label} testID={`pub-${p.userId}`} />
         ) : (
@@ -362,6 +345,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             <Icon name="camera-off" color={cinema.inkSoft} />
           </View>
         )}
+        {you && local ? <MediaDot /> : null}
         {small ? (
           <View style={{ position: 'absolute', bottom: space.xxs, start: space.xxs, end: space.xxs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
             {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}

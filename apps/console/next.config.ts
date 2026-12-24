@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import permissions from '../../registers/permissions.v1.json';
 
 /**
  * The staff console lives at app.yuhshi.com/staff, beside the app, so the device-bound sign-in
@@ -6,6 +7,10 @@ import type { NextConfig } from 'next';
  * In production the edge sends /internal and /v1 to the API. On a laptop, YUHSHI_API_ORIGIN does the same.
  */
 const api = process.env.YUHSHI_API_ORIGIN;
+
+/** What these pages may use at all (registers/permissions.v1.json pages); the test in packages/registers keeps it like pagePolicy. */
+const open: string[] = permissions.pages.console;
+const policy = [...open.map((f) => `${f}=(self)`), ...permissions.pages.shut.filter((f) => !open.includes(f)).map((f) => `${f}=()`)].join(', ');
 
 const config: NextConfig = {
   basePath: '/staff',
@@ -26,7 +31,7 @@ const config: NextConfig = {
           { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'no-referrer' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), publickey-credentials-get=(self)' },
+          { key: 'Permissions-Policy', value: policy },
           { key: 'X-Frame-Options', value: 'DENY' },
         ],
       },

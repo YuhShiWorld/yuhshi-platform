@@ -6,6 +6,7 @@ import { onChatRequest } from '../chat';
 import { chat as C } from '@yuhshi/registers/chat';
 import { lookingNow, onLook, tellReceived } from '../chat-signs';
 import { PushHost } from './PushHost';
+import { PermissionsHost } from './PermissionsHost';
 import { loadOutgoing, sendWaiting } from '../chat-store';
 import type { Navigate } from '../screens/Shell';
 
@@ -33,5 +34,10 @@ export function ChatHost({ nav }: { nav: Navigate }) {
       clearInterval(t);
     };
   }, [session, me, snap.connection]);
-  return <PushHost nav={nav} />;
+  return (
+    <>
+      <PushHost nav={nav} />
+      <PermissionsHost />
+    </>
+  );
 }

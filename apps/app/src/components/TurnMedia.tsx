@@ -11,6 +11,7 @@ import { acceptFor, media, pickedOk } from '@yuhshi/registers/media';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Button, Check, Icon, OrbitProgress, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { mayPhotograph } from '../photograph';
 import { savePhoto } from '../save/save';
 import { editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
@@ -72,7 +73,7 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, qu
   const [note, setNote] = useState<string | null>(null);
   const offline = snap.connection === 'offline';
   async function pick(from: 'library' | 'camera' = 'library') {
-    if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setNote(w.t('comments.cameraNeeded'));
+    if (from === 'camera' && !(await mayPhotograph())) return setNote(w.t('comments.cameraNeeded'));
     setNote(null);
     // The phone's own camera; where a browser inside another app opens nothing, say so rather than stay silent.
     const stop = Platform.OS === 'web' ? watchChooser(() => setNote(w.t(from === 'camera' ? 'comments.cameraBlocked' : 'comments.filesBlocked'))) : () => {};
@@ -275,7 +276,7 @@ export function MediaButton({ start, camera, photo, video }: { start: StartRef; 
   const offline = snap.connection === 'offline';
   async function pick(from: 'library' | 'camera') {
     setNote(null);
-    if (from === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return setNote(w.t('comments.cameraNeeded'));
+    if (from === 'camera' && !(await mayPhotograph())) return setNote(w.t('comments.cameraNeeded'));
     const stop = Platform.OS === 'web' ? watchChooser(() => setNote(w.t(from === 'camera' ? 'comments.cameraBlocked' : 'comments.filesBlocked'))) : () => {};
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images', 'videos'],
