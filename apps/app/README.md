@@ -427,7 +427,7 @@ The same pattern now runs through Your videos, Post a video, captions and Report
 | Change | Risk | What we do |
 | --- | --- | --- |
 | Your videos: Who can see it, captions, Share out, saving and Delete are in a Manage sheet; the card shows who can see the video in its first line | A creator can't find who sees their video | The first line of every card says who can see it; Manage is one tap away and the choice is first in the sheet. |
-| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, YuhShi posts nothing). |
+| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, YuhShi posts only what you send). |
 | The caption editor is a sheet with Add line and Save fixed at the bottom | Captions lost by closing the sheet | Close works like Cancel did before: nothing is saved until Save. |
 | Post a video: Post is fixed under the page | Posting by mistake | Post still needs a chosen video and every required choice; problems show right above the button. |
 | Report someone: the reasons open in a sheet | A reporter misses the urgent reasons or help | The sheet lists every reason with its hint, urgent ones first as before; the chosen reason, the urgent note and the help banner show on the form. The report still works offline. |
