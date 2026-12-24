@@ -1074,4 +1074,4 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Someone in danger writes it in everyday words and finds nothing | Members | Everyday ways of saying it, in each language, lead to Get help now first; each language is tested with them before it ships |
 | An app learning who is in a call | People in a G-YuhGo | It runs in the sealed frame with only what the person switched on; the call is never passed to it |
 | Shown clearly in a YuhDrop without having answered | People in a dropped call | A notice asks, with one reminder; without a yes only the blurred copy shows |
-| A harmful file sold, handed over or run | Buyers, clients | Once a scanning service is connected nothing is approved unchecked; a harmful file is stopped for everyone and whoever has it is told. Until then files say Not checked for viruses |
+| A harmful file sold, handed over or run | Buyers, clients | ClamAV on YuhShi's own server (owner, 2026-12-24): once it runs nothing is approved unchecked, clean files are checked again each month, and a harmful one is stopped for everyone and whoever has it is told. Until then files say Not checked for viruses |

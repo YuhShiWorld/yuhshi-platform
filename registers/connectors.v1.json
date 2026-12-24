@@ -1874,7 +1874,7 @@
    "docs": "https://www.opswat.com/docs/mdcloud",
    "test": "metadefender-account",
    "coverage": "worldwide",
-   "note": "The virus check on files sold in YuhMarket, handed over in YuhWork and run as mini apps. Files go only in private mode, without their name or whose they are. Built and tested; the owner chooses the service and opens the account.",
+   "note": "The virus check on files sold in YuhMarket, handed over in YuhWork and run as mini apps. Files go only in private mode, without their name or whose they are. YuhShi's own ClamAV server is used first (owner, 2026-12-24); this takes its place once a key is saved here.",
    "countries": "global"
   }
  ],
