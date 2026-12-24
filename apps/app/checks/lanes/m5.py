@@ -23,6 +23,8 @@ STATES = [
     ('m5-closed-events', '/world/events', True, 'm5-closed-events'),
     # Going live with a seat in a business: the minutes are the team's.
     ('m5-live-team', '/discover', True, 'm5-live-team'),
+    # The choice about emails for a business (registers/emails.v1.json).
+    ('m5-emails-choice', '/settings/emails', True, 'm5-emails-choice'),
     ('m5-wallet-extras', '/profile/wallet', True, 'm5-wallet-extras'),
     ('m5-pay-price', '/profile/wallet', True, 'm5-pay-price'),
     ('m5-pay-credit', '/profile/wallet', True, 'm5-pay-credit'),
@@ -452,6 +454,10 @@ def said(st, method, path):
             return r
     if st == 'm5-live-team' and path == '/v1/pub/me':
         return 200, {'plan': 'ok', 'ageChecked': True, 'minutesLeft': 5, 'shared': True, 'team': True, 'live': None, 'roomsOpen': True}
+    if st == 'm5-emails-choice' and path == '/v1/me/emails':
+        return 200, {'ok': True, 'email': 'adwoa.boateng@example.com', 'stopped': False, 'word': 'mango river', 'summaries': 'daily', 'pausedUntil': None, 'choices': {'keep-ups': True, 'bookings': True, 'learning': True, 'creators': False, 'business': True, 'yuhshi-day': True}}
+    if st == 'm5-emails-choice' and path.split('?')[0] == '/v1/me/emails/sent':
+        return 200, {'ok': True, 'more': False, 'items': [{'id': 'evt_e1', 'area': 'business', 'subject': 'News about your ad “Kente cloth patterns, 48 seamless designs”', 'lang': 'en', 'at': '2026-12-23T09:00:00.000Z'}]}
     if st == 'm5-slot-hop' and path in ('/v1/now', '/v1/now/queue'):
         other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
         call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': False, 'theyReady': False, 'ended': None, 'makesOffer': True}
@@ -730,6 +736,11 @@ def prepare(page, setup):
         return slot(page, setup)
     if setup == 'm5-live-team':
         return m2.prepare(page, 'm2-live-fam')
+    if setup == 'm5-emails-choice':
+        page.get_by_test_id('emails-choice-business').wait_for()
+        page.get_by_test_id('emails-choice-business').scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        return
     if setup.startswith('m5-closed'):
         page.get_by_test_id('closed-here').wait_for()
         page.wait_for_timeout(600)
