@@ -564,7 +564,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'biz.f.teamSize': "من {min} إلى {max} شخصًا",
   'biz.f.anySize': "لفريق بأي حجم",
   'biz.f.max': "كل ما في {plan} لكل شخص",
-  'biz.f.pub': "{hours} ساعات من YuhPub في الشهر لكل شخص",
+  'biz.f.pub': "{hours} ساعات من YuhPub في الشهر لكل شخص، يتشاركها الفريق",
   'biz.f.trends': "{name}، عند افتتاحها",
   'biz.enterprise': "للمؤسسات الكبيرة، بشروط تناسبكم.",
   'biz.write': "اكتب إلينا",
@@ -1751,4 +1751,11 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'post.now.sale.open': "تنتظر حصتك حتى يقرر البنك",
   'post.now.sale.won': "قرر البنك. عادت حصتك إليك",
   'post.now.sale.lost': "أعاد البنك المال وانتهى الطلب. ما أُرسل إليك من قبل يبقى لك",
+  // YuhPub hours a team shares (registers/business.v1.json).
+  "pub.minutesTeam.zero": "لم تبقَ دقائق YuhPub، مشتركة مع فريقك",
+  "pub.minutesTeam.one": "بقيت دقيقة YuhPub واحدة، مشتركة مع فريقك",
+  "pub.minutesTeam.two": "بقيت دقيقتا YuhPub، مشتركتان مع فريقك",
+  "pub.minutesTeam.few": "بقيت {count} دقائق YuhPub، مشتركة مع فريقك",
+  "pub.minutesTeam.many": "بقيت {count} دقيقة YuhPub، مشتركة مع فريقك",
+  "pub.minutesTeam.other": "بقيت {count} دقيقة YuhPub، مشتركة مع فريقك",
 };

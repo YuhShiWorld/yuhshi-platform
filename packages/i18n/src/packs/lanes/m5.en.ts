@@ -538,7 +538,7 @@ export const m5En = {
   'biz.f.teamSize': "For {min} to {max} people",
   'biz.f.anySize': "For a team of any size",
   'biz.f.max': "Everything in {plan} for each person",
-  'biz.f.pub': "{hours} hours of YuhPub a month for each person",
+  'biz.f.pub': "{hours} hours of YuhPub a month for each person, shared by the team",
   'biz.f.trends': "{name}, once it opens",
   'biz.enterprise': "For large organisations, with terms made for you.",
   'biz.write': "Write to us",
@@ -1601,4 +1601,7 @@ export const m5En = {
   'post.now.sale.open': "Your part waits until the bank has decided",
   'post.now.sale.won': "The bank has decided. Your part is yours again",
   'post.now.sale.lost': "The bank gave the money back, and the order has ended. Money already sent to you stays yours",
+  // YuhPub hours a team shares (registers/business.v1.json).
+  "pub.minutesTeam.one": "{count} YuhPub minute left, shared with your team",
+  "pub.minutesTeam.other": "{count} YuhPub minutes left, shared with your team",
 } as const;

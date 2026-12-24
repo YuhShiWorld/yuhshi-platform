@@ -8,6 +8,7 @@ import json
 import os
 import re
 
+from . import m2
 from . import m5_campaign as camp
 from . import m5_insights as ins
 
@@ -20,6 +21,8 @@ STATES = [
     # Switched off by staff where the person is (registers/switches.v1.json).
     ('m5-closed-gifts', '/profile/gifts', True, 'm5-closed-gifts'),
     ('m5-closed-events', '/world/events', True, 'm5-closed-events'),
+    # Going live with a seat in a business: the minutes are the team's.
+    ('m5-live-team', '/discover', True, 'm5-live-team'),
     ('m5-wallet-extras', '/profile/wallet', True, 'm5-wallet-extras'),
     ('m5-pay-price', '/profile/wallet', True, 'm5-pay-price'),
     ('m5-pay-credit', '/profile/wallet', True, 'm5-pay-credit'),
@@ -447,6 +450,8 @@ def said(st, method, path):
         r = camp.said(st, method, path)
         if r:
             return r
+    if st == 'm5-live-team' and path == '/v1/pub/me':
+        return 200, {'plan': 'ok', 'ageChecked': True, 'minutesLeft': 5, 'shared': True, 'team': True, 'live': None, 'roomsOpen': True}
     if st == 'm5-slot-hop' and path in ('/v1/now', '/v1/now/queue'):
         other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
         call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': False, 'theyReady': False, 'ended': None, 'makesOffer': True}
@@ -723,6 +728,8 @@ def prepare(page, setup):
         return ads(page, setup)
     if setup.startswith('m5-slot'):
         return slot(page, setup)
+    if setup == 'm5-live-team':
+        return m2.prepare(page, 'm2-live-fam')
     if setup.startswith('m5-closed'):
         page.get_by_test_id('closed-here').wait_for()
         page.wait_for_timeout(600)
