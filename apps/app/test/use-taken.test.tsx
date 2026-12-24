@@ -27,7 +27,7 @@ describe('picked up once', () => {
     expect(left).toBeNull();
   });
   it('no screen uses something up while it is being drawn', () => {
-    const src = new URL('../src/', import.meta.url).pathname;
+    const src = `${process.cwd()}/src/`;
     const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
     const wrong = files.filter((f) => /useState(<[^>]*>)?\((\(\) => )?take[A-Z]/.test(readFileSync(src + f, 'utf8')));
     expect(wrong).toEqual([]);
