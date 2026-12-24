@@ -731,6 +731,30 @@
    "reason": "scale"
   },
   {
+   "id": "campaign-count",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "amounts",
+   "note": "How many to post, from one up (YuhCampaign, 2026-12-24)"
+  },
+  {
+   "id": "campaign-days",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "amounts",
+   "note": "Days to make it, from fewest to most (YuhCampaign, 2026-12-24)"
+  },
+  {
+   "id": "campaign-changes",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "amounts",
+   "note": "Rounds of changes, from none up (YuhCampaign, 2026-12-24)"
+  },
+  {
+   "id": "campaign-by",
+   "where": "app: screens/CampaignEdit.tsx",
+   "reason": "dates",
+   "note": "The last day to apply, in the order of the days (YuhCampaign, 2026-12-24)"
+  },
+  {
    "id": "work-ask-when",
    "where": "app: screens/WorkAsk.tsx",
    "reason": "amounts"

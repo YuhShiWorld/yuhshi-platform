@@ -14,12 +14,24 @@ const Gifts = lazy(() => import('../screens/Gifts').then((m) => ({ default: m.Gi
 
 const Business = lazy(() => import('../screens/Business').then((m) => ({ default: m.Business })));
 const Ads = lazy(() => import('../screens/Ads').then((m) => ({ default: m.Ads })));
+const CampaignHome = lazy(() => import('../screens/Campaign').then((m) => ({ default: m.CampaignHome })));
+const CampaignBrief = lazy(() => import('../screens/CampaignBrief').then((m) => ({ default: m.CampaignBrief })));
+const CampaignPlace = lazy(() => import('../screens/CampaignPlace').then((m) => ({ default: m.CampaignPlace })));
+const CampaignBrand = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignBrand })));
+const CampaignCreators = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignCreators })));
+const CampaignEdit = lazy(() => import('../screens/CampaignEdit').then((m) => ({ default: m.CampaignEdit })));
 const AdEdit = lazy(() => import('../screens/AdEdit').then((m) => ({ default: m.AdEdit })));
 const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
 
 export const m5: LaneScreens = {
   'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },
   'ads.edit': { title: 'ads.one', show: (nav) => <AdEdit nav={nav} /> },
+  'campaign.home': { title: 'camp.title', show: (nav) => <CampaignHome nav={nav} /> },
+  'campaign.brief': { title: 'camp.e.brief', show: (nav) => <CampaignBrief nav={nav} /> },
+  'campaign.place': { title: 'camp.col.campaign', show: (nav) => <CampaignPlace nav={nav} /> },
+  'campaign.brand': { title: 'camp.yourBriefs', show: (nav) => <CampaignBrand nav={nav} /> },
+  'campaign.creators': { title: 'camp.e.brief', show: (nav) => <CampaignCreators nav={nav} /> },
+  'campaign.edit': { title: 'camp.e.brief', show: (nav) => <CampaignEdit nav={nav} /> },
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },

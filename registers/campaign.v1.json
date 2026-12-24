@@ -1,0 +1,40 @@
+{
+ "id": "campaign",
+ "version": 1,
+ "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5. The approved boards YuhCampaign on \"Content layouts\", page All of YuhShi (owner, 2026-12-08: \"Great all previews approved\"); the prices (owner, 2026-12-08: \"Approve\"), in @yuhshi/contracts ecosystemPrices.campaign and creatorShares.work; orders from registers/orders.v1.json. Nothing here changes a price.",
+ "rule": "A business writes what it would like made, for whom, by when and what it pays. A person at YuhShi checks every brief before anyone sees it. Creators apply; the business chooses. Each creator is paid for when they are chosen: the licensed partner holds the money until the work is posted and accepted. Everything a creator posts for a brief says \"Paid partnership\" with the business's name, from the moment it is added and for as long as it is on YuhShi.",
+ "categories": [
+  { "id": "food", "label": { "en": "Food" } },
+  { "id": "travel", "label": { "en": "Travel" } },
+  { "id": "language", "label": { "en": "Language" } },
+  { "id": "music", "label": { "en": "Music" } },
+  { "id": "culture", "label": { "en": "Culture and crafts" } },
+  { "id": "learning", "label": { "en": "Learning" } },
+  { "id": "technology", "label": { "en": "Technology" } },
+  { "id": "other", "label": { "en": "Something else" } }
+ ],
+ "categoriesWhy": "The first four and their order are the approved layout's. The others hold what has no place among them.",
+ "brief": { "titleMin": 5, "titleMax": 80, "wordsMin": 50, "wordsMax": 3000, "openPerBusiness": 20 },
+ "post": { "kinds": ["glints", "yarns", "sagas"], "maxEach": 5, "days": [3, 7, 14, 30] },
+ "places": { "min": 1, "max": 50 },
+ "changesMax": 3,
+ "applyDays": { "min": 1, "max": 90 },
+ "pay": { "minCents": 500, "maxCents": 200000, "currency": "USD", "rule": "The brief says what one creator is paid for everything asked. The business pays that and the 8% fee; the creator receives their YuhWork part by YuhPass (87 to 90%). What the creator receives is shown before they apply. Fixed prices as in YuhWork: price levels of countries don't change them." },
+ "apply": { "wordsMin": 20, "wordsMax": 1000, "samples": 3, "openAtOnce": 20 },
+ "talk": { "wordsMax": 2000, "refuses": ["contact details", "outside links", "payment details"] },
+ "see": "The business sees the videos before everyone does. It says Looks good or asks for changes, up to the number in the brief. After answerDays without an answer the creator may post without waiting.",
+ "answerDays": 3,
+ "chooseDays": 14,
+ "chooseWhat": "Days after the last day to apply in which the business can still choose. Then everyone not chosen is told.",
+ "live": "Posting makes the videos public with their label. YuhShi's checks for videos run as always. The review days of the order start when every video can be watched by everyone. A video taken down before they end counts as not posted yet.",
+ "stop": {
+  "bySide": "The creator may stop at any time before the videos are public. The business may stop until the creator has added a video, or when the day has passed. All of the payment goes back.",
+  "after": "Later, the business can report a problem with the order; a person decides."
+ },
+ "never": ["pay for likes, views, comments, reviews or people to keep up with", "a script that says an opinion the creator doesn't have", "hiding that it is paid", "anyone who hasn't passed the age check", "teens", "numbers about creators: a business sees their videos, never their counts", "paid places in the list of briefs", "YuhCart, messages, calls or purchases used to choose a creator"],
+ "reasons": ["misleading", "notAllowed", "likes", "unclear", "words", "pay"],
+ "order": "Briefs for the person's country and languages first, then the newest.",
+ "daySponsor": "Sponsoring YuhShi Day or a Country Opening Day is agreed with a person, from the price in ecosystemPrices.campaign.daySponsorshipFrom. The address is ads in registers/contacts.v1.json.",
+ "keptDays": 365,
+ "waitsFor": ["The owner's payment accounts: until then payments run in test mode", "Emails about campaigns (registers/emails.v1.json, session M1): until then notices in YuhShi"]
+}

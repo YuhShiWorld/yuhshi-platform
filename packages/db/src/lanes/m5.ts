@@ -592,4 +592,93 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_014_campaigns',
+    sql: `
+      -- YuhCampaign (registers/campaign.v1.json). A brief belongs to a business; brand is its name when it was sent, so
+      -- the label on what was posted stays when the business closes.
+      CREATE TABLE campaigns (
+        id          text        PRIMARY KEY,
+        org_id      text        REFERENCES orgs (id) ON DELETE SET NULL,
+        maker_id    text        REFERENCES users (id),
+        brand       text        NOT NULL,
+        title       text        NOT NULL DEFAULT '',
+        brief       text        NOT NULL DEFAULT '',
+        lang        text        NOT NULL,
+        category    text        NOT NULL,
+        post_kind   text        NOT NULL,
+        post_count  integer     NOT NULL CHECK (post_count > 0),
+        post_days   integer     NOT NULL,
+        changes     integer     NOT NULL,
+        countries   text[]      NOT NULL DEFAULT '{}',
+        languages   text[]      NOT NULL DEFAULT '{}',
+        pay_cents   integer     NOT NULL,
+        places      integer     NOT NULL,
+        apply_by    date        NOT NULL,
+        state       text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'team', 'declined', 'open', 'closed', 'gone')),
+        reason      text,
+        note        text,
+        sent_at     timestamptz,
+        decided_at  timestamptz,
+        opened_at   timestamptz,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX campaigns_org ON campaigns (org_id, created_at);
+      CREATE INDEX campaigns_open ON campaigns (opened_at) WHERE state = 'open';
+      CREATE INDEX campaigns_team ON campaigns (sent_at) WHERE state = 'team';
+      CREATE INDEX campaigns_maker ON campaigns (maker_id);
+      -- One creator in one campaign, from applying to the end.
+      CREATE TABLE campaign_places (
+        id           text        PRIMARY KEY,
+        campaign_id  text        NOT NULL REFERENCES campaigns (id),
+        user_id      text        NOT NULL REFERENCES users (id),
+        words        text        NOT NULL,
+        samples      text[]      NOT NULL DEFAULT '{}',
+        state        text        NOT NULL DEFAULT 'applied' CHECK (state IN ('applied', 'no', 'withdrawn', 'chosen', 'shown', 'ok', 'posting', 'posted', 'done', 'stopped')),
+        order_id     text        REFERENCES market_orders (id),
+        changes_used integer     NOT NULL DEFAULT 0,
+        due_at       timestamptz,
+        late_at      timestamptz,
+        shown_at     timestamptz,
+        brand_new    boolean     NOT NULL DEFAULT false,
+        creator_new  boolean     NOT NULL DEFAULT false,
+        moved_at     timestamptz NOT NULL,
+        created_at   timestamptz NOT NULL,
+        UNIQUE (campaign_id, user_id)
+      );
+      CREATE INDEX campaign_places_user ON campaign_places (user_id, state);
+      CREATE INDEX campaign_places_order ON campaign_places (order_id) WHERE order_id IS NOT NULL;
+      -- The videos made for a campaign. While a row is here the video says "Paid partnership" with this brand.
+      CREATE TABLE campaign_videos (
+        video_id  text        PRIMARY KEY REFERENCES video_posts (id) ON DELETE CASCADE,
+        place_id  text        NOT NULL REFERENCES campaign_places (id),
+        brand     text        NOT NULL,
+        at        timestamptz NOT NULL
+      );
+      -- The brand again on the video itself, so every place that shows a video has it without asking.
+      ALTER TABLE video_posts ADD COLUMN paid_by text;
+      CREATE INDEX campaign_videos_place ON campaign_videos (place_id);
+      CREATE TABLE campaign_notes (
+        id        text        PRIMARY KEY,
+        place_id  text        NOT NULL REFERENCES campaign_places (id),
+        user_id   text        REFERENCES users (id),
+        by_brand  boolean     NOT NULL,
+        event     text,
+        words     text        NOT NULL DEFAULT '',
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX campaign_notes_place ON campaign_notes (place_id, at);
+      -- What staff decided about a brief, and why.
+      CREATE TABLE campaign_decisions (
+        id          bigserial   PRIMARY KEY,
+        campaign_id text        NOT NULL,
+        did         text        NOT NULL CHECK (did IN ('approve', 'decline', 'stop')),
+        reason      text,
+        note        text,
+        by_id       text        REFERENCES users (id),
+        at          timestamptz NOT NULL
+      );
+    `,
+  },
 ];

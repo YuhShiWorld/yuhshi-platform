@@ -8,6 +8,8 @@ import json
 import os
 import re
 
+from . import m5_campaign as camp
+
 PAY = 'm5-pay-'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADS = '/profile/business/ads'
@@ -185,6 +187,9 @@ STATES += [(n, p, True, s) for n, p, s, f in (
     ('m5-slot-search', '/settings', 'm5-slot-search', 'components/SearchResults.tsx'),
     ('m5-slot-hop', '/now', 'm5-slot-hop', 'screens/Now.tsx'),
 ) if shows(f)]
+
+# YuhCampaign keeps its own answers and pictures beside this file.
+STATES += camp.STATES
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
@@ -408,6 +413,10 @@ def answer(api, method, path, req):
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if st.startswith(camp.C):
+        r = camp.said(st, method, path)
+        if r:
+            return r
     if st == 'm5-slot-hop' and path in ('/v1/now', '/v1/now/queue'):
         other = {'userId': 'usr_now1', 'username': 'joao.silva', 'displayName': 'João Pedro da Silva Albuquerque', 'country': 'BR', 'languages': ['pt']}
         call = {'id': 'cal_1', 'startedAt': '2026-12-09T18:00:00.000Z', 'other': other, 'youReady': False, 'theyReady': False, 'ended': None, 'makesOffer': True}
@@ -650,6 +659,8 @@ def slot(page, setup):
 def prepare(page, setup):
     if setup == 'm4-learn-ads':
         setup = 'm5-slot-learn'
+    if setup.startswith(camp.C):
+        return camp.prepare(page, setup)
     if setup.startswith('m5-ad'):
         return ads(page, setup)
     if setup.startswith('m5-slot'):

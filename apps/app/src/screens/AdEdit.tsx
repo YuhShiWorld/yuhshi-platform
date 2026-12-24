@@ -315,7 +315,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture }
 }
 
 /** Several of a long list: chosen from a menu, shown as buttons that take them out again. */
-function Many({ label, all, every, value, options, search, onChange, testID }: { label: string; all: string; every?: string; value: string[]; options: Array<{ value: string; label: string; keywords?: string }>; search?: string; onChange: (v: string[]) => void; testID: string }) {
+export function Many({ label, all, every, value, options, search, onChange, testID }: { label: string; all: string; every?: string; value: string[]; options: Array<{ value: string; label: string; keywords?: string }>; search?: string; onChange: (v: string[]) => void; testID: string }) {
   const { w } = useApp();
   const name = (v: string) => options.find((o) => o.value === v)?.label ?? v;
   return (

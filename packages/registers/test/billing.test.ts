@@ -41,6 +41,6 @@ describe('billing', () => {
     expect(() => sellerPart(1000, 0)).toThrow();
   });
   it('sells the kinds the doors promise', () => {
-    expect(billing.kinds).toEqual(['plan', 'listing', 'course', 'ticket', 'hours', 'gift', 'app', 'event-extras', 'work', 'org', 'ads']);
+    expect(billing.kinds).toEqual(['plan', 'listing', 'course', 'ticket', 'hours', 'gift', 'app', 'event-extras', 'work', 'org', 'ads', 'campaign']);
   });
 });

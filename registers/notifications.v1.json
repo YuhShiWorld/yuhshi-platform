@@ -223,6 +223,16 @@
    "what": "The money you added for ads is almost used"
   },
   {
+   "id": "campaign-answered",
+   "default": true,
+   "what": "A brief of your business was checked"
+  },
+  {
+   "id": "campaign-moved",
+   "default": true,
+   "what": "Someone applied to your brief, or something new in a campaign you are part of; never how many"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"
