@@ -58,13 +58,15 @@ jobs:
   # scrolling, cut-off, squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
   # They run beside the build, the app's states shared across eight machines, so a full check takes about ten minutes (owner, 2026-12-17: "achieve the results without having to spend for ever").
   app-screens:
-    name: App screens (part ${{ matrix.part }} of 8)
+    name: App screens (part ${{ matrix.part }} of 10)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Ten parts of about 15 minutes each: with eight, every part ran 18 to 19 minutes and the first one, which also
+    # runs the seal check, was cut off at 20 (2026-12-24).
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -104,7 +106,7 @@ jobs:
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
-        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/8 python3 apps/app/checks/l20.py /tmp/l20-app
+        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/10 python3 apps/app/checks/l20.py /tmp/l20-app
       - name: The seal round mini apps (YuhStore)
         if: matrix.part == 1
         run: L20_CI=1 python3 apps/app/checks/m3_frame.py /tmp/l20-app
