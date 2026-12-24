@@ -15,7 +15,7 @@ import { Banner, Button, Choice, KeyboardScroll, Row, Skeleton, Text, useInputKi
 import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
-import { categoryName, groupColor, isolate, money, problemWords, sellerName, type MarketItem } from '../market';
+import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem } from '../market';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from '../screens/Shell';
 import { breakable } from '../text-breaks';
@@ -38,6 +38,7 @@ type ReasonId = (typeof safety.reasons)[number]['id'];
 /** `nav` is left out where a list opens an item (`Lists.tsx`): everything works but the way to the library. */
 export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | null; nav?: Navigate; onClose: () => void; onChanged?: () => void }) {
   const { w, session, platform, snap } = useApp();
+  const say = useSay();
   const headers = useMediaHeaders();
   const [item, setItem] = useState<MarketItem | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -87,7 +88,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
     await load();
     onChanged?.();
   };
-  const priceOf = (x: MarketItem['ways'][number]) => (x.way === 'monthly' ? w.t('market.perMonth', { price: money(w, x.amount, item!.currency) }) : money(w, x.amount, item!.currency));
+  const priceOf = (x: MarketItem['ways'][number]) => (x.way === 'monthly' ? w.t('market.perMonth', { price: say(x.amount, item!.currency) }) : say(x.amount, item!.currency));
   const download = async () => {
     if (!item) return;
     const pic = item.pictures[page];
@@ -178,7 +179,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
                 <Banner tone="info" icon="wallet" message={w.t(item.sellerFull ? 'market.sellerFull' : 'store.notNow')} testID="market-cant-buy" />
               ) : (
                 <>
-                  <Button fullWidth icon="wallet" label={w.t(chosen.way === 'monthly' ? 'market.buyMonth' : 'market.buy', { price: money(w, chosen.amount, item.currency) })} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="market-buy" />
+                  <Button fullWidth icon="wallet" label={w.t(chosen.way === 'monthly' ? 'market.buyMonth' : 'market.buy', { price: say(chosen.amount, item.currency) })} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="market-buy" />
                   {chosen.way === 'monthly' ? null : <AddToCart key={chosen.saleId} fullWidth kind="listing" id={chosen.saleId} title={item.title} testID="market-cart" />}
                   <Text variant="meta.footnote" tone="secondary">{w.t('market.buySafe')}</Text>
                 </>

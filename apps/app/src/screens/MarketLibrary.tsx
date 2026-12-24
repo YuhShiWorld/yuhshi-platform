@@ -186,7 +186,7 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
         {steps.map((s) => <Row key={s.step} icon={s.step === 'in-dispute' ? 'report' : 'check'} title={w.t(`market.step.${s.step}` as WordKey)} detail={w.when(s.at)} testID={`market-step-${s.step}`} />)}
       </Section>
       <Section title={w.t('market.order.about')}>
-        <Row icon="wallet" title={money(w, o.amount, o.currency)} detail={w.t(`market.way.${o.way}` as WordKey)} />
+        <Row icon="wallet" title={o.charged ? money(w, o.charged.minor, o.charged.currency) : money(w, o.amount, o.currency)} detail={w.t(`market.way.${o.way}` as WordKey)} />
         {o.sellerGets !== undefined ? <Row icon="wallet" title={money(w, o.sellerGets, o.currency)} detail={w.t('market.order.youGet')} testID="market-order-gets" /> : null}
         {o.terms ? <Row icon="lock" title={w.t(`market.way.${o.way}` as WordKey)} detail={w.t(`market.wayHint.${o.way}` as WordKey)} testID="market-order-terms" /> : null}
         <Row icon="safety" title={w.t('market.order.held')} detail={w.t('market.order.heldHint')} />

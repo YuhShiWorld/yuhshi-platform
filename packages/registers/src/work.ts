@@ -30,9 +30,9 @@ export function quoteProblem(stages: readonly QuoteStage[]): QuoteProblem | null
   return null;
 }
 /** The seller's part, in whole cents, by their YuhPass (87 to 90%; YuhOrg seats count as Free until they have a plan of their own). */
+export const workShare = (plan: string): number => creatorShares.work[plan as keyof typeof creatorShares.work] ?? creatorShares.work.free;
 export function workKept(cents: number, plan: string): number {
-  const share = creatorShares.work[plan as keyof typeof creatorShares.work] ?? creatorShares.work.free;
-  return Math.floor((cents * Math.round(share * 100)) / 100);
+  return Math.floor((cents * Math.round(workShare(plan) * 100)) / 100);
 }
 /** Days for one round of changes: half of the stage's own, between 2 and 7. */
 export const changeDays = (days: number): number => Math.min(workRegister.delivery.changeDays.max, Math.max(workRegister.delivery.changeDays.min, Math.ceil(days * workRegister.delivery.changeDays.share)));

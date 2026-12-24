@@ -9,8 +9,7 @@ import { market as M, priceIn } from '@yuhshi/registers/market';
 import { decode, encodePng } from '@yuhshi/scan';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { orderMoney } from '../src/market/money';
-import { onOrderMoney, sweepOrders } from '../src/market/orders';
+import { onOrderMoney, orderMoneyNow, sweepOrders } from '../src/market/orders';
 import { sweepOrders as sweepPayments } from '../src/modules/billing';
 import { fulfilSale, salePrice, sellerCheckPassed, sweepMarket } from '../src/modules/market';
 import { MemoryFileStore } from '@yuhshi/providers';
@@ -400,6 +399,8 @@ describe('YuhMarket: orders', () => {
     const buy = () => fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 1000, currency: 'USD', paymentRef: 'pay-1' });
     return { ama, kofi, one, two, id, order: await buy(), buy };
   }
+  let connected: ReturnType<typeof orderMoneyNow> = null;
+  beforeEach(() => void (connected = orderMoneyNow()));
   afterEach(() => onOrderMoney(null));
   const day = 86_400_000;
 
@@ -447,11 +448,30 @@ describe('YuhMarket: orders', () => {
     expect((await get(zuri.sessionToken, '/v1/me/cart')).json().items).toEqual([]);
     const orders = await db.query<{ id: string; seller_gets: number; step: string }>('SELECT * FROM market_orders WHERE buyer_id = $1', [zuri.userId]);
     expect(orders).toMatchObject([{ seller_gets: 900, step: 'delivered' }]);
-    onOrderMoney(orderMoney);
+    // The connection the server itself makes when it starts (modules/pay-desk.ts).
+    onOrderMoney(connected);
     clock = new Date(clock.getTime() + 4 * day);
-    await sweepOrders(full);
+    // The first sale of this test was never paid at the partner, so its own release can only fail; nobody else waits for it.
+    await expect(sweepOrders(full)).rejects.toThrow('no such order');
     expect(await db.query('SELECT user_id, amount_minor FROM pay_seller_credits')).toEqual([{ user_id: ama.userId, amount_minor: 900 }]);
     expect((await get(zuri.sessionToken, `/v1/market/orders/${orders[0]!.id}`)).json().order.step).toBe('paid-out');
+    // A problem decided for the buyer: the partner gives all of it back.
+    const abena = await member('abena@example.com', 'abena.o');
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [abena.userId, clock.toISOString()]);
+    const third = (await post(abena.sessionToken, '/v1/pay/orders', { kind: 'listing', id: saleId, key: 'buy-key-3', seenMinor: 1000 })).json();
+    const thirdRef = (await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [third.orderId]))[0]!.partner_ref;
+    pay.succeed(thirdRef);
+    await sweepPayments(full);
+    await db.query("UPDATE pay_orders SET charge_minor = 1530000, charge_currency = 'NGN' WHERE id = $1", [third.orderId]);
+    const [hers] = (await get(abena.sessionToken, '/v1/market/orders')).json().orders;
+    expect(hers.charged).toEqual({ minor: 1530000, currency: 'NGN' });
+    expect((await get(ama.sessionToken, '/v1/market/orders?as=seller')).json().orders[0]).not.toHaveProperty('charged');
+    await db.query("UPDATE pay_orders SET charge_minor = NULL, charge_currency = NULL WHERE id = $1", [third.orderId]);
+    await db.query("UPDATE market_orders SET money = 'refund' WHERE id = $1", [hers.id]);
+    await expect(sweepOrders(full)).rejects.toThrow('no such order');
+    expect(pay.refunded(thirdRef)).toBe(1000);
+    expect((await get(abena.sessionToken, `/v1/market/orders/${hers.id}`)).json().order).toMatchObject({ step: 'refunded', money: 'refunded' });
+    expect((await get(abena.sessionToken, '/v1/market/library')).json().items).toEqual([]);
     // Taken off sale while someone is paying: nothing is given and the money goes back by itself.
     const late = await member('late@example.com', 'late.buyer');
     await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [late.userId, clock.toISOString()]);

@@ -6,6 +6,8 @@ import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
 import { marketCategory, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { parts } from '@yuhshi/tokens';
+import { useApp } from './context';
+import { useLocalPrice } from './local-price';
 import type { Navigate } from './screens/Shell';
 
 export type MarketPicture = { id: string; width: number; height: number };
@@ -20,7 +22,7 @@ export type MarketItem = MarketCard & {
 };
 export type LibraryItem = MarketCard & { way: string; gotAt: string; until: string | null; orderId: string | null; files: { id: string; name: string; bytes: number; ext: string }[]; whatsNew: { note: string; at: string } | null };
 export type OrderView = {
-  id: string; number: string; kind: string; listingId: string; title: string; way: string; terms: string | null; amount: number; currency: string; role: 'buyer' | 'seller'; sellerGets?: number;
+  id: string; number: string; kind: string; listingId: string; title: string; way: string; terms: string | null; amount: number; currency: string; role: 'buyer' | 'seller'; sellerGets?: number; charged?: { minor: number; currency: string };
   step: string; money: string; steps: { step: string; at: string }[]; at: string; reviewUntil: string | null;
   problem: { kind: string; note: string; at: string; fixBy: string | null; answer: string | null; decision: 'buyer' | 'seller' | null; decisionNote: string | null; appealed: boolean; canAppeal: boolean } | null;
 };
@@ -61,6 +63,13 @@ export function openEditor(nav: Navigate, id: string | null): void {
 }
 
 export const money = (w: Words, cents: number, currency: string) => formatMoney(cents, currency, w.lang);
+/** What someone would pay, in the money of their own country, the same as the checkout says. Sellers' own prices stay in dollars (`money`). */
+export type Say = (cents: number, currency: string) => string;
+export function useSay(): Say {
+  const { w } = useApp();
+  const local = useLocalPrice();
+  return (cents, currency) => (currency === 'USD' ? local(cents) : money(w, cents, currency));
+}
 export const categoryName = (w: Words, id: string) => w.t(`market.cat.${id}` as WordKey);
 export const groupName = (w: Words, id: string) => w.t(`market.group.${id}` as WordKey);
 export const groupColor = (category: string): string => parts.market.colors[marketCategory(category).group.id as keyof typeof parts.market.colors];
@@ -68,9 +77,9 @@ export const groupColor = (category: string): string => parts.market.colors[mark
 export const isolate = (t: string) => `⁨${t}⁩`;
 export const sellerName = (w: Words, s: MarketSeller) => (s.username ? isolate(`@${s.username}`) : isolate(s.displayName ?? w.t('video.someone')));
 /** "Free", a price, or "From" the lowest of several. */
-export function priceWords(w: Words, c: Pick<MarketCard, 'from' | 'currency' | 'licence' | 'monthly'>): string {
+export function priceWords(w: Words, say: Say, c: Pick<MarketCard, 'from' | 'currency' | 'licence' | 'monthly'>): string {
   if (c.from === null) return w.t('market.free');
-  const p = money(w, c.from, c.currency);
+  const p = say(c.from, c.currency);
   return c.monthly && !c.licence ? w.t('market.perMonth', { price: p }) : c.licence ? w.t('market.fromPrice', { price: p }) : p;
 }
 export const problemWords = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('market.offline') : (r.message ?? w.t('common.somethingWrong')));

@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native';
 import { borderWidth, iconSize, parts, space } from '@yuhshi/tokens';
 import { Icon, Skeleton, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { categoryName, groupColor, isolate, openListing, priceWords, sellerName, type MarketCard } from '../market';
+import { categoryName, groupColor, isolate, openListing, priceWords, sellerName, useSay, type MarketCard } from '../market';
 import type { Navigate } from '../screens/Shell';
 import { breakable } from '../text-breaks';
 import { PictureImage } from './Still';
@@ -56,7 +56,7 @@ export function MarketCardView({ card, onPress, width }: { card: MarketCard; onP
   const { w } = useApp();
   const { colors } = useTheme();
   const { compact } = useSpacing();
-  const price = priceWords(w, card);
+  const price = priceWords(w, useSay(), card);
   const from = card.seller.country ? w.country(card.seller.country) : null;
   return (
     <Pressable
