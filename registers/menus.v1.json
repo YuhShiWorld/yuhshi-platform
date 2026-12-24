@@ -54,6 +54,21 @@
    "reason": "steps"
   },
   {
+   "id": "push-quiet-hours",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "push-round-up-hour",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "push-holiday",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "letter-hour",
    "where": "app: screens/Letter.tsx",
    "reason": "scale"
@@ -651,6 +666,11 @@
    "where": "app: components/Drops.tsx",
    "reason": "scale",
    "note": "Cut lengths from shortest to longest (YuhDrop cuts, 2026-12-23)"
+  },
+  {
+   "id": "invite-cover",
+   "where": "app: screens/Invite.tsx",
+   "reason": "own-first"
   },
   {
    "id": "market-way",

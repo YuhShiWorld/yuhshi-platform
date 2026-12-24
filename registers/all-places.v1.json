@@ -115,6 +115,10 @@
    "id": "create",
    "places": [
     {
+     "screen": "profile.invite",
+     "art": "passport"
+    },
+    {
      "screen": "profile.plans",
      "art": "boarding-pass"
     },

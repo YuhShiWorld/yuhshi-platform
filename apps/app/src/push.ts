@@ -1,0 +1,69 @@
+/**
+ * Alerts on this device, web version (registers/push.v1.json; build session M1). Phones use push.native.ts with the
+ * same shape. Nothing is asked for until the person taps Turn on alerts.
+ */
+export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
+export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
+export type Tapped = { id: string; url: string };
+
+const WORKER = '/alerts.js';
+/** The preview has no server to send from, and never asks a browser for anything. */
+const preview = process.env.EXPO_PUBLIC_PREVIEW === '1';
+const able = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const registration = async () => (await navigator.serviceWorker.getRegistration('/')) ?? null;
+
+export async function pushState(): Promise<PushState> {
+  if (typeof window === 'undefined') return 'unsupported';
+  const fixed = (window as { __yuhPush?: PushState }).__yuhPush;
+  if (fixed) return fixed;
+  if (preview) return 'off';
+  if (!able()) {
+    // iPhone and iPad allow alerts only for a site opened from the Home Screen.
+    const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    return apple && !window.matchMedia('(display-mode: standalone)').matches ? 'install' : 'unsupported';
+  }
+  if (Notification.permission === 'denied') return 'blocked';
+  const s = await (await registration())?.pushManager.getSubscription();
+  return s && Notification.permission === 'granted' ? 'on' : 'off';
+}
+
+const address = (s: PushSubscription): PushAddress => {
+  const j = s.toJSON();
+  return { kind: 'web', address: j.endpoint!, p256dh: j.keys!.p256dh!, auth: j.keys!.auth! };
+};
+const bytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+/** Asks the browser (only ever from a tap) and gives this device's address, or null when it was not allowed. */
+export async function pushOn(key: string): Promise<PushAddress | null> {
+  if (preview || !able() || (await Notification.requestPermission()) !== 'granted') return null;
+  const r = await navigator.serviceWorker.register(WORKER, { scope: '/' });
+  await navigator.serviceWorker.ready;
+  const was = await r.pushManager.getSubscription();
+  const same = was && was.options.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(was.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') === key;
+  if (was && !same) await was.unsubscribe();
+  return address(same ? was : await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }));
+}
+export async function pushOff(): Promise<void> {
+  if (preview || !able()) return;
+  const r = await registration();
+  await (await r?.pushManager.getSubscription())?.unsubscribe();
+  await r?.unregister();
+}
+/** This device's address when alerts are on already, so a changed one is told when YuhShi opens. */
+export async function pushNow(): Promise<PushAddress | null> {
+  if (preview || !able() || Notification.permission !== 'granted') return null;
+  const s = await (await registration())?.pushManager.getSubscription();
+  return s ? address(s) : null;
+}
+
+/** An alert that was tapped while YuhShi is open, and word that something new arrived. */
+export function onAlerts(tapped: (t: Tapped) => void, arrived: () => void): () => void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
+  const hear = (e: MessageEvent) => {
+    const d = e.data as { yuhshi?: string; id?: string; url?: string } | null;
+    if (d?.yuhshi === 'new') arrived();
+    if (d?.yuhshi === 'open' && d.id && d.url) tapped({ id: d.id, url: d.url });
+  };
+  navigator.serviceWorker.addEventListener('message', hear);
+  return () => navigator.serviceWorker.removeEventListener('message', hear);
+}

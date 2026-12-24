@@ -5,7 +5,7 @@
 import { Platform } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import type { AppKind, AppPrice, AppUse } from '@yuhshi/registers/store';
-import { isolate, money } from './market';
+import { isolate, type Say } from './market';
 import type { Navigate } from './screens/Shell';
 
 export type StoreCard = {
@@ -75,7 +75,7 @@ export const allowAsk = () => ask;
 export const forgetAsk = () => void (ask = null);
 
 /** "Free", a price, or a price a month. */
-export const appPriceWords = (w: Words, c: Pick<StoreCard, 'price' | 'currency' | 'monthly'>) => (c.price === null ? w.t('store.free') : c.monthly ? w.t('market.perMonth', { price: money(w, c.price, c.currency) }) : money(w, c.price, c.currency));
+export const appPriceWords = (w: Words, say: Say, c: Pick<StoreCard, 'price' | 'currency' | 'monthly'>) => (c.price === null ? w.t('store.free') : c.monthly ? w.t('market.perMonth', { price: say(c.price, c.currency) }) : say(c.price, c.currency));
 /** "★ 4.6 (128)", or New until there are enough reviews. */
 export const starWords = (w: Words, c: Pick<StoreCard, 'stars' | 'reviews'>) => (c.stars === null ? w.t('store.new') : `★ ${w.number(c.stars, { minimumFractionDigits: 1 })} (${w.number(c.reviews ?? 0)})`);
 export const starSpoken = (w: Words, c: Pick<StoreCard, 'stars' | 'reviews'>) => (c.stars === null ? w.t('store.new') : w.t('store.stars', { stars: w.number(c.stars, { minimumFractionDigits: 1 }), count: w.number(c.reviews ?? 0) }));

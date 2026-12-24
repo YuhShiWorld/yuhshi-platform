@@ -10,6 +10,9 @@ PAY = 'm5-pay-'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
+    # Switched off by staff where the person is (registers/switches.v1.json).
+    ('m5-closed-gifts', '/profile/gifts', True, 'm5-closed-gifts'),
+    ('m5-closed-events', '/world/events', True, 'm5-closed-events'),
     ('m5-wallet-extras', '/profile/wallet', True, 'm5-wallet-extras'),
     ('m5-pay-price', '/profile/wallet', True, 'm5-pay-price'),
     ('m5-pay-credit', '/profile/wallet', True, 'm5-pay-credit'),
@@ -256,6 +259,10 @@ def answer(api, method, path, req):
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if st.startswith('m5-closed'):
+        if path == '/v1/closed':
+            return 200, {'ok': True, 'closed': ['yuhgifts', 'yuhevents']}
+        st = 'm5-gifts' if st == 'm5-closed-gifts' else 'm5-tickets-list'
     if st.startswith('m5-tickets-'):
         r = tickets(st, method, path)
         if r:
@@ -378,6 +385,10 @@ def tickets(setup, method, path):
 
 
 def prepare(page, setup):
+    if setup.startswith('m5-closed'):
+        page.get_by_test_id('closed-here').wait_for()
+        page.wait_for_timeout(600)
+        return
     if setup.endswith(LOCAL):
         setup = setup[: -len(LOCAL)]
     if setup == 'm5-wallet-extras':

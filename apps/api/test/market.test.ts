@@ -9,8 +9,8 @@ import { market as M, priceIn } from '@yuhshi/registers/market';
 import { decode, encodePng } from '@yuhshi/scan';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { orderMoney } from '../src/market/money';
-import { onOrderMoney, sweepOrders } from '../src/market/orders';
+import { periodEnd } from '@yuhshi/registers/billing';
+import { onOrderMoney, orderMoneyNow, sweepOrders } from '../src/market/orders';
 import { sweepOrders as sweepPayments } from '../src/modules/billing';
 import { fulfilSale, salePrice, sellerCheckPassed, sweepMarket } from '../src/modules/market';
 import { MemoryFileStore } from '@yuhshi/providers';
@@ -400,6 +400,8 @@ describe('YuhMarket: orders', () => {
     const buy = () => fulfilSale(ctx(), { userId: kofi.userId, listingId: id, way: 'once', amount: 1000, currency: 'USD', paymentRef: 'pay-1' });
     return { ama, kofi, one, two, id, order: await buy(), buy };
   }
+  let connected: ReturnType<typeof orderMoneyNow> = null;
+  beforeEach(() => void (connected = orderMoneyNow()));
   afterEach(() => onOrderMoney(null));
   const day = 86_400_000;
 
@@ -447,11 +449,36 @@ describe('YuhMarket: orders', () => {
     expect((await get(zuri.sessionToken, '/v1/me/cart')).json().items).toEqual([]);
     const orders = await db.query<{ id: string; seller_gets: number; step: string }>('SELECT * FROM market_orders WHERE buyer_id = $1', [zuri.userId]);
     expect(orders).toMatchObject([{ seller_gets: 900, step: 'delivered' }]);
-    onOrderMoney(orderMoney);
+    // The connection the server itself makes when it starts (modules/pay-desk.ts).
+    onOrderMoney(connected);
     clock = new Date(clock.getTime() + 4 * day);
-    await sweepOrders(full);
+    // The first sale of this test was never paid at the partner, so its own release can only fail; nobody else waits for it.
+    await expect(sweepOrders(full)).rejects.toThrow('no such order');
     expect(await db.query('SELECT user_id, amount_minor FROM pay_seller_credits')).toEqual([{ user_id: ama.userId, amount_minor: 900 }]);
     expect((await get(zuri.sessionToken, `/v1/market/orders/${orders[0]!.id}`)).json().order.step).toBe('paid-out');
+    // "Paid to you" is said only once the partner has sent it.
+    const sold = async () => (await get(ama.sessionToken, `/v1/market/orders/${orders[0]!.id}`)).json().order;
+    expect(await sold()).toMatchObject({ step: 'paid-out', sent: false });
+    await db.query("UPDATE pay_seller_credits SET status = 'paid'");
+    expect((await sold()).sent).toBe(true);
+    await db.query("UPDATE pay_seller_credits SET status = 'ready'");
+    // A problem decided for the buyer: the partner gives all of it back.
+    const abena = await member('abena@example.com', 'abena.o');
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [abena.userId, clock.toISOString()]);
+    const third = (await post(abena.sessionToken, '/v1/pay/orders', { kind: 'listing', id: saleId, key: 'buy-key-3', seenMinor: 1000 })).json();
+    const thirdRef = (await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [third.orderId]))[0]!.partner_ref;
+    pay.succeed(thirdRef);
+    await sweepPayments(full);
+    await db.query("UPDATE pay_orders SET charge_minor = 1530000, charge_currency = 'NGN' WHERE id = $1", [third.orderId]);
+    const [hers] = (await get(abena.sessionToken, '/v1/market/orders')).json().orders;
+    expect(hers.charged).toEqual({ minor: 1530000, currency: 'NGN' });
+    expect((await get(ama.sessionToken, '/v1/market/orders?as=seller')).json().orders[0]).not.toHaveProperty('charged');
+    await db.query("UPDATE pay_orders SET charge_minor = NULL, charge_currency = NULL WHERE id = $1", [third.orderId]);
+    await db.query("UPDATE market_orders SET money = 'refund' WHERE id = $1", [hers.id]);
+    await expect(sweepOrders(full)).rejects.toThrow('no such order');
+    expect(pay.refunded(thirdRef)).toBe(1000);
+    expect((await get(abena.sessionToken, `/v1/market/orders/${hers.id}`)).json().order).toMatchObject({ step: 'refunded', money: 'refunded' });
+    expect((await get(abena.sessionToken, '/v1/market/library')).json().items).toEqual([]);
     // Taken off sale while someone is paying: nothing is given and the money goes back by itself.
     const late = await member('late@example.com', 'late.buyer');
     await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [late.userId, clock.toISOString()]);
@@ -469,6 +496,43 @@ describe('YuhMarket: orders', () => {
     const zuri = await member('zuri@example.com', 'zuri.k');
     const cart = (await post(zuri.sessionToken, '/v1/me/cart/changes', { changes: [{ kind: 'listing', id: `${id}:monthly`, qty: 1, state: 'in', at: clock.toISOString() }] })).json();
     expect(cart.items[0].problem.why).toBe('renews');
+  });
+
+  it('a renewed pack runs on from its paid day, renews even when its new seller is full, and giving one renewal back leaves the time before it', async () => {
+    const { id } = await sale();
+    await db.query(`UPDATE market_listings SET live = jsonb_set(live, '{prices}', '{"monthly": 300}') WHERE id = $1`, [id]);
+    const zuri = await member('zuri@example.com', 'zuri.k');
+    await db.query("UPDATE users SET country = 'US', email_confirmed_at = $2, phone_confirmed_at = $2 WHERE id = $1", [zuri.userId, clock.toISOString()]);
+    const full = { ...ctx(), environment: 'test', providers: { imageScan: images, payments: pay } } as unknown as AppContext;
+    const buy = async (key: string) => {
+      const o = (await post(zuri.sessionToken, '/v1/pay/orders', { kind: 'listing', id: `${id}:monthly`, key, seenMinor: 300 })).json();
+      const ref = (await db.query<{ partner_ref: string }>('SELECT partner_ref FROM pay_orders WHERE id = $1', [o.orderId]))[0]!.partner_ref;
+      pay.succeed(ref);
+      await sweepPayments(full);
+      return ref;
+    };
+    const until = async () => (await get(zuri.sessionToken, '/v1/market/library')).json().items[0]?.until;
+    const start = new Date(clock);
+    const month = (n: number): string => periodEnd(n > 1 ? new Date(month(n - 1)) : start, 'monthly').toISOString();
+    await buy('month-key-1');
+    expect(await until()).toBe(month(1));
+    // Ten open orders fill a new seller's hands for others, never for someone going on with their pack.
+    for (let n = 0; n < 10; n++) await db.query("INSERT INTO market_orders (id, number, kind, subject_id, buyer_id, seller_id, title, way, amount, currency, seller_gets, payment_ref, step, money, created_at, updated_at) SELECT 'ord_x' || $1, 'YS-X' || $1, kind, subject_id, buyer_id, seller_id, title, way, amount, currency, seller_gets, 'x' || $1, step, money, created_at, updated_at FROM market_orders WHERE payment_ref = 'pay-1'", [String(n)]);
+    const late = await member('late@example.com', 'late.buyer');
+    expect(await salePrice(db, id, 'monthly', late.userId)).toBeNull();
+    clock = new Date(clock.getTime() + 27 * day);
+    const again = await buy('month-key-2');
+    expect(await until()).toBe(month(2));
+    onOrderMoney(connected);
+    await db.query("UPDATE market_orders SET money = 'refund' WHERE buyer_id = $1 AND payment_ref = (SELECT id FROM pay_orders WHERE partner_ref = $2)", [zuri.userId, again]);
+    await sweepOrders(full).catch(() => undefined);
+    expect(pay.refunded(again)).toBe(300);
+    expect(await until()).toBe(month(1));
+    const renews = async () => (await db.query<{ ends_at: string | Date }>('SELECT ends_at FROM pay_renewals WHERE user_id = $1', [zuri.userId])).map((r) => new Date(r.ends_at).toISOString());
+    expect(await renews()).toEqual([month(1)]);
+    // Tickets never fill a seller's hands: one event sells many at once.
+    await db.query("UPDATE market_orders SET kind = 'ticket' WHERE id LIKE 'ord_x%'");
+    expect(await salePrice(db, id, 'monthly', late.userId)).not.toBeNull();
   });
 
   it('keeps saved items inside the person’s lists, and never shows them across a block', async () => {

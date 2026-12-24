@@ -1,0 +1,45 @@
+/**
+ * Mounted once with the app (build session M1): says when YuhShi was opened and where in the world the clock is, so
+ * quiet hours and round-ups follow someone who travels; keeps this device's address for alerts right; and opens what a
+ * tapped alert was about.
+ */
+import { useEffect, useRef } from 'react';
+import { useApp } from '../context';
+import { setUnread } from '../dots';
+import { onAlerts, pushNow, pushOff } from '../push';
+import { openNote } from '../push-open';
+import type { Navigate } from '../screens/Shell';
+
+export function PushHost({ nav }: { nav: Navigate }) {
+  const { session, snap, lang } = useApp();
+  const me = snap.status === 'signed-in' ? (snap.me?.userId ?? null) : null;
+  const online = snap.connection !== 'offline';
+  useEffect(() => {
+    if (!me || !online) return;
+    void session.api.post('/v1/me/push/here', { zone: Intl.DateTimeFormat().resolvedOptions().timeZone, lang });
+    void pushNow().then(async (a) => {
+      if (!a) return;
+      const r = await session.api.get<{ devices: { here: boolean }[] }>('/v1/me/push');
+      // On in the browser and here for this sign-in: told again, in case the address changed. Never switched on by itself.
+      if (r.ok && r.data.devices.some((d) => d.here)) void session.api.post('/v1/me/push/devices', { ...a, lang });
+    });
+  }, [session, me, online, lang]);
+  // Signed out here: this device forgets its address too, so nothing about anyone can show on it.
+  const was = useRef<string | null>(null);
+  useEffect(() => {
+    if (was.current && snap.status === 'signed-out') void pushOff().catch(() => undefined);
+    was.current = me;
+  }, [me, snap.status]);
+  useEffect(() => {
+    if (!me) return;
+    return onAlerts(
+      (t) => {
+        if (!t.url.startsWith('/notifications')) return nav.open('settings.notifications');
+        openNote(t.id);
+        nav.open('notifications');
+      },
+      () => void session.api.get<{ unread: number }>('/v1/notifications').then((r) => r.ok && setUnread(r.data.unread)),
+    );
+  }, [me, nav, session]);
+  return null;
+}

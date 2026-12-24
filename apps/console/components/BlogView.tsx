@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { blog, L, postChecks, type Check } from '@yuhshi/registers/blog';
+import { switches } from '@yuhshi/registers/switches';
 import { call } from '../lib/api';
 import { timesAround } from '../lib/blog';
 
@@ -13,7 +14,7 @@ import { timesAround } from '../lib/blog';
 type Brief = { id: string; title: string; status: string; author: string; authorId: string; submittedBy: string | null; updatedAt: string; publishAt: string | null; live: boolean };
 type Post = {
   id: string; slug: string; status: string; title: string; summary: string; words: string; inShort: string[]; cover: { id: string; alt: string } | null; topics: string[];
-  author: { id: string; name: string }; submittedBy: string | null; publishAt: string | null; embargoUntil: string | null; correction: string | null; live: boolean; letter: boolean; checks: Check[];
+  author: { id: string; name: string }; submittedBy: string | null; publishAt: string | null; embargoUntil: string | null; correction: string | null; live: boolean; letter: boolean; feature: string | null; checks: Check[];
 };
 type Topic = { id: string; name: string };
 
@@ -157,7 +158,7 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
   const [note, setNote] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const f = { title: useId(), summary: useId(), words: useId(), cover: useId(), alt: useId(), when: useId(), embargo: useId(), note: useId(), correction: useId() };
+  const f = { title: useId(), summary: useId(), words: useId(), cover: useId(), alt: useId(), when: useId(), embargo: useId(), note: useId(), correction: useId(), feature: useId() };
 
   useEffect(() => {
     void call<{ post: Post }>('GET', `/internal/v1/blog/posts/${id}`).then((r) => {
@@ -248,6 +249,18 @@ function BlogEditor({ id, me, topics, announce, onClose }: { id: string; me: str
             </label>
           ))}
         </fieldset>
+        <div className="field">
+          <label htmlFor={f.feature}>The service it is about</label>
+          <select id={f.feature} value={draft.feature ?? ''} onChange={(e) => change({ feature: e.target.value || null })}>
+            <option value="">None: everyone gets it</option>
+            {switches.features.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <p className="muted">Where that service is switched off, the post is left out of YuhLetter and of the card in the app.</p>
+        </div>
         <div className="field">
           <label htmlFor={f.words}>Words</label>
           <textarea id={f.words} value={draft.words} onChange={(e) => change({ words: e.target.value })} rows={16} />

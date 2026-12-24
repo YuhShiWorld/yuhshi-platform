@@ -14,7 +14,7 @@ import { languageByCode, orderKind, reportReason } from '@yuhshi/registers';
 import { market } from '@yuhshi/registers/market';
 import { findMatches } from '@yuhshi/registers/find';
 import { codeLength, isCode, newCode } from '@yuhshi/registers/links';
-import { changeDays, isWorkCategory, quoteProblem, work as W, workKept, type QuoteStage } from '@yuhshi/registers/work';
+import { changeDays, isWorkCategory, quoteProblem, work as W, workKept, workShare, type QuoteStage } from '@yuhshi/registers/work';
 import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { serveStored } from '../large-files';
@@ -75,7 +75,7 @@ async function moved(db: Db, now: Date, j: Job, by: string | null, o: { event?: 
 // ---- The money doors (session M5's pay.ts and entitlements.ts) ----
 
 /** What the checkout is told for one stage: only its buyer, only the next one, and only while the quote stands. Null: not now. */
-export async function stagePrice(db: Db, stageId: string, buyerId: string, now: Date): Promise<{ amount: number; currency: string; title: string; option: string; sellerId: string; sellerGets: number } | null> {
+export async function stagePrice(db: Db, stageId: string, buyerId: string, now: Date): Promise<{ amount: number; currency: string; title: string; option: string; sellerId: string; sellerGets: number; sellerShare: number } | null> {
   const s = (await db.query<Stage>('SELECT * FROM work_stages WHERE id = $1', [stageId]))[0];
   const j = s && (await db.query<Job>('SELECT * FROM work_jobs WHERE id = $1 AND buyer_id = $2', [s.job_id, buyerId]))[0];
   if (!s || !j || s.order_id) return null;
@@ -90,10 +90,10 @@ export async function stagePrice(db: Db, stageId: string, buyerId: string, now: 
     if (j.state !== 'agreed' || !o || !FINISHED.includes(o.step)) return null;
   }
   const plan = (await db.query<{ plan: string }>('SELECT pass_plan AS plan FROM users WHERE id = $1', [j.seller_id]))[0]?.plan ?? 'free';
-  return { amount: s.amount, currency: Q.currency, title: j.title, option: s.title, sellerId: j.seller_id, sellerGets: workKept(s.amount, plan) };
+  return { amount: s.amount, currency: Q.currency, title: j.title, option: s.title, sellerId: j.seller_id, sellerGets: workKept(s.amount, plan), sellerShare: workShare(plan) };
 }
 /** A paid stage: its order is made once for each payment, the seller's quote counts as accepting it, and its days start now. */
-export async function fulfilStage(ctx: AppContext, p: { userId: string; stageId: string; amount: number; currency: string; paymentRef: string }): Promise<Order> {
+export async function fulfilStage(ctx: AppContext, p: { userId: string; stageId: string; amount: number; currency: string; paymentRef: string; sellerGets?: number }): Promise<Order> {
   const now = ctx.now();
   return ctx.db.transaction(async (tx) => {
     const again = (await tx.query<Order>('SELECT * FROM market_orders WHERE payment_ref = $1', [p.paymentRef]))[0];
@@ -102,7 +102,7 @@ export async function fulfilStage(ctx: AppContext, p: { userId: string; stageId:
     const price = s && (await stagePrice(tx, s.id, p.userId, now));
     if (!s || !price) throw new Error('This stage can’t be paid now');
     const j = (await tx.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [s.job_id]))[0]!;
-    const { order } = await placePaidOrder(tx, now, { kind: 'service', subjectId: s.id, buyerId: p.userId, sellerId: j.seller_id, title: s.title && s.title !== j.title ? `${j.title}: ${s.title}` : j.title, way: 'once', terms: null, amount: p.amount, currency: p.currency, sellerGets: price.sellerGets, paymentRef: p.paymentRef });
+    const { order } = await placePaidOrder(tx, now, { kind: 'service', subjectId: s.id, buyerId: p.userId, sellerId: j.seller_id, title: s.title && s.title !== j.title ? `${j.title}: ${s.title}` : j.title, way: 'once', terms: null, amount: p.amount, currency: p.currency, sellerGets: p.sellerGets ?? price.sellerGets, paymentRef: p.paymentRef });
     await recordStep(tx, now, order.id, 'accepted', 'seller', j.seller_id);
     await tx.query('UPDATE work_stages SET order_id = $2, due_at = $3 WHERE id = $1', [s.id, order.id, later(now, s.days).toISOString()]);
     await tx.query("UPDATE work_jobs SET state = 'agreed', quote_until = NULL WHERE id = $1", [j.id]);

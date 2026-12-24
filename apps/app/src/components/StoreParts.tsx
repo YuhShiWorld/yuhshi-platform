@@ -10,6 +10,7 @@ import type { AppUse } from '@yuhshi/registers/store';
 import { borderWidth, iconSize, parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Icon, Text, useSpacing, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useSay } from '../market';
 import { appName, appPriceWords, kindWords, starSpoken, starWords, storeProblem, useWords, type StoreCard, type StoreInstall } from '../store';
 import { AppSheet } from './AppSheet';
 import { MarketTag } from './ListingCard';
@@ -32,7 +33,7 @@ export function AppRow({ app, onPress, pick = false }: { app: StoreCard; onPress
   const { w } = useApp();
   const { colors } = useTheme();
   const { compact } = useSpacing();
-  const price = appPriceWords(w, app);
+  const price = appPriceWords(w, useSay(), app);
   const facts = [starWords(w, app), kindWords(w, app.kind), ...(app.lite ? [w.t('store.onLite')] : [])];
   return (
     <Pressable

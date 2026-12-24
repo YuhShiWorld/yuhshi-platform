@@ -1,0 +1,177 @@
+/**
+ * Settings › Notifications, first part (registers/push.v1.json; build session M1): alerts on this device, quiet hours,
+ * names in alerts, the hour of the Keep up round-up and a holiday from Keep up news. What cannot work here says why.
+ */
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { push as P, type PushPrefs } from '@yuhshi/registers/push';
+import { space } from '@yuhshi/tokens';
+import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
+import type { WordKey } from '@yuhshi/i18n';
+import { useApp } from '../context';
+import { pushOff, pushOn, pushState, type PushState } from '../push';
+import { Padded, Section } from './Chrome';
+
+declare module '../settings' {
+  interface Prefs {
+    /** The card about alerts was answered with Not now (device only). */
+    pushAsked?: boolean;
+  }
+}
+type View_ = { key: string; shared: boolean; prefs: PushPrefs; devices: { id: string; kind: string; name: string | null; here: boolean }[] };
+
+/** What is switched on, and switching it, shared by Settings and the card in Notifications. */
+export function usePush() {
+  const { session, lang, w } = useApp();
+  const [state, setState] = useState<PushState | null>(null);
+  const [data, setData] = useState<View_ | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const [s, r] = await Promise.all([pushState(), session.api.get<View_>('/v1/me/push')]);
+    setState(s);
+    if (r.ok) setData(r.data);
+    else setProblem(w.t('notifications.needsConnection'));
+  }, [session, w]);
+  useEffect(() => void load(), [load]);
+  const here = data?.devices.find((d) => d.here) ?? null;
+  const send = async (path: string, body: object) => {
+    const r = await session.api.post<View_>(path, body);
+    if (r.ok) setData(r.data);
+    setProblem(r.ok ? null : (r.message ?? w.t('push.failed')));
+    return r.ok;
+  };
+  return {
+    // On only when both the device and YuhShi say so.
+    state: state === 'on' && data && !here ? ('off' as const) : state, data, problem, busy, send,
+    turnOn: async () => {
+      if (!data) return false;
+      setBusy(true);
+      setProblem(null);
+      try {
+        const a = await pushOn(data.key);
+        const ok = a ? await send('/v1/me/push/devices', { ...a, lang }) : false;
+        if (!a) setProblem((await pushState()) === 'blocked' ? null : w.t('push.failed'));
+        setState(await pushState());
+        return ok;
+      } catch {
+        setProblem(w.t('push.failed'));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    turnOff: async () => {
+      setBusy(true);
+      // YuhShi forgets the address first, so nothing more is sent even if the browser keeps it.
+      if (await send('/v1/me/push/devices/remove', {})) {
+        await pushOff().catch(() => undefined);
+        setState('off');
+      }
+      setBusy(false);
+    },
+  };
+}
+
+export function PushSettings() {
+  const { w, session } = useApp();
+  const push = usePush();
+  const [tested, setTested] = useState<string | null>(null);
+  const { state, data } = push;
+  if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
+  const p = data.prefs;
+  const set = (x: object) => void push.send('/v1/me/push/prefs', x);
+  const time = (h: number) => new Intl.DateTimeFormat(w.lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h)));
+  const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: time(h) }));
+  const holiday = p.holidayUntil && Date.parse(p.holidayUntil) > Date.now() ? p.holidayUntil : null;
+  const others = data.devices.filter((d) => !d.here);
+  const words: WordKey = data.shared ? 'push.shared' : state === 'on' ? 'push.on' : state === 'off' ? 'push.off' : (`push.${state}` as WordKey);
+  const can = !data.shared && (state === 'on' || state === 'off');
+  const test = async () => {
+    const r = await session.api.post('/v1/me/push/test', {});
+    setTested(r.ok ? w.t('push.testSent') : (r.message ?? w.t('push.failed')));
+  };
+  return (
+    <>
+      <Section title={w.t('push.title')}>
+        <Padded>
+          <View style={{ gap: space.md, paddingVertical: space.md }}>
+            <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`push-${data.shared ? 'shared' : state}`}>{w.t(words)}</Text>
+            {can ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                {state === 'on' ? (
+                  <>
+                    <Button size="sm" variant="secondary" label={w.t('push.test')} onPress={() => void test()} testID="push-test" />
+                    <Button size="sm" variant="ghost" label={w.t('push.turnOff')} loading={push.busy} onPress={() => void push.turnOff()} testID="push-turn-off" />
+                  </>
+                ) : (
+                  <Button size="sm" icon="notifications" label={w.t('push.turnOn')} loading={push.busy} onPress={() => void push.turnOn()} testID="push-turn-on" />
+                )}
+              </View>
+            ) : null}
+            {push.problem ?? tested ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="push-note">{push.problem ?? tested}</Text> : null}
+          </View>
+        </Padded>
+        {others.length ? <Padded><Text variant="label.control" tone="secondary">{w.t('push.others')}</Text></Padded> : null}
+        {others.map((d) => {
+          const name = d.name ?? w.t('push.device');
+          return <Row key={d.id} icon={d.kind === 'web' ? 'world' : 'notifications'} title={name} trailing={<Button size="sm" variant="ghost" label={w.t('push.stop')} accessibilityLabel={w.t('push.removeFrom', { name })} onPress={() => void push.send('/v1/me/push/devices/remove', { id: d.id })} testID={`push-remove-${d.id}`} />} testID={`push-device-${d.id}`} />;
+        })}
+        <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
+        <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
+        {p.quiet ? (
+          <Padded>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.md }}>
+              {(['from', 'to'] as const).map((k) => (
+                <View key={k} style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xs }}>
+                  <Text variant="label.control" aria-hidden>{w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')}</Text>
+                  <Choice flush order={{ fixed: 'scale' }} label={w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')} options={hours.filter((h) => h.value !== String(p.quiet![k === 'from' ? 'to' : 'from']))} value={String(p.quiet![k])} onChange={(h) => set({ quiet: { ...p.quiet!, [k]: Number(h) } })} testID={`push-quiet-${k}`} />
+                </View>
+              ))}
+            </View>
+          </Padded>
+        ) : null}
+      </Section>
+      <Section title={w.t('news.title')}>
+        <Padded>
+          <View style={{ gap: space.xs, paddingVertical: space.md }}>
+            <Text variant="label.control" aria-hidden>{w.t('push.roundUpHour')}</Text>
+            <Choice flush order={{ fixed: 'scale' }} label={w.t('push.roundUpHour')} options={hours} value={String(p.roundUpHour)} onChange={(h) => set({ roundUpHour: Number(h) })} testID="push-round-up" />
+            <Text variant="label.control" aria-hidden style={{ paddingTop: space.md }}>{w.t('push.holiday')}</Text>
+            {holiday ? (
+              <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+                <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID="push-holiday-until">{w.t('push.holidayUntil', { date: w.date(holiday, { dateStyle: 'medium' }) })}</Text>
+                <Button size="sm" variant="secondary" label={w.t('push.holidayEnd')} onPress={() => set({ holidayUntil: null })} testID="push-holiday-end" />
+              </View>
+            ) : (
+              <Choice flush layout="menu" order={{ fixed: 'scale' }} label={w.t('push.holiday')} options={[{ value: '0', label: w.t('push.holidayOff') }, ...P.holidayDays.map((d) => ({ value: String(d), label: w.t(`push.holidayDays.${d}` as WordKey) }))]} value="0" onChange={(d) => d !== '0' && set({ holidayDays: Number(d) })} testID="push-holiday" />
+            )}
+          </View>
+        </Padded>
+      </Section>
+    </>
+  );
+}
+
+/** Once, at the top of Notifications, where it makes sense: never a pop-up, and Not now is the end of it on this device. */
+export function PushCard() {
+  const { w, prefs, setPrefs } = useApp();
+  if (prefs.pushAsked) return null;
+  return <Ask onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
+}
+function Ask({ onDone, words }: { onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
+  const push = usePush();
+  if (push.state !== 'off' || !push.data || push.data.shared) return null;
+  return (
+    <Padded>
+      <View style={{ gap: space.sm, paddingVertical: space.md }} testID="push-card">
+        <Text variant="body.primary" style={{ fontWeight: '700' }}>{words.title}</Text>
+        <Text variant="body.secondary" tone="secondary">{push.problem ?? words.body}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          <Button size="sm" label={words.on} loading={push.busy} onPress={() => void push.turnOn().then((ok) => ok && onDone())} testID="push-card-on" />
+          <Button size="sm" variant="ghost" label={words.no} onPress={onDone} testID="push-card-no" />
+        </View>
+      </View>
+    </Padded>
+  );
+}

@@ -69,7 +69,7 @@ export const plans: Record<string, Plan> = {
   chats: shared(['a_id', 'b_id']), chat_messages: shared('sender_id', { why: 'The other person keeps the conversation.' }), chat_sign_settings: del('user_id'),
   chat_translations: none('Goes with its message.'), chat_versions: none('Earlier words of a message, deleted by themselves.'), chat_staff_looks: none('Which reported message staff looked at.', ['staff_id']),
   exchanges: shared(['asker_id', 'partner_id', 'asked_to'], { others: ['ended_by'] }), exchange_turns: shared('user_id'), exchange_feedback: del(['user_id', 'about_id'], { notGiven: 'Feedback about a person is private to its writer; yours is in your YuhShis.' }), passport_stamps: del('user_id'),
-  now_queue: del('user_id'), now_calls: shared(['a_id', 'b_id'], { others: ['ended_by'], notGiven: 'Only that a call was held; no sound or picture is kept.' }), now_signals: del('to_id', { notGiven: 'Technical messages of a call that has ended.' }), now_evidence: none('Kept with a report, deleted by its own date.'),
+  now_queue: del('user_id'), now_waitlist: del('user_id', { notGiven: 'Only that you asked to be told when YuhHop opens in your country.' }), now_calls: shared(['a_id', 'b_id'], { others: ['ended_by'], notGiven: 'Only that a call was held; no sound or picture is kept.' }), now_signals: del('to_id', { notGiven: 'Technical messages of a call that has ended.' }), now_evidence: none('Kept with a report, deleted by its own date.'),
   go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
   pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'),
   kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: del('author_id', { others: ['hidden_by'] }),
@@ -82,6 +82,10 @@ export const plans: Record<string, Plan> = {
   // Learning, exploring, market
   learn_courses: special('teacher_id', 'Closed; stays only for people who have it.', {}), learn_course_lessons: none('Goes with its YuhCourse.'), learn_enrolments: del('user_id'), learn_lessons: none('Goes with its video.'), learn_progress: del('user_id'), learn_questions: del('user_id'), learn_ratings: del('user_id', { others: ['target_id'] }),
   explore_experiences: special('host_id', 'Closed and unnamed where someone took part; otherwise deleted.'), explore_sessions: none('Goes with its YuhExplore.'), explore_people: del('user_id'),
+  // Inviting friends: the invitations go with their maker; who joined from one goes when either of them leaves.
+  invites: del('user_id'), invite_joins: del(['user_id', 'inviter_id']),
+  // YuhShi Day: a stamp someone else has still says they met "Deleted account".
+  day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Which part of YuhShi Day staff paused, and why.', ['by_id', 'resumed_by']),
   market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
   market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),
 
@@ -104,6 +108,7 @@ export const plans: Record<string, Plan> = {
 
   // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
+  push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),
   support_cases: del('user_id'), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']),
 
   // Feedback and wording
@@ -124,9 +129,6 @@ export const plans: Record<string, Plan> = {
   work_jobs: shared(['buyer_id', 'seller_id'], { why: 'The other person keeps the work.' }), work_stages: none('Goes with its work.'), work_notes: shared('user_id', { why: 'The other person keeps the messages.' }), work_deliveries: none('Goes with its work.'),
   work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
-  // The fourth join (M, 2026-12-24): YuhHop's waiting list (M2's wording) and YuhShi Day (M4: say in your notes if any is wrong).
-  now_waitlist: del('user_id', { notGiven: 'Only that you asked to be told when YuhHop opens in your country.' }),
-  day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Staff pausing a part of YuhShi Day.', ['by_id', 'resumed_by']),
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */

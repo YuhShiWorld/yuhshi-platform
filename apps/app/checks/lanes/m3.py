@@ -229,12 +229,15 @@ def work(setup, method, path, q):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    # Prices in the buyer's own money, in one with long numbers.
+    if setup.startswith('m3') and path == '/v1/pay/rate':
+        return 200, {'ok': True, 'currency': 'NGN', 'rate': 1523.4}
     if path.startswith('/v1/work') and api.signed_in:
         return work(setup, method, path, parse_qs(urlparse(req.url).query))
     if path.startswith('/v1/store') and api.signed_in:
         return store(setup, method, path, parse_qs(urlparse(req.url).query))
     if setup == 'm3-item-pay' and path == '/v1/pay/price':
-        return 200, {'ok': True, 'owned': False, 'kind': 'listing', 'id': 'lst_4:personal', 'title': 'Sahel Display', 'amountMinor': 1499, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
+        return 200, {'ok': True, 'owned': False, 'kind': 'listing', 'id': 'lst_4:personal', 'title': 'Sahel Display', 'amountMinor': 2283600, 'currency': 'NGN', 'usdMinor': 1499, 'open': True, 'test': True, 'missing': []}
     if setup == 'm3-lists' and re.match(r'^/v1/(me|people/[^/]+)/lists', path):
         own = {'id': 'svl_1', 'kind': 'own', 'name': 'Recipes for the family weekend', 'visibility': 'public', 'count': 0, 'cover': None, 'sort': 'newest', 'things': 3}
         lists = [{'id': k, 'kind': k, 'name': None, 'visibility': 'private', 'count': n, 'cover': None, 'sort': 'newest', 'things': t} for k, n, t in (('later', 2, 1), ('favourites', 4, 0))] + [own]

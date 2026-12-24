@@ -80,7 +80,7 @@ export function WorkOffers({ nav }: { nav: Navigate }) {
             </Section>
           ) : null}
           <Section title={w.t('market.checks')} hint={w.t(s.approved ? 'market.checksDone' : 'market.checksHint')}>
-            {(['identity', 'payout'] as const).map((k) => <Row key={k} icon={s[k] ? 'check' : 'pending'} title={w.t(`market.check.${k}` as WordKey)} detail={w.t(s[k] ? 'market.checkPassed' : 'market.checkPartner')} testID={`work-check-${k}`} />)}
+            {(['identity', 'payout'] as const).map((k) => <Row key={k} icon={s[k] ? 'check' : 'pending'} title={w.t(`market.check.${k}` as WordKey)} detail={w.t(s[k] ? 'market.checkPassed' : 'market.checkGo')} {...(s[k] ? {} : { onPress: () => nav.open('profile.getting-paid') })} testID={`work-check-${k}`} />)}
             <Row icon={s.approved ? 'check' : 'pending'} title={w.t('market.check.people')} detail={w.t(s.approved ? 'market.checkPassed' : 'market.checkPeopleHint')} testID="work-check-people" />
           </Section>
           <Padded>

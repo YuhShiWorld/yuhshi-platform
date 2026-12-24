@@ -5,7 +5,7 @@ import billingRegister from '../../../registers/billing.v1.json';
 /** Paying for things in YuhShi (registers/billing.v1.json). Prices come from @yuhshi/contracts, never from here. */
 export const billing = billingRegister;
 
-export type PayKind = 'plan' | 'listing' | 'course' | 'ticket' | 'hours' | 'gift' | 'app' | 'event-extras';
+export type PayKind = 'plan' | 'listing' | 'course' | 'ticket' | 'hours' | 'gift' | 'app' | 'event-extras' | 'work';
 export const isPayKind = (k: unknown): k is PayKind => (billingRegister.kinds as unknown[]).includes(k);
 
 /** What may go into YuhCart: never anything that renews, gifts or YuhWork (`billing.cart`). */

@@ -1,6 +1,7 @@
 /** Rules "now" and "gender-matching" (owner, 2026-12-09). */
 import { describe, expect, it } from 'vitest';
-import { adBetweenMatches, allowedPreference, callHeight, canMatch, dailyCallsLeft, now, nowOpen, type Seeker } from '../src/now';
+import { adBetweenMatches, allowedPreference, callHeight, canMatch, dailyCallsLeft, now, type Seeker } from '../src/now';
+import { launchBarMissing } from '../src/launch-bar';
 
 const p = (o: Partial<Seeker>): Seeker => ({ userId: 'u', gender: null, wants: 'anyone', countries: [], country: 'NG', learning: null, speaks: [], ...o });
 
@@ -11,7 +12,8 @@ describe('YuhHop', () => {
   });
   it('stays closed everywhere until all four launch conditions are met', () => {
     expect(now.launchBar.items).toHaveLength(4);
-    expect(nowOpen('NG')).toBe(false);
+    expect(launchBarMissing()).not.toHaveLength(0);
+    expect(launchBarMissing(Object.fromEntries(Object.keys(now.launchBar.status).map((k) => [k, true])))).toEqual([]);
   });
   it('matches different countries, each side’s countries and languages', () => {
     expect(canMatch(p({ userId: 'a', country: 'NG' }), p({ userId: 'b', country: 'NG' }))).toBe(false);
@@ -33,10 +35,10 @@ describe('gender-based matching', () => {
     expect(canMatch(p({ userId: 'a', country: 'NG', gender: 'man', wants: 'women' }), p({ userId: 'b', country: 'BR', gender: 'woman', wants: 'women' }))).toBe(false);
   });
   it('is off in every country until counsel clears it; then Plus, and women-only free for women', () => {
-    expect(allowedPreference({ asked: 'women', gender: 'woman', plus: false, country: 'NG' })).toBe('anyone');
-    expect(allowedPreference({ asked: 'women', gender: 'woman', plus: false, country: 'NG', preview: true })).toBe('women');
-    expect(allowedPreference({ asked: 'women', gender: 'man', plus: false, country: 'NG', preview: true })).toBe('anyone');
-    expect(allowedPreference({ asked: 'men', gender: 'woman', plus: true, country: 'NG', preview: true })).toBe('men');
+    expect(allowedPreference({ asked: 'women', gender: 'woman', plus: false, open: false })).toBe('anyone');
+    expect(allowedPreference({ asked: 'women', gender: 'woman', plus: false, open: true })).toBe('women');
+    expect(allowedPreference({ asked: 'women', gender: 'man', plus: false, open: true })).toBe('anyone');
+    expect(allowedPreference({ asked: 'men', gender: 'woman', plus: true, open: true })).toBe('men');
     expect(now.gender.choices).toContain('prefer-not-to-say');
   });
 });

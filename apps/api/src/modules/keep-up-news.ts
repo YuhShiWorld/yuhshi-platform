@@ -1,0 +1,151 @@
+import type { FastifyInstance } from 'fastify';
+import type { Db } from '@yuhshi/db';
+import { deliveryFor, newKeepUp, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
+import { notifications as N } from '@yuhshi/registers/notifications';
+import { clockIn, isQuiet, push, pushPrefs, roundUpAt, type PushPrefs } from '@yuhshi/registers/push';
+import { requireUser } from '../auth';
+import { fail, type AppContext } from '../server';
+import { notify, type News } from './notifications';
+import { keepUpsOnly, maySee, people, type Post } from './posts';
+
+/**
+ * News from the people you keep up with, exactly as Keep up settings say (build-brief-2026-12-17-keep-up-settings.md,
+ * LOCKED): right away, in a daily or weekly round-up at your hour on your own clock, or not at all. YuhShi never picks.
+ * Nothing you may not see, nothing across a block, one notice an hour for each person, never a count, and nobody ever
+ * learns what anyone else chose. Live comes by itself when a YuhPub starts (modules/pub.ts).
+ */
+const MINUTE = 60_000;
+const DAY = 24 * 3600_000;
+type Thing = { owner: string; kind: string; what: 'video' | 'event' | 'listing'; id: string; at: string };
+/** What someone posted in this time: videos shown to others, YuhEvents and YuhMarket items. */
+async function things(db: Db, from: string, to: string, owners: string[] | null = null): Promise<Thing[]> {
+  const who = (col: string) => `($3::text[] IS NULL OR ${col} = ANY($3))`;
+  const rows = [
+    ...(await db.query<Thing & { format: string; text: boolean }>(`SELECT owner_id AS owner, id, posted_at AS at, format, card IS NOT NULL AS text FROM video_posts WHERE status = 'posted' AND visibility IN ('everyone', 'connected') AND posted_at > $1 AND posted_at <= $2 AND ${who('owner_id')}`, [from, to, owners])).map((v) => ({ owner: v.owner, id: v.id, at: v.at, what: 'video' as const, kind: v.format === 'yarns' ? (v.text ? 'text-yarns' : 'yarns') : v.format === 'lessons' ? 'lessons' : 'glints' })),
+    ...(await db.query<Thing>(`SELECT host_id AS owner, id, created_at AS at FROM yuh_events WHERE space_id IS NULL AND cancelled_at IS NULL AND created_at > $1 AND created_at <= $2 AND ${who('host_id')}`, [from, to, owners])).map((e) => ({ ...e, what: 'event' as const, kind: 'events' })),
+    ...(await db.query<Thing>(`SELECT owner_id AS owner, id, listed_at AS at FROM market_listings WHERE live IS NOT NULL AND paused_at IS NULL AND taken_down_at IS NULL AND listed_at > $1 AND listed_at <= $2 AND ${who('owner_id')}`, [from, to, owners])).map((l) => ({ ...l, what: 'listing' as const, kind: 'listings' })),
+  ];
+  return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() })).sort((a, b) => a.at.localeCompare(b.at));
+}
+async function maySeeThing(db: Db, me: string, t: Pick<Thing, 'what' | 'id' | 'owner'>, now: Date): Promise<boolean> {
+  if ((await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, t.owner])).length) return false;
+  if (t.what === 'video') {
+    const v = (await db.query<Post>('SELECT * FROM video_posts WHERE id = $1', [t.id]))[0];
+    if (!v || !(await maySee(db, me, v))) return false;
+    if (v.format !== 'yarns') return true;
+    // A YuhYarn is gone after its day, and someone whose YuhYarns you paused leaves your rows.
+    return now.getTime() - new Date(v.posted_at!).getTime() < DAY && !(await db.query('SELECT 1 FROM yarn_pauses WHERE user_id = $1 AND creator_id = $2', [me, t.owner])).length;
+  }
+  if (t.what === 'event') {
+    const e = (await db.query<{ audience: string }>('SELECT audience FROM yuh_events WHERE id = $1 AND cancelled_at IS NULL AND starts_at > $2', [t.id, now.toISOString()]))[0];
+    return !!e && (e.audience === 'public' || (await keepUpsOnly(db, me, t.owner)));
+  }
+  return (await db.query('SELECT 1 FROM market_listings WHERE id = $1 AND live IS NOT NULL AND paused_at IS NULL AND taken_down_at IS NULL', [t.id])).length > 0;
+}
+
+type Reader = { user_id: string; creator_id: string; since: string | Date; setting: KeepUpSetting | null; prefs: unknown; zone: string | null; seen: string | Date | null };
+const READERS = `SELECT k.user_id, k.creator_id, k.at AS since, s.setting, u.push_prefs AS prefs, u.push_zone AS zone, u.push_seen_at AS seen
+  FROM keep_up k JOIN users u ON u.id = k.user_id LEFT JOIN keep_up_settings s ON s.user_id = k.user_id AND s.target_kind = 'person' AND s.target_id = k.creator_id`;
+/** Someone who hasn't opened YuhShi for 30 days hears once a week, until they come back. */
+const away = (r: Pick<Reader, 'seen'>, now: Date) => r.seen !== null && now.getTime() - new Date(r.seen).getTime() > N.keepUp.inactiveDays * DAY;
+const onHoliday = (p: PushPrefs, now: Date) => p.holidayUntil !== null && Date.parse(p.holidayUntil) > now.getTime();
+
+/** When this thing reaches this person. Quiet hours count only for what would come right away. */
+function timingOf(r: Reader, p: PushPrefs, kind: string, quietHours: boolean, now: Date): KeepUpTiming | null {
+  const t = deliveryFor(r.setting ?? newKeepUp('person'), kind, { now, quietHours, teen: false });
+  return t && away(r, now) ? 'weekly' : t;
+}
+
+/** Every minute: what came since the last time, to the people who want it right away. */
+export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
+  const { db } = ctx;
+  const now = ctx.now();
+  // One copy of the server takes each stretch of time; the very first start tells nobody about old things.
+  const from = await db.transaction(async (tx) => {
+    const was = (await tx.query<{ at: string | Date }>('SELECT at FROM push_news WHERE id = 1 FOR UPDATE'))[0];
+    await tx.query('INSERT INTO push_news (id, at) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET at = GREATEST(push_news.at, EXCLUDED.at)', [now.toISOString()]);
+    return was ? new Date(was.at) : null;
+  });
+  if (!from) return { told: 0 };
+  let told = 0;
+  for (const t of await things(db, from.toISOString(), now.toISOString())) {
+    for (const r of await db.query<Reader>(`${READERS} WHERE k.creator_id = $1`, [t.owner])) {
+      const p = pushPrefs(r.prefs);
+      if (onHoliday(p, now)) continue;
+      let timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(r.zone, now).hour), now);
+      if (!timing) continue;
+      // The first new thing from someone you just kept up with comes right away, so you feel the Keep up worked.
+      if (timing !== 'now' && !away(r, now) && !isQuiet(p, clockIn(r.zone, now).hour)) {
+        const first = (await things(db, new Date(r.since).toISOString(), t.at, [t.owner]))[0];
+        if (first?.id === t.id) timing = 'now';
+      }
+      if (timing !== 'now' || !(await maySeeThing(db, r.user_id, t, now))) continue;
+      // No floods: several close together are one notice, never a count.
+      const lately = new Date(now.getTime() - N.keepUp.noFlood.withinMinutes * MINUTE).toISOString();
+      if ((await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND at > $3 LIMIT 1", [r.user_id, t.owner, lately])).length) continue;
+      await db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND subject = $2 AND read_at IS NULL", [r.user_id, t.owner]);
+      if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, now })) told += 1;
+    }
+  }
+  return { told };
+}
+
+/** Every five minutes: round-ups whose hour has come on the person's own clock. One calm notice, once a day at most. */
+export async function sendRoundUps(ctx: AppContext): Promise<{ sent: number }> {
+  const { db } = ctx;
+  const now = ctx.now();
+  let sent = 0;
+  // 20 hours, not 24, so an hour chosen earlier or a flight east never skips a day.
+  const due = await db.query<{ id: string; prefs: unknown; zone: string | null; last: string | Date | null }>('SELECT u.id, u.push_prefs AS prefs, u.push_zone AS zone, u.push_round_up_at AS last FROM users u WHERE (u.push_round_up_at IS NULL OR u.push_round_up_at < $1) AND EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = u.id) LIMIT 5000', [new Date(now.getTime() - 20 * 3600_000).toISOString()]);
+  for (const u of due) {
+    const p = pushPrefs(u.prefs);
+    const local = clockIn(u.zone, now);
+    if (local.hour !== roundUpAt(p)) continue;
+    if (!(await db.query('UPDATE users SET push_round_up_at = $2 WHERE id = $1 AND push_round_up_at IS NOT DISTINCT FROM $3 RETURNING id', [u.id, now.toISOString(), u.last === null ? null : new Date(u.last).toISOString()])).length || onHoliday(p, now)) continue;
+    const readers = await db.query<Reader>(`${READERS} WHERE k.user_id = $1`, [u.id]);
+    const by = new Map(readers.map((r) => [r.creator_id, r]));
+    const weekly = local.weekday === push.roundUp.weeklyDay;
+    const days = weekly ? 7 : 1;
+    // What was told right away already is not told twice.
+    const told = new Set((await db.query<{ link: { news?: News[] } }>("SELECT link FROM notifications WHERE user_id = $1 AND kind = 'keep-up-new' AND at > $2", [u.id, new Date(now.getTime() - 8 * DAY).toISOString()])).flatMap((n) => (n.link.news ?? []).map((x) => x[1])));
+    const news: News[] = [];
+    for (const t of await things(db, new Date(now.getTime() - days * DAY).toISOString(), now.toISOString(), [...by.keys()])) {
+      const r = by.get(t.owner)!;
+      if (told.has(t.id) || t.at < new Date(r.since).toISOString()) continue;
+      // What came in quiet hours didn't ring, so it is here instead.
+      const timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(u.zone, new Date(t.at)).hour), now);
+      const fits = timing === 'weekly' ? weekly : timing === 'daily' && now.getTime() - Date.parse(t.at) <= DAY;
+      if (fits && news.length < push.roundUp.most && (await maySeeThing(db, u.id, t, now))) news.push([t.what, t.id]);
+    }
+    if (news.length && (await notify(db, { userId: u.id, kind: 'keep-up-round-up', subject: `round-up:${local.date}`, link: { news }, now }))) sent += 1;
+  }
+  return { sent };
+}
+
+export function keepUpNewsModule(ctx: AppContext) {
+  const { db } = ctx;
+  return async (app: FastifyInstance) => {
+    /** What a notice from Keep ups holds, by person and oldest first; only what may still be seen. */
+    app.get<{ Params: { id: string } }>('/v1/me/keep-up-news/:id', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      const now = ctx.now();
+      const n = (await db.query<{ link: { news?: News[] }; at: string | Date }>("SELECT link, at FROM notifications WHERE id = $1 AND user_id = $2 AND kind IN ('keep-up-new', 'keep-up-round-up')", [req.params.id, me]))[0];
+      if (!n) return fail(reply, 'notFound', 'This round-up isn’t available any more.');
+      const ids = (what: string) => (n.link.news ?? []).filter((x) => x[0] === what).map((x) => x[1]);
+      const videos = await db.query<Post>('SELECT * FROM video_posts WHERE id = ANY($1)', [ids('video')]);
+      const events = await db.query<{ id: string; host_id: string; title: string; starts_at: string | Date; created_at: string | Date }>('SELECT id, host_id, title, starts_at, created_at FROM yuh_events WHERE id = ANY($1)', [ids('event')]);
+      const listings = await db.query<{ id: string; owner_id: string; live: { title?: string }; listed_at: string | Date }>('SELECT id, owner_id, live, listed_at FROM market_listings WHERE id = ANY($1) AND live IS NOT NULL', [ids('listing')]);
+      const all = [
+        ...videos.map((v) => ({ owner: v.owner_id, what: 'video' as const, id: v.id, format: v.format, title: v.title ?? v.topic ?? null, wide: v.width > v.height, startsAt: null as string | null, at: new Date(v.posted_at ?? v.created_at).toISOString() })),
+        ...events.map((e) => ({ owner: e.host_id, what: 'event' as const, id: e.id, format: 'event', title: e.title as string | null, wide: false, startsAt: new Date(e.starts_at).toISOString() as string | null, at: new Date(e.created_at).toISOString() })),
+        ...listings.map((l) => ({ owner: l.owner_id, what: 'listing' as const, id: l.id, format: 'listing', title: l.live.title ?? null, wide: false, startsAt: null as string | null, at: new Date(l.listed_at).toISOString() })),
+      ].sort((a, b) => a.at.localeCompare(b.at));
+      const shown: typeof all = [];
+      for (const t of all) if (await maySeeThing(db, me, t, now)) shown.push(t);
+      const who = await people(db, [...new Set(shown.map((t) => t.owner))], now);
+      const groups = [...new Set(shown.map((t) => t.owner))].map((o) => ({ person: who.get(o) ?? null, things: shown.filter((t) => t.owner === o).map(({ owner: _o, ...t }) => t) }));
+      return reply.send({ ok: true, at: new Date(n.at).toISOString(), groups });
+    });
+  };
+}

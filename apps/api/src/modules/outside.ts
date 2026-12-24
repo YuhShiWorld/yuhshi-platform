@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { partnersOn } from '../switches';
 import { newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { vaultName } from '@yuhshi/providers';
@@ -80,6 +81,7 @@ export function outsideModule(ctx: AppContext) {
     )[0];
     if (!row?.last_test_ok || !row.countries.length) return false;
     if (country && !row.countries.includes(country)) return false;
+    if (!(await partnersOn(ctx.db, [PROVIDERS[p].connector], country)).length) return false;
     return (await creds(p)) !== null;
   }
 
