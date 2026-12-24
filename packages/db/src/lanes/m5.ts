@@ -482,4 +482,144 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN pass_given text;
     `,
   },
+  {
+    id: 'm5_013_ads',
+    sql: `
+      -- YuhAds (registers/ads.v1.json). An ad belongs to a business; the person who made it is the one whose listing,
+      -- event or lesson it can promote. Money is counted in thousandths of a US cent.
+      CREATE TABLE ads (
+        id           text        PRIMARY KEY,
+        org_id       text        REFERENCES orgs (id) ON DELETE SET NULL,
+        maker_id     text        REFERENCES users (id),
+        name         text        NOT NULL,
+        format       text        NOT NULL,
+        thing_kind   text,
+        thing_id     text,
+        link         text,
+        link_host    text,
+        link_at      timestamptz,
+        headline     text        NOT NULL DEFAULT '',
+        words        text        NOT NULL DEFAULT '',
+        lang         text        NOT NULL,
+        subject      text,
+        search_words text[]      NOT NULL DEFAULT '{}',
+        countries    text[]      NOT NULL DEFAULT '{}',
+        languages    text[]      NOT NULL DEFAULT '{}',
+        topics       text[]      NOT NULL DEFAULT '{}',
+        pay_by       text        NOT NULL DEFAULT 'views' CHECK (pay_by IN ('views', 'clicks', 'done')),
+        -- A moving picture: one of the maker's own posted videos.
+        video_id     text,
+        -- A sponsored mission: its own YuhTopic and the reward in words.
+        tag          text,
+        reward       text        NOT NULL DEFAULT '',
+        bid_cents    integer     NOT NULL,
+        daily_cents  integer     NOT NULL,
+        starts_on    date        NOT NULL,
+        ends_on      date,
+        state        text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'checking', 'fix', 'team', 'declined', 'running', 'ended', 'gone')),
+        checks       jsonb       NOT NULL DEFAULT '[]',
+        reason       text,
+        note         text,
+        paused       boolean     NOT NULL DEFAULT false,
+        -- Makes the codes that count people reached for this ad alone; gone with the ad.
+        key          text,
+        sent_at      timestamptz,
+        decided_at   timestamptz,
+        created_at   timestamptz NOT NULL,
+        updated_at   timestamptz NOT NULL
+      );
+      CREATE INDEX ads_org ON ads (org_id, created_at);
+      CREATE INDEX ads_running ON ads (format) WHERE state = 'running';
+      CREATE INDEX ads_waiting ON ads (sent_at) WHERE state IN ('checking', 'team');
+      CREATE INDEX ads_maker ON ads (maker_id);
+      -- Who decided what about an ad, and why. Kept as long as the ad's payment records.
+      CREATE TABLE ad_decisions (
+        id     bigserial   PRIMARY KEY,
+        ad_id  text        NOT NULL,
+        did    text        NOT NULL CHECK (did IN ('approve', 'decline', 'stop')),
+        reason text,
+        note   text,
+        by_id  text        REFERENCES users (id),
+        at     timestamptz NOT NULL
+      );
+      -- Money a business added, used from the oldest on.
+      CREATE TABLE ad_money (
+        order_id    text        PRIMARY KEY REFERENCES pay_orders (id),
+        org_id      text        NOT NULL,
+        user_id     text        NOT NULL REFERENCES users (id),
+        paid_cents  integer     NOT NULL,
+        left_milli  bigint      NOT NULL CHECK (left_milli >= 0),
+        -- What the ledger already says was used, in cents.
+        posted_cents integer    NOT NULL DEFAULT 0,
+        back_cents  integer     NOT NULL DEFAULT 0,
+        told        boolean     NOT NULL DEFAULT false,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX ad_money_org ON ad_money (org_id, at);
+      -- An ad handed to a screen, until it is seen or tapped; gone the next day. who is the ad's own code, never an id.
+      CREATE TABLE ad_shows (
+        id         text        PRIMARY KEY,
+        ad_id      text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        who        text        NOT NULL,
+        pay_by     text        NOT NULL,
+        milli      integer     NOT NULL,
+        at         timestamptz NOT NULL,
+        seen_at    timestamptz,
+        tapped_at  timestamptz
+      );
+      CREATE INDEX ad_shows_at ON ad_shows (at);
+      CREATE TABLE ad_reach (
+        ad_id text    NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        who   text    NOT NULL,
+        day   date    NOT NULL,
+        n     integer NOT NULL,
+        PRIMARY KEY (ad_id, day, who)
+      );
+      CREATE TABLE ad_days (
+        ad_id  text    NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day    date    NOT NULL,
+        views  integer NOT NULL DEFAULT 0,
+        clicks integer NOT NULL DEFAULT 0,
+        milli  bigint  NOT NULL DEFAULT 0,
+        done   integer NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, day)
+      );
+      -- Who finished a sponsored mission, once each, by the ad's own code, never an id.
+      CREATE TABLE ad_done (
+        ad_id text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        who   text NOT NULL,
+        PRIMARY KEY (ad_id, who)
+      );
+    `,
+  },
+  {
+    // YuhAds, more places (owner, 2026-12-24): the phrase of the day's one business per country a day; a YuhSpace owner's
+    // switch for ads in their feed (off by default); Ask the business, where the business sees the words and never who;
+    // sales inside YuhShi after a tap, as a total only.
+    id: 'm5_014_ads_more',
+    sql: `
+      CREATE TABLE ad_today (
+        country text NOT NULL,
+        day     date NOT NULL,
+        ad_id   text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        PRIMARY KEY (country, day)
+      );
+      ALTER TABLE yuh_spaces ADD COLUMN ads_on boolean NOT NULL DEFAULT false;
+      CREATE TABLE ad_asks (
+        id          text        PRIMARY KEY,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        org_id      text        NOT NULL,
+        asker_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        words       text        NOT NULL,
+        lang        text        NOT NULL DEFAULT 'en',
+        answer      text,
+        answered_by text,
+        asked_at    timestamptz NOT NULL,
+        answered_at timestamptz
+      );
+      CREATE INDEX ad_asks_ad ON ad_asks (ad_id, asked_at);
+      ALTER TABLE ad_days ADD COLUMN sales integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_shows ADD COLUMN counted_sale boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];

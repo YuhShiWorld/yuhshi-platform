@@ -194,7 +194,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
   if (order) {
     const said = {
       waiting: { tone: 'info', icon: 'pending', message: w.t(order.asked === false ? 'pay.partnerQuiet' : testPage(order) ? 'pay.testWaiting' : 'pay.waiting') },
-      paid: { tone: 'success', icon: 'check', message: order.items ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
+      paid: { tone: 'success', icon: 'check', message: order.items || order.kind === 'ads' ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
       failed: { tone: 'warning', icon: 'failed', message: w.t(withWay ? 'pay.declined' : 'pay.failed') },
       expired: { tone: 'warning', icon: 'failed', message: w.t('pay.expired') },
       'needs-attention': { tone: 'info', icon: 'pending', message: w.t('pay.attention') },

@@ -13,10 +13,13 @@ import { business as R, type OrgKind } from '@yuhshi/registers/business';
 import { iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Card, cardLift, Choice, Icon, pressStyle, Row, Skeleton, Text, TextField, threadHue, useReducedMotion, useSpacing, useTheme } from '@yuhshi/ui';
 import { chooseOrg, openTeam, orgInitials, orgPersonName, orgProblem, orgToShow, type Org, type OrgLine, type OrgNeed } from '../business';
+import { openAds } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { PictureImage } from '../components/Still';
 import { useApp } from '../context';
 import { openOrder } from '../market';
+import { pickPicture } from '../pick-picture';
 import { isolate } from '../text-breaks';
 import { openWork } from '../work';
 import type { Navigate } from './Shell';
@@ -68,6 +71,17 @@ export function Business({ nav }: { nav: Navigate }) {
     await load();
     if (!r.ok) setProblem(orgProblem(w, r));
   };
+  const chooseLogo = async () => {
+    setChoosing(false);
+    const p = await pickPicture('profile', () => setProblem(w.t('comments.filesBlocked')));
+    if (!p) return;
+    if (typeof p !== 'string') return setProblem(w.t('turn.photoWrongType'));
+    const r = await session.api.put<{ status: string }>(`/v1/orgs/${org!.id}/logo`, { data: p });
+    await load();
+    if (!r.ok) setProblem(orgProblem(w, r));
+    else if (r.data.status === 'refused') setProblem(w.t('turn.refused.other'));
+    else if (r.data.status !== 'shown') setProblem(w.t('thumbnail.checking'));
+  };
   const mine = orgs.filter((o) => !o.asked);
   const canAdd = mine.filter((o) => o.role === 'owner').length < L.ownedMax;
   const under = org ? [org.plan ? planNames.org[org.plan.tier] : org.role === 'owner' ? w.t('biz.noPlan') : null, org.country ? w.country(org.country) : null].filter(Boolean).join(' · ') : '';
@@ -92,12 +106,13 @@ export function Business({ nav }: { nav: Navigate }) {
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="biz-problem" /> : null}
           {org ? (
             <>
-              <OrgCard name={org.name} under={under} onPress={mine.length > 1 || org.role !== 'member' || canAdd ? () => setChoosing(true) : undefined} />
+              <OrgCard id={org.id} name={org.name} logo={org.logo ?? null} under={under} onPress={mine.length > 1 || org.role !== 'member' || canAdd ? () => setChoosing(true) : undefined} />
               <Tiles>
                 {s ? <Tile icon="market" title={w.t('biz.listings')} line={s.listings ? w.tn('biz.listingsShown', s.listings, { count: w.number(s.listings) }) : 'YuhMarket'} onPress={() => nav.open('discover.market-selling')} testID="biz-listings" /> : null}
                 {s ? <Tile icon="storage" title={w.t('biz.orders')} line={s.toSend ? w.t('biz.toSend', { count: w.number(s.toSend) }) : w.t('biz.nothingToSend')} onPress={() => nav.open('discover.market-selling')} testID="biz-orders" /> : null}
                 {org.role !== 'member' ? <Tile icon="link" title={w.t('store.team.title')} line="YuhStore" onPress={() => { chooseOrg(org.id); nav.open('business.apps'); }} testID="biz-apps" /> : null}
                 <Tile icon="friends" title={w.t('biz.team')} line={org.role === 'owner' ? (org.plan ? w.t('biz.seatsUsed', { used: w.number(org.used), n: w.number(org.plan.seats) }) : w.t('biz.seatsLine')) : w.tn('biz.peopleN', org.people.length, { count: w.number(org.people.length) })} onPress={() => openTeam(nav, org.id)} testID="biz-team" />
+                {org.role !== 'member' ? <Tile icon="rising" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
                 {s ? <Tile icon="wallet" title={w.t('biz.payments')} line="YuhMPay" onPress={() => nav.open('profile.getting-paid')} testID="biz-payments" /> : null}
               </Tiles>
               {org.role !== 'owner' ? <Text variant="body.secondary" tone="secondary" testID="biz-member-note">{w.t(org.plan ? 'biz.memberSeat' : 'biz.memberNoPlan')}</Text> : null}
@@ -132,6 +147,11 @@ export function Business({ nav }: { nav: Navigate }) {
             }} testID={`biz-choose-${o.id}`} />
           )) : null}
           {org && org.role !== 'member' ? <Row icon="edit" title={w.t('biz.edit')} action onPress={() => { setChoosing(false); setForm('edit'); }} testID="biz-edit" /> : null}
+          {org && org.role !== 'member' ? <Row icon="photo" title={w.t(org.logo ? 'biz.logoChange' : 'biz.logoAdd')} action onPress={() => void chooseLogo()} testID="biz-logo-choose" /> : null}
+          {org?.logo && org.role !== 'member' ? <Row icon="delete" title={w.t('biz.logoRemove')} action onPress={() => {
+            setChoosing(false);
+            void session.api.del<Org>(`/v1/orgs/${org.id}/logo`).then((r) => (r.ok ? setOrg(r.data) : setProblem(orgProblem(w, r))));
+          }} testID="biz-logo-remove" /> : null}
           {canAdd ? <Row icon="add" title={w.t('biz.addAnother')} action onPress={() => { setChoosing(false); setForm('new'); }} testID="biz-another" /> : null}
         </View>
       </AppSheet>
@@ -147,17 +167,18 @@ export function Business({ nav }: { nav: Navigate }) {
   );
 }
 
-/** A business's square mark: its initials until it has a logo (that comes with YuhAds' pictures). */
-export function Mark({ name, size = B.mark }: { name: string; size?: number }) {
+/** A business's square mark: its logo, or its initials until it has one. */
+export function Mark({ name, size = B.mark, logo }: { name: string; size?: number; /** Its logo's address on YuhShi's server. */ logo?: string }) {
   const { colors } = useTheme();
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, borderRadius: Math.round((size * B.markRadius) / B.mark), backgroundColor: colors.selected.fill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       <Text variant={size >= B.mark ? 'heading.section' : 'meta.footnote'} color={colors.brand.text} maxFontSizeMultiplier={1} style={{ fontWeight: '700' }}>{orgInitials(name)}</Text>
+      {logo ? <PictureImage path={logo} testID="biz-logo" /> : null}
     </View>
   );
 }
 
-function OrgCard({ name, under, onPress }: { name: string; under: string; onPress?: (() => void) | undefined }) {
+function OrgCard({ id, name, logo, under, onPress }: { id: string; name: string; logo: string | null; under: string; onPress?: (() => void) | undefined }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -167,7 +188,7 @@ function OrgCard({ name, under, onPress }: { name: string; under: string; onPres
   const card = (
     <Card testID="biz-card">
       <View style={{ flexDirection: roomy ? 'row' : 'column', alignItems: roomy ? 'center' : 'flex-start', gap: space.md }}>
-        <Mark name={name} />
+        <Mark name={name} {...(logo ? { logo: `/v1/orgs/${id}/logo?w=256&v=${logo}` } : {})} />
         <View style={{ ...(roomy ? { flex: 1 } : {}), minWidth: 0, gap: space.xxs }}>
           <Text variant="heading.card">{isolate(name)}</Text>
           {under ? <Text variant="body.secondary" tone="secondary" testID="biz-under">{under}</Text> : null}

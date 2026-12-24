@@ -49,6 +49,26 @@
  ],
  "fixed": [
   {
+   "id": "ad-amounts",
+   "where": "app: screens/Ads.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-states",
+   "where": "app: screens/Ads.tsx",
+   "reason": "steps"
+  },
+  {
+   "id": "ad-first-day",
+   "where": "app: screens/AdEdit.tsx",
+   "reason": "dates"
+  },
+  {
+   "id": "ad-last-day",
+   "where": "app: screens/AdEdit.tsx",
+   "reason": "dates"
+  },
+  {
    "id": "business-role",
    "where": "app: screens/BusinessTeam.tsx",
    "reason": "scale"

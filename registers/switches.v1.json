@@ -230,6 +230,24 @@
    ]
   },
   {
+   "id": "yuhads",
+   "name": "YuhAds",
+   "what": "Making ads, adding money for them and showing them to people there. Off: ads stop showing there at once; money that isn't used can always go back.",
+   "places": true,
+   "on": true,
+   "screens": [
+    "ads.home",
+    "ads.edit"
+   ],
+   "stops": [
+    "POST /v1/ads",
+    "POST /v1/ads/:id/send"
+   ],
+   "kinds": [
+    "ads"
+   ]
+  },
+  {
    "id": "yuhbusiness",
    "name": "YuhBusiness",
    "what": "Making a business, asking people in and paying for a YuhOrg plan. Off: a plan that is paid runs on, and everyone keeps their seat until its day.",
@@ -349,8 +367,7 @@
  "coming": {
   "why": "not built yet; each gets its switch with its build",
   "names": [
-   "Missions",
-   "YuhAds"
+   "Missions"
   ]
  },
  "test": "In test mode everything that opens one country at a time is open everywhere, and one person is enough to switch on."

@@ -1485,9 +1485,10 @@
   "rule": "Nobody can pay to be seen more (section 28)."
  },
  "ads": {
-  "atLaunch": false,
-  "reviewAfterMonths": 6,
-  "later": {
+  "atLaunch": true,
+  "decided": "All ads formats go live from launch date (owner, 2026-12-24); built in registers/ads.v1.json.",
+  "sponsored": {
+   "where": "between two sets, never inside one and never before the first",
    "maxPerSet": 1,
    "labelled": true,
    "skippable": true,
@@ -1504,7 +1505,7 @@
     "personal-data"
    ]
   },
-  "rule": "Only if the numbers show a need, and only after the owner reviews it."
+  "rule": "At most one before a set; it says \"Ad\", Skip is there from the first moment, and it never replays."
  },
  "costSafeguard": {
   "measure": "video cost per active member, per country, every month",

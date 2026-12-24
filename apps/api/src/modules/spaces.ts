@@ -84,6 +84,8 @@ export function spacesModule(ctx: AppContext) {
         createdAt: iso(sp.created_at),
         founder: founder ? { userId: founder.userId, username: founder.username, displayName: founder.displayName, country: founder.country } : null,
         yourRole: role,
+        // Ads in this space's feed: off unless its founder or an owner switched them on (YuhAds, places.space).
+        adsOn: (sp as { ads_on?: boolean }).ads_on === true,
         can: allowed(role, sp.access),
         requested: asks.some((a) => a.kind === 'request'),
         invited: asks.some((a) => a.kind === 'invite'),

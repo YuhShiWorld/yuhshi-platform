@@ -62,12 +62,12 @@ const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.rand
 const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
 const RAIL_ICON: Record<string, IconName> = { text: 'text-card', flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
 
-export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
+export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: string) => void }) {
   if (!open) return null;
   return <CameraScreen onClose={onClose} onOpenScreen={onOpenScreen} />;
 }
 
-function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: 'discover.post' | 'world.yuhshi' | 'world.now' | 'world.events' | 'settings.age-check' | 'settings.storage') => void }) {
+function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenScreen: (id: string) => void }) {
   const { w, hidden, prefs, setPrefs, session, snap, country } = useApp();
   const isRtl = w.dir === 'rtl';
   const { width, height } = useWindowDimensions();
@@ -530,6 +530,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                     onSchedule={() => {
                       onClose();
                       onOpenScreen('world.events');
+                    }}
+                    onOpen={(id) => {
+                      onClose();
+                      onOpenScreen(id);
                     }}
                     offline={offline}
                   /> : null}
@@ -1191,7 +1195,7 @@ function YuhShiPanel({ onCountry, onOpenScreen, country }: { onCountry: () => vo
 type NowGate = 'ready' | 'age' | 'closed' | 'unknown';
 const HOP_POLL = NOW_REGISTER.calls.signalPollMs;
 
-function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; onSchedule: () => void; offline: boolean; note?: string | null }) {
+function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, note }: { /** A tapped ad opens its screen, and ＋ closes. */ onOpen: (id: string) => void; onPeople: (way: 'go' | 'group') => void; onMatched: (call: HopCallView, plus: boolean) => void; onAge: () => void; onSchedule: () => void; offline: boolean; note?: string | null }) {
   const { w, snap, session } = useApp();
   const cinema = useCinema();
   const [way, setWay] = useState<Way>('now');
@@ -1325,6 +1329,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, offline, note }: { 
       {way === 'now' && !offline && nowGate === 'ready' && hopStatus ? (
         ad ? (
           <BetweenAd
+            nav={{ open: onOpen }}
             onDone={() => {
               setAd(false);
               setFinding(true);

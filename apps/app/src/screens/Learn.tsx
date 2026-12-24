@@ -11,6 +11,7 @@ import { learn as L, lessonRules, stepAt, type Watched } from '@yuhshi/registers
 import { video as VIDEO } from '@yuhshi/registers/video';
 import { iconSize, parts, radius, space, touchTarget } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Choice, Composer, EmptyState, Flag, Icon, Row, Skeleton, StarRating, Text, TextField, ThreadItem, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
+import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { AddToCart } from '../components/CartButton';
@@ -142,6 +143,7 @@ export function LearnHome({ nav }: { nav: Navigate }) {
             <Text variant="meta.footnote" tone="secondary">{w.t('learn.teachHint', { minutes: lessonRules.oneUnder / 60, step: lessonRules.stepMin / 60, count: lessonRules.courseMin })}</Text>
           </>
         ) : null}
+        {browsing && !loading && !empty ? <AdSlot nav={nav} place="learn" topic={filters.subject === ANY ? null : filters.subject} /> : null}
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
       {empty && !problem ? (

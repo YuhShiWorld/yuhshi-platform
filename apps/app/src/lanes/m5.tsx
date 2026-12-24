@@ -13,9 +13,13 @@ const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ d
 const Gifts = lazy(() => import('../screens/Gifts').then((m) => ({ default: m.Gifts })));
 
 const Business = lazy(() => import('../screens/Business').then((m) => ({ default: m.Business })));
+const Ads = lazy(() => import('../screens/Ads').then((m) => ({ default: m.Ads })));
+const AdEdit = lazy(() => import('../screens/AdEdit').then((m) => ({ default: m.AdEdit })));
 const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
 
 export const m5: LaneScreens = {
+  'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },
+  'ads.edit': { title: 'ads.one', show: (nav) => <AdEdit nav={nav} /> },
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },

@@ -17,6 +17,7 @@ import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
 import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, NewSpark, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
+import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
 import { onSoundAllowed } from '../sound-first';
 import { AppSheet } from '../components/AppSheet';
@@ -50,6 +51,8 @@ type ReasonId = (typeof safety.reasons)[number]['id'];
 
 const POLL = NOW.calls.signalPollMs;
 const AD_SECONDS = NOW.ads.maxSeconds;
+/** How long an ad may take to come before the search for someone goes on without it. */
+const AD_WAIT = 1500;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
 export { wantsChoices };
@@ -252,7 +255,7 @@ export function Now({ nav }: { nav: Navigate }) {
                 <Button variant="connection" fullWidth icon="close" label={w.t('common.cancel')} onPress={cancel} testID="now-cancel" />
               </View>
             ) : stage === 'ad' ? (
-              <BetweenAd onDone={() => setStage('finding')} />
+              <BetweenAd nav={nav} onDone={() => setStage('finding')} />
             ) : stage === 'confirm' ? (
               <Text variant="body.primary" color={colors.brand.onFill} testID="now-confirm-lead">{w.t('now.confirmLead')}</Text>
             ) : checkable === false && !PREVIEW ? (
@@ -311,24 +314,29 @@ export function Now({ nav }: { nav: Navigate }) {
   );
 }
 
-/** One short YuhAds ad between matches for Free (owner, 2026-12-09), then finding someone carries on by itself. */
-export function BetweenAd({ onDone }: { onDone: () => void }) {
+/** One short YuhAds ad between matches for Free (owner, 2026-12-09), then finding someone carries on by itself. With no ad to show, or a slow answer, it carries on at once. */
+export function BetweenAd({ nav, onDone }: { nav: Pick<Navigate, 'open'>; onDone: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
+  const [there, setThere] = useState(false);
   const [left, setLeft] = useState(AD_SECONDS);
   // Read through a ref, so a redraw around the ad never restarts its second.
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
+    if (there) return;
+    const t = setTimeout(() => done.current(), AD_WAIT);
+    return () => clearTimeout(t);
+  }, [there]);
+  useEffect(() => {
+    if (!there) return;
     if (left <= 0) return done.current();
     const t = setTimeout(() => setLeft((n) => n - 1), 1000);
     return () => clearTimeout(t);
-  }, [left]);
+  }, [there, left]);
   return (
-    <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.card }} testID="now-ad" accessibilityLiveRegion="polite">
-      <Text variant="meta.footnote" tone="secondary">{w.t('now.adLabel')}</Text>
-      <Text variant="body.primary">{w.t('now.adSample')}</Text>
-      <Text variant="meta.footnote" tone="secondary" testID="now-ad-left">{w.tn('now.adLeft', left)}</Text>
+    <View style={there ? { padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.card } : undefined} testID="now-ad" accessibilityLiveRegion="polite">
+      <AdSlot nav={nav as Navigate} place="hop" frame={false} onAd={(yes) => (yes ? setThere(true) : done.current())} footer={<Text variant="meta.footnote" tone="secondary" testID="now-ad-left">{w.tn('now.adLeft', left)}</Text>} />
     </View>
   );
 }
