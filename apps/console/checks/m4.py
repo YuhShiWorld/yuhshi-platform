@@ -20,11 +20,16 @@ COURSE = {'id': 'crs_1', 'title': 'Everyday Twi for visitors', 'about': 'A calm 
 # YuhShi Day: one part paused now, one paused and brought back.
 PAUSES = [{'id': 'p2', 'part': 'live', 'reason': 'A reported show is being looked at', 'by': 'Esi Owusu', 'at': '2027-10-09T08:10:00.000Z', 'backBy': None, 'backAt': None},
           {'id': 'p1', 'part': 'market', 'reason': 'One item on the shelf was reported', 'by': 'Esi Owusu', 'at': '2027-10-09T06:10:00.000Z', 'backBy': 'Kofi Boateng', 'backAt': '2027-10-09T06:40:00.000Z'}]
+# Culture lenses: one waiting with one yes, one open with something said about it, one stopped by a no.
+LENS = {'origin': 'A sample people of the highlands', 'meaning': 'A sample meaning, in the words the people who draw it would choose for it.', 'artist': 'A sample artist', 'places': ['CM', 'NG'], 'way': 'corners', 'aspect': 1.33, 'round': 1, 'maker': 'Esi Owusu', 'yours': False, 'answered': False, 'downWhy': None, 'answers': [], 'notes': []}
+YES = {'name': 'Ngozi Adaeze Okafor-Eze', 'yes': True, 'knows': 'I grew up with it and teach it', 'note': None}
+LENSES = [{**LENS, 'id': 'lns_1', 'name': 'Sample weave of the highlands', 'status': 'waiting', 'answers': [YES]}, {**LENS, 'id': 'lns_2', 'name': 'Sample skyline', 'way': 'foot', 'status': 'open', 'answers': [YES, YES], 'notes': [{'id': 'lnn_1', 'words': 'The tower stands on the wrong side'}]},
+          {**LENS, 'id': 'lns_3', 'name': 'Sample garland', 'way': 'top', 'status': 'no', 'answers': [{**YES, 'yes': False, 'note': 'It is worn at funerals'}]}]
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'empty', 'error', 'day', 'day-error'):
+        for state in ('waiting', 'empty', 'error', 'day', 'day-error', 'lenses', 'lenses-form', 'lenses-empty', 'advice'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -33,9 +38,13 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety', 'culture']}
                 elif url.endswith('/learn/courses'):
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else {'ok': True, 'needed': 2, 'courses': [COURSE] if state == 'waiting' else []}
+                elif '/art' in url:
+                    return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><path d="M0 0H400L0 300Z" fill="#F5B942"/><circle cx="90" cy="80" r="50" fill="#5141D7"/></svg>')
+                elif '/internal/v1/lenses' in url:
+                    data = {'ok': True, 'needed': 2, 'lenses': [] if state == 'lenses-empty' else LENSES}
                 elif url.endswith('/internal/v1/day'):
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'day-error' else {'ok': True, 'now': '2027-10-09T09:38:00.000Z', 'parts': [], 'log': PAUSES}
                 else:
@@ -44,7 +53,7 @@ with sync_playwright() as p:
 
             page.route('**/internal/v1/**', handle)
             page.goto(BASE)
-            page.get_by_role('tab', name='YuhShi Day' if state.startswith('day') else 'YuhLearn').click()
+            page.get_by_role('tab', name='YuhShi Day' if state.startswith('day') else 'Culture lenses' if state.startswith('lenses') else 'Culture advice' if state == 'advice' else 'YuhLearn').click()
             page.wait_for_timeout(500)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
@@ -57,6 +66,10 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='Pause it').click()
                 page.locator('p.error').wait_for()
                 page.locator('summary').last.click()
+            if state == 'lenses-form':
+                page.get_by_role('button', name='Add a culture lens').click()
+                page.get_by_label('Countries it is from').fill('Cam')
+                page.get_by_role('button', name='Add Cameroon').click()
             name = f'learn-{state}-{width}-{scheme}-{d}-x{zoom}'
             found += page.evaluate(CHECK)
             page.screenshot(path=f'{OUT}/{name}.png', full_page=True)

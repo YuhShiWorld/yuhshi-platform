@@ -86,6 +86,7 @@ export const plans: Record<string, Plan> = {
   // Inviting friends: the invitations go with their maker; who joined from one goes when either of them leaves.
   invites: del('user_id'), invite_joins: del(['user_id', 'inviter_id']),
   // YuhShi Day: a stamp someone else has still says they met "Deleted account".
+  culture_lenses: none('Lenses YuhShi offers, and which staff added them.', ['made_by', 'down_by']), culture_lens_answers: none('What the cultural advisors said, as part of their work.', ['advisor_id']), culture_lens_notes: del('user_id', { others: ['done_by'] }),
   day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Which part of YuhShi Day staff paused, and why.', ['by_id', 'resumed_by']),
   market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
   market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),

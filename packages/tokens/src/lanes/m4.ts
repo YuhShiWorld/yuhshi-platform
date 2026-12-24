@@ -24,6 +24,8 @@ export const m4Parts = {
   liveMoments: { cardMax: 520, cardShare: '45%', videoShare: 0.42, videoShareBeside: 0.6, videoMin: 120, besideFrom: 900, gameFlag: 56 },
   /** YuhDuet (registers/duets.v1.json): the frame's corners, the shape below which both start side by side, and the width of its tools. */
   duet: { radius: 16, besideBelow: 0.8, toolsMax: 480 },
+  /** Lenses (registers/lenses.v1.json): what stands behind a lens's small picture. */
+  lens: { back: '#3A3266', backImage: 'linear-gradient(160deg, #5B527F, #2A2547)' },
   /** Wings (registers/turn-wings.v1.json): a gesture's size in a turn and in the list, and how long it plays, once (the prompt timing). */
   wings: { size: 48, tile: 40, tileMin: 140, playMs: 1400 },
   /** Spin the World and the world quiz (registers/world-games.v1.json): the globe, the flag that lands on it, and a question's flag. */
