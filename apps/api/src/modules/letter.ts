@@ -7,7 +7,9 @@ import { languageInfo, words, type WordKey } from '@yuhshi/i18n';
 import { darkTheme, lightTheme } from '@yuhshi/tokens';
 import { blog, isPublic } from '@yuhshi/registers/blog';
 import { cleanEmail, isDue, knownTimeZone, letter as L, postsFor } from '@yuhshi/registers/letter';
+import { emailPrefs } from '@yuhshi/registers/emails';
 import { hashToken, randomToken, requireUser } from '../auth';
+import { stopAddress } from '../post/send';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 
@@ -58,13 +60,14 @@ async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: st
 }
 
 /** One person's issue as plain text, which every mail app and screen reader can read. */
-export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[]): { subject: string; text: string } {
+export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null): { subject: string; text: string } {
   const w = words(s.lang);
   const note = issue.notes[s.lang] ?? issue.note;
   const blocks = posts.map((p) => [p.title, ...(p.translated ? [] : [w.t('letter.english')]), ...(p.inShort.length ? p.inShort.map((x) => `• ${x}`) : [p.summary]), w.t('letter.read', { url: `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}` })].join('\n'));
   return {
     subject: w.t('letter.subject', { title: posts[0]!.title }),
     text: [
+      ...(word ? [`${w.t('post.word')} ${word}`] : []),
       ...(note ? [`${w.t('letter.from')}\n${note}`] : []),
       ...blocks,
       `${w.t('letter.web', { url: page(ctx, s.lang, `/issues/${issue.id.toLowerCase()}`) })}`,
@@ -79,7 +82,7 @@ const safe = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
  * (each has its words), nothing is loaded that could tell anyone the email was opened (the pictures have the same
  * address for everybody), and no part needs a script. Colours are the tokens' own, light and dark.
  */
-export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[]): string {
+export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null): string {
   const w = words(s.lang);
   const c = lightTheme;
   const d = darkTheme;
@@ -95,7 +98,7 @@ export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
   const web = page(ctx, s.lang, `/issues/${issue.id.toLowerCase()}`);
   const change = page(ctx, s.lang, `/settings?key=${s.manage_key}`);
   const stop = page(ctx, s.lang, `/settings?key=${s.manage_key}&stop=1`);
-  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1></td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${posts.map(post).join('')}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1>${word ? `<p class="s" style="margin:4px 0 0;font-size:14px;color:${c.text.secondary}">${safe(w.t('post.word'))} <strong class="t" dir="auto" style="color:${c.text.primary}">${safe(word)}</strong></p>` : ''}</td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${posts.map(post).join('')}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
 }
 
 /** Leaves at once: the address and what it chose are deleted; only the issue's total remains. */
@@ -146,7 +149,9 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
       const first = await ctx.db.query('INSERT INTO letter_sends (issue_id, subscriber_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING issue_id', [issue.id, s.id, now.toISOString()]);
       if (!first.length || !posts.length) continue;
       try {
-        await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts), html: letterHtml(ctx, issue, s, posts), unsubscribeUrl: `${ctx.siteOrigin}/api/letter/stop?key=${s.manage_key}` });
+        // A member's safety word is in every email they get; it goes only to their own confirmed address.
+        const word = emailPrefs((await ctx.db.query<{ email_prefs: unknown }>('SELECT email_prefs FROM users WHERE email = $1 AND email_confirmed_at IS NOT NULL', [s.email]))[0]?.email_prefs).word;
+        await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts, word), html: letterHtml(ctx, issue, s, posts, word), unsubscribeUrl: `${ctx.siteOrigin}/api/letter/stop?key=${s.manage_key}` });
         await ctx.db.query('UPDATE letter_issues SET sent = sent + 1 WHERE id = $1', [issue.id]);
         sent++;
       } catch {
@@ -171,7 +176,10 @@ export function letterModule(ctx: AppContext) {
         const partner = ctx.providers.email;
         const notices = partner.readNotices?.({ headers: req.headers as Record<string, string | undefined>, body: String(req.body ?? '') }) ?? null;
         if (!notices) return fail(reply, 'forbidden', 'Not allowed.');
-        for (const n of notices) await letterBounced(db, n.email);
+        for (const n of notices) {
+          await letterBounced(db, n.email);
+          await stopAddress(ctx, n.email, n.kind);
+        }
         return reply.send({ ok: true });
       });
     });
