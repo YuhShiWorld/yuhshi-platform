@@ -514,6 +514,8 @@ def prepare(page, setup):
             page.get_by_test_id(t).last.scroll_into_view_if_needed()
             page.get_by_test_id(t).last.click()
             page.wait_for_timeout(500)
+        if setup == 'm5-team-seats':
+            page.get_by_test_id('team-seats-n').last.fill('7')
         page.wait_for_timeout(700)
         return
     if setup.startswith('m5-gifts'):

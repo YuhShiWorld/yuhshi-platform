@@ -4,7 +4,7 @@
  * pushed: both buttons look the same, nothing counts down and nothing is ticked beforehand.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Keyboard, Linking, View } from 'react-native';
 import { ecosystemNames, liveRules, planNames } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { contacts, formatMoney } from '@yuhshi/registers';
@@ -267,14 +267,17 @@ function SeatsSheet({ org, busy, onClose, onSet, onAdd }: { org: Org; busy: bool
       open
       title={w.t('biz.changeSeats')}
       onClose={onClose}
-      footer={<Button fullWidth loading={busy} disabled={wrong !== null || same} label={more > 0 ? w.tn('biz.addSeats', more, { count: w.number(more) }) : w.t('biz.save')} onPress={() => (more > 0 ? onAdd(more) : onSet(n))} testID="team-seats-save" />}
+      footer={<Button fullWidth loading={busy} disabled={wrong !== null || same} label={more > 0 ? w.tn('biz.addSeats', more, { count: w.number(more) }) : w.t('biz.save')} onPress={() => {
+        // The keyboard goes first, so what opens next has the whole screen.
+        Keyboard.dismiss();
+        if (more > 0) onAdd(more);
+        else onSet(n);
+      }} testID="team-seats-save" />}
       testID="team-seats-sheet"
     >
       <View style={{ gap: space.md }}>
-        <Text variant="body.secondary" tone="secondary">{w.t(org.plan ? 'biz.seatsHowRunning' : 'biz.seatsHow')}</Text>
-        <TextField label={w.t('biz.seats')} value={text} onChangeText={(t) => setText(t.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" inputMode="numeric" {...(wrong && text ? { error: wrong } : {})} testID="team-seats-n" />
+        <TextField label={w.t('biz.seats')} value={text} onChangeText={(t) => setText(t.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" inputMode="numeric" hint={w.t(!org.plan ? 'biz.seatsHow' : more > 0 ? 'biz.seatsMore' : 'biz.seatsHowRunning')} {...(wrong && text ? { error: wrong } : {})} testID="team-seats-n" />
         {org.plan && more < 0 && !wrong ? <Text variant="body.secondary" testID="team-seats-fewer">{w.t('biz.seatsFewer', { date: w.date(org.plan.endsAt!) })}</Text> : null}
-        {more > 0 && !wrong ? <Text variant="body.secondary" testID="team-seats-more">{w.t('biz.seatsMore')}</Text> : null}
       </View>
     </AppSheet>
   );
