@@ -82,6 +82,10 @@ export const plans: Record<string, Plan> = {
   // Learning, exploring, market
   learn_courses: special('teacher_id', 'Closed; stays only for people who have it.', {}), learn_course_lessons: none('Goes with its YuhCourse.'), learn_enrolments: del('user_id'), learn_lessons: none('Goes with its video.'), learn_progress: del('user_id'), learn_questions: del('user_id'), learn_ratings: del('user_id', { others: ['target_id'] }),
   explore_experiences: special('host_id', 'Closed and unnamed where someone took part; otherwise deleted.'), explore_sessions: none('Goes with its YuhExplore.'), explore_people: del('user_id'),
+  // Inviting friends: the invitations go with their maker; who joined from one goes when either of them leaves.
+  invites: del('user_id'), invite_joins: del(['user_id', 'inviter_id']),
+  // YuhShi Day: a stamp someone else has still says they met "Deleted account".
+  day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Which part of YuhShi Day staff paused, and why.', ['by_id', 'resumed_by']),
   market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
   market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),
 

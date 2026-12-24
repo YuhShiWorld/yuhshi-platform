@@ -58,6 +58,11 @@
    "what": "The host opened the room of an experience you booked"
   },
   {
+   "id": "invite-joined",
+   "default": true,
+   "what": "Someone you invited joined and chose to tell you, never who else did or how many"
+  },
+  {
    "id": "day-reminder",
    "default": true,
    "what": "YuhShi Day is tomorrow (once, only if you asked)"

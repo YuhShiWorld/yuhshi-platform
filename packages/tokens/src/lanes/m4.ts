@@ -11,6 +11,13 @@ export const m4Parts = {
    * gradient and glass cards. `edge` is the small line over a title; `ink` the year on the stamp's white. The loops are
    * ambient (they never answer a tap) and stop with reduced motion.
    */
+  passport: {
+    /** Inviting friends (registers/invites.v1.json): the passport's covers. White lines read on every one. */
+    width: 168, small: 72, covers: {
+      plain: { from: '#5141D7', to: '#2A1F6E', line: '#FFFFFF', soft: '#BFB6FF' }, dawn: { from: '#5B2A86', to: '#C2482E', line: '#FFFFFF', soft: '#FFC08A' },
+      sky: { from: '#0B1E3F', to: '#2B2170', line: '#FFFFFF', soft: '#7FF0DF' }, waves: { from: '#0B5E57', to: '#123B66', line: '#FFFFFF', soft: '#7FF0DF' }, weave: { from: '#7A2E1D', to: '#3A1B52', line: '#FFFFFF', soft: '#F5B942' },
+    },
+  },
   day: {
     sky: '#0B0C18', skyImage: 'radial-gradient(120% 70% at 50% 0%, #2A1F6E 0%, #151433 45%, #0B0C18 100%)',
     twinkles: ['#FFFFFF', '#BFB6FF', '#7FF0DF', '#FFC08A'], twinkleMs: 3200,
