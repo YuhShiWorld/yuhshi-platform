@@ -4,8 +4,10 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm5-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import re
 
 PAY = 'm5-pay-'
+EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
     ('m5-wallet-extras', '/profile/wallet', True, 'm5-wallet-extras'),
@@ -27,6 +29,38 @@ STATES = [
     ('m5-cart-local', '/profile/cart', True, 'm5-cart-local'),
     ('m5-cart-pay-local', '/profile/cart', True, 'm5-cart-pay-local'),
     ('m5-receipts-one-local', '/profile/receipts', True, 'm5-receipts-one-local'),
+    # Kept ways to pay, and what renews by itself.
+    ('m5-pay-renew', '/profile/plans', True, 'm5-pay-renew'),
+    ('m5-pay-ways', '/profile/plans', True, 'm5-pay-ways'),
+    ('m5-pay-ways-local', '/profile/plans', True, 'm5-pay-ways-local'),
+    ('m5-paying', '/profile/paying', True, 'm5-paying'),
+    ('m5-paying-local', '/profile/paying', True, 'm5-paying-local'),
+    ('m5-paying-start', '/profile/paying', True, 'm5-paying-start'),
+    ('m5-paying-remove', '/profile/paying', True, 'm5-paying-remove'),
+    ('m5-paying-stopped', '/profile/paying', True, 'm5-paying-stopped'),
+    ('m5-paying-empty', '/profile/paying', True, 'm5-paying-empty'),
+    ('m5-paying-error', '/profile/paying', True, 'm5-paying-error'),
+    # Getting paid.
+    ('m5-payouts-new', '/profile/getting-paid', True, 'm5-payouts-new'),
+    ('m5-payouts-needs', '/profile/getting-paid', True, 'm5-payouts-needs'),
+    ('m5-payouts-no', '/profile/getting-paid', True, 'm5-payouts-no'),
+    ('m5-payouts-form', '/profile/getting-paid', True, 'm5-payouts-form'),
+    ('m5-payouts-wait', '/profile/getting-paid', True, 'm5-payouts-wait'),
+    ('m5-payouts-ready', '/profile/getting-paid', True, 'm5-payouts-ready'),
+    ('m5-payouts-send', '/profile/getting-paid', True, 'm5-payouts-send'),
+    ('m5-payouts-problem', '/profile/getting-paid', True, 'm5-payouts-problem'),
+    ('m5-payouts-closed', '/profile/getting-paid', True, 'm5-payouts-closed'),
+    ('m5-payouts-error', '/profile/getting-paid', True, 'm5-payouts-error'),
+    # YuhGifts, the Gift Shop.
+    ('m5-gifts', '/profile/gifts', True, 'm5-gifts'),
+    ('m5-gifts-foot', '/profile/gifts', True, 'm5-gifts-foot'),
+    ('m5-gifts-one', '/profile/gifts', True, 'm5-gifts-one'),
+    ('m5-gifts-think', '/profile/gifts', True, 'm5-gifts-think'),
+    ('m5-gifts-back', '/profile/gifts', True, 'm5-gifts-back'),
+    ('m5-gifts-break', '/profile/gifts', True, 'm5-gifts-break'),
+    ('m5-gifts-closed', '/profile/gifts', True, 'm5-gifts-closed'),
+    ('m5-gifts-closed-one', '/profile/gifts', True, 'm5-gifts-closed-one'),
+    ('m5-gifts-error', '/profile/gifts', True, 'm5-gifts-error'),
     # Plans, and YuhPass Fam.
     ('m5-plans-free', '/profile/plans', True, 'm5-plans-free'),
     ('m5-plans-yearly', '/profile/plans', True, 'm5-plans-yearly'),
@@ -58,6 +92,28 @@ STATES = [
     ('m5-receipts', '/profile/receipts', True, 'm5-receipts'),
     ('m5-receipts-one', '/profile/receipts', True, 'm5-receipts-one'),
     ('m5-receipts-empty', '/profile/receipts', True, 'm5-receipts-empty'),
+    # Tickets for YuhEvents, YuhAddon Event Extras and recordings.
+    ('m5-tickets-room', EVENT, True, 'm5-tickets-room'),
+    ('m5-tickets-order', EVENT, True, 'm5-tickets-order'),
+    ('m5-tickets-list', '/world/events', True, 'm5-tickets-list'),
+    ('m5-tickets-recordings', '/world/events', True, 'm5-tickets-recordings'),
+    ('m5-tickets-form', '/world/events', True, 'm5-tickets-form'),
+    ('m5-tickets-buy', EVENT, True, 'm5-tickets-buy'),
+    ('m5-tickets-buy-late', EVENT, True, 'm5-tickets-buy-late'),
+    ('m5-tickets-full', EVENT, True, 'm5-tickets-full'),
+    ('m5-tickets-mine', EVENT, True, 'm5-tickets-mine'),
+    ('m5-tickets-give-up', EVENT, True, 'm5-tickets-give-up'),
+    ('m5-tickets-mine-late', EVENT, True, 'm5-tickets-mine-late'),
+    ('m5-tickets-give-up-late', EVENT, True, 'm5-tickets-give-up-late'),
+    ('m5-tickets-money-back', EVENT, True, 'm5-tickets-money-back'),
+    ('m5-tickets-given-up', EVENT, True, 'm5-tickets-given-up'),
+    ('m5-tickets-host', EVENT, True, 'm5-tickets-host'),
+    ('m5-tickets-extras', EVENT, True, 'm5-tickets-extras'),
+    ('m5-tickets-recording', EVENT, True, 'm5-tickets-recording'),
+    ('m5-tickets-recording-shared', EVENT, True, 'm5-tickets-recording-shared'),
+    ('m5-tickets-recording-checking', EVENT, True, 'm5-tickets-recording-checking'),
+    ('m5-tickets-recording-failed', EVENT, True, 'm5-tickets-recording-failed'),
+    ('m5-tickets-buy-local', EVENT, True, 'm5-tickets-buy-local'),
 ]
 
 CART = [
@@ -119,6 +175,56 @@ def plans(st):
 
 
 
+WAYS = [{'id': 'pwy_1', 'brand': 'Mastercard', 'last4': '4242', 'expires': '2030-04', 'over': False}, {'id': 'pwy_2', 'brand': 'Visa', 'last4': '1881', 'expires': '2028-11', 'over': False}]
+
+
+def paying(st):
+    if st == 'm5-paying-empty':
+        return {'ok': True, 'ways': [], 'renewals': []}
+    one = {'kind': 'plan', 'id': 'pro:monthly', 'title': 'YuhPass Pro', 'period': 'monthly', 'endsAt': '2027-01-17T10:00:00.000Z', 'on': st != 'm5-paying-stopped', 'wayId': 'pwy_1', 'problem': None, 'amountMinor': 2499, 'currency': 'USD', 'chargeAt': '2027-01-14T10:00:00.000Z', 'going': False}
+    off = {**one, 'kind': 'app', 'id': 'app_1', 'title': 'Kinyarwanda every day, flash cards with sound', 'on': False, 'wayId': None, 'amountMinor': 399}
+    return {'ok': True, 'ways': WAYS + [{'id': 'pwy_3', 'brand': None, 'last4': None, 'expires': '2026-10', 'over': True}],
+            'renewals': [one, off, {**off, 'id': 'lst_7', 'kind': 'listing', 'title': 'Afrobeats loops, a new pack every month', 'problem': 'declined'}, {**off, 'id': 'lst_8', 'kind': 'listing', 'title': 'Harmattan colour sets', 'problem': 'gone', 'amountMinor': None}, {**one, 'id': 'lst_9', 'kind': 'listing', 'title': 'Drum breaks', 'going': True}]}
+
+
+def payouts(st):
+    has = {'place': 'Bank of Kigali', 'kind': 'bank', 'last4': '4567', 'ready': True, 'problem': False, 'from': None}
+    sent = lambda i, status, minor, **k: {'id': i, 'status': status, 'why': None, 'sendMinor': minor, 'sendCurrency': 'RWF', 'usdMinor': 9000, 'feeMinor': 0, 'place': 'Bank of Kigali', 'last4': '4567', 'at': '2026-12-20T10:00:00.000Z', **k}
+    d = {'ok': True, 'test': True, 'open': True, 'setUp': 'form', 'needs': [], 'realName': 'Amara Ngozi Adaeze Okafor-Eze', 'identity': 'passed', 'identityHere': True, 'payee': has,
+         'ready': {'usdMinor': 24850, 'salesMinor': 12350, 'giftsMinor': 10000, 'pointsMinor': 2500, 'localMinor': 347900, 'currency': 'RWF'}, 'minimumMinor': 1000, 'held': None, 'going': False,
+         'quote': {'free': False, 'freeFromMinor': 5000, 'look': True, 'feeMinor': 86, 'sendMinor': 346696, 'sendCurrency': 'RWF'},
+         'payouts': [sent('pyo_1', 'failed', 126000, why='details'), sent('pyo_2', 'sent', 98000, at='2026-12-02T10:00:00.000Z')]}
+    none = {'usdMinor': 0, 'salesMinor': 0, 'pointsMinor': 0, 'localMinor': 0, 'currency': 'RWF'}
+    if st == 'm5-payouts-new':
+        d.update(identity='none', payee=None, quote=None, ready=none, payouts=[])
+    if st == 'm5-payouts-needs':
+        d.update(identity='none', payee=None, quote=None, payouts=[], needs=['age', 'name', 'email', 'phone'], realName=None)
+    if st == 'm5-payouts-no':
+        d.update(identity='no-match', payee=None, quote=None, payouts=[])
+    if st == 'm5-payouts-form':
+        d.update(payee=None, quote=None, payouts=[])
+    if st == 'm5-payouts-wait':
+        d.update(quote=None, going=True, ready=none, payouts=[sent('pyo_3', 'looking', 346696), *d['payouts']])
+    if st == 'm5-payouts-problem':
+        d.update(quote=None, payee={**has, 'problem': True})
+    if st == 'm5-payouts-closed':
+        d.update(quote=None, payee=None, open=False, setUp=None, identity='none', payouts=[])
+    return {k: v for k, v in d.items() if v is not None or k in ('payee', 'held', 'setUp', 'realName')}
+
+
+GIFT_CENTS = {'wingspark': 10, 'wishbridge': 20, 'orbitwink': 50, 'dawnorbit': 99, 'stargleam': 20, 'heartglow': 50, 'wingmedal': 99, 'gemspire': 199, 'kinlean': 50, 'wingwreath': 99, 'heartripple': 199, 'kinstellation': 499, 'fusorbit': 99, 'spectrawing': 199, 'orbiswave': 499, 'wingbloom': 999, 'wingstep': 199, 'ringburst': 499, 'orbitlift': 999, 'everhorizon': 1999, 'worldlet': 4999, 'wingalaxy': 9999}
+
+
+def gifts(st):
+    d = {'ok': True, 'test': True, 'stop': None, 'roomMinor': 10000, 'prices': {k: {'eachCents': c, 'pack': max(1, -(-500 // c))} for k, c in GIFT_CENTS.items()},
+         'mine': [{'gift': 'wingspark', 'left': 49, 'refundable': 49, 'until': '2027-01-06T10:00:00.000Z'}, {'gift': 'everhorizon', 'left': 1, 'refundable': 0, 'until': None}],
+         'thinkFirst': st == 'm5-gifts-think', 'waits': [{'id': 'worldlet:1', 'readyAt': '2026-12-25T10:00:00.000Z', 'ready': False}] if st == 'm5-gifts-think' else [],
+         'coming': [{'id': 'gvn_1', 'gift': 'kinstellation', 'from': 'amara.ngozi.ada.okafor.eze', 'readyAt': '2027-01-04T10:00:00.000Z', 'points': 4241}, {'id': 'gvn_2', 'gift': 'gemspire', 'from': 'kofi.b', 'checked': True}, {'id': 'gvn_3', 'gift': 'worldlet', 'from': 'lena.k', 'readyAt': '2027-02-20T10:00:00.000Z', 'cashMinor': 4499}]}
+    if st.startswith('m5-gifts-closed'):
+        d.update(stop='country-closed', roomMinor=0, mine=[], coming=[])
+    return d
+
+
 LOCAL = '-local'
 
 
@@ -131,6 +237,8 @@ def local(x):
     out = {k: v * 16250 if k.endswith('Minor') and v is not None else local(v) for k, v in x.items()}
     if 'currency' in x:
         out['currency'] = 'IDR'
+        if 'rate' in x:
+            out['rate'] = 16250
         total = x.get('totalMinor', x.get('amountMinor'))
         if total and ('open' in x):
             out['usdMinor'] = total
@@ -148,6 +256,10 @@ def answer(api, method, path, req):
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if st.startswith('m5-tickets-'):
+        r = tickets(st, method, path)
+        if r:
+            return r
     if path.startswith('/v1/me/cart'):
         if st == 'm5-cart-failed':
             return 503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}
@@ -159,6 +271,19 @@ def said(st, method, path):
         return 200, cart(st, [i for i in cart_items(st) if i['state'] == 'in'])
     if path == '/v1/pay/orders' and method == 'POST' and st == 'm5-cart-paused':
         return 429, {'ok': False, 'code': 'rateLimited', 'field': 'paused', 'message': 'Several payments didn’t go through, so paying is paused for an hour. Try again later, or ask for help.'}
+    if path == '/v1/me/paying':
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-paying-error' else (200, paying(st))
+    if path in ('/v1/gifts/shop', '/v1/gifts/waits', '/v1/gifts/refunds'):
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-gifts-error' else (200, gifts(st))
+    if path == '/v1/me/giving' and st.startswith('m5-gifts'):
+        return 200, {'ok': True, 'receiving': True, 'monthlyLimitMinor': 5000, 'pendingLimit': {'minor': 10000, 'from': '2026-12-25T10:00:00.000Z'}, 'coolingOff': st == 'm5-gifts-think', 'pausedUntil': None, 'giftChoice': 'points', 'defaultMonthlyLimitMinor': None}
+    if path == '/v1/me/getting-paid':
+        return (503, {'ok': False, 'code': 'unavailable', 'message': 'Something went wrong on our side. Please try again.'}) if st == 'm5-payouts-error' else (200, payouts(st))
+    if path.startswith('/v1/me/getting-paid/places'):
+        return 200, {'ok': True, 'branches': [{'id': 'KGL1', 'name': 'Nyarugenge'}, {'id': 'KGL2', 'name': 'Kimironko'}, {'id': 'KGL3', 'name': 'Remera'}, {'id': 'HYE1', 'name': 'Huye'}, {'id': 'MUS1', 'name': 'Musanze'}],
+                     'places': [{'id': 'MTN', 'name': 'MTN MoMo', 'kind': 'mobile', 'branches': False}, {'id': 'BK|1', 'name': 'Bank of Kigali', 'kind': 'bank', 'branches': True}, *[{'id': f'B{n}', 'name': x, 'kind': 'bank', 'branches': False} for n, x in enumerate(['Access Bank Rwanda', 'BPR Bank Rwanda', 'Cogebanque', 'Ecobank Rwanda', 'Equity Bank Rwanda', 'Guaranty Trust Bank Rwanda', 'I and M Bank Rwanda', 'NCBA Bank Rwanda', 'Unguka Bank', 'Urwego Bank'])]]}
+    if path == '/v1/me/paying/renewals':
+        return 200, paying('m5-paying-stopped')
     if path == '/v1/me/receipts':
         return 200, {'ok': True, 'receipts': [] if st == 'm5-receipts-empty' else [
             {'id': 'pay_1', 'at': '2026-12-23T10:05:00.000Z', 'currency': 'USD', 'test': True, 'amountMinor': 2999, 'backMinor': 1000, 'items': RECEIPT},
@@ -184,6 +309,8 @@ def said(st, method, path):
         p = {'ok': True, 'owned': False, 'kind': 'hours', 'id': 'liveHours', 'title': 'YuhAddon YuhPub Hours', 'amountMinor': 899, 'currency': 'USD', 'open': True, 'test': True, 'missing': []}
         if st == 'm5-pay-credit':
             p.update(title='YuhPass Max', amountMinor=0, period='monthly', fullMinor=3499, creditMinor=3499, extraDays=146)
+        if st in ('m5-pay-renew', 'm5-pay-ways'):
+            p.update(title='YuhPass Pro', amountMinor=2499, period='monthly', renews='monthly', eachMinor=2499, dollarsOnly=True, canKeep=True, ways=WAYS if st == 'm5-pay-ways' else [])
         if st == 'm5-pay-founders':
             p.update(title='YuhPass Life', amountMinor=49900, period='once', founders=True, test=False)
         if st == 'm5-pay-closed':
@@ -199,6 +326,54 @@ def said(st, method, path):
             o.update(next='https://pay.test/1', test=True)
         o['status'] = {'m5-pay-paid': 'paid', 'm5-pay-failed': 'failed', 'm5-pay-person': 'needs-attention'}.get(st, 'waiting')
         return 200, o
+    return None
+
+
+def tickets(setup, method, path):
+    """YuhEvents with tickets: what each state's event says."""
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc)
+    at = lambda hours: (now + datetime.timedelta(hours=hours)).strftime('%Y-%m-%dT%H:00:00.000Z')
+    st = setup[len('m5-tickets-'):]
+    late = st in ('buy-late', 'mine-late', 'give-up-late')
+    host = st in ('host', 'extras', 'recording', 'recording-checking', 'recording-failed', 'recordings')
+    amara = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR'}
+    me = {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}
+    e = {'id': 'yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'title': 'Jollof rice cook-along for families, its many cousins and the friendly arguments', 'about': 'Cook along from your own kitchen. The list of what to buy is below.', 'topic': 'food', 'place': 'NG', 'language': 'en',
+         'startsAt': at(9 if late else 72), 'minutes': 90, 'audience': 'public', 'spaceId': None, 'host': me if host else amara, 'youAreHost': host, 'youAreGoing': False, 'full': st == 'full', 'live': False, 'canOpen': False, 'cancelled': False, 'ended': False, 'removed': False,
+         'counts': {'going': 86, 'attended': 0, 'capacity': 1000 if st == 'extras' else 100} if host else None, 'cover': False, 'picture': False, 'priceCents': 1250, 'ticket': None, 'sales': {'tickets': 86, 'yoursMinor': 96750} if host else None, 'record': st in ('buy', 'extras'), 'extras': (st != 'host') if host else None, 'recording': None}
+    ticket = {'orderId': 'ord_t1', 'backUntil': at(-15 if late else 48), 'moneyBack': st == 'money-back'}
+    if st in ('mine', 'give-up', 'mine-late', 'give-up-late', 'room', 'order'):
+        e.update(youAreGoing=True, ticket=ticket)
+    if st == 'given-up':
+        e.update(ticket={**ticket, 'backUntil': at(-15)}, startsAt=at(9))
+    if st == 'money-back':
+        e.update(cancelled=True, ticket=ticket)
+    if st.startswith('recording'):
+        status = {'recording-checking': 'checking', 'recording-failed': 'failed'}.get(st, 'ready')
+        e.update(ended=True, startsAt=at(-30), recording={'status': status, 'seconds': 5460, 'until': at(24 * 28), 'shared': False, 'sound': []} if host else {'status': 'ready', 'seconds': 5460})
+        if host:
+            e['counts']['attended'] = 71
+    if st == 'room':
+        e.update(live=True, record=True, startsAt=at(0))
+        kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'isHost': False, 'isYou': False}
+        room = {'eventId': e['id'], 'title': e['title'], 'live': True, 'youAreHost': False, 'youInRoom': True, 'youOnStage': False, 'yourHand': False, 'youInvited': True, 'stage': [{**amara, 'isHost': True, 'isYou': False}, kofi], 'hands': [], 'inRoom': None, 'recording': True}
+        if path.endswith('/pass'):
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhEvents are not open yet.'}
+        if path.startswith('/v1/events/') and (path.endswith('/room') or path.endswith('/enter')):
+            return 200, {'ok': True, 'room': room, 'event': e}
+    if path.startswith('/v1/market/orders/'):
+        return 200, {'ok': True, 'order': {'id': 'ord_t1', 'number': 'YS-7K2M9QXA', 'kind': 'ticket', 'listingId': e['id'], 'role': 'buyer', 'title': e['title'], 'way': 'ticket', 'terms': None, 'amount': 1250, 'currency': 'USD', 'step': 'delivered', 'money': 'held', 'problem': None, 'steps': [{'step': 'placed', 'at': at(-60)}, {'step': 'paid', 'at': at(-60)}, {'step': 'delivered', 'at': at(-1)}], 'at': at(-60), 'reviewUntil': at(47), 'other': {'username': amara['username'], 'displayName': amara['displayName'], 'country': 'BR'}}}
+    if path == '/v1/events' and method == 'GET':
+        free = {**e, 'id': 'yev_01JDX4Q2M8N5P6R7S8T9V0W1Y3', 'title': 'Kente weaving night', 'priceCents': None, 'ticket': None, 'topic': 'workshop'}
+        mine = {**e, 'id': 'yev_01JDX4Q2M8N5P6R7S8T9V0W1Y4', 'title': 'Twi for beginners', 'youAreGoing': True, 'ticket': ticket, 'topic': 'language'}
+        return 200, {'ok': True, 'events': [e] if st == 'recordings' else [e, free, mine]}
+    if path == '/v1/events/' + e['id'] and method == 'GET':
+        return 200, {'ok': True, 'event': e}
+    if path == '/v1/pay/rate':
+        return 200, {'ok': True, 'currency': 'USD', 'rate': 1}
+    if path == '/v1/pay/price':
+        return 200, {'ok': True, 'owned': False, 'kind': 'event-extras', 'id': e['id'], 'title': 'YuhAddon Event Extras', 'amountMinor': 999, 'currency': 'USD', 'ways': [], 'canKeep': False, 'open': True, 'test': False, 'missing': []}
     return None
 
 
@@ -235,6 +410,85 @@ def prepare(page, setup):
             page.get_by_test_id('pay-problem').wait_for()
         page.wait_for_timeout(400)
         return
+    if setup.startswith('m5-tickets'):
+        st = setup[len('m5-tickets-'):]
+        if st == 'form':
+            page.get_by_test_id('events-host').click()
+            page.get_by_test_id('host-price').scroll_into_view_if_needed()
+            page.get_by_test_id('host-price').fill('12.50')
+        elif st in ('list', 'recordings'):
+            page.get_by_test_id('event-yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2').wait_for()
+            if st == 'recordings':
+                page.get_by_test_id('events-view').get_by_text(re.compile('Recordings|التسجيلات')).first.click()
+        else:
+            page.get_by_test_id('event-title').wait_for()
+            if st.startswith('give-up'):
+                page.get_by_test_id('ticket-give-up').click()
+                page.get_by_test_id('ticket-give-up-yes').wait_for()
+            if st == 'room':
+                page.get_by_test_id('event-join').click()
+                page.get_by_test_id('event-invited').wait_for(timeout=8000)
+            if st == 'order':
+                # YuhMarket's own checks answer every order; this one is a ticket.
+                import json
+                origin = page.evaluate('location.origin')
+                body = json.dumps(tickets(setup, 'GET', '/v1/market/orders/ord_t1')[1])
+                page.route('**/v1/market/orders/ord_t1', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true'}, body=body))
+                page.get_by_test_id('ticket-order').click()
+                page.get_by_test_id('market-order-line').wait_for()
+                # The event's page stays behind the order, not drawn; the top bar is measured on the one people see.
+                page.evaluate("() => document.querySelectorAll('[data-testid=\"sync-pill\"], [data-testid=\"quick-hide\"]').forEach((e) => e.getBoundingClientRect().height || e.removeAttribute('data-testid'))")
+            seen = {'host': 'event-extras', 'extras': 'event-record', 'recording': 'recording-delete'}.get(st)
+            if seen:
+                page.get_by_test_id(seen).scroll_into_view_if_needed()
+        page.wait_for_timeout(600)
+        return
+    if setup.startswith('m5-gifts'):
+        page.get_by_test_id('gift-shop-problem' if setup == 'm5-gifts-error' else 'gift-wingspark').wait_for()
+        one = {'m5-gifts-one': 'gift-orbitwink', 'm5-gifts-think': 'gift-wingmedal', 'm5-gifts-closed-one': 'gift-gemspire', 'm5-gifts-back': 'gift-mine-wingspark', 'm5-gifts-break': 'gift-break', 'm5-gifts-foot': None}.get(setup)
+        if one:
+            page.get_by_test_id(one).scroll_into_view_if_needed()
+            page.get_by_test_id(one).click()
+        if setup == 'm5-gifts-foot':
+            page.get_by_test_id('gift-break').scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
+        return
+    if setup.startswith('m5-payouts'):
+        page.get_by_test_id('payouts-problem' if setup == 'm5-payouts-error' else 'payouts-ready').wait_for()
+        if setup == 'm5-payouts-send':
+            page.get_by_test_id('payouts-send').click()
+            page.get_by_test_id('payouts-send-yes').wait_for()
+        if setup == 'm5-payouts-form':
+            page.get_by_test_id('payouts-where').click()
+            page.get_by_test_id('payouts-place-menu').wait_for()
+            page.get_by_test_id('payouts-place-menu').click()
+            # The list opens with its search in the keyboard's room; it settles before a choice is made.
+            page.wait_for_timeout(600)
+            page.get_by_text('Bank of Kigali').first.click()
+            page.get_by_test_id('payouts-place-menu').get_by_text('Bank of Kigali').wait_for()
+            page.get_by_test_id('payouts-branch-menu').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup.startswith('m5-paying'):
+        page.get_by_test_id({'m5-paying-empty': 'paying-none', 'm5-paying-error': 'paying-problem'}.get(setup, 'paying-plan-pro:monthly')).wait_for()
+        if setup == 'm5-paying-start':
+            page.get_by_test_id('paying-start-app_1').click()
+            page.get_by_test_id('paying-start-yes').wait_for()
+        if setup == 'm5-paying-remove':
+            page.get_by_test_id('paying-way-pwy_1').click()
+            page.get_by_test_id('paying-remove-stops').wait_for()
+        if setup == 'm5-paying-stopped':
+            page.get_by_test_id('paying-start-pro:monthly').click()
+            page.get_by_test_id('paying-start-no').click()
+        page.wait_for_timeout(500)
+        return
+    if setup in ('m5-pay-renew', 'm5-pay-ways'):
+        page.get_by_test_id('plan-pro:monthly').get_by_role('button').click()
+        page.get_by_test_id('pay-renew').wait_for()
+        if setup == 'm5-pay-renew':
+            page.get_by_test_id('pay-renew').click()
+        page.wait_for_timeout(400)
+        return
     if setup.startswith('m5-plans'):
         page.get_by_test_id('plans-problem' if setup == 'm5-plans-error' else 'plans-now').wait_for()
         if setup == 'm5-plans-yearly':
@@ -261,7 +515,7 @@ def prepare(page, setup):
 
 # The button that says what happens next is always whole on the screen, however large the text.
 FOOT = """() => {
-  const b = [...document.querySelectorAll('[data-testid=checkout] [role=button]')].filter((x) => /^pay-/.test(x.dataset.testid || ''));
+  const b = [...document.querySelectorAll('[data-testid=checkout] [role=button]')].filter((x) => /^pay-(?!renew|keep|ways)/.test(x.dataset.testid || ''));
   if (!b.length) return ['the checkout has no button'];
   const r = b[b.length - 1].getBoundingClientRect();
   return r.top < 0 || r.bottom > innerHeight + 1 ? ['the checkout button is not whole on the screen'] : [];

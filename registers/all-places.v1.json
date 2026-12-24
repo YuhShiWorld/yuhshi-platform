@@ -90,6 +90,10 @@
      "art": "calendar"
     },
     {
+     "screen": "day.home",
+     "art": "yuhshi-day"
+    },
+    {
      "screen": "explore.home",
      "art": "lantern"
     },
@@ -100,6 +104,10 @@
     {
      "screen": "discover.market",
      "art": "gift"
+    },
+    {
+     "screen": "profile.gifts",
+     "art": "balloons"
     }
    ]
   },

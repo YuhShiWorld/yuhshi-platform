@@ -26,6 +26,7 @@
     "./assist": "./src/assist.ts",
     "./letter": "./src/letter.ts",
     "./leave": "./src/leave.ts",
+    "./support": "./src/support.ts",
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",
     "./video": "./src/video.ts",
@@ -62,12 +63,12 @@
     "./billing": "./src/billing.ts",
     "./learn": "./src/learn.ts",
     "./explore": "./src/explore.ts",
+    "./switches": "./src/switches.ts",
     "./yuhshi-day": "./src/yuhshi-day.ts",
     "./day-art": "./src/day-art.ts",
     "./invites": "./src/invites.ts",
     "./group-yuhshi": "./src/group-yuhshi.ts",
     "./swap-games": "./src/swap-games.ts",
-    "./world-games": "./src/world-games.ts",
-    "./switches": "./src/switches.ts"
+    "./world-games": "./src/world-games.ts"
   }
 }

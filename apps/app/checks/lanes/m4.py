@@ -39,7 +39,7 @@ STATES = [
     ('m4-course-details', LEARN, True, 'm4-course-details'),
     ('m4-course-public', LEARN, True, 'm4-course-public'),
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
-    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', DAY, True, f'm4-day-{x}') for x in ('far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
+    'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', {'card-world': '/world'}.get(x, DAY), True, f'm4-day-{x}') for x in ('card-world', 'far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
 STATES += [(f'm4-spin-{x}', '/world/spin', True, f'm4-spin-{x}') for x in ('start', 'landed', 'plain')] + [(f'm4-quiz-{x}', '/world/quiz', True, f'm4-quiz-{x}') for x in ('start', 'flag', 'phone', 'greeting', 'time', 'said', 'end')]
@@ -50,12 +50,7 @@ def mounted(screen, part):
     return part in open(os.path.join(HERE, '..', '..', 'src', 'screens', screen), encoding='utf-8').read()
 
 
-# These are looked at once M's own screens show them (claude/patches/m4-day-doors.patch and m4-invite-doors.patch).
-if mounted('World.tsx', '<DayCard'):
-    STATES += [('m4-day-card-world', '/world', True, 'm4-day-card-world')]
-# YuhHome is locked: only if the owner says yes.
-if mounted('Home.tsx', '<DayCard'):
-    STATES += [('m4-day-card-home', '/home', True, 'm4-day-card-home')]
+# These are looked at once M's own screens show them (claude/patches/m4-invite-doors.patch and m4-games-doors.patch).
 if mounted('Yuhshi.tsx', '<SwapGame'):
     STATES += [(f'm4-game-{x}', GAMES, True, f'm4-game-{x}') for x in ('offer', 'choose', 'act', 'draw', 'drawn', 'sound', 'lines', 'dish', 'move', 'guess', 'guess-line', 'guess-dish', 'said', 'card')]
 if mounted('Shell.tsx', '<InviteHost'):

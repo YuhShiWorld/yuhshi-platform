@@ -1,4 +1,4 @@
-import { siteLanguages } from '@yuhshi/registers';
+import { addresses, siteLanguages } from '@yuhshi/registers';
 import { isCode, readAddress } from '@yuhshi/registers/links';
 
 /**
@@ -6,6 +6,9 @@ import { isCode, readAddress } from '@yuhshi/registers/links';
  * without a trailing slash, no tracking tags, a language in front of every page, and people at /@username.
  */
 export type Step = { redirect: string; status: 301 | 302 } | { item: { kind: string; code: string; name: string; lang: string } } | { person: { username: string; lang: string } } | { list: { username: string; code: string; lang: string } } | null;
+
+/** Every live page and every old address that is sent on, without its language. */
+const PAGES = new Set([...addresses.pages.filter((p) => p.status === 'live').map((p) => p.path), ...addresses.redirects.map((r) => r.from)]);
 
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|igshid|ref_src)$/i;
 
@@ -37,6 +40,8 @@ export function stepFor(pathname: string, search: string, preferred = 'en'): Ste
   if (rest[0] === 'blog') return hasLang ? null : { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
   // YuhEvents' public pages: yuhshi.com/events and /events/{title}-{id}, in the reader's language.
   if (rest[0] === 'events') return hasLang ? null : { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
+  // Every live page typed without a language (yuhshi.com/support, /letter, /faq) opens in the reader's language.
+  if (!hasLang && rest.length && PAGES.has(`/${rest.join('/')}`)) return { redirect: `/${lang}/${rest.join('/')}${query}`, status: 302 };
   const item = readAddress(`/${rest.join('/')}`);
   if (!item) return null;
   // Rule 1: a link without a language opens in the reader's language.

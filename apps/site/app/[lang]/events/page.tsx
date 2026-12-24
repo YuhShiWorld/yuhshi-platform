@@ -24,7 +24,7 @@ export default async function EventsHome({ params, searchParams }: { params: Pro
   return (
     <PublicPage pageId="yuhevents" lang={lang} title="YuhEvents">
       <div className="blog stack">
-        <p className="lead">Online events hosted by people on YuhShi: workshops, cultural nights, language practice and more. Every time is shown in your own time zone. Going is free with a YuhShi account.</p>
+        <p className="lead">Online events hosted by people on YuhShi: workshops, cultural nights, language practice and more. Every time is shown in your own time zone. Some are free; others have a ticket.</p>
         <TopicLinks lang={lang} chosen={topic} />
         {list === null ? (
           <p className="notice" role="status">YuhEvents can’t be reached right now. Try again in a moment.</p>

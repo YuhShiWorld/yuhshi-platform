@@ -853,6 +853,16 @@
       "status": "approved"
     }
   },
+  "shop": {
+    "decided": "Session M5, 2026-12-24, from the build split (the Gift Shop), Master Blueprint L25 and the Giving framework sections 4 and 5; every number is the register's own (rules, safety).",
+    "what": "YuhGifts are bought through the one checkout, one kind at a time, from the pack that keeps payment costs small. They stay with their buyer until sent. Bought ones go first, then YuhPoints.",
+    "amounts": [1, 2, 5, 10],
+    "amountsNote": "Times the smallest pack; only those still inside the person's own limits are offered.",
+    "waitOpenDays": 7,
+    "reaches": "The receiver sees the gift at once. Its worth reaches them after the safety hold (safety.holds): their first ones after firstGiftsDays, later ones after webDays, and one held for review only when a person has let it go.",
+    "refund": "Unused ones go back to the way they were paid with, within refundUnusedDays, all that are left of a purchase together. After that they stay usable without an end.",
+    "waitsFor": ["The lawyer's confirmation for each country (countriesNote)", "The owner's payment accounts", "The app stores' price (inAppPrice) with the phone apps' device builds", "Card disputes, told by the payment partners: until then the safety hold and a person's look protect a gift's worth"]
+  },
   "countriesNote": "Country switches for buying, receiving and converting live in registers/countries.v1.json (giving) and open only when the lawyer's confirmation date is recorded and partners are live (L21). Free Thanks works everywhere.",
   "look": "Glossy 3D (owner, 2026-12-01): bright round gradients, a white glaze on every shape, gloss spots and a soft shadow; no lighting filters. Lite stills keep the gradients only.",
   "safety": {

@@ -118,6 +118,11 @@
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
   {
+   "id": "hop-open",
+   "default": true,
+   "what": "YuhHop opened in your country, for people who asked to be told"
+  },
+  {
    "id": "pub-live",
    "default": true,
    "what": "Someone you keep up with started a YuhPub (or invited you to a Private one); follows your Keep up settings and quiet hours"
@@ -131,6 +136,11 @@
    "id": "translation-improved",
    "default": true,
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
+  },
+  {
+   "id": "support",
+   "default": true,
+   "what": "A person from YuhShi answered you in YuhSupport (one row for each case, never a count)"
   },
   {
    "id": "chat",
@@ -191,6 +201,36 @@
    "id": "family-invite",
    "default": true,
    "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
+  },
+  {
+   "id": "renews-soon",
+   "default": true,
+   "what": "Something you switched on to renew by itself is charged soon (the email always comes)"
+  },
+  {
+   "id": "ends-soon",
+   "default": true,
+   "what": "A plan or app of yours ends soon and doesn't renew, said once"
+  },
+  {
+   "id": "renewed",
+   "default": true,
+   "what": "Something you switched on renewed by itself"
+  },
+  {
+   "id": "renew-failed",
+   "default": true,
+   "what": "Something couldn't renew by itself, so nothing was charged and it ends on its day"
+  },
+  {
+   "id": "payout-sent",
+   "default": true,
+   "what": "Your own money was sent to your bank or mobile money (never how much, on a locked phone)"
+  },
+  {
+   "id": "payout-stopped",
+   "default": true,
+   "what": "Your own money couldn't be sent, and what to do"
   }
  ],
  "never": [

@@ -41,6 +41,8 @@ export type EventRoomView = {
   stage: StagePerson[];
   hands: StagePerson[];
   inRoom: number | null;
+  /** The event is being recorded (YuhAddon Event Extras): said for as long as it lasts. */
+  recording?: boolean;
 };
 type ReasonId = (typeof safety.reasons)[number]['id'];
 const POLL = NOW.calls.signalPollMs;
@@ -313,6 +315,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     );
   };
 
+  // Before saying yes, people know they will be in the recording.
+  const invitedLine = room?.recording ? `${w.t('events.invitedLine')} ${w.t('extras.recorded')}` : w.t('events.invitedLine');
   if (floated) {
     // Whoever on stage is speaking shows, with their name; otherwise the first person on stage.
     const talkingP = others.find((p) => speaking.has(p.userId)) ?? null;
@@ -329,7 +333,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
               {/* One short line: Live now, with the title (and, for the host, how many are in) where there is room. */}
               <PassThroughPill
                 icon="live"
-                label={w.t('events.liveNow')}
+                label={room?.recording ? (compact ? w.t('recordings.recording') : `${w.t('events.liveNow')} · ${w.t('recordings.recording')}`) : w.t('events.liveNow')}
                 detail={room?.inRoom !== null && room?.inRoom !== undefined ? `${title} · ${w.tn('events.inRoom', room.inRoom)}` : title}
                 testID="event-who"
               />
@@ -341,8 +345,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 {room.youInvited ? (
                   // Compact on purpose: on a small phone at 200% text both answers stay in view.
                   <View style={{ alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" testID="event-invited">
-                    <PassThroughPill icon="friends" label={w.t('events.invited')} accessibilityLabel={`${w.t('events.invited')}. ${w.t('events.invitedLine')}`} testID="event-invited-title" />
-                    {compact ? null : <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{w.t('events.invitedLine')}</Text>}
+                    <PassThroughPill icon="friends" label={w.t('events.invited')} accessibilityLabel={`${w.t('events.invited')}. ${invitedLine}`} testID="event-invited-title" />
+                    {compact ? null : <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>{invitedLine}</Text>}
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
                       <PassThroughPill icon="check" label={w.t('events.goOnStage')} onPress={() => void post('stage/answer', { yes: true }).then(apply)} testID="event-invited-yes" />
                       <PassThroughPill icon="close" label={w.t('events.notNow')} onPress={() => void post('stage/answer', { yes: false }).then(apply)} testID="event-invited-no" />

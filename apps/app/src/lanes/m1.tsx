@@ -10,6 +10,11 @@ const Letter = lazy(() => import('../screens/Letter').then((m) => ({ default: m.
 
 const Leave = lazy(() => import('../screens/Leave').then((m) => ({ default: m.Leave })));
 const MyData = lazy(() => import('../screens/Leave').then((m) => ({ default: m.MyData })));
+const sup = (name: 'Support' | 'SupportWrite' | 'SupportCase' | 'HelpCentre') => lazy(() => import('../screens/Support').then((m) => ({ default: m[name] })));
+const Support = sup('Support');
+const SupportWrite = sup('SupportWrite');
+const SupportCase = sup('SupportCase');
+const HelpCentre = sup('HelpCentre');
 
 export const m1: LaneScreens = {
   'keepups.chat': { title: 'chat.name', show: () => <Chat /> },
@@ -17,5 +22,9 @@ export const m1: LaneScreens = {
   'profile.assist': { title: 'assist.name', show: (nav) => <Assist nav={nav} /> },
   'settings.leave': { title: 'leave.title', show: (nav) => <Leave nav={nav} /> },
   'settings.my-data': { title: 'leave.download.title', show: () => <MyData /> },
+  'profile.support': { title: 'support.name', show: (nav) => <Support nav={nav} /> },
+  'profile.support.write': { title: 'support.write', show: (nav) => <SupportWrite nav={nav} /> },
+  'profile.support.case': { title: 'support.case', show: (nav) => <SupportCase nav={nav} /> },
+  'profile.help': { title: 'support.centre', show: (nav) => <HelpCentre nav={nav} /> },
   'profile.letter': { title: 'letter.title', show: (nav) => <Letter nav={nav} /> },
 };

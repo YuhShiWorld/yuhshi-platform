@@ -3,7 +3,7 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { languageCodes, reportReason, safety } from '@yuhshi/registers';
-import { canOpen, capacityFor, endsBy, events as E, remindersDue, startAllowed, type EventAudience } from '@yuhshi/registers/events';
+import { canOpen, capacityFor, endsBy, events as E, remindersDue, startAllowed, ticketPrice, type EventAudience } from '@yuhshi/registers/events';
 import { now as NOW } from '@yuhshi/registers/now';
 import { can, type SpaceAccess } from '@yuhshi/registers/spaces';
 import { requireSession } from '../auth';
@@ -14,6 +14,10 @@ import { people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
 import { roleIn } from './spaces';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
+import { cancelTickets, giveUpPlace, sellEvents, takePlace, ticketPriceHere } from '../event-tickets';
+import { dropRecording, mayWatch, startRecording, stopRecording, type RecordingStatus } from '../event-recordings';
+import { serveStored } from '../large-files';
+import { soundSections } from './rights';
 import { livePicture, pruneLive, sendLivePicture, sendPicture } from '../live-pictures';
 
 /**
@@ -42,12 +46,19 @@ type Ev = {
   cancelled_at: string | Date | null;
   started_at: string | Date | null;
   ended_at: string | Date | null;
+  price_cents: number | null;
+  record: boolean;
+  recording_status: RecordingStatus | null;
+  recording_key: string | null;
+  recording_seconds: number | null;
+  recording_until: string | Date | null;
+  recording_shared: boolean;
 };
-type Person = { event_id: string; user_id: string; going_at: string | Date | null; reminded: string[]; joined_at: string | Date | null; left_at: string | Date | null; attended: boolean; on_stage: boolean; invited_at: string | Date | null; hand_at: string | Date | null; removed_at: string | Date | null };
+type Person = { event_id: string; user_id: string; going_at: string | Date | null; reminded: string[]; joined_at: string | Date | null; left_at: string | Date | null; attended: boolean; on_stage: boolean; invited_at: string | Date | null; hand_at: string | Date | null; removed_at: string | Date | null; paid: boolean; order_id: string | null; back_until: string | Date | null };
 type Member = { id: string; age_checked_at: string | Date | null };
 
-const EV = 'id, host_id, title, about, topic, place, language, starts_at, minutes, audience, space_id, extras, cancelled_at, started_at, ended_at';
-const PERSON = 'event_id, user_id, going_at, reminded, joined_at, left_at, attended, on_stage, invited_at, hand_at, removed_at';
+const EV = 'id, host_id, title, about, topic, place, language, starts_at, minutes, audience, space_id, extras, cancelled_at, started_at, ended_at, price_cents, record, recording_status, recording_key, recording_seconds, recording_until, recording_shared';
+const PERSON = 'event_id, user_id, going_at, reminded, joined_at, left_at, attended, on_stage, invited_at, hand_at, removed_at, paid, order_id, back_until';
 
 async function getEvent(db: Db, id: string): Promise<Ev | null> {
   return (await db.query<Ev>(`SELECT ${EV} FROM yuh_events WHERE id = $1`, [id]))[0] ?? null;
@@ -66,6 +77,8 @@ async function blockedEither(db: Db, a: string, b: string): Promise<boolean> {
 async function maySee(db: Db, ev: Ev, userId: string): Promise<boolean> {
   if (ev.host_id === userId) return true;
   if (await blockedEither(db, ev.host_id, userId)) return false;
+  // Someone with a ticket still sees it, whatever they or the host changed since.
+  if (ev.price_cents && (await db.query('SELECT 1 FROM yuh_event_people WHERE event_id = $1 AND user_id = $2 AND paid', [ev.id, userId])).length) return true;
   if (ev.space_id) return (await db.query('SELECT 1 FROM yuh_space_members m JOIN yuh_spaces s ON s.id = m.space_id AND s.deleted_at IS NULL WHERE m.space_id = $1 AND m.user_id = $2', [ev.space_id, userId])).length > 0;
   if (ev.audience === 'public') return true;
   return (await mutualsOf(db, userId)).includes(ev.host_id);
@@ -114,7 +127,32 @@ async function eventView(ctx: AppContext, ev: Ev, userId: string) {
     // Its cover (chosen by the host) and, while live, the live picture (owner, 2026-12-19): only whether there is one.
     cover: Boolean(await livePicture(ctx, ev.id, 'event', youAreHost)),
     picture: isLive(ev, now) ? Boolean(await livePicture(ctx, ev.id)) : false,
+    // The host's own price; everyone else sees what they would pay where they live. Null for a free event.
+    priceCents: youAreHost || !ev.price_cents ? ev.price_cents : await ticketPriceHere(ctx.db, userId, ev.price_cents),
+    // Their own ticket: its order, until when giving it up brings the money back, and whether it is going back.
+    ticket: me?.order_id
+      ? { orderId: me.order_id, backUntil: me.back_until ? new Date(me.back_until).toISOString() : null, moneyBack: (await ctx.db.query("SELECT 1 FROM market_orders WHERE id = $1 AND money IN ('refund', 'refunded')", [me.order_id])).length > 0 }
+      : null,
+    // What the tickets brought in: only the host, and only their own part.
+    sales: youAreHost && ev.price_cents ? await salesOf(ctx.db, ev.id) : null,
+    // Everyone is told before they come in.
+    record: ev.record,
+    extras: youAreHost ? ev.extras : null,
+    recording: await recordingView(ctx.db, ev, userId),
   };
+}
+
+/** The host's part of the tickets sold, in US cents, while it is held, on its way or theirs. */
+async function salesOf(db: Db, id: string): Promise<{ tickets: number; yoursMinor: number }> {
+  const s = (await db.query<{ n: number | string; sum: number | string | null }>("SELECT count(*) AS n, sum(o.seller_gets) AS sum FROM yuh_event_people p JOIN market_orders o ON o.id = p.order_id WHERE p.event_id = $1 AND o.money NOT IN ('refund', 'refunded')", [id]))[0]!;
+  return { tickets: Number(s.n), yoursMinor: Number(s.sum ?? 0) };
+}
+/** The recording as this person may know of it: the host everything, the others only one they can watch. */
+async function recordingView(db: Db, ev: Ev, userId: string) {
+  if (!ev.recording_status || ev.recording_status === 'deleted') return null;
+  if (ev.host_id !== userId) return (await mayWatch(db, ev, userId)) ? { status: 'ready', seconds: ev.recording_seconds } : null;
+  const sound = ev.recording_status === 'ready' ? (await soundSections(db, ev.id)).map((x) => ({ from: x.from, to: x.to })) : [];
+  return { status: ev.recording_status === 'escalated' ? 'removed' : ev.recording_status, seconds: ev.recording_seconds, until: ev.recording_until ? new Date(ev.recording_until).toISOString() : null, shared: ev.recording_shared, sound };
 }
 
 /** Who is in the room now: the stage (host and speakers) for everyone; raised hands for the host only. */
@@ -143,10 +181,16 @@ async function roomView(ctx: AppContext, ev: Ev, userId: string) {
     hands: hands.map(view),
     // Only the host sees how many are in the room.
     inRoom: youAreHost ? rows.length : null,
+    // Said in the room for as long as it lasts.
+    recording: ev.recording_status === 'recording',
   };
 }
 
 export function eventsModule(ctx: AppContext) {
+  sellEvents(async (db, id, userId) => {
+    const ev = await getEvent(db, id);
+    return Boolean(ev && (await maySee(db, ev, userId)));
+  });
   const pictureScanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async (app: FastifyInstance) => {
     async function who(req: Parameters<typeof requireSession>[2], reply: FastifyReply): Promise<Member | null> {
@@ -176,7 +220,7 @@ export function eventsModule(ctx: AppContext) {
 
     /** Checks and tidies what a host typed; returns the clean fields or sends the problem. */
     function fields(b: Record<string, unknown>, reply: FastifyReply, partial: boolean) {
-      const out: Partial<{ title: string; about: string | null; topic: string; place: string | null; language: string | null; starts_at: string; minutes: number; audience: EventAudience }> = {};
+      const out: Partial<{ title: string; about: string | null; topic: string; place: string | null; language: string | null; starts_at: string; minutes: number; audience: EventAudience; price_cents: number | null; record: boolean }> = {};
       if (!partial || b.title !== undefined) {
         const title = typeof b.title === 'string' ? b.title.trim().replace(/\s+/g, ' ') : '';
         if (title.length < 3 || title.length > E.titleMax) return (fail(reply, 'invalid', `Give the event a title of 3 to ${E.titleMax} characters.`, { field: 'title' }), null);
@@ -215,6 +259,12 @@ export function eventsModule(ctx: AppContext) {
         if (!(E.audiences as readonly unknown[]).includes(audience)) return (fail(reply, 'invalid', 'Choose who can see the event.', { field: 'audience' }), null);
         out.audience = audience as EventAudience;
       }
+      if (b.priceCents !== undefined) {
+        const p = ticketPrice(b.priceCents);
+        if (p === 'invalid') return (fail(reply, 'invalid', `Choose a price from US$${E.tickets.minCents / 100} to US$${E.tickets.maxCents / 100}, or make it free.`, { field: 'priceCents' }), null);
+        out.price_cents = p.cents;
+      }
+      if (b.record !== undefined) out.record = b.record === true;
       return out;
     }
 
@@ -235,6 +285,8 @@ export function eventsModule(ctx: AppContext) {
         minutes: ev.minutes,
         live: isLive(ev, t),
         ended: Boolean(ev.ended_at) || t > endsBy({ startsAt, minutes: ev.minutes }),
+        // The host's price in US cents; null when it is free.
+        priceCents: ev.price_cents,
         host: host ? { username: host.username, displayName: host.displayName, country: host.country } : null,
       };
     };
@@ -274,6 +326,17 @@ export function eventsModule(ctx: AppContext) {
       const m = await who(req, reply);
       if (!m) return reply;
       const t = ctx.now();
+      if (req.query.view === 'recordings') {
+        // Recordings outlive their event: the host's own, and those shared with people who were going.
+        const rows = await ctx.db.query<Ev>(
+          `SELECT ${EV.split(', ').map((c) => 'e.' + c).join(', ')} FROM yuh_events e LEFT JOIN yuh_event_people p ON p.event_id = e.id AND p.user_id = $1
+            WHERE (e.host_id = $1 AND e.recording_status IS NOT NULL AND e.recording_status <> 'deleted') OR (e.recording_status = 'ready' AND e.recording_shared AND p.user_id IS NOT NULL) ORDER BY e.starts_at DESC LIMIT 100`,
+          [m.id],
+        );
+        const out = [];
+        for (const ev of rows) if (ev.host_id === m.id || ((await mayWatch(ctx.db, ev, m.id)) && !(await blockedEither(ctx.db, ev.host_id, m.id)))) out.push(await eventView(ctx, ev, m.id));
+        return reply.send({ ok: true, events: out });
+      }
       const view = req.query.view === 'going' || req.query.view === 'hosting' ? req.query.view : 'upcoming';
       const place = typeof req.query.place === 'string' && isCountryCode(req.query.place) ? req.query.place : null;
       // Not past: started no earlier than the longest event plus grace ago; the exact end is checked per event.
@@ -322,10 +385,11 @@ export function eventsModule(ctx: AppContext) {
       const t = ctx.now();
       const upcoming = Number((await ctx.db.query<{ n: number | string }>('SELECT count(*) AS n FROM yuh_events WHERE host_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL AND starts_at > $2', [m.id, t.toISOString()]))[0]?.n ?? 0);
       if (upcoming >= E.upcomingPerHost) return fail(reply, 'rateLimited', `You can have up to ${E.upcomingPerHost} upcoming events.`);
+      if (f.record) return fail(reply, 'conflict', 'Recording comes with YuhAddon Event Extras. Create the event first, then add it.', { field: 'record' });
       const id = newId('yuhEvent');
       await ctx.db.query(
-        `INSERT INTO yuh_events (id, host_id, title, about, topic, place, language, starts_at, minutes, audience, space_id, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
-        [id, m.id, f.title, f.about, f.topic, f.place, f.language, f.starts_at, f.minutes, f.audience, spaceId, t.toISOString()],
+        `INSERT INTO yuh_events (id, host_id, title, about, topic, place, language, starts_at, minutes, audience, space_id, created_at, updated_at, price_cents) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12, $13)`,
+        [id, m.id, f.title, f.about, f.topic, f.place, f.language, f.starts_at, f.minutes, f.audience, spaceId, t.toISOString(), f.price_cents ?? null],
       );
       return reply.send({ ok: true, event: await eventView(ctx, (await getEvent(ctx.db, id))!, m.id) });
     });
@@ -340,10 +404,13 @@ export function eventsModule(ctx: AppContext) {
       if (ev.space_id && req.body?.audience !== undefined) return fail(reply, 'invalid', 'A space’s events are for its members.', { field: 'audience' });
       const f = fields(req.body ?? {}, reply, true);
       if (!f) return reply;
+      if (f.record && !ev.extras) return fail(reply, 'conflict', 'Recording comes with YuhAddon Event Extras.', { field: 'record' });
+      if (f.price_cents !== undefined && f.price_cents !== ev.price_cents && (await goingCount(ctx.db, ev.id))) return fail(reply, 'conflict', 'People are already going at this price. Cancel this event and make a new one to change it.', { field: 'priceCents' });
       const cols = Object.keys(f) as (keyof typeof f)[];
       if (cols.length) await ctx.db.query(`UPDATE yuh_events SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')}, updated_at = $${cols.length + 2} WHERE id = $1`, [ev.id, ...cols.map((c) => f[c]), ctx.now().toISOString()]);
       if (f.starts_at && f.starts_at !== new Date(ev.starts_at).toISOString()) {
-        await ctx.db.query(`UPDATE yuh_event_people SET reminded = '{}' WHERE event_id = $1`, [ev.id]);
+        // It isn't the time they paid for any more: the money can come back until it starts.
+        await ctx.db.query(`UPDATE yuh_event_people SET reminded = '{}', back_until = CASE WHEN order_id IS NOT NULL THEN $2::timestamptz END WHERE event_id = $1`, [ev.id, f.starts_at]);
         await tellGoing(ev, 'event-changed');
       }
       return reply.send({ ok: true, event: await eventView(ctx, (await getEvent(ctx.db, ev.id))!, m.id) });
@@ -360,7 +427,12 @@ export function eventsModule(ctx: AppContext) {
       const ev = await hosting(req.params.id, m.id, reply);
       if (!ev) return reply;
       if (ev.cancelled_at || ev.ended_at) return fail(reply, 'conflict', 'This event has already finished or been cancelled.');
-      await ctx.db.query('UPDATE yuh_events SET cancelled_at = $2, ended_at = coalesce(ended_at, CASE WHEN started_at IS NOT NULL THEN $2::timestamptz END) WHERE id = $1', [ev.id, ctx.now().toISOString()]);
+      // Everyone who has a ticket gets all of it back, in the same step.
+      await ctx.db.transaction(async (tx) => {
+        await tx.query('UPDATE yuh_events SET cancelled_at = $2, ended_at = coalesce(ended_at, CASE WHEN started_at IS NOT NULL THEN $2::timestamptz END) WHERE id = $1', [ev.id, ctx.now().toISOString()]);
+        await cancelTickets(tx, ctx.now(), ev.id, m.id);
+      });
+      if (ev.started_at) await stopRecording(ctx, ev.id, roomOf(ev.id));
       await tellGoing(ev, 'event-changed');
       if (ev.started_at) await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(ev.id) });
       await pruneLive(ctx, ev.id, true);
@@ -369,7 +441,7 @@ export function eventsModule(ctx: AppContext) {
     });
 
     // Going or not going: age-checked, room for one more, not past.
-    app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/events/:id/going', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { on?: unknown; noMoney?: unknown } }>('/v1/events/:id/going', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const ev = await seeable(req.params.id, m.id, reply);
@@ -380,14 +452,17 @@ export function eventsModule(ctx: AppContext) {
       if (on) {
         if (!m.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Check your age first. Events are for adults.');
         if (ev.cancelled_at || t > endsBy({ startsAt: new Date(ev.starts_at), minutes: ev.minutes }) || ev.ended_at) return fail(reply, 'conflict', 'This event has finished.');
-        const me = await personOf(ctx.db, ev.id, m.id);
-        if (me?.removed_at) return fail(reply, 'forbidden', 'The host took you out of this event.');
-        if (!me?.going_at && (await goingCount(ctx.db, ev.id)) >= capacityFor(ev.extras)) return fail(reply, 'conflict', 'This event is full.');
-        await ctx.db.query(
-          `INSERT INTO yuh_event_people (event_id, user_id, going_at) VALUES ($1, $2, $3) ON CONFLICT (event_id, user_id) DO UPDATE SET going_at = coalesce(yuh_event_people.going_at, $3)`,
-          [ev.id, m.id, t.toISOString()],
-        );
-      } else await ctx.db.query('UPDATE yuh_event_people SET going_at = NULL WHERE event_id = $1 AND user_id = $2', [ev.id, m.id]);
+        if (ev.price_cents && !(await personOf(ctx.db, ev.id, m.id))?.paid) return fail(reply, 'conflict', 'This event has tickets. Buy yours from its page.');
+        const said = await ctx.db.transaction((tx) => takePlace(tx, m.id, ev.id, t));
+        if (said === 'removed') return fail(reply, 'forbidden', 'The host took you out of this event.');
+        if (said === 'full') return fail(reply, 'conflict', 'This event is full.');
+        if (said !== 'given') return fail(reply, 'conflict', 'This event has finished.');
+      } else {
+        if (isLive(ev, t) && ev.price_cents) return fail(reply, 'conflict', 'This event has already started. You can leave the room at any time.');
+        const said = await ctx.db.transaction((tx) => giveUpPlace(tx, t, ev.id, m.id, req.body?.noMoney === true));
+        // Too late for the money: only when they say they know.
+        if (said === 'late') return fail(reply, 'conflict', 'It’s too late to get your money back for this event.', { field: 'noMoney' });
+      }
       return reply.send({ ok: true, event: await eventView(ctx, ev, m.id) });
     });
 
@@ -404,6 +479,7 @@ export function eventsModule(ctx: AppContext) {
         await ctx.db.query('UPDATE yuh_events SET started_at = $2 WHERE id = $1', [ev.id, t.toISOString()]);
         await tellGoing(ev, 'event-live');
       }
+      if (ev.record && ev.extras && !ev.recording_status) await startRecording(ctx, ev.id, roomOf(ev.id));
       return enter(ev.id, m, reply);
     });
 
@@ -428,7 +504,7 @@ export function eventsModule(ctx: AppContext) {
       if (!isLive(ev, ctx.now())) return fail(reply, 'conflict', ev.started_at ? 'This event has finished.' : "The host hasn't opened the room yet.");
       const me = await personOf(ctx.db, ev.id, m.id);
       if (me?.removed_at) return fail(reply, 'forbidden', 'The host took you out of this event.');
-      if (ev.host_id !== m.id && !me?.going_at) return fail(reply, 'forbidden', 'Tap Going first.');
+      if (ev.host_id !== m.id && !me?.going_at) return fail(reply, 'forbidden', ev.price_cents ? 'You need a ticket for this event.' : 'Tap Going first.');
       return enter(ev.id, m, reply);
     });
 
@@ -595,9 +671,39 @@ export function eventsModule(ctx: AppContext) {
       const t = ctx.now().toISOString();
       await ctx.db.query('UPDATE yuh_events SET ended_at = coalesce(ended_at, $2) WHERE id = $1', [ev.id, t]);
       await ctx.db.query('UPDATE yuh_event_people SET left_at = coalesce(left_at, $2), invited_at = NULL, hand_at = NULL WHERE event_id = $1 AND joined_at IS NOT NULL', [ev.id, t]);
+      await stopRecording(ctx, ev.id, roomOf(ev.id));
       await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(ev.id) });
       await pruneLive(ctx, ev.id, true);
       return reply.send({ ok: true });
+    });
+
+    // The recording (YuhAddon Event Extras): watched by the host, and by the people who were going once it is shared.
+    app.get<{ Params: { id: string } }>('/v1/events/:id/recording', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await getEvent(ctx.db, req.params.id);
+      const may = ev?.recording_key && !(await blockedEither(ctx.db, ev.host_id, m.id)) && (await mayWatch(ctx.db, ev, m.id));
+      return (may && (await serveStored(req, reply, ctx.files, ev.recording_key!, 'video/mp4'))) || fail(reply, 'notFound', 'There is no recording here.');
+    });
+    app.put<{ Params: { id: string }; Body: { shared?: unknown; keep?: unknown } }>('/v1/events/:id/recording', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await hosting(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      if (ev.recording_status !== 'ready') return fail(reply, 'conflict', 'This recording isn’t ready.');
+      if (req.body?.shared === true && (await soundSections(ctx.db, ev.id)).length) return fail(reply, 'conflict', 'Part of the sound matched a registered song, so this recording can’t be shared.', { field: 'shared' });
+      if (typeof req.body?.shared === 'boolean') await ctx.db.query('UPDATE yuh_events SET recording_shared = $2 WHERE id = $1', [ev.id, req.body.shared]);
+      if (req.body?.keep === true) await ctx.db.query('UPDATE yuh_events SET recording_until = NULL WHERE id = $1', [ev.id]);
+      return reply.send({ ok: true, event: await eventView(ctx, (await getEvent(ctx.db, ev.id))!, m.id) });
+    });
+    app.delete<{ Params: { id: string } }>('/v1/events/:id/recording', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const ev = await hosting(req.params.id, m.id, reply);
+      if (!ev) return reply;
+      if (!ev.recording_status || ev.recording_status === 'recording' || ev.recording_status === 'checking') return fail(reply, 'conflict', 'This recording isn’t ready.');
+      await dropRecording(ctx, ev.id);
+      return reply.send({ ok: true, event: await eventView(ctx, (await getEvent(ctx.db, ev.id))!, m.id) });
     });
 
     // Report the event (its host) or someone on stage; in the room, you leave it at once.
