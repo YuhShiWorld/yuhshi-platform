@@ -2,6 +2,7 @@
 // fits a question by the words in it, and a tip that fits what a call is about. It has no opinion and makes nothing up:
 // no match, no answer.
 import assistRegister from '../../../registers/assist.v1.json';
+import { sameArabicWord, standsIn as stands } from './arabic';
 import { foldForSearch } from './find';
 
 export const assist = assistRegister;
@@ -11,9 +12,6 @@ export type AssistWords = (key: string) => string;
 
 const wordsOf = (text: string) => foldForSearch(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const listOf = (text: string) => text.split(',').map((x) => wordsOf(x).join(' ')).filter(Boolean);
-
-/** Whether a phrase stands in the text as whole words ("sign out" in "how do I sign out"). */
-const stands = (text: string, phrase: string) => ` ${text} `.includes(` ${phrase} `);
 
 /**
  * The answers that fit a question, best first. A longer phrase counts for more than a single word, so "edit message"
@@ -42,7 +40,7 @@ export function assistPosts<T extends { title: string; summary: string }>(questi
   if (!want.length) return [];
   return posts
     .map((p) => ({ p, words: wordsOf(`${p.title} ${p.summary}`) }))
-    .filter(({ words }) => want.every((x) => words.some((y) => y.startsWith(x))))
+    .filter(({ words }) => want.every((x) => words.some((y) => y.startsWith(x) || sameArabicWord(x, y, false))))
     .map(({ p }) => p)
     .slice(0, assist.posts.answers);
 }
