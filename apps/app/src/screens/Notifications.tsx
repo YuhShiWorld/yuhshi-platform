@@ -89,6 +89,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhWork: a service was checked, or something moved in a piece of work.
     else if (n.kind === 'work-answered') nav.open('discover.work-mine');
     else if (n.kind === 'work-moved') (n.subject ? openWork(nav, n.subject) : nav.open('discover.work-mine'));
+    // Renewals and payouts (M5): your own plan or money, each opens where it is settled.
+    else if (n.kind === 'renews-soon' || n.kind === 'ends-soon' || n.kind === 'renewed' || n.kind === 'renew-failed') nav.open('profile.paying');
+    else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped') nav.open('profile.getting-paid');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
