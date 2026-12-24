@@ -43,7 +43,8 @@ export const isPaused = (s: KeepUpSetting, now: Date) => s.pausedUntil !== null 
 /**
  * When something new reaches the person: right away, in a round-up, or not at all. Nothing while paused or with
  * Nothing; quiet hours turn "now" into the round-up, except Live for the people chosen to come through (never teens);
- * an "Important" Live reaches Only Live and My choice with Live ticked, never Nothing or a pause.
+ * an "Important" Live reaches Only Live and My choice with Live ticked (also in a round-up), never Nothing, a pause or
+ * Live switched off.
  */
 export function deliveryFor(s: KeepUpSetting, kind: string, o: { now: Date; quietHours: boolean; teen: boolean; important?: boolean }): KeepUpTiming | null {
   if (s.level === 'nothing' || isPaused(s, o.now)) return null;
@@ -53,7 +54,7 @@ export function deliveryFor(s: KeepUpSetting, kind: string, o: { now: Date; quie
   else if (s.level === 'live-only') timing = live ? 'now' : null;
   else {
     const t = s.kinds[kind];
-    timing = !t || t === 'off' ? (o.important && live ? 'now' : null) : t;
+    timing = !t || t === 'off' ? null : o.important && live ? 'now' : t;
   }
   if (timing === 'now' && o.quietHours && !(live && s.liveThroughQuiet && !o.teen)) return s.roundUp;
   return timing;

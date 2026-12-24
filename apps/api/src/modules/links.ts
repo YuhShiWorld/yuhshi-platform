@@ -49,7 +49,7 @@ export function linksModule(ctx: AppContext) {
       const format = KIND_OF[kind];
       const code = req.params.code.toLowerCase();
       if (!format || !isCode(code)) return fail(reply, 'notFound', 'There is nothing here.');
-      const v = (await ctx.db.query<{ id: string; owner_id: string; status: string; visibility: string; title: string | null; format: string; posted_at: string | Date | null; searchable: boolean; except_ids: string[] }>('SELECT id, owner_id, status, visibility, title, format, posted_at, searchable, except_ids FROM video_posts WHERE code = $1', [code]))[0];
+      const v = (await ctx.db.query<{ id: string; owner_id: string; status: string; visibility: string; title: string | null; format: string; posted_at: string | Date | null; searchable: boolean; except_ids: string[]; paid_by: string | null }>('SELECT id, owner_id, status, visibility, title, format, posted_at, searchable, except_ids, paid_by FROM video_posts WHERE code = $1', [code]))[0];
       if (!v || v.format !== format) return fail(reply, 'notFound', 'There is nothing here.');
       // Removed answers 410 Gone so search engines drop it quickly; a YuhYarn is gone after 24 hours.
       const yarnGone = format === 'yarns' && v.posted_at && ctx.now().getTime() - new Date(v.posted_at).getTime() > (L.kinds.find((k) => k.id === 'yarn') as { goneAfterHours: number }).goneAfterHours * 3_600_000;
@@ -63,6 +63,7 @@ export function linksModule(ctx: AppContext) {
         code,
         private: false,
         title: v.title,
+        ...(v.paid_by ? { paidBy: v.paid_by } : {}),
         creator: who ? { displayName: who.displayName, username: who.username } : null,
         // Hidden from search unless the creator turns it on; videos stay noindex by default (rule 15).
         index: v.searchable && !(L.search.alwaysNoindex as readonly string[]).includes(kind),

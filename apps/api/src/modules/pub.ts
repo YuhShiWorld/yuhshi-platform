@@ -7,6 +7,8 @@ import { minutesUsed, planCanGoLive, pub as P, type PubAudience } from '@yuhshi/
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
+import { isCountryCode } from '@yuhshi/geo';
+import { markImportant } from './important-live';
 import { clearBetween, notify } from './notifications';
 import { people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
@@ -167,7 +169,7 @@ export function pubModule(ctx: AppContext) {
     });
 
     // Go live.
-    app.post<{ Body: { title?: unknown; audience?: unknown; except?: unknown; invited?: unknown; keepReplay?: unknown } }>('/v1/pub', async (req, reply) => {
+    app.post<{ Body: { title?: unknown; audience?: unknown; except?: unknown; invited?: unknown; keepReplay?: unknown; important?: unknown; place?: unknown } }>('/v1/pub', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       if (!m.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before going live. It takes a minute.');
@@ -188,12 +190,17 @@ export function pubModule(ctx: AppContext) {
         [id, m.id, title, audience, audience === 'private' ? [] : ids(req.body?.except), audience === 'private' ? invited : [], m.country, req.body?.keepReplay === true, t.toISOString()],
       );
       await db.query('INSERT INTO pub_people (stream_id, user_id, joined_at, seen_at, on_screen) VALUES ($1, $2, $3, $3, true)', [id, m.id, t.toISOString()]);
+      // "Important", once a week (Keep up settings, improvement 32).
+      const important = req.body?.important === true && (await markImportant(db, m.id, id, t));
+      // "Live from {place}", only a YuhAtlas place the host chose (improvement 25).
+      const place = typeof req.body?.place === 'string' && isCountryCode(req.body.place) ? req.body.place : null;
+      if (place) await db.query('UPDATE pub_streams SET place = $2 WHERE id = $1', [id, place]);
       // Tell the people who may watch: the invited for Private, otherwise everyone who keeps up with the host.
       const s = (await getStream(db, id))!;
       const audienceIds = audience === 'private' ? invited : (await db.query<{ user_id: string }>('SELECT user_id FROM keep_up WHERE creator_id = $1 LIMIT 5000', [m.id])).map((r) => r.user_id);
       for (const uid of audienceIds) {
         const viewer = (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [uid]))[0];
-        if (viewer && (await maySeePub(db, s, viewer))) await notify(db, { userId: uid, kind: 'pub-live', subject: id, actorId: m.id, link: { pubId: id }, now: t });
+        if (viewer && (await maySeePub(db, s, viewer))) await notify(db, { userId: uid, kind: 'pub-live', subject: id, actorId: m.id, link: { pubId: id, ...(place ? { country: place } : {}) }, important, now: t });
       }
       return reply.send({ ok: true, pub: await view(s, m) });
     });

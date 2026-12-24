@@ -54,6 +54,31 @@ YuhShi.ready((h)=>said.hello=h);window.said=said;
 PAGE = subprocess.run(['node', '--input-type=module', '-e', f"import {{ framePage }} from {json.dumps(str(ROOT / 'apps/api/src/store/frame.ts'))}; process.stdout.write(framePage({json.dumps(APP.replace('UDP', str(UDP.getsockname()[1])))}, {json.dumps(POLICY)}, {json.dumps(MINI['inner'])}))"], capture_output=True, text=True, check=True).stdout
 
 
+def open_over_call(page, base):
+    # This person already said yes to the camera and microphone (rule "permissions"), as in l20.py.
+    page.add_init_script("window.__yuhPermissions = { camera: 'granted', microphone: 'granted', keep: 'granted', said: 'yes' };")
+    page.goto(base + '/discover')
+    page.wait_for_load_state('networkidle')
+    page.get_by_test_id('tab-create').click()
+    page.get_by_test_id('create').wait_for()
+    page.keyboard.press('4')
+    page.get_by_test_id('create-live').wait_for()
+    l20.open_menu(page, 'create-live-way')
+    page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+    page.get_by_test_id('create-live-people').click()
+    page.get_by_test_id('create-people-limit').wait_for()
+    for who in ('usr_go1', 'usr_go2'):
+        page.get_by_test_id(f'group-choose-{who}').click()
+    page.get_by_test_id('group-call-start').click()
+    page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
+    if page.get_by_test_id('group-apps').count() == 0:
+        page.get_by_test_id('group-more').click()
+    page.get_by_test_id('group-apps').click()
+    page.get_by_test_id('store-app-app_1').click()
+    page.get_by_test_id('call-app-uses').wait_for()
+    page.wait_for_timeout(600)
+
+
 def main() -> int:
     out = Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/m3-frame')
     out.mkdir(parents=True, exist_ok=True)
@@ -61,14 +86,17 @@ def main() -> int:
     with sync_playwright() as pw:
         server = l20.serve()
         base = f'http://127.0.0.1:{server.server_address[1]}'
-        browser = getattr(pw, os.environ.get('L20_BROWSER', 'chromium')).launch()
-        for width, height, scheme, lang in ((390, 780, 'light', 'en'), (360, 780, 'dark', 'ar'), (180, 390, 'light', 'en'), (768, 1024, 'light', 'en'), (1280, 780, 'dark', 'en')):
+        browser = getattr(pw, os.environ.get('L20_BROWSER', 'chromium')).launch(**({'args': ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']} if os.environ.get('L20_BROWSER', 'chromium') == 'chromium' else {}))
+        sizes = ((390, 780, 'light', 'en'), (360, 780, 'dark', 'ar'), (180, 390, 'light', 'en'), (768, 1024, 'light', 'en'), (1280, 780, 'dark', 'en'))
+        # On its own page at every size, and over a G-YuhGo on a phone, at 200% text and on a computer: there the camera and
+        # microphone are already allowed for YuhShi itself, and the app must still not reach them.
+        for width, height, scheme, lang, call in [(*x, False) for x in sizes] + [(*sizes[i], True) for i in (0, 2, 4)]:
             page = browser.new_context(viewport={'width': width, 'height': height}, color_scheme=scheme).new_page()
             asked = []
             # Only a request the browser really would have sent gets this far.
             page.route('https://evil.example/**', lambda r: (asked.append(r.request.url), r.fulfill(body='x')))
             api = l20.FakeApi(signed_in=True)
-            api.setup = 'm3-store-run'
+            api.setup = 'group-m3-run' if call else 'm3-store-run'
             page.route('**/v1/**', api.handle)
 
             def use(route):
@@ -80,16 +108,19 @@ def main() -> int:
                                                                       body=PAGE))
             page.goto(base + '/signin')
             page.evaluate(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', 'NG'); document.cookie = 'secret=1'")
-            page.goto(base + '/market')
-            page.get_by_test_id('market-tab-apps').click()
-            page.get_by_test_id('store-app-app_1').first.click()
-            page.get_by_test_id('store-open').click()
+            if call:
+                open_over_call(page, base)
+            else:
+                page.goto(base + '/market')
+                page.get_by_test_id('market-tab-apps').click()
+                page.get_by_test_id('store-app-app_1').first.click()
+                page.get_by_test_id('store-open').click()
             frame = page.wait_for_selector('[data-testid="store-frame"]').content_frame()
             frame.wait_for_selector('iframe')
             inner = next(f for f in frame.child_frames)
             inner.wait_for_function('window.said && window.said.save && window.said.camera && window.said.network')
             said = inner.evaluate('window.said')
-            page.screenshot(path=str(out / f'run-{width}-{scheme}-{lang}.png'))
+            page.screenshot(path=str(out / f'{"call" if call else "run"}-{width}-{scheme}-{lang}.png'))
             # Then it tries to send itself away with what it learned: the page around it must refuse.
             page.wait_for_timeout(3500)
             problems += [f'{width} {lang}: {x}' for x in page.evaluate(l20.CHECK)]
@@ -110,11 +141,14 @@ def main() -> int:
                 problems.append(f'{width} {lang}: what it may use went wrong: {said}')
             if (said.get('hello') or {}).get('dir') != ('rtl' if lang == 'ar' else 'ltr') or said['hello'].get('dark') != (scheme == 'dark'):
                 problems.append(f'{width} {lang}: it was told the wrong language or look: {said.get("hello")}')
-            if '/market/app/run' not in page.url:
+            if call:
+                if page.get_by_test_id('group-tile-usr_go1').count() != 1:
+                    problems.append(f'{width} {lang}: the call ended under the app')
+            elif '/market/app/run' not in page.url:
                 problems.append(f'{width} {lang}: the page moved to {page.url}')
         browser.close()
         server.shutdown()
-    print('\n'.join(problems) or 'The seal holds: 20 ways out tried and refused, allowed things work, at 5 sizes.')
+    print('\n'.join(problems) or 'The seal holds: 20 ways out tried and refused, allowed things work, at 5 sizes and over a call.')
     return 1 if problems else 0
 
 

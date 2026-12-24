@@ -50,6 +50,11 @@ export default async function ItemPage({ params }: { params: Promise<{ lang: str
           By <a href={`/${lang}/@${item.creator.username}`}>{item.creator.displayName ?? `@${item.creator.username}`}</a>
         </p>
       ) : null}
+      {item?.paidBy ? (
+        <p>
+          <strong>Paid partnership with <bdi>{item.paidBy}</bdi></strong>
+        </p>
+      ) : null}
       <p>{item ? `Watch it on ${company.name}, where people from different countries share their everyday lives.` : `This opens in the ${company.name} app for the people allowed to see it.`}</p>
       <p>
         <a className="button" href={open}>

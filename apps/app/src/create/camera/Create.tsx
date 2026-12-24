@@ -24,6 +24,8 @@ import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../..
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { GROUP_MAX_CHOSEN, GroupStage, roomEndWords, type RoomView } from '../../calls/GroupStage';
+import { LivePlace } from '../../components/LivePlace';
+import { ImportantLive } from '../../components/ImportantLive';
 import { watchPub, type PubMe } from '../../calls/pub';
 import { now as NOW_REGISTER } from '@yuhshi/registers/now';
 import { ExceptButton } from '../../components/Except';
@@ -1214,13 +1216,15 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
       on = false;
     };
   }, [way, offline, session]);
+  const [important, setImportant] = useState(false);
+  const [place, setPlace] = useState<string | null>(null);
   const goLive = async () => {
     if (!pubMe) return;
     if (pubMe.live) return watchPub(pubMe.live);
     if (pubMe.plan !== 'ok') return setLocked(w.t('create.live.plus'));
     if (!pubMe.ageChecked) return onAge();
     setStarting(true);
-    const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay });
+    const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay, important: important && audience !== 'private', place });
     setStarting(false);
     if (r.ok) watchPub(r.data.pub.id);
     else setLocked(r.kind === 'offline' ? w.t('create.live.offline') : (r.message ?? w.t('pub.chatFailed')));
@@ -1372,6 +1376,8 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
           />
           <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
           {pubMe?.plan === 'ok' ? <Check label={w.t('pub.replay')} hint={w.t('pub.replayHint')} checked={replay} onChange={setReplay} testID="create-live-replay" flush /> : null}
+          {pubMe?.plan === 'ok' ? <LivePlace value={place} onChange={setPlace} /> : null}
+          {pubMe?.plan === 'ok' && audience !== 'private' ? <ImportantLive value={important} onChange={setImportant} /> : null}
           {pubMe?.plan === 'ok' ? <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.t('pub.minutes', { n: String(pubMe.minutesLeft) })}</Text> : null}
           {pubMe?.plan === 'ok' && !pubMe.roomsOpen ? <Banner tone="info" icon="time-capsule" message={w.t('pub.serverOff')} testID="create-live-server-off" /> : null}
           {pubMe?.plan === 'ok' && !pubMe.ageChecked ? <Banner tone="info" icon="safety" message={w.t('pub.ageFirst')} testID="create-live-age-note" /> : null}

@@ -122,7 +122,12 @@ describe('YuhPub (registers/pub.v1.json)', () => {
     // Ghana is price band C: 30% of Plus's 10 hours.
     expect(me).toMatchObject({ plan: 'ok', minutesLeft: 180, live: null });
     for (const [a, b] of [[kofi, ama], [ama, kofi], [efua, ama], [ama, efua], [yaw, ama]] as const) await keepUp(a.userId, b.userId);
-    const live = await post(ama.sessionToken, '/v1/pub', { title: 'Kente weaving live', audience: 'keepups', except: [efua.userId] });
+    const live = await post(ama.sessionToken, '/v1/pub', { title: 'Kente weaving live', audience: 'keepups', except: [efua.userId], important: true, place: 'CM' });
+    // One important Live a week is noted with it; how many it reaches is never said.
+    expect((await db.query<{ important: boolean }>('SELECT important FROM pub_streams'))[0]!.important).toBe(true);
+    expect(live.body).not.toMatch(/important/);
+    // The place the host chose is in the notice; nothing else about where anyone is.
+    expect((await db.query<{ link: object }>("SELECT link FROM notifications WHERE kind = 'pub-live' LIMIT 1"))[0]!.link).toMatchObject({ country: 'CM' });
     expect(live.statusCode).toBe(200);
     const id = live.json().pub.id as string;
     expect(live.json().pub.counts).toMatchObject({ watching: 0, minutesLeft: 180 });

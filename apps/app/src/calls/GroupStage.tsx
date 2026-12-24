@@ -25,6 +25,7 @@ import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../scr
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
 import { MediaDot } from '../components/PermissionsHost';
+import { CallAppsSheet } from '../components/CallApps';
 import { CallCheck, sendWhenBack } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
@@ -61,7 +62,7 @@ export type RoomView = {
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -553,6 +554,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
               </View>
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
+                {fold ? null : <PassThroughTile icon="link" label={w.t('store.call.title')} onPress={() => setSheet('apps')} compactIcon testID="group-apps" />}
                 {fold ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text the two view choices (Layout, Small player) fold into More, so no row is
@@ -651,12 +653,15 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           {/* A to Z (rule 42). */}
           <View>
             <Row icon="split" title={w.t('group.layout')} detail={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })} onPress={() => { setSheet(null); setLayout((l) => (l === 'grid' ? 'overlay' : 'grid')); }} testID="group-layout" />
+            <Row icon="link" title={w.t('store.call.title')} detail={w.t('store.call.private')} onPress={() => setSheet('apps')} testID="group-apps" />
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="group-small" />
             {canRecord && rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
           </View>
         </AppSheet>
+        {/* YuhStore's mini apps, over the call: only this person sees them (session M3's part). */}
+        <CallAppsSheet open={sheet === 'apps'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'host'} title={w.t('group.passTitle')} onClose={() => setSheet(null)} testID="group-host-sheet">
           <View style={{ gap: space.md }}>
             <Choice layout="list" label={w.t('group.passWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-host-who" flush />

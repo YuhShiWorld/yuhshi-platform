@@ -42,7 +42,7 @@ describe('YuhEvents', () => {
     // Nobody but the host sees numbers.
     expect(screen.queryByTestId('event-counts')).toBeNull();
     fireEvent.click(screen.getByTestId('event-going'));
-    expect((await screen.findByTestId('event-reminders')).textContent).toBe("We'll remind you a day before and 10 minutes before.");
+    expect((await screen.findByTestId('event-alerts')).textContent).toBe('Reminders and calendar');
     expect(api.eventActions.at(-1)).toMatchObject({ path: '/v1/events/yev_1/going', body: { on: true } });
   });
 

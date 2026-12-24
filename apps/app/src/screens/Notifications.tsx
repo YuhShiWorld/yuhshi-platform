@@ -27,6 +27,7 @@ import { openChat } from '../chat';
 import { openCase } from '../support';
 import { openExperience } from '../explore-bus';
 import { openOrder } from '../market';
+import { openCampaignNews } from '../campaign';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
@@ -128,6 +129,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'missed-call') requestCreate('live', null, 'go');
     // A YuhPub: opens over everything; an ended one says so.
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
+    // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
+    else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');

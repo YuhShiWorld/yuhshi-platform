@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { DropsSide } from '../components/Drops';
+import { PaidLabel } from '../components/PaidLabel';
 import { openDrop } from '../drops';
 import { holdZone, startHoldSeek } from '../hold-seek';
 import { useWritingBar } from '../typing';
@@ -133,6 +134,8 @@ export type Item = {
   language?: string | null;
   /** @mentions in the title and description that open someone for this viewer (owner, 2026-12-09). */
   links?: Record<string, string>;
+  /** The business that paid for it (YuhCampaign): said wherever the video is. */
+  paidBy?: string;
   /** Its public address on yuhshi.com. */
   code?: string;
   link?: string;
@@ -2760,42 +2763,45 @@ export function KindLabel({ item, onVideo, onKind, onFlags }: { item: Item; onVi
   const ink = onVideo ? cinema.ink : colors.text.primary;
   const flagSize = Math.round((compact ? typeScale.h3.fontSize * 0.8 : typeScale.h3.fontSize) * 0.9);
   return (
-    // The kind is one word and never breaks; in very little room the flags go under it.
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={names ? `${word}, ${names}` : word}
-        accessibilityHint={onKind ? w.t('video.kindMore', { kind: word }) : undefined}
-        disabled={!onKind}
-        onPress={onKind}
-        hitSlop={space.xs}
-        // A full touch area however small the word is drawn (44 points).
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 0, minHeight: touchTarget.min, justifyContent: 'center' })}
-        testID="video-kind-word"
-      >
-        {onVideo ? (
-          <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, shadow.text]}>{word}</Text>
-        ) : (
-          // On a page the kind is a small badge in Spirit, so it never reads as the title under it (owner, 2026-12-23).
-          <View style={{ paddingHorizontal: parts.kindBadge.padX, paddingVertical: parts.kindBadge.padY, borderRadius: radius.full, borderWidth: 1, borderColor: colors.text.link, alignSelf: 'flex-start' }} testID="video-kind-badge">
-            <Text variant="label.control" color={colors.text.link} style={{ fontWeight: '800', letterSpacing: parts.kindBadge.spacing }}>{word}</Text>
-          </View>
-        )}
-      </Pressable>
-      {countries.length ? (
+    <View style={{ alignSelf: 'flex-start', maxWidth: '100%' }}>
+      {/* The kind is one word and never breaks; in very little room the flags go under it. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, maxWidth: '100%' }} testID="video-kind">
         <Pressable
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          onPress={() => onFlags?.(names)}
+          accessibilityRole="button"
+          accessibilityLabel={names ? `${word}, ${names}` : word}
+          accessibilityHint={onKind ? w.t('video.kindMore', { kind: word }) : undefined}
+          disabled={!onKind}
+          onPress={onKind}
           hitSlop={space.xs}
-          style={{ flexDirection: 'row' }}
-          testID="video-kind-flags"
+          // A full touch area however small the word is drawn (44 points).
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexShrink: 0, minHeight: touchTarget.min, justifyContent: 'center' })}
+          testID="video-kind-word"
         >
-          {countries.map((c, k) => (
-            <View key={c} style={{ marginStart: k ? -Math.round(flagSize / 3) : 0 }}><Flag code={c} size={flagSize} ring={onVideo ? cinema.ink : colors.background.main} /></View>
-          ))}
+          {onVideo ? (
+            <Text variant={variant} color={ink} style={[{ fontWeight: '800' }, shadow.text]}>{word}</Text>
+          ) : (
+            // On a page the kind is a small badge in Spirit, so it never reads as the title under it (owner, 2026-12-23).
+            <View style={{ paddingHorizontal: parts.kindBadge.padX, paddingVertical: parts.kindBadge.padY, borderRadius: radius.full, borderWidth: 1, borderColor: colors.text.link, alignSelf: 'flex-start' }} testID="video-kind-badge">
+              <Text variant="label.control" color={colors.text.link} style={{ fontWeight: '800', letterSpacing: parts.kindBadge.spacing }}>{word}</Text>
+            </View>
+          )}
         </Pressable>
-      ) : null}
+        {countries.length ? (
+          <Pressable
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            onPress={() => onFlags?.(names)}
+            hitSlop={space.xs}
+            style={{ flexDirection: 'row' }}
+            testID="video-kind-flags"
+          >
+            {countries.map((c, k) => (
+              <View key={c} style={{ marginStart: k ? -Math.round(flagSize / 3) : 0 }}><Flag code={c} size={flagSize} ring={onVideo ? cinema.ink : colors.background.main} /></View>
+            ))}
+          </Pressable>
+        ) : null}
+      </View>
+      {item.paidBy ? <PaidLabel brand={item.paidBy} {...(onVideo ? { color: ink, style: shadow.text } : {})} /> : null}
     </View>
   );
 }
