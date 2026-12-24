@@ -41,6 +41,8 @@ import { partsFor, platformsFor } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
 import { hasFloatWindow, openFloatWindow } from '../float-window';
 import { ringStep } from './VolumeRing';
@@ -460,6 +462,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
         // Watch (NEW UPDATE, owner 2026-12-18): wide videos as a list like YouTube's Home; a tap plays the list from there
         // on the wide page, and a row of Glints every few videos opens the swipe feed at that one.
         <WatchFeed
+          nav={nav}
           onPlay={(items, at) => update({ busy: false, problem: null, set: { format: 'glints', kind: 'fresh', size: items.length, items, countries: new Set(items.map((x) => x.country)).size || 1, complete: true }, at })}
           onGlints={(items, at) => {
             chooseSide('glints');
@@ -468,6 +471,7 @@ export function DiscoverHome({ nav, active, onBack }: { nav: Navigate; active: b
         />
       ) : ended && place.set ? (
         <SetEnd
+          nav={nav}
           set={place.set}
           busy={place.busy}
           offline={offline}
@@ -556,7 +560,7 @@ function ShelfRow({ shape, title, onPlay, testID }: { shape: Shape; title: strin
  * picture with the creator's picture, the kind, the title and the quiet line. A tap opens the wide page and plays the
  * list on from there; every few videos a row of Glints. More arrive as you near the end.
  */
-function WatchFeed({ onPlay, onGlints }: { onPlay: (items: Item[], at: number) => void; onGlints: (items: Item[], at: number) => void }) {
+function WatchFeed({ nav, onPlay, onGlints }: { nav: Navigate; onPlay: (items: Item[], at: number) => void; onGlints: (items: Item[], at: number) => void }) {
   const { w, session, me } = { ...useApp(), me: useApp().snap.me?.userId ?? '' };
   const { edge } = useSpacing();
   const [items, setItems] = useState<Item[] | null>(null);
@@ -609,6 +613,8 @@ function WatchFeed({ onPlay, onGlints }: { onPlay: (items: Item[], at: number) =
         items.map((it, k) => (
           <View key={it.id} style={{ gap: space.lg }}>
             {k > 0 && k % every === 0 ? <ShelfRow shape="vertical" title={w.t('discover.glints')} onPlay={onGlints} testID={`watch-shelf-${k}`} /> : null}
+            {/* A promoted wide video after the 3rd, then after every 12 (registers/ads.v1.json places.watch). */}
+            {adSpots('watch', items.length).includes(k) ? <View style={{ paddingHorizontal: edge }}><AdSlot nav={nav} place="watch" /></View> : null}
             <View style={{ gap: space.xs }}>
               <View style={{ paddingHorizontal: edge }}><KindLabel item={it} onVideo={false} /></View>
               <PageCard it={it} onPress={() => onPlay(items, k)} onLater={() => {
@@ -3094,7 +3100,7 @@ export function BottomSheet({ title, onClose, children, footer, testID }: { titl
 }
 
 /** The end of a set: calm, all dots filled, the choices, and a gentle word late at night. */
-function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone, onWatch }: { set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void; onWatch?: (items: Item[], at: number) => void }) {
+function SetEnd({ nav, set, busy, offline, others, place, onAgain, onCountry, onDifferent, onYuhshi, onDone, onWatch }: { nav: Navigate; set: SetView; busy: boolean; offline: boolean; others: string[]; place: string | null; onAgain: () => void; onCountry: (c: string) => void; onDifferent: () => void; onYuhshi: () => void; onDone: () => void; onWatch?: (items: Item[], at: number) => void }) {
   const cinema = useCinema();
   const { w } = useApp();
   const insets = useSafeAreaInsets();
@@ -3113,6 +3119,8 @@ function SetEnd({ set, busy, offline, others, place, onAgain, onCountry, onDiffe
         {set.items.length < set.size ? <Text variant="body.primary" color={cinema.inkSoft} align="center">{w.t('video.endShort')}</Text> : null}
         {late ? <Text variant="body.primary" color={cinema.inkSoft} align="center" testID="video-late">{w.t('video.lateNight')}</Text> : null}
       </View>
+      {/* People have stopped watching: one ad at the end of a set, never inside it (registers/ads.v1.json places.end). */}
+      {offline ? null : <AdSlot nav={nav} place="end" />}
       <View style={{ gap: space.md }}>
         <Button fullWidth label={w.t('video.again')} loading={busy} disabled={offline} onPress={onAgain} testID="video-again" />
         <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={offline || busy} onPress={onDifferent} testID="video-different" />

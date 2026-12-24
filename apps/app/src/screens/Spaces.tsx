@@ -16,6 +16,8 @@ import { canGive, spaces as S, type SpaceAccess, type SpaceAction, type SpaceRol
 import { space } from '@yuhshi/tokens';
 import { Banner, Bridge, Button, Check, Choice, Composer, Flag, IconButton, Row, Skeleton, Text, TextField, useInputKind, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import { signWords, type SignState } from '../chat-signs';
 import { AppSheet } from '../components/AppSheet';
 import { Picker } from '../components/Picker';
@@ -50,6 +52,8 @@ export type SpaceView = {
   createdAt: string;
   founder: Person | null;
   yourRole: SpaceRole | null;
+  /** Ads in the feed, switched on by the founder or an owner (off by default). */
+  adsOn?: boolean;
   can: Record<SpaceAction, boolean>;
   requested: boolean;
   invited: boolean;
@@ -651,7 +655,7 @@ function ItemActions({
   );
 }
 
-function FeedSection({ sp, say }: Body) {
+function FeedSection({ sp, say, nav }: Body) {
   const { w } = useApp();
   const { data, problem, reload } = useList<Post[]>(`/v1/spaces/${sp.id}/posts`, (d) => (d.posts as Post[]) ?? []);
   const [item, setItem] = useState<Post | null>(null);
@@ -671,8 +675,10 @@ function FeedSection({ sp, say }: Body) {
       )}
       {data.length ? (
         <Section>
-          {data.map((x) => (
+          {data.map((x, k) => (
             <Fragment key={x.id}>
+            {/* One marked ad now and then, only where the owner switched ads on (registers/ads.v1.json places.space). */}
+            {sp.adsOn && adSpots('space', data.length).includes(k) ? <Padded><AdSlot nav={nav} place="space" space={sp.id} /></Padded> : null}
             <Row
               title={isolate(x.body)}
               detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
@@ -1154,6 +1160,9 @@ function SettingsSection({ sp, nav, say }: Body) {
           />
         ) : null}
         {owns ? null : <Row icon="leave" leaving title={w.t('spaces.leave')} onPress={() => setSure('leave')} testID="space-leave" />}
+        </MenuGroup>
+        {owns ? <SpaceAds sp={sp} say={say} /> : null}
+        <MenuGroup>
         {sp.can.delete ? <Row icon="delete" danger title={w.t('spaces.delete')} onPress={() => setSure('delete')} testID="space-delete" /> : null}
         </MenuGroup>
       </Section>
@@ -2009,5 +2018,24 @@ export function NewSpace({ nav }: { nav: Navigate }) {
         </View>
       </Padded>
     </Page>
+  );
+}
+
+/** The founder's or an owner's switch for ads in this space's feed (off by default; YuhAds, places.space). */
+function SpaceAds({ sp, say }: { sp: SpaceView; say: (s: string | null) => void }) {
+  const { w, session } = useApp();
+  const [on, setOn] = useState(sp.adsOn === true);
+  return (
+    <Padded>
+      <Check label={w.t('ads.space.ads')} hint={w.t('ads.space.adsHint')} checked={on} onChange={(v) => {
+        setOn(v);
+        void session.api.put(`/v1/spaces/${sp.id}/ads`, { on: v }).then((r) => {
+          if (!r.ok) {
+            setOn(!v);
+            say(problemOf(w, r));
+          }
+        });
+      }} testID="space-ads" />
+    </Padded>
   );
 }

@@ -11,6 +11,8 @@ import { Banner, Button, ChipTabs, KeyboardGroup, Skeleton, Text, TextField, use
 import { Padded, Page } from '../components/Chrome';
 import { WorkCardView } from '../components/WorkParts';
 import { useApp } from '../context';
+import { AdSlot } from '../components/AdSlot';
+import { adSpots } from '@yuhshi/registers/ads';
 import { askFor, kindWords, openService, workProblem, type WorkCard } from '../work';
 import type { Navigate } from './Shell';
 
@@ -72,7 +74,11 @@ export function WorkHome({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.lg }}>
               {found.items.length ? (
                 <View accessibilityRole="list" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: P.gap }} testID="work-items">
-                  {found.items.map((c) => <WorkCardView key={c.id} card={c} width={cell || undefined} stacked={columns === 3} onAsk={() => askFor(nav, c.id)} onView={() => openService(nav, c.id)} />)}
+                  {found.items.map((c, k) => [
+                    // One promoted service after the first (registers/ads.v1.json places.work).
+                    adSpots('work', found.items.length).includes(k) && !words ? <View key="ad" style={{ width: cell || '100%' }}><AdSlot nav={nav} place="work" topic={kind} /></View> : null,
+                    <WorkCardView key={c.id} card={c} width={cell || undefined} stacked={columns === 3} onAsk={() => askFor(nav, c.id)} onView={() => openService(nav, c.id)} />,
+                  ])}
                 </View>
               ) : (
                 <View style={{ gap: space.sm }} testID="work-empty">

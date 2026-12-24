@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { parts, space, stage } from '@yuhshi/tokens';
 import { Button, gestureEnd, OnVideo, PassThroughPill, PassThroughScrims, PlayResting, Text, useCinema, useScreenReader, YarnProgress } from '@yuhshi/ui';
-import type { ShownAd } from '../ads';
+import { adAllowedNow, adShownNow, type ShownAd } from '../ads';
 import { useApp } from '../context';
 import { StagePlayer, type Item } from '../screens/Discover';
 import type { Navigate } from '../screens/Shell';
@@ -30,10 +30,13 @@ export function useBreak(): { ad: ShownAd | null; ask: () => Promise<void>; done
   const [ad, setAd] = useState<ShownAd | null>(null);
   const quiet = lite || platform.reducedData?.() === true || snap.connection === 'offline';
   const ask = useCallback(async () => {
-    if (quiet) return;
+    if (quiet || !adAllowedNow('sets')) return;
     const slow = new Promise<null>((r) => setTimeout(() => r(null), parts.ads.breakWaitMs));
     const r = await Promise.race([session.api.post<{ ad: ShownAd | null }>('/v1/ads/one', { place: 'sets', lang: w.lang }), slow]);
-    if (r?.ok && r.data.ad?.video) setAd(r.data.ad);
+    if (r?.ok && r.data.ad?.video) {
+      adShownNow('sets');
+      setAd(r.data.ad);
+    }
   }, [session, quiet, w.lang]);
   return { ad, ask, done: useCallback(() => setAd(null), []) };
 }

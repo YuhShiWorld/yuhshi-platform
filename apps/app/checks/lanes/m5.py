@@ -184,6 +184,11 @@ STATES += [(n, p, True, s) for n, p, s, f in (
     ('m5-slot-learn', '/home/lessons', 'm4-learn-ads', 'screens/Learn.tsx'),
     ('m5-slot-search', '/settings', 'm5-slot-search', 'components/SearchResults.tsx'),
     ('m5-slot-hop', '/now', 'm5-slot-hop', 'screens/Now.tsx'),
+    # More places (owner, 2026-12-24): the end of a set, YuhStore, YuhShi's own card, Ask the business.
+    ('m5-slot-end', '/discover', 'm5-slot-end', 'screens/Discover.tsx'),
+    ('m5-slot-store', '/market', 'm5-slot-store', 'components/StoreList.tsx'),
+    ('m5-slot-house', '/world/events', 'm5-slot-house', 'components/AdSlot.tsx'),
+    ('m5-slot-ask', '/world/events', 'm5-slot-ask', 'components/AdSlot.tsx'),
 ) if shows(f)]
 
 CART = [
@@ -359,6 +364,10 @@ def one_ad(st, body):
     clip = {'id': 'vid_V1', 'seconds': 18, 'aspect': 0.563, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': {'bytes': 980000, 'height': 360}}}
     if place == 'sets':
         return {**show, **words, 'format': 'glint', 'video': clip, 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
+    if place == 'store':
+        return {**show, 'format': 'app', 'thing': {'kind': 'app', 'id': 'app_m1', 'title': 'Phrase Match: learn with a friend'}, 'host': None}
+    if place == 'end':
+        return {**show, **words, 'format': 'window', 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.'}
     if place == 'missions':
         return {**show, 'format': 'mission', 'thing': {'kind': None, 'id': None}, 'host': None, 'headline': 'Show the cloth you grew up with', 'words': 'Film the cloth of your home and say what it means to your family.', 'tag': 'Cloth of my home', 'reward': 'A mention from our weavers in Lagos'}
     if place == 'country':
@@ -398,7 +407,16 @@ def local(x):
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
     if path == '/v1/ads/one':
-        return 200, {'ok': True, 'ad': one_ad(st, json.loads(req.post_data or '{}')) if st.startswith('m5-slot') or st == 'm4-learn-ads' else None}
+        body = json.loads(req.post_data or '{}')
+        if st == 'm5-slot-house':
+            return 200, {'ok': True, 'ad': None, 'house': 'pass'}
+        # One ad in any few minutes of use: each state asks only for its own place's ad.
+        mine = {'m5-slot-sets': 'sets', 'm5-slot-end': 'end', 'm5-slot-store': 'store'}.get(st)
+        if mine and body.get('place') != mine:
+            return 200, {'ok': True, 'ad': None}
+        return 200, {'ok': True, 'ad': one_ad(st, body) if st.startswith('m5-slot') or st == 'm4-learn-ads' else None}
+    if path == '/v1/ads/shows/ash_1/ask':
+        return 200, {'ok': True, 'id': 'aak_1'}
     if st.endswith(LOCAL):
         r = said(st[: -len(LOCAL)], method, path)
         return r and (r[0], local(r[1]))
@@ -614,6 +632,24 @@ def slot(page, setup):
     tid = page.get_by_test_id
     if setup in ('m5-slot-market-search',):
         tid('market-query').fill('scarf')
+    if setup == 'm5-slot-end':
+        tid('video-end-set').first.wait_for()
+        page.wait_for_timeout(600)
+        tid('video-end-set').first.click()
+        tid('video-end').wait_for()
+        tid('ad-end').wait_for(timeout=8000)
+        tid('ad-end').scroll_into_view_if_needed()
+        page.wait_for_timeout(700)
+        return
+    if setup == 'm5-slot-store':
+        tid('market-tab-apps').click()
+        tid('ad-store').first.wait_for(timeout=8000)
+        page.wait_for_timeout(700)
+        return
+    if setup == 'm5-slot-house':
+        tid('ad-house-events').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
+        return
     if setup == 'm5-slot-sets':
         tid('video-end-set').first.wait_for()
         page.wait_for_timeout(600)
@@ -639,6 +675,11 @@ def slot(page, setup):
         tid('now-confirm-start').click()
     where = {'why': 'events', 'report': 'events', 'market-search': 'market', 'country-video': 'country'}.get(setup[len('m5-slot-'):], setup[len('m5-slot-'):])
     tid(f'ad-{where}').first.wait_for(timeout=8000)
+    if setup == 'm5-slot-ask':
+        tid('ad-events').wait_for(timeout=8000)
+        tid('ad-ask').click()
+        tid('ad-ask-words').fill('Do you send the cloth to Ghana before the workshop?')
+        page.wait_for_timeout(400)
     if setup in ('m5-slot-why', 'm5-slot-report'):
         tid('ad-mark').first.click()
         tid('ad-why').wait_for()

@@ -223,6 +223,16 @@
    "what": "The money you added for ads is almost used"
   },
   {
+   "id": "ad-asked",
+   "default": true,
+   "what": "Someone asked your business a question from one of your ads"
+  },
+  {
+   "id": "ad-reply",
+   "default": true,
+   "what": "A business answered the question you asked from its ad"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"

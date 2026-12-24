@@ -6,7 +6,9 @@ import { meet } from '@yuhshi/registers/meet';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { ads as R, adFormat, highestCents, isAdFormat, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, shapeOf, topicsOf, type AdPay, type AdThing } from '@yuhshi/registers/ads';
-import { AD, adById, adPicture, checkAd, countShow, dayOf, giveBackUnused, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad } from '../ads';
+import { AD, adById, adPicture, checkAd, countShow, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad } from '../ads';
+import { labelsForText } from '@yuhshi/scan';
+const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 import { requireSession, requireUser } from '../auth';
 import { bandOf } from '../billing-plans';
 import { serveStored } from '../large-files';
@@ -56,7 +58,7 @@ export function adsModule(ctx: AppContext) {
       const moving = a.video_id ? await videoOf(db, a, a.video_id) : null;
       const pic = adFormat(a.format).headline ? await adPicture(db, a.id) : null;
       const thing = a.thing_kind && a.thing_kind !== 'link' && a.thing_id ? await thingOf(db, a.thing_kind, a.thing_id, now) : null;
-      const n = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; today: string | number; done: string | number }>('SELECT coalesce(sum(done), 0) AS done, coalesce(sum(views), 0) AS views, coalesce(sum(clicks), 0) AS clicks, coalesce(sum(milli), 0) AS milli, coalesce(sum(milli) FILTER (WHERE day = $2::date), 0) AS today FROM ad_days WHERE ad_id = $1', [a.id, dayOf(now)]))[0]!;
+      const n = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; today: string | number; done: string | number; sales: string | number }>('SELECT coalesce(sum(done), 0) AS done, coalesce(sum(sales), 0) AS sales, coalesce(sum(views), 0) AS views, coalesce(sum(clicks), 0) AS clicks, coalesce(sum(milli), 0) AS milli, coalesce(sum(milli) FILTER (WHERE day = $2::date), 0) AS today FROM ad_days WHERE ad_id = $1', [a.id, dayOf(now)]))[0]!;
       const reached = Number((await db.query<{ n: string | number }>('SELECT count(DISTINCT who) AS n FROM ad_reach WHERE ad_id = $1', [a.id]))[0]?.n ?? 0);
       return {
         id: a.id, orgId: a.org_id, name: a.name, format: a.format, thing: a.thing_kind ? { kind: a.thing_kind, id: a.thing_id, title: thing?.title ?? null, live: a.thing_kind === 'link' ? true : (thing?.live ?? false) } : null, link: a.link,
@@ -65,7 +67,7 @@ export function adsModule(ctx: AppContext) {
         video: a.video_id ? { id: a.video_id, title: moving?.title ?? null, seconds: moving?.seconds ?? 0, live: moving?.live ?? false } : null,
         picture: pic && pic.status !== 'refused' && pic.status !== 'escalated' ? pic.id : null, pictureRefused: pic?.status === 'refused',
         missing: missing(a, !!pic && pic.status !== 'refused'),
-        results: { done: Number(n.done), views: Number(n.views), clicks: Number(n.clicks), reached: few(reached), spentCents: Math.round(Number(n.milli) / MILLI), todayCents: Math.round(Number(n.today) / MILLI) },
+        results: { done: Number(n.done), views: Number(n.views), clicks: Number(n.clicks), reached: few(reached), /** Sales inside YuhShi after a tap, from few on, never who. */ sales: few(Number(n.sales)), asks: Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM ad_asks WHERE ad_id = $1 AND answer IS NULL', [a.id]))[0]?.n ?? 0), spentCents: Math.round(Number(n.milli) / MILLI), todayCents: Math.round(Number(n.today) / MILLI) },
       };
     }
     const send = async (reply: FastifyReply, id: string, userId: string) => reply.send({ ok: true, ad: await view((await adById(db, id))!, userId) });
@@ -104,6 +106,8 @@ export function adsModule(ctx: AppContext) {
         q('lesson', "SELECT id FROM video_posts WHERE owner_id = $1 AND format = 'lessons' AND status = 'posted' ORDER BY posted_at DESC LIMIT 100"),
         q('course', "SELECT id FROM learn_courses WHERE teacher_id = $1 AND status = 'open' ORDER BY opened_at DESC LIMIT 50"),
         q('experience', 'SELECT id FROM explore_experiences WHERE host_id = $1 AND closed_at IS NULL ORDER BY created_at DESC LIMIT 50'),
+        q('app', "SELECT id FROM store_apps WHERE owner_id = $1 AND state = 'listed' ORDER BY updated_at DESC LIMIT 50"),
+        q('service', "SELECT id FROM work_services WHERE owner_id = $1 AND state = 'listed' ORDER BY listed_at DESC LIMIT 50"),
       ])).flat();
       return reply.send({ ok: true, things: all.filter((x) => x.live).map((x) => ({ kind: x.kind, id: x.id, title: x.title })) });
     });
@@ -310,24 +314,26 @@ export function adsModule(ctx: AppContext) {
 
     // ---- One ad for one place ----
 
-    app.post<{ Body: { place?: unknown; country?: unknown; topic?: unknown; query?: unknown; lang?: unknown } }>('/v1/ads/one', async (req, reply) => {
+    app.post<{ Body: { place?: unknown; country?: unknown; topic?: unknown; query?: unknown; lang?: unknown; space?: unknown } }>('/v1/ads/one', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
       const b = req.body ?? {};
       if (!isAdPlace(b.place)) return fail(reply, 'invalid', 'This place has no ads.');
       const text = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
-      const ask = { place: b.place, country: typeof b.country === 'string' && isCountryCode(b.country) ? b.country : null, topic: text(b.topic, 40), query: text(b.query, 80), lang: text(b.lang, 12) ?? 'en' };
+      const ask = { place: b.place, country: typeof b.country === 'string' && isCountryCode(b.country) ? b.country : null, topic: text(b.topic, 40), query: text(b.query, 80), lang: text(b.lang, 12) ?? 'en', space: typeof b.space === 'string' && isId(b.space, 'space') ? b.space : null };
       const got = await pickAd(ctx, userId, ask);
-      if (!got) return reply.send({ ok: true, ad: null });
+      // No paid ad: a list place may show one of YuhShi's own, never to someone who has no ads (registers/ads.v1.json house).
+      if (!got) return reply.send({ ok: true, ad: null, house: await houseCard(ctx, userId, ask.place) });
       const a = got.ad;
       const f = adFormat(a.format);
       const v = a.video_id ? await videoOf(db, a, a.video_id) : null;
       // Only what the player needs: how big each copy is, never where it is kept.
       const size = (c: { bytes: number; height?: number } | null | undefined) => (c ? { bytes: c.bytes, height: c.height ?? 0 } : null);
       const moving = v ? { ...v, copies: { main: size(v.copies.main), small: size(v.copies.small) } } : null;
+      const title = f.own && a.thing_kind && a.thing_id ? ((await thingOf(db, a.thing_kind, a.thing_id, ctx.now()))?.title ?? null) : null;
       return reply.header('cache-control', 'private, no-store').send({
         ok: true,
-        ad: { show: got.show, id: a.id, format: a.format, by: got.org, lang: a.lang, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id }, host: a.link_host, ...(a.tag ? { tag: a.tag, reward: a.reward } : {}), ...(moving ? { video: { id: moving.id, seconds: moving.seconds, aspect: moving.aspect, copies: moving.copies } } : {}), why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? ask.topic : null, search: a.format === 'search' } },
+        ad: { show: got.show, id: a.id, format: a.format, by: got.org, lang: a.lang, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host, ...(a.tag ? { tag: a.tag, reward: a.reward } : {}), ...(moving ? { video: { id: moving.id, seconds: moving.seconds, aspect: moving.aspect, copies: moving.copies } } : {}), why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? ask.topic : null, search: a.format === 'search' } },
       });
     });
     app.post<{ Params: { id: string }; Body: { did?: unknown } }>('/v1/ads/shows/:id', async (req, reply) => {
@@ -339,6 +345,60 @@ export function adsModule(ctx: AppContext) {
       if (!a) return none(reply) ?? reply;
       return reply.send({ ok: true, ...(did === 'tap' && a.link ? { link: a.link } : {}) });
     });
+    // ---- Ask the business (registers/ads.v1.json ask): the words reach the business, never who asked ----
+
+    app.post<{ Params: { id: string }; Body: { words?: unknown; lang?: unknown } }>('/v1/ads/shows/:id/ask', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      if (!isId(req.params.id, 'adShow')) return none(reply) ?? reply;
+      const s = (await db.query<{ ad_id: string; org_id: string }>('SELECT s.ad_id, a.org_id FROM ad_shows s JOIN ads a ON a.id = s.ad_id WHERE s.id = $1 AND a.state = \'running\'', [req.params.id]))[0];
+      if (!s) return none(reply) ?? reply;
+      const words = cleanText(req.body?.words, R.ask.askMax).replace(/\s+/g, ' ');
+      if ([...words].length < 2 || [...words].length > R.ask.askMax) return fail(reply, 'invalid', `Ask in up to ${R.ask.askMax} characters.`, { field: 'words' });
+      // Never a phone number, an address or another app: people meet the business on YuhShi.
+      if (offPlatform(words)) return fail(reply, 'invalid', 'Questions can’t share phone numbers, addresses, other apps or payment details. The business answers you here.', { field: 'words' });
+      const lang = typeof req.body?.lang === 'string' && (languageCodes as readonly string[]).includes(req.body.lang) ? req.body.lang : 'en';
+      const id = newId('adAsk', ctx.now().getTime());
+      await db.query('INSERT INTO ad_asks (id, ad_id, org_id, asker_id, words, lang, asked_at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, s.ad_id, s.org_id, userId, words, lang, ctx.now().toISOString()]);
+      const ad = await adById(db, s.ad_id);
+      if (ad?.maker_id) await notify(db, { userId: ad.maker_id, kind: 'ad-asked', subject: `ad:${s.ad_id}`, now: ctx.now() });
+      return reply.send({ ok: true, id });
+    });
+    app.get<{ Params: { id: string } }>('/v1/ads/:id/asks', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const rows = await db.query<{ id: string; words: string; lang: string; answer: string | null; asked_at: string | Date; answered_at: string | Date | null }>('SELECT id, words, lang, answer, asked_at, answered_at FROM ad_asks WHERE ad_id = $1 ORDER BY answer IS NULL DESC, asked_at DESC LIMIT 100', [x.ad.id]);
+      return reply.send({ ok: true, asks: rows.map((r) => ({ id: r.id, words: r.words, lang: r.lang, answer: r.answer, askedAt: new Date(r.asked_at).toISOString(), answeredAt: r.answered_at ? new Date(r.answered_at).toISOString() : null })) });
+    });
+    app.post<{ Params: { id: string; ask: string }; Body: { answer?: unknown } }>('/v1/ads/:id/asks/:ask', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const answer = cleanText(req.body?.answer, R.ask.answerMax).replace(/\s+/g, ' ');
+      if ([...answer].length < 1 || [...answer].length > R.ask.answerMax) return fail(reply, 'invalid', `Answer in up to ${R.ask.answerMax} characters.`, { field: 'answer' });
+      if (offPlatform(answer)) return fail(reply, 'invalid', 'Answers can’t share phone numbers, addresses, other apps or payment details. Point people to what you sell on YuhShi.', { field: 'answer' });
+      const r = (await db.query<{ asker_id: string }>('UPDATE ad_asks SET answer = $3, answered_by = $4, answered_at = $5 WHERE id = $1 AND ad_id = $2 AND answer IS NULL RETURNING asker_id', [req.params.ask, x.ad.id, answer, x.userId, ctx.now().toISOString()]))[0];
+      if (!r) return none(reply) ?? reply;
+      await notify(db, { userId: r.asker_id, kind: 'ad-reply', subject: `ask:${req.params.ask}`, now: ctx.now() });
+      return reply.send({ ok: true });
+    });
+    // What the business answered, for the person who asked (the notice opens it).
+    app.get<{ Params: { ask: string } }>('/v1/ads/asks/:ask', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const r = (await db.query<{ words: string; answer: string | null; org: string; ad_id: string }>('SELECT k.words, k.answer, o.name AS org, k.ad_id FROM ad_asks k JOIN orgs o ON o.id = k.org_id WHERE k.id = $1 AND k.asker_id = $2', [req.params.ask, userId]))[0];
+      if (!r) return none(reply) ?? reply;
+      return reply.send({ ok: true, ask: { words: r.words, answer: r.answer, by: r.org } });
+    });
+    // A YuhSpace's owner switches ads in its feed on or off (off by default).
+    app.put<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/spaces/:id/ads', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      if (!isId(req.params.id, 'space') || typeof req.body?.on !== 'boolean') return fail(reply, 'invalid', 'This can’t be changed.');
+      const r = await db.query('UPDATE yuh_spaces SET ads_on = $3 WHERE id = $1 AND (founder_id = $2 OR EXISTS (SELECT 1 FROM yuh_space_members m WHERE m.space_id = $1 AND m.user_id = $2 AND m.role IN (\'founder\', \'owner\'))) RETURNING id', [req.params.id, userId, req.body.on]);
+      if (!r.length) return fail(reply, 'forbidden', 'Only the space’s founder or owners can change this.');
+      return reply.send({ ok: true, on: req.body.on });
+    });
+
     app.post<{ Params: { id: string } }>('/v1/ads/:id/hide', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;

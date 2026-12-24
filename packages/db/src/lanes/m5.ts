@@ -592,4 +592,34 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAds, more places (owner, 2026-12-24): the phrase of the day's one business per country a day; a YuhSpace owner's
+    // switch for ads in their feed (off by default); Ask the business, where the business sees the words and never who;
+    // sales inside YuhShi after a tap, as a total only.
+    id: 'm5_014_ads_more',
+    sql: `
+      CREATE TABLE ad_today (
+        country text NOT NULL,
+        day     date NOT NULL,
+        ad_id   text NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        PRIMARY KEY (country, day)
+      );
+      ALTER TABLE yuh_spaces ADD COLUMN ads_on boolean NOT NULL DEFAULT false;
+      CREATE TABLE ad_asks (
+        id          text        PRIMARY KEY,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        org_id      text        NOT NULL,
+        asker_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        words       text        NOT NULL,
+        lang        text        NOT NULL DEFAULT 'en',
+        answer      text,
+        answered_by text,
+        asked_at    timestamptz NOT NULL,
+        answered_at timestamptz
+      );
+      CREATE INDEX ad_asks_ad ON ad_asks (ad_id, asked_at);
+      ALTER TABLE ad_days ADD COLUMN sales integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_shows ADD COLUMN counted_sale boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];

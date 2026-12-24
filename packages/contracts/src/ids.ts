@@ -37,6 +37,8 @@ export const idPrefixes = {
   org: 'org',
   ad: 'adv',
   adShow: 'ash',
+  /** A question to a business from its ad (YuhAds, Ask the business). */
+  adAsk: 'aak',
   event: 'evt',
   operation: 'op',
   file: 'fil',
