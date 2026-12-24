@@ -17,7 +17,7 @@ import { MarketItemSheet } from '../components/MarketItemSheet';
 import { StoreList } from '../components/StoreList';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
-import { categoryName, chosenItem, closeItem, ELSEWHERE, groupName, onItemChosen, problemWords, type MarketCard } from '../market';
+import { categoryName, chosenItem, closeItem, ELSEWHERE, groupName, onItemChosen, problemWords, takeStoreKind, type MarketCard } from '../market';
 import type { Navigate } from './Shell';
 
 type Group = (typeof M.tabs)[number];
@@ -28,7 +28,12 @@ const kept: { tab: string; category: string | null; q: string } = { tab: 'all', 
 export function MarketHome({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const { compact } = useSpacing();
-  const [tab, setTab] = useState<string>(kept.tab);
+  // Opened at one kind of app (Find mini apps in a call): the Apps tab, that kind chosen.
+  const [storeAt, setStoreAt] = useState<{ kind: string; turn: number } | null>(() => {
+    const k = takeStoreKind();
+    return k ? { kind: k, turn: 1 } : null;
+  });
+  const [tab, setTab] = useState<string>(storeAt ? 'apps' : kept.tab);
   const [category, setCategory] = useState<string | null>(kept.category);
   const [q, setQ] = useState(kept.q);
   const [found, setFound] = useState<Found | null>(null);
@@ -38,7 +43,19 @@ export function MarketHome({ nav }: { nav: Navigate }) {
   const [adding, setAdding] = useState(false);
   const asked = useRef(0);
   Object.assign(kept, { tab, category, q });
-  useEffect(() => onItemChosen(() => setOpen(chosenItem())), []);
+  useEffect(
+    () =>
+      onItemChosen(() => {
+        setOpen(chosenItem());
+        const k = takeStoreKind();
+        if (!k) return;
+        setCategory(null);
+        setQ('');
+        setTab('apps');
+        setStoreAt((t) => ({ kind: k, turn: (t?.turn ?? 0) + 1 }));
+      }),
+    [],
+  );
 
   const load = useCallback(
     async (after?: string) => {
@@ -103,7 +120,7 @@ export function MarketHome({ nav }: { nav: Navigate }) {
         <Padded>
           {q.trim() && tab !== 'apps' && !problem && !lives ? <View style={{ paddingBottom: space.md }}><AdSlot nav={nav} place="market" query={q.trim()} /></View> : null}
           {tab === 'apps' ? (
-            <StoreList nav={nav} q={q} wrap={wrap} />
+            <StoreList key={storeAt?.turn ?? 0} nav={nav} q={q} wrap={wrap} {...(storeAt ? { kind: storeAt.kind } : {})} />
           ) : problem ? (
             <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="market-problem" />
           ) : lives ? (

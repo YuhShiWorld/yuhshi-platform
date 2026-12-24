@@ -171,4 +171,6 @@ export const m2En = {
   "pub.minutesShared.one": "{count} YuhPub minute left, shared with your family",
   "pub.minutesShared.other": "{count} YuhPub minutes left, shared with your family",
   "pub.addHours": "Add YuhPub hours",
+  // Mini apps in a G-YuhGo.
+  "callApps.find": "Find mini apps",
 } as const;

@@ -506,7 +506,7 @@ export const m3En = {
   'store.call.title': "Mini apps",
   'store.call.private': "Only you see the app you open. It can’t see or hear the call.",
   'store.call.none': "No mini apps yet",
-  'store.call.noneBody': "Get one in YuhMarket › Apps, and it shows here in your next call.",
+  'store.call.noneBody': "Get one in YuhMarket › Apps, and it shows here.",
   'store.runFailed': "{name} didn’t open. Check your connection and try again.",
   'store.allowTitle': "Sign in with YuhShi",
   'store.allowIntro': "{name} at {site} asks to link with your YuhShi.",
