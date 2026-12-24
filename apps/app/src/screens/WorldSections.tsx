@@ -13,6 +13,7 @@ import { space } from '@yuhshi/tokens';
 import { Choice, Flag, Row, Skeleton, Text, MenuGroup } from '@yuhshi/ui';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
+import { KeepUpThing } from '../components/ThingAlerts';
 import { FromYuhBlog } from '../components/FromYuhShi';
 import { toSentenceCase } from '@yuhshi/registers';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -83,6 +84,7 @@ export function CountryPage({ nav }: { nav: Navigate }) {
             <Text variant="heading.screen" accessibilityRole="header" testID="country-name">{w.country(p.code)}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t(p.kind === 'territory' ? 'atlas.territory' : 'atlas.country')}</Text>
           </View>
+          <View style={{ alignItems: 'flex-start' }}><KeepUpThing target="place" id={p.code} name={w.country(p.code)} /></View>
           {/* The country window (YuhAds, registers/ads.v1.json). */}
           <AdSlot nav={nav} place="country" country={p.code} />
         </View>

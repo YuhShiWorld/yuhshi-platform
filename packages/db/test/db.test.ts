@@ -20,6 +20,28 @@ describe('migrations', () => {
   });
 });
 
+describe('a prepared copy', () => {
+  it('is the same as a database migrated the long way, and never shares anything with another copy', async () => {
+    const slow = await pgliteDb();
+    const other = await pgliteDb();
+    try {
+      // Asked something first, so it can't start as a copy: every migration runs on it.
+      expect(await slow.query('SELECT 1 AS n')).toEqual([{ n: 1 }]);
+      expect(await migrate(slow)).toEqual(migrations.map((m) => m.id));
+      expect(await migrate(other)).toEqual(migrations.map((m) => m.id));
+      const shape = (d: Db) => d.query(`SELECT table_name, column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'public' ORDER BY 1, 2`);
+      const rules = (d: Db) => d.query(`SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' UNION ALL SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal UNION ALL SELECT conrelid::regclass || ' ' || pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace = 'public'::regnamespace ORDER BY 1`);
+      expect(await shape(other)).toEqual(await shape(slow));
+      expect(await rules(other)).toEqual(await rules(slow));
+      await other.query('CREATE TABLE only_here (id text)');
+      expect(await db.query(`SELECT 1 FROM information_schema.tables WHERE table_name = 'only_here'`)).toEqual([]);
+    } finally {
+      await slow.close();
+      await other.close();
+    }
+  });
+});
+
 describe('event store', () => {
   it('appends a verifiable hash chain per stream', async () => {
     await db.transaction((tx) => appendToStream(tx, 'xch_1', { ...base, id: 'evt_1', type: 'exchange.requested', payload: { mode: 'audio' } }));

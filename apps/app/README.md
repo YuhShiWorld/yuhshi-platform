@@ -1051,3 +1051,12 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Someone joins cases to see another person's | Members | Only cases of the same signed-in person, never signed-out ones |
 | A machine answer taken for a person | Members | YuhAssist is labelled, isn't a person and never writes in the conversation; danger never gets an answer from it, only Get help now |
 | Notes that hurt the person | Members | Written knowing the person can download them; no card or account numbers |
+
+## Safety risk assessment (S1): the eleventh join
+
+### Keep up with more than people
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Being found through what you follow | Everyone | Nobody sees anyone's choices: not shops, teachers or the people who run a YuhSpace |
+| Pressure from many groups | Everyone | One line for each in the round-up, never how many; everything can be paused at once |

@@ -4,6 +4,7 @@
  * The server draws the marks and decides who gets which copy. Buying is the one checkout (`pay.ts`); what is sold once can
  * wait in YuhCart, a monthly pack is bought on its own. YuhSave keeps it in the same lists as videos (rule 34).
  */
+import { KeepUpThing } from './ThingAlerts';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -157,6 +158,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             {item.clip?.kind === 'audio' || (!item.clip && !item.pictures.length) ? null : <Button size="sm" variant="secondary" icon={zoom ? 'full-screen-leave' : 'full-screen'} label={w.t(zoom ? 'market.zoomOut' : 'market.zoomIn')} selected={zoom} onPress={() => { setNote(null); setZoom(!zoom); }} testID="market-zoom" />}
             {item.clip || item.pictures.length ? <Button size="sm" variant="secondary" icon="download" label={w.t('market.downloadPreview')} onPress={() => void download()} testID="market-download" /> : null}
             <Button size="sm" variant="secondary" icon="rail-save" label={w.t(saved ? 'market.saved' : 'market.save')} selected={saved} onPress={() => void save()} testID="market-save" />
+            {item.mine ? null : <KeepUpThing target="shop" id={item.seller.userId} name={sellerName(w, item.seller)} named />}
           </View>
           {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />
