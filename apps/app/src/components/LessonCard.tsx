@@ -109,7 +109,7 @@ export function LessonCard({ id, nav, lesson: given, preview = false, locked = f
   if (l === 'none') return null;
   if (!l) return <Skeleton shape="list" rows={1} />;
   const title = l.title ?? w.t('learn.untitled');
-  const details = facts([l.steps > 1 ? w.tn('learn.steps', l.steps) : null, w.t(`learn.subject.${l.subject}` as WordKey), l.level === 'any' ? null : w.t(`learn.level.${l.level}` as WordKey), l.language ? languageName(l.language, w.lang) : null]);
+  const details = facts([l.steps > 1 ? w.tn('learn.steps', l.steps) : null, l.teaches ? w.t('learn.learnLanguage', { language: isolate(languageName(l.teaches, w.lang)) }) : w.t(`learn.subject.${l.subject}` as WordKey), l.level === 'any' ? null : w.t(`learn.level.${l.level}` as WordKey), l.language ? languageName(l.language, w.lang) : null]);
   const state = l.progress?.finished ? 'finished' : l.progress && l.progress.at > 0 ? 'started' : null;
   const note = l.status ? w.t(l.status === 'removed' ? 'learn.removed' : 'learn.checking') : locked ? w.t('learn.inCourseOnly') : preview ? w.t('learn.freePreview') : state === 'finished' ? w.t('learn.finished') : null;
   return (

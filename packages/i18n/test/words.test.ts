@@ -42,7 +42,10 @@ describe('screen words (W3, L6)', () => {
 
   it('never puts filler, internal names or popularity words on screen', () => {
     const banned = [...placeholders.neverOnScreen, 'YuhLedger', 'YuhStat', 'YuhControl', 'YuhReach', 'followers', 'likes'];
-    for (const pack of Object.values(PACKS)) for (const [k, v] of Object.entries(pack)) for (const b of banned) expect(v.toLowerCase(), k).not.toContain(b.toLowerCase());
+    // One comparison at the end: one for every word of every language took over 5 seconds on GitHub's machines (2026-12-25).
+    const low = banned.map((b) => b.toLowerCase());
+    const found = Object.entries(PACKS).flatMap(([lang, pack]) => Object.entries(pack).flatMap(([k, v]) => low.filter((b) => v.toLowerCase().includes(b)).map((b) => `${lang} ${k}: ${b}`)));
+    expect(found).toEqual([]);
   });
 
   it('shows packs to people only after they pass the translation testing; previews show drafts for checks', () => {

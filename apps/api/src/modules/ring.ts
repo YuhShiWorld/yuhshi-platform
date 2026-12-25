@@ -16,7 +16,7 @@ import { people } from './posts';
  * the call already made sure. A YuhHop never rings a closed phone. Free: the same alerts as every notice.
  */
 type Ringing = { call_id: string; user_id: string; caller: string; room: boolean };
-const RINGING = `SELECT id AS call_id, b_id AS user_id, a_id AS caller, false AS room FROM now_calls WHERE kind = 'go' AND answered_at IS NULL AND ended_at IS NULL AND started_at > $1
+const RINGING = `SELECT id AS call_id, b_id AS user_id, a_id AS caller, false AS room FROM now_calls WHERE kind = 'go' AND answered_at IS NULL AND declined_at IS NULL AND ended_at IS NULL AND started_at > $1
   UNION ALL SELECT r.id, p.user_id, r.host_id, true FROM go_room_people p JOIN go_rooms r ON r.id = p.room_id WHERE p.state = 'ringing' AND r.ended_at IS NULL AND p.invited_at > $1`;
 const nameOf = (p: { displayName?: string | null; username?: string | null } | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : null);
 /** The missed call takes the ringing one's place on the screen. */

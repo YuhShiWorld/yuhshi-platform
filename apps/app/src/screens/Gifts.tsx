@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Platform, View } from 'react-native';
+import { partsFor } from '@yuhshi/registers/gift-circles';
 import { giving as G, gift as giftById, type Gift } from '@yuhshi/registers/gifts';
 import { giftSale } from '@yuhshi/registers/points';
 import { space } from '@yuhshi/tokens';
@@ -15,6 +16,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
 import { GiftGrid, giftMeaning, GiftStill } from '../components/GiftsSheet';
 import { useApp } from '../context';
+import { openCircles } from '../gift-circles';
 import { giftMoments } from '../gift-moments';
 import { useLocalPrice } from '../local-price';
 import { buy } from '../pay';
@@ -24,7 +26,7 @@ import type { Navigate } from './Shell';
 
 type Mine = { gift: string; left: number; refundable: number; until: string | null };
 type Wait = { id: string; readyAt: string; ready: boolean };
-type Coming = { id: string; gift: string; from: string | null; checked?: boolean; readyAt?: string; points?: number; cashMinor?: number };
+type Coming = { id: string; gift: string; from: string | null; together?: boolean; checked?: boolean; readyAt?: string; points?: number; cashMinor?: number };
 type Stop = 'age-check' | 'country-closed' | 'paused' | 'restricted' | 'daily-limit' | 'unused-limit' | 'monthly-limit' | 'new-account-limit';
 type Shop = { stop: Stop | null; roomMinor: number; prices: Record<string, { eachCents: number; pack: number }>; mine: Mine[]; thinkFirst: boolean; waits: Wait[]; coming: Coming[] };
 type Giving = { receiving: boolean; monthlyLimitMinor: number | null; pendingLimit: { minor: number | null; from: string } | null; coolingOff: boolean; pausedUntil: string | null; defaultMonthlyLimitMinor?: number | null };
@@ -134,6 +136,10 @@ export function Gifts({ nav }: { nav: Navigate }) {
           <Text variant="body.secondary" tone="secondary">{w.t('giftShop.intro')}</Text>
         </View>
       </Padded>
+      <Section>
+        <Row icon="rail-gift" title={w.t('album.title')} detail={w.t('album.row')} onPress={() => nav.open('profile.gift-album')} testID="gift-album" />
+        <Row icon="friends" title={w.t('circle.title')} detail={w.t('circle.row')} onPress={() => openCircles(nav)} testID="gift-circles" />
+      </Section>
       {shop.mine.length ? (
         <Section title={w.t('giftShop.yours')}>
           {shop.mine.map((m) => (
@@ -160,7 +166,7 @@ export function Gifts({ nav }: { nav: Navigate }) {
             <Row
               key={c.id}
               icon="on-its-way"
-              title={c.from ? w.t('giftShop.comingFrom', { gift: isolate(giftById(c.gift).name), name: isolate(breakable(`@${c.from}`)) }) : giftById(c.gift).name}
+              title={c.together ? w.t('circle.comingFrom', { gift: isolate(giftById(c.gift).name) }) : c.from ? w.t('giftShop.comingFrom', { gift: isolate(giftById(c.gift).name), name: isolate(breakable(`@${c.from}`)) }) : giftById(c.gift).name}
               detail={c.checked ? w.t('giftShop.comingCheck') : c.cashMinor ? w.t('giftShop.comingCash', { price: price(c.cashMinor), date: w.date(c.readyAt!) }) : w.t('giftShop.comingPoints', { points: w.number(c.points ?? 0), date: w.date(c.readyAt!) })}
               testID={`gift-coming-${c.id}`}
             />
@@ -194,6 +200,7 @@ export function Gifts({ nav }: { nav: Navigate }) {
               ) : shop.waits.some((x) => x.id === saleId) ? null : (
                 <Button fullWidth label={w.t('giftShop.think')} loading={busy === 'wait'} onPress={() => void change('wait', () => session.api.post<Shop>('/v1/gifts/waits', { id: saleId }), null).then(() => setPicked(null))} testID="gift-wait" />
               )}
+              {picked && partsFor(picked.id).length ? <Button fullWidth variant="secondary" icon="friends" label={w.t('circle.together')} onPress={() => { const id = picked.id; setPicked(null); openCircles(nav, id); }} testID="gift-together" /> : null}
               {shop.waits.some((x) => x.id === saleId) ? <Button fullWidth variant="ghost" label={w.t('giftShop.away')} loading={busy === 'away'} onPress={() => void change('away', () => session.api.del<Shop>(`/v1/gifts/waits/${encodeURIComponent(saleId)}`), null).then(() => setPicked(null))} testID="gift-wait-away" /> : null}
             </View>
           )

@@ -15,6 +15,7 @@ import { forgetPayee } from '../payouts';
 import { dropAds } from '../ads';
 import { leaveCampaigns } from '../campaigns';
 import { leaveSurveys } from '../surveys';
+import { leaveTalent } from '../talent';
 import { leaveAllOrgs } from '../orgs';
 import { dropDev } from '../yuhdev';
 import { forgetWays } from '../renewals';
@@ -207,6 +208,7 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     await tx.query('UPDATE dev_keys SET made_by = NULL WHERE made_by = $1', [me]);
     await leaveCampaigns(tx, me, now);
     await leaveSurveys(tx, me);
+    await leaveTalent(tx, me);
     // Things other people have: they stay, without the person.
     await tx.query("UPDATE market_listings SET state = 'removed', taken_down_at = COALESCE(taken_down_at, $2) WHERE owner_id = $1", [me, now.toISOString()]);
     await remove(tx, 'market_listings', 'owner_id = $1 AND NOT EXISTS (SELECT 1 FROM market_owned o WHERE o.listing_id = market_listings.id AND o.user_id <> $1)', [me], files);

@@ -153,20 +153,20 @@ export function InsightsResults({ nav }: { nav: Navigate }) {
             </View>
           ) : null}
           {!r.totals ? <Card testID="results-few"><Text variant="body.primary">{w.t(s.state === 'open' ? 'ins.fewYet' : 'ins.fewEnd', { n: w.number(R.few) })}</Text></Card> : s.questions.map((q, i) => <Answers key={`${country}-${i}`} question={q} total={r.totals![i]!} lang={s.lang} onReport={s.manage ? (words) => setReporting({ question: i, words }) : undefined} />)}
-          {r.totals ? <Text variant="meta.footnote" tone="secondary">{w.t(s.state === 'open' ? 'ins.inFives' : 'ins.noNames', { n: w.number(R.results.steps) })}</Text> : null}
+          {r.totals ? <Text variant="meta.footnote" tone="secondary">{w.t(s.state === 'open' ? (s.kind === 'test' ? 'tst.inFives' : 'ins.inFives') : 'ins.noNames', { n: w.number(R.results.steps) })}</Text> : null}
         </View>
       </Padded>
       {s.manage ? (
         <Section>
           <Row action icon="friends" title={w.t('ins.shareWith')} detail={s.sharedWith?.length ? w.tn('ins.sharedPeople', s.sharedWith.length, { count: w.number(s.sharedWith.length) }) : w.t('ins.nobodyYet')} onPress={() => setSheet('share')} testID="results-share" />
-          {s.state === 'open' ? <Row action icon="close" title={w.t('ins.closeSurvey')} onPress={() => setSheet('close')} testID="results-close" /> : null}
+          {s.state === 'open' ? <Row action icon="close" title={w.t(s.kind === 'test' ? 'tst.close' : 'ins.closeSurvey')} onPress={() => setSheet('close')} testID="results-close" /> : null}
         </Section>
       ) : null}
       <ShareSheet open={sheet === 'share'} id={s.id} team={team.filter((p) => p.role === 'member')} value={s.sharedWith ?? []} onClose={() => setSheet(null)} onSaved={(sharedWith) => setData({ ...data, survey: { ...s, sharedWith } })} />
-      <AppSheet open={sheet === 'close'} title={w.t('ins.closeSurvey')} onClose={() => setSheet(null)} testID="results-close-sheet">
+      <AppSheet open={sheet === 'close'} title={w.t(s.kind === 'test' ? 'tst.close' : 'ins.closeSurvey')} onClose={() => setSheet(null)} testID="results-close-sheet">
         <View style={{ gap: space.md }}>
-          <Text variant="body.primary">{w.t('ins.closeSure')}</Text>
-          <Button fullWidth variant="destructive" label={w.t('ins.closeSurvey')} loading={busy} onPress={() => void act('close', {}, null)} testID="results-close-yes" />
+          <Text variant="body.primary">{w.t(s.kind === 'test' ? 'tst.closeSure' : 'ins.closeSure')}</Text>
+          <Button fullWidth variant="destructive" label={w.t(s.kind === 'test' ? 'tst.close' : 'ins.closeSurvey')} loading={busy} onPress={() => void act('close', {}, null)} testID="results-close-yes" />
           <Button fullWidth variant="secondary" label={w.t('common.cancel')} onPress={() => setSheet(null)} testID="results-close-no" />
         </View>
       </AppSheet>

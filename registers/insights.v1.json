@@ -49,6 +49,14 @@
   "pay": "The pay for one person is the pay for an hour times the minutes, rounded up. The minutes are never fewer than the questions need. The fee comes on top: 35% for companies, 25% for a registered non-profit or a university, once a person at YuhShi has checked that it is one.",
   "order": "A person at YuhShi checks it first. Then the business pays for everyone, and it opens. Money for places nobody filled goes back by itself."
  },
+ "test": {
+  "decided": "Remote user testing (Master Blueprint 24 and 27; pricing plan, YuhInsights panels and user testing: the same pay and fee as a survey). Owner's \"Go\", 2026-12-25, session M5.",
+  "what": "A survey with something to try: a page on the web or pictures of it. People get tasks, say how each went, and answer questions beside them. The check, the pay, the 5 people and everything else are a survey's.",
+  "tasksMax": 10, "taskSeconds": 60, "picturesMax": 5, "addressMax": 500,
+  "answers": ["easy", "hard", "no"],
+  "address": "https only. A person at YuhShi opens it before anyone else does. It opens through YuhCheck, outside YuhShi, and people are told before they start.",
+  "never": ["asking people to sign in with an account of their own, pay, install something or type in who they are", "recording someone's screen, voice, face or the time each task took"]
+ },
  "taking": {
   "who": "Age-checked adults in the survey's countries who speak its language, once each. Never the business's own team, nor across a block.",
   "timeFactor": 3, "timeMinMinutes": 30, "atOnce": 1, "perDay": 10, "newMemberDays": 7,
@@ -66,7 +74,7 @@
   "keptDays": 365,
   "after": "Then every answer is deleted and only the totals stay."
  },
- "reasons": ["identity", "sensitive", "misleading", "length", "unclear", "words"],
+ "reasons": ["identity", "sensitive", "misleading", "length", "unclear", "words", "unsafe"],
  "refuse": ["notRead", "nonsense", "unkind"],
  "never": ["anyone under 18", "questions that would tell who or where someone is, or how to reach them", "health, sex, politics or religion, until counsel has said how consent is asked in each country", "deceiving people", "selling answers on"],
  "waitsFor": ["Counsel's word on the research terms for each country: YuhSurvey and YuhInsights Trends open one country at a time in the Console (registers/switches.v1.json)", "The owner's payment accounts: until then payments run in test mode"]

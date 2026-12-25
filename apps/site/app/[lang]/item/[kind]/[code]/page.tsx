@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { company, ORIGIN, siteFolder, siteHome } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { ItemFrame } from '../../../../../components/ItemFrame';
-import { publicFetch, type PublicItem } from '../../../../../lib/addresses';
+import { away, publicFetch, type PublicItem } from '../../../../../lib/addresses';
 
 export const dynamic = 'force-dynamic';
 const KINDS = new Set(['glint', 'drop', 'yarn']);
@@ -40,7 +40,7 @@ export default async function ItemPage({ params }: { params: Promise<{ lang: str
   const { lang, kind, code } = await params;
   if (!KINDS.has(kind) || !isCode(code)) notFound();
   const r = await load(kind, code);
-  if (r && r.status === 404) notFound();
+  if (r && r.status !== 200 && !away(r)) notFound();
   const item = r?.data && !r.data.private ? r.data : null;
   const open = `https://app.${new URL(ORIGIN).host}/${kind}/${code}`;
   return (
@@ -55,12 +55,12 @@ export default async function ItemPage({ params }: { params: Promise<{ lang: str
           <strong>Paid partnership with <bdi>{item.paidBy}</bdi></strong>
         </p>
       ) : null}
-      <p>{item ? `Watch it on ${company.name}, where people from different countries share their everyday lives.` : `This opens in the ${company.name} app for the people allowed to see it.`}</p>
-      <p>
-        <a className="button" href={open}>
+      {away(r) ? <p className="notice" role="status">This can’t be read right now. Try again in a moment, or open it in {company.name}.</p> : <p>{item ? `Watch it on ${company.name}, where people from different countries share their everyday lives.` : `This opens in the ${company.name} app for the people allowed to see it.`}</p>}
+      <p className="ways">
+        <a className="button primary" href={open}>
           Open in {company.name}
-        </a>{' '}
-        <a href={siteHome(lang)}>Get {company.name}</a>
+        </a>
+        <a className="secondary" href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>
   );

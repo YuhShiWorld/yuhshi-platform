@@ -172,6 +172,8 @@ NAMES = {
 # World Bank income group high → A, upper-middle → B, lower-middle → C, low → D. A place the World Bank does not
 # classify follows the country it belongs to; the few left are named here with the reason.
 BAND = {'high': 'A', 'upper-middle': 'B', 'lower-middle': 'C', 'low': 'D'}
+# LynkOmni's list gives the United States only its capital's zone (found 2026-12-25); these are the tz database's own.
+MANY_ZONES = {'US': ['America/New_York', 'America/Detroit', 'America/Kentucky/Louisville', 'America/Kentucky/Monticello', 'America/Indiana/Indianapolis', 'America/Indiana/Vincennes', 'America/Indiana/Winamac', 'America/Indiana/Marengo', 'America/Indiana/Petersburg', 'America/Indiana/Vevay', 'America/Chicago', 'America/Indiana/Tell_City', 'America/Indiana/Knox', 'America/Menominee', 'America/North_Dakota/Center', 'America/North_Dakota/New_Salem', 'America/North_Dakota/Beulah', 'America/Denver', 'America/Boise', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'America/Juneau', 'America/Sitka', 'America/Metlakatla', 'America/Yakutat', 'America/Nome', 'America/Adak', 'Pacific/Honolulu']}
 FOLLOWS = {
     'AI': 'GB', 'FK': 'GB', 'GS': 'GB', 'IO': 'GB', 'MS': 'GB', 'PN': 'GB', 'SH': 'GB',
     'BL': 'FR', 'GF': 'FR', 'GP': 'FR', 'MQ': 'FR', 'PM': 'FR', 'RE': 'FR', 'TF': 'FR', 'WF': 'FR', 'YT': 'FR',
@@ -244,7 +246,7 @@ def main():
             'regionalLanguages': d.get('regional_languages', []),
             'locale': (f'{wait}-{c}' if ready else None) if wait else d['locale'],
             'currencies': d.get('currencies') or [d['currency']],
-            'timeZones': d.get('time_zones') or [d['tz']],
+            'timeZones': d.get('time_zones') or MANY_ZONES.get(c) or [d['tz']],
             'phoneCode': (d.get('phone') or {}).get('code'),
             'priceBand': BAND[group],
             'bandFrom': f'World Bank {group} income' + (f' (as {FOLLOWS[c]})' if c not in wb else ''),

@@ -29,7 +29,14 @@ DEV = {'id': 'dev_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'business': None, 'person': 'amar
 DEVS = {'ok': True, 'reasons': ['rules', 'resale', 'tracking', 'load', 'unsafe'], 'items': [
     DEV, {**DEV, 'id': 'dev_2', 'business': 'Kwame and Partners Agency', 'person': 'kwame.partners', 'country': 'GH', 'tier': 'pro', 'keys': 3, 'calls': 1402877}, {**DEV, 'id': 'dev_3', 'person': 'kofi.sounds', 'off': {'reason': 'resale', 'note': 'Your site sells our lists.'}}, {**DEV, 'id': 'dev_4', 'person': 'esi.owusu', 'canAct': False}],
     'steps': [{'id': 'dev_3', 'did': 'off', 'reason': 'resale', 'by': 'esi.owusu', 'at': '2026-12-23T10:00:00.000Z'}]}
-TABS = {'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
+PROJECT = {'id': 'tpr_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'at': '2026-12-25T08:00:00.000Z', 'state': 'team', 'business': 'Okafor and Daughters Textile Studio', 'maker': 'amara.ngozi.ada.okafor.eze', 'title': 'A warm voice for a two-minute film about weaving', 'brief': 'The film shows one cloth from the first thread to the last. We need someone to read 240 words in Igbo.\n\nThe words are ready.', 'lang': 'en', 'category': 'voice', 'languages': ['ig', 'en'], 'people': 1, 'budget': 45000, 'wantedDays': None, 'openDays': 14, 'sentAt': '2026-12-25T08:00:00.000Z', 'flags': [], 'reports': [], 'canAct': True}
+PROJECTS = {'ok': True, 'reasons': ['misleading', 'notAllowed', 'unclear', 'words', 'pay', 'personal', 'employment'], 'items': [
+    PROJECT, {**PROJECT, 'id': 'tpr_2', 'business': 'Kofi Sounds', 'maker': 'kofi.sounds', 'title': 'Singer wanted, under 25', 'category': 'music', 'languages': [], 'people': 3, 'wantedDays': 14, 'flags': ['personal', 'employment', 'unpaid']}, {**PROJECT, 'id': 'tpr_3', 'state': 'open', 'title': 'Our menu in French', 'category': 'translation', 'reports': [{'reason': 'scam', 'note': 'They asked me to pay first.'}]}, {**PROJECT, 'id': 'tpr_4', 'canAct': False}],
+    'steps': [{'id': 'tpr_01JDX4Q2M8N5P6R7S8T9V0W1Y9', 'did': 'decline', 'reason': 'personal', 'note': 'Say what they should be able to do.', 'by': 'esi.owusu', 'at': '2026-12-24T10:00:00.000Z'}]}
+TASK = {'kind': 'task', 'options': [], 'skip': False}
+TESTS = {'ok': True, 'reasons': ['identity', 'sensitive', 'misleading', 'length', 'unclear', 'words', 'unsafe'], 'refuse': ['notRead', 'nonsense', 'unkind'], 'answers': [], 'steps': [], 'items': [
+    {'id': 'svy_5', 'kind': 'test', 'address': 'https://try.adom-foods.example/a-new-shop-page/with-a-long-address-that-has-to-break-somewhere', 'pictures': [{'id': 'pho_1', 'status': 'shown', 'width': 390, 'height': 844}, {'id': 'pho_2', 'status': 'held', 'width': 390, 'height': 844}], 'at': '2026-12-25T08:00:00.000Z', 'state': 'team', 'business': 'Adom Foods', 'businessKind': 'company', 'businessCountry': 'GH', 'lowFee': False, 'registered': '', 'maker': 'esi.owusu', 'title': 'Order a sauce on our new page', 'purpose': 'We are changing our shop page and want to see where people get stuck before it opens.', 'lang': 'en', 'countries': [], 'questions': [{**TASK, 'ask': 'Find out which sauce is the hottest'}, {**TASK, 'ask': 'Sign in and put two bottles in the basket'}, {'ask': 'What held you up?', 'kind': 'words', 'options': [], 'skip': True}], 'minutes': 5, 'payCents': 100, 'hourCents': 1200, 'people': 100, 'sentAt': '2026-12-25T08:00:00.000Z', 'flags': ['unsafe'], 'reports': [], 'canAct': True}]}
+TABS = {'Projects': ('talent', PROJECTS), 'YuhSurvey': ('surveys', TESTS), 'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
@@ -43,6 +50,8 @@ with sync_playwright() as p:
 
             def handle(route, request, state=state):
                 url = request.url
+                if '/pictures/' in url:
+                    return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844"><rect width="390" height="844" fill="#FDBA74"/></svg>')
                 if 'whoami' in url:
                     data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']}
                 elif url.endswith(f'/internal/v1/{base}'):

@@ -15,7 +15,7 @@ const SECTIONS = new Set([...addresses.pages, ...addresses.items.kinds].map((p) 
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|igshid|ref_src)$/i;
 
 /** Things never in search have no language in front (Address Framework): the page speaks the reader's language itself. */
-const NO_FOLDER = /^(@|(glint|drop|set|yarn|live|invite|partner)$)/;
+const NO_FOLDER = /^(@|(glint|drop|set|yarn|live|invite|partner|certificate)$)/;
 const KNOWN = new Set(languages.languages.map((l) => l.code.toLowerCase()));
 const MOVED = new Map(addresses.redirects.map((r) => [r.from, r.to]));
 
@@ -71,13 +71,24 @@ export type PublicList = {
 };
 export type PublicPerson = { ok: true; moved?: string; displayName?: string | null; username?: string; index?: boolean };
 
-/** Public facts from YuhShi's server (never anything private); null when the server can't be reached. */
+/** How long a page waits for YuhShi's server before it says it can't be reached. */
+export const WAIT_MS = 5000;
+const late = (): Promise<null> => new Promise((done) => void setTimeout(done, WAIT_MS, null));
+
+/** Public facts from YuhShi's server (never anything private); null when the server can't be reached in time. */
 export async function publicFetch<T>(path: string): Promise<{ status: number; data: T | null } | null> {
   if (!API_ORIGIN) return null;
-  try {
-    const res = await fetch(`${API_ORIGIN}${path}`, { headers: { accept: 'application/json', 'yuhshi-request': '1' }, cache: 'no-store' });
-    return { status: res.status, data: res.ok ? ((await res.json()) as T) : null };
-  } catch {
-    return null;
-  }
+  // No abort signal here: with one, the same question asked twice while a page is drawn would go out twice.
+  const ask = async () => {
+    try {
+      const res = await fetch(`${API_ORIGIN}${path}`, { headers: { accept: 'application/json', 'yuhshi-request': '1' }, cache: 'no-store' });
+      return { status: res.status, data: res.ok ? ((await res.json()) as T) : null };
+    } catch {
+      return null;
+    }
+  };
+  return Promise.race([ask(), late()]);
 }
+
+/** The server is out of reach or in trouble: nothing is known about what was asked, so nothing is said about it. */
+export const away = (r: { status: number } | null): boolean => !r || r.status >= 500;

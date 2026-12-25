@@ -4,7 +4,7 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { reportReason, safety } from '@yuhshi/registers';
 import { now as NOW } from '@yuhshi/registers/now';
-import { calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
+import { aboutOf, calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { inRoom, mutualsOf, stopRoomRinging } from './calls-shared';
@@ -68,6 +68,9 @@ async function seats(db: Db, roomId: string): Promise<Seat[]> {
   return db.query<Seat>('SELECT user_id, state, invited_at, joined_at, left_at, on_break FROM go_room_people WHERE room_id = $1 ORDER BY invited_at, user_id', [roomId]);
 }
 
+/** A decline is never told, not even to the host: it rings on to its usual end, then reads as no answer. */
+const seenAs = (s: Seat, now: Date): Seat['state'] => (s.state !== 'declined' ? s.state : now.getTime() - new Date(s.invited_at).getTime() < G.ringSeconds * 1000 ? 'ringing' : 'no-answer');
+
 /** Ends the room when fewer than 2 are in it and nobody is still being rung. */
 async function settle(ctx: AppContext, room: Room): Promise<Room> {
   if (room.ended_at) return room;
@@ -75,7 +78,8 @@ async function settle(ctx: AppContext, room: Room): Promise<Room> {
   await stopRoomRinging(ctx.db, t);
   const all = await seats(ctx.db, room.id);
   const inside = all.filter((s) => s.state === 'in');
-  const ringing = all.filter((s) => s.state === 'ringing');
+  // Someone who declined keeps their place until their ring would have ended, so the end never tells it.
+  const ringing = all.filter((s) => seenAs(s, t) === 'ringing');
   if (inside.length >= 2 || ringing.length > 0) return room;
   const everyone = all.some((s) => s.user_id !== room.host_id && s.joined_at);
   await closeRoom(ctx, room, null, everyone ? 'empty' : 'no-answer');
@@ -84,7 +88,7 @@ async function settle(ctx: AppContext, room: Room): Promise<Room> {
 
 async function closeRoom(ctx: AppContext, room: Room, by: string | null, reason: string) {
   const t = ctx.now().toISOString();
-  await ctx.db.query('UPDATE go_rooms SET ended_at = $2, ended_by = $3, end_reason = $4 WHERE id = $1 AND ended_at IS NULL', [room.id, t, by, reason]);
+  await ctx.db.query('UPDATE go_rooms SET about = NULL, ended_at = $2, ended_by = $3, end_reason = $4 WHERE id = $1 AND ended_at IS NULL', [room.id, t, by, reason]);
   await ctx.db.query(`UPDATE go_room_people SET state = 'left', left_at = $2 WHERE room_id = $1 AND state = 'in'`, [room.id, t]);
   await ctx.db.query(`UPDATE go_room_people SET state = 'no-answer', left_at = $2 WHERE room_id = $1 AND state = 'ringing'`, [room.id, t]);
   await tellRoomServer(ctx, 'DeleteRoom', { room: room.id });
@@ -103,11 +107,11 @@ async function getRoom(db: Db, id: string): Promise<Room | null> {
   return (await db.query<Room>('SELECT id, host_id, started_at, ended_at, ended_by, end_reason, wrap_at FROM go_rooms WHERE id = $1', [id]))[0] ?? null;
 }
 
-/** What each person sees: who is ringing and who is in (the host also sees who declined or didn't answer); never more. */
+/** What each person sees: who is ringing and who is in (the host also sees who didn't answer); never who declined. */
 async function roomView(ctx: AppContext, room: Room, userId: string) {
   const all = await seats(ctx.db, room.id);
   const youAreHost = room.host_id === userId;
-  const shown = all.filter((s) => s.state === 'ringing' || s.state === 'in' || (youAreHost && (s.state === 'declined' || s.state === 'no-answer')));
+  const shown = all.map((s) => ({ ...s, state: s.user_id === userId ? s.state : seenAs(s, ctx.now()) })).filter((s) => s.state === 'ringing' || s.state === 'in' || (youAreHost && s.state === 'no-answer'));
   const found = await people(ctx.db, shown.map((s) => s.user_id), ctx.now());
   const mine = all.find((s) => s.user_id === userId);
   const firstJoin = all.filter((s) => s.user_id !== room.host_id && s.joined_at).map((s) => new Date(s.joined_at!).getTime()).sort((a, b) => a - b)[0];
@@ -170,7 +174,7 @@ export function roomsModule(ctx: AppContext) {
     const busy = async (userId: string) => Boolean((await currentCall(ctx.db, userId, ctx.now())) || (await inRoom(ctx.db, userId, ctx.now())));
 
     // Start a group: the host is in at once; everyone chosen is rung for ringSeconds.
-    app.post<{ Body: { people?: unknown } }>('/v1/go/rooms', async (req, reply) => {
+    app.post<{ Body: { people?: unknown; about?: unknown } }>('/v1/go/rooms', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const t = ctx.now();
@@ -191,7 +195,7 @@ export function roomsModule(ctx: AppContext) {
       if (free.length === 0) return fail(reply, 'conflict', chosen.length === 1 ? 'They are on another call.' : 'Everyone you chose is on another call.', { field: 'people' });
       const id = newId('room');
       await ctx.db.transaction(async (tx) => {
-        await tx.query('INSERT INTO go_rooms (id, host_id, started_at) VALUES ($1, $2, $3)', [id, m.id, t.toISOString()]);
+        await tx.query('INSERT INTO go_rooms (id, host_id, started_at, about) VALUES ($1, $2, $3, $4)', [id, m.id, t.toISOString(), aboutOf(req.body?.about)]);
         await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at, joined_at) VALUES ($1, $2, 'in', $3, $3)`, [id, m.id, t.toISOString()]);
         for (const p of free) await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at) VALUES ($1, $2, 'ringing', $3)`, [id, p, t.toISOString()]);
       });
@@ -206,7 +210,7 @@ export function roomsModule(ctx: AppContext) {
       return reply.send({ ok: true, room: await roomView(ctx, r.room, m.id) });
     });
 
-    // The person rung answers or declines, on their own; nobody else is told who declined except the host.
+    // The person rung answers or declines, on their own; nobody is told who declined.
     for (const action of ['join', 'decline'] as const) {
       app.post<{ Params: { id: string } }>(`/v1/go/rooms/:id/${action}`, async (req, reply) => {
         const m = await who(req, reply);

@@ -42,6 +42,8 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   // The build sessions' own tabs (components/lanes).
   ...laneTabs,
 ];
+/** The tab the address names (…/staff#reports), so a refresh, a kept link and the browser's Back stay where the work was. */
+const tabInAddress = (): Tab | null => ALL_TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? null;
 /** Where someone starts: the first of these their roles open, so nobody lands on a tab they may not see. */
 const FIRST: Role[] = ['safety', 'legal', 'support', 'blog', 'feedback', 'content', 'translation', 'control'];
 
@@ -57,6 +59,11 @@ export function Console() {
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [tab, setTab] = useState<Tab>('partners');
+  const [partnersProblem, setPartnersProblem] = useState<string | null>(null);
+  const go = useCallback((id: Tab) => {
+    setTab(id);
+    if (window.location.hash !== `#${id}`) window.history.pushState(null, '', `#${id}`);
+  }, []);
   // Menu order (owner, 2026-12-18, LOCKED): the areas keep their order (Safety first); tabs inside each area are A–Z.
   const areas = [...new Set(ALL_TABS.map((t) => t.area))];
   const TABS = menuSort(ALL_TABS.filter((t) => roles.includes(t.role)), (t) => t.label, 'en').sort((a, b) => areas.indexOf(a.area) - areas.indexOf(b.area));
@@ -75,10 +82,13 @@ export function Console() {
     }
     const mine = who.ok ? (who.roles ?? ['connections']) : ['connections'];
     setRoles(mine as Role[]);
+    const asked = tabInAddress();
+    const may = asked && ALL_TABS.some((t) => t.id === asked && mine.includes(t.role));
+    if (may && !quiet) setTab(asked);
     // Safety-only reviewers never load partner data they may not see.
     if (!mine.includes('connections')) {
       // The first tab they may open, whichever role they have.
-      setTab((t) => (ALL_TABS.some((x) => x.id === t && mine.includes(x.role)) ? t : (FIRST.map((r) => ALL_TABS.find((x) => x.role === r && mine.includes(r))?.id).find(Boolean) ?? t)));
+      if (!may || quiet) setTab((t) => (ALL_TABS.some((x) => x.id === t && mine.includes(x.role)) ? t : (FIRST.map((r) => ALL_TABS.find((x) => x.role === r && mine.includes(r))?.id).find(Boolean) ?? t)));
       setPhase('ready');
       return true;
     }
@@ -86,6 +96,7 @@ export function Console() {
     if (res.ok) {
       setMe(res.me);
       setConnectors(res.connectors);
+      setPartnersProblem(null);
       setPhase('ready');
       return true;
     }
@@ -93,10 +104,26 @@ export function Console() {
       setAnnouncement(res.message);
       return false;
     }
+    // Partner data that can't be read never closes the rest of the Console: urgent reports still have to be answered.
+    if (who.ok && mine.length > 1 && gateFor(res.status, res.code) === 'error') {
+      setPartnersProblem(res.message);
+      setPhase('ready');
+      return false;
+    }
     setGateMessage(res.message);
     setPhase(gateFor(res.status, res.code));
     return false;
   }, []);
+
+  // The browser's Back and Forward, between tabs.
+  useEffect(() => {
+    const moved = () => {
+      const id = tabInAddress();
+      if (id && ALL_TABS.some((t) => t.id === id && roles.includes(t.role))) setTab(id);
+    };
+    window.addEventListener('popstate', moved);
+    return () => window.removeEventListener('popstate', moved);
+  }, [roles]);
 
   useEffect(() => {
     void load();
@@ -117,12 +144,13 @@ export function Console() {
     if (!res.ok && res.code === 'offline') return setAnnouncement(res.message);
     setConnectors([]);
     setGateMessage('');
+    window.history.replaceState(null, '', window.location.pathname);
     setPhase('signed-out');
   };
 
   const openPartner = (id: string) => {
     setOpenId(id);
-    setTab('partners');
+    go('partners');
   };
 
   const onTabKey = (e: React.KeyboardEvent, index: number) => {
@@ -134,7 +162,7 @@ export function Console() {
     else if (e.key === 'End') next = TABS.length - 1;
     else return;
     e.preventDefault();
-    setTab(TABS[next]!.id);
+    go(TABS[next]!.id);
     tabRefs.current[next]?.focus();
   };
 
@@ -174,7 +202,7 @@ export function Console() {
             aria-selected={tab === t.id}
             aria-controls="main"
             tabIndex={tab === t.id ? 0 : -1}
-            onClick={() => setTab(t.id)}
+            onClick={() => go(t.id)}
             onKeyDown={(e) => onTabKey(e, i)}
           >
             {t.label}
@@ -187,6 +215,11 @@ export function Console() {
         </p>
         {lane ? (
           lane.show(setAnnouncement)
+        ) : partnersProblem && (tab === 'partners' || tab === 'country') ? (
+          <div className="message attention" role="alert">
+            <p>{partnersProblem}</p>
+            <button type="button" className="button secondary" onClick={() => void load(true)}>Try again</button>
+          </div>
         ) : tab === 'partners' ? (
           <PartnersView connectors={connectors} me={me} openId={openId} onOpened={() => setOpenId(null)} refresh={() => load(true)} announce={setAnnouncement} />
         ) : tab === 'country' ? (

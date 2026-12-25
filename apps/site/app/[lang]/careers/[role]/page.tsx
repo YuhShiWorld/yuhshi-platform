@@ -10,6 +10,7 @@ import { PAGE } from '../../../../components/Learn';
 import page from '../../../../components/learn.module.css';
 import { Mail } from '../../../../components/Mail';
 import { PublicPage } from '../../../../components/PublicPage';
+import { away } from '../../../../lib/addresses';
 import { dateOf } from '../../../../lib/blog';
 import { mailbox, roleOne, rolePath, WORD } from '../../../../lib/company';
 
@@ -32,7 +33,7 @@ const TYPE = { full: 'FULL_TIME', part: 'PART_TIME', contract: 'CONTRACTOR' } as
 export default async function RolePage({ params }: Props) {
   const { lang, role } = await params;
   const r = await load(role);
-  if (r && r.status !== 200) notFound();
+  if (r && r.status !== 200 && !away(r)) notFound();
   const x = r?.data?.item;
   if (!x) return <PublicPage pageId="careers" className={PAGE} lang={lang} title="Careers"><p className="notice" role="status">This role can’t be shown right now. Try again in a moment.</p></PublicPage>;
   const where = x.countries.length ? new Intl.ListFormat(lang, { type: 'disjunction' }).format(x.countries.map((c) => countryName(c, lang))) : 'Any country';

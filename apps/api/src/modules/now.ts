@@ -6,7 +6,7 @@ import { reportReason, safety } from '@yuhshi/registers';
 import { featureOnFor } from '../switches';
 import { launchBarMissing } from '@yuhshi/registers/launch-bar';
 import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, type Gender, type GenderPreference, type Seeker } from '@yuhshi/registers/now';
-import { calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
+import { aboutOf, calls as CALLS, callBackAt, isLater, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { inRoom, mutualsOf, roomInvite, roomVideoToday } from './calls-shared';
@@ -28,7 +28,7 @@ const WANTS = new Set<string>(NOW.gender.preferences);
 const SIGNALS = new Set(['offer', 'answer', 'candidate']);
 const LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
 
-type Me = { id: string; country: string | null; gender: Gender | null; plan: string; created_at: string | Date; age_checked_at: string | Date | null; languages: string[] };
+type Me = { id: string; session: string; country: string | null; gender: Gender | null; plan: string; created_at: string | Date; age_checked_at: string | Date | null; languages: string[] };
 type Call = {
   id: string;
   a_id: string;
@@ -52,14 +52,24 @@ type Call = {
   b_weak_from: string | Date | null;
   /** Someone chose Keep video during a countdown: no more switching in this call. */
   weak_kept: boolean;
+  /** Why the caller calls (registers/calls.v1.json incoming.about). */
+  about: string | null;
+  /** Declined by the person rung. The caller hears it ring on and is never told. */
+  declined_at: string | Date | null;
+  /** The sign-in that holds the call on each side, until when it is offered to that person's other devices, and which connection. */
+  a_session: string | null;
+  b_session: string | null;
+  a_move_until: string | Date | null;
+  b_move_until: string | Date | null;
+  line: number;
 };
-const CALL = 'id, a_id, b_id, started_at, a_ready, b_ready, ended_at, ended_by, end_reason, kind, answered_at, a_break, b_break, wrap_at, on_at, a_weak_from, b_weak_from, weak_kept';
+const CALL = 'id, a_id, b_id, started_at, a_ready, b_ready, ended_at, ended_by, end_reason, kind, answered_at, a_break, b_break, wrap_at, on_at, a_weak_from, b_weak_from, weak_kept, about, declined_at, a_session, b_session, a_move_until, b_move_until, line';
 
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
-async function me(db: Db, id: string): Promise<Me | null> {
-  return (await db.query<Me>('SELECT id, country, gender, pass_plan AS plan, created_at, age_checked_at, languages FROM users WHERE id = $1', [id]))[0] ?? null;
+async function me(db: Db, id: string): Promise<Omit<Me, 'session'> | null> {
+  return (await db.query<Omit<Me, 'session'>>('SELECT id, country, gender, pass_plan AS plan, created_at, age_checked_at, languages FROM users WHERE id = $1', [id]))[0] ?? null;
 }
 
 /** In tests and previews always; live only when the whole launch bar is met. Which countries: Console, Switches. */
@@ -119,11 +129,11 @@ async function keptApart(db: Db, a: string, b: string, now: Date): Promise<boole
 
 /** A YuhGo nobody answered within ringSeconds stops ringing ("didn't answer"). */
 async function stopRinging(db: Db, now: Date) {
-  const stopped = await db.query<{ id: string; a_id: string; b_id: string }>(
-    `UPDATE now_calls SET ended_at = $1, end_reason = 'no-answer' WHERE kind = 'go' AND answered_at IS NULL AND ended_at IS NULL AND started_at < $2 RETURNING id, a_id, b_id`,
+  const stopped = await db.query<{ id: string; a_id: string; b_id: string; declined_at: unknown }>(
+    `UPDATE now_calls SET ended_at = $1, end_reason = 'no-answer', about = NULL WHERE kind = 'go' AND answered_at IS NULL AND ended_at IS NULL AND started_at < $2 RETURNING id, a_id, b_id, declined_at`,
     [now.toISOString(), new Date(now.getTime() - CALLS.yuhgo.ringSeconds * 1000).toISOString()],
   );
-  for (const c of stopped) await missedCall(db, c, now);
+  for (const c of stopped) if (!c.declined_at) await missedCall(db, c, now);
 }
 
 /** The person rung by a YuhGo that wasn't answered is told, with Call back (registers/calls.v1.json yuhgo.missedCall). */
@@ -154,7 +164,14 @@ async function callStamps(db: Db, c: Call, reason: string, now: Date) {
 
 export async function currentCall(db: Db, userId: string, now: Date): Promise<Call | null> {
   await stopRinging(db, now);
-  return (await db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE (a_id = $1 OR b_id = $1) AND ended_at IS NULL ORDER BY started_at DESC, id DESC LIMIT 1`, [userId]))[0] ?? null;
+  // The one that is on, or that they are ringing, before one that rings them; a declined one is over for whoever declined it.
+  return (await db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE (a_id = $1 OR (b_id = $1 AND declined_at IS NULL)) AND ended_at IS NULL ORDER BY (kind = 'hop' OR answered_at IS NOT NULL OR a_id = $1) DESC, started_at, id LIMIT 1`, [userId]))[0] ?? null;
+}
+
+/** The YuhGo that rings this person first, also while they are in another call. */
+async function ringingFor(db: Db, userId: string, now: Date): Promise<Call | null> {
+  await stopRinging(db, now);
+  return (await db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE b_id = $1 AND kind = 'go' AND answered_at IS NULL AND declined_at IS NULL AND ended_at IS NULL ORDER BY started_at, id LIMIT 1`, [userId]))[0] ?? null;
 }
 
 /** Seconds of YuhGo and G-YuhGo video used today (from each answer to its end), for Free's daily video. */
@@ -169,7 +186,7 @@ export async function goVideoToday(db: Db, userId: string, now: Date): Promise<n
 }
 
 /** What the other person may see: name, username and country, the languages they share; never gender. */
-async function callView(ctx: AppContext, c: Call, userId: string) {
+async function callView(ctx: AppContext, c: Call, userId: string, session?: string) {
   const otherId = c.a_id === userId ? c.b_id : c.a_id;
   const other = (await people(ctx.db, [otherId], ctx.now())).get(otherId) ?? null;
   const langs = (await ctx.db.query<{ languages: string[] }>('SELECT languages FROM users WHERE id = $1', [otherId]))[0]?.languages ?? [];
@@ -199,15 +216,26 @@ async function callView(ctx: AppContext, c: Call, userId: string) {
     ended: c.ended_at ? { at: iso(c.ended_at), reason: c.end_reason } : null,
     // The one who joined the queue first makes the offer.
     makesOffer: mine,
+    about: c.about,
+    // A new line: the call moved to another device, so both make the connection again.
+    line: c.line,
+    // The call went on on another device of this person.
+    movedAway: session ? movedAway(c, mine, session) : false,
   };
 }
 
+/** Held by another sign-in of the same person: this device has nothing to do with it any more. */
+const movedAway = (c: Call, mine: boolean, session: string): boolean => {
+  const holder = mine ? c.a_session : c.b_session;
+  return holder !== null && holder !== session;
+};
+
 async function endCall(db: Db, c: Call, by: string, reason: string, now: Date) {
-  const ended = await db.query('UPDATE now_calls SET ended_at = $2, ended_by = $3, end_reason = $4 WHERE id = $1 AND ended_at IS NULL RETURNING id', [c.id, now.toISOString(), by, reason]);
+  const ended = await db.query('UPDATE now_calls SET ended_at = $2, ended_by = $3, end_reason = $4, about = NULL WHERE id = $1 AND ended_at IS NULL RETURNING id', [c.id, now.toISOString(), by, reason]);
   await db.query('DELETE FROM now_signals WHERE call_id = $1', [c.id]);
   if (!ended.length) return;
   // The caller stopped ringing before an answer: a missed call for the other person (a decline is not one).
-  if (c.kind === 'go' && !c.answered_at && by === c.a_id) await missedCall(db, c, now);
+  if (c.kind === 'go' && !c.answered_at && !c.declined_at && by === c.a_id) await missedCall(db, c, now);
   await callStamps(db, c, reason, now);
   // YuhPoints for an answered YuhGo call, every 10 minutes, for both people (registers/points.v1.json).
   if (ended.length && c.kind === 'go' && c.answered_at) {
@@ -235,7 +263,7 @@ export function nowModule(ctx: AppContext) {
         fail(reply, 'notFound', 'Your account was not found.');
         return null;
       }
-      return m;
+      return { ...m, session: s.sessionId };
     }
 
     // Where the person stands: open here, their gender setting (only to them), plan, picture quality and today's cap.
@@ -263,7 +291,7 @@ export function nowModule(ctx: AppContext) {
         ads: !plusOf(m),
         call: await (async () => {
           const c = await currentCall(ctx.db, m.id, ctx.now());
-          return c ? callView(ctx, c, m.id) : null;
+          return c ? callView(ctx, c, m.id, m.session) : null;
         })(),
       });
     });
@@ -302,7 +330,8 @@ export function nowModule(ctx: AppContext) {
       const left = dailyCallsLeft({ joinedAt: m.created_at, callsToday: await callsToday(ctx.db, m.id, t), now: t });
       if (left === 0) return fail(reply, 'rateLimited', 'New accounts can meet a set number of people a day. You can meet more tomorrow.');
       const open = await currentCall(ctx.db, m.id, ctx.now());
-      if (open) return reply.send({ ok: true, state: 'matched', call: await callView(ctx, open, m.id) });
+      // A YuhGo that only rings is not the person met.
+      if (open && (open.kind === 'hop' || open.answered_at || open.a_id === m.id)) return reply.send({ ok: true, state: 'matched', call: await callView(ctx, open, m.id, m.session) });
       if ((await inRoom(ctx.db, m.id, t))?.state === 'in') return fail(reply, 'conflict', 'You are already on a call.');
 
       const b = req.body ?? {};
@@ -337,7 +366,7 @@ export function nowModule(ctx: AppContext) {
         });
         if (!made) break;
         const c = (await currentCall(ctx.db, m.id, ctx.now()))!;
-        return reply.send({ ok: true, state: 'matched', call: await callView(ctx, c, m.id), wants });
+        return reply.send({ ok: true, state: 'matched', call: await callView(ctx, c, m.id, m.session), wants });
       }
       return reply.send({ ok: true, state: 'waiting', wants, checkAgainMs: NOW.calls.signalPollMs, sayAfterSeconds: NOW.matching.waitSeconds.say });
     });
@@ -363,8 +392,10 @@ export function nowModule(ctx: AppContext) {
         const invite = await roomInvite(ctx, m.id);
         return reply.send({ ok: true, call: null, waiting: queued, invite, lastCall: last && last.ended_at ? { id: last.id, ended: true, kind: last.kind, reason: last.end_reason, endedBy: last.ended_by === m.id ? 'you' : 'them' } : null });
       }
-      const signals = await ctx.db.query<{ id: string; kind: string; body: unknown }>('DELETE FROM now_signals WHERE call_id = $1 AND to_id = $2 RETURNING id, kind, body', [c.id, m.id]);
-      return reply.send({ ok: true, call: await callView(ctx, c, m.id), signals: signals.sort((x, y) => (x.id < y.id ? -1 : 1)).map((s) => ({ kind: s.kind, body: s.body })) });
+      // Only the device that holds the call takes its connection messages, and only those of the connection that is on.
+      const away = movedAway(c, c.a_id === m.id, m.session);
+      const signals = away ? [] : (await ctx.db.query<{ id: string; kind: string; body: unknown; line: number }>('DELETE FROM now_signals WHERE call_id = $1 AND to_id = $2 RETURNING id, kind, body, line', [c.id, m.id])).filter((s) => s.line === c.line);
+      return reply.send({ ok: true, call: await callView(ctx, c, m.id, m.session), signals: signals.sort((x, y) => (x.id < y.id ? -1 : 1)).map((s) => ({ kind: s.kind, body: s.body })) });
     });
 
     async function myCall(id: string, userId: string, reply: FastifyReply): Promise<Call | null> {
@@ -377,12 +408,15 @@ export function nowModule(ctx: AppContext) {
     }
 
     // A connection message for the other phone: only offers, answers and relay candidates, never anything else.
-    app.post<{ Params: { id: string }; Body: { kind?: unknown; body?: unknown } }>('/v1/now/calls/:id/signal', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { kind?: unknown; body?: unknown; line?: unknown } }>('/v1/now/calls/:id/signal', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const c = await myCall(req.params.id, m.id, reply);
       if (!c) return reply;
       if (c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
+      if (movedAway(c, c.a_id === m.id, m.session)) return fail(reply, 'conflict', 'This call goes on on your other device.');
+      // Meant for a connection that has been replaced: nobody waits for it.
+      if (typeof req.body?.line === 'number' && req.body.line !== c.line) return reply.send({ ok: true });
       const kind = String(req.body?.kind ?? '');
       if (!SIGNALS.has(kind)) return fail(reply, 'invalid', 'This connection message is not known.');
       const body = req.body?.body;
@@ -394,7 +428,7 @@ export function nowModule(ctx: AppContext) {
         if (cand && !/ typ relay\b/.test(cand)) return fail(reply, 'invalid', 'Calls only go through the YuhShi relay.');
       }
       const to = c.a_id === m.id ? c.b_id : c.a_id;
-      await ctx.db.query('INSERT INTO now_signals (id, call_id, to_id, kind, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('event'), c.id, to, kind, text, ctx.now().toISOString()]);
+      await ctx.db.query('INSERT INTO now_signals (id, call_id, to_id, kind, body, created_at, line) VALUES ($1, $2, $3, $4, $5, $6, $7)', [newId('event'), c.id, to, kind, text, ctx.now().toISOString(), c.line]);
       return reply.send({ ok: true });
     });
 
@@ -408,7 +442,7 @@ export function nowModule(ctx: AppContext) {
       // Both clear: the call is really on from now (passport stamps count from here).
       await ctx.db.query('UPDATE now_calls SET on_at = $2 WHERE id = $1 AND on_at IS NULL AND a_ready AND b_ready AND ended_at IS NULL', [c.id, ctx.now().toISOString()]);
       const fresh = (await myCall(c.id, m.id, reply))!;
-      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id) });
+      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id, m.session) });
     });
 
     // Next or End: the call ends for both; Next puts the person straight back in the queue on their phone.
@@ -438,17 +472,17 @@ export function nowModule(ctx: AppContext) {
         if (!counting) return fail(reply, 'conflict', 'The call is not switching to sound only.');
         await ctx.db.query('UPDATE now_calls SET a_weak_from = NULL, b_weak_from = NULL, weak_kept = true WHERE id = $1', [c.id]);
         const kept = (await myCall(c.id, m.id, reply))!;
-        return reply.send({ ok: true, call: await callView(ctx, kept, m.id) });
+        return reply.send({ ok: true, call: await callView(ctx, kept, m.id, m.session) });
       }
       if (typeof req.body?.weak !== 'boolean') return fail(reply, 'invalid', 'Say whether the connection is weak.', { field: 'weak' });
       // Video was kept on purpose: a weak reading no longer switches this call.
-      if (req.body.weak && c.weak_kept) return reply.send({ ok: true, call: await callView(ctx, c, m.id) });
+      if (req.body.weak && c.weak_kept) return reply.send({ ok: true, call: await callView(ctx, c, m.id, m.session) });
       const col = c.a_id === m.id ? 'a_weak_from' : 'b_weak_from';
       const from = req.body.weak ? new Date(ctx.now().getTime() + CALLS.weakConnection.noticeSeconds * 1000).toISOString() : null;
       // Saying weak again keeps the first countdown, so the other phone's note never jumps.
       await ctx.db.query(`UPDATE now_calls SET ${col} = ${req.body.weak ? `coalesce(${col}, $2)` : '$2'} WHERE id = $1`, [c.id, from]);
       const fresh = (await myCall(c.id, m.id, reply))!;
-      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id) });
+      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id, m.session) });
     });
 
     // Report: ends the call, never matches them again, can block too, and keeps the evidence the phone sends.
@@ -526,7 +560,7 @@ export function nowModule(ctx: AppContext) {
       if (c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
       await ctx.db.query('UPDATE now_calls SET wrap_at = $2 WHERE id = $1', [c.id, ctx.now().toISOString()]);
       const fresh = (await myCall(c.id, m.id, reply))!;
-      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id) });
+      return reply.send({ ok: true, call: await callView(ctx, fresh, m.id, m.session) });
     });
 
     // ---- YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json): a private call between two people who keep up
@@ -544,7 +578,7 @@ export function nowModule(ctx: AppContext) {
     });
 
     // Ring someone. Only between people who keep up with each other, both age-checked, neither on another call.
-    app.post<{ Body: { to?: unknown } }>('/v1/go/calls', async (req, reply) => {
+    app.post<{ Body: { to?: unknown; about?: unknown } }>('/v1/go/calls', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const t = ctx.now();
@@ -553,18 +587,83 @@ export function nowModule(ctx: AppContext) {
       if (!to || to === m.id || !(await mutuals(m.id)).includes(to)) return fail(reply, 'forbidden', 'You can call people who keep up with you too.', { field: 'to' });
       const them = await me(ctx.db, to);
       if (!them?.age_checked_at) return fail(reply, 'forbidden', "This person can't take calls yet.", { field: 'to' });
-      if ((await currentCall(ctx.db, m.id, t)) || (await inRoom(ctx.db, m.id, t))) return fail(reply, 'conflict', 'You are already on a call.');
-      if ((await currentCall(ctx.db, to, t)) || (await inRoom(ctx.db, to, t))) return fail(reply, 'conflict', 'They are on another call.', { field: 'to' });
+      // Both call each other at the same moment: one call, and it is on.
+      const met = async () => {
+        const theirs = (await ctx.db.query<Call>(`SELECT ${CALL} FROM now_calls WHERE a_id = $1 AND b_id = $2 AND kind = 'go' AND answered_at IS NULL AND declined_at IS NULL AND ended_at IS NULL ORDER BY started_at, id LIMIT 1`, [to, m.id]))[0];
+        return theirs && (await answer(theirs, m, t)) ? await callView(ctx, (await myCall(theirs.id, m.id, reply))!, m.id, m.session) : null;
+      };
+      const mine = await currentCall(ctx.db, m.id, t);
+      if (mine?.a_id === to && !mine.answered_at && mine.kind === 'go') {
+        const call = await met();
+        if (call) return reply.send({ ok: true, call });
+      }
+      if (mine || (await inRoom(ctx.db, m.id, t))) return fail(reply, 'conflict', 'You are already on a call.');
+      // Someone in a call is rung too, and chooses; someone who is ringing or being rung is not.
+      const theirCall = await currentCall(ctx.db, to, t);
+      if ((theirCall && theirCall.kind === 'go' && !theirCall.answered_at) || (await inRoom(ctx.db, to, t))?.state === 'ringing') return fail(reply, 'conflict', 'They are on another call.', { field: 'to' });
       const id = newId('call');
       // No softened start between people who know each other: both count as ready.
-      await ctx.db.query(`INSERT INTO now_calls (id, a_id, b_id, started_at, a_ready, b_ready, kind) VALUES ($1, $2, $3, $4, true, true, 'go')`, [id, m.id, to, t.toISOString()]);
-      const c = (await currentCall(ctx.db, m.id, t))!;
-      return reply.send({ ok: true, call: await callView(ctx, c, m.id) });
+      await ctx.db.query(`INSERT INTO now_calls (id, a_id, b_id, started_at, a_ready, b_ready, kind, about, a_session) VALUES ($1, $2, $3, $4, true, true, 'go', $5, $6)`, [id, m.id, to, t.toISOString(), aboutOf(req.body?.about), m.session]);
+      // The other's call came in between: both servers keep the same one of the two, the lower ID.
+      const crossed = (await ctx.db.query<{ id: string }>(`SELECT id FROM now_calls WHERE a_id = $1 AND b_id = $2 AND kind = 'go' AND answered_at IS NULL AND declined_at IS NULL AND ended_at IS NULL ORDER BY id LIMIT 1`, [to, m.id]))[0];
+      if (crossed && crossed.id < id) {
+        await ctx.db.query("UPDATE now_calls SET ended_at = $2, end_reason = 'met', about = NULL WHERE id = $1", [id, t.toISOString()]);
+        const call = await met();
+        if (call) return reply.send({ ok: true, call });
+      }
+      const c = (await myCall(id, m.id, reply))!;
+      return reply.send({ ok: true, call: await callView(ctx, c, m.id, m.session) });
     });
 
-    // The person being rung answers or declines; only they can.
+    /** Answered on this device, once: false when someone, or another device, was quicker. */
+    const answer = async (c: Call, m: Me, t: Date): Promise<boolean> => (await ctx.db.query('UPDATE now_calls SET answered_at = $2, on_at = $2, b_session = $3 WHERE id = $1 AND answered_at IS NULL AND ended_at IS NULL AND declined_at IS NULL RETURNING id', [c.id, t.toISOString(), m.session])).length > 0;
+
+    // Who rings now, also while this person is in another call; and a call of theirs waiting to go on on this device.
+    // It takes no connection messages, so a second device that only listens never disturbs a call.
+    app.get('/v1/go/ringing', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const t = ctx.now();
+      const c = await ringingFor(ctx.db, m.id, t);
+      const on = await currentCall(ctx.db, m.id, t);
+      const mine = on?.a_id === m.id;
+      const until = on && (mine ? on.a_move_until : on.b_move_until);
+      const shared = (await ctx.db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [m.session]))[0]?.shared;
+      const moving = on && until && new Date(until) > t && (mine ? on.a_session : on.b_session) !== m.session && !shared ? await callView(ctx, on, m.id, m.session) : null;
+      return reply.send({ ok: true, call: c ? await callView(ctx, c, m.id, m.session) : null, invite: c ? null : await roomInvite(ctx, m.id), moving });
+    });
+
+    // Go on on another device: offered from the one that holds the call, taken on another that is signed in and not shared.
+    app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/now/calls/:id/move', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      const side = c.a_id === m.id ? 'a' : 'b';
+      if (c.kind !== 'go' || !c.answered_at || c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
+      if (movedAway(c, side === 'a', m.session)) return fail(reply, 'conflict', 'This call goes on on your other device.');
+      const until = req.body?.on === false ? null : new Date(ctx.now().getTime() + CALLS.incoming.move.offerSeconds * 1000).toISOString();
+      await ctx.db.query(`UPDATE now_calls SET ${side}_move_until = $2, ${side}_session = $3 WHERE id = $1`, [c.id, until, m.session]);
+      return reply.send({ ok: true, until });
+    });
+    app.post<{ Params: { id: string } }>('/v1/now/calls/:id/take', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const c = await myCall(req.params.id, m.id, reply);
+      if (!c) return reply;
+      const side = c.a_id === m.id ? 'a' : 'b';
+      const shared = (await ctx.db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [m.session]))[0]?.shared;
+      if (shared) return fail(reply, 'forbidden', "A call can't be moved to a shared device.");
+      const taken = await ctx.db.query(`UPDATE now_calls SET ${side}_session = $2, ${side}_move_until = NULL, line = line + 1 WHERE id = $1 AND ended_at IS NULL AND ${side}_move_until > $3 RETURNING id`, [c.id, m.session, ctx.now().toISOString()]);
+      if (!taken.length) return fail(reply, 'conflict', 'This call is no longer waiting for another device.');
+      await ctx.db.query('DELETE FROM now_signals WHERE call_id = $1', [c.id]);
+      return reply.send({ ok: true, call: await callView(ctx, (await myCall(c.id, m.id, reply))!, m.id, m.session) });
+    });
+
+    // The person being rung answers or declines; only they can. "I'll call you back" and a line in YuhChat are said to
+    // the caller; a plain decline never is: their side rings on and ends as if nobody had heard it.
     for (const action of ['answer', 'decline'] as const) {
-      app.post<{ Params: { id: string } }>(`/v1/now/calls/:id/${action}`, async (req, reply) => {
+      app.post<{ Params: { id: string }; Body: { later?: unknown; zone?: unknown; wrote?: unknown } | null }>(`/v1/now/calls/:id/${action}`, async (req, reply) => {
         const m = await who(req, reply);
         if (!m) return reply;
         const t = ctx.now();
@@ -572,17 +671,41 @@ export function nowModule(ctx: AppContext) {
         const c = await myCall(req.params.id, m.id, reply);
         if (!c) return reply;
         if (c.kind !== 'go' || c.b_id !== m.id) return fail(reply, 'forbidden', 'Only the person being called can answer.');
-        if (c.ended_at || c.answered_at) return fail(reply, 'conflict', c.ended_at ? 'This call has ended.' : 'This call was already answered.');
+        if (c.ended_at || c.answered_at || c.declined_at) return fail(reply, 'conflict', c.answered_at ? 'This call was already answered.' : 'This call has ended.');
         if (action === 'decline') {
-          await endCall(ctx.db, c, m.id, 'declined', t);
+          const later = req.body?.later;
+          if (isLater(later)) {
+            const at = callBackAt(later, t, typeof req.body?.zone === 'string' ? req.body.zone : null);
+            await ctx.db.query('INSERT INTO call_backs (call_id, user_id, with_id, at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [c.id, m.id, c.a_id, at.toISOString()]);
+            await endCall(ctx.db, c, m.id, `later-${later}`, t);
+            return reply.send({ ok: true, at: at.toISOString() });
+          }
+          if (later !== undefined) return fail(reply, 'invalid', 'Choose one of the times.', { field: 'later' });
+          if (req.body?.wrote === true) await endCall(ctx.db, c, m.id, 'wrote', t);
+          else await ctx.db.query('UPDATE now_calls SET declined_at = $2 WHERE id = $1 AND answered_at IS NULL AND ended_at IS NULL', [c.id, t.toISOString()]);
           return reply.send({ ok: true });
         }
-        await ctx.db.query('UPDATE now_calls SET answered_at = $2, on_at = $2 WHERE id = $1', [c.id, t.toISOString()]);
+        // One call at a time: the other one is ended first, on purpose.
+        const other = await currentCall(ctx.db, m.id, t);
+        if ((other && other.id !== c.id && (other.a_id === m.id || other.answered_at || other.kind === 'hop')) || (await inRoom(ctx.db, m.id, t))?.state === 'in') return fail(reply, 'conflict', 'You are already on a call.');
+        if (!(await answer(c, m, t))) return fail(reply, 'conflict', 'This call was already answered.');
         const fresh = (await myCall(c.id, m.id, reply))!;
-        return reply.send({ ok: true, call: await callView(ctx, fresh, m.id) });
+        return reply.send({ ok: true, call: await callView(ctx, fresh, m.id, m.session) });
       });
     }
   };
+}
+
+/** "I'll call you back": told at that time, if the two still keep up with each other and nobody blocked; forgotten a day later. */
+export async function sendCallBacks(ctx: AppContext): Promise<{ told: number }> {
+  const now = ctx.now();
+  let told = 0;
+  for (const b of await ctx.db.query<{ call_id: string; user_id: string; with_id: string }>('UPDATE call_backs SET told_at = $1 WHERE told_at IS NULL AND at <= $1 RETURNING call_id, user_id, with_id', [now.toISOString()])) {
+    if (!(await mutualsOf(ctx.db, b.user_id)).includes(b.with_id)) continue;
+    if (await notify(ctx.db, { userId: b.user_id, kind: 'call-back', subject: b.call_id, actorId: b.with_id, now })) told += 1;
+  }
+  await ctx.db.query('DELETE FROM call_backs WHERE told_at < $1', [new Date(now.getTime() - DAY).toISOString()]);
+  return { told };
 }
 
 /** Evidence past its keeping time is deleted unless a case still holds it (daily). */

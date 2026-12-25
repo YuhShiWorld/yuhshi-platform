@@ -62,17 +62,17 @@ def home(k, days):
 
 
 def draft(state='draft', **more):
-    return {'id': 'svy_2', 'orgId': 'org_1', 'title': 'How you cook at home', 'purpose': 'We make pots, and want to know what people cook with before we design the next one.', 'lang': 'en', 'countries': ['GH', 'NG'], 'questions': QUESTIONS, 'minutes': 5, 'hourCents': 1200, 'people': 100, 'openDays': 14, 'registered': '', 'state': state, 'reason': None, 'note': None, 'payCents': 100, 'feeCents': 35, 'totalCents': 13500, 'lowFee': False, 'missing': [], 'closesAt': None, **more}
+    return {'id': 'svy_2', 'kind': 'survey', 'address': None, 'pictures': [], 'orgId': 'org_1', 'title': 'How you cook at home', 'purpose': 'We make pots, and want to know what people cook with before we design the next one.', 'lang': 'en', 'countries': ['GH', 'NG'], 'questions': QUESTIONS, 'minutes': 5, 'hourCents': 1200, 'people': 100, 'openDays': 14, 'registered': '', 'state': state, 'reason': None, 'note': None, 'payCents': 100, 'feeCents': 35, 'totalCents': 13500, 'lowFee': False, 'missing': [], 'closesAt': None, **more}
 
 
 def card(i=1):
     x = {1: ('How you cook at home', 'Adom Foods', 5, 100, 4), 2: ('The sounds you wake up to in the city', 'Okafor and Daughters Textile Studio', 12, 240, 14)}[i]
-    return {'id': f'svy_{i}', 'business': x[1], 'title': x[0], 'purpose': 'We make pots, and want to know what people cook with before we design the next one. Your answers decide its size and its lid.', 'lang': 'en', 'minutes': x[2], 'payCents': x[3], 'questions': x[4], 'closesAt': '2027-01-07T10:00:00.000Z'}
+    return {'id': f'svy_{i}', 'kind': 'survey', 'site': None, 'pictures': 0, 'tasks': 0, 'business': x[1], 'title': x[0], 'purpose': 'We make pots, and want to know what people cook with before we design the next one. Your answers decide its size and its lid.', 'lang': 'en', 'minutes': x[2], 'payCents': x[3], 'questions': x[4], 'closesAt': '2027-01-07T10:00:00.000Z'}
 
 
 def take(state, i=1, **more):
     c = card(i)
-    return {'id': f'svt_{state}', 'surveyId': c['id'], 'title': c['title'], 'business': c['business'], 'state': state, 'payCents': c['payCents'], 'sentAt': None if state == 'started' else '2026-12-24T09:00:00.000Z', 'until': '2026-12-24T10:30:00.000Z', 'paysBy': None if state == 'started' else '2026-12-27T09:00:00.000Z', 'reason': 'notRead' if state in ('refused', 'appealed', 'final') else None, 'appealBy': '2026-12-31T09:00:00.000Z' if state == 'refused' else None, 'kept': True, **more}
+    return {'id': f'svt_{state}', 'kind': 'survey', 'surveyId': c['id'], 'title': c['title'], 'business': c['business'], 'state': state, 'payCents': c['payCents'], 'sentAt': None if state == 'started' else '2026-12-24T09:00:00.000Z', 'until': '2026-12-24T10:30:00.000Z', 'paysBy': None if state == 'started' else '2026-12-27T09:00:00.000Z', 'reason': 'notRead' if state in ('refused', 'appealed', 'final') else None, 'appealBy': '2026-12-31T09:00:00.000Z' if state == 'refused' else None, 'kept': True, **more}
 
 
 ONE = {'-s-ask': 'started', '-s-ask-foot': 'started', '-s-needs': 'started', '-s-stop': 'started', '-s-sent': 'sent', '-s-refused': 'refused', '-s-appeal': 'refused', '-s-paid': 'paid'}
@@ -92,7 +92,7 @@ def said(st, method, path):
     if path.startswith('/v1/insights/surveys/'):
         few = k == '-results-few'
         totals = [{'kind': 'one', 'answered': 40, 'counts': [19, 14, 5, 2], 'words': []}, {'kind': 'several', 'answered': 40, 'counts': [22, 9, 37], 'words': []}, {'kind': 'scale', 'answered': 40, 'counts': [4, 7, 12, 11, 6], 'words': []}, {'kind': 'words', 'answered': len(SAID), 'counts': [], 'words': SAID}]
-        return 200, {'ok': True, 'survey': {'id': 'svy_1', 'orgId': 'org_1', 'title': 'How you cook at home', 'lang': 'en', 'state': 'open', 'people': 100, 'questions': QUESTIONS, 'closesAt': '2027-01-07T10:00:00.000Z', 'manage': True, 'sharedWith': ['usr_go2']}, 'results': {'answered': 3 if few else 42, 'shown': 0 if few else 40, 'totals': None if few else totals, 'countries': [] if few else [{'country': 'GH', 'answered': 22}, {'country': 'NG', 'answered': 18}]}}
+        return 200, {'ok': True, 'survey': {'id': 'svy_1', 'kind': 'survey', 'orgId': 'org_1', 'title': 'How you cook at home', 'lang': 'en', 'state': 'open', 'people': 100, 'questions': QUESTIONS, 'closesAt': '2027-01-07T10:00:00.000Z', 'manage': True, 'sharedWith': ['usr_go2']}, 'results': {'answered': 3 if few else 42, 'shown': 0 if few else 40, 'totals': None if few else totals, 'countries': [] if few else [{'country': 'GH', 'answered': 22}, {'country': 'NG', 'answered': 18}]}}
     if path == '/v1/insights/trends':
         on = k != '-trends-closed'
         rows = lambda *x: [{'name': n, 'level': l} for n, l in x]

@@ -244,14 +244,21 @@ describe('YuhGo (owner 2026-12-08, MVP2; registers/calls.v1.json)', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/now', headers: auth(ama.sessionToken) })).json().callsLeftToday).toBe(before);
   });
 
-  it('tells the caller when it was declined, unanswered after 30 seconds, or they are busy', async () => {
+  it('never tells the caller it was declined: it rings on, then reads as not answered; someone being rung is busy', async () => {
     const ama = await person('ama@example.com', 'ama.mensah', 'GH');
     const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH');
     const ana = await person('ana@example.com', 'ana.souza', 'BR');
     for (const [x, y] of [[ama, kofi], [kofi, ama], [ana, kofi], [kofi, ana]] as const) await keepUp(x.userId, y.userId);
     const id = (await ring(ama.sessionToken, kofi.userId)).json().call.id;
     await act(kofi.sessionToken, id, 'decline');
-    expect((await call(ama.sessionToken)).lastCall).toMatchObject({ kind: 'go', reason: 'declined', endedBy: 'them' });
+    // Over at once for Kofi, who can be rung again; Ama hears it ring on.
+    expect((await call(kofi.sessionToken)).call).toBeNull();
+    expect((await call(ama.sessionToken)).call).toMatchObject({ id, ringing: true });
+    expect((await act(kofi.sessionToken, id, 'answer')).statusCode).toBe(409);
+    expect((await ring(ana.sessionToken, kofi.userId)).statusCode).toBe(200);
+    clock = new Date(clock.getTime() + 31_000);
+    expect((await call(ama.sessionToken)).lastCall).toMatchObject({ id, reason: 'no-answer' });
+    expect((await app.inject({ method: 'GET', url: '/v1/notifications', headers: auth(kofi.sessionToken) })).json().items.filter((n: { person: { userId: string } | null }) => n.person?.userId === ama.userId)).toEqual([]);
 
     await ring(ama.sessionToken, kofi.userId);
     const busy = await ring(ana.sessionToken, kofi.userId);

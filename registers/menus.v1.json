@@ -795,6 +795,26 @@
    "reason": "amounts"
   },
   {
+   "id": "circle-gift",
+   "where": "app: screens/GiftCircles.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "circle-parts",
+   "where": "app: screens/GiftCircles.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "circle-days",
+   "where": "app: screens/GiftCircles.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "circle-put-parts",
+   "where": "app: screens/GiftCircle.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "gift-limit",
    "where": "app: screens/Gifts.tsx",
    "reason": "amounts"
@@ -863,6 +883,24 @@
    "id": "work-report-reason",
    "where": "app: screens/WorkService.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "project-when",
+   "where": "app: screens/TalentEdit.tsx",
+   "reason": "amounts",
+   "note": "When it is needed, soonest first (talent, 2026-12-25)"
+  },
+  {
+   "id": "project-open",
+   "where": "app: screens/TalentEdit.tsx",
+   "reason": "amounts",
+   "note": "How many days people can answer, from fewest to most (talent, 2026-12-25)"
+  },
+  {
+   "id": "test-task",
+   "where": "app: screens/Survey.tsx",
+   "reason": "scale",
+   "note": "How a task went: easily, with some trouble, or not (user tests, 2026-12-25)"
   },
   {
    "id": "insights-days",

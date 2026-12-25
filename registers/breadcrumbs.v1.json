@@ -33,6 +33,7 @@
   "press": "home",
   "yuhsafe": "home",
   "yuhpartners": "home",
+  "certificates": "home",
   "yuhshi-day": "home",
   "compare-plans": "home",
   "yuhpass": "compare-plans",
@@ -132,6 +133,9 @@
   },
   "yuhpartners": {
    "en": "YuhPartners"
+  },
+  "certificates": {
+   "en": "Certificates"
   },
   "yuhshi-day": {
    "en": "YuhShi Day"

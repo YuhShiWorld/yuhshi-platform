@@ -3,6 +3,7 @@ import { comingModule } from '../modules/coming';
 import { kindlyModule } from '../modules/kindly';
 import { closeElsewhere } from '../modules/push';
 import { sendRings, sweepRings, tellSignIns } from '../modules/ring';
+import { sendCallBacks } from '../modules/now';
 import type { Lane } from './index';
 
 export const noticeLane: Lane = {
@@ -10,6 +11,7 @@ export const noticeLane: Lane = {
   jobs: [
     { name: 'close-elsewhere', every: 3000, run: closeElsewhere },
     { name: 'rings', every: 1000, run: sendRings },
+    { name: 'call-backs', every: 15_000, run: sendCallBacks },
     { name: 'new-sign-ins', every: 15_000, run: tellSignIns },
     { name: 'rings-kept', every: 60 * 60_000, run: sweepRings },
   ],
