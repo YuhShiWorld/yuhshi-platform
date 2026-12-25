@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "name": "Music from partners",
+  "source": "Open build list B12 and B19 (owner, 2026-12-10): the sound library is YuhShi's own tracks, Epidemic Sound (Partner API, human-made tracks, licence covers YuhShi's users and safelists videos on other platforms) and Pixabay music, free options only; major-label songs are never offered; the partner slot is switchable in the Console. Owner, 2026-12-25: \"Go\".",
+  "rule": "Add sound lists YuhShi's own tracks first and, when a partner is switched on, that partner's tracks under its own name. Only YuhShi's server speaks to a partner: its key stays in the vault, the partner sees a code made for each person, never who they are, and a search is checked by YuhShi's own words first. A track is heard before it is used, and only what the person adds to a video is fetched. A video with a partner's track keeps the track's name and its partner with it, can be saved to the phone and shared with the share screen, and is never posted straight to another platform (rule 99). A track the partner takes back is taken out of new videos at once; videos already posted keep it unless the partner asks otherwise. No counts, charts or most-used lists.",
+  "order": [
+    "yuhshi",
+    "epidemic",
+    "pixabay"
+  ],
+  "sources": {
+    "yuhshi": {
+      "name": "YuhShi",
+      "kind": "own",
+      "what": "YuhShi's own tracks (registers/create.v1.json editor.video.library), on the device and offline."
+    },
+    "epidemic": {
+      "name": "Epidemic Sound",
+      "kind": "api",
+      "connector": "music-epidemic",
+      "base": "https://partner-content-api.epidemicsound.com/v0",
+      "auth": "API key as a bearer token, kept in the vault; x-partner-user-id is a code made for each person (customerFor), never a YuhShi id, name or email.",
+      "search": {
+        "path": "/tracks/search",
+        "termMax": 500,
+        "limit": 30
+      },
+      "browse": {
+        "path": "/tracks",
+        "limit": 30
+      },
+      "moods": {
+        "path": "/moods",
+        "type": "featured"
+      },
+      "hear": {
+        "path": "/tracks/{id}/stream",
+        "what": "An HLS stream to listen before using; the app plays it with the browser's own HLS or hls.js."
+      },
+      "use": {
+        "path": "/tracks/{id}/download",
+        "format": "mp3",
+        "quality": "normal",
+        "what": "Fetched only when the person adds the track. Every call counts as a download, so the link is kept and used again until it ends."
+      },
+      "report": {
+        "path": "/analytics/report",
+        "what": "Every hear (trackPreviewed) and use (trackDownloaded) is told to the partner, in batches, with the person's code only.",
+        "everySeconds": 300,
+        "batch": 100
+      },
+      "hosts": [
+        "partner-content-api.epidemicsound.com",
+        "api.epidemicsound.com"
+      ],
+      "listsKeepMinutes": 60,
+      "skip": [
+        "isPreviewOnly"
+      ],
+      "credit": "Music from Epidemic Sound"
+    },
+    "pixabay": {
+      "name": "Pixabay",
+      "kind": "picked",
+      "connector": "music-pixabay",
+      "what": "Pixabay has no API for music, so staff pick tracks one by one in the Console from pixabay.com/music, with the page's address and the file from cdn.pixabay.com. One person adds a track and a second approves it; it is checked like any sound file and by the copyright check. Off until counsel confirms in-app library use (the counsel pack, music).",
+      "hosts": [
+        "pixabay.com",
+        "cdn.pixabay.com"
+      ],
+      "pagePattern": "^https://pixabay\\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?music/[a-z0-9-]+-\\d+/?$",
+      "filePattern": "^https://cdn\\.pixabay\\.com/(?:download/)?audio/[A-Za-z0-9/_.\\-]+\\.mp3(?:\\?[A-Za-z0-9=&_.\\-]*)?$",
+      "maxBytes": 20971520,
+      "maxSeconds": 600,
+      "credit": "Music from Pixabay",
+      "waitsFor": [
+        "counsel: Pixabay music in an in-app library and Content ID claims"
+      ]
+    }
+  },
+  "moods": [
+    "bright",
+    "calm",
+    "warm",
+    "soft",
+    "mellow",
+    "lively",
+    "dreamy",
+    "energetic",
+    "gentle",
+    "joyful",
+    "focused",
+    "reflective"
+  ],
+  "limits": {
+    "searchesPerPersonPerHour": 120,
+    "hearsPerPersonPerHour": 240,
+    "usesPerPersonPerHour": 30,
+    "fileLinkMinutes": 60,
+    "seenKeepDays": 30
+  },
+  "teens": "Tracks a partner marks explicit are shown only to people who passed the age check.",
+  "never": [
+    "counts or most-used charts",
+    "a person's YuhShi id, name or email to a partner",
+    "posting a partner track straight to another platform",
+    "a track that can only be heard, not used (isPreviewOnly)",
+    "major-label songs"
+  ],
+  "offline": "Partner tracks need a connection; YuhShi's own tracks always work. A track already added stays in the video.",
+  "waitsFor": [
+    "the owner's Epidemic Sound partner key (free tier first, a quote before launch)",
+    "counsel for Pixabay"
+  ]
+}

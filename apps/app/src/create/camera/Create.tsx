@@ -45,7 +45,7 @@ import { buzz } from '../../haptics';
 import { useReducedMotion } from '../../reduced-motion';
 import { editVideo, videoEditorAvailable } from '../video/host';
 import type { VideoEdit } from '../video/timeline';
-import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
+import { choiceKey, choiceName, choiceUrl, MusicLibrary, type MusicChoice } from '../video/Sound';
 import { opensNow } from '../../permissions';
 import { backOf, isOwnLens, type LensPick } from '@yuhshi/registers/lenses';
 import { LensLayer } from '../../components/LensLayer';
@@ -105,7 +105,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   }, [start.post]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sheet, setSheet] = useState<Sheet>(start.people ? 'people' : null);
   // Add sound: a library track plays while recording and comes into the editor added (owner, 2026-12-09).
-  const [track, setTrack] = useState<TrackId | null>(null);
+  const [track, setTrack] = useState<MusicChoice | null>(null);
   const trackPlayer = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => trackPlayer.current?.pause(), []);
   const [labels, setLabels] = useState(true);
@@ -247,10 +247,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     if (camera.start()) {
       if (track && Platform.OS === 'web' && typeof Audio !== 'undefined') {
         // The track follows the recorded time across clips, looping like it does in the video.
+        // YuhShi's own tracks loop; a partner's track plays on to its own end, as in the video.
         const p = (trackPlayer.current ??= new Audio());
-        p.loop = true;
-        if (!p.src.endsWith(libraryUrl(track))) p.src = libraryUrl(track);
-        p.currentTime = used % create.editor.video.library.seconds;
+        p.loop = track.kind === 'library';
+        if (p.src !== new URL(choiceUrl(track), location.href).href) p.src = choiceUrl(track);
+        p.currentTime = track.kind === 'library' ? used % create.editor.video.library.seconds : Math.min(used, track.track.seconds);
         void p.play().catch(() => undefined);
       }
       setRecordingSince(Date.now());
@@ -361,6 +362,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     let t = type;
     let s = seconds;
     let music = false;
+    let musicTrack: string | undefined;
     if (videoEditorAvailable()) {
       // Every recording opens the editor (owner, 2026-12-15): several clips, or a WebM clip, are first joined into one
       // MP4 on the device (offline, the picture copied as it is). If they can't be, YuhShi's server joins them as before.
@@ -395,7 +397,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               },
             }
           : {};
-        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}), ...(lens ? { lens } : {}), ...keep });
+        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track.kind === 'library' ? track.id : track.track } : {}), ...(lens ? { lens } : {}), ...keep });
         setBusy(false);
         if (!edited) return;
         if (edited === 'as-chosen' && backOf(clipIds.length && editSoFar.current ? editSoFar.current.lens : lens)) return stay();
@@ -404,6 +406,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           t = 'video/mp4';
           s = edited.seconds;
           music = edited.music === true;
+          musicTrack = edited.musicTrack;
         } else if (source !== files[0]) {
           blobs = [source];
           t = 'video/mp4';
@@ -412,7 +415,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       }
     }
     setBusy(false);
-    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null, ...(format === 'yarns' && start.replyTo ? { replyTo: start.replyTo } : {}) });
+    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), ...(musicTrack ? { musicTrack } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null, ...(format === 'yarns' && start.replyTo ? { replyTo: start.replyTo } : {}) });
     onClose();
     onOpenScreen('discover.post');
   }
@@ -523,7 +526,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               onClose={close}
               sound={mode === 'glints' || mode === 'yarns'}
               onSound={() => setSheet('sound')}
-              track={track ? trackName(w, track) : null}
+              track={track ? choiceName(w, track) : null}
               clips={clips}
               recording={recording}
               used={used}
@@ -783,11 +786,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       <MusicLibrary
         open={sheet === 'sound'}
         title={w.t('create.sound')}
-        chosen={track}
+        chosen={choiceKey(track)}
         note={w.t('create.soundChosen')}
         onClose={() => setSheet(null)}
-        onChoose={(id) => {
-          setTrack(id);
+        onChoose={(c) => {
+          setTrack(c);
           setSheet(null);
         }}
         onRemove={track ? () => {

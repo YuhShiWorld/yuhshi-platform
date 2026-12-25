@@ -334,4 +334,23 @@ export const m2En = {
   // Captions over a G-YuhGo's pictures: the notice is one short line, so it never hides a picture.
   "call.captionsNoSpeechShort": "Your words aren't captioned on this phone.",
   "call.captionsMicOffShort": "Your microphone is off.",
+  // Music from partners in Add sound (registers/music.v1.json).
+  "music.search": "Search music",
+  "music.searchHint": "Finds tracks by the start of a word in their name or who made them.",
+  "music.sources": "Where the music comes from",
+  "music.credit.epidemic": "Music from Epidemic Sound",
+  "music.credit.pixabay": "Music from Pixabay",
+  "music.moods": "Moods",
+  "music.fromYuhShi": "From YuhShi",
+  "music.explicit": "Explicit",
+  "music.more": "More tracks",
+  "music.none": "No tracks match. Try another word or mood.",
+  "music.offline": "Music from partners needs a connection. YuhShi’s own tracks work without one.",
+  "music.couldntLoad": "Couldn’t load music from partners.",
+  "music.tryAgain": "Try again",
+  "music.needsConnection": "This needs a connection.",
+  "music.cantHear": "This track can’t be heard on this browser. You can still add it.",
+  "music.partnerNote": "Tracks from partners are cleared for your video in YuhShi, for saving it to your phone and for your share screen. Videos with music are never posted straight to other platforms.",
+  "music.creditNote": "Its name and {credit} show with your video.",
+  "music.inVideo": "Music",
 } as const;

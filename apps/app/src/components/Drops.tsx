@@ -217,7 +217,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
     const edited = await editVideo(made.blob);
     if (!edited) return;
     const blob = edited === 'as-chosen' ? made.blob : edited.blob;
-    preparePost({ format, parts: [blob], type: edited === 'as-chosen' ? made.type : 'video/mp4', seconds: edited === 'as-chosen' ? made.seconds : edited.seconds, caption: drop?.title ?? '', topic: null, hashtags: [], clipIds: [], draftId: null, fromDrop: id, ...(edited !== 'as-chosen' && edited.music ? { music: true } : {}) });
+    preparePost({ format, parts: [blob], type: edited === 'as-chosen' ? made.type : 'video/mp4', seconds: edited === 'as-chosen' ? made.seconds : edited.seconds, caption: drop?.title ?? '', topic: null, hashtags: [], clipIds: [], draftId: null, fromDrop: id, ...(edited !== 'as-chosen' && edited.music ? { music: true, ...(edited.musicTrack ? { musicTrack: edited.musicTrack } : {}) } : {}) });
     onClose();
     requestCreate(format, null, null, { post: true });
   };

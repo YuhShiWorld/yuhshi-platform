@@ -117,6 +117,8 @@ export type PreparedPost = {
   draftId: string | null;
   /** The video carries a track from YuhShi's music library (the post is marked as music). */
   music?: boolean;
+  /** A music partner's track in it (registers/music.v1.json), so the post keeps the track's name. */
+  musicTrack?: string;
   /** A text YuhYarn (MVP2 decision 5): its words and colour card; there are no parts. */
   card?: { words: string; card: string };
   /** A YuhYarn made in answer to someone's YuhYarn (only where they allow it). */

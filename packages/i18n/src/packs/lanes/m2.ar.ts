@@ -347,4 +347,23 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   // Captions over a G-YuhGo's pictures: the notice is one short line, so it never hides a picture.
   "call.captionsNoSpeechShort": "لا تظهر كلماتك على هذا الهاتف.",
   "call.captionsMicOffShort": "الميكروفون مغلق.",
+  // Music from partners in Add sound (registers/music.v1.json).
+  "music.search": "ابحث عن موسيقى",
+  "music.searchHint": "تجد المقطوعات ببداية كلمة في اسمها أو اسم من صنعها.",
+  "music.sources": "مصدر الموسيقى",
+  "music.credit.epidemic": "موسيقى من Epidemic Sound",
+  "music.credit.pixabay": "موسيقى من Pixabay",
+  "music.moods": "الأجواء",
+  "music.fromYuhShi": "من YuhShi",
+  "music.explicit": "محتوى صريح",
+  "music.more": "مقطوعات أخرى",
+  "music.none": "لا توجد مقطوعات مطابقة. جرّب كلمة أو جوًّا آخر.",
+  "music.offline": "تحتاج موسيقى الشركاء إلى اتصال. مقطوعات YuhShi نفسها تعمل بدونه.",
+  "music.couldntLoad": "تعذّر تحميل موسيقى الشركاء.",
+  "music.tryAgain": "حاول مرة أخرى",
+  "music.needsConnection": "يحتاج هذا إلى اتصال.",
+  "music.cantHear": "لا يمكن سماع هذه المقطوعة في هذا المتصفح. ما زال بإمكانك إضافتها.",
+  "music.partnerNote": "مقطوعات الشركاء مسموح بها لفيديوك في YuhShi ولحفظه على هاتفك ولشاشة المشاركة. لا تُنشر الفيديوهات التي فيها موسيقى مباشرة على منصات أخرى أبدًا.",
+  "music.creditNote": "يظهر اسمها و{credit} مع فيديوك.",
+  "music.inVideo": "الموسيقى",
 };

@@ -64,7 +64,8 @@ export const ROLE_WORDS: Record<string, string> = {
   'secret-vault': 'Key vault',
   'file-storage': 'File storage',
   'sign-in': 'Sign-in',
-  'share-out': 'Posting to other platforms'
+  'share-out': 'Posting to other platforms',
+  music: 'Music for Add sound'
 };
 
 export const STATUS_WORDS: Record<string, string> = {
