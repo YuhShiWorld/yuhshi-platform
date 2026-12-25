@@ -19,6 +19,8 @@ import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
 import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useCallLens } from './call-lens';
+import { LensSheet, LensTile } from './CallLenses';
 import { AppSheet } from '../components/AppSheet';
 import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
 import { Picker } from '../components/Picker';
@@ -75,7 +77,9 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
   // Your camera and microphone (rule "permissions") open only when you send: the host, or someone who said yes to coming on screen.
-  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(pub?.live && (pub.youAreHost || pub.youOnScreen)), need: 'stage', height: 720 });
+  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(pub?.live && (pub.youAreHost || pub.youOnScreen)), need: 'stage', height: 720 });
+  const lens = useCallLens(camLocal);
+  const local = lens.local;
   const localNow = useRef(local);
   localNow.current = local;
   const sender = useRef<ReturnType<typeof roomSender> | null>(null);
@@ -94,11 +98,14 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const [checkShown, setCheckShown] = useState(false);
   // Recording for YuhDrop (open build list B8): the host turns it on and off; the people on screen see it and their own
   // phones record only them. Viewers are never in a drop.
-  const rec = useDropRecording({ api: session.api, kind: 'yuhpub', ref: pubId, stream: local, starter: Boolean(pub?.youAreHost), active: Boolean(pub?.live && (pub.youAreHost || pub.youOnScreen) && !gone) });
+  const rec = useDropRecording({ api: session.api, kind: 'yuhpub', ref: pubId, stream: lens.forRecording, starter: Boolean(pub?.youAreHost), active: Boolean(pub?.live && (pub.youAreHost || pub.youOnScreen) && !gone) });
+  // A recording is made from the drawn picture, so a background chosen halfway is in it too.
+  const { recording } = lens;
+  useEffect(() => recording(rec.on), [recording, rec.on]);
   // The live picture for YuhLive cards: the host's camera, every few seconds while live (owner, 2026-12-19).
   useLiveStill(local, `${at}/picture`, Boolean(pub?.youAreHost && pub.live && camOn && !serverOff));
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block'>(null);
+  const [sheet, setSheet] = useState<null | 'people' | 'person' | 'report' | 'block' | 'lens'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [line, setLine] = useState<PubLine | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
@@ -342,7 +349,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         {you && camera !== 'on' ? (
           <SelfCameraOff state={camera} roomy={!small} onRetry={retryCamera} />
         ) : showVideo ? (
-          <VideoTile stream={you ? local : (streams[p.userId] ?? null)} src={you ? undefined : sampleSrc} muted={you || !soundOn} mirror={you} soft={false} label={label} testID={`pub-${p.userId}`} />
+          <VideoTile stream={you ? local : (streams[p.userId] ?? null)} src={you ? undefined : sampleSrc} muted={you || !soundOn} mirror={you && lens.mirror} soft={false} label={label} testID={`pub-${p.userId}`} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="camera-off" color={cinema.inkSoft} />
@@ -370,7 +377,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
     const shownP = tiles.find((p) => p.userId !== myId && speaking.has(p.userId)) ?? tiles.find((p) => p.userId !== myId) ?? tiles[0] ?? null;
     const mineShown = shownP?.userId === myId;
     const nameP = shownP ? (shownP.displayName ?? (shownP.username ? `@${shownP.username}` : w.t('video.someone'))) : 'YuhPub';
-    return <CallWindow title={pub?.title ?? w.t('float.callWith', { name: nameP })} stream={shownP ? (mineShown ? local : (streams[shownP.userId] ?? null)) : null} src={mineShown ? undefined : sampleSrc} mirror={mineShown} soundOn={soundOn} {...(sends ? { micOn, onMic: () => setMicOn((v) => !v) } : {})} onLeave={() => void leave()} onOpen={() => setFloated(false)} since={floatSince} speaking={tiles.length > 1 && shownP && speaking.has(shownP.userId) ? nameP : null} testID="pub-window" />;
+    return <CallWindow title={pub?.title ?? w.t('float.callWith', { name: nameP })} stream={shownP ? (mineShown ? local : (streams[shownP.userId] ?? null)) : null} src={mineShown ? undefined : sampleSrc} mirror={mineShown && lens.mirror} soundOn={soundOn} {...(sends ? { micOn, onMic: () => setMicOn((v) => !v) } : {})} onLeave={() => void leave()} onOpen={() => setFloated(false)} since={floatSince} speaking={tiles.length > 1 && shownP && speaking.has(shownP.userId) ? nameP : null} testID="pub-window" />;
   }
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leave()} statusBarTranslucent>
@@ -464,6 +471,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="call-toggles">
                       <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
                       <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
+                      <LensTile lens={lens} onPress={() => openSheet('lens', null)} />
                       {compact ? null : captionsTile}
                     </View>
                   ) : null}
@@ -507,6 +515,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
 
         {pub && !gone ? <MomentSheets m={moments} room="pub" host={nameOf(pub.host)} /> : null}
         {/* The host's people: who is on screen (take off) and who is watching (ask on screen, take out). */}
+        <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'people'} title={w.t('pub.people')} onClose={() => setSheet(null)} testID="pub-people-sheet">
           <View>
             {pub?.onScreen.filter((p) => p.userId !== pub.host.userId).map((p) => (

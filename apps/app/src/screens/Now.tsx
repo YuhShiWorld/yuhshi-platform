@@ -26,6 +26,8 @@ import { PREVIEW } from '../settings';
 import { channelLink, useLiveCaptions } from '../calls/live-captions';
 import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
+import { useCallLens } from '../calls/call-lens';
+import { LensSheet, LensTile } from '../calls/CallLenses';
 import { answerLines, offerLines, receivedMedia, sendMedia } from '../calls/peer-media';
 import { useCallMedia } from '../calls/use-media';
 import { MediaDot } from '../components/PermissionsHost';
@@ -409,7 +411,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [view, setView] = useState(call);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more'>(null);
+  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more' | 'lens'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
   const [wrapWaiting, setWrapWaiting] = useState(false);
   const onCall = useRef(true);
@@ -436,7 +438,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // Kept in its own direction inside right-to-left words ("اتصال Kofi Boateng ضعيف").
   const name = isolate(other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone')));
   // Your camera and microphone (rule "permissions"), at the plan's height: HD on Wi-Fi in Plus, 360p otherwise.
-  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height, name });
+  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height, name });
+  // What is sent, shown and recorded: the camera with the lens or background chosen (registers/lenses.v1.json).
+  const lens = useCallLens(camLocal);
+  const local = lens.local;
   const localNow = useRef(local);
   localNow.current = local;
   // YuhGo (registers/calls.v1.json): rings until answered, no softened start, no Next; the same call otherwise.
@@ -494,7 +499,10 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // Recording for YuhDrop (open build list B8, B9): in a YuhGo the caller records; in a YuhHop Record together shows
   // after 2 minutes and records only once both tap it. Each phone records only its own person.
   const callSeconds = useCallSeconds(since);
-  const rec = useDropRecording({ api: session.api, kind: go ? 'yuhgo' : 'yuhhop', ref: call.id, stream: local, starter: go ? Boolean(view.youCalled) : true, active: since !== null });
+  const rec = useDropRecording({ api: session.api, kind: go ? 'yuhgo' : 'yuhhop', ref: call.id, stream: lens.forRecording, starter: go ? Boolean(view.youCalled) : true, active: since !== null });
+  // A recording is made from the drawn picture, so a background chosen halfway is in it too.
+  const { recording } = lens;
+  useEffect(() => recording(rec.on), [recording, rec.on]);
   const recordTile = !rec.stopped && since !== null && (go ? Boolean(view.youCalled) : callSeconds >= 120);
   // YuhHop's on-phone nudity check: the other picture as it reaches this phone; two high scores in a row blur both
   // pictures, turn your camera off and open Report; the call ends when the sheet closes. Nothing is sent or kept.
@@ -510,7 +518,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       setSheet('report');
     },
   });
-  const foldTools = recordTile && width < 600;
+  const foldTools = (recordTile || lens.can) && width < 600;
   const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
@@ -686,7 +694,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       {camera !== 'on' ? (
         <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={retryCamera} />
       ) : camOn && !onBreak && !videoOut ? (
-        <VideoTile stream={local} muted mirror soft={false} label={w.t('now.yourPicture')} testID="now-local" />
+        <VideoTile stream={local} muted mirror={lens.mirror} soft={false} label={w.t('now.yourPicture')} testID="now-local" />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={w.t('call.cameraOn')} testID="now-local-off">
           <Icon name="camera-off" color={cinema.inkSoft} />
@@ -816,13 +824,14 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
               <PassThroughTools testID="now-tools">
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('now.reportLabel', { name })} onPress={() => setSheet('report')} compactIcon testID="now-report" />
                 <PassThroughTile icon="block" label={w.t('now.block')} accessibilityLabel={w.t('now.blockLabel', { name })} onPress={() => void leave('block')} compactIcon testID="now-block" />
-                {/* On phones (under 600 CSS px, any text size) Record together and Small player share one More tile, so
+                {/* On phones (under 600 CSS px, any text size) Lenses, Record together and Small player share one More tile, so
                     the call's tools never add a row and the check-ins keep their place (rule 63). */}
                 {foldTools ? (
-                  <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('drops.moreLabel')} onPress={() => setSheet('more')} compactIcon testID="now-more" />
+                  <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t(recordTile ? 'drops.moreLabel' : 'lens.call.more')} onPress={() => setSheet('more')} compactIcon testID="now-more" />
                 ) : (
                   <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="now-small" />
                 )}
+                {foldTools ? null : <LensTile lens={lens} onPress={() => setSheet('lens')} />}
                 <View>
                   <PassThroughTile icon="phrasebook" label={w.t('now.phrases')} accessibilityLabel={callTip.unread ? w.t('now.phrasesNewTip') : undefined} onPress={() => { callTip.read(); setSheet('phrases'); }} compactIcon testID="now-phrases" />
                   {callTip.unread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, end: 0 }}><NewSpark testID="now-tip-new" /></View> : null}
@@ -846,11 +855,13 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="now-more-sheet">
           <MenuGroup>
-            <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" />
+            {lens.can ? <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" /> : null}
+            {recordTile ? <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="now-small" />
           </MenuGroup>
         </AppSheet>
 
+        <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet
           open={sheet === 'report'}
           title={w.t('now.reportTitle', { name })}

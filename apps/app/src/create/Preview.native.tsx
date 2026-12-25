@@ -7,6 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 import { brand, radius } from '@yuhshi/tokens';
 import { useTheme } from '@yuhshi/ui';
 import { editColour, IDENTITY } from './color';
+import { LensSvg } from '../components/LensSvg';
 import { cropRect, ratio, type Edit } from './edits';
 
 /**
@@ -90,6 +91,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
                   </View>
                 ))
               : null}
+            {edit.lens ? <LensSvg lens={edit.lens} width={size.width} height={size.height} /> : null}
             {/* Texts, emoji, flags and stickers are drawn by the shared text layer over the picture (B11). */}
           </>
         ) : null}

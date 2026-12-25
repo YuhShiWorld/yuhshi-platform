@@ -46,3 +46,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+# person.onnx
+
+Finds which spots of a picture are a person, for changing what is behind them (registers/lenses.v1.json `backs`). It runs
+only on the person's own device: no picture, outline or result ever leaves it, and it says nothing about who the person is.
+
+- **Model:** MediaPipe Selfie Segmentation (general), Copyright Google LLC, Apache License 2.0. https://github.com/google-ai-edge/mediapipe, as published in the npm package `@mediapipe/selfie_segmentation` 0.1.1675465747 (`selfie_segmentation.tflite`).
+- **What YuhShi did:** converted it from TensorFlow Lite to ONNX (opset 17) with `scripts/person-model.py`; its weights and answers are unchanged.
+- **Input:** one picture, 256 × 256, RGB from 0 to 1, shape [1, 256, 256, 3].
+- **Output:** how sure it is that each spot is a person, 0 to 1, shape [1, 256, 256, 1].
+
+The Apache License 2.0 is in `LICENSE-Apache-2.0.txt` beside this file.

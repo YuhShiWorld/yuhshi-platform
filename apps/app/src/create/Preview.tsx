@@ -3,6 +3,7 @@ import { Image, View } from 'react-native';
 import { radius } from '@yuhshi/tokens';
 import { useTheme } from '@yuhshi/ui';
 import { ratio, type Edit } from './edits';
+import { changedBack } from './backdrop';
 import { loadImage, renderEdit, toJpegBase64 } from './render';
 
 /** The editor's live picture on the web, redrawn from the edit; export() gives the finished JPEG. */
@@ -22,7 +23,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
     void loadImage(uri).then((i) => {
       if (!live) return;
       img.current = i;
-      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
+      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', lens: null, texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
     });
     return () => {
       live = false;
@@ -34,12 +35,17 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
     if (!img.current) return;
     // The texts, emoji, flags and stickers are drawn over the picture by the text layer, so they can be moved; the saved
     // picture has them painted in (export).
-    const t = setTimeout(() => setShown(renderEdit(img.current!, { ...edit, texts: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8)), 40);
-    return () => clearTimeout(t);
-  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.blurs, plain]);
+    let live = true;
+    const t = setTimeout(() => void changedBack(img.current!, edit.lens).then((i) => live && i && setShown(renderEdit(i, { ...edit, texts: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8))), 40);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.lens, edit.blurs, plain]);
   useImperativeHandle(ref, () => ({
     async export(maxSide: number) {
-      const i = img.current ?? (await loadImage(uri));
+      const i = await changedBack(img.current ?? (await loadImage(uri)), edit.lens);
+      if (!i) throw new Error('background');
       return toJpegBase64(renderEdit(i, edit, maxSide));
     },
   }));

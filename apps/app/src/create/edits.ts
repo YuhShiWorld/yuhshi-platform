@@ -1,4 +1,5 @@
 import { create } from '@yuhshi/registers';
+import type { LensPick } from '@yuhshi/registers/lenses';
 import { NO_LIGHT, type FilterId, type Light } from './color';
 
 /**
@@ -54,6 +55,8 @@ export interface Edit {
   light: Light;
   filter: FilterId;
   strength: number;
+  /** A lens over the picture (registers/lenses.v1.json); left out means none. */
+  lens?: LensPick | null;
   texts: TextItem[];
   blurs: BlurArea[];
 }

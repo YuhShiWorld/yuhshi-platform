@@ -47,6 +47,9 @@ import { editVideo, videoEditorAvailable } from '../video/host';
 import type { VideoEdit } from '../video/timeline';
 import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
 import { opensNow } from '../../permissions';
+import { backOf, isOwnLens, type LensPick } from '@yuhshi/registers/lenses';
+import { LensLayer } from '../../components/LensLayer';
+import { LensPanel } from '../../components/LensPanel';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
 import { clipFile, forgetClips, keepClip, type Clip } from './clips';
 import { useMentionProblem } from '../../components/Mentions';
@@ -54,18 +57,18 @@ import { clock, cycle, keyAction, lengthFor, lengthsFor, lowSpace, makes, mode a
 import { reportedKey } from '../../calls/keep-safety';
 
 const C = create.camera;
-type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'sound' | 'country' | 'people' | 'drafts' | 'text' | null;
+type Sheet = 'ready' | 'upload' | 'close' | 'more' | 'lens' | 'sound' | 'country' | 'people' | 'drafts' | 'text' | null;
 type Picked = { blob: Blob; type: string; seconds: number; uri: string | null };
 type Way = 'live' | 'go' | 'group' | 'now';
 type Audience = 'public' | 'keepups' | 'private';
 /** A recording not yet posted; `edit` is where its editing got to, so an edit is never lost when the app closes. */
-type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: string | null; hashtags: Tag[]; speed: number; edit?: VideoEdit | null; editFor?: string };
+type CameraDraft = { mode: RecordMode; clips: Clip[]; caption: string; topic: string | null; hashtags: Tag[]; speed: number; lens?: LensPick | null; edit?: VideoEdit | null; editFor?: string };
 
 /** Ids for things that stay on this device (clips, drafts). */
 const localId = (kind: string) => `${kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 const MODE_COLOUR: Record<ModeId, 'horizon' | 'connection' | 'brand' | 'pulse' | 'orbit'> = { glints: 'horizon', yarns: 'connection', yuhshi: 'brand', live: 'pulse', lessons: 'orbit' };
-const RAIL_ICON: Record<string, IconName> = { text: 'text-card', flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', more: 'more' };
+const RAIL_ICON: Record<string, IconName> = { text: 'text-card', flip: 'flip-camera', timer: 'timer', length: 'time-capsule', speed: 'speed', enhance: 'enhance', lens: 'fusion', more: 'more' };
 
 export function Create({ open, onClose, onOpenScreen }: { open: boolean; onClose: () => void; onOpenScreen: (id: string) => void }) {
   if (!open) return null;
@@ -84,6 +87,12 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [timer, setTimer] = useState<number>(0);
   const [speed, setSpeed] = useState<number>(1);
   const [enhance, setEnhance] = useState(false);
+  // The lens shows over the camera; the clip is recorded without it and YuhEdit opens with it on (registers/lenses.v1.json).
+  const [lens, setLensState] = useState<LensPick | null>(null);
+  const setLens = (next: LensPick | null) => {
+    setLensState(next);
+    if (editSoFar.current) editSoFar.current = { ...editSoFar.current, lens: next };
+  };
   const [grid, setGrid] = useState(false);
   // Opened from elsewhere: a mission's YuhTopic, or the YuhGo list to call someone back (a missed call).
   const [start] = useState(() => peekCreateStart());
@@ -132,7 +141,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const holding = useRef(false);
   // Room for the whole rail; with little room (small phones, large text) it keeps Flip and More, and More holds the rest.
   const [middle, setMiddle] = useState(0);
-  const railFits = middle >= 6 * (touchTarget.min + space.xxs) + space.md;
+  const railFits = middle >= 7 * (touchTarget.min + space.xxs) + space.md;
   // YuhHop from ＋ (owner, 2026-12-10: "YuhHop in + works in +"): the call runs here, over the camera, which pauses so
   // the call has the camera to itself. Next asks the choices again here; only when the call is over does the person go
   // to YuhHop in World.
@@ -225,10 +234,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     async (list: Clip[]) => {
       if (!record) return;
       if (!list.length) return session.removeDraft(draftId);
-      const body: CameraDraft = { mode: record, clips: list, caption, topic, hashtags: tags, speed, ...(editSoFar.current && editFor.current === clipsKey(list) ? { edit: editSoFar.current, editFor: editFor.current } : {}) };
+      const body: CameraDraft = { mode: record, clips: list, caption, topic, hashtags: tags, speed, ...(lens ? { lens } : {}), ...(editSoFar.current && editFor.current === clipsKey(list) ? { edit: editSoFar.current, editFor: editFor.current } : {}) };
       await session.saveDraft(draftId, 'camera', body as unknown as Record<string, unknown>);
     },
-    [record, session, draftId, caption, topic, tags, speed],
+    [record, session, draftId, caption, topic, tags, speed, lens],
   );
 
   const startClip = useCallback(() => {
@@ -321,6 +330,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     setTopic(d.body.topic);
     setTags(d.body.hashtags);
     setSpeed(d.body.speed);
+    setLensState(d.body.lens ?? null);
     editSoFar.current = d.body.edit ?? null;
     editFor.current = d.body.editFor ?? '';
     setSheet(null);
@@ -364,6 +374,13 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           sourceSeconds = joined.seconds;
         }
       }
+      // A background is put in by YuhEdit: without it the real one would show, so nothing goes on by itself.
+      const stay = () => {
+        setBusy(false);
+        setSheet(null);
+        setProblem(w.t('lens.back.notIn'));
+      };
+      if (!source && backOf(lens)) return stay();
       if (source) {
         // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
         setSheet(null);
@@ -378,9 +395,10 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               },
             }
           : {};
-        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}), ...keep });
+        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}), ...(lens ? { lens } : {}), ...keep });
         setBusy(false);
         if (!edited) return;
+        if (edited === 'as-chosen' && backOf(clipIds.length && editSoFar.current ? editSoFar.current.lens : lens)) return stay();
         if (edited !== 'as-chosen') {
           blobs = [edited.blob];
           t = 'video/mp4';
@@ -496,6 +514,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       <OnVideo>
         <CameraFrame column={columnWidth}>
           {camera.surface}
+          {record && camera.state === 'on' && lens ? <LensLayer lens={lens} /> : null}
           {grid && camera.state === 'on' ? <Grid /> : null}
           <PassThroughScrims />
           {countdown !== null ? <Countdown n={countdown} /> : null}
@@ -558,6 +577,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                   timer={timer}
                   speed={speed}
                   enhance={enhance}
+                  lens={lens ? w.t((isOwnLens(lens.id) ? `lens.own.${lens.id}` : 'create.on') as WordKey) : null}
                   length={length}
                   lengthWords={lengthWords}
                   onFlip={camera.flip}
@@ -572,6 +592,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                   }}
                   onSpeed={() => setSpeed((s) => cycle(SPEEDS as readonly number[], s))}
                   onEnhance={() => setEnhance((e) => !e)}
+                  onLens={videoEditorAvailable() ? () => setSheet('lens') : undefined}
                   onMore={() => setSheet('more')}
                   onLongPress={() => setLabels(true)}
                   onText={() => setSheet('text')}
@@ -743,11 +764,19 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               <Text variant="label.control" tone="primary">{w.t('create.speed')}</Text>
               <Choice<string> order={{ fixed: 'amounts' }} label={w.t('create.speed')} flush value={String(speed)} onChange={(v) => setSpeed(Number(v))} options={SPEEDS.map((x) => ({ value: String(x), label: `${x}×` }))} testID="create-more-speed" />
               <Check flush label={w.t('create.enhance')} hint={w.t('create.enhanceHint')} checked={enhance} onChange={setEnhance} testID="create-more-enhance" />
+              {Platform.OS === 'web' ? <Row icon="fusion" title={w.t('lens.title')} onPress={() => { setSheet(null); setTimeout(() => setSheet('lens'), 0); }} testID="create-more-lens" /> : null}
             </>
           ) : null}
           <Check flush label={w.t('create.flash')} hint={w.t('create.flashHint')} checked={camera.torch} onChange={(on) => { if (!camera.setTorch(on)) setProblem(w.t('create.noFlash')); }} testID="create-flash" />
           <Check flush label={w.t('create.grid')} checked={grid} onChange={setGrid} testID="create-grid" />
           <Text variant="meta.footnote" tone="secondary">{w.t('create.captionsLater')}</Text>
+        </View>
+      </AppSheet>
+
+      <AppSheet open={sheet === 'lens'} title={w.t('lens.title')} onClose={() => setSheet(null)} testID="create-lens">
+        <View style={{ gap: space.md }}>
+          <LensPanel value={lens} onChange={setLens} testPrefix="create" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('lens.cameraHint')}</Text>
         </View>
       </AppSheet>
 
@@ -923,6 +952,8 @@ function Rail(props: {
   timer: number;
   speed: number;
   enhance: boolean;
+  /** The chosen lens's name; null when none. */
+  lens: string | null;
   length: number;
   lengthWords: (s: number) => string;
   onFlip: () => void;
@@ -930,6 +961,7 @@ function Rail(props: {
   onLength: () => void;
   onSpeed: () => void;
   onEnhance: () => void;
+  onLens?: () => void;
   onMore: () => void;
   onLongPress: () => void;
   /** Yarn mode: words on a colour card instead of a video (text YuhYarns, MVP2 decision 5). */
@@ -944,6 +976,7 @@ function Rail(props: {
     { id: 'length', label: w.t('create.length'), value: props.lengthWords(props.length), onPress: props.onLength },
     { id: 'speed', label: w.t('create.speed'), value: `${props.speed}×`, selected: props.speed !== 1, onPress: props.onSpeed },
     { id: 'enhance', label: w.t('create.enhance'), value: w.t(props.enhance ? 'create.on' : 'create.off'), selected: props.enhance, onPress: props.onEnhance },
+    ...(props.onLens ? [{ id: 'lens', label: w.t('lens.title'), value: props.lens ?? w.t('create.off'), selected: Boolean(props.lens), onPress: props.onLens }] : []),
     { id: 'more', label: w.t('create.more'), onPress: props.onMore },
   ];
   return (
