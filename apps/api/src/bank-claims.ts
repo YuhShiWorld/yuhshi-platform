@@ -13,6 +13,7 @@ import { post } from './entitlements';
 import { notify } from './modules/notifications';
 import { endOrgPlans } from './orgs';
 import { settlePass } from './pass';
+import { keepEarned } from './ads';
 import { chargeOf, endRenewalsOf } from './refunds';
 import { undoShares } from './partner-shares';
 import type { AppContext } from './server';
@@ -201,10 +202,11 @@ async function end(tx: Db, o: ClaimedOrder, now: Date): Promise<Map<string, numb
   else if (o.kind === 'dev') {
     await tx.query('UPDATE dev_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
     await tx.query('UPDATE dev_accounts SET pro_until = $2 WHERE pro_order = $1 AND pro_until > $2', [o.id, at]);
-  } else if (o.kind === 'ads')
-    // Nothing of it is booked as used any more: every line of the order is undone below.
+  } else if (o.kind === 'ads') {
+    // Nothing of it is booked as used any more: every line of the order is undone below, but for what creators earned.
     await tx.query('UPDATE ad_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
-  else if (o.kind === 'gift') {
+    for (const [account, n] of await keepEarned(tx, o.id, now)) kept.set(account, n);
+  } else if (o.kind === 'gift') {
     await tx.query('UPDATE gift_lots SET left_qty = 0 WHERE order_id = $1', [o.id]);
     // Sent, but still in its safety hold: it doesn't arrive. What has arrived is the receiver's.
     const held = await tx.query<{ id: string }>("UPDATE gifts_given SET status = 'returned', decided_at = $2 WHERE lot_id = $1 AND released_at IS NULL AND status IN ('given', 'held') RETURNING id", [o.id, at]);
