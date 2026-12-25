@@ -21,10 +21,26 @@ import threading
 import time
 from functools import partial
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Locator, sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# A tap comes after the screen is drawn, as a person's does. A button is given its newest action just after it is drawn, and on
+# a busy machine a tap in the same instant as typing or an answer met the button from before it and was lost (Firefox,
+# 2026-12-25, YuhCheck's Check it).
+_click = Locator.click
+DRAWN = '() => new Promise((done) => { const end = () => setTimeout(done, 0); setTimeout(end, 150); requestAnimationFrame(() => requestAnimationFrame(end)); })'
+
+
+def click_once_drawn(self, **how):
+    try:
+        self.page.evaluate(DRAWN)
+    except Exception:
+        pass  # The page is on its way somewhere else; the tap itself says so if that is wrong.
+    return _click(self, **how)
+
+
+Locator.click = click_once_drawn
 LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m')]  # the build sessions' own checks, then M's
 DIST = os.path.join(HERE, '..', 'dist')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20'
@@ -1679,6 +1695,8 @@ def run():
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 # What the browser and this person already said about the camera and microphone (rule "permissions"): yes, so every
                 # call and camera state opens as before; M1's own states look at the asking.
+                # Which pictures are drawn on a canvas (Firefox gives their tracks no name of their own).
+                page.add_init_script("(() => { const P = HTMLCanvasElement.prototype, was = P.captureStream; if (was) P.captureStream = function (...a) { const s = was.apply(this, a); s.getVideoTracks().forEach((t) => { t.yuhDrawn = true; }); return s; }; })();")
                 page.add_init_script("window.__yuhPermissions = { camera: 'granted', microphone: 'granted', keep: 'granted', said: 'yes' };")
                 # A browser without a camera (WebKit here; L20_NO_CAMERA=1 tries the same in Chromium): YuhShi's card about it opens
                 # over a call, and is closed as a person would before the next tap. The states about that card look at it instead.

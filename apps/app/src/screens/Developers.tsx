@@ -71,7 +71,7 @@ export function DevelopersHome({ nav }: { nav: Navigate }) {
       <Section>
         <Row icon="learn" title={w.t('dev.guides')} detail={isolate('yuhshi.com/​developers')} action onPress={() => openOutside(`${PUBLIC_ORIGIN}/developers`, 'page')} testID="dev-guides" />
         <Row icon="link" title={w.t('continue.title')} detail={w.t('continueDev.title')} action onPress={() => nav.open('settings.developers')} testID="dev-continue" />
-        {d.ageChecked ? <Row icon="market" title={w.t('dev.apps')} detail="YuhStore" action onPress={() => nav.open('discover.store-making')} testID="dev-apps" /> : null}
+        {d.ageChecked ? <Row icon="yuh-store" title={w.t('dev.apps')} detail="YuhStore" action onPress={() => nav.open('discover.store-making')} testID="dev-apps" /> : null}
         {more ? <Row icon="add" title={w.t('dev.another')} action onPress={() => setSheet({ is: 'open' })} testID="dev-another" /> : null}
         {a?.role === 'owner' ? <Row icon="close" title={w.t('dev.close')} action onPress={() => setSheet({ is: 'close' })} testID="dev-close" /> : null}
       </Section>

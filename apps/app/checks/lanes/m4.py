@@ -1050,10 +1050,10 @@ def check(page, name):
     out = []
     if name.startswith('m4-call-lens-'):
         # What is sent and shown is the drawing, never the camera's own picture.
-        kinds = page.evaluate("() => [...document.querySelectorAll('video')].filter((v) => v.srcObject).flatMap((v) => v.srcObject.getVideoTracks().map((t) => t.constructor.name))")
+        kinds = page.evaluate("() => [...document.querySelectorAll('video')].filter((v) => v.srcObject).flatMap((v) => v.srcObject.getVideoTracks().map((t) => (t.yuhDrawn ? 'drawn' : t.constructor.name)))")
         # Only Chromium has a test camera; without one there is no picture to draw on, and the screen says so.
         camera = os.environ.get('L20_BROWSER', 'chromium') == 'chromium'
-        if kinds and 'CanvasCaptureMediaStreamTrack' not in kinds or not kinds and camera and 'group' in name:
+        if kinds and 'drawn' not in kinds or not kinds and camera and 'group' in name:
             out.append(f'your picture in the call is not the drawn one: {kinds}')
     if name == 'm4-lesson':
         # The lesson plays, carries on where the person stopped, and its line has one segment per YuhStep.

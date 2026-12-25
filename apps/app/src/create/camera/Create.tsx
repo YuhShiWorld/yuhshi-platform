@@ -1451,10 +1451,10 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
  * "Now · Live · YuhGo · G-YuhGo"). Large text or a narrow panel turns the tiles into rows.
  */
 const WAYS: { id: Way; icon: IconName; name: (w: { t: (k: WordKey) => string }) => string; who: WordKey; plus?: boolean }[] = [
-  { id: 'now', icon: 'video', name: () => 'YuhHop', who: 'create.live.whoNow' },
-  { id: 'live', icon: 'live', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
-  { id: 'go', icon: 'video', name: () => 'YuhGo', who: 'create.live.whoGo' },
-  { id: 'group', icon: 'friends', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },
+  { id: 'now', icon: 'yuh-hop', name: () => 'YuhHop', who: 'create.live.whoNow' },
+  { id: 'live', icon: 'yuh-pub', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
+  { id: 'go', icon: 'yuh-go', name: () => 'YuhGo', who: 'create.live.whoGo' },
+  { id: 'group', icon: 'g-yuh-go', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },
 ];
 function WayTiles({ value, onChange }: { value: Way; onChange: (v: Way) => void }) {
   const { w } = useApp();

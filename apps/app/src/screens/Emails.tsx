@@ -66,7 +66,7 @@ export function Emails({ nav }: { nav: Navigate }) {
       <Section title={w.t('emails.what')}>
         <Row icon="check" title={w.t('emails.always')} detail={w.t('emails.alwaysHint')} trailing={<Text variant="label.control" tone="secondary">{w.t('emails.alwaysOn')}</Text>} testID="emails-always" />
         {E.choices.map((c) => <Check key={c.id} label={w.t(`emails.choice.${c.id}` as WordKey)} hint={w.t(`emails.choiceHint.${c.id}` as WordKey)} checked={mine.choices[c.id] ?? c.on} onChange={(on) => void change({ choices: { ...mine.choices, [c.id]: on } }, { choices: { [c.id]: on } })} testID={`emails-choice-${c.id}`} />)}
-        <Row icon="send" title={w.t('letter.title')} detail={w.t('emails.letterHint')} onPress={() => nav.open('profile.letter')} testID="emails-letter" />
+        <Row icon="yuh-letter" title={w.t('letter.title')} detail={w.t('emails.letterHint')} onPress={() => nav.open('profile.letter')} testID="emails-letter" />
       </Section>
       <Section flat title={w.t('emails.summaries')}>
         <Padded>

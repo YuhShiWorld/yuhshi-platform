@@ -119,7 +119,7 @@ export function Paying() {
       <Section title={w.t('paying.waysTitle')} hint={w.t('paying.waysNote')}>
         {data.ways.length ? (
           data.ways.map((x) => (
-            <Row key={x.id} icon={x.over ? 'failed' : 'wallet'} title={wayWords(w, x)} {...(x.expires ? { detail: w.t(x.over ? 'paying.over' : 'paying.expires', { date: monthWords(w, x.expires) }) } : {})} action accessibilityLabel={w.t('paying.remove', { way: wayWords(w, x) })} onPress={() => setRemoving(x)} testID={`paying-way-${x.id}`} />
+            <Row key={x.id} icon={x.over ? 'failed' : 'pay-card'} title={wayWords(w, x)} {...(x.expires ? { detail: w.t(x.over ? 'paying.over' : 'paying.expires', { date: monthWords(w, x.expires) }) } : {})} action accessibilityLabel={w.t('paying.remove', { way: wayWords(w, x) })} onPress={() => setRemoving(x)} testID={`paying-way-${x.id}`} />
           ))
         ) : (
           <Padded>

@@ -73,7 +73,7 @@
     "respelling": "You-Business",
     "ipa": "/ˈjuː.bɪz.nəs/"
    },
-   "mark": null
+   "mark": "yuh-business"
   },
   {
    "name": "YuhExplore",
@@ -84,7 +84,7 @@
     "respelling": "You-Explore",
     "ipa": "/ˈjuː.ɪk.splɔː/"
    },
-   "mark": null
+   "mark": "yuh-explore"
   },
   {
    "name": "YuhAds",
@@ -95,7 +95,7 @@
     "respelling": "You-Ads",
     "ipa": "/ˈjuː.ædz/"
    },
-   "mark": null,
+   "mark": "yuh-ads",
    "similarGroup": "advertising"
   },
   {
@@ -107,7 +107,7 @@
     "respelling": "You-Campaign",
     "ipa": "/ˈjuː.kæm.peɪn/"
    },
-   "mark": null,
+   "mark": "yuh-campaign",
    "similarGroup": "advertising"
   },
   {
@@ -119,7 +119,7 @@
     "respelling": "You-Tools",
     "ipa": "/ˈjuː.tuːlz/"
    },
-   "mark": null
+   "mark": "yuh-tools"
   },
   {
    "name": "YuhInsights",
@@ -130,7 +130,7 @@
     "respelling": "You-Insights",
     "ipa": "/ˈjuː.ɪn.saɪts/"
    },
-   "mark": null
+   "mark": "yuh-insights"
   },
   {
    "name": "YuhID",
@@ -141,7 +141,7 @@
     "respelling": "You-I-D",
     "ipa": "/ˈjuː.aɪ.diː/"
    },
-   "mark": null
+   "mark": "yuh-id"
   },
   {
    "name": "YuhChat",
@@ -152,7 +152,7 @@
     "respelling": "You-Chat",
     "ipa": "/ˈjuː.tʃæt/"
    },
-   "mark": null
+   "mark": "yuh-chat"
   },
   {
    "name": "YuhAssist",
@@ -163,7 +163,7 @@
     "respelling": "You-Assist",
     "ipa": "/ˈjuː.ə.sɪst/"
    },
-   "mark": null
+   "mark": "yuh-assist"
   },
   {
    "name": "YuhFlow",
@@ -174,7 +174,7 @@
     "respelling": "You-Flow",
     "ipa": "/ˈjuː.fləʊ/"
    },
-   "mark": null
+   "mark": "yuh-flow"
   },
   {
    "name": "YuhMPay",
@@ -185,7 +185,7 @@
     "respelling": "You-M-Pay",
     "ipa": "/ˈjuː.ɛm.peɪ/"
    },
-   "mark": null,
+   "mark": "yuh-mpay",
    "similarGroup": "money"
   },
   {
@@ -209,7 +209,7 @@
     "respelling": "You-Cart",
     "ipa": "/ˈjuː.kɑːt/"
    },
-   "mark": null,
+   "mark": "cart",
    "similarGroup": "money"
   },
   {
@@ -221,7 +221,7 @@
     "respelling": "You-Opportunity",
     "ipa": "/ˈjuː.ɒp.əˈtjuː.nə.ti/"
    },
-   "mark": null
+   "mark": "yuh-opportunity"
   },
   {
    "name": "YuhSafe",
@@ -254,7 +254,7 @@
     "respelling": "You-Files",
     "ipa": "/ˈjuː.faɪlz/"
    },
-   "mark": null
+   "mark": "yuh-files"
   },
   {
    "name": "YuhSupport",
@@ -265,7 +265,7 @@
     "respelling": "You-Support",
     "ipa": "/ˈjuː.sə.pɔːt/"
    },
-   "mark": null,
+   "mark": "yuh-support",
    "similarGroup": "help"
   },
   {
@@ -277,7 +277,7 @@
     "respelling": "You-F-A-Q",
     "ipa": "/ˈjuː.ɛf.eɪ.kjuː/"
    },
-   "mark": null,
+   "mark": "yuh-faq",
    "similarGroup": "help"
   },
   {
@@ -289,7 +289,7 @@
     "respelling": "You-Dev",
     "ipa": "/ˈjuː.dɛv/"
    },
-   "mark": null,
+   "mark": "yuh-dev",
    "similarGroup": "developers"
   },
   {
@@ -301,7 +301,7 @@
     "respelling": "You-A-P-I",
     "ipa": "/ˈjuː.eɪ.piː.aɪ/"
    },
-   "mark": null,
+   "mark": "yuh-api",
    "similarGroup": "developers"
   },
   {
@@ -313,7 +313,7 @@
     "respelling": "You-Store",
     "ipa": "/ˈjuː.stɔːr/"
    },
-   "mark": null,
+   "mark": "yuh-store",
    "similarGroup": "developers"
   },
   {
@@ -325,7 +325,7 @@
     "respelling": "You-Partners",
     "ipa": "/ˈjuː.pɑːt.nəz/"
    },
-   "mark": null
+   "mark": "yuh-partners"
   },
   {
    "name": "YuhSurvey",
@@ -336,7 +336,7 @@
     "respelling": "You-Survey",
     "ipa": "/ˈjuː.sɜː.veɪ/"
    },
-   "mark": null,
+   "mark": "yuh-survey",
    "similarGroup": "community"
   },
   {
@@ -348,7 +348,7 @@
     "respelling": "You-Vote",
     "ipa": "/ˈjuː.vəʊt/"
    },
-   "mark": null,
+   "mark": "yuh-vote",
    "similarGroup": "community"
   },
   {
@@ -360,7 +360,7 @@
     "respelling": "You-Letter",
     "ipa": "/ˈjuː.lɛt.ə/"
    },
-   "mark": null
+   "mark": "yuh-letter"
   },
   {
    "name": "YuhBlog",
@@ -371,7 +371,7 @@
     "respelling": "You-Blog",
     "ipa": "/ˈjuː.blɒɡ/"
    },
-   "mark": null
+   "mark": "yuh-blog"
   },
   {
    "name": "YuhFeedback",
@@ -382,7 +382,7 @@
     "respelling": "You-Feedback",
     "ipa": "/ˈjuː.fiːd.bæk/"
    },
-   "mark": null
+   "mark": "yuh-feedback"
   },
   {
    "name": "YuhGlints",
@@ -393,7 +393,7 @@
     "respelling": "You-Glints",
     "ipa": "/ˈjuː.ɡlɪnts/"
    },
-   "mark": null,
+   "mark": "yuh-glints",
    "similarGroup": "video"
   },
   {
@@ -405,7 +405,7 @@
     "respelling": "You-Yarns",
     "ipa": "/ˈjuː.jɑːnz/"
    },
-   "mark": null,
+   "mark": "yuh-yarns",
    "similarGroup": "video"
   },
   {
@@ -417,7 +417,7 @@
     "respelling": "You-Lessons",
     "ipa": "/ˈjuː.lɛs.ənz/"
    },
-   "mark": null,
+   "mark": "yuh-lessons",
    "similarGroup": "video"
   },
   {
@@ -429,7 +429,7 @@
     "respelling": "You-Go",
     "ipa": "/ˈjuː.ɡoʊ/"
    },
-   "mark": null,
+   "mark": "yuh-go",
    "similarGroup": "video"
   },
   {
@@ -441,7 +441,7 @@
     "respelling": "Gee-You-Go",
     "ipa": "/ˈdʒiː.juː.ɡoʊ/"
    },
-   "mark": null
+   "mark": "g-yuh-go"
   },
   {
    "name": "YuhDrop",
@@ -452,7 +452,7 @@
     "respelling": "You-Drop",
     "ipa": "/ˈjuː.drɒp/"
    },
-   "mark": null
+   "mark": "yuh-drop"
   },
   {
    "name": "YuhEdit",
@@ -463,7 +463,7 @@
     "respelling": "You-Edit",
     "ipa": "/ˈjuː.ɛd.ɪt/"
    },
-   "mark": null
+   "mark": "yuh-edit"
   },
   {
    "name": "YuhSet",
@@ -474,7 +474,7 @@
     "respelling": "You-Set",
     "ipa": "/ˈjuː.sɛt/"
    },
-   "mark": null
+   "mark": "yuh-set"
   },
   {
    "name": "G-YuhSet",
@@ -485,7 +485,7 @@
     "respelling": "Gee-You-Set",
     "ipa": "/ˈdʒiː.juː.sɛt/"
    },
-   "mark": null
+   "mark": "g-yuh-set"
   },
   {
    "name": "YuhBit",
@@ -496,7 +496,7 @@
     "respelling": "You-Bit",
     "ipa": "/ˈjuː.bɪt/"
    },
-   "mark": null
+   "mark": "yuh-bit"
   },
   {
    "name": "YuhCourses",
@@ -507,7 +507,7 @@
     "respelling": "You-Courses",
     "ipa": "/ˈjuː.kɔː.sɪz/"
    },
-   "mark": null
+   "mark": "yuh-courses"
   },
   {
    "name": "YuhStep",
@@ -518,7 +518,7 @@
     "respelling": "You-Step",
     "ipa": "/ˈjuː.stɛp/"
    },
-   "mark": null
+   "mark": "yuh-step"
   },
   {
    "name": "YuhTopic",
@@ -529,7 +529,7 @@
     "respelling": "You-Topic",
     "ipa": "/ˈjuː.tɒp.ɪk/"
    },
-   "mark": null
+   "mark": "yuh-topic"
   },
   {
    "name": "YuhPassport",
@@ -551,7 +551,7 @@
     "respelling": "You-Points",
     "ipa": "/ˈjuː.pɔɪnts/"
    },
-   "mark": null
+   "mark": "yuh-points"
   },
   {
    "name": "YuhGifts",
@@ -562,7 +562,7 @@
     "respelling": "You-Gifts",
     "ipa": "/ˈjuː.ɡɪfts/"
    },
-   "mark": null
+   "mark": "rail-gift"
   },
   {
    "name": "YuhLive Support",
@@ -573,7 +573,7 @@
     "respelling": "You-Live Support",
     "ipa": "/ˈjuː.laɪv səˈpɔːt/"
    },
-   "mark": null
+   "mark": "yuh-live-support"
   },
   {
    "name": "YuhPass",
@@ -584,7 +584,7 @@
     "respelling": "You-Pass",
     "ipa": "/ˈjuː.pɑːs/"
    },
-   "mark": null
+   "mark": "yuh-pass"
   },
   {
    "name": "YuhOrg",
@@ -595,7 +595,7 @@
     "respelling": "You-Org",
     "ipa": "/ˈjuː.ɔːɡ/"
    },
-   "mark": null
+   "mark": "yuh-org"
   },
   {
    "name": "YuhAddon",
@@ -606,7 +606,7 @@
     "respelling": "You-Add-On",
     "ipa": "/ˈjuː.æd.ɒn/"
    },
-   "mark": null
+   "mark": "yuh-addon"
   },
   {
    "name": "YuhShi Lite",
@@ -617,7 +617,7 @@
     "respelling": "You-She Light",
     "ipa": "/ˈjuː.ʃi laɪt/"
    },
-   "mark": null
+   "mark": "yuh-lite"
   },
   {
    "name": "a YuhShi",
@@ -639,7 +639,7 @@
     "respelling": "You-She Day",
     "ipa": "/ˈjuː.ʃi deɪ/"
    },
-   "mark": null
+   "mark": "yuh-day"
   },
   {
    "name": "YuhHop",
@@ -650,7 +650,7 @@
     "respelling": "You-Hop",
     "ipa": "/ˈjuː.hɒp/"
    },
-   "mark": null,
+   "mark": "yuh-hop",
    "note": "Renamed from \"YuhShi Now\" (owner, 2026-12-09) to YuhNow, then to YuhHop (owner, 2026-12-10: \"Yes, YuhHop\") because YouNow is another company's live-streaming app; first in the counsel pack's trademark search"
   },
   {
@@ -662,7 +662,7 @@
     "respelling": "You-Pub",
     "ipa": "/ˈjuː.pʌb/"
    },
-   "mark": null,
+   "mark": "yuh-pub",
    "note": "Replaces the name Live for broadcasting (owner, 2026-12-09: \"Live replaced with YuhPub (Pub means public but maintain its description as Everyone)\"); in the D7 trademark search"
   },
   {
@@ -760,7 +760,7 @@
     "respelling": "You-Meet",
     "ipa": "/ˈjuː.miːt/"
    },
-   "mark": null
+   "mark": "yuh-meet"
   },
   {
    "name": "YuhExchange",
@@ -771,7 +771,7 @@
     "respelling": "You-Exchange",
     "ipa": "/ˈjuː.ɪks.tʃeɪndʒ/"
    },
-   "mark": null
+   "mark": "yuh-exchange"
   },
   {
    "name": "YuhExchanges",
@@ -782,7 +782,7 @@
     "respelling": "You-Exchanges",
     "ipa": "/ˈjuː.ɪks.tʃeɪn.dʒɪz/"
    },
-   "mark": null
+   "mark": "yuh-exchanges"
   },
   {
    "name": "YuhInvites",
@@ -793,7 +793,7 @@
     "respelling": "You-Invites",
     "ipa": "/ˈjuː.ɪn.vaɪts/"
    },
-   "mark": null
+   "mark": "yuh-invites"
   },
   {
    "name": "YuhInterests",
@@ -804,7 +804,7 @@
     "respelling": "You-Interests",
     "ipa": "/ˈjuː.ɪn.trəsts/"
    },
-   "mark": null
+   "mark": "yuh-interests"
   },
   {
    "name": "YuhMissions",
@@ -815,7 +815,7 @@
     "respelling": "You-Missions",
     "ipa": "/ˈjuː.mɪʃ.ənz/"
    },
-   "mark": null
+   "mark": "mission"
   },
   {
    "name": "YuhConnect",
@@ -826,7 +826,7 @@
     "respelling": "You-Connect",
     "ipa": "/ˈjuː.kə.nɛkt/"
    },
-   "mark": null
+   "mark": "yuh-connect"
   },
   {
    "name": "YuhSpotlight",
@@ -837,7 +837,7 @@
     "respelling": "You-Spotlight",
     "ipa": "/ˈjuː.spɒt.laɪt/"
    },
-   "mark": null
+   "mark": "yuh-spotlight"
   },
   {
    "name": "YuhHome",
@@ -896,7 +896,7 @@
     "respelling": "You-Vids",
     "ipa": "/ˈjuː.vɪdz/"
    },
-   "mark": null
+   "mark": "yuh-vids"
   },
   {
    "name": "YuhVista",
@@ -907,7 +907,7 @@
     "respelling": "You-Vista",
     "ipa": "/ˈjuː.vɪs.tə/"
    },
-   "mark": null
+   "mark": "yuh-vista"
   },
   {
    "name": "YuhSagas",
@@ -918,7 +918,7 @@
     "respelling": "You-Sagas",
     "ipa": "/ˈjuː.sɑː.ɡəz/"
    },
-   "mark": null
+   "mark": "yuh-sagas"
   },
   {
    "name": "YuhTurn",
@@ -929,7 +929,7 @@
     "respelling": "You-Turn",
     "ipa": "/ˈjuː.tɜːn/"
    },
-   "mark": null
+   "mark": "yuh-turn"
   },
   {
    "name": "YuhAtlas",
@@ -940,7 +940,7 @@
     "respelling": "You-Atlas",
     "ipa": "/ˈjuː.æt.ləs/"
    },
-   "mark": null
+   "mark": "yuh-atlas"
   },
   {
    "name": "YuhRoots",
@@ -951,7 +951,7 @@
     "respelling": "You-Roots",
     "ipa": "/ˈjuː.ruːts/"
    },
-   "mark": null
+   "mark": "yuh-roots"
   },
   {
    "name": "YuhLingo",
@@ -962,7 +962,7 @@
     "respelling": "You-Lingo",
     "ipa": "/ˈjuː.lɪŋ.ɡoʊ/"
    },
-   "mark": null
+   "mark": "yuh-lingo"
   },
   {
    "name": "YuhDaily",
@@ -973,7 +973,7 @@
     "respelling": "You-Daily",
     "ipa": "/ˈjuː.deɪ.li/"
    },
-   "mark": null
+   "mark": "yuh-daily"
   },
   {
    "name": "YuhSpace",
@@ -984,7 +984,7 @@
     "respelling": "You-Space",
     "ipa": "/ˈjuː.speɪs/"
    },
-   "mark": null,
+   "mark": "yuh-space",
    "similarGroup": "community"
   },
   {
@@ -996,7 +996,7 @@
     "respelling": "You-Kin",
     "ipa": "/ˈjuː.kɪn/"
    },
-   "mark": null,
+   "mark": "yuh-kin",
    "similarGroup": "community"
   },
   {
@@ -1008,7 +1008,7 @@
     "respelling": "You-Discoveries",
     "ipa": "/ˈjuː.dɪ.skʌv.ər.iz/"
    },
-   "mark": null
+   "mark": "yuh-discoveries"
   },
   {
    "name": "YuhCheck",
@@ -1019,7 +1019,7 @@
     "respelling": "You-Check",
     "ipa": "/ˈjuː.tʃɛk/"
    },
-   "mark": null
+   "mark": "yuh-check"
   },
   {
    "name": "YuhDuet",
@@ -1030,7 +1030,7 @@
     "respelling": "You-Duet",
     "ipa": "/ˈjuː.dju.ɛt/"
    },
-   "mark": null
+   "mark": "yuh-duet"
   }
  ],
  "internal": [

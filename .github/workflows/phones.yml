@@ -17,6 +17,7 @@ on:
       - apps/app/package.json
       - apps/app/plugins/**
       - apps/app/modules/**
+      - pnpm-lock.yaml
       - apps/app/assets/**
       - .github/workflows/phones.yml
 
@@ -47,6 +48,8 @@ jobs:
         # Signed with the project's own test key: fine for trying it on a phone, never for the store.
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Gradle's own plugins first, tried again when their server doesn't answer; a fault in the app never gets a second try.
+          for n in 1 2 3 4; do ./gradlew help -q --no-daemon && break; [ $n = 4 ] && exit 1; sleep $((n * 30)); done
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --stacktrace
         working-directory: apps/app/android
       - name: What the app may ask a phone for
