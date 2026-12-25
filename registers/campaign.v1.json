@@ -36,5 +36,5 @@
  "order": "Briefs for the person's country and languages first, then the newest.",
  "daySponsor": "Sponsoring YuhShi Day or a Country Opening Day is agreed with a person, from the price in ecosystemPrices.campaign.daySponsorshipFrom. The address is ads in registers/contacts.v1.json.",
  "keptDays": 365,
- "waitsFor": ["The owner's payment accounts: until then payments run in test mode", "Emails about campaigns (registers/emails.v1.json, session M1): until then notices in YuhShi"]
+ "waitsFor": ["The owner's payment accounts: until then payments run in test mode"]
 }

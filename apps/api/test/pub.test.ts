@@ -352,3 +352,37 @@ describe('YuhPub hours in YuhPass Fam, and bought hours that carry on (M2)', () 
     expect((await get(efua.sessionToken, '/v1/pub/me')).json()).toMatchObject({ minutesLeft: 180 + 520, shared: false });
   });
 });
+
+describe('YuhPub hours of a team (M5)', () => {
+  it('are one pool of ten hours for each paid seat, counted for the team also when its host has left, and bought hours stay their buyer’s', async () => {
+    clock = new Date('2026-12-05T10:00:00.000Z');
+    const at = clock.toISOString();
+    const ama = await person('ama@example.com', 'ama.mensah', 'GH', { plan: 'team' });
+    const kofi = await person('kofi@example.com', 'kofi.boateng', 'GH', { plan: 'team' });
+    const efua = await person('efua@example.com', 'efua.a', 'GH', { plan: 'team' });
+    await db.query("INSERT INTO orgs (id, name, kind, country, owner_id, created_at) VALUES ('org1', 'Adom Foods', 'company', 'GH', $1, $2)", [ama.userId, at]);
+    for (const m of [ama, kofi, efua]) await db.query("INSERT INTO org_people (org_id, user_id, role, state, at) VALUES ('org1', $1, $2, 'in', $3)", [m.userId, m === ama ? 'owner' : 'member', at]);
+    await db.query(`INSERT INTO pay_orders (id, user_id, kind, item_id, title, amount_minor, currency, status, environment, client_key, created_at) VALUES ('ord_t', $1, 'org', 'org1|team|monthly', 'YuhOrg Team', 7500, 'USD', 'paid', 'test', 'k', $2)`, [ama.userId, at]);
+    await db.query("INSERT INTO org_plans (org_id, tier, period, seats, seat_minor, started_at, ends_at, order_id) VALUES ('org1', 'team', 'monthly', 3, 2500, $1, '2027-03-01', 'ord_t')", [at]);
+    const me = async (m: { sessionToken: string }) => (await get(m.sessionToken, '/v1/pub/me')).json();
+    for (const m of [ama, kofi, efua]) expect(await me(m)).toMatchObject({ minutesLeft: 1800, shared: true, team: true });
+    // What Kofi used before he had a seat isn't the team's.
+    await db.query("INSERT INTO pub_streams (id, host_id, audience, country, keep_replay, started_at, ended_at, counted_at, used_minutes) VALUES ('pub_own', $1, 'public', 'GH', false, $2, $2, $2, 300)", [kofi.userId, at]);
+    expect((await me(kofi)).minutesLeft).toBe(1800);
+    // Efua buys ten hours for herself: only she has them.
+    await db.query("INSERT INTO pub_hour_credits (id, user_id, minutes, source, at) VALUES ('ord_h1', $1, 600, 'addon', $2)", [efua.userId, at]);
+    expect([(await me(ama)).minutesLeft, (await me(efua)).minutesLeft]).toEqual([1800, 2400]);
+    const id = (await post(kofi.sessionToken, '/v1/pub', { audience: 'public' })).json().pub.id as string;
+    tick(200);
+    await get(kofi.sessionToken, `/v1/pub/${id}`);
+    await post(kofi.sessionToken, `/v1/pub/${id}/end`, {});
+    expect([(await me(ama)).minutesLeft, (await me(efua)).minutesLeft]).toEqual([1600, 2200]);
+    // Kofi leaves: his 200 minutes stay counted for the team, and his next plan starts without them.
+    await db.query('DELETE FROM org_people WHERE user_id = $1', [kofi.userId]);
+    await db.query("UPDATE users SET pass_plan = 'plus' WHERE id = $1", [kofi.userId]);
+    expect((await me(ama)).minutesLeft).toBe(1600);
+    expect(await me(kofi)).toMatchObject({ shared: false, team: false });
+    clock = new Date('2027-01-02T10:00:00.000Z');
+    expect((await me(ama)).minutesLeft).toBe(1800);
+  });
+});

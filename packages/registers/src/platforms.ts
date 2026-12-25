@@ -44,3 +44,19 @@ export function partsFor(seconds: number, maxSeconds: number): { start: number; 
   const n = Math.max(1, Math.ceil(seconds / maxSeconds - 1e-9));
   return Array.from({ length: n }, (_, i) => ({ start: (seconds * i) / n, end: (seconds * (i + 1)) / n }));
 }
+
+/**
+ * Direct posting (owner, 2026-12-24): the account a destination posts through, and the place on it (feed, Reels,
+ * Story, Shorts and the rest), or null where the platform has no official way and the share screen is used.
+ */
+export type AccountId = 'tiktok' | 'instagram' | 'facebook' | 'youtube' | 'x' | 'linkedin' | 'threads';
+export const directAccounts = (Object.keys(platformsRegister.accounts) as string[]).filter((k) => k !== 'what' && k !== 'returnPath' && k !== 'stateMinutes') as AccountId[];
+export function directFor(p: Platform): { account: AccountId; place: string } | null {
+  const q = p as Platform & { account?: string; place?: string };
+  return q.direct === 'api' && q.account && q.place ? { account: q.account as AccountId, place: q.place } : null;
+}
+export function accountName(a: AccountId): string {
+  return (platformsRegister.accounts as unknown as Record<AccountId, { name: string }>)[a].name;
+}
+/** Every destination an account posts to. */
+export const placesOf = (a: AccountId) => platformsRegister.platforms.filter((p) => directFor(p)?.account === a);

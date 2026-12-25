@@ -51,6 +51,6 @@
  "teens": "the same as everyone: previews come only from YuhShi's server and never carry anything a scan labelled",
  "notStored": "who looked at a preview is never kept; YuhShi keeps only the address, its words, its picture and when it was fetched",
  "waitsFor": [
-  "a list of known harmful sites (Google Safe Browsing or a similar partner) once the owner chooses one; until then shorteners are refused so the real site always shows, and every card can be reported"
+  "the Google Web Risk key for YuhCheck's list of known harmful sites (registers/yuhcheck.v1.json); until then YuhCheck's own checks run, shorteners are refused so the real site always shows, and every site can be reported"
  ]
 }

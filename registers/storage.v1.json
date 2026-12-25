@@ -779,6 +779,15 @@
     "yuh_prefs"
    ],
    "change": {
+    "en": "Added to your settings on this device: the sites you asked YuhCheck not to ask about again when you leave YuhShi, each for 30 days. Kept on this device only and never sent."
+   }
+  },
+  {
+   "date": "2026-12-24",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
     "en": "Added to your settings on this device: what you answered when YuhShi said why it needs the camera or microphone, or to keep offline data, and when, so it does not ask again for 30 days after a no. Kept on this device only, for the person signed in, and never sent."
    }
   },

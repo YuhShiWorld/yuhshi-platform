@@ -19,6 +19,7 @@ export const idPrefixes = {
   supportCase: 'sup',
   supportMessage: 'spm',
   supportNote: 'spn',
+  supportEvent: 'spe',
   phrase: 'phr',
   report: 'rpt',
   block: 'blk',

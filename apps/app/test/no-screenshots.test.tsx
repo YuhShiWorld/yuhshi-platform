@@ -57,20 +57,20 @@ describe('what the virus check says', () => {
     const answers = { '/v1/market/selling': { seller: { ageChecked: true, rulesRead: true, asked: false, identity: false, payout: false, approved: false, paused: null }, listings: [listing('checking')] } };
     await open('/market/selling', answers);
     (await screen.findByTestId('market-listing-lst_9', {}, { timeout: 8000 })).click();
-    expect((await screen.findByTestId('file-check-f1', {}, { timeout: 8000 })).textContent).toBe('Checking for viruses');
+    expect((await screen.findByTestId('file-check-f1', {}, { timeout: 8000 })).textContent).toBe('YuhCheck is looking for viruses');
     fireEvent.change(screen.getByTestId('market-edit-title'), { target: { value: 'Lagos nights, second try' } });
     answers['/v1/market/selling'].listings = [listing('harmful')];
     await waitFor(() => expect(screen.getByTestId('file-check-f1').textContent).toMatch(/add a clean one/), { timeout: 18000 });
     expect((screen.getByTestId('market-edit-title') as HTMLInputElement).value).toBe('Lagos nights, second try');
   }, 40000);
 
-  it('a harmful file in the library has no Download and says what to do; a clean one says nothing', async () => {
+  it('a harmful file in the library has no Download and says what to do; a clean one says that nothing harmful was found', async () => {
     const file = (id: string, check: string) => ({ id, name: `${id}.pdf`, bytes: 9, ext: 'pdf', check });
     await open('/market/library', { '/v1/market/library': { items: [{ ...card, way: 'once', gotAt: '2026-12-20T10:00:00.000Z', until: null, orderId: null, whatsNew: null, files: [file('bad', 'harmful'), file('good', 'clean'), file('new', 'none')] }] } });
     await waitFor(() => expect(screen.getByTestId('file-check-bad').textContent).toMatch(/delete it without opening it/), { timeout: 8000 });
     expect(screen.queryByTestId('market-file-bad')).toBeNull();
     expect(screen.getByTestId('market-file-good')).toBeTruthy();
-    expect(screen.queryByTestId('file-check-good')).toBeNull();
-    expect(screen.getByTestId('file-check-new').textContent).toBe('Not checked for viruses');
+    expect(screen.getByTestId('file-check-good').textContent).toBe('YuhCheck found nothing harmful.');
+    expect(screen.getByTestId('file-check-new').textContent).toBe('Not checked by YuhCheck yet');
   }, 15000);
 });

@@ -1,9 +1,9 @@
 {
  "version": 1,
- "source": "Master Blueprint L22; Share Out: YuhShi Social Sharing Framework (https://claude.ai/artifact/Q7rRHGkahUwNQB3DiF8Edz). Limits read from each platform's help pages and current guides on 2026-12-03; where sources disagree the shorter limit is used, so a share never fails.",
- "checked": "2026-12-03",
+ "source": "Master Blueprint L22; Share Out: YuhShi Social Sharing Framework (https://claude.ai/artifact/Q7rRHGkahUwNQB3DiF8Edz). Limits read from each platform's help pages and current guides on 2026-12-03; the posting interfaces from each platform's developer documentation on 2026-12-24; where sources disagree the shorter limit is used, so a share never fails.",
+ "checked": "2026-12-24",
  "rules": {
-  "what": "A member shares only what they made. YuhShi makes the file on the phone in the platform's shape and length, with the YuhShi mark and the closing, then hands it to the phone's share sheet or saves it. Nothing is posted without the member's tap, and nothing is read back.",
+  "what": "A member shares only what they made. YuhShi makes the file on the phone in the platform's shape and length, with the YuhShi mark and the closing. Where the platform has an official publishing interface and the member has connected their account, YuhShi posts it there directly, to the place they chose (feed, Reels, Story, Shorts and the rest), after they tap Post. Everywhere else it goes to the platform's own share screen or the phone's share sheet. Nothing is posted without the member's tap, and nothing is read back but whether the post went up and its address.",
   "onlyOwn": true,
   "markAlways": true,
   "usernameDefault": true,
@@ -13,7 +13,13 @@
   "shapeChange": "close shapes are cropped from the middle; far shapes keep the whole picture over a soft blurred fill; never squashed or letterboxed in black",
   "cropWhenWithin": 0.15,
   "music": "music not cleared for other platforms is never exported (L22)",
-  "direct": "Posting straight to a connected account needs each platform's app review in CruxOmni Group's name (owner item 9); until a platform's review passes, its way is the phone's share sheet"
+  "direct": "Posting straight to a connected account goes through each platform's official publishing interface only, never an unofficial one (owner, 2026-12-24: 'directly post on it be it status, story, feed or where ever applicable'). Each platform's app review in CruxOmni Group's name is needed before it posts publicly (owner item 9); until a platform's keys are set, its connection says Not set up yet and its way is the share screen. A platform with no official way to post for a person (WhatsApp Status, a personal Facebook profile, personal Snapchat Stories, Telegram) always uses the share screen.",
+  "directOwnOnly": "Direct posting is only for the member's own posted videos; other people's videos that may be saved go to the share sheet with the creator's @username under the mark.",
+  "directMusic": "A video with YuhShi library music is never posted directly; it goes through the share sheet, which leaves the music out, as before.",
+  "tokens": "Connections use the platform's own sign-in with the fewest permissions that let it post. Tokens are sealed (AES-256-GCM), never shown to staff or sent to the app, refreshed when they run out, and deleted at once when the member disconnects or deletes their account.",
+  "files": "The file for a direct post is kept only until the platform has it (at most 24 hours), behind a link that only the platform can open and that ends by itself.",
+  "paid": "A video made for a business (rule 92) starts its words with Paid partnership with {business} on every platform, and switches on the platform's own paid-partnership label where it has one (TikTok's brand content, YouTube's paid placement)",
+  "kept": "For each direct post: the platform, the place, the part, its state and the address it got there. Deleted 30 days after it is done, and with the account."
  },
  "shapes": {
   "tall": { "width": 9, "height": 16 },
@@ -31,21 +37,110 @@
   "original": { "top": 0.05, "bottom": 0.1 }
  },
  "platforms": [
-  { "id": "tiktok", "name": "TikTok", "group": "short-video", "shape": "tall", "maxSeconds": 600, "ways": ["sheet"], "direct": "awaiting-review", "notIn": ["IN"], "notInWhy": { "IN": "blocked by the Government of India since 2020" } },
-  { "id": "instagram-reels", "name": "Instagram Reels", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "instagram-stories", "name": "Instagram Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "youtube-shorts", "name": "YouTube Shorts", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "facebook-reels", "name": "Facebook Reels", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "whatsapp-status", "name": "WhatsApp Status", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "none" },
-  { "id": "whatsapp-chat", "name": "WhatsApp chats", "group": "chats", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" },
-  { "id": "snapchat-spotlight", "name": "Snapchat Spotlight", "group": "short-video", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "snapchat-story", "name": "Snapchat Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "x", "name": "X", "group": "social", "shape": "original", "maxSeconds": 140, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "linkedin", "name": "LinkedIn", "group": "social", "shape": "square", "maxSeconds": 600, "ways": ["sheet"], "direct": "awaiting-review" },
-  { "id": "telegram", "name": "Telegram", "group": "chats", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" },
-  { "id": "anywhere", "name": "Somewhere else", "group": "other", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none" }
+  { "id": "tiktok", "name": "TikTok", "group": "short-video", "shape": "tall", "maxSeconds": 600, "ways": ["sheet"], "direct": "api", "notIn": ["IN"], "notInWhy": { "IN": "blocked by the Government of India since 2020" }, "account": "tiktok", "place": "post" },
+  { "id": "instagram-reels", "name": "Instagram Reels", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "api", "account": "instagram", "place": "reels" },
+  { "id": "instagram-stories", "name": "Instagram Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "api", "account": "instagram", "place": "story" },
+  { "id": "youtube-shorts", "name": "YouTube Shorts", "group": "short-video", "shape": "tall", "maxSeconds": 180, "ways": ["sheet"], "direct": "api", "account": "youtube", "place": "shorts" },
+  { "id": "youtube-video", "name": "YouTube video", "group": "social", "shape": "wide", "maxSeconds": 3600, "ways": ["sheet"], "direct": "api", "account": "youtube", "place": "video" },
+  { "id": "facebook-reels", "name": "Facebook Reels", "group": "short-video", "shape": "tall", "maxSeconds": 90, "ways": ["sheet"], "direct": "api", "account": "facebook", "place": "reels" },
+  { "id": "facebook-stories", "name": "Facebook Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "api", "account": "facebook", "place": "story" },
+  { "id": "facebook-video", "name": "Facebook video post", "group": "social", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "api", "account": "facebook", "place": "video" },
+  { "id": "whatsapp-status", "name": "WhatsApp Status", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "none", "directWhy": "WhatsApp has no official way for another app to post a person's Status: the file goes to WhatsApp's own share screen, where My status is one tap" },
+  { "id": "whatsapp-chat", "name": "WhatsApp chats", "group": "chats", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none", "directWhy": "Chats are chosen in WhatsApp itself" },
+  { "id": "snapchat-spotlight", "name": "Snapchat Spotlight", "group": "short-video", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "none", "directWhy": "Snapchat lets other apps post only to Public Profiles, and only apps Snap has allowlisted: until YuhShi is, the file goes to Snapchat's own share screen" },
+  { "id": "snapchat-story", "name": "Snapchat Stories", "group": "stories", "shape": "tall", "maxSeconds": 60, "ways": ["sheet"], "direct": "none", "directWhy": "Snapchat lets other apps post only to Public Profiles, and only apps Snap has allowlisted: until YuhShi is, the file goes to Snapchat's own share screen" },
+  { "id": "x", "name": "X", "group": "social", "shape": "original", "maxSeconds": 140, "ways": ["sheet"], "direct": "api", "account": "x", "place": "post" },
+  { "id": "threads", "name": "Threads", "group": "social", "shape": "original", "maxSeconds": 300, "ways": ["sheet"], "direct": "api", "account": "threads", "place": "post" },
+  { "id": "linkedin", "name": "LinkedIn", "group": "social", "shape": "square", "maxSeconds": 600, "ways": ["sheet"], "direct": "api", "account": "linkedin", "place": "post" },
+  { "id": "telegram", "name": "Telegram", "group": "chats", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none", "directWhy": "Telegram has no way for another app to post a person's story or message for them" },
+  { "id": "anywhere", "name": "Somewhere else", "group": "other", "shape": "original", "maxSeconds": 600, "ways": ["sheet"], "direct": "none", "directWhy": "Any other app on the phone, through its share sheet" }
  ],
  "events": {
   "video.shared_out": "a member made a file of their own video, or of a video whose creator lets people save it (with the creator's @username under the mark), for another platform; records the platform, shape and number of parts only, never where it was posted or who saw it"
+ },
+ "accounts": {
+  "what": "The accounts a member can connect for direct posting, each through the platform's official sign-in and publishing interface. Keys (client id and secret) live in the vault as share.<account>.clientId and share.<account>.clientSecret; without them the account says Not set up yet.",
+  "returnPath": "/v1/share/links/{account}/back",
+  "stateMinutes": 10,
+  "tiktok": {
+   "name": "TikTok",
+   "authorize": "https://www.tiktok.com/v2/auth/authorize/",
+   "token": "https://open.tiktokapis.com/v2/oauth/token/",
+   "scopes": ["user.info.basic", "video.publish"],
+   "pkce": true,
+   "clientIdParam": "client_key",
+   "scopeJoin": ",",
+   "needs": "TikTok's audit of the Content Posting API (Direct Post); until then posts can only be private",
+   "limits": "about 15 posts a day per creator, shared across all apps",
+   "privacyFromCreator": true
+  },
+  "instagram": {
+   "name": "Instagram",
+   "authorize": "https://www.instagram.com/oauth/authorize",
+   "token": "https://api.instagram.com/oauth/access_token",
+   "scopes": ["instagram_business_basic", "instagram_business_content_publish"],
+   "pkce": false,
+   "scopeJoin": ",",
+   "graph": "https://graph.instagram.com/v27.0",
+   "needs": "Meta's app review for instagram_business_content_publish",
+   "onlyFor": "Instagram professional accounts (creator or business); a personal account can switch to one for free in Instagram's settings",
+   "limits": "100 posts a day"
+  },
+  "facebook": {
+   "name": "Facebook",
+   "authorize": "https://www.facebook.com/v27.0/dialog/oauth",
+   "token": "https://graph.facebook.com/v27.0/oauth/access_token",
+   "scopes": ["pages_show_list", "pages_read_engagement", "pages_manage_posts"],
+   "pkce": false,
+   "scopeJoin": ",",
+   "graph": "https://graph.facebook.com/v27.0",
+   "upload": "https://rupload.facebook.com",
+   "needs": "Meta's app review for pages_manage_posts",
+   "onlyFor": "Facebook Pages you manage; Facebook lets no app post to a personal profile, so a profile uses the share screen",
+   "limits": "30 Reels a day per Page"
+  },
+  "youtube": {
+   "name": "YouTube",
+   "authorize": "https://accounts.google.com/o/oauth2/v2/auth",
+   "token": "https://oauth2.googleapis.com/token",
+   "scopes": ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"],
+   "pkce": true,
+   "scopeJoin": " ",
+   "extra": { "access_type": "offline", "prompt": "consent" },
+   "needs": "Google's audit of the YouTube Data API project; until then uploads can only be private",
+   "limits": "100 uploads a day for the whole project until Google raises it",
+   "shortsTag": "#Shorts"
+  },
+  "x": {
+   "name": "X",
+   "authorize": "https://x.com/i/oauth2/authorize",
+   "token": "https://api.x.com/2/oauth2/token",
+   "scopes": ["tweet.read", "tweet.write", "users.read", "media.write", "offline.access"],
+   "pkce": true,
+   "scopeJoin": " ",
+   "basicAuth": true,
+   "needs": "an X API plan that allows posting with media"
+  },
+  "linkedin": {
+   "name": "LinkedIn",
+   "authorize": "https://www.linkedin.com/oauth/v2/authorization",
+   "token": "https://www.linkedin.com/oauth/v2/accessToken",
+   "scopes": ["openid", "profile", "w_member_social"],
+   "pkce": false,
+   "scopeJoin": " ",
+   "version": "202611",
+   "needs": "LinkedIn's Share on LinkedIn product for the app"
+  },
+  "threads": {
+   "name": "Threads",
+   "authorize": "https://threads.net/oauth/authorize",
+   "token": "https://graph.threads.net/oauth/access_token",
+   "scopes": ["threads_basic", "threads_content_publish"],
+   "pkce": false,
+   "scopeJoin": ",",
+   "graph": "https://graph.threads.net/v1.0",
+   "needs": "Meta's app review for threads_content_publish; until then only YuhShi's own test accounts",
+   "limits": "250 posts a day"
+  }
  }
 }

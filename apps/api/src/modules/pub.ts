@@ -20,6 +20,7 @@ import { sendVideo } from './exchanges';
 import { decidePhoto } from './photos';
 import { checkSound, soundSections } from './rights';
 import { scanVideo } from './videos';
+import { teamHours } from '../org-hours';
 import { livePicture, pruneLive, sendLivePicture, sendPicture, sweepLiveStills } from '../live-pictures';
 
 /**
@@ -76,14 +77,18 @@ export async function pubPool(db: Pick<Db, 'query'>, userId: string): Promise<{ 
 
 /** The pool's YuhPub minutes for this calendar month: what its plan includes, what it used, and bought minutes left. */
 async function poolMinutes(db: Pick<Db, 'query'>, userId: string, now: Date): Promise<{ included: number; usedMonth: number; bought: number; people: string[] }> {
-  const pool = await pubPool(db, userId);
+  // A seat in a business: its team's hours together, and the bought ones of this person alone (org-hours.ts).
+  const team = await teamHours(db, userId, now);
+  const pool = team ? { owner: userId, people: [userId] } : await pubPool(db, userId);
   const owner = (await db.query<Member>('SELECT id, pass_plan AS plan, country, age_checked_at FROM users WHERE id = $1', [pool.owner]))[0];
   const plan = owner?.plan ?? 'free';
   const tier = (plan in planAllowances ? plan : ['team', 'business', 'enterprise'].includes(plan) ? 'org' : 'free') as keyof typeof planAllowances | 'org';
   const band = ((owner?.country && placeByCode(owner.country)?.priceBand) || 'A') as keyof typeof liveRules.hoursShareByBand;
-  const included = tier === 'org' ? liveRules.orgHoursPerSeat * 60 : liveHoursFor(tier, band) * 60;
+  const included = team ? team.included : tier === 'org' ? liveRules.orgHoursPerSeat * 60 : liveHoursFor(tier, band) * 60;
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const usedMonth = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(used_minutes), 0) AS n FROM pub_streams WHERE host_id = ANY($1) AND started_at >= $2', [pool.people, monthStart]))[0]?.n ?? 0);
+  const usedMonth = Number((await (team
+    ? db.query<{ n: number | string }>('SELECT coalesce(sum(used_minutes), 0) AS n FROM pub_streams WHERE org_id = $1 AND started_at >= $2', [team.orgId, monthStart])
+    : db.query<{ n: number | string }>('SELECT coalesce(sum(used_minutes), 0) AS n FROM pub_streams WHERE host_id = ANY($1) AND org_id IS NULL AND started_at >= $2', [pool.people, monthStart])))[0]?.n ?? 0);
   // Bought minutes never end with the month: everything bought by the pool's people, less what they used of it.
   const boughtAll = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(minutes), 0) AS n FROM pub_hour_credits WHERE user_id = ANY($1)', [pool.people]))[0]?.n ?? 0);
   const spent = Number((await db.query<{ n: number | string }>('SELECT coalesce(sum(minutes), 0) AS n FROM pub_hour_spent WHERE user_id = ANY($1)', [pool.people]))[0]?.n ?? 0);
@@ -210,7 +215,7 @@ export function pubModule(ctx: AppContext) {
       if (!m) return reply;
       const can = planCanGoLive(m.plan);
       const live = (await db.query<{ id: string }>('SELECT id FROM pub_streams WHERE host_id = $1 AND ended_at IS NULL LIMIT 1', [m.id]))[0]?.id ?? null;
-      return reply.send({ ok: true, plan: can ? 'ok' : 'needs-plus', ageChecked: Boolean(m.age_checked_at), minutesLeft: can ? await minutesLeft(db, m, ctx.now()) : 0, shared: can ? (await pubPool(db, m.id)).people.length > 1 : false, live, roomsOpen: Boolean(await roomServer(ctx)) });
+      return reply.send({ ok: true, plan: can ? 'ok' : 'needs-plus', ageChecked: Boolean(m.age_checked_at), minutesLeft: can ? await minutesLeft(db, m, ctx.now()) : 0, shared: can ? (await teamHours(db, m.id, ctx.now())) !== null || (await pubPool(db, m.id)).people.length > 1 : false, team: can && (await teamHours(db, m.id, ctx.now())) !== null, live, roomsOpen: Boolean(await roomServer(ctx)) });
     });
 
     // Go live.
@@ -234,6 +239,8 @@ export function pubModule(ctx: AppContext) {
         `INSERT INTO pub_streams (id, host_id, title, audience, except_ids, invited_ids, country, keep_replay, started_at, counted_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
         [id, m.id, title, audience, audience === 'private' ? [] : ids(req.body?.except), audience === 'private' ? invited : [], m.country, req.body?.keepReplay === true, t.toISOString()],
       );
+      const team = await teamHours(db, m.id, t);
+      if (team) await db.query('UPDATE pub_streams SET org_id = $2 WHERE id = $1', [id, team.orgId]);
       await db.query('INSERT INTO pub_people (stream_id, user_id, joined_at, seen_at, on_screen) VALUES ($1, $2, $3, $3, true)', [id, m.id, t.toISOString()]);
       // "Important", once a week (Keep up settings, improvement 32).
       const important = req.body?.important === true && (await markImportant(db, m.id, id, t));

@@ -1,0 +1,72 @@
+"""Console screen checks of M's own tabs: YuhCheck, the safety team's desk (registers/yuhcheck.v1.json).
+
+    (cd apps/console && npx next start -p 3199 &)
+    CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m.py [out-dir]
+"""
+import json
+import os
+import sys
+
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.environ.get('CONSOLE', 'http://127.0.0.1:3199/staff')
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-console-m'
+os.makedirs(OUT, exist_ok=True)
+CHECK = open(os.path.join(HERE, '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0]
+IDS = ['links', 'files', 'pictures', 'videos', 'sound', 'words', 'sale', 'check-ins', 'calls', 'age', 'names', 'sellers']
+AT = '2026-12-24T09:12:00.000Z'
+
+
+def desk(state):
+    full = state in ('full', 'stop')
+    q = lambda n, s=0: {'waiting': n, 'oldest': AT if n else None, 'stopped': s}
+    return {
+        'ok': True, 'running': {i: full or i not in ('links', 'files', 'age', 'sellers') for i in IDS},
+        'files': {**q(3, 2), 'service': 'clamav' if full else None, 'unsure': 4 if full else 0, 'day': 812}, 'pictures': q(2, 1), 'videos': q(0),
+        'links': {'partner': full, 'day': 1204, 'blocked': 17},
+        'reported': [{'host': 'free-gifts-for-yuhshi-members.example', 'urls': ['https://free-gifts-for-yuhshi-members.example/claim/2026/december?from=chat', 'https://free-gifts-for-yuhshi-members.example/login'], 'people': 3, 'at': AT, 'verdict': None}] if full else [],
+        'sites': [{'host': 'prize-wheel.example', 'verdict': 'blocked', 'why': 'Asks for card numbers', 'at': AT, 'ask': None, 'ask_why': None},
+                  {'host': 'kumasi-weavers.example', 'verdict': 'blocked', 'why': 'Reported by mistake', 'at': AT, 'ask': 'off', 'ask_why': 'The owner wrote to YuhSupport; the site is a weaving school'},
+                  {'host': 'museum-of-everyday-things.example', 'verdict': None, 'why': '', 'at': AT, 'ask': 'trusted', 'ask_why': 'A national museum'}] if full else [],
+    }
+
+
+problems = {}
+with sync_playwright() as p:
+    browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
+    for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
+        for state in ('full', 'new', 'error', 'stop'):
+            ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
+            page = ctx.new_page()
+            found = []
+            page.on('pageerror', lambda e: found.append(str(e)))
+
+            def handle(route, request, state=state):
+                url = request.url
+                if 'whoami' in url:
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety']}
+                elif '/internal/v1/yuhcheck' in url:
+                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else desk(state)
+                else:
+                    data = {'ok': True, 'items': [], 'videos': [], 'connectors': [], 'waiting': []}
+                route.fulfill(status=503 if data['ok'] is False else 200, content_type='application/json', body=json.dumps(data))
+
+            page.route('**/internal/v1/**', handle)
+            page.goto(BASE)
+            page.get_by_role('tab', name='YuhCheck').click()
+            page.get_by_role('alert').first.wait_for() if state == 'error' else page.get_by_text('Blocked and trusted sites').wait_for()
+            if d == 'rtl':
+                page.evaluate("document.documentElement.dir = 'rtl'")
+            if state == 'stop':  # a block without a reason
+                page.get_by_role('button', name='Block it').first.click()
+                page.locator('p.error').wait_for()
+            page.wait_for_timeout(200)
+            name = f'yuhcheck-{state}-{width}-{scheme}-{d}-x{zoom}'
+            found += page.evaluate(CHECK)
+            page.screenshot(path=f'{OUT}/{name}.png', full_page=True)
+            if found:
+                problems[name] = found
+            ctx.close()
+print(json.dumps(problems, indent=1, ensure_ascii=False))
+sys.exit(1 if problems else 0)

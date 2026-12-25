@@ -6,11 +6,11 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { planAllowances, planNames, planPrices } from '@yuhshi/contracts';
+import { planNames, planPrices } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
 import type { PlanTier } from '@yuhshi/registers/billing';
-import { points as POINTS } from '@yuhshi/registers/points';
+import { planPoints } from '@yuhshi/registers/plan-points';
 import { iconSize, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Icon, Row, Segmented, Skeleton, Text, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
@@ -207,28 +207,6 @@ export function Plans({ nav }: { nav: Navigate }) {
       </AppSheet>
     </Page>
   );
-}
-
-/** What each plan adds, read from the registers and contracts the features use. */
-export function planPoints(w: ReturnType<typeof useApp>['w'], tier: Paid, hours: number, seats: number): string[] {
-  const n = (x: number) => w.number(x);
-  const a = planAllowances[tier];
-  const share = (t: Paid) => w.t('plans.f.gifts', { share: w.number(POINTS.gifts.receiverShare[t], { style: 'percent' }) });
-  const all = (t: 'plus' | 'pro' | 'max') => w.t('plans.includes', { plan: planNames.pass[t] });
-  const pub = w.tn('plans.f.pub', hours, { count: n(hours) });
-  const bonus = w.t('plans.f.points', { points: n(a.bonusPoints) });
-  switch (tier) {
-    case 'plus':
-      return [w.t('plans.f.hopHd'), w.t('plans.f.goVideo'), pub, bonus];
-    case 'pro':
-      return [all('plus'), w.t('plans.f.cash'), pub, bonus];
-    case 'max':
-      return [all('pro'), share('max'), pub, bonus];
-    case 'fam':
-      return [w.t('plans.f.seats', { n: n(seats), others: n(seats - 1) }), all('max'), w.t('plans.f.pubShared', { hours: n(hours) }), w.t('plans.f.pointsShared', { points: n(a.bonusPoints) })];
-    case 'life':
-      return [w.t('plans.f.life'), all('pro'), share('life'), pub, w.t('plans.f.welcome', { points: n(POINTS.lifeWelcome) })];
-  }
 }
 
 function PlanCard({ item, currency, hours, seats, onGet }: { item: Item; currency: string; hours: number; seats: number; onGet: () => void }) {

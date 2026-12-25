@@ -18,7 +18,7 @@ reg() { python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(eval(
 # Project ids are worldwide: if Google says one is taken, run again with STAGING_PROJECT=... LIVE_PROJECT=... set.
 staging="${STAGING_PROJECT:-$(reg "d['projects']['staging']")}"
 live="${LIVE_PROJECT:-$(reg "d['projects']['live']")}"
-apis="run.googleapis.com sqladmin.googleapis.com secretmanager.googleapis.com storage.googleapis.com compute.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com dns.googleapis.com translate.googleapis.com billingbudgets.googleapis.com cloudresourcemanager.googleapis.com"
+apis="run.googleapis.com sqladmin.googleapis.com secretmanager.googleapis.com storage.googleapis.com compute.googleapis.com artifactregistry.googleapis.com iamcredentials.googleapis.com sts.googleapis.com dns.googleapis.com translate.googleapis.com webrisk.googleapis.com billingbudgets.googleapis.com cloudresourcemanager.googleapis.com"
 
 for p in "$staging" "$live"; do
   gcloud projects describe "$p" >/dev/null 2>&1 || gcloud projects create "$p" --name="$p"

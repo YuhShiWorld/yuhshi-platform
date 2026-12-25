@@ -1,0 +1,48 @@
+{
+ "id": "yuhcheck",
+ "version": 1,
+ "source": "Owner, 2026-12-24, 21:48: \"the checking service is YuhCheck as name officially. Add all services that fall under this YuhCheck plus all possible improvements and build fully\". YuhCheck was the check-in in calls (owner, 2026-12-08 and 2026-12-16); that stays exactly as it is and is one of its checks.",
+ "rule": "Everything YuhShi checks to keep people safe is one service with one name: YuhCheck. A check is on this list, says what it looks for and who decides, and says honestly when it isn't running yet. No screen calls a check by another name.",
+ "groups": ["things", "live", "people"],
+ "groupsAre": "What people share, what happens live, and who people are. Each group's checks are A to Z in the reader's language.",
+ "checks": [
+  { "id": "links", "group": "things", "icon": "link", "decides": "machine-person", "where": "Every address that leaves YuhShi, when it is opened", "in": "registers/yuhcheck.v1.json links; apps/api/src/check-links.ts", "needs": "sites" },
+  { "id": "files", "group": "things", "icon": "download", "decides": "machine", "where": "YuhMarket files, YuhWork files, mini apps, and a file someone checks themselves", "in": "registers/market.v1.json files.virusCheck; apps/api/src/market/file-check.ts", "needs": "scanner" },
+  { "id": "pictures", "group": "things", "icon": "photo", "decides": "machine-person", "where": "Every picture anyone adds", "in": "registers/image-scan.v1.json; packages/scan", "needs": null },
+  { "id": "videos", "group": "things", "icon": "video", "decides": "machine-person", "where": "Every video before anyone sees it", "in": "registers/video.v1.json; apps/api/src/video.ts", "needs": null },
+  { "id": "sound", "group": "things", "icon": "music", "decides": "machine-person", "where": "Sound in videos, YuhComments, YuhTurns and YuhPub replays", "in": "registers/rights.v1.json; apps/api/src/modules/rights.ts", "needs": null },
+  { "id": "words", "group": "things", "icon": "edit", "decides": "you", "where": "Words people write to each other", "in": "packages/scan/src/text.ts and Kind Words", "needs": null },
+  { "id": "sale", "group": "things", "icon": "market", "decides": "person", "where": "YuhMarket items, YuhStore apps, YuhWork services, paid YuhCourses, YuhAds, YuhCampaign briefs and YuhSurvey", "in": "each service's desk in the Console", "needs": null },
+  { "id": "check-ins", "group": "live", "icon": "safety", "decides": "you", "where": "YuhHop, YuhGo, G-YuhGo, and for the host in YuhPub, YuhEvents and YuhSpace rooms", "in": "registers/calls.v1.json yuhcheck", "needs": null },
+  { "id": "calls", "group": "live", "icon": "camera", "decides": "machine", "where": "The picture in YuhHop, on your own phone", "in": "registers/now.v1.json", "needs": null },
+  { "id": "age", "group": "people", "icon": "lock", "decides": "partner", "where": "Before meeting, writing to or calling someone", "in": "apps/api/src/modules/age.ts", "needs": "age" },
+  { "id": "names", "group": "people", "icon": "profile", "decides": "machine-person", "where": "Usernames", "in": "apps/api/src/blocked-words.ts and the look-alike review", "needs": null },
+  { "id": "sellers", "group": "people", "icon": "wallet", "decides": "partner", "where": "Anyone who is paid through YuhShi", "in": "registers/billing.v1.json payouts", "needs": "sellers" }
+ ],
+ "links": {
+  "source": "Master Blueprint L38 (approved 2026-12-08): every link that leaves YuhShi opens in a new tab (on phones, the phone's browser) after a notice that shows the site and what the check says: checked, unknown or blocked. YuhShi's own addresses open in place.",
+  "results": ["checked", "unknown", "blocked"],
+  "own": ["yuhshi.com"],
+  "blockedBecause": ["reported", "known-harmful", "look-alike", "number-address", "hidden-parts", "hides-where", "people-meet"],
+  "notes": ["not-private", "other-letters", "nearly-ours", "goes-on"],
+  "keptHours": { "checked": 24, "unknown": 24, "blocked": 24 },
+  "maxHops": 3,
+  "hopTimeoutMs": 3000,
+  "waitMs": 8000,
+  "perMinute": 30,
+  "partner": "google-web-risk",
+  "partnerGets": "The address without anything after its ? or #, and never who asked. It is asked once a day for an address at most.",
+  "notKept": "Who opened or checked an address. Only the address's fingerprint and what the check said are kept, for a day.",
+  "dontAskAgain": "Only for a site that YuhShi, a business or an app linked to, never for an address another person sent; kept on that device only, and never when the check says anything but checked or unknown.",
+  "reports": { "perDay": 20 },
+  "sites": { "block": "one person from YuhShi", "undo": "a second person", "trust": "a second person" }
+ },
+ "own": {
+  "what": "Someone can check a file they got anywhere before they open it. It is read by the virus check, forgotten at once, and only what it said is kept for a day.",
+  "maxBytes": 26214400,
+  "perDay": 10,
+  "keptHours": 24
+ },
+ "never": ["used for ads, YuhInsights, matching or recommendations", "a score, badge or rank for a person", "shown to anyone but the person whose thing it is and YuhShi's safety team", "a promise that something is safe"],
+ "waitsFor": ["The virus check's own server and the list of known harmful sites (google-web-risk): both come with the owner's Google Cloud account. Until then files and links say so.", "Real phones for YuhHop's picture check (claude/real-phone-checks.md)"]
+}

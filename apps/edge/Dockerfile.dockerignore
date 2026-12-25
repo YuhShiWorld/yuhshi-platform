@@ -1,0 +1,10 @@
+# The web image (apps/edge/Dockerfile) builds everything it serves itself.
+**/node_modules
+**/dist
+**/.next
+**/.expo
+.git
+.github
+.ffmpeg
+**/test
+**/checks

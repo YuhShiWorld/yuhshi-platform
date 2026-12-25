@@ -22,7 +22,7 @@ import { laneTabs, type LaneTab } from './lanes/index';
 
 type Phase = 'loading' | Gate | 'ready';
 type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights' | LaneTab['id'];
-export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'translation' | 'culture';
+export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation' | 'culture';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -42,6 +42,8 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   // The build sessions' own tabs (components/lanes).
   ...laneTabs,
 ];
+/** Where someone starts: the first of these their roles open, so nobody lands on a tab they may not see. */
+const FIRST: Role[] = ['safety', 'legal', 'support', 'blog', 'feedback', 'content', 'translation'];
 
 /**
  * The private side (L21): staff paste keys once, test, switch countries on and go live with a second
@@ -75,7 +77,8 @@ export function Console() {
     setRoles(mine as Role[]);
     // Safety-only reviewers never load partner data they may not see.
     if (!mine.includes('connections')) {
-      setTab((t) => (t === 'partners' || t === 'country' ? (mine.includes('safety') ? 'reports' : mine.includes('legal') ? 'legal' : mine.includes('blog') ? 'blog' : mine.includes('feedback') ? 'feedback' : mine.includes('translation') ? 'translation' : 'legal') : t));
+      // The first tab they may open, whichever role they have.
+      setTab((t) => (ALL_TABS.some((x) => x.id === t && mine.includes(x.role)) ? t : (FIRST.map((r) => ALL_TABS.find((x) => x.role === r && mine.includes(r))?.id).find(Boolean) ?? t)));
       setPhase('ready');
       return true;
     }

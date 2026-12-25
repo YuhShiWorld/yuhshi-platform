@@ -112,6 +112,11 @@ STATES = [
     ('m1-support-merged', '/support', True, 'm1-support-merged'),
     ('m1-support-assist', '/support', True, 'm1-support-assist'),
     ('m1-support-guess', '/support/write', True, 'm1-support-guess'),
+    ('m1-support-live', '/support', True, 'm1-support-live'),
+    ('m1-support-live-wait', '/support', True, 'm1-support-live-wait'),
+    ('m1-support-live-menu', '/support', True, 'm1-support-live-menu'),
+    ('m1-support-live-fold', '/support', True, 'm1-support-live-fold'),
+    ('m1-support-live-away', '/support', True, 'm1-support-live-away'),
     ('m1-help', '/help', True, None),
     ('m1-help-answer', '/help', True, 'm1-help-answer'),
     ('m1-help-find', '/help', True, 'm1-help-find'),
@@ -290,6 +295,21 @@ def answer(api, method, path, req):
         m = lambda n, mine, at, words, **more: {'id': f'spm_{n}', 'mine': mine, 'words': words, 'translated': False, 'photo': None, 'checking': False, 'at': at, 'fresh': False, **more}
         if setup == 'm1-support-merged':
             return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': {'id': 'sup_3', 'number': 'YS-4K7QW3'}, 'messages': []}
+        if setup.startswith('m1-support-live'):
+            e = lambda n, at, kind, name=None, to=None, team=None: {'id': f'spe_{n}', 'kind': kind, 'name': name, 'to': to, 'team': team, 'at': f'2026-12-23T07:{at}.000Z'}
+            live = lambda state, *names, **more: {'state': state, 'names': list(names), 'leave': False, 'tell': False, 'other': False, **more}
+            base = {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'payments', 'state': 'open', 'stars': None, 'here': True, 'writing': False, 'reopen': False, 'merged': None, 'known': False}
+            asked = m(1, True, '2026-12-23T07:00:00.000Z', 'My YuhPass was paid twice this morning. I only pressed Pay once. How do I sign out until it is fixed?', sign='read')
+            hello = m(2, False, '2026-12-23T07:03:00.000Z', 'Hello Kofi, I’m John. I can see both payments. Let me look at the second one.', by='John')
+            start = [e(1, '00:10', 'looking'), e(2, '01:00', 'next')]
+            if setup == 'm1-support-live-wait':
+                return 200, {**base, 'known': True, 'live': live('queue', leave=True), 'events': [e(1, '00:10', 'looking'), e(2, '01:00', 'queue')], 'messages': [{**asked, 'sign': 'received'}]}
+            if setup == 'm1-support-live-away':
+                return 200, {**base, 'live': live('away'), 'events': [*start, e(3, '02:00', 'joined', 'John'), e(4, '05:00', 'lost', 'John'), e(5, '05:01', 'nobody')], 'messages': [asked, hello]}
+            passed = [e(3, '02:00', 'joined', 'John'), e(4, '05:00', 'passing', 'John', team='payments'), e(5, '06:00', 'moved', 'John', 'Mercy', 'payments'), e(6, '06:01', 'fresh', 'Mercy')]
+            if setup == 'm1-support-live-fold':
+                return 200, {**base, 'live': live('on', 'Mercy', 'Aisha'), 'events': [*start, *passed, e(7, '06:10', 'both'), e(8, '06:20', 'senior', 'Aisha')], 'messages': [asked, m(3, False, '2026-12-23T07:08:00.000Z', 'The second payment goes back to your card today.', by='Aisha', translated=True, original='Le deuxième paiement revient sur votre carte aujourd’hui.')]}
+            return 200, {**base, 'writing': True, 'live': live('on', 'Mercy', other=True), 'events': [*start, *passed], 'messages': [asked, hello, m(3, False, '2026-12-23T07:07:00.000Z', 'Hello Kofi, I’m Mercy. I’ve read everything above. I’m sending the second payment back now.', by='Mercy')]}
         if setup == 'm1-support-assist':
             return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'account', 'state': 'open', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': None, 'follows': 'YS-4K7QW3', 'messages': [
                 m(1, True, '2026-12-23T07:00:00.000Z', 'How do I sign out of YuhShi on my sister’s tablet? I used it at her house in Bafoussam yesterday.', sign='received')]}
@@ -663,6 +683,15 @@ def prepare(page, setup):
         page.get_by_test_id('support-topic-guess').wait_for()
         page.evaluate("document.activeElement.blur()")
         page.wait_for_timeout(600)
+        return
+    if setup.startswith('m1-support-live'):
+        page.get_by_test_id('support-case-sup_2').click()
+        page.get_by_test_id({'m1-support-live-wait': 'support-assist-no', 'm1-support-live-away': 'support-line-nobody', 'm1-support-live-fold': 'support-earlier'}.get(setup, 'support-line-fresh')).wait_for()
+        if setup == 'm1-support-live-menu':
+            page.get_by_test_id('support-more').click()
+            page.get_by_test_id('support-other').wait_for()
+        if setup == 'm1-support-live-fold':
+            page.get_by_test_id('support-original').click()
         return
     if setup in ('m1-support-case', 'm1-support-closed', 'm1-support-old', 'm1-support-merged', 'm1-support-assist'):
         page.get_by_test_id('support-case-sup_2').click()

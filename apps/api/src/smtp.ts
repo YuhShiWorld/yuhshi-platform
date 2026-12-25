@@ -1,6 +1,6 @@
 import { connect as tlsConnect } from 'node:tls';
 import { randomUUID } from 'node:crypto';
-import { render, type EmailProvider, type OutgoingEmail, type SentEmail } from '@yuhshi/providers';
+import { render, vaultName, type EmailProvider, type OutgoingEmail, type SentEmail, type SecretVault } from '@yuhshi/providers';
 
 /**
  * Real email through any email company, by SMTP over TLS (build session M1, owner 2026-12-24: "Finish this"). Every
@@ -132,4 +132,24 @@ export class SmtpEmailProvider implements EmailProvider {
 export function smtpFromSettings(env: Record<string, string | undefined>): SmtpEmailProvider | null {
   if (!env.SMTP_HOST) return null;
   return new SmtpEmailProvider({ host: env.SMTP_HOST, ...(env.SMTP_PORT ? { port: Number(env.SMTP_PORT) } : {}), user: env.SMTP_USER ?? '', password: env.SMTP_PASSWORD ?? '' });
+}
+
+/**
+ * The email company staff connected in the Console (registers/connectors.v1.json `email-company`), read again within a
+ * minute of a change; the settings above, or `none`, while nobody has.
+ */
+export class ConnectedEmail implements EmailProvider {
+  readonly name = 'connected';
+  private kept: { at: number; provider: EmailProvider } | null = null;
+  constructor(private readonly vault: Pick<SecretVault, 'get'>, private readonly environment: 'test' | 'live', private readonly none: EmailProvider, private readonly make: (s: SmtpSettings) => EmailProvider = (s) => new SmtpEmailProvider(s), private readonly now: () => number = Date.now) {}
+  private async provider(): Promise<EmailProvider> {
+    if (this.kept && this.now() - this.kept.at < 60_000) return this.kept.provider;
+    const [host, port, user, password] = await Promise.all(['host', 'port', 'user', 'password'].map((f) => this.vault.get(vaultName('email-company', this.environment, f)).catch(() => undefined)));
+    const provider = host && user && password ? this.make({ host, user, password, ...(Number(port) ? { port: Number(port) } : {}) }) : this.none;
+    this.kept = { at: this.now(), provider };
+    return provider;
+  }
+  async send(email: OutgoingEmail): Promise<void> {
+    return (await this.provider()).send(email);
+  }
 }

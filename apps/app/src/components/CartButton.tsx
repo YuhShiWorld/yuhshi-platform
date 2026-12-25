@@ -10,8 +10,8 @@ import { announcePlayback, Button, IconButton, Text, useTheme, type IconName } f
 import { addToCart, openCart, useCart } from '../cart';
 import { useApp } from '../context';
 
-/** YuhCart's icon, in one place: the shopping bag until the icon set has a cart of its own. */
-export const CART_ICON: IconName = 'market';
+/** YuhCart's icon, in one place (yuhshi-icons, `cart`). */
+export const CART_ICON: IconName = 'cart';
 
 /** "Add to YuhCart", then "In YuhCart", which opens it. Never bigger or louder than Buy beside it. */
 export function AddToCart({ kind, id, qty, title, fullWidth, size = 'md', testID = 'cart-add' }: { kind: CartKind; id: string; qty?: number; title?: string; fullWidth?: boolean; size?: 'sm' | 'md'; testID?: string }) {

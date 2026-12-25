@@ -87,7 +87,7 @@ export const planPrices = {
     /** YuhAddon Certificate: language milestone and course completion. */
     languageCertificate: 499,
     courseCertificate: 999,
-    /** YuhAddon Event Extras, per event: room for 1,000 instead of 100 (registers/events.v1.json), recording and translated captions. */
+    /** YuhAddon Event Extras, per event: room for 1,000 instead of 100 (registers/events.v1.json), and a recording. Captions, also translated, are free for everyone and never part of it (owner, 2026-12-24). */
     eventExtras: 999,
     /** YuhAddon YuhPub Hours: 10 more hours of YuhPub (owner, 2026-12-09: "Live" is now "YuhPub"). */
     liveHours: { price: 899, hours: 10 },

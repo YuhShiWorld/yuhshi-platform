@@ -1,0 +1,23 @@
+{
+  "name": "@yuhshi/edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What stands at app.yuhshi.com and yuhshi.com (registers/hosting.v1.json web): the app's files, the Console, the public site and the way to the API.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.json --noEmit",
+    "start": "node --import tsx src/main.ts"
+  },
+  "dependencies": {
+    "@yuhshi/registers": "workspace:*",
+    "@yuhshi/tokens": "workspace:*",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.2"
+  }
+}

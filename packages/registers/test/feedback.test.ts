@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import navigation from '../../../registers/navigation.v1.json';
+import support from '../../../registers/support.v1.json';
 import universal from '../../../registers/universal.v1.json';
 import { feedback, groupShown, mayAskRating, routeFor, screenshotAllowed, serviceFor, SERVICES } from '../src/feedback';
 
@@ -20,6 +21,13 @@ describe('rule "yuhfeedback" (B26, LOCKED)', () => {
     expect(groupShown(4)).toBe(false);
     expect(groupShown(5)).toBe(true);
     expect(feedback.privacy).toMatchObject({ sold: false, ads: false, analyticsText: false, anonymous: true, delete: true, download: true });
+  });
+
+  it('"Something’s not working" goes to YuhSupport with a topic it knows', () => {
+    for (const [service, topic] of Object.entries(feedback.notWorking.topics)) {
+      expect(SERVICES).toContain(service);
+      expect(support.topics).toContain(topic);
+    }
   });
 
   it('asks "Rate this" gently: never in calls, videos, money or sign-in, the first 7 days, quiet hours, twice a week or twice a feature', () => {

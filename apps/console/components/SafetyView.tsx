@@ -128,7 +128,7 @@ function ReportedMessage({ id, person }: { id: string; person: string | null }) 
   if (!shown)
     return (
       <div className="stack-sm">
-        <button type="button" className="button" disabled={busy} onClick={() => void open()} data-testid={`open-message-${id}`}>
+        <button type="button" className="button primary" disabled={busy} onClick={() => void open()} data-testid={`open-message-${id}`}>
           {busy ? 'Opening' : 'Open the message'}
         </button>
         <p className="muted small">Your look is recorded.</p>

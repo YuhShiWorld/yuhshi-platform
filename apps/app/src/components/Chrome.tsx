@@ -11,6 +11,7 @@ import { Banner, cardLift, CreateMark, move, useOnVideoShadow, GlassButton, Rail
 import { ClosedHere } from '../closed-here';
 import { useApp } from '../context';
 import type { Tab } from '../nav';
+import { useDayOn } from '../day';
 import { useUnread } from '../dots';
 
 /** Wide screens get a side rail and centred content (Navigation Framework: list and detail on big screens). */
@@ -259,6 +260,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
   const wide = useWide();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const dayOn = useDayOn();
   const { edge } = useSpacing();
   // While someone types on a touch screen the bottom bar steps aside, so what is typed in sits on the keyboard like
   // the comments bar (owner, 2026-12-11; rule "keyboard"). The side rail on wide screens stays.
@@ -417,7 +419,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
     >
       {wide ? (
         <View style={{ alignItems: 'center', paddingBottom: space.lg }}>
-          <Logo surface="app-header" height={space.xxxl} emblemOnly />
+          <Logo surface="app-header" height={space.xxxl} emblemOnly ring={dayOn} />
         </View>
       ) : null}
       {order}

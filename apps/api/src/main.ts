@@ -9,7 +9,7 @@ import { buildServer } from './server';
 import { S3FileStore } from './s3-files';
 import { sealedVault } from './sealed-vault';
 import { ffmpegBuild } from './video';
-import { smtpFromSettings } from './smtp';
+import { ConnectedEmail, smtpFromSettings } from './smtp';
 
 const url = process.env.DATABASE_URL;
 const production = process.env.NODE_ENV === 'production';
@@ -56,8 +56,8 @@ const app = await buildServer({
   vault,
   ...(files ? { files } : {}),
   providers: {
-    // Real email once SMTP_HOST, SMTP_USER and SMTP_PASSWORD are set (any email company); never in code.
-    email: smtpFromSettings(process.env) ?? new TestEmailProvider(),
+    // Real email once an email company is connected in the Console, or with SMTP_HOST, SMTP_USER and SMTP_PASSWORD; never in code.
+    email: new ConnectedEmail(vault, environment, smtpFromSettings(process.env) ?? new TestEmailProvider()),
     ageCheck: new TestAgeCheckProvider(),
     // The partners' own payments once they are switched on; the test payments until then (M5, pay-partners).
     payments: partners ? partnerPayments(partners) : new TestPaymentsProvider(),
@@ -72,6 +72,8 @@ const app = await buildServer({
   environment,
   ownerUserIds: (process.env.YUHSHI_OWNER_USER_IDS ?? '').split(',').filter(Boolean),
   logger: true,
+  // HTTP/2 from a host that ends TLS itself (Cloud Run, set by deploy.sh): without it one upload may hold at most 32 MiB there.
+  h2c: process.env.YUHSHI_H2C === '1',
 });
 // The 90-day media rule (G9) runs every hour; it is safe to run twice.
 setInterval(() => void app.jobs.expireMedia().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();

@@ -1425,7 +1425,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
           {pubMe?.plan === 'ok' ? (
             <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
               {/* A YuhPass Fam's minutes are the family's together; bought minutes carry on past the month (pub.v1.json hours). */}
-              <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.tn(pubMe.shared ? 'pub.minutesShared' : 'pub.minutesLeftNow', pubMe.minutesLeft)}</Text>
+              <Text variant="meta.footnote" color={cinema.ink} testID="create-live-minutes">{w.tn(pubMe.team ? 'pub.minutesTeam' : pubMe.shared ? 'pub.minutesShared' : 'pub.minutesLeftNow', pubMe.minutesLeft)}</Text>
               {pubMe.minutesLeft <= PUB.warnMinutesLeft ? <Button size="sm" variant="secondary" icon="live" label={w.t('pub.addHours')} disabled={offline} onPress={() => void buy({ kind: 'hours', id: 'liveHours' }).then(() => void refreshPubMe())} testID="create-live-add-hours" /> : null}
             </View>
           ) : null}

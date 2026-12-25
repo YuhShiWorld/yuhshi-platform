@@ -38,6 +38,8 @@ export const m4Parts = {
     glass: 'rgba(255, 255, 255, 0.06)', glassLine: 'rgba(255, 255, 255, 0.14)', tileImage: 'linear-gradient(180deg, #2B2170, #17163A)',
     track: 'rgba(255, 255, 255, 0.14)', trackImage: 'linear-gradient(90deg, #FF8A3D, #20C6B2 50%, #7860E8)', trackHeight: 14, knob: 22,
     ray: '#BFB6FF', rayOpacity: 0.1, raysMs: 30_000,
+    /** The slow ring round the emblem on the day (L37): its size against the logo's height, its line, one turn. The emblem itself never changes. */
+    ring: { size: 1.5, line: 0.055, ms: 24_000, colours: ['#5141D7', '#7860E8', '#20C6B2', '#FF8A3D'] },
     globe: { sea: ['#3A2F8F', '#120F33'], edge: '#4B3FB0', dot: '#BFB6FF', halo: '#7860E8', route: ['#20C6B2', '#FFFFFF', '#FF8A3D'], white: '#FFFFFF' }, globeSize: 292, routeMs: 3000, pulseMs: 2400,
     ink: '#17192A', stamp: 220, stampSmall: 72, badge: 26,
     twoColumns: 860, sideBySide: 560, heroMin: 420,

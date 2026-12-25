@@ -4,6 +4,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify';
 import type { AppContext } from '../server';
+import { m } from './m';
 import { m1 } from './m1';
 import { m2 } from './m2';
 import { m3 } from './m3';
@@ -16,4 +17,4 @@ export interface Lane {
   jobs: Array<{ name: string; every: number; run: (ctx: AppContext) => Promise<unknown> }>;
 }
 
-export const lanes: readonly Lane[] = [m1, m2, m3, m4, m5];
+export const lanes: readonly Lane[] = [m1, m2, m3, m4, m5, m];

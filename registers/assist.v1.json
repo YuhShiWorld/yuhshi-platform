@@ -139,6 +139,10 @@
    "screen": "profile.letter"
   },
   {
+   "id": "yuhcheck",
+   "screen": "settings.yuhcheck"
+  },
+  {
    "id": "support",
    "screen": "profile.support"
   },

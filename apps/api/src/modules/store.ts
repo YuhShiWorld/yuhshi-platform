@@ -748,7 +748,7 @@ export function storeModule(ctx: AppContext) {
       if (!x) return reply;
       const need = missing(x.a);
       if (need.length) return fail(reply, 'invalid', 'Finish the parts marked below first.', { field: need[0]! });
-      if (await anyHarmful(ctx.db, [x.a.code_key])) return fail(reply, 'invalid', 'The virus check found something harmful in this file. Add a clean one.', { field: 'code' });
+      if (await anyHarmful(ctx.db, [x.a.code_key])) return fail(reply, 'invalid', 'YuhCheck found something harmful in this file. Add a clean one.', { field: 'code' });
       if (!x.a.price.free && !(await ctx.db.query('SELECT 1 FROM market_sellers WHERE user_id = $1 AND approved_at IS NOT NULL', [x.m.id])).length) return fail(reply, 'forbidden', 'Finish the seller checks before an app can have a price. You can offer it free until then.', { field: 'checks' });
       await ctx.db.query("UPDATE store_apps SET state = 'waiting', decline_reason = NULL, sent_at = $2, updated_at = $2 WHERE id = $1", [x.a.id, ctx.now().toISOString()]);
       return sendMine(reply, x.a.id);
