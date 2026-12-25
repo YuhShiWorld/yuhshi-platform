@@ -89,6 +89,13 @@ async function view(db: Db, k: Kept, me: string) {
   };
 }
 
+/** The newest approved artist's stamp for each place, with who drew it and what it means. */
+async function artistStamps(db: Db, places: string[]): Promise<Record<string, { id: string; artist: string; meaning: string }>> {
+  if (!places.length) return {};
+  const rows = await db.query<{ id: string; places: string[]; artist: string; meaning: string }>("SELECT id, places, artist, meaning FROM culture_lenses WHERE way = 'stamp' AND status = 'open' AND places && $1 ORDER BY changed_at", [places]);
+  return Object.fromEntries(rows.map((r) => [r.places[0]!, { id: r.id, artist: r.artist, meaning: r.meaning }]));
+}
+
 export function passportModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     app.get('/v1/passport', async (req, reply) => {
@@ -108,6 +115,8 @@ export function passportModule(ctx: AppContext) {
         cover,
         covers: [...FREE_COVERS, ...((await thanked(db, userId)) ? invites.covers.thanks : [])],
         moments,
+        // Stamps drawn by artists of the place itself, once two cultural advisors have said yes (lenses.ts).
+        art: await artistStamps(db, [...new Set(stamps.map((s) => s.country))]),
       });
     });
 
@@ -116,7 +125,7 @@ export function passportModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const k = (await ctx.db.query<Kept>('SELECT * FROM keepsakes WHERE id = $1 AND (a_id = $2 OR b_id = $2)', [req.params.id, userId]))[0];
-      const gone = () => fail(reply, 'notFound', 'This Fusion Moment isn’t available.');
+      const gone = () => fail(reply, 'notFound', 'This fusion moment isn’t available.');
       if (!k) return gone();
       const mineA = k.a_id === userId;
       const other = mineA ? k.b_id : k.a_id;

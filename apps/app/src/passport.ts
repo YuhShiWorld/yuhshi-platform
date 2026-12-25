@@ -14,11 +14,11 @@ export type Moment = {
   name: string | null;
   card: { possible: boolean; word: string | null; chosenBy: 'me' | 'them' | null; mine: boolean; both: boolean };
 };
-export type Passport = { stamps: Stamp[]; memories: Record<string, string>; cover: string; covers: string[]; moments: Moment[] };
+export type Passport = { stamps: Stamp[]; memories: Record<string, string>; cover: string; covers: string[]; moments: Moment[]; art: Record<string, { id: string; artist: string; meaning: string }> };
 const KEY = 'passport';
 
 /** An answer from before this version, or one half kept, never stops the page. */
-const whole = (d: Partial<Passport>): Passport => ({ stamps: d.stamps ?? [], memories: d.memories ?? {}, cover: d.cover ?? 'plain', covers: d.covers ?? ['plain'], moments: d.moments ?? [] });
+const whole = (d: Partial<Passport>): Passport => ({ stamps: d.stamps ?? [], memories: d.memories ?? {}, cover: d.cover ?? 'plain', covers: d.covers ?? ['plain'], moments: d.moments ?? [], art: d.art ?? {} });
 
 /** The passport as YuhShi has it, or as this device kept it (`kept`), or neither (`failed`). */
 export function usePassport(): { data: Passport | null; kept: boolean; failed: boolean; again: () => void; change: (f: (p: Passport) => Passport) => void } {

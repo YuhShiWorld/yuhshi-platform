@@ -3,8 +3,8 @@
  * Each is one picture for a screen reader, or none where words beside it say the same. Never mirrored: a map, a stamp and
  * a person's own drawing look the same in every language.
  */
-import { useEffect, useId, useMemo, useRef } from 'react';
-import { Animated, Easing, Pressable, View, type GestureResponderEvent } from 'react-native';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, SvgXml } from 'react-native-svg';
 import { dotsOf, dotsPath, fusionSvg, MAP_PLACES, middleOf, passport, placeStampSvg, seedOf, skySpots, type MapView, type StampKind } from '@yuhshi/registers/passport';
 import { motion, parts } from '@yuhshi/tokens';
@@ -18,10 +18,12 @@ const hidden = { accessibilityElementsHidden: true, importantForAccessibility: '
 const said = (label?: string) => (label ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label } : hidden);
 export const spectrumHue = (n: number): string => HUES[((n % HUES.length) + HUES.length) % HUES.length]!;
 
-export function PlaceStamp({ code, kind, size = P.stamp, label }: { code: string; kind: StampKind; size?: number; label?: string }) {
+/** `art`: the stamp an artist of the place drew, once advisors approved it. Until it is in, or without a connection, YuhShi's own shows. */
+export function PlaceStamp({ code, kind, size = P.stamp, label, art }: { code: string; kind: StampKind; size?: number; label?: string; art?: string }) {
+  const [there, setThere] = useState(false);
   const { scheme } = useTheme();
   const xml = useMemo(() => placeStampSvg({ code, kind, size, inks: P.inks[scheme], font: `${fontFamilyFor(700)}, Figtree, system-ui, sans-serif` }), [code, kind, size, scheme]);
-  return <View style={{ width: size, height: size, direction: 'ltr' }} {...said(label)}><SvgXml xml={xml} width={size} height={size} /></View>;
+  return <View style={{ width: size, height: size, direction: 'ltr' }} {...said(label)}>{art && there ? null : <SvgXml xml={xml} width={size} height={size} />}{art ? <Image source={{ uri: art }} onLoad={() => setThere(true)} onError={() => setThere(false)} style={{ position: 'absolute', width: size, height: size, opacity: there ? 1 : 0 }} resizeMode="contain" /> : null}</View>;
 }
 
 /** Two colours blending. `fresh`: it opens once, when the moment happens (motion.celebration; still with reduced motion). */

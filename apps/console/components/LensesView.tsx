@@ -13,16 +13,17 @@ import { countryName } from '../lib/model';
  * no and say how they know the culture. Nobody outside YuhShi's staff sees a lens before enough advisors have said yes. Drawn by the
  * same rule as the camera (`layArt`), so what is approved is what people get.
  */
-type Lens = CultureLens & { status: 'waiting' | 'open' | 'no' | 'down'; round: number; maker: string | null; yours: boolean; answered: boolean; downWhy: string | null; answers: Array<{ name: string | null; yes: boolean; knows: string; note: string | null }>; notes: Array<{ id: string; words: string }> };
+type Lens = Omit<CultureLens, 'way'> & { way: Way; status: 'waiting' | 'open' | 'no' | 'down'; round: number; maker: string | null; yours: boolean; answered: boolean; downWhy: string | null; answers: Array<{ name: string | null; yes: boolean; knows: string; note: string | null }>; notes: Array<{ id: string; words: string }> };
 type Board = { needed: number; lenses: Lens[] };
 type As = 'content' | 'culture';
 const C = lenses.culture;
-const WAYS: Record<LensWay, string> = { behind: 'Behind the person, such as a landmark or a view', corners: 'In the four corners', drift: 'Drifting down both sides', foot: 'Along the foot, such as a landmark or skyline', sides: 'Down both sides', top: 'Along the top' };
+type Way = LensWay | 'stamp';
+const WAYS: Record<Way, string> = { stamp: 'A stamp for one place in YuhPassport', behind: 'Behind the person, such as a landmark or a view', corners: 'In the four corners', drift: 'Drifting down both sides', foot: 'Along the foot, such as a landmark or skyline', sides: 'Down both sides', top: 'Along the top' };
 const STATUS = { waiting: 'Waiting for advisors', open: 'Open to everyone', no: 'An advisor said no', down: 'Taken down' };
-const waysAZ = (Object.keys(WAYS) as LensWay[]).sort((a, b) => WAYS[a].localeCompare(WAYS[b], 'en'));
+const waysAZ = (Object.keys(WAYS) as Way[]).sort((a, b) => WAYS[a].localeCompare(WAYS[b], 'en'));
 
 /** The lens on a sample picture, upright and wide; the oval is where the person is, which no lens in front may touch. */
-function Sample({ art, way, name }: { art: string | null; way: LensWay; name: string }) {
+function Sample({ art, way, name }: { art: string | null; way: Way; name: string }) {
   const tall = useRef<HTMLCanvasElement>(null);
   const wide = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -47,6 +48,7 @@ function Sample({ art, way, name }: { art: string | null; way: LensWay; name: st
         g.ellipse(lenses.clear.x * c.width, lenses.clear.y * c.height, lenses.clear.rx * c.width, lenses.clear.ry * c.height, 0, 0, Math.PI * 2);
         g.stroke();
         if (!img.naturalWidth) continue;
+        if (way === 'stamp') continue;
         for (const s of layArt(way, img.naturalWidth / img.naturalHeight, c.width, c.height, lenses.motion.stillAt)) {
           if (s.k !== 'art') continue;
           g.save();
@@ -66,6 +68,7 @@ function Sample({ art, way, name }: { art: string | null; way: LensWay; name: st
       img.onload = null;
     };
   }, [art, way]);
+  if (way === 'stamp') return art ? <img src={art} width={148} height={148} alt={`${name || 'The stamp'}, as large as it is in YuhPassport`} style={{ maxInlineSize: '100%' }} /> : null;
   const box = { borderRadius: 'var(--yh-card-radius)', maxInlineSize: '100%', blockSize: 'auto' } as const;
   return (
     <div className="row" style={{ alignItems: 'flex-end' }}>
@@ -95,7 +98,7 @@ function LensForm({ lens, onSaved, onCancel }: { lens: Lens | null; onSaved: (b:
   const id = useId();
   const [v, setV] = useState({ name: lens?.name ?? '', origin: lens?.origin ?? '', meaning: lens?.meaning ?? '', artist: lens?.artist ?? '' });
   const [from, setFrom] = useState<string[]>(lens?.places ?? []);
-  const [way, setWay] = useState<LensWay>(lens?.way ?? 'corners');
+  const [way, setWay] = useState<Way>(lens?.way ?? 'corners');
   const [art, setArt] = useState<string | null>(null);
   const [plain, setPlain] = useState(false);
   const [rights, setRights] = useState(false);
@@ -117,7 +120,7 @@ function LensForm({ lens, onSaved, onCancel }: { lens: Lens | null; onSaved: (b:
   );
   return (
     <div className="card review stack" data-part="card">
-      <h2>{lens ? `Change ${lens.name}` : 'Add a culture lens'}</h2>
+      <h2>{lens ? `Change ${lens.name}` : 'Add a culture lens or stamp'}</h2>
       {lens ? <p className="muted">Any change hides the lens and asks the advisors again.</p> : null}
       <div className="field">
         <label htmlFor={`${id}-art`}>{lens ? 'New picture (only if it changes)' : 'The picture'}: a PNG{way === 'behind' ? '' : ' with a see-through background'}, up to {C.art.maxBytes / 1000} KB</label>
@@ -131,7 +134,7 @@ function LensForm({ lens, onSaved, onCancel }: { lens: Lens | null; onSaved: (b:
       </div>
       <div className="field">
         <label htmlFor={`${id}-way`}>Where it goes</label>
-        <select id={`${id}-way`} value={way} onChange={(e) => setWay(e.target.value as LensWay)}>{waysAZ.map((w) => <option key={w} value={w}>{WAYS[w]}</option>)}</select>
+        <select id={`${id}-way`} value={way} onChange={(e) => setWay(e.target.value as Way)}>{waysAZ.map((w) => <option key={w} value={w}>{WAYS[w]}</option>)}</select>
       </div>
       <Sample art={art ?? (lens ? `/internal/v1/lenses/${lens.id}/art` : null)} way={way} name={v.name} />
       {line('name', 'Name')}
@@ -230,14 +233,14 @@ export function LensesView({ announce, as }: { announce: (words: string) => void
   return (
     <div className="stack">
       <div className="intro">
-        <h1 className="name-title">{as === 'culture' ? 'Culture advice' : 'Culture lenses'}</h1>
-        <p className="muted">A culture lens is drawn by or with people of that culture. Nobody sees it until {b?.needed ?? C.advisorsNeeded} different cultural advisors have said yes. Never: {C.never.slice(0, 4).join('; ')}.</p>
+        <h1 className="name-title">{as === 'culture' ? 'Culture advice' : 'Culture lenses and stamps'}</h1>
+        <p className="muted">A culture lens, or a place’s own stamp for YuhPassport, is drawn by or with people of that culture. Nobody sees it until {b?.needed ?? C.advisorsNeeded} different cultural advisors have said yes. Never: {C.never.slice(0, 4).join('; ')}.</p>
       </div>
       {error ? (
         <div className="message attention" role="alert"><p>{error}</p><button type="button" className="button secondary" onClick={() => void load()}>Try again</button></div>
       ) : !b ? <p role="status" className="muted">Loading</p> : (
         <>
-          {as === 'content' && !form ? <div className="row"><button type="button" className="button primary" onClick={() => setForm('new')}>Add a culture lens</button></div> : null}
+          {as === 'content' && !form ? <div className="row"><button type="button" className="button primary" onClick={() => setForm('new')}>Add a culture lens or stamp</button></div> : null}
           {form ? <LensForm key={form === 'new' ? 'new' : form.id} lens={form === 'new' ? null : form} onCancel={() => setForm(null)} onSaved={(next) => { setB(next); setForm(null); announce('Sent to the advisors. Nobody else sees it yet.'); }} /> : null}
           {b.lenses.length ? (
             <ul className="cards" aria-label="Culture lenses">{b.lenses.map((l) => <LensCard key={`${l.id}-${l.round}`} l={l} as={as} needed={b.needed} act={act} onChange={() => { setForm(l); window.scrollTo({ top: 0 }); }} />)}</ul>

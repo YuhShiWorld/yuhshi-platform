@@ -17,6 +17,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { SafeReminder } from '../components/SafeReminder';
+import { lensArtUri } from '../create/lens';
 import { shareFusionCard } from '../fusion-card';
 import { usePassport, type Moment, type Passport as Data, type Stamp } from '../passport';
 import { momentAsked, momentOpen } from '../passport-bus';
@@ -61,7 +62,7 @@ export function PassportPage({ nav }: { nav: Navigate }) {
             {met.length ? (
               <Padded>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center', paddingVertical: space.sm }}>
-                  {met.map((m) => <StampTile key={m.country} place={m} onPress={() => setPlace(m.country)} />)}
+                  {met.map((m) => <StampTile key={m.country} place={m} art={data.art[m.country]?.id} onPress={() => setPlace(m.country)} />)}
                 </View>
               </Padded>
             ) : <EmptyState kind="first-use" icon="passport" title={w.t('empty.world.title')} body={w.t('passport.none')} action={canMeet(country) ? { label: w.t('now.open'), onPress: () => nav.open('world.now') } : undefined} testID="passport-none" />}
@@ -71,7 +72,7 @@ export function PassportPage({ nav }: { nav: Navigate }) {
           <Sky moments={data.moments} onOpen={setMoment} />
         </>
       )}
-      <PlaceSheet nav={nav} place={here} memory={here ? (data?.memories[here.country] ?? '') : ''} onClose={() => setPlace(null)} onKept={(country, words) => change((p) => ({ ...p, memories: words ? { ...p.memories, [country]: words } : Object.fromEntries(Object.entries(p.memories).filter(([c]) => c !== country)) }))} />
+      <PlaceSheet nav={nav} place={here} art={here ? data?.art[here.country] : undefined} memory={here ? (data?.memories[here.country] ?? '') : ''} onClose={() => setPlace(null)} onKept={(country, words) => change((p) => ({ ...p, memories: words ? { ...p.memories, [country]: words } : Object.fromEntries(Object.entries(p.memories).filter(([c]) => c !== country)) }))} />
       <MomentSheet moment={at} onClose={() => setMoment(null)} onChange={(m) => change((p) => ({ ...p, moments: p.moments.map((x) => (x.id === m.id ? m : x)) }))} />
       {data ? <CoverSheet open={covers} data={data} onClose={() => setCovers(false)} onChoose={(cover) => change((p) => ({ ...p, cover }))} /> : null}
     </Page>
@@ -123,7 +124,7 @@ function TheMap({ met }: { met: string[] }) {
   );
 }
 
-function StampTile({ place, onPress }: { place: { country: string; stamps: Stamp[] }; onPress: () => void }) {
+function StampTile({ place, art, onPress }: { place: { country: string; stamps: Stamp[] }; art?: string; onPress: () => void }) {
   const { w } = useApp();
   const reduced = useReducedMotion();
   const name = w.country(place.country);
@@ -132,7 +133,7 @@ function StampTile({ place, onPress }: { place: { country: string; stamps: Stamp
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${ways}. ${w.date(last.awardedAt)}`} onPress={onPress} testID={`stamp-${place.country}`}
       style={({ pressed }) => [{ width: S.stamp + space.md, alignItems: 'center', gap: space.xxs, borderRadius: parts.card.radius, paddingVertical: space.xs }, pressStyle(pressed, reduced)]}>
-      <PlaceStamp code={place.country} kind={last.kind} />
+      <PlaceStamp code={place.country} kind={last.kind} art={art && lensArtUri(art)} />
       <Text variant="meta.footnote" align="center" numberOfLines={2}>{name}</Text>
     </Pressable>
   );
@@ -173,7 +174,7 @@ function Sky({ moments, onOpen }: { moments: Moment[]; onOpen: (id: string) => v
   );
 }
 
-function PlaceSheet({ nav, place, memory, onClose, onKept }: { nav: Navigate; place: { country: string; stamps: Stamp[] } | null; memory: string; onClose: () => void; onKept: (country: string, words: string) => void }) {
+function PlaceSheet({ nav, place, art, memory, onClose, onKept }: { nav: Navigate; place: { country: string; stamps: Stamp[] } | null; art?: Data['art'][string]; memory: string; onClose: () => void; onKept: (country: string, words: string) => void }) {
   const { w, session, snap } = useApp();
   // The sheet keeps what it shows while it closes.
   const last = useRef(place);
@@ -201,12 +202,18 @@ function PlaceSheet({ nav, place, memory, onClose, onKept }: { nav: Navigate; pl
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, justifyContent: 'center' }}>
           {p.stamps.map((s) => (
             <View key={s.kind} style={{ alignItems: 'center', gap: space.xxs }} testID={`stamp-${p.country}-${s.kind}`}>
-              <PlaceStamp code={p.country} kind={s.kind} size={p.stamps.length > 1 ? S.stamp : S.stampBig} />
+              <PlaceStamp code={p.country} kind={s.kind} size={p.stamps.length > 1 ? S.stamp : S.stampBig} art={art && lensArtUri(art.id)} />
               <Text variant="meta.footnote" tone="secondary" align="center">{w.t(`passport.kind.${s.kind}` as WordKey)}</Text>
               <Text variant="meta.footnote" tone="secondary" align="center">{w.date(s.awardedAt)}</Text>
             </View>
           ))}
         </View>
+        {art ? (
+          <View style={{ gap: space.xxs }} testID="passport-artist">
+            <Text variant="body.secondary" align="center">{isolate(art.meaning)}</Text>
+            <Text variant="meta.footnote" tone="secondary" align="center">{w.t('lens.by', { artist: isolate(art.artist) })}</Text>
+          </View>
+        ) : null}
         <TextField label={w.t('passport.memory')} hint={w.t('passport.memoryHint')} value={words} onChangeText={(t) => { setWords(t); setNote(null); }} multiline maxLength={P.memories.maxChars} counter testID="passport-memory" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button size="sm" label={w.t('passport.memoryKeep')} disabled={words.trim() === memory.trim()} onPress={() => void keep()} testID="passport-memory-keep" />

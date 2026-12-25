@@ -1,6 +1,9 @@
 """YuhPassport's screens (registers/passport.v1.json): the page, its map, a place, a Fusion Moment and its card. Used by m.py."""
+import os
+import tempfile
+
 P = 'passport-page-'
-NAMES = ('top', 'africa', 'end', 'full', 'empty', 'kept', 'place', 'place-kept', 'covers', 'moment', 'moment-asked', 'moment-waiting', 'moment-both', 'moment-gone', 'moment-refused')
+NAMES = ('top', 'africa', 'end', 'full', 'empty', 'kept', 'place', 'place-kept', 'place-artist', 'covers', 'moment', 'moment-asked', 'moment-waiting', 'moment-both', 'moment-saved', 'moment-gone', 'moment-refused')
 STATES = [(P + n, '/world/passport', True, P + n) for n in NAMES]
 FREE = ['plain', 'teal', 'coral', 'amber', 'blue', 'violet']
 MET = ['BR', 'ZA', 'GH', 'VA', 'JP', 'FJ', 'BO', 'GB', 'MX', 'IN', 'KE', 'NO']
@@ -10,8 +13,11 @@ CARD = {
     'moment-asked': {'possible': True, 'word': 'Ubuntu', 'chosenBy': 'them', 'mine': False, 'both': False},
     'moment-waiting': {'possible': True, 'word': 'Gastfreundschaft', 'chosenBy': 'me', 'mine': True, 'both': False},
     'moment-both': {'possible': True, 'word': 'Ubuntu', 'chosenBy': 'them', 'mine': True, 'both': True},
+    'moment-saved': {'possible': True, 'word': 'Gastfreundschaft', 'chosenBy': 'them', 'mine': True, 'both': True},
     'moment-gone': {'possible': False, 'word': None, 'chosenBy': None, 'mine': False, 'both': False},
 }
+
+BEADS = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="none" stroke-width="7">' + ''.join(f'<circle cx="50" cy="50" r="{r}" stroke="{c}" stroke-dasharray="5 3"/>' for r, c in ((44, '#C2412F'), (34, '#F5B942'), (24, '#147E71'), (14, '#2F6AD0'))) + '</g></svg>'
 
 
 def sample(n):
@@ -21,7 +27,7 @@ def sample(n):
     stamps += [{'country': 'ZA', 'kind': k, 'awardedAt': f'2026-12-{d}T10:00:00.000Z'} for k, d in (('cultural-exchange', 19), ('yuhgo', 20))]
     plain = {'possible': True, 'word': None, 'chosenBy': None, 'mine': False, 'both': False}
     moments = [{'id': k, 'at': f'2026-{i + 2:02d}-14T10:00:00.000Z', 'hues': [0, (i * 2 + 1) % 6], 'countries': ['GH', c], 'name': name, 'card': dict(CARD.get(n, plain) if k == 'xch_a1' else plain)} for i, (k, (c, name)) in enumerate(PEOPLE.items())]
-    return {'ok': True, 'stamps': stamps, 'memories': {'ZA': 'Thandi showed me how her grandmother makes umngqusho, and I showed her fufu.'}, 'cover': 'waves' if n == 'full' else 'teal', 'covers': FREE + (['dawn', 'sky', 'waves', 'weave'] if n in ('full', 'covers') else []), 'moments': moments}
+    return {'ok': True, 'stamps': stamps, 'memories': {'ZA': 'Thandi showed me how her grandmother makes umngqusho, and I showed her fufu.'}, 'cover': 'waves' if n == 'full' else 'teal', 'covers': FREE + (['dawn', 'sky', 'waves', 'weave'] if n in ('full', 'covers') else []), 'moments': moments, 'art': {'ZA': {'id': 'lns_beads', 'artist': 'Nomvula Dlamini', 'meaning': 'Beadwork colours each say something: here, welcome and joy.'}} if n == 'place-artist' else {}}
 
 
 def answer(setup, method, path, req):
@@ -41,6 +47,8 @@ def prepare(page, setup):
         tid('passport-none').wait_for()
         return
     tid('passport-map').wait_for()
+    if n == 'place-artist':
+        page.route('**/v1/lenses/lns_beads/art', lambda r: r.fulfill(status=200, content_type='image/svg+xml', body=BEADS))
     if n == 'africa':
         tid('passport-map-view-africa').click()
     if n == 'end':
@@ -56,6 +64,9 @@ def prepare(page, setup):
     if n.startswith('place'):
         tid('stamp-ZA').click()
         tid('passport-memory').wait_for()
+        if n == 'place-artist':
+            tid('passport-artist').wait_for()
+            page.wait_for_function("() => [...document.querySelectorAll('[data-testid=passport-place] img')].some((i) => i.naturalWidth)")
         if n == 'place-kept':
             tid('passport-memory').fill('Thandi showed me how her grandmother makes umngqusho. We laughed about the spelling.')
             tid('passport-memory-keep').click()
@@ -67,6 +78,13 @@ def prepare(page, setup):
         tid('sky-all').click()
         tid('moment-row-xch_a1').click()
         tid('passport-moment').wait_for()
+        if n == 'moment-saved':
+            page.evaluate("() => { navigator.canShare = () => false; }")
+            with page.expect_download() as got:
+                tid('card-share').click()
+            got.value.save_as(os.path.join(tempfile.gettempdir(), 'fusion-card.png'))
+            tid('card-note').wait_for()
+            tid('card-note').scroll_into_view_if_needed()
         if n == 'moment-refused':
             tid('card-word').fill('Ubuntu')
             tid('card-ask').click()

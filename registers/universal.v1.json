@@ -585,6 +585,10 @@
   {
    "id": "every-door",
    "rule": "Every door: every address opens its page cold. What is open is in the address through `keepsThing()`; a form that changes something goes through `BeingChanged`, so a refresh comes back to the same thing. A list that couldn't be loaded says so with Try again (`CouldntLoad`) and is never shown as empty. A shared address opens in the app through `SharedLinkHost`, and `/v1/shared` says the same for something private as for something missing."
+  },
+  {
+   "id": "yuhpassport",
+   "rule": "YuhPassport (`registers/passport.v1.json`): only its owner sees it. A stamp for a YuhShi comes once both people have said it was good, and nobody is told why one didn't come; calls stamp after 3 minutes. Every place counts the same: no counts of places shown as a score, no next milestone, only what has been reached. The map is dots without borders, and a place's stamp is letters and shapes, never a flag. A finished YuhShi becomes a fusion moment in both people's colours, always the same drawing. A fusion card shows two countries and one word, never a person, and can be shared only while both say yes; a no is never told. Drawn only by the parts in `packages/ui/src/components/Passport.tsx`; read only through `usePassport()`, which keeps it on the device."
   }
  ]
 }

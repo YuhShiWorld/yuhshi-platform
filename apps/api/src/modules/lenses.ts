@@ -15,11 +15,13 @@ import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 
 const C = L.culture;
-type Row = { id: string; name: string; places: string[]; origin: string; meaning: string; artist: string; way: CultureLens['way']; aspect: number; round: number; status: 'waiting' | 'open' | 'no' | 'down'; made_by: string; changed_at: string | Date; down_why: string | null };
+/** An artist's own stamp for one place in YuhPassport (registers/passport.v1.json stamps.artists) is checked the same way; it is never a lens. */
+export const STAMP = 'stamp';
+type Row = { id: string; name: string; places: string[]; origin: string; meaning: string; artist: string; way: CultureLens['way'] | typeof STAMP; aspect: number; round: number; status: 'waiting' | 'open' | 'no' | 'down'; made_by: string; changed_at: string | Date; down_why: string | null };
 type Fields = { name: string; places: string[]; origin: string; meaning: string; artist: string; way: string };
 const text = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim() : '');
 const key = (r: Pick<Row, 'id' | 'round'>) => `lenses/${r.id}/${r.round}.png`;
-const shown = (r: Row): CultureLens => ({ id: r.id, name: r.name, origin: r.origin, meaning: r.meaning, artist: r.artist, places: r.places, way: r.way, aspect: Number(r.aspect) });
+const shown = (r: Row) => ({ id: r.id, name: r.name, origin: r.origin, meaning: r.meaning, artist: r.artist, places: r.places, way: r.way, aspect: Number(r.aspect) });
 
 export function lensesModule(ctx: AppContext) {
   const db = ctx.db;
@@ -38,13 +40,15 @@ export function lensesModule(ctx: AppContext) {
       if (out[f].length > C.limits[f]) return void fail(reply, 'invalid', `Keep it under ${C.limits[f]} characters.`, { field: f }), null;
     }
     if (!out.places.length || !out.places.every(isCountryCode)) return void fail(reply, 'invalid', 'Choose the countries it is from.', { field: 'places' }), null;
-    if (!isLensWay(out.way)) return void fail(reply, 'invalid', 'Choose where it goes on the picture.', { field: 'way' }), null;
+    if (out.way === STAMP && out.places.length !== 1) return void fail(reply, 'invalid', 'A stamp is for one place: choose one country or territory.', { field: 'places' }), null;
+    if (out.way !== STAMP && !isLensWay(out.way)) return void fail(reply, 'invalid', 'Choose where it goes on the picture.', { field: 'way' }), null;
     if (b.sacred !== false) return void fail(reply, 'invalid', 'A sacred, ceremonial or mourning design, or one only some people may wear, can’t be a lens.', { field: 'sacred' }), null;
     if (b.rights !== true) return void fail(reply, 'invalid', 'The artist must have agreed that YuhShi may offer it.', { field: 'rights' }), null;
     return out;
   }
   /** The picture, rebuilt clean from its pixels with its see-through parts kept; null when a refusal has been sent. */
-  async function picture(data: unknown, reply: FastifyReply, behind: boolean): Promise<{ bytes: Uint8Array; aspect: number } | null> {
+  async function picture(data: unknown, reply: FastifyReply, way: string): Promise<{ bytes: Uint8Array; aspect: number } | null> {
+    const behind = way === 'behind';
     const no = (words: string) => (void fail(reply, 'invalid', words, { field: 'art' }), null);
     if (typeof data !== 'string' || !data) return no('Choose the picture.');
     const raw = Uint8Array.from(Buffer.from(data, 'base64'));
@@ -52,6 +56,7 @@ export function lensesModule(ctx: AppContext) {
     const seen = inspect(raw);
     if (!seen.ok || seen.type !== C.art.type) return no('Use a still PNG picture.');
     if (Math.min(seen.width, seen.height) < C.art.minSidePx || Math.max(seen.width, seen.height) > C.art.maxSidePx * 4 || Math.max(seen.width / seen.height, seen.height / seen.width) > 4) return no(`Use a picture of at least ${C.art.minSidePx} pixels a side, no more than 4 times as long as it is wide.`);
+    if (way === STAMP && Math.abs(seen.width / seen.height - 1) > 0.1) return no('A stamp is as wide as it is high.');
     try {
       const whole = await decode(raw, C.art.type as 'image/png');
       const small = await shrink(whole, Math.min(whole.width, Math.round(whole.width * Math.min(1, C.art.maxSidePx / Math.max(whole.width, whole.height)))));
@@ -100,7 +105,7 @@ export function lensesModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     app.get('/v1/lenses', async (req, reply) => {
       if (!(await requireUser(db, ctx.now(), req, reply))) return reply;
-      return reply.send({ ok: true, lenses: (await db.query<Row>("SELECT * FROM culture_lenses WHERE status = 'open' ORDER BY name LIMIT $1", [C.limits.atMost])).map(shown) });
+      return reply.send({ ok: true, lenses: (await db.query<Row>("SELECT * FROM culture_lenses WHERE status = 'open' AND way <> 'stamp' ORDER BY name LIMIT $1", [C.limits.atMost])).map(shown) });
     });
     // An approved lens is offered to everyone, so its picture is too; a lens taken down stops within minutes.
     app.get<{ Params: { id: string } }>('/v1/lenses/:id/art', async (req, reply) => {
@@ -135,7 +140,7 @@ export function lensesModule(ctx: AppContext) {
       const me = await requireStaffRole(ctx, req, reply, 'content');
       if (!me) return reply;
       const f = fields(req.body ?? {}, reply);
-      const art = f && (await picture(req.body?.art, reply, f.way === 'behind'));
+      const art = f && (await picture(req.body?.art, reply, f.way));
       if (!f || !art) return reply;
       const now = ctx.now();
       const id = newId('lens', now.getTime());
@@ -152,9 +157,10 @@ export function lensesModule(ctx: AppContext) {
       const f = fields(req.body ?? {}, reply);
       if (!f) return reply;
       // A whole picture from behind the person can't go in front: a see-through one is asked for.
+      if (!req.body?.art && (r.way === STAMP) !== (f.way === STAMP)) return fail(reply, 'invalid', 'A stamp and a lens are different pictures: choose the new one.', { field: 'art' });
       if (!req.body?.art && r.way === 'behind' && f.way !== 'behind') return fail(reply, 'invalid', 'Choose a picture with a see-through background to go in front of the person.', { field: 'art' });
       const kept = req.body?.art ? null : await ctx.files.get(key(r));
-      const art = kept ? { bytes: kept.bytes, aspect: Number(r.aspect) } : await picture(req.body?.art, reply, f.way === 'behind');
+      const art = kept ? { bytes: kept.bytes, aspect: Number(r.aspect) } : await picture(req.body?.art, reply, f.way);
       if (!art) return reply;
       await ctx.files.put(key({ id: r.id, round: r.round + 1 }), art.bytes, C.art.type);
       // Whoever changes it counts as its maker, so nobody can approve their own change.
