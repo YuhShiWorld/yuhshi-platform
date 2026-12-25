@@ -43,7 +43,14 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
-    id: 'notice_005_incoming',
+    id: 'notice_005_health',
+    sql: `
+      -- When this device's own alert service last took an alert from YuhShi, for "Do alerts reach this device?".
+      ALTER TABLE push_devices ADD COLUMN reached_at timestamptz;
+    `,
+  },
+  {
+    id: 'notice_006_incoming',
     sql: `
       -- Why someone calls: one of the register's words, never free text, gone when the call ends.
       ALTER TABLE now_calls ADD COLUMN about text;

@@ -745,5 +745,96 @@
    "from": 8,
    "to": 16
   }
+ },
+ "health": {
+  "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",
+  "testWaitSeconds": 15,
+  "pictures": [
+   "address",
+   "menu",
+   "list",
+   "switch",
+   "switch-off"
+  ],
+  "blocked": {
+   "chrome": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "edge": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "firefox": [
+    "menu",
+    "list",
+    "switch"
+   ],
+   "safari": [
+    "menu",
+    "list",
+    "switch"
+   ],
+   "android-chrome": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "samsung": [
+    "menu",
+    "menu",
+    "switch"
+   ],
+   "android-firefox": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "ios": [
+    "list",
+    "list",
+    "switch"
+   ],
+   "android-app": [
+    "list",
+    "list",
+    "switch"
+   ],
+   "other": [
+    "address",
+    "list",
+    "switch"
+   ]
+  },
+  "notSeen": {
+   "windows": [
+    "list",
+    "switch",
+    "switch-off"
+   ],
+   "mac": [
+    "list",
+    "switch",
+    "switch-off"
+   ],
+   "android": [
+    "list",
+    "switch",
+    "list"
+   ],
+   "ios": [
+    "list",
+    "switch",
+    "switch-off"
+   ],
+   "computer": [
+    "list",
+    "switch",
+    "switch-off"
+   ]
+  },
+  "lost": "Alerts that were on here and no longer are: signing out ends them, and some phones and browsers take them away from apps that weren't opened for a while. YuhShi says so once, at the top of Notifications, never as a pop-up, and never when the person switched them off."
  }
 }

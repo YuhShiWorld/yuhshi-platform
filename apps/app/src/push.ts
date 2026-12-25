@@ -85,13 +85,13 @@ export function onCame(f: () => void): () => void {
   navigator.serviceWorker.addEventListener('message', hear);
   return () => navigator.serviceWorker.removeEventListener('message', hear);
 }
-export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
+export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: (id?: string) => void): () => void {
   // The screen checks press a phone's alert button here.
-  if (preview && typeof window !== 'undefined') (window as { __yuhActed?: typeof acted }).__yuhActed = acted;
+  if (preview && typeof window !== 'undefined') Object.assign(window, { __yuhActed: acted, __yuhArrived: arrived });
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {
     const d = e.data as { yuhshi?: string; id?: string; url?: string } | null;
-    if (d?.yuhshi === 'new') arrived();
+    if (d?.yuhshi === 'new') arrived(d.id);
     if (d?.yuhshi === 'open' && d.id && d.url) tapped({ id: d.id, url: d.url });
   };
   navigator.serviceWorker.addEventListener('message', hear);
