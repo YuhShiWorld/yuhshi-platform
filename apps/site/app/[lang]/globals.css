@@ -47,14 +47,15 @@ html[data-day='on'] .top > a:first-child::before { content: ''; position: absolu
 @media (prefers-reduced-motion: no-preference) { .fusion { animation: drift 18s ease-in-out infinite alternate; } }
 @keyframes drift { to { transform: translate(-3rem, 2rem) scale(1.05); } }
 
-a.primary, button.primary, a.secondary {
+a.primary, button.primary, a.secondary, button.secondary {
   display: inline-flex; align-items: center; justify-content: center; justify-self: start;
   min-height: var(--yh-control-height); padding: 0 var(--yh-button-padding-inline);
   border-radius: var(--yh-control-radius); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; border: 0;
 }
 a.primary, button.primary { background: var(--yh-brand-fill); color: var(--yh-brand-on-fill); }
 button.primary[disabled] { opacity: 0.6; cursor: progress; }
-a.secondary { color: var(--yh-brand-text); border: var(--yh-control-border) solid var(--yh-border-control); }
+a.secondary, button.secondary { color: var(--yh-brand-text); border: var(--yh-control-border) solid var(--yh-border-control); }
+button.secondary { background: none; }
 
 .steps, .promises { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
 .steps li, .promises li { background: var(--yh-background-card); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); align-content: start; }

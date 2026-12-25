@@ -15,7 +15,7 @@ const SECTIONS = new Set([...addresses.pages, ...addresses.items.kinds].map((p) 
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_[a-z]+|igshid|ref_src)$/i;
 
 /** Things never in search have no language in front (Address Framework): the page speaks the reader's language itself. */
-const NO_FOLDER = /^(@|(glint|drop|set|yarn|live|invite|partner)$)/;
+const NO_FOLDER = /^(@|(glint|drop|set|yarn|live|invite|partner|certificate)$)/;
 const KNOWN = new Set(languages.languages.map((l) => l.code.toLowerCase()));
 const MOVED = new Map(addresses.redirects.map((r) => [r.from, r.to]));
 

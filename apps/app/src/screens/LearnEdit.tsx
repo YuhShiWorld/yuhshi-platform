@@ -46,6 +46,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
   const [l, setL] = useState<LessonView | null>(null);
   const [problem, setProblem] = useState<Problem>(null);
   const [subject, setSubject] = useState('');
+  const [teaches, setTeaches] = useState(NONE);
   const [level, setLevel] = useState('any');
   const [onSite, setOnSite] = useState(false);
   const [outcomes, setOutcomes] = useState<string[]>([]);
@@ -61,6 +62,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
       const v = r.data.lesson;
       setL(v);
       setSubject(v.subject);
+      setTeaches(v.teaches ?? NONE);
       setLevel(v.level);
       setOnSite(v.searchable === true);
       setOutcomes(v.outcomes);
@@ -91,7 +93,7 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
     if (list.some((c) => c.at === null || !c.title.trim())) return setProblem({ field: 'chapters', message: w.t('learn.chapterTime') });
     setBusy(true);
     setProblem(null);
-    const r = await session.api.put(`/v1/learn/lessons/${l.id}`, { subject, level, outcomes, chapters: list, searchable: onSite, ...(l.stepList.length > 1 ? { steps: next } : {}) });
+    const r = await session.api.put(`/v1/learn/lessons/${l.id}`, { subject, teaches: subject === 'languages' && teaches !== NONE ? teaches : null, level, outcomes, chapters: list, searchable: onSite, ...(l.stepList.length > 1 ? { steps: next } : {}) });
     setBusy(false);
     if (r.ok) return nav.back();
     setProblem(said(r));
@@ -102,6 +104,12 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
       <Padded>
         <Text variant="heading.card" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{l.title ?? w.t('learn.untitled')}</Text>
         <Choice label={w.t('learn.subject')} value={subject} onChange={setSubject} options={L.subjects.map((s) => ({ value: s, label: w.t(`learn.subject.${s}` as WordKey) }))} layout="menu" flush testID="lesson-subject" />
+        {subject === 'languages' ? (
+          <>
+          <Choice first={[NONE]} label={w.t('learn.teaches')} value={teaches} onChange={setTeaches} options={[{ value: NONE, label: w.t('learn.teachesNone') }, ...languageOptions(w.lang)]} layout="menu" search={{ label: w.t('events.languageSearch'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="lesson-teaches" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('learn.teachesHint')}</Text>
+          </>
+        ) : null}
         <Choice order={{ fixed: 'scale' }} label={w.t('learn.level')} value={level} onChange={setLevel} options={L.levels.map((v) => ({ value: v, label: w.t(`learn.level.${v}` as WordKey) }))} layout="menu" flush testID="lesson-level" />
       </Padded>
       <Padded>

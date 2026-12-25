@@ -994,7 +994,7 @@ export const m1En = {
   "post.enrolled.body": "Your YuhCourse is ready. Start when you like, and carry on where you stopped.",
   "post.enrolled.button": "Open your YuhLessons",
   "post.certificate.subject": "You finished “{title}”",
-  "post.certificate.body": "Well done. Your certificate is in YuhShi.",
+  "post.certificate.body": "Well done. If you would like a certificate of it, you can make one in YuhShi. It costs extra, and what you finished shows without it.",
   "post.certificate.button": "See it",
   "post.new-lessons.subject": "New in your YuhCourses",
   "post.new-lessons.body": "These YuhLessons were added this week:",

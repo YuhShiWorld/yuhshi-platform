@@ -993,7 +993,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "post.enrolled.body": "دورة YuhCourse جاهزة. ابدأ متى شئت، وأكمل من حيث توقفت.",
   "post.enrolled.button": "افتح دروس YuhLessons",
   "post.certificate.subject": "أنهيت «{title}»",
-  "post.certificate.body": "أحسنت. شهادتك في YuhShi.",
+  "post.certificate.body": "أحسنت. إن أردت شهادة بذلك فيمكنك إنشاؤها في YuhShi. ثمنها منفصل، وما أنهيته يظهر من دونها.",
   "post.certificate.button": "شاهدها",
   "post.new-lessons.subject": "جديد في دوراتك YuhCourses",
   "post.new-lessons.body": "أُضيفت دروس YuhLessons هذه هذا الأسبوع:",
