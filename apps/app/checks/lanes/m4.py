@@ -49,6 +49,8 @@ STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', '
 STATES += [(f'm4-spin-{x}', '/world/spin', True, f'm4-spin-{x}') for x in ('start', 'landed', 'plain')] + [(f'm4-quiz-{x}', '/world/quiz', True, f'm4-quiz-{x}') for x in ('start', 'flag', 'phone', 'greeting', 'time', 'said', 'end')]
 STATES += [(f'm4-group-{x}', '/world/group', True, f'm4-group-{x}') for x in ('ask', 'age', 'waiting', 'clue', 'written', 'guess', 'done', 'wings', 'wing-pick', 'ended', 'error', 'report', 'leave')]
 
+STATES += [(f'm4-kin-{x}', '/discover/interests', True, f'm4-kin-{x}') for x in ('feed', 'thread', 'answering', 'kind', 'reader', 'report', 'error', 'arrived')]
+
 
 def mounted(screen, part):
     return part in open(os.path.join(HERE, '..', '..', 'src', 'screens', screen), encoding='utf-8').read()
@@ -729,6 +731,72 @@ def duets(page, tid, x):
         tid('post-duet').wait_for(timeout=120000)
 
 
+def kin_answer(st, method, path, query):
+    """Talking in a YuhKin: what YuhShi announces, long names, a removed post that keeps its answers, and translations."""
+    x = st[len('m4-kin-'):]
+    ama = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'NG'}
+    lin = {'userId': 'usr_l', 'username': 'lin.wei', 'displayName': 'Lin Wei', 'country': 'SG'}
+    me = {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}
+    group = {'id': 'kin_music', 'interest': 'music', 'core': True, 'name': None, 'about': None, 'joined': x != 'reader'}
+    if path == '/v1/kin':
+        return 200, {'ok': True, 'groups': [group]}
+    if path == '/v1/kin/proposals/mine':
+        return 200, {'ok': True, 'proposals': []}
+    if path == '/v1/kin/kin_music':
+        return 200, {'ok': True, 'group': group, 'spaces': [], 'events': []}
+    at = lambda h: f'2026-12-02T0{h}:00:00.000Z'
+    post = lambda i, who, words, h, n=0, **more: {'id': f'kpo_{i}', 'author': who, 'body': words, 'at': at(h), 'yours': who is me, 'removed': False, 'replies': n, **more}
+    if path.endswith('/translate'):
+        said = [{'id': 'kpo_2', 'kind': 'kin-posts', 'from': 'pt', 'texts': {'words': 'Samba school starts in February. Who wants to learn the surdo with me?'}, 'improved': False}] if path.count('/') == 4 else [{'id': 'krp_2', 'kind': 'kin-posts', 'from': 'fr', 'texts': {'words': '@amara.ngozi.ada.okafor.eze In Douala we grew up with makossa, so for me it is Manu Dibango.'}, 'improved': False}]
+        return 200, {'ok': True, 'said': said}
+    if path.endswith('/posts'):
+        if x == 'error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now.'}
+        news = [{'id': 'kan_1', 'body': 'You can now answer posts here. Be kind: people from every country read this group.', 'at': at(8)}]
+        return 200, {'ok': True, 'announcements': news, 'posts': [
+            post(1, KOFI, 'Highlife or Afrobeats? Tell me your favourite song from home, who sang it to you first, and what it makes you think of when you hear it far away from where you grew up. I will make one long list for all of us, with a line about each song in the words you give me.', 8, 4 if x == 'arrived' else 3),
+            post(2, lin, 'A escola de samba começa em fevereiro. Quem quer aprender o surdo comigo?', 7),
+            post(3, None, '', 6, 1, removed=True), post(4, me, 'Has anyone built a kora at home?', 6)]}
+    if path.endswith('/replies') and method == 'GET':
+        reply = lambda i, who, words, to=None, h=8: {'id': f'krp_{i}', 'author': who, 'replyTo': to, 'body': words, 'at': at(h), 'yours': who is me}
+        return 200, {'ok': True, 'more': 'before' not in query, 'replies': [
+            reply(1, ama, 'Osadebe, always. My father played him on Sundays: https://example.org/highlife'),
+            reply(2, KOFI, '@amara.ngozi.ada.okafor.eze À Douala on a grandi avec le makossa, donc pour moi c’est Manu Dibango.', ama),
+            reply(3, me, '@kofi.boateng Send me that list!', KOFI)] + ([reply(4, lin, 'Teresa Teng, from my aunt.')] if x == 'arrived' and kin_answer.sent else [])}
+    if path.endswith('/replies'):
+        kin_answer.sent = True
+    return 200, {'ok': True, 'id': 'krp_9'}
+
+
+kin_answer.sent = False
+
+
+def kin(page, tid, x):
+    tid('interest-music').click()
+    if x == 'error':
+        return tid('kin-feed-again').wait_for()
+    tid('kin-news-kan_1').wait_for()
+    if x == 'feed':
+        return tid('kin-post-kpo_2').wait_for()
+    if x in ('thread', 'reader', 'arrived'):
+        tid('kin-toggle-kpo_1').click()
+        tid('kin-reply-krp_3').wait_for()
+        if x == 'arrived':
+            tid('kin-answer-kpo_1').click()
+            tid('kin-post').fill('@kofi.boateng Mine too')
+            tid('kin-post-send').click()
+            tid('kin-reply-krp_4').wait_for()
+        return tid('kin-reply-krp_2').scroll_into_view_if_needed()
+    if x == 'report':
+        tid('kin-more-kpo_1').click()
+        return tid('kin-item-report').wait_for()
+    tid('kin-answer-kpo_1').click()
+    tid('kin-post').fill('@kofi.boateng You are stupid' if x == 'kind' else '@kofi.boateng Ours is Awilo, and my aunt')
+    if x == 'kind':
+        tid('kin-post-send').click()
+        tid('kin-kind').wait_for()
+
+
 def answer(api, method, path, req):
     if path.startswith('/v1/live/space/'):
         st = getattr(api, 'setup', None) or ''
@@ -748,6 +816,8 @@ def answer(api, method, path, req):
         got = duet_answer(st, path)
         if got:
             return got
+    if st.startswith('m4-kin-') and path.startswith('/v1/kin'):
+        return kin_answer(st, method, path, req.url)
     if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
         return invite_answer(st, method, path)
     if st.startswith('m4-group-') and path.startswith('/v1/groups'):
@@ -933,6 +1003,10 @@ def prepare(page, setup):
             else:
                 tid('culture-day-independence-gh' if x == 'sheet' else 'culture-day-eid-fitr').click()
                 tid('culture-day-about').wait_for()
+        return page.wait_for_timeout(300)
+    if setup.startswith('m4-kin-'):
+        kin_answer.sent = False
+        kin(page, tid, setup[len('m4-kin-'):])
         return page.wait_for_timeout(300)
     if setup.startswith('m4-invite-'):
         invites(page, tid, setup[len('m4-invite-'):])

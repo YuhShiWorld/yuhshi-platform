@@ -236,6 +236,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
         await tx.query('UPDATE yuh_spaces SET founder_id = $2 WHERE id = $1', [s.id, next]);
       } else await tx.query('UPDATE yuh_spaces SET deleted_at = $2, about = NULL WHERE id = $1', [s.id, now.toISOString()]);
     }
+    await tx.query("UPDATE kin_posts SET body = '', deleted_at = COALESCE(deleted_at, $2) WHERE author_id = $1", [me, now.toISOString()]);
+    await remove(tx, 'kin_posts', 'author_id = $1 AND NOT EXISTS (SELECT 1 FROM kin_replies r WHERE r.post_id = kin_posts.id AND r.author_id <> $1)', [me], files);
     await tx.query("UPDATE yuh_space_discussions SET body = '' WHERE author_id = $1", [me]);
     await remove(tx, 'yuh_space_discussions', 'author_id = $1 AND NOT EXISTS (SELECT 1 FROM yuh_space_replies r WHERE r.discussion_id = yuh_space_discussions.id AND r.author_id <> $1)', [me], files);
     for (const p of await tx.query<Record<string, unknown>>('SELECT * FROM drop_people WHERE user_id = $1', [me])) for (const k of filesOf('drop_people', p)) files.add(k);

@@ -9,7 +9,7 @@ import { fromBase64Url, toBase64Url } from '../lib/webauthn';
 import { NEXT_WORDS, ROLE_WORDS, envSummary } from '../lib/model';
 import { ALL_COUNTRIES, FOUNDING, coveredBy } from '../lib/places';
 import { videoIdFrom } from '../lib/spotlight';
-import { interestWords, kinPostIdFrom } from '../lib/kin';
+import { interestWords, kinPostIdFrom, kinReplyIdFrom } from '../lib/kin';
 import { kinInterests } from '@yuhshi/registers/kin';
 
 function files(dir: string): string[] {
@@ -149,6 +149,8 @@ describe('YuhKin in the console (MVP2)', () => {
     expect(kinPostIdFrom('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1')).toBe('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1');
     expect(kinPostIdFrom('subject kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1 reported')).toBe('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1');
     expect(kinPostIdFrom('vid_01JD3Z8K7Q2M4N5P6R7S8TSPT1')).toBeNull();
+    expect(kinReplyIdFrom('subject krp_01JD3Z8K7Q2M4N5P6R7S8TSPT1 reported')).toBe('krp_01JD3Z8K7Q2M4N5P6R7S8TSPT1');
+    expect(kinReplyIdFrom('kpo_01JD3Z8K7Q2M4N5P6R7S8TSPT1')).toBeNull();
     expect(Object.keys(interestWords).sort()).toEqual([...kinInterests].sort());
   });
 });

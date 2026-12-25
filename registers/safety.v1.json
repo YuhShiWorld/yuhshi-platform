@@ -21,7 +21,8 @@
     "space-reply",
     "space-message",
     "space-room",
-    "kin-post"
+    "kin-post",
+    "kin-reply"
   ],
   "queues": {
     "urgent": {

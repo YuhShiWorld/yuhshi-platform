@@ -9,7 +9,7 @@ import type { AppContext } from '../server';
 import { mineChoices, translationHidden } from '../modules/rating';
 
 /** One person's words that belong together (an item's description, one message), by field. */
-export type Words = { id: string; kind: 'market-listings' | 'messages'; owner: string; texts: Record<string, string | null | undefined>; keep?: readonly string[] };
+export type Words = { id: string; kind: 'market-listings' | 'messages' | 'kin-posts'; owner: string; texts: Record<string, string | null | undefined>; keep?: readonly string[] };
 export type Said = { id: string; kind: Words['kind']; from: string; texts: Record<string, string>; improved: boolean };
 type Kept = { field: string; from_lang: string; words: string; source: string; kept: string; improved_at: string | Date | null };
 
