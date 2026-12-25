@@ -274,7 +274,7 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE FUNCTION continue_tell() RETURNS trigger AS $$
       BEGIN
         IF OLD.ended_at IS NULL THEN
-          INSERT INTO continue_logouts (id, client_id, sub, next_at, created_at) VALUES ('cvl_' || md5(random()::text || clock_timestamp()::text), OLD.client_id, OLD.sub, now(), now());
+          INSERT INTO continue_logouts (id, client_id, sub, next_at, created_at) VALUES ('cvl_' || md5(random()::text || clock_timestamp()::text), OLD.client_id, OLD.sub, 'epoch', now());
         END IF;
         RETURN OLD;
       END $$ LANGUAGE plpgsql;
