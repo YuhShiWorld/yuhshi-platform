@@ -395,4 +395,45 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Culture lenses (registers/lenses.v1.json). A change starts a new round, so earlier answers no longer count.
+    id: 'm4_014_culture_lenses',
+    sql: `
+      CREATE TABLE culture_lenses (
+        id text PRIMARY KEY,
+        name text NOT NULL,
+        places text[] NOT NULL,
+        origin text NOT NULL,
+        meaning text NOT NULL,
+        artist text NOT NULL,
+        way text NOT NULL,
+        aspect real NOT NULL,
+        round int NOT NULL DEFAULT 1,
+        status text NOT NULL,
+        made_by text NOT NULL,
+        changed_at timestamptz NOT NULL,
+        down_by text,
+        down_why text
+      );
+      CREATE TABLE culture_lens_answers (
+        lens_id text NOT NULL REFERENCES culture_lenses (id) ON DELETE CASCADE,
+        round int NOT NULL,
+        advisor_id text NOT NULL,
+        yes boolean NOT NULL,
+        knows text NOT NULL,
+        note text,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (lens_id, round, advisor_id)
+      );
+      CREATE TABLE culture_lens_notes (
+        id text PRIMARY KEY,
+        lens_id text NOT NULL REFERENCES culture_lenses (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        words text NOT NULL,
+        at timestamptz NOT NULL,
+        done_at timestamptz,
+        done_by text
+      );
+    `,
+  },
 ];

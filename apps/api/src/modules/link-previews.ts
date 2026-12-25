@@ -9,6 +9,7 @@ import { sniffType } from '../pictures';
 import { fail, type AppContext } from '../server';
 import { decidePhoto } from './photos';
 import { openCase } from './cases';
+import { siteBlocked } from '../check-links';
 
 /**
  * Link previews (owner, 2026-12-18: "allow for link pasting in the comment section and it should automatically make a
@@ -202,7 +203,8 @@ export function linkPreviewsModule(ctx: AppContext) {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const url = allowedUrl(String(req.query.url ?? ''));
-      if (!url) return reply.send({ ok: true, preview: null });
+      // A site YuhCheck blocks gets no card, also when one was made before.
+      if (!url || (await siteBlocked(ctx, url))) return reply.send({ ok: true, preview: null });
       const id = previewId(url);
       const kept = (await ctx.db.query<Row>('SELECT * FROM link_previews WHERE id = $1', [id]))[0];
       const age = kept ? ctx.now().getTime() - new Date(kept.fetched_at).getTime() : Infinity;

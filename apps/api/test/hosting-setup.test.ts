@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import hosting from '../../../registers/hosting.v1.json';
 import { calls } from '@yuhshi/registers/calls';
 import { now } from '@yuhshi/registers/now';
+import addresses from '../../../registers/addresses.v1.json';
+import connectors from '../../../registers/connectors.v1.json';
 import licences from '../../../registers/licences.v1.json';
 
 const root = join(import.meta.dirname, '..', '..', '..');
@@ -13,7 +15,7 @@ const svc = (id: string) => hosting.services.find((s) => s.id === id)! as (typeo
 
 describe('rule "hosting"', () => {
   it('nothing is tied to one provider (owner, 2026-12-18)', () => {
-    expect(Object.keys(hosting.providers.portable)).toEqual(['api', 'database', 'media', 'vault', 'servers']);
+    expect(Object.keys(hosting.providers.portable)).toEqual(['web', 'api', 'database', 'media', 'vault', 'servers']);
     const main = read('apps/api/src/main.ts');
     for (const setting of ['YUHSHI_VAULT', 'YUHSHI_VAULT_KEY', 'YUHSHI_FILES_BUCKET', 'S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY', 'DATABASE_URL']) expect(main).toContain(setting);
     for (const f of ['infra/servers/rooms-startup.sh', 'infra/servers/relay-startup.sh', 'infra/servers/scan-startup.sh']) {
@@ -76,5 +78,30 @@ describe('rule "hosting"', () => {
       const ok = licences.allowed.licences.includes(p.licence) || (p.where === 'api' && licences.weakCopyleft.licences.includes(p.licence));
       expect(ok, `${p.name}: ${p.licence}`).toBe(true);
     }
+  });
+  it('the app, the Console and the public site have a place too, private on staging', () => {
+    const web = svc('web') as unknown as { services: Record<string, string>; env: Record<string, string>; image: string };
+    expect(web.services).toEqual({ app: addresses.hosts.app, site: addresses.hosts.public });
+    const deploy = read('infra/gcloud/deploy.sh');
+    const main = read('apps/edge/src/main.ts');
+    for (const v of Object.keys(web.env)) {
+      expect(deploy).toContain(v);
+      expect(main).toContain(v);
+    }
+    // Live never asks for a password; staging always does.
+    expect(deploy).toContain('door=(); [ "$env" = live ] ||');
+    expect(read('.github/workflows/deploy.yml')).toContain(web.image);
+    expect(`https://${svc('api').host}`).toBe(new URL(connectors.webhookBase).origin);
+    // Cloud Run takes 32 MiB in one HTTP/1 request, and YuhShi sends more: HTTP/2 on both, and the API's clock stays awake.
+    expect(deploy.match(/--use-http2/g)).toHaveLength(2);
+    expect(deploy).toContain('--no-cpu-throttling');
+    // Services are found by name, never by their place in the list.
+    expect(deploy).not.toContain("['services'][");
+  });
+  it('the email company is kept where the Console keeps it', () => {
+    const settings = read('infra/gcloud/settings.sh');
+    const company = connectors.connectors.find((c) => c.id === 'email-company')!;
+    for (const f of company.fields) expect(settings).toContain(`connections/email-company/$vaultEnv/${f.id}`);
+    expect(settings).not.toMatch(/echo .*\$a/);
   });
 });

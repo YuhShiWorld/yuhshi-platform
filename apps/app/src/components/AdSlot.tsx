@@ -4,7 +4,7 @@
  * Lite and with less data nothing is asked for. A view counts once half of it was on the screen for a second.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from 'react';
-import { Linking, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
@@ -14,6 +14,7 @@ import { Button, cardLift, Choice, Icon, Row, Text, TextField, useTheme } from '
 import { adAllowedNow, adShownNow, dropAd, keepShownAd, keptAd, type HouseCard, type ShownAd } from '../ads';
 import { openApp } from '../store';
 import { openService } from '../work';
+import { openOutside } from '../outside';
 import { useApp } from '../context';
 import { openExperience } from '../explore-bus';
 import { openCourse, openLesson } from '../learn-bus';
@@ -132,14 +133,11 @@ export function useOpenCard(nav: Navigate) {
     const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
     if (card.thing.kind && card.thing.id && card.thing.kind in OPENS) return OPENS[card.thing.kind as keyof typeof OPENS](nav, card.thing.id);
     if (card.host) {
-      const page = Platform.OS === 'web' && typeof window !== 'undefined' ? window.open('', '_blank') : null;
-      if (page) page.opener = null;
+      // Like every address that leaves YuhShi: the site and what YuhCheck says first.
       void told.then(async () => {
         const r = await session.api.get<{ cards: Array<{ id: string; link: string | null }> }>(`/v1/ads/shows/${ad.show}/cards`);
         const link = r.ok ? r.data.cards.find((c) => c.id === card.id)?.link : null;
-        if (!link) return page?.close();
-        if (page) page.location.href = link;
-        else void Linking.openURL(link).catch(() => undefined);
+        if (link) openOutside(link);
       });
     }
   };
@@ -150,14 +148,8 @@ export function useOpenAd(nav: Navigate) {
     const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
     const { kind, id } = ad.thing;
     if (kind === 'link') {
-      // The window opens on the tap itself (a browser refuses one that opens later), then goes to the page.
-      const page = Platform.OS === 'web' && typeof window !== 'undefined' ? window.open('', '_blank') : null;
-      if (page) page.opener = null;
-      void told.then((r) => {
-        if (!r.ok || !r.data.link) return page?.close();
-        if (page) page.location.href = r.data.link;
-        else void Linking.openURL(r.data.link).catch(() => undefined);
-      });
+      // Like every address that leaves YuhShi: the site and what YuhCheck says first.
+      void told.then((r) => { if (r.ok && r.data.link) openOutside(r.data.link); });
     } else if (kind && id && kind in OPENS) OPENS[kind as keyof typeof OPENS](nav, id);
   };
 }

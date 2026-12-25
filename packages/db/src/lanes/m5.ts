@@ -879,10 +879,25 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
+    id: 'm5_018_ad_money_told',
+    sql: `
+      -- When a business was told that its money for ads is almost used, for the email about it.
+      ALTER TABLE ad_money ADD COLUMN told_at timestamptz;
+    `,
+  },
+  {
+    id: 'm5_019_team_hours',
+    sql: `
+      -- The business whose team's YuhPub hours a YuhPub uses, kept with it so the count stays when its host leaves.
+      ALTER TABLE pub_streams ADD COLUMN org_id text;
+      CREATE INDEX pub_streams_org ON pub_streams (org_id, started_at) WHERE org_id IS NOT NULL;
+    `,
+  },
+  {
     // YuhAds like Facebook's, YuhShi's own way (owner, 2026-12-25: "Approved", "All Ads formats from day 1"): campaigns,
     // ad sets and ads; carousel cards and collection items; one photo in every shape; lead forms; conversations with the
     // business; saved ads; results by place; A/B tests; in-stream ads in long videos, with the creator's share.
-    id: 'm5_018_ads_more_ways',
+    id: 'm5_020_ads_more_ways',
     sql: `
       CREATE TABLE ad_campaigns (
         id          text        PRIMARY KEY,

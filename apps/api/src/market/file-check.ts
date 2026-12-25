@@ -42,12 +42,12 @@ export async function anyHarmful(db: Db, keys: (string | null | undefined)[]): P
   return (await db.query("SELECT 1 FROM shop_file_checks WHERE storage_key = ANY($1) AND state = 'harmful' LIMIT 1", [keys.filter(Boolean)])).length > 0;
 }
 
-export const HARMFUL_WORDS = 'The virus check found something harmful in this file, so nobody can open it.';
-export const CHECKING_WORDS = 'This file is still being checked for viruses. Try again in a minute.';
+export const HARMFUL_WORDS = 'YuhCheck found something harmful in this file, so nobody can open it.';
+export const CHECKING_WORDS = 'YuhCheck is still looking at this file. Try again in a minute.';
 /** Why these can't be approved yet; null when they can. */
 export async function approvalStop(ctx: AppContext, keys: (string | null | undefined)[]): Promise<string | null> {
   const of = await checksOf(ctx, keys);
   const all = keys.filter(Boolean).map(of);
-  if (all.includes('harmful')) return 'The virus check found something harmful in a file. Decline it, and say which file.';
-  return all.includes('checking') ? 'A file is still being checked for viruses. Try again in a minute.' : null;
+  if (all.includes('harmful')) return 'YuhCheck found something harmful in a file. Decline it, and say which file.';
+  return all.includes('checking') ? 'YuhCheck is still looking at a file. Try again in a minute.' : null;
 }

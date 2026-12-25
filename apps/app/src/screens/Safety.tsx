@@ -29,6 +29,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <MenuGroup>
         <Row icon="safety" title={w.t('help.title')} detail={w.t('help.hint')} onPress={() => nav.open('settings.safety.help')} testID="open-help" />
         <Row icon="report" title={w.t('safety.report')} detail={w.t('safety.reportHint')} onPress={() => nav.open('settings.safety.report')} testID="open-report" />
+        <Row icon="check" title={w.t('yc.title')} detail={w.t('yc.row')} onPress={() => nav.open('settings.yuhcheck')} testID="open-yuhcheck" />
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />

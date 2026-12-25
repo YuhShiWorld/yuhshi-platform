@@ -21,6 +21,7 @@ import { ChatBar } from '../components/ChatBar';
 import { openKeepUpSettings } from '../components/KeepUp';
 import { SheetRows } from '../components/ChatRows';
 import { buzz } from '../haptics';
+import { writeToSupport } from '../support';
 import { useWritingBar } from '../typing';
 import type { KeptPerson } from './KeepUps';
 import type { Navigate } from './Shell';
@@ -175,6 +176,7 @@ export function Assist({ nav }: { nav: Navigate }) {
               ) : null}
               {m.none !== undefined ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  <Button size="sm" variant="secondary" icon="text" label={w.t('assist.person')} accessibilityHint={w.t('assist.personHint')} onPress={() => writeToSupport(nav, { words: m.none! })} testID="assist-person" />
                   <Button size="sm" variant="secondary" icon="search" label={w.t('assist.search')} onPress={() => nav.search()} testID="assist-search" />
                   <Button size="sm" variant="secondary" icon="idea" label={w.t('assist.tell')} onPress={() => nav.feedback('suggest', { kind: 'hard', words: m.none! })} testID="assist-tell" />
                 </View>

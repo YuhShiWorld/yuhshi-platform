@@ -14,6 +14,8 @@ export default async function Case({ params, searchParams }: { params: Promise<{
   const r = key ? await supportPost<OpenCase>('/open', { key }) : null;
   const c = r?.ok ? r.data : null;
   const when = (at: string) => `${new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(at))} UTC`;
+  // Messages and changes in the order they happened.
+  const rows = c ? [...c.messages.map((m) => ({ at: m.at, m, e: null })), ...(c.lines ?? []).map((e) => ({ at: e.at, m: null, e }))].sort((a, b) => a.at.localeCompare(b.at)) : [];
   return (
     <PublicPage pageId="yuhsupport" lang={lang} title="Your messages">
       {!c ? (
@@ -34,16 +36,16 @@ export default async function Case({ params, searchParams }: { params: Promise<{
             </span>
             <div>
               <p><strong>YuhSupport</strong></p>
-              <p className="hint">A person from YuhShi · {c.number} · {c.here && c.state === 'open' ? 'Here now' : { open: 'Waiting for YuhSupport', answered: 'Answered', closed: 'Closed. Write again to open it.' }[c.state]}</p>
+              <p className="hint">A person from YuhShi · {c.number} · {c.status && c.state === 'open' ? c.status : { open: 'Waiting for YuhSupport', answered: 'Answered', closed: 'Closed. Write again to open it.' }[c.state]}</p>
             </div>
           </div>
           <ul className="support-thread" aria-label="Messages">
-            {c.messages.map((m, i) => (
+            {rows.map(({ m, e }, i) => m ? (
               <li key={i} className={m.mine ? 'mine' : undefined}>
-                <p className="hint">{m.mine ? 'You' : 'YuhSupport'} · {when(m.at)}{m.mine ? ` · ${m.read ? 'Read' : 'Sent'}` : ''}</p>
+                <p className="hint">{m.mine ? 'You' : m.by ? `${m.by} · YuhSupport` : 'YuhSupport'} · {when(m.at)}{m.mine ? ` · ${m.read ? 'Read' : 'Sent'}` : ''}</p>
                 <p dir="auto">{m.words}</p>
               </li>
-            ))}
+            ) : <li key={i} className="support-line">{e!.words} · {when(e!.at)}</li>)}
           </ul>
           <form className="pledge" method="post" action="/api/support">
             <input type="hidden" name="lang" value={lang} />

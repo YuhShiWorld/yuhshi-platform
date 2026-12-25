@@ -909,8 +909,7 @@
  },
  "waitsFor": [
   "The owner's payment accounts: until then money is in test mode",
-  "A list of known harmful sites (registers/link-previews.v1.json waitsFor): until then every new web page is seen by a person",
-  "Emails about ads (registers/emails.v1.json waitsFor, session M1): until then notices in YuhShi",
+  "The Google Web Risk key for YuhCheck's list of known harmful sites (registers/yuhcheck.v1.json): until then every new web page is seen by a person",
   "YuhPartners' reseller share (agencies.waitsFor)",
   "Captions written from a video ad's speech on the server: until then an ad's video shows the captions its video already has"
  ],

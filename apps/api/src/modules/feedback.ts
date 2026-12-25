@@ -3,6 +3,7 @@ import { isId, newId } from '@yuhshi/contracts';
 import type { OpResult } from './sync';
 import type { Db } from '@yuhshi/db';
 import { FEEDBACK_KINDS, feedback as F, groupShown, routeFor, SERVICES } from '@yuhshi/registers/feedback';
+import { leave as leaveRules } from '@yuhshi/registers/leave';
 import { labelsForText } from '@yuhshi/scan';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -182,7 +183,11 @@ export function feedbackModule(ctx: AppContext) {
         const shown = groupShown(list.length);
         return { service, n: shown ? list.length : null, average: shown ? Math.round((list.reduce((a, b) => a + b.stars, 0) / list.length) * 10) / 10 : null, splits: shown ? splits : {} };
       });
-      return reply.send({ ok: true, ratings: summary });
+      // Why people left, as totals for the month (registers/leave.v1.json reasons): never who, and never a group under 5.
+      const why = await db.query<{ month: string; reason: string; people: number }>('SELECT month, reason, people FROM account_reasons ORDER BY month DESC, people DESC, reason');
+      const months = [...new Set(why.map((r) => r.month))].slice(0, 12);
+      const leaving = months.map((month) => ({ month, reasons: why.filter((r) => r.month === month && r.people >= leaveRules.reasons.hideUnder).map((r) => ({ reason: r.reason, people: r.people })), hidden: why.some((r) => r.month === month && r.people < leaveRules.reasons.hideUnder) }));
+      return reply.send({ ok: true, ratings: summary, leaving });
     });
   };
 }

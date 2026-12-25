@@ -5,7 +5,7 @@
  * the long-video player), always with the "Ad" mark and why it is shown.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { ads as ADS } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
@@ -15,6 +15,7 @@ import { useApp } from '../context';
 import { openListing, type MarketCard } from '../market';
 import type { Navigate } from '../screens/Shell';
 import { breakable, isolate } from '../text-breaks';
+import { openOutside } from '../outside';
 import { requestWatch } from '../viewer-bus';
 import { AdVideo } from './AdVideo';
 import { useAd, useOpenAd, useSeen, WhySheet } from './AdSlot';
@@ -300,7 +301,7 @@ export function LeadSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; o
           ))}
           {f.questions.map((q) => <TextField key={q.id} label={q.q} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
           <Text variant="body.secondary" tone="secondary" testID="ad-lead-sends">{w.t('ads.leadSends', { business: isolate(ad.by), days: w.number(ADS.leads.keepDays) })}</Text>
-          {f.privacy ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="link" label={w.t('ads.leadPrivacy', { business: isolate(ad.by) })} onPress={() => void Linking.openURL(f.privacy!).catch(() => undefined)} testID="ad-lead-privacy" /></View> : null}
+          {f.privacy ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="link" label={w.t('ads.leadPrivacy', { business: isolate(ad.by) })} onPress={() => openOutside(f.privacy!)} testID="ad-lead-privacy" /></View> : null}
           {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ad-lead-problem" /> : null}
         </View>
       )}

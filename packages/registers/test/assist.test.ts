@@ -3,9 +3,13 @@ import { assist, assistFind, assistPosts, callTip, chatStarters } from '../src/a
 import navigation from '../../../registers/navigation.v1.json';
 import { m1En } from '../../i18n/src/packs/lanes/m1.en';
 import { m1Ar } from '../../i18n/src/packs/lanes/m1.ar';
+import { en as mainEn } from '../../i18n/src/packs/en';
+import { ar as mainAr } from '../../i18n/src/packs/ar';
 
-const en = (k: string) => (m1En as Record<string, string>)[k] ?? '';
-const ar = (k: string) => (m1Ar as Record<string, string>)[k] ?? '';
+const enWords: Record<string, string> = { ...mainEn, ...m1En };
+const arWords: Record<string, string> = { ...mainAr, ...m1Ar };
+const en = (k: string) => enWords[k] ?? '';
+const ar = (k: string) => arWords[k] ?? '';
 const best = (q: string, w = en) => assistFind(q, w)[0]?.id ?? null;
 
 describe('YuhAssist (registers/assist.v1.json)', () => {

@@ -106,6 +106,32 @@
     }
    }
   },
+  "open-source": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Open-source credits: the free software in YuhShi",
+     "description": "The open-source software, fonts and drawings YuhShi is built with, who made them and the licence each one comes under."
+    }
+   }
+  },
+  "yuhcheck": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhCheck: how YuhShi checks links, files and more",
+     "description": "What YuhShi checks before it reaches you, who decides, what is kept, and what to do if YuhCheck stopped your site or file by mistake."
+    }
+   }
+  },
   "yuhfaq": {
    "index": true,
    "structuredData": [
@@ -154,6 +180,46 @@
     "en": {
      "title": "YuhEvents: online events from around the world",
      "description": "Public online events hosted by people on YuhShi, shown in your own time zone. Going is free with a YuhShi account."
+    }
+   }
+  },
+  "compare-plans": {
+   "index": true,
+   "structuredData": ["BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhShi prices: free to start, and what plans cost",
+     "description": "What YuhShi costs in your country: free for as long as you like, plans for one person, a family or a business, and what you keep when you sell."
+    }
+   }
+  },
+  "yuhpass": {
+   "index": true,
+   "structuredData": ["BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhPass: plans for one person or a family",
+     "description": "YuhPass Free, Plus, Pro, Max, Fam and Life: what each one adds and what it costs in your country, by the month or by the year."
+    }
+   }
+  },
+  "yuhorg": {
+   "index": true,
+   "structuredData": ["BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhOrg: plans for teams and businesses",
+     "description": "YuhOrg Team, Business and Enterprise: a seat for each person, what every seat has, and what it costs in your country."
+    }
+   }
+  },
+  "yuhaddon": {
+   "index": true,
+   "structuredData": ["BreadcrumbList"],
+   "words": {
+    "en": {
+     "title": "YuhAddon: extras you buy only when you need them",
+     "description": "More hours of YuhPub, or more room and a recording for one YuhEvent. What each extra adds and what it costs in your country."
     }
    }
   },

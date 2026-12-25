@@ -8,14 +8,17 @@ import type { WordKey } from '@yuhshi/i18n';
 import { languageInfo, words as wordsIn } from '@yuhshi/i18n';
 import { chat as C } from '@yuhshi/registers/chat';
 import { edits } from '@yuhshi/registers/edits';
-import { assistAnswers, helpFind, helpGroups, support as S, topicGuess, type CaseState } from '@yuhshi/registers/support';
+import { helpFind, helpGroups, support as S, topicGuess, type CaseState, type SupportLine } from '@yuhshi/registers/support';
 import { assistFind, type AssistFact } from '@yuhshi/registers/assist';
 import { borderWidth, brand, parts, space } from '@yuhshi/tokens';
-import { Banner, Bridge, Button, Card, Check, Choice, DoingNow, KeyboardGroup, KeyboardScroll, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
+import { Banner, Bridge, Button, Check, Choice, DoingNow, KeyboardGroup, KeyboardScroll, MenuGroup, NewLine, NewSpark, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme, type BridgeState } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ChatBar } from '../components/ChatBar';
 import { AssistFace } from '../components/AssistFace';
+import { AssistWait, Lines, SupportBar, type Live } from '../components/SupportLive';
 import { SupportFace } from '../components/SupportFace';
+import { AppSheet } from '../components/AppSheet';
+import { buzz } from '../haptics';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PhotoButton, TurnPhoto } from '../components/TurnMedia';
 import { lookingNow, onLook, signWords } from '../chat-signs';
@@ -213,8 +216,8 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
   );
 }
 
-type Msg = { id: string; mine: boolean; words: string; translated: boolean; photo: string | null; checking: boolean; at: string; fresh: boolean; sign?: BridgeState };
-type Thread = { id: string; number: string; topic: string; state: CaseState; stars: number | null; here: boolean; writing: boolean; reopen: boolean; solvedBy?: 'assist' | null; follows?: string | null; merged: { id: string; number: string } | null; messages: Msg[] };
+type Msg = { id: string; mine: boolean; by?: string | null; words: string; original?: string; translated: boolean; photo: string | null; checking: boolean; at: string; fresh: boolean; sign?: BridgeState };
+type Thread = { id: string; number: string; topic: string; state: CaseState; stars: number | null; here: boolean; writing: boolean; reopen: boolean; solvedBy?: 'assist' | null; follows?: string | null; merged: { id: string; number: string } | null; live?: Live; events?: SupportLine[]; known?: boolean; messages: Msg[] };
 
 export function SupportCase({ nav }: { nav: Navigate }) {
   const [id, setId] = useState(supportCase);
@@ -235,6 +238,12 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
   const [danger, setDanger] = useState(false);
   const [rated, setRated] = useState(false);
   const [openAnswer, setOpenAnswer] = useState(true);
+  const [more, setMore] = useState(false);
+  const [asWritten, setAsWritten] = useState<string[]>([]);
+  /** When the connection came back while this was open: a line of its own, in its place. */
+  const [back, setBack] = useState<string | null>(null);
+  /** Changes later than this are new here: read aloud, and one light tap when a helper joins. */
+  const [seenTo, setSeenTo] = useState<string | null>(null);
   const newFrom = useRef<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const offline = snap.connection === 'offline';
@@ -261,7 +270,21 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
       clearInterval(timer);
     };
   }, [load, offline]);
-  const last = data?.messages.at(-1)?.id;
+  const wasOffline = useRef(false);
+  useEffect(() => {
+    if (offline) wasOffline.current = true;
+    else if (wasOffline.current) {
+      wasOffline.current = false;
+      setBack(new Date().toISOString());
+    }
+  }, [offline]);
+  const newest = data?.events?.at(-1);
+  useEffect(() => {
+    if (!data) return;
+    if (seenTo === null) return setSeenTo(newest?.at ?? new Date(0).toISOString());
+    if (newest && newest.at > seenTo && ['joined', 'fresh', 'senior', 'specialist'].includes(newest.kind)) buzz(8);
+  }, [data === null, newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const last = `${data?.messages.at(-1)?.id}${newest?.id}`;
   useEffect(() => {
     if (last) setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 60);
   }, [last, data?.writing, data?.state]);
@@ -301,62 +324,74 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
     if (!r.ok) setProblem(w.t('common.unreachable'));
     await load();
   };
+  const act = async (what: 'other' | 'leave' | 'tell') => {
+    setMore(false);
+    setProblem(null);
+    const r = await session.api.post(`/v1/me/support/${id}/${what}`, {});
+    if (!r.ok) setProblem(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
+    await load();
+  };
   const bubble = (mine: boolean) => ({ maxWidth: P.bubbleShare, borderRadius: P.bubbleRadius, paddingHorizontal: P.bubbleInline, paddingVertical: P.bubbleBlock, backgroundColor: mine ? colors.selected.fill : colors.background.card, ...(mine ? {} : { borderWidth: borderWidth.hairline, borderColor: colors.border.subtle }) });
   const newestMine = data?.messages.filter((m) => m.mine).at(-1)?.id;
   const answered = data?.messages.some((m) => !m.mine);
-  // While waiting for the first answer: what YuhAssist finds for the first words, on this phone, never about danger.
-  const firstWords = data?.messages.find((m) => m.mine && m.words)?.words ?? '';
-  const helps = useMemo(() => (data?.state === 'open' && !answered && !danger ? assistAnswers(firstWords, t, 1, lang === 'en' ? undefined : enFacts) : []), [data?.state, answered, danger, firstWords, t, lang]);
+  const live = data?.live;
+  // YuhAssist helps on this phone until a person is there, with everything they wrote since; never about danger.
+  const theirWords = data?.messages.filter((m) => m.mine && m.words).map((m) => m.words).join(' ') ?? '';
+  const assisting = data?.state === 'open' && !answered && !danger && live?.state !== 'on' && live?.state !== 'passing';
+  // Messages and changes in the order they happened; changes in a row are one group, so they can fold.
+  const lines: SupportLine[] = [...(data?.events ?? []), ...(back && data?.state !== 'closed' ? [{ id: 'back', kind: 'back', name: null, to: null, team: null, at: back }] : [])];
+  const rows: Array<{ m: Msg } | { lines: SupportLine[] }> = [];
+  for (const x of [...(data?.messages ?? []).map((m) => ({ at: m.at, m })), ...lines.map((l) => ({ at: l.at, l }))].sort((a, b) => a.at.localeCompare(b.at))) {
+    const group = rows.at(-1);
+    if ('m' in x) rows.push({ m: x.m });
+    else if (group && 'lines' in group) group.lines.push(x.l);
+    else rows.push({ lines: [x.l] });
+  }
+  const shown = (m: Msg) => (m.original && asWritten.includes(m.id) ? m.original : m.words);
+  const helperNow = live?.names[0] ?? null;
+  const menu = data && !data.merged && !offline ? [
+    live?.other ? <Row key="other" icon="friends" action title={w.t('support.live.other')} detail={w.t('support.live.otherHint', { name: helperNow ?? w.t('support.name') })} onPress={() => void act('other')} testID="support-other" /> : null,
+    live?.tell ? <Row key="tell" icon="notifications" action title={w.t('support.live.tell')} onPress={() => void act('tell')} testID="support-tell" /> : null,
+    data.state !== 'closed' ? <Row key="solved" icon="check" action title={w.t('support.solved')} onPress={() => { setMore(false); void close(); }} testID="support-more-solved" /> : null,
+    live?.leave ? <Row key="leave" icon="leave" action leaving title={w.t('support.live.leave')} detail={w.t('support.live.leaveHint')} onPress={() => void act('leave')} testID="support-leave" /> : null,
+  ].filter(Boolean) : [];
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.canvas }} testID="support-conversation">
+      <SupportBar live={live} reconnecting={offline || failed} {...(menu.length ? { onMore: () => setMore(true) } : {})} />
       <KeyboardScroll ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: edge, paddingVertical: space.md }} testID="support-messages">
         <View style={{ width: '100%', maxWidth: parts.page.readingWidth, alignSelf: 'center', gap: space.md }}>
           {data ? (
-            <View style={{ gap: space.sm }}>
-              {/* Very large text: the name goes under the picture rather than being cut. */}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-                <SupportFace size={48} />
-                <View style={{ flexShrink: 1 }}>
-                  <Text variant="heading.card" accessibilityRole="header">{w.t('support.name')}</Text>
-                  <Text variant="meta.footnote" tone="secondary">{w.t('support.fromTeam')}</Text>
-                </View>
-              </View>
-              <Text variant="meta.footnote" tone="secondary">{[topicWord(w, data.topic), data.number, w.t(`support.state.${data.state}` as WordKey), data.follows ? w.t('support.follows', { number: data.follows }) : null].filter(Boolean).join(' · ')}</Text>
+            <View style={{ gap: space.xs }}>
+              <Text variant="meta.footnote" tone="secondary">{[topicWord(w, data.topic), data.number, live ? null : w.t(`support.state.${data.state}` as WordKey), data.follows ? w.t('support.follows', { number: data.follows }) : null].filter(Boolean).join(' · ')}</Text>
               <Text variant="meta.footnote" tone="secondary">{w.t('support.never')}</Text>
             </View>
           ) : null}
           {offline || failed ? <Banner icon="offline" tone="warning" message={w.t(offline ? 'support.offline' : 'common.unreachable')} {...(offline ? {} : { action: { label: w.t('common.tryAgain'), onPress: () => void load() } })} testID="support-case-offline" /> : null}
           {!data && !offline && !failed ? <Skeleton shape="form" rows={4} /> : null}
-          {data?.messages.map((m) => (
+          {rows.map((x) => 'lines' in x ? <Lines key={x.lines[0]!.id} lines={x.lines} seen={seenTo} /> : [x.m].map((m) => (
             <View key={m.id} style={{ gap: space.xxs, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
               {m.id === newFrom.current ? <View style={{ alignSelf: 'stretch' }}><NewLine label={w.t('support.new')} testID="support-new-line" /></View> : null}
               {m.words ? (
                 <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, width: '100%', justifyContent: m.mine ? 'flex-end' : 'flex-start' }}>
                   {m.mine ? null : <SupportFace size={32} />}
-                  <View accessible accessibilityLabel={`${w.t(m.mine ? 'support.you' : 'support.team', { words: m.words })}. ${w.ago(m.at).spoken}`} style={{ ...bubble(m.mine), flexShrink: 1 }} {...({ dataSet: { part: 'support-message' } } as object)}><Text variant="body.primary">{m.words}</Text></View>
+                  <View accessible accessibilityLabel={`${m.mine ? w.t('support.you', { words: m.words }) : m.by ? w.t('support.live.said', { name: m.by, words: shown(m) }) : w.t('support.team', { words: shown(m) })}. ${w.ago(m.at).spoken}`} style={{ ...bubble(m.mine), flexShrink: 1 }} {...({ dataSet: { part: 'support-message' } } as object)}><Text variant="body.primary">{shown(m)}</Text></View>
                 </View>
               ) : null}
               {m.photo ? <View style={{ width: P.mediaMax, maxWidth: '100%' }}><TurnPhoto exchangeId="support" base={`/v1/me/support/${id}`} photo={{ id: m.photo, status: m.checking ? 'checking' : 'shown' }} own checkingOwn={w.t('support.photoChecking')} /></View> : null}
-              {m.mine ? (m.id === newestMine && m.sign ? <Bridge state={m.sign} label={signWords(w, m.sign as never)} testID="support-sign" /> : null) : <Text variant="meta.footnote" tone="secondary">{[w.t('support.name'), m.translated ? w.t('support.translated') : null, w.ago(m.at).short].filter(Boolean).join(' · ')}</Text>}
-            </View>
-          ))}
-          {helps.length ? (
-            <Card style={{ gap: space.sm }} testID="support-assist-card">
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-                <AssistFace size={32} />
-                <View style={{ flexShrink: 1 }}>
-                  <Text variant="label.control" accessibilityRole="header">{w.t('support.assistTitle')}</Text>
-                  <Text variant="meta.footnote" tone="secondary">{w.t('support.assistFrom')}</Text>
+              {m.mine ? (m.id === newestMine && m.sign ? <Bridge state={m.sign} label={signWords(w, m.sign as never)} testID="support-sign" /> : null) : (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
+                  <Text variant="meta.footnote" tone="secondary">{[m.by ? w.t('support.live.by', { name: m.by }) : w.t('support.name'), m.translated ? w.t('support.translated') : null, w.ago(m.at).short].filter(Boolean).join(' · ')}</Text>
+                  {m.original ? <Button size="sm" variant="ghost" label={w.t(asWritten.includes(m.id) ? 'support.live.translation' : 'support.live.original')} onPress={() => setAsWritten((l) => (l.includes(m.id) ? l.filter((y) => y !== m.id) : [...l, m.id]))} testID="support-original" /> : null}
                 </View>
-              </View>
-              {helps.map((f) => <Answer key={f.id} f={f} open={openAnswer} onToggle={() => setOpenAnswer((x) => !x)} nav={nav} />)}
-              <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="check" label={w.t('support.assistSolved')} onPress={() => void close(undefined, true)} testID="support-assist-solved" /></View>
-            </Card>
-          ) : null}
-          {data?.writing ? <DoingNow words={w.t('support.writing')} hue={brand.spirit} testID="support-writing"><SupportFace size={32} /></DoingNow> : null}
+              )}
+            </View>
+          )))}
+          {data?.known ? <Banner icon="pending" tone="info" message={w.t('support.live.known')} testID="support-known" /> : null}
+          {assisting ? <AssistWait caseId={id} words={theirWords} t={t} {...(lang === 'en' ? {} : { also: enFacts })} draw={(f) => <Answer f={f} open={openAnswer} onToggle={() => setOpenAnswer((x) => !x)} nav={nav} />} onSolved={() => void close(undefined, true)} /> : null}
+          {data?.writing ? <DoingNow words={helperNow ? w.t('support.live.writing', { name: helperNow }) : w.t('support.writing')} hue={brand.spirit} testID="support-writing"><SupportFace size={32} /></DoingNow> : null}
           {danger ? <Banner icon="safety" tone="error" message={w.t('support.urgent')} action={{ label: w.t('support.dangerOpen'), onPress: () => nav.open('settings.safety.help') }} testID="support-case-urgent" /> : null}
-          {data && data.state === 'open' && !data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-away">{w.t('support.liveAway')}</Text> : null}
-          {data && data.state === 'open' && data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-here">{w.t('support.liveHere')}</Text> : null}
+          {data && !data.events?.length && data.state === 'open' && !data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-away">{w.t('support.liveAway')}</Text> : null}
+          {data && !data.events?.length && data.state === 'open' && data.here ? <Text variant="body.secondary" tone="secondary" testID="support-case-here">{w.t('support.liveHere')}</Text> : null}
           {data?.state === 'answered' ? <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="check" label={w.t('support.solved')} onPress={() => void close()} testID="support-solved" /></View> : null}
           {data?.merged ? (
             <View style={{ gap: space.sm }} testID="support-merged">
@@ -388,6 +423,9 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
           <ChatBar to="" wordsOnly person={false} quick={false} label={w.t('support.message')} hint={w.t('support.messageHint', { n: S.words.maxChars })} words={words} onWords={type} attachment={photo ? { kind: 'photo', id: photo } : null} onAttachment={(a) => !a && setPhoto(null)} onSend={(o) => void send(o.words)} maxLength={S.words.maxChars} note={problem} extra={photo ? undefined : <PhotoSlot photo={null} onPhoto={setPhoto} />} testID="support" />
         </View>
       </View> : null}
+      <AppSheet open={more} title={w.t('support.live.name')} onClose={() => setMore(false)} testID="support-sheet">
+        <MenuGroup testID="support-menu">{menu}</MenuGroup>
+      </AppSheet>
     </View>
   );
 }

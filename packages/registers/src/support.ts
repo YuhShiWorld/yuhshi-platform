@@ -52,3 +52,26 @@ export function savedReplies(words: string, w: AssistWords, collate: (a: string,
   const rest = helpGroups.flatMap((g) => g.facts).filter((f) => !fit.includes(f.id) && f.id !== 'safety').sort((a, b) => collate(w(`assist.q.${a.id}`), w(`assist.q.${b.id}`)));
   return [...fit.map((id) => ({ id, fits: true })), ...rest.map((f) => ({ id: f.id, fits: false }))];
 }
+
+/** The team a chat goes to first: danger to safety, "Something else" to anyone (no team of its own). */
+export function teamFor(topic: string, urgent: boolean): string {
+  return urgent ? 'safety' : support.assigning.teams.includes(topic) ? topic : 'any';
+}
+/** The team YuhAssist would pass this chat to, from what the person wrote; only ever offered to a helper. */
+export function teamGuess(factId: string | null): string | null {
+  const topic = factId ? (support.assist.topics as Record<string, string>)[factId] : undefined;
+  return topic && support.assigning.teams.includes(topic) ? topic : null;
+}
+
+export type SupportLine = { id: string; kind: string; name: string | null; to: string | null; team: string | null; at: string };
+/** Lines in a row fold once there are `changes.foldFrom` of them; the newest `foldKeeps` always show. */
+export function foldLines<T>(lines: T[], open: boolean): { hidden: number; shown: T[] } {
+  const C = support.changes;
+  return open || lines.length < C.foldFrom ? { hidden: 0, shown: lines } : { hidden: lines.length - C.foldKeeps, shown: lines.slice(-C.foldKeeps) };
+}
+/** A change in words, in the reader's language. A helper without a name yet is "YuhSupport". */
+export function supportLine(e: { kind: string; name: string | null; to: string | null; team: string | null }, t: (key: string, vars?: object) => string): string {
+  const team = e.team && support.assigning.teams.includes(e.team) ? t(`support.teamName.${e.team}`) : null;
+  const key = !team && (e.kind === 'moved' || e.kind === 'passing') ? `${e.kind}Plain` : e.kind;
+  return t(`support.line.${key}`, { name: e.name ?? 'YuhSupport', to: e.to ?? 'YuhSupport', team: team ?? '' });
+}

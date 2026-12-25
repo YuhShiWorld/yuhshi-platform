@@ -32,6 +32,7 @@ import { readPositions } from '../resume';
 import { downloadsSupported, listDownloads, type Download } from '../downloads';
 import { choosePlace } from '../world-bus';
 import { PREVIEW } from '../settings';
+import { useDayOn } from '../day';
 import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn, type ChipId } from '../home';
 import type { Navigate } from './Shell';
 
@@ -483,11 +484,12 @@ function HomeTop({ nav }: { nav: Navigate }) {
   const { w, lite } = useApp();
   const { edge, compact } = useSpacing();
   const unread = useUnread() > 0;
+  const dayOn = useDayOn();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: edge, paddingVertical: space.sm, gap: space.xs }} testID="home-top">
       <View accessible accessibilityRole="header" accessibilityLabel={w.t('tabs.discover')} style={{ flexShrink: 1 }}>
         {/* Below 360 CSS px (small phones, zoom, very large text) the emblem stands for the logo (rule 12: full logo only from 96 px), alone: there is no room for the Lite tag beside the buttons. */}
-        <Logo surface="app-header" height={parts.home.logo} emblemOnly={compact} lite={lite && !compact} />
+        <Logo surface="app-header" height={parts.home.logo} emblemOnly={compact} lite={lite && !compact} ring={dayOn} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginStart: 'auto' }}>
         {compact ? null : <GlassButton icon="market" size={touchTarget.min} solid accessibilityLabel={w.t('discover.market')} onPress={() => nav.open('discover.market')} testID="home-market" />}

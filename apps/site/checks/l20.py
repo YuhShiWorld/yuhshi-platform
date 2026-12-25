@@ -17,7 +17,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site'
 os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0].replace('#root *', 'body *')
 # '/en#pledge-flag': the pledge form with a long country chosen, so its flag sits in the box (decision 10).
-PAGES = ['/en', '/en#pledge-flag', '/en/facts', '/en/cookies', '/en/privacy-choices', '/en/nowhere', '/en/@ama.mensah/lists/k7m2p9qa', '/en/blog', '/en/blog/topics/safety', '/en/blog/corrections', '/en/blog/videos-now-fill-the-whole-screen', '/en/feedback', '/en/letter', '/en/emails/stop?key=abcdefghijklmnopqrstuvwx&choice=learning', '/en/letter/confirm?token=a', '/en/letter/settings?key=a&stop=1', '/en/support', '/en/support/case?key=a', '/en/help', '/en/events', '/en/events/language-cafe-01jdx4q2m8n5p6r7s8t9v0w1y2']
+PAGES = ['/en', '/en#pledge-flag', '/en/facts', '/en/cookies', '/en/privacy-choices', '/en/nowhere', '/en/@ama.mensah/lists/k7m2p9qa', '/en/blog', '/en/blog/topics/safety', '/en/blog/corrections', '/en/blog/videos-now-fill-the-whole-screen', '/en/feedback', '/en/letter', '/en/emails/stop?key=abcdefghijklmnopqrstuvwx&choice=learning', '/en/letter/confirm?token=a', '/en/letter/settings?key=a&stop=1', '/en/support', '/en/support/case?key=a', '/en/help', '/en/yuhcheck', '/en/open-source', '/en/open-source#all', '/en#day-soon', '/en#day-on', '/en/yuhcheck#day-on', '/en/events', '/en/events/language-cafe-01jdx4q2m8n5p6r7s8t9v0w1y2']
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -32,6 +32,9 @@ with sync_playwright() as p:
             pg = c.new_page()
             errs = []
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text else None)
+            # YuhShi Day's line and ring show by the reader's own calendar.
+            if '#day-' in path:
+                pg.clock.set_fixed_time('2027-10-09T10:00:00' if path.endswith('-on') else '2027-09-20T10:00:00')
             pg.goto(BASE + path)
             pg.wait_for_timeout(500)
             if path.endswith('#pledge-flag'):
@@ -39,6 +42,10 @@ with sync_playwright() as p:
                 pg.wait_for_selector('.select-flag .flag[data-loaded]')
                 pg.locator('#pledge').scroll_into_view_if_needed()
                 pg.wait_for_timeout(200)
+            if path.endswith('#all'):
+                pg.evaluate("document.querySelectorAll('details').forEach((d) => (d.open = true))")
+            if '#day-' in path:
+                pg.locator('.day-soon' if path.endswith('soon') else '.day-on').wait_for()
             problems = pg.evaluate(CHECK)
             tag = f"site{path.replace('/', '-').replace('#', '-').replace('?', '-').replace('&', '-').replace('=', '-')}-{w}-{scheme}-x{z}"
             pg.screenshot(path=os.path.join(OUT, tag + '.png'))

@@ -11,6 +11,8 @@
   "feedback": "home",
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
+  "yuhcheck": "home",
+  "open-source": "home",
   "yuhletter": "home",
   "yuhevents": "home",
   "yuhads": "home",
@@ -19,7 +21,11 @@
   "yuhmarket": "home",
   "yuhwork": "home",
   "yuhstore": "home",
-  "yuhshi-day": "home"
+  "yuhshi-day": "home",
+  "compare-plans": "home",
+  "yuhpass": "compare-plans",
+  "yuhorg": "compare-plans",
+  "yuhaddon": "compare-plans"
  },
  "labels": {
   "home": {
@@ -49,6 +55,12 @@
   "yuhfaq": {
    "en": "Help centre"
   },
+  "yuhcheck": {
+   "en": "YuhCheck"
+  },
+  "open-source": {
+   "en": "Open-source credits"
+  },
   "yuhletter": {
    "en": "YuhLetter"
   },
@@ -75,6 +87,18 @@
   },
   "yuhshi-day": {
    "en": "YuhShi Day"
+  },
+  "compare-plans": {
+   "en": "Prices"
+  },
+  "yuhpass": {
+   "en": "YuhPass"
+  },
+  "yuhorg": {
+   "en": "YuhOrg"
+  },
+  "yuhaddon": {
+   "en": "YuhAddon"
   }
  }
 }

@@ -25,3 +25,8 @@ export function shareFileName(platform: string, part: number, parts: number): st
 export async function shareOut(_req: ShareOutRequest): Promise<ShareOutResult> {
   return { state: 'unsupported', parts: 0 };
 }
+
+/** The phone apps make shared files with their device builds; until then direct posting says it is not here yet. */
+export async function makeShareFiles(_req: ShareOutRequest): Promise<{ files: File[] } | { state: 'unsupported' | 'failed' }> {
+  return { state: 'unsupported' };
+}

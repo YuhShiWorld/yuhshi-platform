@@ -111,7 +111,9 @@ def handler(state):
             return send(200, {'ok': True, 'ratings': [] if state == 'feedback-empty' else [
                 {'service': 'discover', 'n': 214, 'average': 4.2, 'splits': {'country': {'NG': {'n': 88, 'average': 4.4}, 'GH': {'n': 41, 'average': 3.9}}, 'language': {'en': {'n': 150, 'average': 4.1}}, 'device': {}, 'plan': {}}},
                 {'service': 'yuhkin', 'n': None, 'average': None, 'splits': {}},
-            ]})
+            ], 'leaving': [] if state == 'feedback-empty' else [
+                {'month': '2026-12', 'reasons': [{'reason': 'time', 'people': 31}, {'reason': 'content', 'people': 12}, {'reason': 'problems', 'people': 7}], 'hidden': True},
+                {'month': '2026-11', 'reasons': [], 'hidden': True}]})
         if '/internal/v1/feedback' in url and route.request.method == 'GET':
             return send(200, {'ok': True, 'items': [] if state == 'feedback-empty' else [
                 {'id': 'fbk_1', 'service': 'discover', 'screen': 'tab.discover', 'kind': 'idea', 'words': 'Let me pin a favourite YuhGlint to the top of my profile so people see it first, like a featured video.', 'lang': 'en', 'context': {'device': 'android', 'language': 'en', 'country': 'NG'}, 'route': None, 'status': 'received', 'reason': None, 'group': 'fbk_1', 'asked': 37, 'sentAt': '2026-12-10T08:00:00.000Z', 'overdue': True, 'from': 'member'},

@@ -2002,6 +2002,63 @@ export const migrations: Array<{ id: string; sql: string }> = [
   ...m3Migrations,
   ...m4Migrations,
   ...m5Migrations,
+  // M's own, after everything it reads.
+  {
+    id: 'm_001_yuhcheck',
+    sql: `
+      -- YuhCheck (owner, 2026-12-24; registers/yuhcheck.v1.json). What it said about an address, kept a day by the
+      -- address's fingerprint: never who asked or opened it.
+      CREATE TABLE check_links (
+        id        text        PRIMARY KEY,
+        result    text        NOT NULL CHECK (result IN ('checked', 'unknown', 'blocked')),
+        because   text,
+        notes     text[]      NOT NULL DEFAULT '{}',
+        goes_to   text,
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX check_links_at ON check_links (at);
+      -- Sites YuhShi's safety team knows. Blocking needs one person; trusting a site, or undoing a block, a second one.
+      CREATE TABLE check_sites (
+        host      text        PRIMARY KEY,
+        verdict   text        CHECK (verdict IN ('blocked', 'trusted')),
+        why       text        NOT NULL,
+        by_id     text        NOT NULL REFERENCES users (id),
+        at        timestamptz NOT NULL,
+        ask       text        CHECK (ask IN ('trusted', 'off')),
+        ask_why   text,
+        ask_by    text        REFERENCES users (id),
+        ask_at    timestamptz
+      );
+      -- What staff did about a site. Never changed or removed.
+      CREATE TABLE check_site_steps (
+        id        bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        host      text        NOT NULL,
+        did       text        NOT NULL,
+        why       text        NOT NULL,
+        by_id     text        NOT NULL REFERENCES users (id),
+        at        timestamptz NOT NULL
+      );
+      -- Sites people reported, each person once for a site, until staff have looked.
+      CREATE TABLE check_site_reports (
+        host      text        NOT NULL,
+        user_id   text        NOT NULL REFERENCES users (id),
+        url       text        NOT NULL,
+        at        timestamptz NOT NULL,
+        done_at   timestamptz,
+        PRIMARY KEY (host, user_id)
+      );
+      CREATE INDEX check_site_reports_user ON check_site_reports (user_id, at);
+      -- A file someone checked themselves: what the check said, for a day. The file and its name are never kept.
+      CREATE TABLE check_files (
+        id        text        PRIMARY KEY,
+        user_id   text        NOT NULL REFERENCES users (id),
+        state     text        NOT NULL CHECK (state IN ('waiting', 'clean', 'harmful', 'unsure')),
+        ref       text,
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX check_files_user ON check_files (user_id, at);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

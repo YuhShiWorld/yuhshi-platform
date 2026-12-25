@@ -31,6 +31,7 @@
     "./push": "./src/push.ts",
     "./emails": "./src/emails.ts",
     "./permissions": "./src/permissions.ts",
+    "./yuhcheck": "./src/yuhcheck.ts",
     "./gifts": "./src/gifts.ts",
     "./scan": "./src/scan.ts",
     "./video": "./src/video.ts",
@@ -53,6 +54,7 @@
     "./events": "./src/events.ts",
     "./spaces": "./src/spaces.ts",
     "./kin": "./src/kin.ts",
+    "./plan-points": "./src/plan-points.ts",
     "./points": "./src/points.ts",
     "./blog": "./src/blog.ts",
     "./feedback": "./src/feedback.ts",
@@ -81,6 +83,7 @@
     "./live-games": "./src/live-games.ts",
     "./duets": "./src/duets.ts",
     "./turn-wings": "./src/turn-wings.ts",
+    "./lenses": "./src/lenses.ts",
     "./swap-games": "./src/swap-games.ts",
     "./world-games": "./src/world-games.ts"
   }

@@ -36,14 +36,18 @@ export function shareFileName(platform: string, part: number, parts: number, at:
   return `yuhshi-${platform}-${stamp}${parts > 1 ? `-part${part}of${parts}` : ''}.mp4`;
 }
 
-export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
-  if (!canShareOut()) return { state: 'unsupported', parts: 0 };
+/**
+ * The files for one platform, made on the phone: its shape and length, each part with the YuhShi mark and the closing.
+ * Used by the share sheet and by direct posting (owner, 2026-12-24), so both send exactly the same video.
+ */
+export async function makeShareFiles(req: ShareOutRequest): Promise<{ files: File[] } | { state: 'unsupported' | 'failed' }> {
+  if (!canShareOut()) return { state: 'unsupported' };
   try {
     const res = await fetch(req.uri, { credentials: 'same-origin', ...(req.headers ? { headers: req.headers } : {}) });
-    if (!res.ok) return { state: 'failed', parts: 0 };
+    if (!res.ok) return { state: 'failed' };
     const { readOriginal, renderVideo } = await import('../create/video/encode');
     const read = await readOriginal(await res.blob());
-    if (typeof read === 'string') return { state: read === 'unsupported' ? 'unsupported' : 'failed', parts: 0 };
+    if (typeof read === 'string') return { state: read === 'unsupported' ? 'unsupported' : 'failed' };
     const info = read.info;
     const shape = req.platform.shape as ShapeId;
     const out = shapeSize(shape, info, create.editor.video.output.shortSidePx);
@@ -65,9 +69,20 @@ export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
         mark: { username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}) },
         onProgress: (k) => req.onProgress?.((i + k) / parts.length),
       });
-      if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed', parts: 0 };
+      if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed' };
       files.push(new File([made.blob], shareFileName(req.platform.id, i + 1, parts.length), { type: 'video/mp4' }));
     }
+    return { files };
+  } catch {
+    return { state: 'failed' };
+  }
+}
+
+export async function shareOut(req: ShareOutRequest): Promise<ShareOutResult> {
+  try {
+    const made = await makeShareFiles(req);
+    if ('state' in made) return { state: made.state, parts: 0 };
+    const files = made.files;
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.share && nav.canShare?.({ files })) {
       try {

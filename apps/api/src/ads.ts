@@ -3,6 +3,7 @@
  * runs, which ad a place shows and what that costs, and what the clock does. Nothing about a person is used to choose an
  * ad: only the place, the country, the language and the topic of what is open now.
  */
+import { checkLink } from './check-links';
 import { createHmac, randomBytes } from 'node:crypto';
 import { accountName, money, newId, type PriceBand } from '@yuhshi/contracts';
 import { priceBands } from '@yuhshi/contracts';
@@ -165,7 +166,9 @@ export async function landing(ctx: AppContext, url: string): Promise<{ host: str
       continue;
     }
     if (res.status < 200 || res.status >= 300 || !/html/i.test(res.type)) return { host: host(at), why: 'closed' };
-    return { host: host(at), why: PASSWORD.test(Buffer.from(res.bytes).toString('utf8')) ? 'password' : null };
+    if (PASSWORD.test(Buffer.from(res.bytes).toString('utf8'))) return { host: host(at), why: 'password' };
+    // YuhCheck has the last word on the site itself, like on every address that leaves YuhShi.
+    return { host: host(at), why: (await checkLink(ctx, at)).result === 'blocked' ? 'blocked' : null };
   }
   return { host: host(at), why: 'closed' };
 }
@@ -494,7 +497,7 @@ async function takeMoney(tx: Db, a: Ad, milli: number, today: string, now: Date,
   }
   const last = lots.at(-1);
   if (last && !last.told && have - milli <= last.paid_cents * MILLI * R.money.nearlyUsed) {
-    await tx.query('UPDATE ad_money SET told = true WHERE order_id = $1', [last.order_id]);
+    await tx.query('UPDATE ad_money SET told = true, told_at = $2 WHERE order_id = $1', [last.order_id, now.toISOString()]);
     await notify(tx, { userId: last.user_id, kind: 'ad-money', subject: `ads:${last.order_id}`, now });
   }
   return milli;

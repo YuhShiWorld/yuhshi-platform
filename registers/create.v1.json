@@ -229,6 +229,7 @@
    "crop",
    "light",
    "filters",
+   "lens",
    "text",
    "blur"
   ],
@@ -350,6 +351,7 @@
     "speed",
     "light",
     "filters",
+    "lens",
     "text",
     "sound"
    ],
@@ -588,6 +590,7 @@
    "length",
    "speed",
    "enhance",
+   "lens",
    "more"
   ],
   "railWordsSeconds": 2.5,
