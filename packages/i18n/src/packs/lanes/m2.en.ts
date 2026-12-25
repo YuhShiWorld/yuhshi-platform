@@ -331,4 +331,7 @@ export const m2En = {
   "dev.deleteBody": "Everyone who continues with it is disconnected, and your app is told for each.",
   "dev.deleted": "{name} is deleted.",
   "dev.ageFirst": "Check your age first. Making apps is for adults.",
+  // Captions over a G-YuhGo's pictures: the notice is one short line, so it never hides a picture.
+  "call.captionsNoSpeechShort": "Your words aren't captioned on this phone.",
+  "call.captionsMicOffShort": "Your microphone is off.",
 } as const;

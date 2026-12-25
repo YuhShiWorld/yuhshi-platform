@@ -481,7 +481,8 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
         {small ? null : (
           <View style={{ position: 'absolute', ...(namesTop ? { top: space.xs, end: space.lg } : { bottom: space.xs, end: space.xs }), start: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none" testID={`group-name-${p.userId}`}>
             {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
-            <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{self ? w.t('group.you') : nameOf(p)}</Text>
+            {/* A name keeps its own direction, so a long Latin name in Arabic is cut at its end, not its start. */}
+            <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }} {...(self ? {} : ({ dir: 'auto' } as object))}>{self ? w.t('group.you') : nameOf(p)}</Text>
             {p.isHost && !narrow ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{`· ${w.t('group.host')}`}</Text> : null}
           </View>
         )}

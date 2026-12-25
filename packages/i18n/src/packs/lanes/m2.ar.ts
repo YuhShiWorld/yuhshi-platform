@@ -344,4 +344,7 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "dev.deleteBody": "يُقطع ارتباط كل من يتابع به، ويُبلَّغ تطبيقك عن كل واحد.",
   "dev.deleted": "تم حذف {name}.",
   "dev.ageFirst": "تحقق من عمرك أولًا. إنشاء التطبيقات للبالغين.",
+  // Captions over a G-YuhGo's pictures: the notice is one short line, so it never hides a picture.
+  "call.captionsNoSpeechShort": "لا تظهر كلماتك على هذا الهاتف.",
+  "call.captionsMicOffShort": "الميكروفون مغلق.",
 };
