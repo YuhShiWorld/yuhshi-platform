@@ -12,6 +12,7 @@ import { useEvenVolume, type Level } from '../even-volume';
 import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
+import { isolate } from '../text-breaks';
 import type { YarnReplyWho } from '@yuhshi/registers/chat';
 import { countries } from '@yuhshi/registers';
 import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
@@ -1584,7 +1585,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       return say(w.t('save.cardFailedShort'), { said: w.t('save.cardFailed'), icon: 'rail-save' });
     }
     if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
-    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: item.source?.countries ?? [], kind: item.source?.kind ?? (item.format as EndKind), rtl: w.dir === 'rtl', lite, onProgress, signal }));
+    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: item.source?.countries ?? [], kind: item.source?.kind ?? (item.format as EndKind), ...(item.paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(item.paidBy) }) } : {}), rtl: w.dir === 'rtl', lite, onProgress, signal }));
     if (r === null || r === 'saved') return;
     say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
@@ -1994,7 +1995,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           <GiftsSheetBody creator={who} picked={gift} onPick={setGift} />
         </BottomSheet>
       ) : null}
-      <ShareOutSheet id={item.id} kind={item.source?.kind ?? (item.format as EndKind)} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} title={item.title ?? null} />
+      <ShareOutSheet id={item.id} kind={item.source?.kind ?? (item.format as EndKind)} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} title={item.title ?? null} paidBy={item.paidBy ?? null} />
       {/* YuhSave opens Save to (owner, 2026-12-17): Save to phone, then Watch later, Favourites and your own lists. */}
       <SaveToSheet videoId={item.id} open={sheet === 'save'} onClose={() => setSheet(null)} onPhone={() => void save()} phoneOff={!item.saveable && !mineVideo} onHolding={setInList} testID="save-to" />
       {cardMenu ? (
@@ -4048,7 +4049,7 @@ function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; 
  */
 function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () => void }) {
   const { snap } = useApp();
-  return <ShareOutSheet id={v.id} kind={v.format as EndKind} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} title={v.title ?? null} />;
+  return <ShareOutSheet id={v.id} kind={v.format as EndKind} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} title={v.title ?? null} paidBy={v.paidBy ?? null} />;
 }
 
 /**
@@ -4056,7 +4057,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
  * handed to the phone's share sheet. Your own videos, and other people's when they let people save them (owner,
  * 2026-12-03); then their @username always stays under the mark. Nothing is posted by YuhShi.
  */
-export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose, title }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void; title?: string | null }) {
+export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose, title, paidBy }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void; title?: string | null; /** Rule 92: a video made for a business carries its label inside every file. */ paidBy?: string | null }) {
   const v = { id, seconds, captions };
   const { w, session, snap, platform, lite } = useApp();
   const list = platformsFor(snap.me?.country ?? null);
@@ -4092,6 +4093,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
     makeShareFiles({
       uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
       ...(kind ? { kind } : {}),
+      ...(paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(paidBy) }) } : {}),
       ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
       platform: p,
       username: username || !own ? credit : null,
@@ -4138,6 +4140,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
         const r = await shareOut({
           uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
           ...(kind ? { kind } : {}),
+          ...(paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(paidBy) }) } : {}),
           ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
           platform: p,
           username: username || !own ? credit : null,

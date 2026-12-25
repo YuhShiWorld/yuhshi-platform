@@ -194,6 +194,12 @@
      "places": 3
     }
    ]
+  },
+  "paid": {
+   "source": "rule 92 (YuhCampaign), M5's ask",
+   "rule": "A video made for a business carries \"Paid partnership with {business}\" in every saved or shared-out file: bold, under the @username in the moving mark for the whole video, and on the end screen under the kind line. It is drawn from the item's paidBy on YuhShi's own copy, in the saver's language, and no setting leaves it out.",
+   "ofName": 0.82,
+   "endOfName": 0.5
   }
  },
  "save": {
