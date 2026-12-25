@@ -41,12 +41,18 @@ STATES = [
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
     ('m4-course-public', LEARN, True, 'm4-course-public'),
+] + [(f'm4-class-{x}', LEARN, True, f'm4-class-{x}') for x in ('next', 'coming', 'sheet', 'first', 'live', 'mine', 'mine-sheet', 'plan', 'cancel')] + [(f'm4-days-{x}', '/world/roots' if x.startswith('around') else '/world/countries', True, f'm4-days-{x}') for x in ('place', 'all', 'sheet', 'moves', 'around', 'around-sheet')
 ] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', {'card-world': '/world'}.get(x, DAY), True, f'm4-day-{x}') for x in ('card-world', 'far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
 STATES += [(f'm4-spin-{x}', '/world/spin', True, f'm4-spin-{x}') for x in ('start', 'landed', 'plain')] + [(f'm4-quiz-{x}', '/world/quiz', True, f'm4-quiz-{x}') for x in ('start', 'flag', 'phone', 'greeting', 'time', 'said', 'end')]
-STATES += [(f'm4-group-{x}', '/world/group', True, f'm4-group-{x}') for x in ('ask', 'age', 'waiting', 'clue', 'written', 'guess', 'done', 'ended', 'error', 'report', 'leave')]
+STATES += [(f'm4-group-{x}', '/world/group', True, f'm4-group-{x}') for x in ('ask', 'age', 'waiting', 'clue', 'written', 'guess', 'done', 'wings', 'wing-pick', 'ended', 'error', 'report', 'leave')]
+
+# Every door (thing-address.ts, shared-link.ts): what couldn't be loaded says so, and a shared address opens over YuhHome.
+DOORS = {'events': ('/world/events', '/v1/events', 'events-problem'), 'spaces': ('/world/spaces', '/v1/spaces', 'spaces-problem'), 'live': ('/home/live', ('/v1/pub/live', '/v1/events'), 'live-problem'), 'passport': ('/world/passport', '/v1/passport', 'passport-problem'), 'phrases': ('/phrasebook', '/v1/me/phrases', 'my-phrases-problem'), 'world': ('/world', '/v1/passport', 'home-passport-problem'), 'changed': ('/home/lessons/course/details?id=crs_1', '/v1/learn/courses', 'being-changed-problem'), 'gone': ('/glint/abcd2345', '/v1/shared/', 'shared-gone'), 'failed': ('/yarn/abcd2345', '/v1/shared/', 'shared-failed'), 'person': ('/@kofi.boateng', '/v1/people/by-username/', 'person-keep-up')}
+STATES += [(f'm4-door-{x}', d[0], True, f'm4-door-{x}') for x, d in DOORS.items()]
+STATES += [(f'm4-kin-{x}', '/discover/interests', True, f'm4-kin-{x}') for x in ('feed', 'thread', 'answering', 'kind', 'reader', 'report', 'error', 'arrived')]
 
 
 def mounted(screen, part):
@@ -58,8 +64,13 @@ if mounted('Yuhshi.tsx', '<SwapGame'):
     STATES += [(f'm4-game-{x}', GAMES, True, f'm4-game-{x}') for x in ('offer', 'choose', 'act', 'draw', 'drawn', 'sound', 'lines', 'dish', 'move', 'guess', 'guess-line', 'guess-dish', 'said', 'card')]
 if mounted('Yuhshi.tsx', '<TurnWing'):
     STATES += [(f'm4-wing-{x}', GAMES, True, f'm4-wing-{x}') for x in ('offer', 'choose', 'given', 'back', 'theirs')]
+# Lenses and backgrounds in calls and lives: each stage is reached by its own state, then `call_lens` goes on.
+STATES += [('m4-ask-space', '/world/spaces', True, 'space-room-listener')]
+CALLS = {'now-call-ready': 'sheet', 'now-call': 'on', 'group-call': 'sheet', 'group-ten': 'on', 'pub-host': 'on', 'pub-people': 'sheet', 'event-room-host': 'on', 'space-room-host': 'sheet'}
+if mounted('Now.tsx', '<LensSheet'):
+    STATES += [(f'm4-call-lens-{x}', at, True, x) for x, at in {'now-call-ready': '/now', 'now-call': '/now', 'group-call': '/discover', 'group-ten': '/discover', 'pub-host': '/keepups', 'pub-people': '/keepups', 'event-room-host': '/world/events', 'space-room-host': '/world/spaces'}.items()]
 if mounted('../create/video/VideoEditor.tsx', '<LensPanel'):
-    STATES += [(f'm4-lens-{x}', '/discover' if x.startswith('camera') else '/yuhshi', True, f'm4-lens-{x}') for x in ('camera', 'camera-on', 'camera-rail', 'video', 'video-hello', 'video-none', 'quick', 'photo', 'culture', 'tell')]
+    STATES += [(f'm4-lens-{x}', '/discover' if x.startswith('camera') else '/yuhshi', True, f'm4-lens-{x}') for x in ('camera', 'camera-on', 'camera-rail', 'video', 'video-hello', 'video-none', 'quick', 'photo', 'culture', 'tell', 'camera-back', 'video-back', 'photo-back')]
 if mounted('Shell.tsx', '<InviteHost'):
     STATES += [(f'm4-invite-{x}', '/world', True, f'm4-invite-{x}') for x in ('from', 'told')]
 
@@ -100,6 +111,14 @@ def course(paid=False, mine=False, joined=False):
             'outcomes': ['Greet an elder with respect', 'Count and bargain at the market', 'Say thank you in three ways'], 'audience': 'everyone', 'priceCents': 1200 if paid else None, 'link': 'https://yuhshi.com/courses/everyday-twi-k7fq2m9x',
             'teacher': KOFI, 'youTeach': mine, 'status': 'refused' if mine and paid else 'draft' if mine else 'open', 'reason': 'The sound is very quiet in “Numbers at the market”.' if mine else None, 'previewId': 'vid_l1' if paid else None, 'lessonCount': 4, 'seconds': 2860,
             'still': 'vid_l1', 'joined': joined, 'bought': paid and joined, 'orderId': 'ord_1' if paid and joined else None, 'finished': False, 'share': 0.25 if joined else 0, 'rating': 4.8, 'learners': None, 'lessons': ls, 'ratings': {'average': 4.8, 'yours': None}, 'next': 'vid_l1'}
+
+
+def live_classes(st):
+    """A YuhCourse's live classes: the next one, one that is on, one that was cancelled, with a long title among them."""
+    def one(i, title, day, **more):
+        return {'id': f'lcl_{i}', 'title': title, 'about': 'Bring three prices from a market near you, and we bargain together.', 'minutes': 60, 'startsAt': f'2027-01-{day:02d}T18:00:00.000Z', 'live': False, 'canOpen': False, 'cancelled': False, 'removed': False, **more}
+    mine = st in ('m4-class-mine', 'm4-class-mine-sheet', 'm4-class-plan', 'm4-class-cancel')
+    return [one(1, 'Bargaining at the market', 9, live=st == 'm4-class-live', canOpen=mine and st == 'm4-class-mine'), one(2, 'Greeting elders, neighbours and people you meet for the first time', 16), one(3, 'Songs for the evening', 23, cancelled=True)]
 
 
 def whole(mine=False):
@@ -306,6 +325,25 @@ LENS = {'id': 'lns_1', 'name': 'Sample weave of the northern highlands', 'origin
 LENS_ART = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><path d="M0 0H400L0 300Z" fill="#F5B942"/><path d="M0 0H300L0 225Z" fill="#5141D7"/><circle cx="70" cy="60" r="36" fill="#20C6B2"/></svg>'
 
 
+def call_lens(page, setup):
+    tid = page.get_by_test_id
+    if setup == 'pub-people':
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(500)
+    if not tid('call-lens').count():
+        tid('group-more' if setup.startswith('group') else 'now-more' if setup.startswith('now') else 'event-more').click()
+        page.wait_for_timeout(500)
+    tid('call-lens').click()
+    tid('call-lens-sheet').wait_for()
+    tid('call-lenses-sparks').click()
+    tid('call-backs-' + ('strong' if CALLS[setup] == 'sheet' else 'hills')).click()
+    page.wait_for_function("() => !document.querySelector('[data-testid=lens-back-note]')", timeout=20000)
+    page.wait_for_timeout(700)
+    if CALLS[setup] == 'on':
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(1200)
+
+
 def lens_screens(page, tid, x):
     page.route('**/v1/lenses/*/art', lambda route: route.fulfill(status=200, content_type='image/svg+xml', headers={'access-control-allow-origin': '*'}, body=LENS_ART))
     if x.startswith('camera'):
@@ -323,6 +361,9 @@ def lens_screens(page, tid, x):
         tid('create-lenses').wait_for()
         if x == 'camera':
             return
+        if x == 'camera-back':
+            tid('create-backs-waves').click()
+            page.wait_for_timeout(4000)
         tid('create-lenses-orbit' if x == 'camera-on' else 'create-lenses-evening-lights').click()
         if x == 'camera-rail':
             page.keyboard.press('Escape')
@@ -330,12 +371,15 @@ def lens_screens(page, tid, x):
         return
     tid('yuhshi').first.wait_for()
     page.wait_for_function("() => window.yuhshiEditVideo && window.yuhshiEditPhoto")
-    if x == 'photo':
+    if x.startswith('photo'):
         page.evaluate("""() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d'); x.fillStyle = '#7d6a58'; x.fillRect(0, 0, 1200, 900);
           x.fillStyle = '#f6ede4'; x.beginPath(); x.arc(600, 420, 220, 0, 7); x.fill(); void window.yuhshiEditPhoto(c.toDataURL('image/jpeg'), 'exchange'); }""")
         tid('editor-tools').wait_for()
         page.wait_for_timeout(500)
         tid('editor-tools-lens').click()
+        if x == 'photo-back':
+            tid('editor-backs-night').click()
+            return page.wait_for_timeout(4000)
         return tid('editor-lenses-planet').click()
     page.route('**/l20-video.mp4', lambda route: route.fulfill(status=200, content_type='video/mp4', body=open(os.path.join(HERE, '..', 'fixtures', 'portrait-vp9.mp4'), 'rb').read()))
     page.evaluate("(quick) => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b, { quick }); })", x == 'quick')
@@ -345,6 +389,9 @@ def lens_screens(page, tid, x):
     tid('video-lenses').wait_for()
     if x in ('video', 'quick'):
         tid('video-lenses-' + ('sparks' if x == 'quick' else 'evening-lights')).click()
+    if x == 'video-back':
+        tid('video-backs-leaves').click()
+        page.wait_for_timeout(4000)
     if x == 'video-hello':
         tid('video-lenses-hello').click()
     if x in ('culture', 'tell'):
@@ -403,20 +450,20 @@ def group_answer(st, method, path):
         return 200, {'ok': True, 'waitingSince': None, 'groups': []}
     if x == 'waiting':
         return 200, {'ok': True, 'waitingSince': '2027-01-04T10:00:00.000Z', 'groups': []}
-    ready = lambda u: x in ('done', 'ended') or u in ('usr_k', 'usr_1' if x == 'written' else '')
+    ready = lambda u: x in ('done', 'wings', 'wing-pick', 'ended') or u in ('usr_k', 'usr_1' if x == 'written' else '')
     who = [('usr_1', 'Ama Mensah', 'ama.mensah', 'NG'), ('usr_a', 'Ana Souza', 'ana.souza', 'BR'), ('usr_f', 'Fatoumata Diallo-Christensen', 'fatou.diallo', 'SN'), ('usr_k', 'Kofi Boateng', 'kofi.boateng', 'GH')]
     lines = '1. I learned to swim in the river behind our house\n2. We throw white flowers into the sea at New Year\n3. I have never tasted snow'
-    mine = {'of': 'usr_1', 'words': '1. We share the first yam together\n2. I have four sisters\n3. I walk to work', 'photo': None, 'choices': ['1', '2', '3'], 'guess': None, 'answer': '1', 'guesses': []}
+    mine = {'of': 'usr_1', 'words': '1. We share the first yam together\n2. I have four sisters\n3. I walk to work', 'photo': None, 'choices': ['1', '2', '3'], 'guess': None, 'answer': '1', 'guesses': [], 'wing': None, 'wings': []}
     game, clues = 'two-truths', []
     if x == 'clue':
         game = 'taste-tell'
     elif x == 'written':
         clues = [mine]
     elif x in ('guess', 'report', 'leave'):
-        clues = [mine, {'of': 'usr_a', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': None, 'answer': None, 'guesses': []}, {'of': 'usr_k', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': '3', 'answer': '2', 'guesses': []}]
-    elif x == 'done':
-        clues = [{**mine, 'guesses': [{'by': 'usr_a', 'guess': '1'}, {'by': 'usr_f', 'guess': '3'}]}, {'of': 'usr_a', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': '2', 'answer': '2', 'guesses': [{'by': 'usr_k', 'guess': '1'}]}]
-    status = {'clue': 'clues', 'written': 'clues', 'done': 'done', 'ended': 'ended'}.get(x, 'guesses')
+        clues = [mine, {'of': 'usr_a', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': None, 'answer': None, 'guesses': [], 'wing': None, 'wings': []}, {'of': 'usr_k', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': '3', 'answer': '2', 'guesses': [], 'wing': {'kind': 'well-done', 'lang': 'sw', 'form': 0}, 'wings': []}]
+    elif x in ('done', 'wings', 'wing-pick'):
+        clues = [{**mine, 'wings': [{'by': 'usr_a', 'wing': {'kind': 'thanks', 'lang': 'pt', 'form': 1}}, {'by': 'usr_f', 'wing': {'kind': 'beautiful', 'lang': 'fr', 'form': 0}}], 'guesses': [{'by': 'usr_a', 'guess': '1'}, {'by': 'usr_f', 'guess': '3'}]}, {'of': 'usr_a', 'words': lines, 'photo': None, 'choices': ['1', '2', '3'], 'guess': '2', 'answer': '2', 'guesses': [{'by': 'usr_k', 'guess': '1'}], 'wing': None, 'wings': []}]
+    status = {'clue': 'clues', 'written': 'clues', 'done': 'done', 'wings': 'done', 'wing-pick': 'done', 'ended': 'ended'}.get(x, 'guesses')
     return 200, {'ok': True, 'waitingSince': None, 'groups': [{'id': 'grp_1', 'game': game, 'status': status, 'dueAt': '2027-01-05T10:00:00.000Z', 'clues': clues, 'people': [{'userId': u, 'displayName': n, 'username': h, 'country': c, 'isYou': u == 'usr_1', 'ready': ready(u)} for u, n, h, c in who]}]}
 
 
@@ -425,6 +472,12 @@ def group_round(page, tid, x):
     tid(first).wait_for()
     if x == 'guess':
         tid('group-guess-usr_a').scroll_into_view_if_needed()
+    if x == 'wings':
+        tid('wing-theirs-usr_a').wait_for()
+        tid('group-mine').scroll_into_view_if_needed()
+    if x == 'wing-pick':
+        tid('wing-open-usr_a').click()
+        tid('wing-choices-usr_a').scroll_into_view_if_needed()
     if x == 'report':
         tid('group-report-usr_a').click()
         tid('group-report-send').wait_for()
@@ -681,7 +734,76 @@ def duets(page, tid, x):
         tid('post-duet').wait_for(timeout=120000)
 
 
+def kin_answer(st, method, path, query):
+    """Talking in a YuhKin: what YuhShi announces, long names, a removed post that keeps its answers, and translations."""
+    x = st[len('m4-kin-'):]
+    ama = {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'NG'}
+    lin = {'userId': 'usr_l', 'username': 'lin.wei', 'displayName': 'Lin Wei', 'country': 'SG'}
+    me = {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}
+    group = {'id': 'kin_music', 'interest': 'music', 'core': True, 'name': None, 'about': None, 'joined': x != 'reader'}
+    if path == '/v1/kin':
+        return 200, {'ok': True, 'groups': [group]}
+    if path == '/v1/kin/proposals/mine':
+        return 200, {'ok': True, 'proposals': []}
+    if path == '/v1/kin/kin_music':
+        return 200, {'ok': True, 'group': group, 'spaces': [], 'events': []}
+    at = lambda h: f'2026-12-02T0{h}:00:00.000Z'
+    post = lambda i, who, words, h, n=0, **more: {'id': f'kpo_{i}', 'author': who, 'body': words, 'at': at(h), 'yours': who is me, 'removed': False, 'replies': n, **more}
+    if path.endswith('/translate'):
+        said = [{'id': 'kpo_2', 'kind': 'kin-posts', 'from': 'pt', 'texts': {'words': 'Samba school starts in February. Who wants to learn the surdo with me?'}, 'improved': False}] if path.count('/') == 4 else [{'id': 'krp_2', 'kind': 'kin-posts', 'from': 'fr', 'texts': {'words': '@amara.ngozi.ada.okafor.eze In Douala we grew up with makossa, so for me it is Manu Dibango.'}, 'improved': False}]
+        return 200, {'ok': True, 'said': said}
+    if path.endswith('/posts'):
+        if x == 'error':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now.'}
+        news = [{'id': 'kan_1', 'body': 'You can now answer posts here. Be kind: people from every country read this group.', 'at': at(8)}]
+        return 200, {'ok': True, 'announcements': news, 'posts': [
+            post(1, KOFI, 'Highlife or Afrobeats? Tell me your favourite song from home, who sang it to you first, and what it makes you think of when you hear it far away from where you grew up. I will make one long list for all of us, with a line about each song in the words you give me.', 8, 4 if x == 'arrived' else 3),
+            post(2, lin, 'A escola de samba começa em fevereiro. Quem quer aprender o surdo comigo?', 7),
+            post(3, None, '', 6, 1, removed=True), post(4, me, 'Has anyone built a kora at home?', 6)]}
+    if path.endswith('/replies') and method == 'GET':
+        reply = lambda i, who, words, to=None, h=8: {'id': f'krp_{i}', 'author': who, 'replyTo': to, 'body': words, 'at': at(h), 'yours': who is me}
+        return 200, {'ok': True, 'more': 'before' not in query, 'replies': [
+            reply(1, ama, 'Osadebe, always. My father played him on Sundays: https://example.org/highlife'),
+            reply(2, KOFI, '@amara.ngozi.ada.okafor.eze À Douala on a grandi avec le makossa, donc pour moi c’est Manu Dibango.', ama),
+            reply(3, me, '@kofi.boateng Send me that list!', KOFI)] + ([reply(4, lin, 'Teresa Teng, from my aunt.')] if x == 'arrived' and kin_answer.sent else [])}
+    if path.endswith('/replies'):
+        kin_answer.sent = True
+    return 200, {'ok': True, 'id': 'krp_9'}
+
+
+kin_answer.sent = False
+
+
+def kin(page, tid, x):
+    tid('interest-music').click()
+    if x == 'error':
+        return tid('kin-feed-again').wait_for()
+    tid('kin-news-kan_1').wait_for()
+    if x == 'feed':
+        return tid('kin-post-kpo_2').wait_for()
+    if x in ('thread', 'reader', 'arrived'):
+        tid('kin-toggle-kpo_1').click()
+        tid('kin-reply-krp_3').wait_for()
+        if x == 'arrived':
+            tid('kin-answer-kpo_1').click()
+            tid('kin-post').fill('@kofi.boateng Mine too')
+            tid('kin-post-send').click()
+            tid('kin-reply-krp_4').wait_for()
+        return tid('kin-reply-krp_2').scroll_into_view_if_needed()
+    if x == 'report':
+        tid('kin-more-kpo_1').click()
+        return tid('kin-item-report').wait_for()
+    tid('kin-answer-kpo_1').click()
+    tid('kin-post').fill('@kofi.boateng You are stupid' if x == 'kind' else '@kofi.boateng Ours is Awilo, and my aunt')
+    if x == 'kind':
+        tid('kin-post-send').click()
+        tid('kin-kind').wait_for()
+
+
 def answer(api, method, path, req):
+    if path.startswith('/v1/live/space/'):
+        st = getattr(api, 'setup', None) or ''
+        return 200, {'ok': True, 'youAreHost': st == 'space-room-host', 'ask': None, 'party': None}
     st = getattr(api, 'setup', None) or ''
     if st.startswith(('m4-ask-', 'm4-party-')):
         api.age = 'done'
@@ -697,6 +819,14 @@ def answer(api, method, path, req):
         got = duet_answer(st, path)
         if got:
             return got
+    if st.startswith('m4-door-') and path.startswith(DOORS[st[len('m4-door-'):]][1]):
+        if st == 'm4-door-person':
+            return 200, {'ok': True, 'person': KOFI, 'keepingUp': False, 'self': False}
+        if st == 'm4-door-gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This isn’t here any more, or it isn’t shared with you.'}
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
+    if st.startswith('m4-kin-') and path.startswith('/v1/kin'):
+        return kin_answer(st, method, path, req.url)
     if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
         return invite_answer(st, method, path)
     if st.startswith('m4-group-') and path.startswith('/v1/groups'):
@@ -737,7 +867,14 @@ def answer(api, method, path, req):
             return 200, {'ok': True, 'lessons': lessons(mine) if st.startswith('m4-') and st != 'm4-learn-empty' else []}
         if path == '/v1/learn/courses':
             return 200, {'ok': True, 'courses': [course(st in PAID, mine, st in ('m4-learn-started', 'm4-course-bought'))] if st.startswith('m4-') and st != 'm4-learn-empty' else []}
+        if path == '/v1/learn/classes':
+            return 200, {'ok': True, 'classes': [{**live_classes(st)[0], 'course': {'id': 'crs_1', 'title': 'Everyday Twi for visitors'}, 'youTeach': False, 'teacher': KOFI}] if st == 'm4-class-next' else []}
+        if path.startswith('/v1/learn/courses/') and path.endswith('/classes'):
+            return 200, {'ok': True, 'classes': live_classes(st) if st.startswith('m4-class-') else [], 'inCourse': st != 'm4-class-first', 'reminds': True}
         if path.startswith('/v1/learn/courses/'):
+            if st.startswith('m4-class-'):
+                teach = st in ('m4-class-mine', 'm4-class-mine-sheet', 'm4-class-plan', 'm4-class-cancel')
+                return 200, {'ok': True, 'course': {**course(False, teach, not teach and st != 'm4-class-first'), 'status': 'open', 'reason': None}}
             return 200, {'ok': True, 'course': course(st in (*PAID, 'm4-course-mine'), mine, st == 'm4-course-bought')}
         if path == '/v1/learn/ratings':
             return 200, {'ok': True, 'average': 4.7, 'yours': {'stars': 4, 'words': None}, 'canRate': True, 'reviews': [{'userId': 'usr_a', 'name': 'Ana Souza', 'username': 'ana.souza', 'stars': 5, 'words': 'Clear and kind. I greeted my neighbour the same day.', 'at': '2026-12-18T10:00:00.000Z', 'editedAt': None, 'isYou': False}]}
@@ -827,6 +964,12 @@ def explore(page, tid, state):
 
 
 def prepare(page, setup):
+    if setup == 'space-room-listener':
+        page.route('**/v1/live/space/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(moments('m4-ask-shown'))))
+        page.locator('[data-testid^="ask-"]').first.wait_for(timeout=15000)
+        return page.wait_for_timeout(400)
+    if setup in CALLS:
+        return call_lens(page, setup)
     if not (setup or '').startswith('m4-'):
         return
     pictures(page)
@@ -836,6 +979,8 @@ def prepare(page, setup):
         page.route('**/v1/videos/*/file*', lambda r: r.fulfill(status=200, content_type='video/webm', body=short))
     if setup.startswith('m4-day-'):
         page.clock.set_fixed_time(DAY_AT.get(setup[len('m4-day-'):], '2027-10-09T09:38:00Z'))
+    if setup.startswith('m4-days-'):
+        page.clock.set_fixed_time('2027-03-04T09:38:00Z')
     if setup == 'm4-duet-camera-off':
         page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'blocked', keep: 'granted', said: 'yes' };")
     if setup in ('m4-invite-from', 'm4-invite-told'):
@@ -844,6 +989,41 @@ def prepare(page, setup):
     tid = page.get_by_test_id
     if setup.startswith('m4-day-'):
         day(page, tid, setup[len('m4-day-'):])
+        return page.wait_for_timeout(300)
+    if setup.startswith('m4-days-'):
+        # Ghana two days before its Independence Day, India with a long list, a day the moon can move, and the world's next ones.
+        x = setup[len('m4-days-'):]
+        if x.startswith('around'):
+            tid('around-day-eid-fitr').wait_for()
+            if x == 'around-sheet':
+                tid('around-day-eid-fitr').click()
+                tid('culture-day-places').wait_for()
+            else:
+                tid('around-day-eid-fitr').scroll_into_view_if_needed()
+        else:
+            tid('countries-query').fill('India' if x == 'all' else 'Ghana')
+            tid('country-IN' if x == 'all' else 'country-GH').click()
+            tid('country-name').wait_for()
+            if x == 'all':
+                tid('culture-days-more').click()
+                tid('culture-day-diwali').scroll_into_view_if_needed()
+            elif x == 'place':
+                tid('culture-day-farmers').scroll_into_view_if_needed()
+            else:
+                tid('culture-day-independence-gh' if x == 'sheet' else 'culture-day-eid-fitr').click()
+                tid('culture-day-about').wait_for()
+        return page.wait_for_timeout(300)
+    if setup.startswith('m4-door-'):
+        path, _said, there = DOORS[setup[len('m4-door-'):]]
+        # l20.py has loaded the page again by now, and a shared address opens its thing once: opened afresh, as a tap on the link does.
+        if setup in ('m4-door-gone', 'm4-door-failed', 'm4-door-person'):
+            page.goto('/'.join(page.url.split('/')[:3]) + path)
+        at = tid(there).first
+        at.wait_for()
+        return at.scroll_into_view_if_needed()
+    if setup.startswith('m4-kin-'):
+        kin_answer.sent = False
+        kin(page, tid, setup[len('m4-kin-'):])
         return page.wait_for_timeout(300)
     if setup.startswith('m4-invite-'):
         invites(page, tid, setup[len('m4-invite-'):])
@@ -904,6 +1084,24 @@ def prepare(page, setup):
         lesson_page()
         tid('lesson-controls').click()
         page.wait_for_timeout(400)
+    elif setup == 'm4-class-next':
+        tid('learn-view-started').click()
+        tid('next-class-lcl_1').wait_for()
+    elif setup.startswith('m4-class-'):
+        tid('learn-view-courses').click()
+        tid('course-crs_1').click()
+        tid('class-lcl_1').wait_for()
+        if setup in ('m4-class-sheet', 'm4-class-first', 'm4-class-mine-sheet', 'm4-class-cancel'):
+            tid('class-lcl_1').click()
+            tid('class-when').wait_for()
+            if setup == 'm4-class-cancel':
+                tid('class-cancel').click()
+                tid('class-cancel-yes').wait_for()
+        elif setup == 'm4-class-plan':
+            tid('class-plan').click()
+            tid('class-field-title').wait_for()
+        else:
+            tid('class-lcl_1').scroll_into_view_if_needed()
     elif setup in ('m4-lesson-questions', 'm4-lesson-asking'):
         lesson_page()
         tid('lesson-questions').click()
@@ -941,6 +1139,13 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
+    if name.startswith('m4-call-lens-'):
+        # What is sent and shown is the drawing, never the camera's own picture.
+        kinds = page.evaluate("() => [...document.querySelectorAll('video')].filter((v) => v.srcObject).flatMap((v) => v.srcObject.getVideoTracks().map((t) => (t.yuhDrawn ? 'drawn' : t.constructor.name)))")
+        # Only Chromium has a test camera; without one there is no picture to draw on, and the screen says so.
+        camera = os.environ.get('L20_BROWSER', 'chromium') == 'chromium'
+        if kinds and 'drawn' not in kinds or not kinds and camera and 'group' in name:
+            out.append(f'your picture in the call is not the drawn one: {kinds}')
     if name == 'm4-lesson':
         # The lesson plays, carries on where the person stopped, and its line has one segment per YuhStep.
         v = page.evaluate("() => { const v = document.querySelector('[data-testid=lesson-player] video'); return v ? { t: v.currentTime, paused: v.paused } : null; }")

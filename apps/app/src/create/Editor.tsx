@@ -12,7 +12,7 @@ import { EditorFrame, FiltersPanel, LightPanel } from './frame';
 import { TextLayer } from './TextLayer';
 import { TextPanel } from './TextTools';
 import { readyItems } from './item-pictures';
-import { readyLens } from './lens';
+import { readyPick } from './backdrop';
 import { LensPanel } from '../components/LensPanel';
 
 /**
@@ -46,7 +46,7 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
   async function done() {
     setBusy(true);
     const kind = use === 'exchange' ? 'exchange' : use;
-    const max = { exchange: lite ? 640 : 1280, profile: lite ? 256 : 512, cover: lite ? 600 : 1200, thumbnailUpright: lite ? 720 : 1280, thumbnailWide: lite ? 720 : 1280, square: lite ? 720 : 1280 }[kind];
+    const max = { exchange: lite ? 640 : 1280, profile: lite ? 256 : 512, cover: lite ? 600 : 1200, thumbnailUpright: lite ? 720 : 1280, thumbnailWide: lite ? 720 : 1280, square: lite ? 720 : 1280, adPortrait: lite ? 720 : 1280 }[kind];
     // Every flag and sticker is ready before the picture is made, so none is left out.
     await readyItems(e.texts);
     const data = await preview.current!.export(max);
@@ -88,7 +88,7 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
     ) : tool === 'filters' ? (
       <FiltersPanel filters={FILTERS} filter={e.filter} strength={e.strength} previews={previews} onFilter={(filter) => set({ filter })} onStrength={(strength) => set({ strength })} testPrefix="editor" />
     ) : tool === 'lens' ? (
-      <LensPanel value={e.lens ?? null} onChange={(lens) => void readyLens(lens).then((ok) => set({ lens: ok ? lens : null }))} testPrefix="editor" />
+      <LensPanel value={e.lens ?? null} onChange={(lens) => void readyPick(lens).then((ok) => set({ lens: ok ? lens : null }))} testPrefix="editor" />
     ) : tool === 'text' ? (
       <TextPanel edit={e} set={set} selected={chosen} onSelect={setChosen} onEditing={setTyping} />
     ) : tool === 'blur' ? (

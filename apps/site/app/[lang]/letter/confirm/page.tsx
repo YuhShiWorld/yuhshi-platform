@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { PublicPage } from '../../../../components/PublicPage';
 import { privateLetterPage } from '../../../../lib/letter';
@@ -16,7 +17,7 @@ export default async function Confirm({ params, searchParams }: { params: Promis
       {problem || !token ? (
         <>
           <p className="error" role="alert">{problem ?? 'This link is not complete. Open it again from the email.'}</p>
-          <p className="note"><a href={`/${lang}/letter`}>Back to YuhLetter</a></p>
+          <p className="note"><a href={`${siteFolder(lang)}/letter`}>Back to YuhLetter</a></p>
         </>
       ) : (
         <form className="pledge" method="post" action="/api/letter">

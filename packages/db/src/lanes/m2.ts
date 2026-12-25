@@ -170,4 +170,181 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX share_posts_video ON share_posts (user_id, video_id);
     `,
   },
+  {
+    // Continue with YuhShi (registers/continue.v1.json): companies' apps, their keys, the people who continued with
+    // them, one-time asks and codes, tokens, YuhShi's signing keys, and forwarding addresses on relay.yuhshi.com.
+    id: 'm2_008_continue',
+    sql: `
+      CREATE TABLE continue_clients (
+        id            text        PRIMARY KEY,
+        owner_id      text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        name          text        NOT NULL,
+        site          text        NOT NULL,
+        privacy_url   text,
+        returns       text[]      NOT NULL DEFAULT '{}',
+        domains       text[]      NOT NULL DEFAULT '{}',
+        logout_url    text,
+        public        boolean     NOT NULL DEFAULT false,
+        secret_hash   text,
+        scopes        text[]      NOT NULL DEFAULT '{openid}',
+        testers       text[]      NOT NULL DEFAULT '{}',
+        state         text        NOT NULL DEFAULT 'testing',
+        sent_at       timestamptz,
+        checked_by    text,
+        checked_at    timestamptz,
+        approved_by   text,
+        approved_at   timestamptz,
+        decline_reason text,
+        off_at        timestamptz,
+        off_reason    text,
+        pending       jsonb,
+        sector_key    text        NOT NULL,
+        created_at    timestamptz NOT NULL,
+        updated_at    timestamptz NOT NULL
+      );
+      CREATE INDEX continue_clients_owner ON continue_clients (owner_id);
+      CREATE INDEX continue_clients_waiting ON continue_clients (state, sent_at);
+      CREATE TABLE continue_grants (
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        client_id   text        NOT NULL REFERENCES continue_clients (id) ON DELETE CASCADE,
+        sub         text        NOT NULL,
+        scopes      text[]      NOT NULL,
+        email_way   text        NOT NULL DEFAULT 'relay',
+        created_at  timestamptz NOT NULL,
+        used_at     timestamptz NOT NULL,
+        ended_at    timestamptz,
+        PRIMARY KEY (user_id, client_id)
+      );
+      CREATE UNIQUE INDEX continue_grants_sub ON continue_grants (client_id, sub);
+      CREATE TABLE continue_asks (
+        id          text        PRIMARY KEY,
+        client_id   text        NOT NULL REFERENCES continue_clients (id) ON DELETE CASCADE,
+        return_to   text        NOT NULL,
+        scopes      text[]      NOT NULL,
+        state       text,
+        nonce       text,
+        challenge   text,
+        device_hash text        UNIQUE,
+        user_code   text        UNIQUE,
+        user_id     text        REFERENCES users (id) ON DELETE CASCADE,
+        answer      text,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE TABLE continue_keys (
+        hash        text        PRIMARY KEY,
+        kind        text        NOT NULL,
+        client_id   text        NOT NULL REFERENCES continue_clients (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        family      text        NOT NULL,
+        scopes      text[]      NOT NULL,
+        challenge   text,
+        return_to   text,
+        nonce       text,
+        ends_at     timestamptz,
+        used_at     timestamptz,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX continue_keys_person ON continue_keys (client_id, user_id);
+      CREATE TABLE continue_signing (
+        kid         text        PRIMARY KEY,
+        public_jwk  jsonb       NOT NULL,
+        sealed      text        NOT NULL,
+        created_at  timestamptz NOT NULL,
+        retired_at  timestamptz
+      );
+      CREATE TABLE continue_relay (
+        address     text        PRIMARY KEY,
+        reply       text        NOT NULL UNIQUE,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        client_id   text        NOT NULL REFERENCES continue_clients (id) ON DELETE CASCADE,
+        on_at       timestamptz,
+        created_at  timestamptz NOT NULL,
+        UNIQUE (user_id, client_id)
+      );
+      CREATE TABLE continue_logouts (
+        id          text        PRIMARY KEY,
+        client_id   text        NOT NULL REFERENCES continue_clients (id) ON DELETE CASCADE,
+        sub         text        NOT NULL,
+        tries       integer     NOT NULL DEFAULT 0,
+        next_at     timestamptz NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      -- A company is told whenever someone stops continuing with it, also when the account is deleted (the rows go
+      -- with the account, and this writes the notice first).
+      CREATE FUNCTION continue_tell() RETURNS trigger AS $$
+      BEGIN
+        IF OLD.ended_at IS NULL THEN
+          INSERT INTO continue_logouts (id, client_id, sub, next_at, created_at) VALUES ('cvl_' || md5(random()::text || clock_timestamp()::text), OLD.client_id, OLD.sub, 'epoch', now());
+        END IF;
+        RETURN OLD;
+      END $$ LANGUAGE plpgsql;
+      CREATE TRIGGER continue_grants_gone BEFORE DELETE ON continue_grants FOR EACH ROW EXECUTE FUNCTION continue_tell();
+      CREATE TABLE continue_reports (
+        id          text        PRIMARY KEY,
+        client_id   text        NOT NULL REFERENCES continue_clients (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        why         text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE TABLE continue_staff_log (
+        id          text        PRIMARY KEY,
+        client_id   text        NOT NULL,
+        staff_id    text        NOT NULL,
+        what        text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    // Music from partners (registers/music.v1.json): tracks handed out, the partner's download links while they last,
+    // what to tell the partner (a code per person, never an id), the track each posted video carries, and Pixabay tracks
+    // staff picked.
+    id: 'm2_009_music',
+    sql: `
+      CREATE TABLE music_seen (
+        key        text        PRIMARY KEY,
+        source     text        NOT NULL,
+        title      text        NOT NULL,
+        artists    jsonb       NOT NULL DEFAULT '[]',
+        seconds    integer     NOT NULL,
+        mood       text,
+        cover      text,
+        explicit   boolean     NOT NULL DEFAULT false,
+        at         timestamptz NOT NULL
+      );
+      CREATE TABLE music_links (
+        key        text        PRIMARY KEY,
+        url        text        NOT NULL,
+        expires_at timestamptz NOT NULL
+      );
+      CREATE TABLE music_events (
+        id         text        PRIMARY KEY,
+        customer   text        NOT NULL,
+        track_id   text        NOT NULL,
+        kind       text        NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE TABLE music_uses (
+        video_id   text        PRIMARY KEY,
+        track_key  text        NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX music_uses_track ON music_uses (track_key);
+      CREATE TABLE music_picked (
+        key         text        PRIMARY KEY,
+        title       text        NOT NULL,
+        artists     jsonb       NOT NULL DEFAULT '[]',
+        seconds     integer     NOT NULL,
+        mood        text,
+        page_url    text        NOT NULL,
+        file_key    text        NOT NULL,
+        state       text        NOT NULL,
+        added_by    text        NOT NULL,
+        approved_by text,
+        down_why    text,
+        created_at  timestamptz NOT NULL,
+        decided_at  timestamptz
+      );
+    `,
+  },
 ];

@@ -5,7 +5,7 @@ import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { MemoryFileStore } from '@yuhshi/providers';
-import { letterBounced, sendLetters } from '../src/modules/letter';
+import { letterBounced, makeDayEdition, sendLetters } from '../src/modules/letter';
 import { buildServer, type AppContext } from '../src/server';
 import type { WebAuthn } from '../src/webauthn';
 
@@ -174,9 +174,9 @@ describe('YuhLetter', () => {
     const mailText = to('lagos@example.com').at(-1)!;
     expect(mailText.subject).toBe('New from YuhShi: Music of the coast');
     expect(mailText.text).toContain('Happy December.');
-    expect(mailText.text).toContain('Unsubscribe: https://yuhshi.com/en/letter/settings?key=');
+    expect(mailText.text).toContain('Unsubscribe: https://yuhshi.com/letter/settings?key=');
     // Links to posts carry nothing about the person.
-    expect(mailText.text).toMatch(/https:\/\/yuhshi\.com\/en\/blog\/post-\d+\n/);
+    expect(mailText.text).toMatch(/https:\/\/yuhshi\.com\/blog\/post-\d+\n/);
   });
   it('sends Safety to everyone and leaves out a post taken down since', async () => {
     const [a, b] = [await staff('a@yuhshi.test'), await staff('b@yuhshi.test')];
@@ -250,5 +250,72 @@ describe('YuhLetter', () => {
     Object.assign(mail, { readNotices: (n: { headers: Record<string, string | undefined>; body: string }) => (n.headers['x-sign'] === 'ok' ? JSON.parse(n.body) : null) });
     expect((await app.inject({ method: 'POST', url: '/internal/v1/email/notices', headers: { 'content-type': 'application/json', 'x-sign': 'ok' }, payload: JSON.stringify([{ email: 'Ama@example.com', kind: 'bounced' }]) })).statusCode).toBe(200);
     expect(await count()).toBe(0);
+  });
+  describe('the YuhShi Day edition (dayEdition; Master Blueprint L37)', () => {
+    const issues = () => db.query<{ id: string; status: string; day_year: number | null; post_ids: string[]; made_by: string }>('SELECT * FROM letter_issues ORDER BY created_at');
+    // YuhShi Day 2027 is Saturday 9 October; the world's first midnight is 8 October, 10:00 UTC.
+    const early = new Date('2027-09-08T09:00:00.000Z');
+    const opens = new Date('2027-09-08T11:00:00.000Z');
+    it('makes itself once, 30 days before, and staff can’t delete it or send it without a second person', async () => {
+      clock = early;
+      expect(await makeDayEdition(ctx())).toEqual({ made: 0 });
+      clock = opens;
+      expect([await makeDayEdition(ctx()), await makeDayEdition(ctx())]).toEqual([{ made: 1 }, { made: 0 }]);
+      const [i] = await issues();
+      expect(i).toMatchObject({ status: 'draft', day_year: 2027, post_ids: [], made_by: 'yuhshi' });
+      const [a, b] = [await staff('a@yuhshi.test'), await staff('b@yuhshi.test')];
+      expect((await app.inject({ url: '/internal/v1/letter', headers: auth(a) })).json().issues[0].day).toBe('2027-10-09');
+      const step = async (body: object, t: string) => (await post(`/internal/v1/letter/issues/${i!.id}`, body, t)).statusCode;
+      expect([await step({ step: 'delete' }, a), await step({ step: 'submit' }, a), await step({ step: 'approve' }, a), await step({ step: 'approve' }, b)]).toEqual([409, 200, 403, 200]);
+      clock = new Date('2027-10-08T10:00:00.000Z');
+      await db.query('DELETE FROM letter_issues');
+      expect(await makeDayEdition(ctx())).toEqual({ made: 0 });
+    });
+    it('goes to everyone whatever their topics, in their language, with the posts that waited', async () => {
+      clock = opens;
+      const [a, b] = [await staff('a@yuhshi.test'), await staff('b@yuhshi.test')];
+      await confirmed('culture@example.com', { day: 'monday' });
+      await confirmed('company@example.com', { topics: ['company'], lang: 'ar' });
+      await article('Music of the coast', ['culture']);
+      clock = opens;
+      await makeDayEdition(ctx());
+      const id = (await issues())[0]!.id;
+      await post(`/internal/v1/letter/issues/${id}`, { step: 'submit' }, a);
+      await post(`/internal/v1/letter/issues/${id}`, { step: 'approve' }, b);
+      clock = new Date('2027-09-13T08:05:00.000Z');
+      expect(await sendLetters(ctx())).toEqual({ sent: 2, failed: 0 });
+      const [one, other] = [to('culture@example.com').at(-1)!, to('company@example.com').at(-1)!];
+      expect(one.subject).toBe('YuhShi Day is on October 9, 2027');
+      expect(one.text).toContain('Meet anyone, anywhere, person to person.');
+      expect(one.text.indexOf('YuhShi Day is on')).toBeLessThan(one.text.indexOf('Music of the coast'));
+      expect(one.html).toContain('YuhShi Day is on October 9, 2027</h2>');
+      expect(other.subject).toContain('YuhShi Day في');
+      expect(other.text).not.toContain('Music of the coast');
+      expect((await app.inject({ url: `/v1/public/letter/issues/${id.toLowerCase()}?lang=en` })).json().day).toMatchObject({ title: 'YuhShi Day is on October 9, 2027', label: 'See YuhShi Day' });
+      // An ordinary issue says nothing about it.
+      expect((await sendLetters(ctx())).sent).toBe(0);
+    });
+    it('never comes once the Day has begun where they are, nor alone to someone who had the email about it', async () => {
+      clock = opens;
+      const a = await staff('a@yuhshi.test');
+      const member = await signIn('member@example.com');
+      await confirmed('member@example.com', { day: 'friday' });
+      await db.query("UPDATE letter_subscribers SET user_id = $1 WHERE email = 'member@example.com'", [member.userId]);
+      await confirmed('kiribati@example.com', { day: 'saturday', timeZone: 'Pacific/Kiritimati' });
+      await confirmed('honolulu@example.com', { day: 'friday', timeZone: 'Pacific/Honolulu' });
+      await db.query("INSERT INTO post_log (id, user_id, kind, key, lang, content, state, at, next_at) VALUES ('pst_1', $1, 'day-soon', '2027:month:x', 'en', '{}', 'sent', $2, $2)", [member.userId, opens.toISOString()]);
+      clock = opens;
+      await makeDayEdition(ctx());
+      const id = (await issues())[0]!.id;
+      await post(`/internal/v1/letter/issues/${id}`, { step: 'submit' }, a);
+      clock = new Date('2027-10-07T09:00:00.000Z');
+      const b = await staff('b@yuhshi.test');
+      await post(`/internal/v1/letter/issues/${id}`, { step: 'approve' }, b);
+      const n = (e: string) => to(e).filter((m) => m.subject.includes('YuhShi Day')).length;
+      // Friday 09:30 in Honolulu; Saturday 09:30, already the Day, in Kiribati; Friday evening in London.
+      clock = new Date('2027-10-08T19:30:00.000Z');
+      await sendLetters(ctx());
+      expect([n('honolulu@example.com'), n('kiribati@example.com'), n('member@example.com')]).toEqual([1, 0, 0]);
+    });
   });
 });

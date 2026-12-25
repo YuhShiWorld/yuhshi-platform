@@ -1,3 +1,4 @@
+import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -684,16 +685,15 @@ function byCountry<T extends { country: string }>(stamps: T[]): Array<[string, T
 export function WorldHome({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const reminder = <SafeReminder where="notify" onOpen={() => nav.open('settings.security')} />;
-  const [stamps, setStamps] = useState<Array<{ country: string; kind: string; awardedAt: string }> | null>(null);
-  useEffect(() => {
-    void session.api.get<{ stamps: Array<{ country: string; kind: string; awardedAt: string }> }>('/v1/passport').then((r) => setStamps(r.ok ? r.data.stamps : []));
-  }, [session]);
+  const { data: stamps, failed, again } = useLoaded(useCallback(() => session.api.get<{ stamps: Array<{ country: string; kind: string; awardedAt: string }> }>('/v1/passport'), [session]), (d) => d.stamps);
   if (stamps && stamps.length === 0) return <TabHome tab="world" top={reminder} />;
   return (
     <Page testID="passport">
       {reminder}
       <Section title={w.t('passport.title')} hint={w.t('passport.hint')}>
-        {stamps === null ? (
+        {failed ? (
+          <Padded><CouldntLoad onRetry={again} testID="passport-problem" /></Padded>
+        ) : stamps === null ? (
           <View style={{ paddingVertical: space.md }}>
             <Skeleton shape="list" />
           </View>

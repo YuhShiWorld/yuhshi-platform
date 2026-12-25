@@ -5,7 +5,7 @@
  */
 import { newId } from '@yuhshi/contracts';
 import { words } from '@yuhshi/i18n';
-import { formatMoney } from '@yuhshi/registers';
+import { formatMoney, siteFolder } from '@yuhshi/registers';
 import { choiceOn, emailKind, emailPrefs, emails as E, isEmailQuiet, isPaused, type EmailId, type EmailKind } from '@yuhshi/registers/emails';
 import { clockIn } from '@yuhshi/registers/push';
 import { appOrigin, hashToken, randomToken } from '../auth';
@@ -83,7 +83,7 @@ async function send(ctx: AppContext, kind: EmailKind, p: { to: string; user: Use
     why: w.t(kind.send === 'must' ? (`post.why.${kind.area}` as never) : (`post.why.choice.${kind.choice}` as never)),
     word: prefs.word,
     now: ctx.now(),
-    ...(stop ? { stop: `${ctx.siteOrigin}/${p.lang}/emails/stop${stop}` } : {}),
+    ...(stop ? { stop: `${ctx.siteOrigin}${siteFolder(p.lang)}/emails/stop${stop}` } : {}),
     ...(p.logId && p.user ? { again: `${appOrigin(ctx.siteOrigin)}/settings/emails` } : {}),
   });
   await ctx.providers.email.send({ from: kind.sender, to: p.to, ...laid, ...(stop ? { unsubscribeUrl: `${ctx.siteOrigin}/api/emails/stop${stop}` } : {}) });

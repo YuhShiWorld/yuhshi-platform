@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { video as VIDEO } from '@yuhshi/registers/video';
 import type { Api, ApiResult } from '../api';
+import { browserCan, pictureType, recordType } from '../record-types';
 
 export type DropKind = 'yuhhop' | 'yuhpub' | 'yuhgo' | 'g-yuhgo';
 const RULES = (VIDEO as unknown as { drops: { cover: { maxSide: number }; keepUndroppedDays: number; upload: { maxBytes: number } } }).drops;
@@ -31,9 +32,10 @@ export type Kept = { key: string; kind: DropKind; ref: string; clear: Blob; cove
 export const keyOf = (kind: DropKind, ref: string) => `${kind}:${ref}`;
 
 /** The first type this browser can record, picture and sound; and one for the silent copy. */
-export function recordTypes(can: (t: string) => boolean = (t) => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)): { clear: string; cover: string } | null {
-  const clear = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(can);
-  const cover = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(can);
+export function recordTypes(can: (t: string) => boolean = browserCan): { clear: string; cover: string } | null {
+  // The one order for every recorder (record-types.ts): H.264 where it is named, then WebM, never a plain MP4 first.
+  const clear = recordType(can);
+  const cover = pictureType(can);
   return clear && cover ? { clear, cover } : null;
 }
 

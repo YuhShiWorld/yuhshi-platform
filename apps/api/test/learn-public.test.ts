@@ -110,7 +110,7 @@ describe('YuhLearn on yuhshi.com', () => {
     await db.query("UPDATE learn_courses SET status = 'open', opened_at = now() WHERE id = $1", [made.id]);
     // The teacher opened one again in Your videos, and put it in the lists.
     await db.query("UPDATE video_posts SET visibility = 'everyone', searchable = true WHERE id = $1", [ls[1]!.id]);
-    const code = made.link.slice(-8);
+    const code = new URL(made.link).pathname.slice(-8);
     const r = (await get(`items/course/${code}`)).body;
     expect(r.course).toMatchObject({ paid: true, lessonCount: 3, still: ls[0]!.code, lessons: [{ title: 'Free taste', preview: true }] });
     for (const u of [`items/course/${code}`, 'learn/courses', 'learn/lessons', `items/lesson/${ls[1]!.code}`, `items/lesson/${ls[2]!.code}`]) {

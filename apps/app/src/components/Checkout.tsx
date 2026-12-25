@@ -14,6 +14,7 @@ import { Banner, Button, Check, Choice, Skeleton, Text } from '@yuhshi/ui';
 import type { ApiResult } from '../api';
 import { withConfirm } from './Confirm';
 import { wayWords } from '../way-words';
+import { sendPartner } from '../partners';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import { asPrice } from '../price-words';
@@ -31,9 +32,12 @@ const CartPanel = lazy(() => import('./YuhCart').then((m) => ({ default: m.CartP
  * from the partner's page (?order=…) opens the same payment again and says how it went.
  */
 export function CheckoutHost({ nav }: { nav: Pick<Navigate, 'open'> }) {
-  const { session, platform } = useApp();
+  const { session, platform, snap } = useApp();
   // YuhCart's door works wherever the checkout does: it keeps what was added, and `openCart` finds its screen here.
   useEffect(() => connectCart(session, platform), [session, platform]);
+  // The partner's link they came through, told once they are signed in and connected.
+  const offline = snap.connection === 'offline';
+  useEffect(() => void (offline || sendPartner(session, platform.prefs, Date.now())), [session, platform, offline]);
   // On computers and wide tablets in a browser it opens as a panel beside what they were looking at (Esc closes it).
   const [panel, setPanel] = useState(false);
   const beside = RNPlatform.OS === 'web' && useWindowDimensions().width >= WIDE;
@@ -194,7 +198,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
   if (order) {
     const said = {
       waiting: { tone: 'info', icon: 'pending', message: w.t(order.asked === false ? 'pay.partnerQuiet' : testPage(order) ? 'pay.testWaiting' : 'pay.waiting') },
-      paid: { tone: 'success', icon: 'check', message: order.items || order.kind === 'ads' || order.kind === 'campaign' ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
+      paid: { tone: 'success', icon: 'check', message: order.items || order.kind === 'ads' || order.kind === 'dev' || order.kind === 'campaign' ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
       failed: { tone: 'warning', icon: 'failed', message: w.t(withWay ? 'pay.declined' : 'pay.failed') },
       expired: { tone: 'warning', icon: 'failed', message: w.t('pay.expired') },
       'needs-attention': { tone: 'info', icon: 'pending', message: w.t('pay.attention') },

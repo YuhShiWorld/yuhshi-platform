@@ -3,6 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhCourse. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
+import { CouldntLoad } from '../components/CouldntLoad';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
@@ -22,11 +23,14 @@ import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, usePrice } from '../components/LessonCard';
 import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
+import { ShopButton } from '../components/ShopButton';
+import { LiveClasses, NextClasses } from '../components/LiveClasses';
 import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
-import { chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
+import { cameBy, chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
 import { openOrder } from '../market';
+import { creatorShares } from '@yuhshi/contracts';
 import { buy } from '../pay';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
@@ -41,7 +45,7 @@ const NO_FILTER: Filters = { subject: ANY, level: 'any', language: ANY };
 // Kept while YuhShi is open, so Back from a lesson returns to the same list.
 let kept: { view: View4; filters: Filters } = { view: 'lessons', filters: NO_FILTER };
 
-function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
+export function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
   const { w } = useApp();
   const price = usePrice();
   const details = facts([w.tn('learn.lessons', c.lessonCount), w.t(`learn.subject.${c.subject}` as WordKey), c.level === 'any' ? null : w.t(`learn.level.${c.level}` as WordKey), c.language ? languageName(c.language, w.lang) : null]);
@@ -147,6 +151,7 @@ export function LearnHome({ nav }: { nav: Navigate }) {
         {browsing && !loading && !empty ? <AdSlot nav={nav} place="learn" topic={filters.subject === ANY ? null : filters.subject} /> : null}
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
+      {browsing ? null : <NextClasses nav={nav} teaching={view === 'teaching'} />}
       {empty && !problem ? (
         <EmptyState
           kind="first-use"
@@ -358,9 +363,16 @@ function Questions({ l, step, own, onClose }: { l: LessonView; step: number; own
     } else setProblem(r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')));
     return r.ok;
   }, [w]);
-  useEffect(() => {
-    void session.api.get<{ questions: Question[] }>(`/v1/learn/lessons/${l.id}/questions`).then((r) => { if (!take(r as never)) setList([]); });
+  // Couldn't be read: said so with Try again, never "no questions yet".
+  const [failed, setFailed] = useState(false);
+  const read = useCallback(() => {
+    setFailed(false);
+    void session.api.get<{ questions: Question[] }>(`/v1/learn/lessons/${l.id}/questions`).then((r) => {
+      if (r.ok) take(r);
+      else setFailed(true);
+    });
   }, [session, l.id, take]);
+  useEffect(read, [read]);
   const send = async () => {
     const text = words.trim();
     if (!text || busy) return;
@@ -410,7 +422,7 @@ function Questions({ l, step, own, onClose }: { l: LessonView; step: number; own
       <View style={{ gap: space.xs }}>
         {age ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} testID="questions-age" /> : null}
         {problem && !writes ? <Banner tone="info" icon="offline" message={problem} testID="questions-problem" /> : null}
-        {list === null ? <Skeleton shape="list" rows={3} /> : null}
+        {list === null ? failed ? <CouldntLoad onRetry={read} testID="questions-no-load" /> : <Skeleton shape="list" rows={3} /> : null}
         {list && !list.length ? <Text variant="body.secondary" tone="secondary" testID="questions-none">{w.t(own ? 'learn.noQuestionsOwn' : 'learn.noQuestions')}</Text> : null}
         {(list ?? []).map((q) => {
           const hue = threadHue(q.by.userId);
@@ -527,7 +539,12 @@ export function CoursePage({ nav }: { nav: Navigate }) {
       setProblem(null);
     } else setProblem(r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')));
   }, [id, session, w]);
-  useEffect(() => void load(), [load]);
+  useEffect(() => {
+    // By the teacher's own link: said before the price is asked, so the teacher's part is right from the start.
+    const by = id ? cameBy() : null;
+    if (by) void session.api.post(`/v1/learn/courses/${id}/came`, { by }).then(() => load());
+    else void load();
+  }, [load, id, session]);
   // Paid, and still being confirmed: looked at again until it is theirs.
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
@@ -588,6 +605,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           <Text variant="body.primary" style={{ flexShrink: 1 }}>{who}</Text>
           {c.teacher?.country ? <Flag code={c.teacher.country} size={iconSize.sm} /> : null}
         </View>
+        {c.teacher ? <View style={{ flexDirection: 'row' }}><ShopButton userId={c.teacher.userId} nav={nav} /></View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
           <Text variant="body.secondary" tone="secondary">{meta}</Text>
           <Stars average={c.ratings?.average ?? null} testID="course-average" />
@@ -637,9 +655,13 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           </View>
         )}
         {c.status === 'open' || c.joined ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{c.joined ? <ThingAlertsButton target="course" id={c.id} name={c.title} /> : null}<Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(c.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="course-link" /></View> : null}
+        {c.youTeach && c.priceCents && c.status === 'open' ? <Text variant="meta.footnote" tone="secondary" testID="course-own-link">{w.t('learn.ownLink', { share: w.number(creatorShares.market.learnOwnLink, { style: 'percent' }), usual: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }), days: w.number(L.course.paid.ownLink.days) })}</Text> : null}
       </Padded>
+      {/* In the course, its live classes come first; to everyone else they are one more thing it has. */}
+      {c.joined || c.youTeach ? <LiveClasses course={c} /> : null}
       <Outcomes list={c.outcomes} />
       {c.about ? <Padded><Text variant="body.primary" {...AUTO} testID="course-about">{c.about}</Text></Padded> : null}
+      {c.joined || c.youTeach ? null : <LiveClasses course={c} />}
       <Padded>
         <Text variant="heading.card" accessibilityRole="header">{w.t('learn.view.lessons')}</Text>
         {lessons.length ? <View>{lessons.map((x) => <LessonCard key={x.id} id={x.id} lesson={{ ...x, teacher: null }} nav={nav} preview={x.preview && Boolean(c.priceCents) && !inIt} locked={!x.open} />)}</View> : <Text variant="body.secondary" tone="secondary" testID="course-empty">{w.t('learn.courseEmpty')}</Text>}

@@ -32,7 +32,7 @@ async function learn(say: (method: string, path: string, body: unknown) => Said,
     return say(m, p, b) ?? plain(m, p, b);
   };
   render(<App platform={fakeDevice(api, { path, prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
-  await screen.findByTestId('learn-view', {}, { timeout: 5000 });
+  await screen.findByTestId('learn-view');
   return api;
 }
 const lessonSays = (l: Record<string, unknown>) => (m: string, p: string): Said => (p.split('?')[0] === '/v1/learn/lessons' ? [200, { lessons: [card()] }] : m === 'GET' && p === '/v1/learn/lessons/vid_l1' ? [200, { lesson: l }] : null);

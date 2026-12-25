@@ -12,7 +12,7 @@
  *   when they will reach someone (the same rule as sending). Undo send and Undo after deleting last 5 seconds; on a
  *   keyboard, ↑ in an empty box edits your last comment.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { mayLandHard, mentionsIn, orderThreads, video, type CommentOrder } from '@yuhshi/registers/video';
@@ -38,6 +38,7 @@ import { UndoBar, useUndo } from './Undo';
 import { CultureNotes } from './Phrases';
 import { TranslatedLine, TranslationSheet, openLanguageSettings } from './Translation';
 import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnVideo, TurnSound, VideoButton, type AssetRef, type StartRef } from './TurnMedia';
+import { useOnce } from '../use-once';
 
 const C = parts.composer;
 
@@ -100,6 +101,7 @@ type Loaded = { comments: Comment[]; links?: Record<string, string>; pinnedId?: 
 /** Everything one video's comments need: the list, the bar's words, replying, editing, Undo. */
 export function useComments(videoId: string, owner: boolean) {
   const { w, session, snap, prefs, setPrefs } = useApp();
+  const once = useOnce();
   const [list, setList] = useState<Comment[] | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
   const [error, setError] = useState(false);
@@ -209,11 +211,11 @@ export function useComments(videoId: string, owner: boolean) {
   }, [words, scope, reach, session, videoId]);
   const mentions = useCallback((h: string) => reach[`${scope}:${h}`] === true || (replying?.person?.username?.toLowerCase() === h), [reach, scope, replying]);
   const secondsLeft = (c: Comment) => Math.max(0, (c.editSeconds ?? 0) - Math.floor((now.getTime() - loadedAt) / 1000));
-  const act = async (id: string, action: 'approve' | 'remove') => {
+  const act = (id: string, action: 'approve' | 'remove') => once(`act ${id}`, async () => {
     const r = await session.api.post(`/v1/videos/${videoId}/comments/${id}`, { action });
     if (r.ok) void load();
     else setNote(w.t('video.needsConnection'));
-  };
+  });
   const remove = (id: string) => {
     // Gone from view at once; removed for good after 5 seconds unless Undo.
     setHidden(id);
@@ -222,18 +224,18 @@ export function useComments(videoId: string, owner: boolean) {
       setHidden(null);
     });
   };
-  const pin = async (id: string | null) => {
+  const pin = (id: string | null) => once('pin', async () => {
     const r = await session.api.post<{ pinnedId: string | null }>(`/v1/videos/${videoId}/pin`, { commentId: id });
     if (r.ok) setMeta((m) => ({ ...m, pinnedId: r.data.pinnedId }));
     else setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
-  };
+  });
   // "See in English" (B23): asked once per comment, then switched back and forth here.
   const setBoth = (id: string, both: boolean) => setTranslated((m) => { const t = m[id]; return t && t !== 'busy' ? { ...m, [id]: { ...t, both } } : m; });
   // "Offensive" hides the translation for this reader at once (RATING); the original words stay.
   const hideTranslation = (id: string) => setTranslated((m) => ({ ...m, [id]: { words: '', shown: false, both: false, hidden: true } }));
   // T on computers switches every translated comment between its translation and the original.
   const switchAll = () => setTranslated((m) => Object.fromEntries(Object.entries(m).map(([k, t]) => [k, t === 'busy' || t.hidden ? t : { ...t, shown: !t.shown }])));
-  const translate = async (c: Comment) => {
+  const translate = (c: Comment) => once(`translate ${c.id}`, async () => {
     const t = translated[c.id];
     if (t && t !== 'busy') return setTranslated((m) => ({ ...m, [c.id]: { ...t, shown: !t.shown } }));
     setTranslated((m) => ({ ...m, [c.id]: 'busy' }));
@@ -248,15 +250,15 @@ export function useComments(videoId: string, owner: boolean) {
       setTranslated((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== c.id)));
       setNote(w.t('comments.translateFailed'));
     }
-  };
-  const saveEdit = async () => {
+  });
+  const saveEdit = () => once('edit', async () => {
     if (!editing) return;
     const r = await session.api.post<{ edited: boolean }>(`/v1/videos/${videoId}/comments/${editing.id}`, { action: 'edit', words: editing.words, editedAt: new Date().toISOString() });
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     setEditing(null);
     setNote(w.t('edits.saved'));
     void load();
-  };
+  });
   const reactionOf = (c: Comment) => (c.id in given ? given[c.id] : c.reaction) ?? null;
   const react = (c: Comment, k: string) => {
     // Choosing the same one again takes it back.
@@ -932,7 +934,7 @@ function OrderMenu({ c, onDone }: { c: CommentsState; onDone: () => void }) {
  * Everyone sees the title and the YuhComment word beside it, never a number (owner, 2026-12-11); the creator alone sees
  * the count, with how many people wrote (from 5, never who).
  */
-export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, at = null, country = null, onWriting, searches = [], testID }: { searches?: readonly SearchChip[]; videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
+export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, above, at = null, country = null, onWriting, searches = [], testID }: { searches?: readonly SearchChip[]; videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; above?: ReactNode; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const c = useComments(videoId, owner);
@@ -959,7 +961,7 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
       }
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
-      {...(topLine !== undefined && !overlay?.side ? { topLine } : {})}
+      {...(topLine !== undefined && !overlay?.side ? { topLine, above } : {})}
       footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} at={at} />}
       testID={testID}
     >

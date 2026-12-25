@@ -893,4 +893,321 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX pub_streams_org ON pub_streams (org_id, started_at) WHERE org_id IS NOT NULL;
     `,
   },
+  {
+    id: 'm5_020_shops',
+    sql: `
+      -- A person's shop: its own words, from the copy a person at YuhShi approved, and whether it is on yuhshi.com.
+      CREATE TABLE shops (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        code text NOT NULL UNIQUE,
+        draft jsonb NOT NULL,
+        live jsonb,
+        state text NOT NULL DEFAULT 'waiting',
+        reason text,
+        on_site boolean NOT NULL DEFAULT false,
+        sent_at timestamptz,
+        decided_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE INDEX shops_waiting ON shops (sent_at) WHERE state = 'waiting';
+      CREATE TABLE shop_decisions (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        shop_code text NOT NULL,
+        did text NOT NULL,
+        reason text,
+        by_id text,
+        at timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    id: 'm5_021_yuhpartners',
+    sql: `
+      -- YuhPartners: who asked to be one, for which programme, and what a person at YuhShi said.
+      CREATE TABLE partners (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        programme text NOT NULL CHECK (programme IN ('affiliate', 'reseller', 'integration')),
+        org_id text,
+        code text NOT NULL UNIQUE,
+        words text NOT NULL,
+        state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'in', 'declined', 'paused', 'ended')),
+        reason text,
+        note text,
+        rules_at timestamptz NOT NULL,
+        sent_at timestamptz NOT NULL,
+        decided_at timestamptz,
+        updated_at timestamptz NOT NULL,
+        UNIQUE (user_id, programme)
+      );
+      CREATE INDEX partners_waiting ON partners (sent_at) WHERE state = 'waiting';
+      -- The link someone chose to come through, until their first payment or its last day.
+      CREATE TABLE partner_links (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        place_id text NOT NULL,
+        opened_at timestamptz NOT NULL
+      );
+      CREATE INDEX partner_links_partner ON partner_links (place_id);
+      -- Whose payments count for whom, from the first one: a person's YuhPass, or a business. until: null for as long as they stay.
+      CREATE TABLE partner_customers (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id text UNIQUE REFERENCES users (id),
+        org_id text UNIQUE,
+        place_id text NOT NULL,
+        first_at timestamptz NOT NULL,
+        until timestamptz,
+        ended_at timestamptz,
+        CHECK ((user_id IS NULL) <> (org_id IS NULL))
+      );
+      CREATE INDEX partner_customers_partner ON partner_customers (place_id);
+      -- A share of one payment. A payment for ads has one for each month something of it was used.
+      CREATE TABLE partner_shares (
+        order_id text NOT NULL REFERENCES pay_orders (id),
+        part text NOT NULL,
+        place_id text NOT NULL,
+        user_id text NOT NULL REFERENCES users (id),
+        base_minor integer NOT NULL CHECK (base_minor > 0),
+        amount_minor integer NOT NULL CHECK (amount_minor >= 0),
+        state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'added', 'dropped')),
+        due_at timestamptz NOT NULL,
+        added_at timestamptz,
+        PRIMARY KEY (order_id, part)
+      );
+      CREATE INDEX partner_shares_due ON partner_shares (due_at) WHERE state = 'waiting';
+      CREATE INDEX partner_shares_partner ON partner_shares (place_id, added_at);
+      CREATE TABLE partner_decisions (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        place_id text NOT NULL,
+        did text NOT NULL,
+        reason text,
+        by_id text,
+        at timestamptz NOT NULL
+      );
+      -- One payment can give one person several parts: a partner's share for each month of an advertiser's money.
+      ALTER TABLE pay_seller_credits ADD COLUMN part text NOT NULL DEFAULT '';
+      ALTER TABLE pay_seller_credits DROP CONSTRAINT pay_seller_credits_pkey;
+      ALTER TABLE pay_seller_credits ADD PRIMARY KEY (order_id, user_id, part);
+    `,
+  },
+  {
+    id: 'm5_022_yuhdev',
+    sql: `
+      -- YuhDev (registers/yuhdev.v1.json): someone's own account, or a business's (org_id). What the month used, and what is left of paid steps.
+      CREATE TABLE dev_accounts (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        org_id text UNIQUE,
+        what text NOT NULL,
+        rules_at timestamptz NOT NULL,
+        month text NOT NULL,
+        calls integer NOT NULL DEFAULT 0,
+        chars integer NOT NULL DEFAULT 0,
+        minute timestamptz,
+        minute_n integer NOT NULL DEFAULT 0,
+        calls_left integer NOT NULL DEFAULT 0 CHECK (calls_left >= 0),
+        chars_left integer NOT NULL DEFAULT 0 CHECK (chars_left >= 0),
+        pro_until timestamptz,
+        pro_order text,
+        near_month text,
+        out_month text,
+        off_at timestamptz,
+        off_reason text,
+        off_note text,
+        created_at timestamptz NOT NULL
+      );
+      CREATE UNIQUE INDEX dev_accounts_own ON dev_accounts (user_id) WHERE org_id IS NULL;
+      -- Only a key's fingerprint is kept.
+      CREATE TABLE dev_keys (
+        id text PRIMARY KEY,
+        account_id text NOT NULL REFERENCES dev_accounts (id) ON DELETE CASCADE,
+        name text NOT NULL,
+        test boolean NOT NULL,
+        hash text NOT NULL UNIQUE,
+        last4 text NOT NULL,
+        made_by text,
+        created_at timestamptz NOT NULL,
+        used_on date
+      );
+      CREATE INDEX dev_keys_account ON dev_keys (account_id);
+      -- Added before, used after; what isn't used can go back.
+      CREATE TABLE dev_money (
+        order_id text PRIMARY KEY REFERENCES pay_orders (id),
+        account_id text NOT NULL,
+        user_id text NOT NULL REFERENCES users (id),
+        paid_cents integer NOT NULL CHECK (paid_cents > 0),
+        left_milli bigint NOT NULL CHECK (left_milli >= 0),
+        posted_cents integer NOT NULL DEFAULT 0,
+        back_cents integer NOT NULL DEFAULT 0,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX dev_money_account ON dev_money (account_id, at);
+      CREATE TABLE dev_days (
+        account_id text NOT NULL REFERENCES dev_accounts (id) ON DELETE CASCADE,
+        day date NOT NULL,
+        calls integer NOT NULL DEFAULT 0,
+        chars integer NOT NULL DEFAULT 0,
+        milli bigint NOT NULL DEFAULT 0,
+        PRIMARY KEY (account_id, day)
+      );
+      CREATE TABLE dev_decisions (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        account_id text NOT NULL,
+        did text NOT NULL CHECK (did IN ('off', 'on')),
+        reason text,
+        by_id text,
+        at timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    // Open roles and newsroom stories on yuhshi.com (registers/company-pages.v1.json).
+    id: 'm5_023_company_pages',
+    sql: `
+      CREATE TABLE company_pages (
+        id text PRIMARY KEY,
+        kind text NOT NULL CHECK (kind IN ('role', 'story')),
+        slug text,
+        draft jsonb NOT NULL,
+        live jsonb,
+        state text NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'review', 'approved')),
+        writers text[] NOT NULL,
+        sent_by text,
+        shown_at timestamptz,
+        changed_at timestamptz,
+        down_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        UNIQUE (kind, slug)
+      );
+      CREATE TABLE company_page_steps (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        page_id text NOT NULL,
+        title text NOT NULL,
+        did text NOT NULL CHECK (did IN ('send', 'approve', 'return', 'take-down', 'delete')),
+        note text,
+        by_id text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX company_page_steps_at ON company_page_steps (at DESC);
+    `,
+  },
+  {
+    // YuhAds like Facebook's, YuhShi's own way (owner, 2026-12-25: "Approved", "All Ads formats from day 1"): campaigns,
+    // ad sets and ads; carousel cards and collection items; one photo in every shape; lead forms; conversations with the
+    // business; saved ads; results by place; A/B tests; in-stream ads in long videos, with the creator's share.
+    id: 'm5_024_ads_more_ways',
+    sql: `
+      CREATE TABLE ad_campaigns (
+        id          text        PRIMARY KEY,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        name        text        NOT NULL,
+        goal        text        NOT NULL CHECK (goal IN ('awareness', 'traffic', 'engagement', 'leads', 'installs', 'sales')),
+        daily_cents integer     CHECK (daily_cents IS NULL OR daily_cents > 0),
+        paused      boolean     NOT NULL DEFAULT false,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX ad_campaigns_org ON ad_campaigns (org_id, created_at);
+      CREATE TABLE ad_sets (
+        id          text        PRIMARY KEY,
+        campaign_id text        NOT NULL REFERENCES ad_campaigns (id) ON DELETE CASCADE,
+        name        text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      ALTER TABLE ads DROP CONSTRAINT IF EXISTS ads_pay_by_check;
+      ALTER TABLE ads ADD CONSTRAINT ads_pay_by_check CHECK (pay_by IN ('views', 'clicks', 'done', 'leads', 'messages'));
+      ALTER TABLE ads ADD COLUMN campaign_id text REFERENCES ad_campaigns (id) ON DELETE SET NULL;
+      ALTER TABLE ads ADD COLUMN set_id text REFERENCES ad_sets (id) ON DELETE SET NULL;
+      ALTER TABLE ads ADD COLUMN places text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN days smallint[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN hours smallint[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN cap smallint NOT NULL DEFAULT 3;
+      ALTER TABLE ads ADD COLUMN avoid text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN test_of text REFERENCES ads (id) ON DELETE SET NULL;
+      ALTER TABLE ads ADD COLUMN test_keep boolean NOT NULL DEFAULT false;
+      ALTER TABLE ads ADD COLUMN test_won text;
+      ALTER TABLE ads ADD COLUMN button text;
+      ALTER TABLE ads ADD COLUMN fields text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN questions jsonb NOT NULL DEFAULT '[]';
+      ALTER TABLE ads ADD COLUMN privacy_url text;
+      CREATE INDEX ads_set ON ads (set_id);
+      -- Carousel cards, collection items and slideshow photos, in their order.
+      CREATE TABLE ad_cards (
+        id          text        PRIMARY KEY,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        n           smallint    NOT NULL,
+        headline    text        NOT NULL DEFAULT '',
+        thing_kind  text,
+        thing_id    text,
+        link        text,
+        created_at  timestamptz NOT NULL,
+        UNIQUE (ad_id, n)
+      );
+      -- Which shape each of an ad's pictures is (one photo, every shape), and for which card.
+      CREATE TABLE ad_pictures (
+        photo_id    text        PRIMARY KEY REFERENCES profile_photos (id) ON DELETE CASCADE,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        card_id     text        REFERENCES ad_cards (id) ON DELETE CASCADE,
+        shape       text        NOT NULL
+      );
+      CREATE INDEX ad_pictures_ad ON ad_pictures (ad_id, card_id, shape);
+      -- A lead form someone sent: only what they chose to give, kept 90 days, deleted by them or by the business.
+      CREATE TABLE ad_leads (
+        id          text        PRIMARY KEY,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        answers     jsonb       NOT NULL,
+        at          timestamptz NOT NULL,
+        UNIQUE (ad_id, user_id)
+      );
+      CREATE INDEX ad_leads_org ON ad_leads (org_id, at);
+      -- The rest of a conversation started with Ask the business or a message ad.
+      CREATE TABLE ad_ask_lines (
+        id          text        PRIMARY KEY,
+        ask_id      text        NOT NULL REFERENCES ad_asks (id) ON DELETE CASCADE,
+        by_business boolean     NOT NULL,
+        user_id     text        REFERENCES users (id) ON DELETE SET NULL,
+        words       text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX ad_ask_lines_ask ON ad_ask_lines (ask_id, at);
+      ALTER TABLE ad_asks ADD COLUMN country text;
+      ALTER TABLE ad_asks ADD COLUMN last_at timestamptz;
+      ALTER TABLE ad_asks ADD COLUMN seen_by_asker boolean NOT NULL DEFAULT true;
+      CREATE TABLE ad_saved (
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (user_id, ad_id)
+      );
+      ALTER TABLE ad_days ADD COLUMN leads integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_days ADD COLUMN messages integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_days ADD COLUMN installs integer NOT NULL DEFAULT 0;
+      CREATE TABLE ad_place_days (
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day         date        NOT NULL,
+        place       text        NOT NULL,
+        views       integer     NOT NULL DEFAULT 0,
+        clicks      integer     NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, day, place)
+      );
+      ALTER TABLE ad_shows ADD COLUMN place text;
+      ALTER TABLE ad_shows ADD COLUMN host_video text;
+      ALTER TABLE ad_shows ADD COLUMN creator_id text;
+      -- In-stream: the creator switched ads on for this video, and at which moment (null: halfway).
+      ALTER TABLE video_posts ADD COLUMN ads_in boolean NOT NULL DEFAULT false;
+      ALTER TABLE video_posts ADD COLUMN ads_at integer;
+      -- What in-stream ads earned a creator, by the business's payment it came from, for each month.
+      CREATE TABLE ad_earnings (
+        creator_id  text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        order_id    text        NOT NULL REFERENCES pay_orders (id),
+        month       date        NOT NULL,
+        milli       bigint      NOT NULL DEFAULT 0,
+        credited    boolean     NOT NULL DEFAULT false,
+        PRIMARY KEY (creator_id, order_id, month)
+      );
+    `,
+  },
 ];

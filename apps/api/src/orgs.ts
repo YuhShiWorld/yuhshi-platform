@@ -9,6 +9,7 @@ import { orgItem, orgPlanId, seatPriceCents, seatRange, type OrgKind, type OrgPe
 import { bandOf, NeedsAPerson } from './billing-plans';
 import { onPaid, onPrice } from './entitlements';
 import { dropAds } from './ads';
+import { dropDev } from './yuhdev';
 import { closeCampaigns } from './campaigns';
 import { closeSurveys } from './surveys';
 import { settlePass } from './pass';
@@ -126,7 +127,7 @@ export async function handOver(tx: Db, org: Org, to: string, now: Date): Promise
   await tx.query("UPDATE org_people SET role = 'admin' WHERE org_id = $1 AND role = 'owner'", [org.id]);
   await tx.query("UPDATE org_people SET role = 'owner' WHERE org_id = $1 AND user_id = $2", [org.id, to]);
   await tx.query('UPDATE orgs SET owner_id = $2 WHERE id = $1', [org.id, to]);
-  await tx.query("DELETE FROM pay_renewals WHERE (kind = 'org' AND item_id LIKE $1) OR (kind = 'trends' AND item_id = $2)", [`${org.id}|%`, org.id]);
+  await tx.query("DELETE FROM pay_renewals WHERE (kind = 'org' AND item_id LIKE $1) OR (kind = 'trends' AND item_id = $2) OR (kind = 'dev' AND item_id IN (SELECT id || '|pro' FROM dev_accounts WHERE org_id = $2))", [`${org.id}|%`, org.id]);
   // Reports show what the owner before sold, so they don't pass on.
   await tx.query('DELETE FROM insight_shares WHERE subject_id IN (SELECT id FROM insight_reports WHERE org_id = $1)', [org.id]);
   await tx.query('DELETE FROM insight_reports WHERE org_id = $1', [org.id]);
@@ -140,6 +141,7 @@ export async function closeOrg(tx: Db, orgId: string, now: Date): Promise<void> 
   await tx.query("DELETE FROM pay_renewals WHERE kind = 'org' AND item_id LIKE $1", [`${orgId}|%`]);
   // Its ads stop and unused ad money goes back the way it came.
   await dropAds(tx, { orgId }, now);
+  await dropDev(tx, { orgId }, now);
   await closeCampaigns(tx, orgId, now);
   await closeSurveys(tx, orgId, now);
   await tx.query("DELETE FROM pay_renewals WHERE kind = 'trends' AND item_id = $1", [orgId]);

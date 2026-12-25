@@ -2149,6 +2149,51 @@
    "coverage": "worldwide",
    "note": "YuhCheck's list of known harmful sites. Google's free Safe Browsing API is for non-commercial use only, so YuhShi uses Web Risk: the first 100,000 questions a month cost nothing, then US$0.50 for each 1,000 (checked 2026-12-24). It gets an address without anything after its ? or #, never who asked, and once a day for an address at most.",
    "countries": "global"
+  },
+  {
+   "id": "music-epidemic",
+   "name": "Epidemic Sound",
+   "roles": [
+    "music"
+   ],
+   "status": "chosen",
+   "integration": "rest-api",
+   "fields": [
+    {
+     "id": "apiKey",
+     "label": "API key",
+     "secret": true,
+     "hint": "From developers.epidemicsound.com (it starts with epidemic_live_). It stays on YuhShi's server."
+    }
+   ],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://go.epidemicsound.com/developers/partner-api/",
+   "docs": "https://developers.epidemicsound.com/docs/",
+   "test": "manual",
+   "coverage": "worldwide",
+   "note": "Music for Add sound (owner, 2026-12-10: Epidemic Sound, free tier first, a quote before launch). Only YuhShi's server calls it, with a code made for each person in x-partner-user-id, never a YuhShi id, name or email. Tracks that can only be heard are left out; every hear and use is reported to the partner in batches (registers/music.v1.json).",
+   "countries": "global"
+  },
+  {
+   "id": "music-pixabay",
+   "name": "Pixabay music",
+   "roles": [
+    "music"
+   ],
+   "status": "chosen",
+   "integration": "manual",
+   "fields": [],
+   "fieldsConfirmed": true,
+   "webhook": false,
+   "sandbox": false,
+   "apply": "https://pixabay.com/service/license-summary/",
+   "docs": "https://pixabay.com/service/terms/",
+   "test": "manual",
+   "coverage": "worldwide",
+   "note": "Pixabay has no API for music: staff pick tracks one by one in the Console (Music), one adds and a second approves. Stays off until counsel confirms in-app library use (the counsel pack).",
+   "countries": "global"
   }
  ],
  "webhookBase": "https://api.yuhshi.com/webhooks"

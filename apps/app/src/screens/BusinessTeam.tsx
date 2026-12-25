@@ -14,6 +14,7 @@ import { Avatar, Banner, Button, Card, Choice, Icon, Row, Segmented, Skeleton, T
 import { chooseOrg, orgPersonName, orgProblem, type Org, type OrgMember, type OrgPerson, type OrgPlanItem } from '../business';
 import type { ApiResult } from '../api';
 import { AppSheet } from '../components/AppSheet';
+import { CameThrough } from '../components/CameThrough';
 import { Padded, Page, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
@@ -110,6 +111,7 @@ export function BusinessTeam({ nav }: { nav: Navigate }) {
               ) : null}
             </View>
           </Card>
+          {owner ? <CameThrough org={org.id} /> : null}
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="team-problem" /> : null}
         </View>
       </Padded>

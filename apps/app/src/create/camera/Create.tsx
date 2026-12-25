@@ -6,6 +6,7 @@
  * device as it is recorded; YuhShi and Live open a small glass panel whose main button stays pinned when it scrolls.
  * Never: beauty or face-changing filters, fake counts, numbers on rising topics, or anything that leaves YuhShi.
  */
+import { CouldntLoad } from '../../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,9 +46,9 @@ import { buzz } from '../../haptics';
 import { useReducedMotion } from '../../reduced-motion';
 import { editVideo, videoEditorAvailable } from '../video/host';
 import type { VideoEdit } from '../video/timeline';
-import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
+import { choiceKey, choiceName, choiceUrl, MusicLibrary, type MusicChoice } from '../video/Sound';
 import { opensNow } from '../../permissions';
-import { isOwnLens, type LensPick } from '@yuhshi/registers/lenses';
+import { backOf, isOwnLens, type LensPick } from '@yuhshi/registers/lenses';
 import { LensLayer } from '../../components/LensLayer';
 import { LensPanel } from '../../components/LensPanel';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
@@ -105,7 +106,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   }, [start.post]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sheet, setSheet] = useState<Sheet>(start.people ? 'people' : null);
   // Add sound: a library track plays while recording and comes into the editor added (owner, 2026-12-09).
-  const [track, setTrack] = useState<TrackId | null>(null);
+  const [track, setTrack] = useState<MusicChoice | null>(null);
   const trackPlayer = useRef<HTMLAudioElement | null>(null);
   useEffect(() => () => trackPlayer.current?.pause(), []);
   const [labels, setLabels] = useState(true);
@@ -247,10 +248,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     if (camera.start()) {
       if (track && Platform.OS === 'web' && typeof Audio !== 'undefined') {
         // The track follows the recorded time across clips, looping like it does in the video.
+        // YuhShi's own tracks loop; a partner's track plays on to its own end, as in the video.
         const p = (trackPlayer.current ??= new Audio());
-        p.loop = true;
-        if (!p.src.endsWith(libraryUrl(track))) p.src = libraryUrl(track);
-        p.currentTime = used % create.editor.video.library.seconds;
+        p.loop = track.kind === 'library';
+        if (p.src !== new URL(choiceUrl(track), location.href).href) p.src = choiceUrl(track);
+        p.currentTime = track.kind === 'library' ? used % create.editor.video.library.seconds : Math.min(used, track.track.seconds);
         void p.play().catch(() => undefined);
       }
       setRecordingSince(Date.now());
@@ -361,6 +363,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
     let t = type;
     let s = seconds;
     let music = false;
+    let musicTrack: string | undefined;
     if (videoEditorAvailable()) {
       // Every recording opens the editor (owner, 2026-12-15): several clips, or a WebM clip, are first joined into one
       // MP4 on the device (offline, the picture copied as it is). If they can't be, YuhShi's server joins them as before.
@@ -374,6 +377,13 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           sourceSeconds = joined.seconds;
         }
       }
+      // A background is put in by YuhEdit: without it the real one would show, so nothing goes on by itself.
+      const stay = () => {
+        setBusy(false);
+        setSheet(null);
+        setProblem(w.t('lens.back.notIn'));
+      };
+      if (!source && backOf(lens)) return stay();
       if (source) {
         // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
         setSheet(null);
@@ -388,14 +398,16 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               },
             }
           : {};
-        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}), ...(lens ? { lens } : {}), ...keep });
+        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track.kind === 'library' ? track.id : track.track } : {}), ...(lens ? { lens } : {}), ...(enhance ? { enhance: true } : {}), ...keep });
         setBusy(false);
         if (!edited) return;
+        if (edited === 'as-chosen' && backOf(clipIds.length && editSoFar.current ? editSoFar.current.lens : lens)) return stay();
         if (edited !== 'as-chosen') {
           blobs = [edited.blob];
           t = 'video/mp4';
           s = edited.seconds;
           music = edited.music === true;
+          musicTrack = edited.musicTrack;
         } else if (source !== files[0]) {
           blobs = [source];
           t = 'video/mp4';
@@ -404,7 +416,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       }
     }
     setBusy(false);
-    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null, ...(format === 'yarns' && start.replyTo ? { replyTo: start.replyTo } : {}) });
+    preparePost({ format, parts: blobs, type: t, seconds: s, ...(music ? { music } : {}), ...(musicTrack ? { musicTrack } : {}), caption, topic, hashtags: tags, clipIds, draftId: clipIds.length ? draftId : null, ...(format === 'yarns' && start.replyTo ? { replyTo: start.replyTo } : {}) });
     onClose();
     onOpenScreen('discover.post');
   }
@@ -515,7 +527,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               onClose={close}
               sound={mode === 'glints' || mode === 'yarns'}
               onSound={() => setSheet('sound')}
-              track={track ? trackName(w, track) : null}
+              track={track ? choiceName(w, track) : null}
               clips={clips}
               recording={recording}
               used={used}
@@ -584,7 +596,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                   }}
                   onSpeed={() => setSpeed((s) => cycle(SPEEDS as readonly number[], s))}
                   onEnhance={() => setEnhance((e) => !e)}
-                  onLens={Platform.OS === 'web' ? () => setSheet('lens') : undefined}
+                  onLens={videoEditorAvailable() ? () => setSheet('lens') : undefined}
                   onMore={() => setSheet('more')}
                   onLongPress={() => setLabels(true)}
                   onText={() => setSheet('text')}
@@ -775,11 +787,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
       <MusicLibrary
         open={sheet === 'sound'}
         title={w.t('create.sound')}
-        chosen={track}
+        chosen={choiceKey(track)}
         note={w.t('create.soundChosen')}
         onClose={() => setSheet(null)}
-        onChoose={(id) => {
-          setTrack(id);
+        onChoose={(c) => {
+          setTrack(c);
           setSheet(null);
         }}
         onRemove={track ? () => {
@@ -1443,10 +1455,10 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
  * "Now · Live · YuhGo · G-YuhGo"). Large text or a narrow panel turns the tiles into rows.
  */
 const WAYS: { id: Way; icon: IconName; name: (w: { t: (k: WordKey) => string }) => string; who: WordKey; plus?: boolean }[] = [
-  { id: 'now', icon: 'video', name: () => 'YuhHop', who: 'create.live.whoNow' },
-  { id: 'live', icon: 'live', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
-  { id: 'go', icon: 'video', name: () => 'YuhGo', who: 'create.live.whoGo' },
-  { id: 'group', icon: 'friends', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },
+  { id: 'now', icon: 'yuh-hop', name: () => 'YuhHop', who: 'create.live.whoNow' },
+  { id: 'live', icon: 'yuh-pub', name: (w) => w.t('create.live.everyone'), who: 'create.live.whoLive', plus: true },
+  { id: 'go', icon: 'yuh-go', name: () => 'YuhGo', who: 'create.live.whoGo' },
+  { id: 'group', icon: 'g-yuh-go', name: () => 'G-YuhGo', who: 'create.live.whoGroup' },
 ];
 function WayTiles({ value, onChange }: { value: Way; onChange: (v: Way) => void }) {
   const { w } = useApp();
@@ -1595,14 +1607,17 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
   const [calling, setCalling] = useState<string | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => {
+  const [noPeople, setNoPeople] = useState(false);
+  const read = useCallback(() => {
     if (!open) return;
     setPeople(null);
     setNote(null);
     setChosen([]);
+    setNoPeople(false);
     // YuhGo and G-YuhGo ring only people who keep up with you too (registers/calls.v1.json).
-    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => setPeople(r.ok ? r.data.people : []));
+    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => (r.ok ? setPeople(r.data.people) : setNoPeople(true)));
   }, [open, way, session]);
+  useEffect(read, [read]);
   const failed = (r: { kind: string; status: number; message: string | null }, name: string) =>
     setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? (r.message ?? w.t('go.notMutual')) : (r.message ?? w.t('now.failed')));
   const ring = async (p: KeptPerson) => {
@@ -1633,7 +1648,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
       <View style={{ gap: space.md }}>
         {way === 'group' ? <Text variant="body.secondary" tone="secondary" testID="create-people-limit">{w.tn('group.chooseUpTo', GROUP_MAX_CHOSEN)}</Text> : null}
         {note ? <Banner tone="info" icon="video" message={note} testID="create-people-note" /> : null}
-        {people === null ? null : people.length ? (
+        {people === null ? noPeople ? <CouldntLoad onRetry={read} testID="create-people-problem" /> : null : people.length ? (
           <View>
             {people.map((p) =>
               way === 'go' ? (

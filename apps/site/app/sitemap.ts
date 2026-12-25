@@ -1,9 +1,12 @@
 import type { MetadataRoute } from 'next';
-import { ORIGIN, siteLanguages, sitemapEntries } from '@yuhshi/registers';
+import { ORIGIN, siteLanguages, sitemapEntries, siteFolder } from '@yuhshi/registers';
 import { blogList } from '../lib/blog';
 import { eventList, eventPath } from '../lib/events';
+import { roleList, storyList } from '../lib/company';
 import { courseList, lessonList } from '../lib/learn';
+import { sellerShops } from '../lib/seller';
 import { shopList } from '../lib/shop';
+import { PLACES, placePath } from '../lib/places';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,14 +23,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     posts.push(...r.data.posts);
     pages = r.data.pages;
   }
-  const langs = (path: string) => Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}/${l}${path}`]));
-  const blog = [{ url: `${ORIGIN}/en/blog`, alternates: { languages: langs('/blog') } }, ...posts.map((p) => ({ url: `${ORIGIN}/en/blog/${p.slug}`, lastModified: p.updatedAt ?? p.publishedAt ?? undefined, alternates: { languages: langs(`/blog/${p.slug}`) } }))];
+  const langs = (path: string) => Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${siteFolder(l)}${path}`]));
+  const blog = [{ url: `${ORIGIN}/blog`, alternates: { languages: langs('/blog') } }, ...posts.map((p) => ({ url: `${ORIGIN}/blog/${p.slug}`, lastModified: p.updatedAt ?? p.publishedAt ?? undefined, alternates: { languages: langs(`/blog/${p.slug}`) } }))];
   // YuhEvents' public pages: upcoming public events only (registers/events.v1.json publicPages).
   const events = ((await eventList({}))?.data?.events ?? []).map((e) => ({ url: `${ORIGIN}${eventPath(e, 'en')}`, alternates: { languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${eventPath(e, l)}`])) } }));
   // YuhLessons and YuhCourses: only the ones their teacher put on yuhshi.com (registers/learn.v1.json publicPages).
-  const learn = [...((await courseList())?.data?.courses ?? []), ...((await lessonList())?.data?.lessons ?? [])].map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
+  const learn = [...((await courseList())?.data?.courses ?? []), ...((await lessonList())?.data?.lessons ?? [])].map((x) => ({ url: `${ORIGIN}${x.path}`, alternates: { languages: langs(x.path) } }));
   // YuhMarket items, YuhStore apps and YuhWork services: only the ones their maker put there (registers/market.v1.json publicPages).
   const shops = await Promise.all((['market', 'app', 'work'] as const).map((k) => shopList(k)));
-  const shop = shops.flatMap((r) => r?.data?.items ?? []).map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
-  return [...pages, ...(posts.length ? blog : []), ...events, ...learn, ...shop];
+  const shop = shops.flatMap((r) => r?.data?.items ?? []).map((x) => ({ url: `${ORIGIN}${x.path}`, alternates: { languages: langs(x.path) } }));
+  // Shops: only the ones their owner put there (registers/shops.v1.json onSite).
+  const sellers = ((await sellerShops())?.data?.shops ?? []).map((x) => ({ url: `${ORIGIN}${x.path}`, alternates: { languages: langs(x.path) } }));
+  // Open roles and newsroom stories: written in English only, so each has one address.
+  const company = [...((await roleList())?.data?.items ?? []).map((x) => ({ path: `/careers/${x.slug}`, x })), ...((await storyList())?.data?.items ?? []).map((x) => ({ path: `/newsroom/${x.slug}`, x }))].map(({ path, x }) => ({ url: `${ORIGIN}${path}`, lastModified: x.changedAt ?? x.shownAt }));
+  // A page for each of the 248 countries and territories.
+  const places = PLACES.map((p) => ({ url: `${ORIGIN}${placePath(p.code)}`, alternates: { languages: langs(placePath(p.code)) } }));
+  return [...pages, ...places, ...(posts.length ? blog : []), ...events, ...learn, ...shop, ...sellers, ...company];
 }

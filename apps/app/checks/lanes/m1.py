@@ -38,6 +38,10 @@ STATES = [
     ('m1-watch-topic', '/discover', True, 'm1-watch-topic'),
     ('m1-watch-topic-sheet', '/discover', True, 'm1-watch-topic-sheet'),
     ('m1-watch-topic-on', '/discover', True, 'm1-watch-topic-on'),
+    ('m1-raised', '/discover', True, 'm1-raised'),
+    ('m1-raised-off', '/discover', True, 'm1-raised-off'),
+    ('m1-raised-typing', '/discover', True, 'm1-raised-typing'),
+    ('m1-raised-emoji', '/discover', True, 'm1-raised-emoji'),
     ('m1-event-alerts', '/notifications', True, 'm1-event-alerts'),
     ('m1-event-quiet', '/notifications', True, 'm1-event-quiet'),
     ('m1-event-offline', '/notifications', True, 'm1-event-offline'),
@@ -112,6 +116,8 @@ STATES = [
     ('m1-support-merged', '/support', True, 'm1-support-merged'),
     ('m1-support-assist', '/support', True, 'm1-support-assist'),
     ('m1-support-guess', '/support/write', True, 'm1-support-guess'),
+    ('m1-support-about', '/support/write', True, 'm1-support-about'),
+    ('m1-support-change', '/support', True, 'm1-support-change'),
     ('m1-support-live', '/support', True, 'm1-support-live'),
     ('m1-support-live-wait', '/support', True, 'm1-support-live-wait'),
     ('m1-support-live-menu', '/support', True, 'm1-support-live-menu'),
@@ -286,23 +292,28 @@ def answer(api, method, path, req):
     if path == '/v1/me/leaving/back':
         return 200, {'ok': True, 'back': setup == 'm1-welcome-back'}
     if path == '/v1/me/support':
-        case = lambda n, topic, state, last, theirs, unread, at: {'id': f'sup_{n}', 'number': f'YS-4K7QW{n}', 'topic': topic, 'state': state, 'at': at, 'unread': unread, 'last': last, 'theirs': theirs}
-        return 200, {'ok': True, 'here': setup == 'm1-support-here', 'cases': [] if setup == 'm1-support-first' else [
+        about = {'videos': ('yuhvids', 'upload'), 'account': ('account', 'code'), 'market': ('yuhmarket', 'refund')}
+        case = lambda n, topic, state, last, theirs, unread, at: {'id': f'sup_{n}', 'number': f'YS-4K7QW{n}', 'topic': topic, 'service': about[topic][0], 'area': about[topic][1], 'state': state, 'at': at, 'unread': unread, 'last': last, 'theirs': theirs}
+        return 200, {'ok': True, 'here': setup == 'm1-support-here', 'known': ['yuhmarket/refund'], 'cases': [case(4, 'market', 'open', 'My order was never delivered', False, False, '2026-12-23T07:20:00.000Z')] if setup == 'm1-support-about' else [] if setup == 'm1-support-first' else [
             case(2, 'videos', 'answered', 'Your video is checked now. Please look again and tell me if you can see it.', True, True, '2026-12-23T07:20:00.000Z'),
             case(3, 'account', 'closed', 'Thank you, it works', False, False, '2026-12-20T10:00:00.000Z')]}
+    if path == '/v1/me/support/items':
+        return 200, {'ok': True, 'kind': 'order', 'items': [
+            {'kind': 'order', 'id': 'mor_1', 'title': 'Basket patterns from Bamenda, the complete collection', 'number': 'YM-7K2Q9M', 'state': 'delivered', 'at': '2026-12-20T10:00:00.000Z'},
+            {'kind': 'order', 'id': 'mor_2', 'title': 'Kente pattern pack', 'number': 'YM-3H8W1P', 'state': 'paid', 'at': '2026-12-11T10:00:00.000Z'}]}
     if path.startswith('/v1/me/support/sup_') and method == 'GET':
         closed = setup in ('m1-support-closed', 'm1-support-old')
         m = lambda n, mine, at, words, **more: {'id': f'spm_{n}', 'mine': mine, 'words': words, 'translated': False, 'photo': None, 'checking': False, 'at': at, 'fresh': False, **more}
         if setup == 'm1-support-merged':
             return 200, {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'videos', 'state': 'closed', 'stars': None, 'here': False, 'writing': False, 'reopen': False, 'merged': {'id': 'sup_3', 'number': 'YS-4K7QW3'}, 'messages': []}
-        if setup.startswith('m1-support-live'):
+        if setup.startswith('m1-support-live') or setup == 'm1-support-change':
             e = lambda n, at, kind, name=None, to=None, team=None: {'id': f'spe_{n}', 'kind': kind, 'name': name, 'to': to, 'team': team, 'at': f'2026-12-23T07:{at}.000Z'}
             live = lambda state, *names, **more: {'state': state, 'names': list(names), 'leave': False, 'tell': False, 'other': False, **more}
-            base = {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'payments', 'state': 'open', 'stars': None, 'here': True, 'writing': False, 'reopen': False, 'merged': None, 'known': False}
+            base = {'ok': True, 'id': 'sup_2', 'number': 'YS-4K7QW2', 'topic': 'payments', 'service': 'yuhpass', 'area': 'charged', 'item': {'kind': 'payment', 'id': 'pay_1', 'title': 'YuhPass Plus', 'number': 'pay_1', 'state': 'captured', 'at': '2026-12-23T06:00:00.000Z'}, 'state': 'open', 'stars': None, 'here': True, 'writing': False, 'reopen': False, 'merged': None, 'known': False}
             asked = m(1, True, '2026-12-23T07:00:00.000Z', 'My YuhPass was paid twice this morning. I only pressed Pay once. How do I sign out until it is fixed?', sign='read')
             hello = m(2, False, '2026-12-23T07:03:00.000Z', 'Hello Kofi, I’m John. I can see both payments. Let me look at the second one.', by='John')
             start = [e(1, '00:10', 'looking'), e(2, '01:00', 'next')]
-            if setup == 'm1-support-live-wait':
+            if setup in ('m1-support-live-wait', 'm1-support-change'):
                 return 200, {**base, 'known': True, 'live': live('queue', leave=True), 'events': [e(1, '00:10', 'looking'), e(2, '01:00', 'queue')], 'messages': [{**asked, 'sign': 'received'}]}
             if setup == 'm1-support-live-away':
                 return 200, {**base, 'live': live('away'), 'events': [*start, e(3, '02:00', 'joined', 'John'), e(4, '05:00', 'lost', 'John'), e(5, '05:01', 'nobody')], 'messages': [asked, hello]}
@@ -484,6 +495,25 @@ def prepare(page, setup):
         page.get_by_test_id('push-card-no').click()
         page.get_by_test_id('quieter').wait_for()
         page.wait_for_timeout(300)
+        return
+    if setup.startswith('m1-raised'):
+        # Sound and Play/Pause beside the video raised above YuhComments (owner, 2026-12-25).
+        page.get_by_test_id('video-comments').click()
+        page.get_by_test_id('comment-cmt_1').wait_for()
+        page.wait_for_timeout(500)
+        if setup == 'm1-raised-off' and page.get_by_test_id('raised-sound').count():
+            b = page.get_by_test_id('raised-sound')
+            if b.get_attribute('data-on') == 'yes':
+                b.click()
+        if setup == 'm1-raised-typing':
+            page.get_by_test_id('comment-words-vid_V1').click()
+            page.get_by_test_id('comment-words-vid_V1').type('So green')
+        if setup == 'm1-raised-emoji':
+            page.get_by_test_id('comment-words-vid_V1').click()
+            page.wait_for_timeout(500)
+            page.get_by_test_id('comment-attach-vid_V1').click(delay=150)
+            page.get_by_test_id('comment-picker-vid_V1-grid').wait_for(timeout=15000)
+        page.wait_for_timeout(700)
         return
     if setup.startswith('m1-watch-topic'):
         title = page.get_by_test_id('video-title').first
@@ -684,6 +714,20 @@ def prepare(page, setup):
         page.evaluate("document.activeElement.blur()")
         page.wait_for_timeout(600)
         return
+    if setup == 'm1-support-about':
+        for field, choice in (('support-service', 'yuhmarket'), ('support-area', 'refund'), ('support-item', 'mor_1')):
+            page.get_by_test_id(f'{field}-menu').click()
+            page.get_by_test_id(f'{field}-{choice}').click()
+        page.get_by_test_id('support-same-open').wait_for()
+        page.wait_for_timeout(500)
+        return
+    if setup == 'm1-support-change':
+        page.get_by_test_id('support-case-sup_2').click()
+        page.get_by_test_id('support-more').click()
+        page.get_by_test_id('support-change-about').click()
+        page.get_by_test_id('support-about-save').wait_for()
+        page.wait_for_timeout(500)
+        return
     if setup.startswith('m1-support-live'):
         page.get_by_test_id('support-case-sup_2').click()
         page.get_by_test_id({'m1-support-live-wait': 'support-assist-no', 'm1-support-live-away': 'support-line-nobody', 'm1-support-live-fold': 'support-earlier'}.get(setup, 'support-line-fresh')).wait_for()
@@ -775,6 +819,28 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
+    if name.startswith('m1-raised'):
+        # On either side of the picture, above the sheet, whole on the screen and really under a finger; on a wide screen
+        # YuhComments stands beside the video, and nothing is raised.
+        geo = page.evaluate("""() => { const R = (e) => { const r = e && e.getBoundingClientRect(); return r && [r.left, r.top, r.right, r.bottom].map(Math.round); };
+          const one = (t) => { const e = document.querySelector(`[data-testid=${t}]`); if (!e) return null; const r = e.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { at: R(e), hit: !!h && e.contains(h), on: e.dataset.on }; };
+          const vids = [...document.querySelectorAll('[data-testid=watch-vid_V1] video')].map(R).filter((r) => r[2] - r[0] > 20);
+          return { play: one('raised-play'), sound: one('raised-sound'), vid: vids[0] || null, sheet: R(document.querySelector('[data-part=sheet]')), wide: innerWidth, high: innerHeight }; }""")
+        if geo['wide'] >= 900 or geo['wide'] >= geo['high']:
+            if geo['play'] or geo['sound']:
+                out.append(f'the buttons of the raised video show beside the full video: {geo}')
+        elif not geo['play'] or not geo['sound']:
+            out.append(f'no Sound or Play/Pause beside the raised video: {geo}')
+        else:
+            p, s = geo['play'], geo['sound']
+            for k, b in (('Play/Pause', p), ('Sound', s)):
+                l, t, r, f = b['at']
+                if not b['hit'] or l < 0 or t < 0 or r > geo['wide'] or r - l < 44 or f - t < 44 or (geo['sheet'] and f > geo['sheet'][1]):
+                    out.append(f'{k} beside the raised video can not be tapped whole: {geo}')
+            if p['at'][2] > s['at'][0] or (geo['vid'] and (p['at'][2] > geo['vid'][0] + 1 or s['at'][0] < geo['vid'][2] - 1)):
+                out.append(f'Play/Pause stands left of the picture and Sound right of it, in every language: {geo}')
+            if name == 'm1-raised-off' and s['on'] != 'no':
+                out.append('Sound beside the raised video does not turn the sound off')
     if name in ('m1-chat-with', 'm1-chat-typing', 'm1-chat-undo', 'm1-chat-doing'):
         # The newest message is in sight above the bar, and nothing lies under it.
         geo = page.evaluate("""() => { const m = [...document.querySelectorAll('[data-part=chat-message]')].pop()?.getBoundingClientRect(); const b = document.querySelector('[data-testid=chat-foot] [data-part=composer]')?.getBoundingClientRect();

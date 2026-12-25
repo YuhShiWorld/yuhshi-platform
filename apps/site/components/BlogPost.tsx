@@ -1,4 +1,4 @@
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { dateOf, type BlogOne } from '../lib/blog';
 import { BlogFrame, BlogWords, JsonLd, PostCard, postData } from './Blog';
@@ -32,16 +32,16 @@ export function PostBody({ d, lang }: { d: BlogOne; lang: string }) {
       <BlogWords words={p.words} lang={lang} />
       {names.length ? (
         <ul className="blog-chips" aria-label="Topics">
-          {names.map((t) => <li key={t.id}><a href={`/${lang}/blog/topics/${t.id}`}>{t.name}</a></li>)}
+          {names.map((t) => <li key={t.id}><a href={`${siteFolder(lang)}/blog/topics/${t.id}`}>{t.name}</a></li>)}
         </ul>
       ) : null}
       {d.series ? (
         <nav aria-label="Series" className="blog-pages">
-          {d.series.map((s) => (s.part === p.series?.part ? <span key={s.slug}>{blog.series.label.replace('{n}', String(s.part)).replace('{of}', String(d.series!.length))}</span> : <a key={s.slug} href={`/${lang}/blog/${s.slug}`}>{s.title}</a>))}
+          {d.series.map((s) => (s.part === p.series?.part ? <span key={s.slug}>{blog.series.label.replace('{n}', String(s.part)).replace('{of}', String(d.series!.length))}</span> : <a key={s.slug} href={`${siteFolder(lang)}/blog/${s.slug}`}>{s.title}</a>))}
         </nav>
       ) : null}
       <p>
-        Share: <span dir="ltr">{`${ORIGIN}/${lang}/blog/${p.slug}`}</span>
+        Share: <span dir="ltr">{`${ORIGIN}${siteFolder(lang)}/blog/${p.slug}`}</span>
       </p>
       {p.discussion ? <p><a href={p.discussion}>Talk about it in YuhShi</a></p> : null}
       {d.related.length ? (

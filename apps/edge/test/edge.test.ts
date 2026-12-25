@@ -1,7 +1,7 @@
 /** What stands at YuhShi's two addresses: files, the way to the API and the Console, the private door, sizes. */
 import { createServer, request, type Server } from 'node:http';
 import { connect } from 'node:http2';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -61,6 +61,15 @@ describe('app.yuhshi.com', () => {
     expect(h.get('content-security-policy')).toContain("frame-ancestors 'none'");
     expect(h.get('strict-transport-security')).toContain('includeSubDomains');
   });
+  it('hands on every address the API answers at, so none opens the app instead', async () => {
+    const src = join(import.meta.dirname, '..', '..', 'api', 'src');
+    const paths = new Set<string>();
+    for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => x.endsWith('.ts')))
+      for (const [, path] of readFileSync(join(src, f), 'utf8').matchAll(/\bapp\.(?:get|post|put|patch|delete|all)(?:<[^(]*>)?\(\s*'(\/[^']+)'/g)) paths.add(path!);
+    expect(paths.size).toBeGreaterThan(300);
+    const at = await start();
+    for (const path of [...paths].filter((x) => x !== '/health' && !/^\/(v1|internal)\//.test(x))) expect(await (await fetch(at + path)).json(), path).toMatchObject({ path });
+  });
   it('hands the API and the Console on as they came, and says so when they can’t be reached', async () => {
     const at = await start();
     const r = await fetch(`${at}/v1/me/chat?x=1`, { method: 'POST', body: new Uint8Array(3_000_000), headers: { cookie: 's=1' } });
@@ -83,10 +92,22 @@ describe('app.yuhshi.com', () => {
     expect(JSON.parse(body).bytes).toBe(40 * 1024 * 1024);
   }, 30_000);
 });
+it('proves to phones that the address belongs to the app, once the store accounts are known, and never answers with the app itself', async () => {
+  const bare = await start();
+  for (const f of ['apple-app-site-association', 'assetlinks.json', 'other']) expect((await fetch(`${bare}/.well-known/${f}`)).status, f).toBe(404);
+  const at = await start({ links: { appleTeam: 'AB12CD34EF', androidCerts: ['14:6D:E9'] } });
+  const ios = await (await fetch(`${at}/.well-known/apple-app-site-association`)).json();
+  expect(ios.applinks.details[0].appIDs).toEqual(['AB12CD34EF.com.yuhshi.app']);
+  expect(JSON.stringify(ios)).toContain('"/settings/*"');
+  expect(JSON.stringify(ios)).not.toContain('/continue');
+  expect((await (await fetch(`${at}/.well-known/assetlinks.json`)).json())[0].target).toMatchObject({ package_name: 'com.yuhshi.app', sha256_cert_fingerprints: ['14:6D:E9'] });
+});
 it('yuhshi.com is the public site alone', async () => {
   const at = await start({ serve: 'site' });
-  for (const p of ['/en', '/v1/me']) expect(await (await fetch(at + p)).text()).toBe(`next ${p}`);
+  for (const p of ['/pricing', '/v1/me']) expect(await (await fetch(at + p)).text()).toBe(`next ${p}`);
   expect(await (await fetch(`${at}/health`)).json()).toEqual({ ok: true });
+  const named = (host: string) => new Promise<string | undefined>((r) => request({ host: '127.0.0.1', port: new URL(at).port, headers: { host } }, (x) => (x.resume(), r(x.headers.location))).end());
+  expect([await named('status.yuhshi.com'), await named('partners.staging.yuhshi.com'), await named('yuhshi.com')]).toEqual(['https://yuhshi.com/status', 'https://staging.yuhshi.com/partners', undefined]);
 });
 describe('the test address’s private door', () => {
   const post = (at: string, password: string) => fetch(`${at}/private-door`, { method: 'POST', body: new URLSearchParams({ password }), redirect: 'manual' });

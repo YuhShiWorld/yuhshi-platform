@@ -120,7 +120,7 @@ export function ChatsInKeepUps({ nav }: { nav: Navigate }) {
   return (
     <>
       {rows.map((c) => <ChatRowView key={c.person!.userId} c={c} ring={rings[c.person!.userId]} doing={doing[c.person!.userId]} />)}
-      <Row icon="text" title={w.t(rows.length ? 'chat.all' : 'chat.start')} {...(rows.length ? {} : { detail: w.t('chat.startHint') })} onPress={() => nav.open('keepups.chat')} testID="keepups-chat" />
+      <Row icon="yuh-chat" title={w.t(rows.length ? 'chat.all' : 'chat.start')} {...(rows.length ? {} : { detail: w.t('chat.startHint') })} onPress={() => nav.open('keepups.chat')} testID="keepups-chat" />
     </>
   );
 }

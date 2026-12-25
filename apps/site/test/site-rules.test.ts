@@ -16,6 +16,9 @@ const root = join(__dirname, '..');
 const source = ['app', 'components', 'lib'].flatMap((d) => files(join(root, d))).map((p) => ({ p, text: readFileSync(p, 'utf8') }));
 
 describe('site source', () => {
+  it('never writes a language into an address: href(), siteFolder() or siteHome() do it (rule "addresses")', () => {
+    for (const { p, text } of source.filter((f) => !/lib\/addresses\.ts$/.test(f.p))) expect(text, p).not.toMatch(/(?<![\w.])["'`]\/en(?=[\/"'`?#])|["'`}]\/\$\{(\w+\.)?(lang|l)\}/);
+  });
   it('never shows an internal name', () => {
     for (const { p, text } of source) expect(findInternalNames(text), p).toEqual([]);
   });
@@ -67,9 +70,13 @@ describe('site source', () => {
   it('turns a wrong address into a page with Back and Home, never a dead end (L16)', () => {
     const nf = source.find(({ p }) => p.endsWith('global-not-found.tsx'));
     expect(nf, 'global-not-found.tsx').toBeTruthy();
-    expect(nf!.text).toMatch(/<BackLink /);
-    expect(nf!.text).toMatch(/href\('home'/);
     expect(nf!.text).toMatch(/index: false/);
+    // One screen for every way of getting there, also a country or an item that isn't there.
+    expect(nf!.text).toMatch(/<NotFoundPage /);
+    expect(source.find(({ p }) => p.endsWith(join('[lang]', 'not-found.tsx')))!.text).toMatch(/<NotFoundPage /);
+    const page = source.find(({ p }) => p.endsWith('NotFoundPage.tsx'))!.text;
+    expect(page).toMatch(/<BackLink /);
+    expect(page).toMatch(/href\('home'/);
   });
   it('loads no third-party scripts', () => {
     for (const { p, text } of source) expect(text, p).not.toMatch(/<script[^>]+src=["']https?:/);

@@ -14,6 +14,7 @@ import { useApp } from '../context';
 import { eventCalendar } from '../event-calendar';
 import { saveFile } from '../save/save-file';
 import { openKeepUpSettings, openSpaceOf, settingOf, useKeepUpToggle } from './KeepUp';
+import { useOnce } from '../use-once';
 
 type Facts = { title: string; about: string | null; startsAt: string; minutes: number; link: string; recorded: boolean; spaceId: string | null; ticket: boolean; quiet: boolean; host: { userId: string; displayName: string | null; username: string | null } | null; keepsUp: boolean };
 const KINDS = ['day-before', 'hour-before', 'starting', 'changes', 'recordings'] as const;
@@ -34,6 +35,7 @@ export function EventAlertsButton({ id, title }: { id: string; title: string }) 
 /** Inside the shared Keep up sheet. */
 export function EventAlerts({ id, name, value, onChange, onClose }: { id: string; name: string; value: KeepUpSetting; onChange: (s: KeepUpSetting) => void; onClose: () => void }) {
   const { w, session } = useApp();
+  const once = useOnce();
   const [facts, setFacts] = useState<Facts | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'offline' | 'gone'>('loading');
   const [failed, setFailed] = useState(false);
@@ -60,7 +62,7 @@ export function EventAlerts({ id, name, value, onChange, onClose }: { id: string
   const shown = KINDS.filter((k) => !((k === 'day-before' || k === 'hour-before') && starts && starts - before[k] * 60_000 < Date.now()) && !(k === 'changes' && facts?.ticket));
   const hostName = facts?.host ? (facts.host.displayName ?? (facts.host.username ? `@${facts.host.username}` : w.t('video.someone'))) : '';
   const later = on('recordings') && !on('starting');
-  const calendar = async () => {
+  const calendar = () => once('calendar', async () => {
     if (!facts) return;
     setFailed(false);
     try {
@@ -70,7 +72,7 @@ export function EventAlerts({ id, name, value, onChange, onClose }: { id: string
     } catch {
       setFailed(true);
     }
-  };
+  });
   return (
     <View testID="event-alerts-sheet">
       {state === 'offline' ? <View style={{ paddingBottom: space.sm }}><Banner tone="info" icon="offline" message={w.t('eventAlerts.offline')} testID="event-alerts-offline" /></View> : null}

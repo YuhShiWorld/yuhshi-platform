@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { Keyboard, Linking, Platform, View } from 'react-native';
 import type { ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { assist as A, assistFind, assistPosts, type AssistFact } from '@yuhshi/registers/assist';
 import { keepRequest } from '@yuhshi/registers/assist-keep';
 import { edits } from '@yuhshi/registers/edits';
@@ -25,6 +25,7 @@ import { writeToSupport } from '../support';
 import { useWritingBar } from '../typing';
 import type { KeptPerson } from './KeepUps';
 import type { Navigate } from './Shell';
+import { useOnce } from '../use-once';
 
 const P = parts.chat;
 type Post = { slug: string; title: string; summary: string; publishedAt: string | null };
@@ -34,6 +35,7 @@ type Turn =
 
 export function Assist({ nav }: { nav: Navigate }) {
   const { w, session, prefs, setPrefs } = useApp();
+  const once = useOnce();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const tips = useAssistTips();
@@ -88,7 +90,7 @@ export function Assist({ nav }: { nav: Navigate }) {
     buzz(8);
     say(t(`assist.q.${f.id}`), answer(f));
   };
-  const news = async () => {
+  const news = () => once('news', async () => {
     const list = await loadPosts();
     const q = w.t('assist.news');
     if (!list) return say(q, { words: w.t('assist.newsOffline') });
@@ -96,7 +98,7 @@ export function Assist({ nav }: { nav: Navigate }) {
     const fresh = list.filter((p) => p.publishedAt && Date.parse(p.publishedAt) > since).slice(0, A.posts.news);
     setPrefs({ assistNewsAt: Date.now() });
     say(q, fresh.length ? { words: w.t('assist.newsSaid'), posts: fresh } : { words: w.t('assist.newsNone') });
-  };
+  });
   // Opened with a question (a search that found nothing): answered at once.
   const opened = useRef(false);
   useEffect(() => {
@@ -116,7 +118,7 @@ export function Assist({ nav }: { nav: Navigate }) {
   }, [lastId]);
 
   const openPost = (slug: string) => {
-    const url = `${ORIGIN}/${w.lang}/blog/${slug}`;
+    const url = `${ORIGIN}${siteFolder(w.lang)}/blog/${slug}`;
     if (Platform.OS === 'web' && typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
     else void Linking.openURL(url).catch(() => undefined);
   };

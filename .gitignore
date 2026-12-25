@@ -9,3 +9,6 @@ next-env.d.ts.bak
 *.tsbuildinfo
 .ffmpeg/
 __pycache__/
+
+# Made by packages/fonts/build.mjs
+apps/*/public/fonts/

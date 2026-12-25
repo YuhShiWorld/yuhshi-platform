@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { CouldntLoad, useLoaded } from './CouldntLoad';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { newId } from '@yuhshi/contracts';
@@ -104,15 +105,8 @@ type Phrase = { id: string; original: string; from: string; meaning: string; to:
 /** My phrases, at the top of the Phrasebook: what the person saved from translations, newest first. */
 export function MyPhrases() {
   const { w, session, snap } = useApp();
-  const [list, setList] = useState<Phrase[] | null>(null);
+  const { data: list, failed, again, set: setList } = useLoaded(useCallback(() => session.api.get<{ phrases: Phrase[] }>('/v1/me/phrases'), [session]), (d) => d.phrases);
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void session.api.get<{ phrases: Phrase[] }>('/v1/me/phrases').then((r) => alive && setList(r.ok ? r.data.phrases : []));
-    return () => {
-      alive = false;
-    };
-  }, [session]);
   const remove = (p: Phrase) => {
     void session.queue('phrasebook.removed', snap.me?.userId ?? '', { id: p.id }, 'essential');
     setList((l) => (l ?? []).filter((x) => x.id !== p.id));
@@ -122,7 +116,7 @@ export function MyPhrases() {
     <View style={{ gap: space.sm, paddingTop: space.md }} testID="my-phrases">
       <Padded>
         <Text variant="heading.section" accessibilityRole="header">{w.t('phrases.title')}</Text>
-        {list === null ? <Skeleton shape="list" rows={2} /> : null}
+        {failed ? <CouldntLoad onRetry={again} testID="my-phrases-problem" /> : list === null ? <Skeleton shape="list" rows={2} /> : null}
         {list && !list.length ? <Text variant="body.secondary" tone="secondary" testID="my-phrases-empty">{w.t('phrases.empty')}</Text> : null}
       </Padded>
       {(list ?? []).map((p) => (

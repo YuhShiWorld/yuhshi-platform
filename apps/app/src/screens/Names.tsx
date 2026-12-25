@@ -2,7 +2,8 @@
  * Your names (L19): the real name, private to its owner and used only where law or payments require it, and the
  * name people see. Checked on the device first with the same rules as the server, then saved by YuhShi.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CouldntLoad } from '../components/CouldntLoad';
 import { View } from 'react-native';
 import { AudioQuality, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState, type RecordingOptions } from 'expo-audio';
 import { edits } from '@yuhshi/registers/edits';
@@ -30,16 +31,19 @@ export function Names({ nav }: { nav: Navigate }) {
   const [busy, setBusy] = useState(false);
   const offline = snap.connection === 'offline';
 
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
     void session.api.get<{ realName: string | null; displayName: string | null }>('/v1/me/names').then((r) => {
       if (r.ok) {
         setReal(r.data.realName ?? '');
         setDisplay(r.data.displayName ?? '');
         setFirstDisplay(r.data.displayName ?? '');
-      }
-      setLoaded(true);
+        setLoaded(true);
+      } else setFailed(true); // Never empty boxes that would look like names that were never given.
     });
   }, [session]);
+  useEffect(load, [load]);
 
   async function save() {
     const r = checkRealName(real);
@@ -72,7 +76,9 @@ export function Names({ nav }: { nav: Navigate }) {
       <Padded>
         <Text variant="body.secondary" tone="secondary">{w.t('names.intro')}</Text>
       </Padded>
-      {!loaded ? (
+      {failed ? (
+        <Padded><CouldntLoad onRetry={load} testID="names-problem" /></Padded>
+      ) : !loaded ? (
         <Skeleton shape="form" rows={2} />
       ) : (
         <Padded>

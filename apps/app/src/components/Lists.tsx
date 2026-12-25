@@ -6,6 +6,7 @@
  * public list needs the age check. Saving never tells the creator. Public lists show on the person's profile and in
  * their person card; others see only the videos in them they may see (the server decides).
  */
+import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -20,6 +21,7 @@ import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from '../screens/Shell';
+import { LinkWords } from './MarketLink';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
 const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));
@@ -288,17 +290,10 @@ function ListThings({ list, things, onOpen, onRemove }: { list: ListView; things
 /** Someone else's public list that holds only YuhMarket items: there is nothing to play, so it opens as a list. */
 function ThingsSheet({ list, userId, onOpen, onClose }: { list: ListView; userId: string; onOpen: (id: string) => void; onClose: () => void }) {
   const { w, session } = useApp();
-  const [things, setThings] = useState<Thing[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    void session.api.get<{ things: Thing[] }>(`/v1/people/${userId}/lists/${list.id}`).then((r) => live && setThings(r.ok ? r.data.things : []));
-    return () => {
-      live = false;
-    };
-  }, [session, userId, list.id]);
+  const { data: things, failed, again } = useLoaded(useCallback(() => session.api.get<{ things: Thing[] }>(`/v1/people/${userId}/lists/${list.id}`), [session, userId, list.id]), (d) => d.things);
   return (
     <AppSheet open title={listName(w, list)} onClose={onClose} testID="list-things-sheet">
-      {things?.length ? <ListThings list={list} things={things} onOpen={onOpen} /> : things ? <Text variant="body.secondary" tone="secondary">{w.t('lists.empty')}</Text> : <Skeleton shape="list" rows={2} />}
+      {failed ? <CouldntLoad onRetry={again} /> : things?.length ? <ListThings list={list} things={things} onOpen={onOpen} /> : things ? <Text variant="body.secondary" tone="secondary">{w.t('lists.empty')}</Text> : <Skeleton shape="list" rows={2} />}
     </AppSheet>
   );
 }
@@ -385,7 +380,7 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
         ) : null}
         {list.visibility === 'public' && inside?.link ? (
           <View style={{ gap: space.xs }}>
-            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link">{/* Breaks only after a slash, never inside a word (rule 13). */ inside.link.replace(/^https:\/\//, '').replace(/\//g, '/\u200b')}</Text>
+            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link"><LinkWords link={inside.link} /></Text>
             <Button
               size="sm"
               variant="secondary"
@@ -544,7 +539,7 @@ export function ListsSection({ userId, mine, onPlay, nav, testID = 'lists' }: { 
             key={l.id}
             icon={listIcon(l)}
             title={listName(w, l)}
-            detail={`${l.count || !l.things ? `${w.tn('lists.videos', l.count, { n: count(l.count) })} · ` : ''}${l.things ? `${w.tn('lists.things', l.things)} · ` : ''}${w.t(l.visibility === 'public' ? 'lists.public' : 'lists.private')}`}
+            detail={`${l.count || (!l.things && !offline) ? `${w.tn('lists.videos', l.count, { n: count(l.count) })} · ` : ''}${l.things ? `${w.tn('lists.things', l.things)} · ` : ''}${w.t(l.visibility === 'public' ? 'lists.public' : 'lists.private')}`}
             onPress={
               l.count > 0
                 ? () => {

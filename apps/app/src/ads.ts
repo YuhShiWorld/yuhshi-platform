@@ -1,7 +1,9 @@
 /** YuhAds in the app (registers/ads.v1.json): what the server sends, which ad is open, and its words. */
+import { idPrefixes } from '@yuhshi/contracts';
+import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { visitAllows, visitApart, type AdFormat, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { visitAllows, visitApart, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -13,13 +15,29 @@ export type AdView = {
   headline: string; words: string; lang: string; subject: string | null; searchWords: string[]; countries: string[]; languages: string[]; topics: string[]; payBy: AdPay; bidCents: number; dailyCents: number;
   startsOn: string; endsOn: string | null; state: AdState; paused: boolean; checks: AdSaid[]; reason: string | null; note: string | null; mine: boolean; picture: string | null; pictureRefused: boolean; missing: string[];
   video: { id: string; title: string | null; seconds: number; live: boolean } | null; tag: string | null; reward: string;
-  results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number; /** Sales inside YuhShi after a tap, from 5 on. */ sales?: number | null; /** Questions not answered yet. */ asks?: number };
+  results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number; /** Sales inside YuhShi after a tap, from 5 on. */ sales?: number | null; /** Questions not answered yet. */ asks?: number;
+    leads?: number; messages?: number; installs?: number; /** From 5 on. */ saves?: number | null; byPlace?: Array<{ place: string; views: number; clicks: number }> };
+  campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null } | null; setId?: string | null;
+  places?: string[]; days?: number[]; hours?: number[]; cap?: number; avoid?: string[]; button?: string | null; fields?: string[]; questions?: Array<{ id: string; q: string }>; privacyUrl?: string | null;
+  cards?: Array<{ id: string; n: number; headline: string; thing: { kind: AdThing; id: string | null } | null; link: string | null; picture: string | null }>;
+  /** One photo in every shape: the shapes that have their own picture. */ shapes?: Record<string, string>;
+  test?: { other: string; isB: boolean; keep: boolean; won: string | null } | null;
 };
+export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; paused: boolean; sets: Array<{ id: string; name: string }> };
 export type AdsHome = {
-  orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; ads: AdView[];
+  orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; ads: AdView[]; campaigns?: Campaign[];
 };
 /** One ad a place was given. */
-export type ShownAd = { show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null; /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; aspect: number; copies: Copies }; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string; why: { country: boolean; language: boolean; topic: string | null; search: boolean } };
+export type ShownAd = {
+  show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
+  /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; aspect: number; copies: Copies }; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
+  why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean };
+  /** Its picture in the shape of this place (one photo, every shape). */ picture?: string | null; shape?: string;
+  /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null }>;
+  /** A shop's YuhMarket items. */ items?: string[]; secondsEach?: number;
+  /** A boosted post: the maker's own video. */ boosted?: { id: string; title: string; seconds: number; aspect: number; copies: Copies };
+  button?: string; form?: { fields: string[]; questions: Array<{ id: string; q: string }>; privacy: string | null; sent: boolean }; skipAfter?: number; saved?: boolean;
+};
 
 /**
  * One ad in any few minutes of use, across every place (registers/ads.v1.json visit): kept here on the device only,
@@ -49,16 +67,23 @@ export type { HouseCard } from '@yuhshi/registers/ads';
 
 let org: string | null = null;
 let ad: string | null = null;
+const orgPart = [idPrefixes.org, () => org, (id: string) => (org = id)] as const;
+keepsThing('ads.home', severalThings({ org: orgPart }));
+keepsThing('ads.edit', severalThings({ id: ['adv', () => ad, (id) => (ad = id)], org: orgPart }));
 export const adsOrg = () => org;
 export const chosenAd = () => ad;
 export function openAds(nav: Navigate, orgId: string): void {
   org = orgId;
   nav.open('ads.home');
 }
+let set: { id: string; goal: AdGoal } | null = null;
+/** The ad set a new ad goes into, when it was opened from a campaign. */
+export const chosenSet = () => set;
 /** A null business is looked up from the ad (opened from a notice). */
-export function openAd(nav: Navigate, orgId: string | null, id: string | null): void {
+export function openAd(nav: Navigate, orgId: string | null, id: string | null, into: { id: string; goal: AdGoal } | null = null): void {
   org = orgId;
   ad = id;
+  set = into;
   nav.open('ads.edit');
 }
 export const keepAd = (id: string): void => void (ad = id);

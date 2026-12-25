@@ -2,7 +2,7 @@
  "version": 1,
  "source": "YuhReach section 2 (addresses); Framework V1 address map",
  "host": "yuhshi.com",
- "languagePrefix": "Every language sits in a fixed path prefix (/en/, /fr/ ...); / is x-default and sends people to their language.",
+ "languagePrefix": "English at the root, every other language in a folder (/fr/pricing, /pt-br/help); never an automatic jump to another language, a bar offers the reader's. Profiles, saved lists, videos, lives, invitations and partner links never have a folder (Address Framework, owner 2026-12-09).",
  "siteLanguages": [
   "en"
  ],
@@ -64,7 +64,7 @@
   {
    "id": "countries",
    "path": "/countries",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -184,7 +184,7 @@
   {
    "id": "yuhads",
    "path": "/ads",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -280,7 +280,7 @@
   {
    "id": "yuhsafe",
    "path": "/safety",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -322,7 +322,7 @@
   {
    "id": "yuhdev",
    "path": "/developers",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -333,31 +333,43 @@
   },
   {
    "id": "yuhapi",
-   "path": "/api",
-   "status": "planned",
+   "path": "/developers/api",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhpartners",
    "path": "/partners",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "status",
    "path": "/status",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "about",
    "path": "/about",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "facts",
    "path": "/facts",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "developers-continue",
+   "path": "/developers/continue",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "developers-button",
+   "path": "/developers/button",
    "status": "live",
    "indexable": true
   },
@@ -376,13 +388,13 @@
   {
    "id": "careers",
    "path": "/careers",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "press",
-   "path": "/press",
-   "status": "planned",
+   "path": "/newsroom",
+   "status": "live",
    "indexable": true
   },
   {
@@ -412,6 +424,12 @@
   {
    "id": "yuhcheck",
    "path": "/yuhcheck",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "basic-phones",
+   "path": "/basic-phones",
    "status": "live",
    "indexable": true
   },
@@ -494,7 +512,28 @@
    "indexable": true
   }
  ],
+ "searchNews": {
+  "about": "New, changed and removed pages of the sitemap are told to search engines once an hour (IndexNow: Bing, Yandex, Naver, Seznam, Yep; Google reads the sitemap). Only on the live service. The key is public by design: it only proves that the site at {host}/{key}.txt asked.",
+  "to": "https://api.indexnow.org/indexnow",
+  "key": "7b67dc9f8401ad9fa53652e5395d3959",
+  "atOnce": 1000
+ },
  "redirects": [
+  {
+   "from": "/press",
+   "to": "/newsroom",
+   "since": "2026-12-25"
+  },
+  {
+   "from": "/trust",
+   "to": "/safety",
+   "since": "2026-12-25"
+  },
+  {
+   "from": "/shop",
+   "to": "/market",
+   "since": "2026-12-24"
+  },
   {
    "from": "/faq",
    "to": "/help",
@@ -667,6 +706,12 @@
     "structuredData": "SoftwareApplication"
    },
    {
+    "id": "shop",
+    "path": "/shop/{name}-{code}",
+    "status": "live",
+    "structuredData": "OnlineStore"
+   },
+   {
     "id": "glint",
     "path": "/glint/{code}",
     "status": "live"
@@ -742,6 +787,11 @@
   "appLinks": {
    "ios": "/.well-known/apple-app-site-association",
    "android": "/.well-known/assetlinks.json",
+   "host": "app.yuhshi.com: the app's own screens open in the app when it is installed; yuhshi.com's pages stay pages, with Open in YuhShi",
+   "shared": ["glint", "drop", "yarn", "@"],
+   "appleTeam": "",
+   "androidCerts": [],
+   "waitsFor": "appleTeam: the Team ID from the owner's Apple developer account. androidCerts: the app's SHA-256 from Google Play (Setup, App signing). Both are public. Until then links open in the browser.",
    "fallback": "the web page with Get YuhShi; QR codes use the same addresses"
   },
   "tracking": "none: no third-party scripts and no cookie banner; utm and similar tags counted as totals only, then removed from the address",

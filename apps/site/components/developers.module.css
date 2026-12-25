@@ -1,0 +1,13 @@
+/* YuhDev on yuhshi.com, on top of learn.module.css's one column. */
+.code { margin: 0; padding: var(--yh-space-md); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); background: var(--yh-background-secondary); font-size: var(--yh-type-body-secondary-size); line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; direction: ltr; text-align: start; min-width: 0; }
+.steps { padding-inline-start: 1.25rem; display: grid; gap: var(--yh-space-md); }
+.steps > li { min-width: 0; }
+.steps > li > * + * { margin-block-start: var(--yh-space-sm); }
+dl.fields.fields { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-sm); }
+.fields.fields > div { display: block; min-width: 0; padding: 0; border: 0; }
+.fields.fields dt { display: inline; font-weight: 700; }
+.fields.fields dd { display: inline; margin: 0; }
+.fields dt code, .fields dt { font-size: inherit; }
+.thing { display: grid; gap: var(--yh-space-sm); min-width: 0; }
+.thing > * { margin: 0; min-width: 0; }
+@media (max-width: 22.499em) { .code { padding: var(--yh-space-xs); font-size: var(--yh-type-meta-footnote-size); letter-spacing: -0.03em; } }

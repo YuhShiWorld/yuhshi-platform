@@ -2,6 +2,7 @@
  * YuhWallet (MVP2 section 9; owner 2026-12-16; registers/points.v1.json): your YuhPoints, split by whether they can ever
  * be cashed out, the week's "you showed up" progress (no streaks), how to earn, and what changed. Only you see it.
  */
+import { CouldntLoad } from '../components/CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -57,7 +58,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
   if (!data)
     return (
       <Page testID="screen-profile.wallet">
-        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} testID="wallet-problem" /> : <Skeleton shape="record" />}</Padded>
+        <Padded>{problem ? <CouldntLoad onRetry={() => { setProblem(null); void load(); }} message={problem} testID="wallet-problem" /> : <Skeleton shape="record" />}</Padded>
       </Page>
     );
   const n = (x: number) => w.number(x);
@@ -155,12 +156,12 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
       ) : null}
       {/* The plan, and what can be added to it (registers/billing.v1.json). YuhPub Hours only where the plan has YuhPub. */}
       <Section>
-        <Row icon="wallet" title={w.t('plans.rowTitle')} detail={({ ...planNames.pass, ...planNames.org } as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
+        <Row icon="yuh-pass" title={w.t('plans.rowTitle')} detail={({ ...planNames.pass, ...planNames.org } as Record<string, string>)[data.plan] ?? planNames.pass.free} onPress={() => nav.open('profile.plans')} testID="wallet-plan" />
         <Row icon={CART_ICON} title={w.t('cart.title')} detail={inside ? w.tn('cart.things', inside) : w.t('cart.row')} onPress={() => nav.open('profile.cart')} testID="wallet-cart" />
-        <Row icon="wallet" title={w.t('paying.title')} detail={w.t('paying.row')} onPress={() => nav.open('profile.paying')} testID="wallet-paying" />
+        <Row icon="pay-card" title={w.t('paying.title')} detail={w.t('paying.row')} onPress={() => nav.open('profile.paying')} testID="wallet-paying" />
         <Row icon="rail-gift" title={w.t('giftShop.title')} detail={w.t('giftShop.row')} onPress={() => nav.open('profile.gifts')} testID="wallet-gift-shop" />
-        <Row icon="on-its-way" title={w.t('payouts.title')} detail={w.t('payouts.row')} onPress={() => nav.open('profile.getting-paid')} testID="wallet-getting-paid" />
-        <Row icon="check" title={w.t('receipts.title')} detail={w.t('receipts.row')} onPress={() => nav.open('profile.receipts')} testID="wallet-receipts" />
+        <Row icon="pay-bank" title={w.t('payouts.title')} detail={w.t('payouts.row')} onPress={() => nav.open('profile.getting-paid')} testID="wallet-getting-paid" />
+        <Row icon="pay-receipt" title={w.t('receipts.title')} detail={w.t('receipts.row')} onPress={() => nav.open('profile.receipts')} testID="wallet-receipts" />
         {planIncludes(data.plan, 'plus') ? <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" /> : null}
       </Section>
       <Section title={w.t('wallet.howTitle')}>

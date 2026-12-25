@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import { API_ORIGIN } from '../../../../lib/addresses';
 
 /**
@@ -15,5 +16,5 @@ export async function POST(req: Request) {
   const r = API_ORIGIN ? await fetch(`${API_ORIGIN}/v1/public/emails/stop`, { method: 'POST', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: JSON.stringify({ key, choice }) }).catch(() => null) : null;
   if (!fromPage) return new Response(null, { status: r?.ok ? 200 : 503 });
   const said: Record<string, string> = r?.ok ? { done: '1', choice } : { key, choice, problem: r ? 'link' : 'away' };
-  return new Response(null, { status: 303, headers: { location: `/${lang}/emails/stop?${new URLSearchParams(said)}` } });
+  return new Response(null, { status: 303, headers: { location: `${siteFolder(lang)}/emails/stop?${new URLSearchParams(said)}` } });
 }

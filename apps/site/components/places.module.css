@@ -1,0 +1,13 @@
+/* yuhshi.com/countries: every place the same size. */
+.jump { display: flex; flex-wrap: wrap; gap: var(--yh-space-xxs); }
+.jump a { display: grid; place-items: center; min-width: var(--yh-control-height); min-height: var(--yh-control-height); color: var(--yh-text-link); font-weight: 600; text-decoration: none; }
+.jump a:hover { text-decoration: underline; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); column-gap: var(--yh-space-lg); }
+.list a { display: flex; align-items: center; min-height: var(--yh-control-height); color: var(--yh-text-link); text-decoration: none; }
+.list a:hover { text-decoration: underline; }
+.head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--yh-space-lg); margin-block: var(--yh-space-lg); }
+.flag { width: 4.5rem; height: 4.5rem; flex: none; border-radius: 50%; overflow: hidden; border: 1px solid var(--yh-border-default); }
+.flag svg { display: block; width: 100%; height: 100%; }
+.now { font-variant-numeric: tabular-nums; color: var(--yh-text-primary); font-weight: 600; min-width: 0; }
+.now p { margin: 0; font-weight: 400; }
+.ways { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); }

@@ -6,7 +6,7 @@ import { Footer } from './Footer';
 import { structuredData } from '../lib/seo';
 
 /** The frame every public page below Home shares: skip link, logo, Back, breadcrumbs, footer and structured data. */
-export function PublicPage({ pageId, lang, title, className, children }: { pageId: string; lang: string; title: string; className?: string; children: ReactNode }) {
+export function PublicPage({ pageId, lang, title, className, inside = false, children }: { /** One thing inside the page (an event, a country): the trail and Back lead to the page itself. */ inside?: boolean; pageId: string; lang: string; title: string; className?: string; children: ReactNode }) {
   return (
     <>
       <a className="skip" href="#main">
@@ -22,8 +22,8 @@ export function PublicPage({ pageId, lang, title, className, children }: { pageI
       </header>
       <main id="main">
         <section className={className ?? 'facts'} aria-labelledby={`${pageId}-title`}>
-          <BackLink pageId={pageId} lang={lang} />
-          <Breadcrumbs pageId={pageId} lang={lang} />
+          <BackLink pageId={pageId} lang={lang} inside={inside} />
+          <Breadcrumbs pageId={pageId} lang={lang} {...(inside ? { inside: title } : {})} />
           <h1 id={`${pageId}-title`}>{title}</h1>
           {children}
         </section>

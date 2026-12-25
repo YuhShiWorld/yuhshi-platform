@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { placeholders } from '@yuhshi/registers';
 import { personNameMessages, TAGLINE, usernameMessages } from '@yuhshi/contracts';
@@ -7,6 +9,16 @@ const PACKS = { en, ar } as Record<string, Record<string, string>>;
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 describe('screen words (W3, L6)', () => {
+  it('gives each key one meaning: no two word files share one, or one would quietly replace the other', () => {
+    const seen = new Map<string, string>();
+    const dir = join(import.meta.dirname, '..', 'src', 'packs');
+    for (const f of ['en.ts', ...readdirSync(join(dir, 'lanes')).filter((x) => x.endsWith('.en.ts')).map((x) => `lanes/${x}`)])
+      for (const [, key] of readFileSync(join(dir, f), 'utf8').matchAll(/^\s*['"]?([\w.-]+)['"]?\s*:\s*['"`]/gm)) {
+        expect(seen.get(key!) ?? f, `${key} is in ${seen.get(key!)} and ${f}`).toBe(f);
+        seen.set(key!, f);
+      }
+    expect(seen.size).toBeGreaterThan(3000);
+  });
   it('has a pack for every language, with every source key and the same placeholders', () => {
     for (const l of LANGUAGES) {
       const pack = PACKS[l.code]!;

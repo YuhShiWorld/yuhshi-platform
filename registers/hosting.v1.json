@@ -38,7 +38,8 @@
       },
       "clock": "Its processor stays awake between requests (--no-cpu-throttling): reminders, checks and payments run on the API's own clock.",
       "host": "api.yuhshi.com",
-      "hostIs": "Partners' notices only (registers/connectors.v1.json webhookBase); people reach the API through app.yuhshi.com"
+      "hostIs": "For other companies' servers only: partners' notices (registers/connectors.v1.json webhookBase), YuhAPI (registers/yuhdev.v1.json) and connected apps. People reach the API through app.yuhshi.com; anything else on this address answers that there is nothing here",
+      "opens": ["/health", "/webhooks/", "/v1/open/", "/v1/apps/", "/internal/v1/rooms/notices", "/internal/v1/mail/inbound", "/internal/v1/email/notices", "/internal/v1/relay/route"]
     },
     {
       "id": "web",
@@ -85,6 +86,7 @@
       "runsOn": "Compute Engine",
       "machine": "e2-small",
       "host": "relay.yuhshi.com",
+      "sharedName": "relay.yuhshi.com also receives Continue with YuhShi's forwarding addresses (owner, 2026-12-24). The two never meet: the relay is the name's A record, the mail its MX, SPF, DKIM and DMARC records. Never make the name a CNAME, and keep the A record when the email partner's records are added.",
       "ports": { "turn": 3478, "turns": 443, "relayUdpFrom": 49152, "relayUdpTo": 65535 },
       "keys": "relay/<environment>/secret in Secret Manager, made by deploy.sh if missing"
     },

@@ -41,6 +41,32 @@
     }
    }
   },
+  "developers-continue": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Continue with YuhShi for developers",
+     "description": "Let people sign up or sign in to your app or site with their YuhShi account. Standard OpenID Connect, free, and people share only what they choose."
+    }
+   }
+  },
+  "developers-button": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "The Continue with YuhShi button",
+     "description": "The official Continue with YuhShi button in light and dark, full width and round, with the rules for using it."
+    }
+   }
+  },
   "contact": {
    "index": true,
    "structuredData": [
@@ -106,6 +132,19 @@
     }
    }
   },
+  "basic-phones": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhShi on basic phones: dial, text or call",
+     "description": "Use YuhShi on a phone that can’t run apps: the phrase of the day, help numbers and reporting, by code, text or call."
+    }
+   }
+  },
   "open-source": {
    "index": true,
    "structuredData": [
@@ -116,6 +155,32 @@
     "en": {
      "title": "Open-source credits: the free software in YuhShi",
      "description": "The open-source software, fonts and drawings YuhShi is built with, who made them and the licence each one comes under."
+    }
+   }
+  },
+  "countries": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Countries and territories: all 248 on YuhShi",
+     "description": "Every country and territory, from Afghanistan to Zimbabwe: the languages people speak, the time there now, and what they share on YuhShi."
+    }
+   }
+  },
+  "status": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Does YuhShi work right now?",
+     "description": "See whether YuhShi, its videos, calls, payments and emails work right now, what we are working on, and what happened lately."
     }
    }
   },
@@ -155,6 +220,18 @@
     "en": {
      "title": "YuhLetter: YuhShi’s news by email",
      "description": "News, safety notes and culture from YuhShi by email, on the day you choose. Confirmed by you first, no tracking, and you can stop at any time."
+    }
+   }
+  },
+  "yuhads": {
+   "index": true,
+   "structuredData": [
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhAds library: every ad on YuhShi",
+     "description": "Every ad running on YuhShi now or in the last 90 days: which business runs it, since when and where. Ads are never chosen by anything about a person."
     }
    }
   },
@@ -211,7 +288,77 @@
     }
    }
   },
-  "yuhshi-day": {
+  "yuhdev": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhDev: build with YuhShi",
+      "description": "Show events, courses, shops and more from YuhShi on your own site, and translate words. Keys, prices, limits and rules for developers."
+     }
+    }
+   },
+   "yuhapi": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhAPI reference: every address and answer",
+      "description": "Every address of YuhAPI with its filters, its answers and an example: apps, blog, courses, events, languages, lessons, market, places, shops, work."
+     }
+    }
+   },
+  "about": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "About YuhShi: who we are, what we believe",
+      "description": "YuhShi helps people in different countries meet through short cultural exchanges. What we believe, what we never do, and who is behind it."
+     }
+    }
+   },
+   "careers": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "Careers at YuhShi: open roles",
+      "description": "The roles open at YuhShi now, what each one pays, and how to apply. YuhShi never asks for money to apply for a job."
+     }
+    }
+   },
+   "press": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhShi newsroom: news, facts and logos",
+      "description": "News from YuhShi, facts you can quote, the official logos to download, and how journalists reach us."
+     }
+    }
+   },
+   "yuhsafe": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhSafe: the YuhShi safety centre",
+      "description": "Emergency and crisis numbers, how to report and block someone on YuhShi, what happens after a report, and how to appeal."
+     }
+    }
+   },
+   "yuhpartners": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhPartners: earn a share, or build with YuhShi",
+      "description": "Tell people about YuhShi, bring businesses to it, or build something together. See what each way gives, the rules, and how to ask."
+     }
+    }
+   },
+   "yuhshi-day": {
    "index": true,
    "structuredData": ["BreadcrumbList"],
    "words": {

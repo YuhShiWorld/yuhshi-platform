@@ -14,6 +14,10 @@ STATES = [
     ('m3-market-elsewhere', '/market', True, 'm3-elsewhere'),
     ('m3-market-empty', '/market', True, 'm3-empty'),
     ('m3-market-offline', '/market', True, 'm3-offline'),
+    # YuhMarket's one row on YuhHome (owner, 2026-12-25), why an item is there, and the way back in YuhMarket.
+    ('m3-home-market', '/home', True, 'home-m3-market'),
+    ('m3-home-market-why', '/home', True, 'home-m3-market-why'),
+    ('m3-home-market-off', '/market', True, 'm3-home-off'),
     ('m3-item', '/market', True, 'm3-item'),
     ('m3-item-zoom', '/market', True, 'm3-item-zoom'),
     ('m3-item-words', '/market', True, 'm3-item-words'),
@@ -48,7 +52,18 @@ STATES = [
     ('m3-store-call-none', '/discover', True, 'group-m3-none'),
     ('m3-store-call-ask', '/discover', True, 'group-m3-ask'),
     ('m3-store-call-app', '/discover', True, 'group-m3-app'),
+    # Shown to everyone: the line with Join, the question before showing, and what someone who joined can do.
+    ('m3-together-line', '/discover', True, 'group-m3-together-line'),
+    ('m3-together-needs', '/discover', True, 'group-m3-together-needs'),
+    ('m3-together-ask', '/discover', True, 'group-m3-together-ask'),
+    ('m3-together-joined', '/discover', True, 'group-m3-together-joined'),
     ('m3-store-connected', '/settings/apps', True, 'm3-store'),
+    # Settings › Basic phone (owner, 2026-12-25): nothing linked yet, the code, a linked phone, stopped and locked, no code here.
+    ('m3-basic', '/settings/basic-phone', True, 'm3-basic'),
+    ('m3-basic-code', '/settings/basic-phone', True, 'm3-basic-code'),
+    ('m3-basic-linked', '/settings/basic-phone', True, 'm3-basic-linked'),
+    ('m3-basic-locked', '/settings/basic-phone', True, 'm3-basic-locked'),
+    ('m3-basic-offline', '/settings/basic-phone', True, 'm3-basic-offline'),
     ('m3-store-remove', '/settings/apps', True, 'm3-store-remove'),
     ('m3-store-connected-none', '/settings/apps', True, 'm3-store-empty'),
     ('m3-store-allow', '/apps/allow?app=app_2&back=https%3A%2F%2Ftutorbridge.com%2Fback&want=name%20languages&state=s&challenge=' + 'a' * 43, True, 'm3-store'),
@@ -64,6 +79,7 @@ STATES = [
     ('m3-store-team-get', '/market/app?id=app_2', True, 'm3-store-team-get'),
     ('m3-store-edit', '/market/apps/making', True, 'm3-store-edit'),
     ('m3-store-edit-connected', '/market/apps/making', True, 'm3-store-edit-connected'),
+    ('m3-store-edit-secret', '/market/apps/making', True, 'm3-store-edit-secret'),
     ('m3-work', '/work', True, 'm3-work'),
     ('m3-work-none', '/work', True, 'm3-work-none'),
     ('m3-work-offline', '/work', True, 'm3-work-offline'),
@@ -176,6 +192,11 @@ def store(setup, method, path, q):
         words = (q.get('q') or [''])[0].lower()
         items = [] if setup == 'm3-store-empty' else [a for a in APPS if not words or words in a['name'].lower()]
         return 200, {'ok': True, 'picks': [] if words or not items else [APPS[0], APPS[2]], 'items': items, 'more': not words and bool(items)}
+    if path.startswith('/v1/store/together/'):
+        joined = setup in ('group-m3-together-joined', 'group-m3-together-run')
+        shown = {'id': 'shn_1', 'app': {'id': 'app_1', 'name': APPS[0]['name']}, 'by': 'usr_go1', 'mayStop': joined, 'needsApp': setup == 'group-m3-together-needs', 'seat': 2 if joined else None,
+                 'people': [{'userId': 'usr_go1', 'seat': 1}, {'userId': 'usr_me', 'seat': 2}] if joined else []}
+        return 200, {'ok': True, 'shown': shown if setup.startswith('group-m3-together') and setup != 'group-m3-together-ask' else None}
     if path == '/v1/store/mine':
         full = lambda a, **i: {**a, 'has': True, 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'install': {**HAS, **i}, 'running': True, 'offReason': None}
         if setup == 'm3-store-family':
@@ -187,20 +208,23 @@ def store(setup, method, path, q):
             {**full(APPS[4], allowed=[]), 'running': False, 'offReason': 'It asked people for their passwords.'}]}
     if path == '/v1/store/allow':
         return 200, {'ok': True, 'app': {'id': 'app_2', 'name': 'TutorBridge', 'line': APPS[1]['line'], 'keeps': 'Your bookings and lesson notes', 'icon': None, 'category': 'learning'}, 'want': ['name', 'languages'], 'allowed': ['name'], 'has': True, 'free': True, 'site': 'tutorbridge.com'}
+    if path.startswith('/v1/store/making/apps/app_m2') and method in ('PUT', 'POST'):
+        mine = made(2, 'TutorBridge', 'connected-app', 'draft', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None)
+        return 200, {'ok': True, 'app': mine, **({'secret': 'yss_7Hq2mXv9KpT4bRw8Zc3NfLd6Js1Gy5Ea0UoViQtBxMk'} if path.endswith('/secret') else {})}
     if path == '/v1/store/making':
         rules = setup != 'm3-store-rules'
         return 200, {'ok': True, 'developer': {'ageChecked': True, 'rulesRead': rules, 'name': 'LinguaWorks' if rules else None, 'paused': None, 'verified': False, 'maySell': False}, 'apps': [] if not rules else [
-            made(1, 'PhraseQuest', 'mini-app', 'listed', people=1240), made(2, 'TutorBridge', 'connected-app', 'declined', reason='The sign-in page can’t be used with a keyboard.', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None),
+            made(1, 'PhraseQuest', 'mini-app', 'listed', people=1240, together='everyone'), made(2, 'TutorBridge', 'connected-app', 'declined', reason='The sign-in page can’t be used with a keyboard.', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None),
             made(3, 'Word of the day for travellers', 'mini-app', 'draft', codeBytes=None, missing=['code', 'icon']), made(4, 'Culture Cards', 'mini-app', 'waiting')]}
     m = re.match(r'^/v1/store/apps/(app_\d)(/\w+)?$', path)
     if m:
         a = next(x for x in APPS if x['id'] == m.group(1))
-        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'group-m3-run': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
+        have = {'m3-store-family-share': {**HAS, 'orderId': 'ord_1', 'shared': True}, 'm3-store-run': HAS, 'group-m3-run': HAS, 'group-m3-together-run': HAS, 'group-m3-together-ask': HAS, 'group-m3-together-joined': HAS, 'm3-store-review': HAS, 'm3-store-ask': {**HAS, 'allowed': [], 'toAsk': USES['app_1']}}.get(setup)
         if m.group(2) == '/allow':
             return 200, {'ok': True, 'install': HAS}
         if m.group(2):
             return 200, {'ok': True, 'answer': {'ok': True, 'value': None}}
-        return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
+        return 200, {'ok': True, 'app': {**a, 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes and uses the phrases you saved yourself.', 'uses': USES.get(a['id'], []), 'keeps': 'Your game progress', 'together': 'everyone' if setup.startswith('group-m3-together') else 'no', 'languages': ['en', 'fr', 'tw'], 'offline': 'partly', 'bytes': 184000 if a['kind'] == 'mini-app' else None,
                                          'family': setup.startswith('m3-store-family'), 'familyHas': setup == 'm3-store-family-get', 'canShare': setup == 'm3-store-family-share', 'teamHas': {'id': 'org_1', 'name': ORG} if setup == 'm3-store-team-get' else None, 'notForWork': ['Night School of Languages'] if setup == 'm3-store-team-get' else [], 'teams': [{'id': 'org_1', 'name': ORG}, {'id': 'org_2', 'name': 'Night School of Languages'}] if setup == 'm3-store-team-get' else [], 'age': 18, 'version': 2, 'whatsNew': 'Rounds with a friend.', 'site': None if a['kind'] == 'mini-app' else 'tutorbridge.com', 'priceCountry': None if a['price'] is None else 'NG', 'running': True, 'offReason': None, 'pictures': [{'id': 'pho_1', 'width': 900, 'height': 1200}, {'id': 'pho_2', 'width': 1200, 'height': 900}],
                                          'install': have, 'has': bool(have), 'refundUntil': None, 'canReview': setup == 'm3-store-review', 'reviewList': [
                                              {'id': 'arv_1', 'stars': 5, 'words': 'Made practising Twi fun. My aunt noticed.', 'usedDays': 21, 'at': '2026-12-20T10:00:00.000Z', 'reply': 'Thank you! More Twi rounds are coming.', 'mine': False},
@@ -269,6 +293,20 @@ def work(setup, method, path, q):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path.startswith('/v1/me/basic-phone') and setup.startswith('m3-basic'):
+        if setup == 'm3-basic-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now. Try again in a moment.'}
+        if path.endswith('/start'):
+            return 202, {'ok': True, 'codeId': 'cod_1', 'last2': '46'}
+        if path.endswith('/finish'):
+            return 422, {'ok': False, 'code': 'invalid', 'field': 'phoneCode', 'message': 'That is easy to guess. Choose 6 other digits.'}
+        locked = setup.endswith('locked')
+        phone = {'last2': '46', 'country': 'NG', 'linkedAt': '2026-12-12T10:00:00.000Z', 'lang': 'en', 'wants': ['phrase', 'messages', 'events'], 'stopped': locked, 'locked': locked}
+        ways = {'dial': {'number': '*384*98*2210#', 'cost': 'free'}, 'text': {'number': '20880', 'cost': 'usual'}, 'call': {'number': '+234 1 700 0000', 'cost': 'usual'}}
+        return 200, {'ok': True, 'country': 'NG', 'ways': ways if setup != 'm3-basic' else {'dial': None, 'text': None, 'call': None}, 'languages': [{'code': 'en', 'name': 'English'}, {'code': 'ar', 'name': 'العربية'}], 'phone': phone if setup.endswith(('linked', 'locked')) else None}
+    if path == '/v1/market/home':
+        # Long titles and names, with and without a picture, Free, once, a licence and each month.
+        return 200, {'ok': True, 'items': CARDS if setup.startswith('home-m3') else []}
     # Prices in the buyer's own money, in one with long numbers.
     if setup.startswith('m3') and path == '/v1/pay/rate':
         return 200, {'ok': True, 'currency': 'NGN', 'rate': 1523.4}
@@ -392,8 +430,14 @@ def prepare_store(page, setup):
         tap('store-remove-app_1')
         see('store-remove-yes-app_1')
     elif setup.startswith('m3-store-edit'):
-        tap('store-made-app_m2' if setup.endswith('connected') else 'store-made-app_m1')
+        tap('store-made-app_m2' if setup.endswith(('connected', 'secret')) else 'store-made-app_m1')
         see('store-edit-name')
+        if setup.endswith('secret'):
+            tap('store-edit-secret-make')
+            see('store-edit-secret-shown')
+            tap('store-edit-secret-copy')
+            see('store-edit-secret-copied')
+            page.evaluate("document.querySelector('[data-testid=store-edit-secret]').scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(400)
 
 
@@ -437,14 +481,31 @@ def prepare_work(page, setup):
 def prepare_call(page, setup):
     see = lambda tid: page.get_by_test_id(tid).first.wait_for()
     page.route('**/v1/store/**/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+    if setup in ('group-m3-together-line', 'group-m3-together-needs'):
+        see('app-together')
+        return page.wait_for_timeout(500)
+    if setup.startswith('group-m3-together'):
+        # The page of the app itself is looked at by m3_frame.py; here an empty one that says it is there.
+        # The checks' own set-up writes to localStorage in every frame, which a sealed one refuses: only for this picture the
+        # frame has no seal. m3_frame.py tries the seal itself.
+        page.evaluate("(() => { const set = Element.prototype.setAttribute; HTMLIFrameElement.prototype.setAttribute = function (k, v) { if (k !== 'sandbox') set.call(this, k, v); }; })()")
+        page.route('**/v1/store/apps/*/run', lambda route: route.fulfill(status=200, content_type='text/html', body='<p style="font:18px system-ui;padding:20px">What does “Medaase” mean?</p><script>parent.postMessage({yuhshi:1,here:1},"*")</script>'))
     # On small screens and large text the button sits in More (rule 63).
     if page.get_by_test_id('group-apps').count() == 0:
         page.get_by_test_id('group-more').click()
     page.get_by_test_id('group-apps').click()
-    see('call-apps-none' if setup == 'group-m3-none' else 'store-app-app_1')
+    if setup == 'group-m3-together-joined':
+        see('call-app-together')
+    else:
+        see('call-apps-none' if setup == 'group-m3-none' else 'store-app-app_1')
     if setup == 'group-m3-ask':
         page.get_by_test_id('store-app-app_1').click()
         see('store-uses-never')
+    if setup.startswith('group-m3-together'):
+        if setup.endswith('-ask'):
+            page.get_by_test_id('store-app-app_1').click()
+        page.get_by_test_id('call-app-together').click()
+        see('call-app-together-how')
     if setup == 'group-m3-app':
         # Lost connection, as in m3-store-run: a running app is looked at by m3_frame.py.
         page.route('**/v1/store/apps/app_1', lambda route: route.fulfill(status=503, json={'ok': False, 'code': 'unavailable', 'message': 'YuhStore can’t be reached right now. Try again in a moment.'}))
@@ -454,8 +515,39 @@ def prepare_call(page, setup):
 
 
 def prepare(page, setup):
+    if setup.startswith('m3-basic'):
+        page.get_by_test_id({'m3-basic-linked': 'basic-texts', 'm3-basic-locked': 'basic-stopped', 'm3-basic-offline': 'basic-problem'}.get(setup, 'basic-number')).wait_for()
+        if setup == 'm3-basic-code':
+            page.get_by_test_id('basic-number').fill('+234 803 123 4546')
+            page.get_by_test_id('basic-send').click()
+            page.get_by_test_id('basic-code').fill('402917')
+            page.get_by_test_id('basic-phone-code').fill('123456')
+            page.get_by_test_id('basic-finish').click()
+            page.get_by_text(re.compile('easy to guess')).first.wait_for()
+        if setup == 'm3-basic-linked':
+            page.get_by_test_id('basic-unlink').click()
+            page.get_by_test_id('basic-unlink-yes').wait_for()
+        return page.wait_for_timeout(400)
     if setup.startswith('group-m3'):
         return prepare_call(page, setup)
+    if setup.startswith('home-m3'):
+        page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+        page.reload()
+        page.get_by_test_id('home-yuhmarket').wait_for()
+        page.wait_for_timeout(500)
+        page.evaluate("(() => { const s = document.querySelector('[data-testid=home-scroll]'), r = document.querySelector('[data-testid=home-yuhmarket]'); s.scrollTop += r.getBoundingClientRect().top - 150; })()")
+        page.wait_for_timeout(500)
+        if setup.endswith('-why'):
+            page.locator('[data-testid^="home-market-lst"]').first.click(delay=900)
+            page.get_by_test_id('home-market-hide').wait_for()
+        return page.wait_for_timeout(400)
+    if setup == 'm3-home-off':
+        page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+        # After the checks' own set-up, which writes the settings afresh on every load.
+        page.add_init_script("try { localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), homeMarket: false })) } catch {}")
+        page.reload()
+        page.get_by_test_id('market-home-show').scroll_into_view_if_needed()
+        return page.wait_for_timeout(400)
     if setup.startswith('m3-work'):
         return prepare_work(page, setup)
     if setup.startswith('m3-store'):

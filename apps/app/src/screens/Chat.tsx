@@ -33,6 +33,7 @@ import { buzz } from '../haptics';
 import { openYarns } from '../yarns';
 import { useWritingBar } from '../typing';
 import type { Navigate } from './Shell';
+import { useOnce } from '../use-once';
 
 const P = parts.chat;
 
@@ -94,6 +95,7 @@ export function ChatWith({ nav }: { nav: Navigate }) {
 
 function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout | null; nav: Navigate }) {
   const { w, session, snap, prefs, setPrefs } = useApp();
+  const once = useOnce();
   const { colors } = useTheme();
   const rings = useRings();
   const { edge, compact } = useSpacing();
@@ -176,7 +178,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       setDoing(null);
     };
   }, [load, userId, snap.connection, session]);
-  const earlier = async () => {
+  const earlier = () => once('earlier', async () => {
     const first = data?.messages[0];
     if (!first || !data) return;
     const r = await session.api.get<Loaded>(`${url}&before=${first.id}`);
@@ -185,7 +187,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
     hasMore.current = r.data.more;
     older.current = [...r.data.messages, ...data.messages];
     setData({ ...data, messages: older.current, more: r.data.more });
-  };
+  });
 
   // Words not sent yet stay on this phone (as in YuhComments).
   useEffect(() => {
@@ -283,21 +285,21 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   };
   const left = (m: ChatMessage) => Math.max(0, (m.editSeconds ?? 0) - Math.floor((Date.now() - loadedAt) / 1000));
   const canEdit = (m: ChatMessage) => m.mine && left(m) > 0 && (m.editsLeft ?? 0) > 0;
-  const remove = async (m: ChatMessage, who: 'me' | 'everyone') => {
+  const remove = (m: ChatMessage, who: 'me' | 'everyone') => once(`remove ${m.id}`, async () => {
     setMenu(null);
     const r = await session.api.post(`/v1/chat/messages/${m.id}/remove`, { for: who });
     if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     if (who === 'me') setTaken((t) => new Set([...t, m.id]));
     setNote(w.t('chat.removedDone'));
     void load();
-  };
-  const saveEdit = async () => {
+  });
+  const saveEdit = () => once('edit', async () => {
     if (!editing) return;
     const r = await session.api.post(`/v1/chat/messages/${editing.m.id}/edit`, { words: editing.words, editedAt: new Date().toISOString() });
     if (!r.ok) return setEditing({ ...editing, problem: r.kind === 'offline' ? w.t('video.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
     setEditing(null);
     void load();
-  };
+  });
   const copy = async (m: ChatMessage) => {
     setMenu(null);
     try {
@@ -307,12 +309,12 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
       setNote(w.t('links.cantCopy'));
     }
   };
-  const block = async () => {
+  const block = () => once('block', async () => {
     setPersonSheet(null);
     await session.queue('block.added', newId('block'), { userId });
     void loadChatPeople(session, true);
     nav.open('keepups.chat');
-  };
+  });
 
   if (problem === 'gone') {
     return (

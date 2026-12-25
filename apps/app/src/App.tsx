@@ -3,6 +3,7 @@
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
 import { keepInvite } from './invite';
+import { keepPartner } from './partners';
 import { askHardToFind } from './hard-to-find';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
@@ -29,6 +30,7 @@ import { Shell } from './screens/Shell';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { statusBarStyle, useImmersive } from './mood';
 import { SaveHost } from './save/save';
+import { loadOwnFonts } from './own-fonts';
 import { startFlags } from './flags';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
@@ -69,12 +71,19 @@ export function App({ platform = devicePlatform }: { platform?: Platform } = {})
 function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: boolean }) {
   const app = useApp();
   // An invitation in the address (yuhshi.com/invite/…) is kept through sign-up, before the sign-in screen changes the address.
+  useState(() => (RNPlatform.OS === 'web' && typeof window !== 'undefined' ? keepPartner(app.platform.prefs, window.location.search, Date.now()) : undefined));
   useState(() => (RNPlatform.OS === 'web' && typeof window !== 'undefined' ? keepInvite(app.platform.prefs, window.location.search, Date.now()) : undefined));
   // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
   const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin'), hardToFind: app.w.t('menu.hardToFind'), onHardToFind: askHardToFind }), [app.w]);
   // Pins are the person's own, at most 3 a menu, kept with their settings.
   const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;
+  // The person's own scripts in YuhShi's own Noto (web); the device's fonts on YuhShi Lite and with Data Saver.
+  const reads = [app.w.lang, ...(app.snap.me?.languages ?? [])].join(' ');
+  const light = app.lite || app.platform.reducedData();
+  useEffect(() => {
+    if (RNPlatform.OS === 'web') loadOwnFonts(reads.split(' '), light);
+  }, [reads, light]);
   return (
     <ThemeProvider preference={app.prefs.theme} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} menuPins={menuPins}>
       <Root ready={ready} />

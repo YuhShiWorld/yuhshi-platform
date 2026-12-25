@@ -659,4 +659,30 @@ describe('YuhMarket on yuhshi.com', () => {
     expect((await open(`items/market/${made.code}`)).status).toBe(404);
     expect((await get(ama.sessionToken, `/v1/shop/market/${made.id}/on-site`)).json()).toEqual({ ok: true, on: false, link: null });
   });
+
+  it('YuhHome’s row: newest first, one from each seller, never your own or what you have, by topic and country, never across a block or where it is off', async () => {
+    const staff = await staffer('staff@example.com');
+    const [ada, ben, me] = [await seller('ada.home'), await seller('ben.home'), await member('me@example.com', 'me.home')];
+    await db.query("UPDATE users SET country = 'NG' WHERE id = ANY($1)", [[ada.userId, me.userId]]);
+    await db.query("UPDATE users SET country = 'BR' WHERE id = $1", [ben.userId]);
+    const at = (n: number) => (clock = new Date(clock.getTime() + n * 60_000));
+    const old = await listed(ada, staff, { category: 'recipe-books', title: 'Jollof, 12 ways' });
+    at(1);
+    const bens = await listed(ben, staff, { title: 'Night in Olinda' });
+    at(1);
+    const adas = await listed(ada, staff);
+    const ids = async (t: T, chip = 'for-you') => (await get(t.sessionToken, `/v1/market/home?chip=${chip}`)).json().items.map((x: { id: string }) => x.id);
+    expect(await ids(me)).toEqual([adas, bens]);
+    expect(await ids(ada)).toEqual([bens]);
+    expect(await ids(me, 'food')).toEqual([old]);
+    expect(await ids(me, 'faith')).toEqual([]);
+    expect(await ids(me, 'nothing-like-it')).toEqual([]);
+    expect(await ids(me, 'country')).toEqual([adas]);
+    // Got it: the seller's next one takes its place.
+    expect((await post(me.sessionToken, `/v1/market/items/${adas}/get`)).statusCode).toBe(200);
+    expect(await ids(me)).toEqual([bens, old]);
+    await db.query('INSERT INTO feature_switches (feature, place, is_on, changed_at) VALUES ($1, $2, false, $3)', ['yuhmarket', 'NG', clock.toISOString()]);
+    expect(await ids(me)).toEqual([]);
+    expect((await app.inject({ method: 'GET', url: '/v1/market/home' })).statusCode).toBe(401);
+  });
 });

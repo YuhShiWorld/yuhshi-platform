@@ -7,6 +7,7 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 import datetime
 import os
 import re
+import urllib.parse
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -53,11 +54,61 @@ STATES = [
     ('m2-share-connect', '/discover/mine', True, 'm2-share-connect'),
     ('m2-share-tiktok', '/discover/mine', True, 'm2-share-tiktok'),
     ('m2-share-screen', '/discover/mine', True, 'm2-share-screen'),
+    # Continue with YuhShi (owner, 2026-12-24): the screen a company sends people to, the same while the app is still
+    # being made, a TV's code, the companies in Connected apps, and a company's own apps at /developers.
+    ('m2-continue-allow', '/continue?ask=cva_kumasikitchens00001', True, 'm2-continue-allow'),
+    ('m2-continue-testing', '/continue?ask=cva_kumasikitchens00002', True, 'm2-continue-testing'),
+    ('m2-continue-device', '/continue/device?code=BCDFGHJK', True, 'm2-continue-device'),
+    ('m2-continue-companies', '/settings/apps', True, 'm2-continue-companies'),
+    ('m2-developers', '/developers/continue', True, 'm2-developers'),
+    ('m2-developers-domain', '/developers/continue', True, 'm2-developers-domain'),
+    # Music from partners (registers/music.v1.json): the editor's Add sound with YuhShi's own tracks, Epidemic Sound and
+    # Pixabay; a partner track added, with its credit; and a search that finds nothing.
+    ('m2-music', '/yuhshi', True, 'm2-music'),
+    ('m2-music-added', '/yuhshi', True, 'm2-music-added'),
+    ('m2-music-none', '/yuhshi', True, 'm2-music-none'),
+    # YuhShi Day in YuhStudio (L37): on the Day, a photo's text tools with the Day sheet (the frame and the stickers);
+    # a video with the Day frame and a hello on it; and the Day's "studio" part paused by staff, with no Day button.
+    ('m2-day-studio', '/yuhshi', True, 'm2-day-studio'),
+    ('m2-day-video', '/yuhshi', True, 'm2-day-video'),
+    ('m2-day-paused', '/yuhshi', True, 'm2-day-paused'),
+    # Showing your screen in a call (registers/calls.v1.json screenShare): YuhGo's why-first sheet; a screen being shown
+    # in a YuhGo, with its line and Stop; and the same in a G-YuhGo.
+    ('m2-screen-ask', '/discover', True, 'm2-screen-ask'),
+    ('m2-screen-on', '/discover', True, 'm2-screen-on'),
+    ('m2-screen-group', '/discover', True, 'm2-screen-group'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
+SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
+# The browser's picker can't be answered in a check: a drawn screen stands in for the one a person would choose.
+FAKE_SCREEN = """() => { navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+  const x = c.getContext('2d'); const paint = () => { x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#25283A'; x.font = '700 56px sans-serif';
+  x.fillText('Kumasi market prices, week 41', 80, 140); x.font = '400 36px sans-serif'; ['Yams · 12 cedis', 'Plantain · 8 cedis', 'Tomatoes · 6 cedis'].forEach((t, i) => x.fillText(t, 80, 260 + i * 80)); };
+  paint(); setInterval(paint, 500); return c.captureStream(15); }; }"""
+
+
+def _screen_open(page, more):
+    if page.get_by_test_id('call-screen').count() and page.get_by_test_id('call-screen').first.is_visible():
+        page.get_by_test_id('call-screen').first.click()
+    else:
+        page.get_by_test_id(more).click()
+        page.get_by_test_id('call-screen').last.click()
+    page.get_by_test_id('call-screen-sheet').wait_for()
+LIKE = {'m2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
+CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
+_KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
+def _ask(testing=False, device=False):
+    return {'ask': 'cva_kumasikitchens00001', 'app': dict(_KK, live=not testing), 'testing': testing, 'wants': ['openid', 'profile', 'email', 'adult'], 'had': None, 'realEmail': 'ama.mensah@example.com', 'adult': True, 'device': device, 'reported': False}
+_DEV_APP = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'returns': ['https://kumasikitchens.com/auth/back', 'com.kumasikitchens.app:/auth'], 'domains': ['kumasikitchens.com'], 'logoutUrl': 'https://kumasikitchens.com/auth/logout', 'public': False, 'hasSecret': True, 'scopes': ['openid', 'profile', 'email', 'adult'], 'testers': ['kofi.boateng'], 'state': 'live', 'declineReason': None, 'offReason': None, 'pending': None, 'domainTokens': {}, 'issuer': 'https://app.yuhshi.com', 'discovery': 'https://app.yuhshi.com/.well-known/openid-configuration'}
 _ACCOUNTS = ['tiktok', 'instagram', 'facebook', 'youtube', 'x', 'linkedin', 'threads']
 _ACCOUNT_NAMES = {'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook', 'youtube': 'YouTube', 'x': 'X', 'linkedin': 'LinkedIn', 'threads': 'Threads'}
+MUSIC_SETUPS = ('m2-music', 'm2-music-added', 'm2-music-none')
+_TUNES = [
+    {'key': 'epidemic:t1', 'source': 'epidemic', 'title': 'Harmattan morning', 'artists': ['Kofi Mensah'], 'seconds': 154, 'mood': 'calm', 'explicit': False},
+    {'key': 'epidemic:t2', 'source': 'epidemic', 'title': 'Lagos after the rain, slow and warm', 'artists': ['Ngozi Adaeze Okafor-Eze', 'Ama Owusu'], 'seconds': 212, 'mood': 'warm', 'explicit': True},
+]
+_PICKED = [{'key': 'pixabay:123456', 'source': 'pixabay', 'title': 'Morning in Accra', 'artists': ['Ama Owusu'], 'seconds': 98, 'mood': 'bright', 'explicit': False}]
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -79,9 +130,12 @@ GROUP_NAMES = """() => {
   if (!line) return ['no caption line'];
   const kids = [...document.querySelectorAll('[data-testid="call-captions-over"] *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   const out = [];
+  // Only what is on screen: a name scrolled out of the pictures' own area is not covered by anything.
+  const box = document.querySelector('[data-testid="group-pictures"]')?.getBoundingClientRect();
   for (const n of document.querySelectorAll('[data-testid^="group-name-"]')) {
-    const a = n.getBoundingClientRect();
-    if (!a.width) continue;
+    const r = n.getBoundingClientRect();
+    const a = box ? { left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: Math.max(r.top, box.top), bottom: Math.min(r.bottom, box.bottom) } : r;
+    if (a.right - a.left < 2 || a.bottom - a.top < 2) continue;
     if (kids.some((b) => b.left < a.right - 1 && b.right > a.left + 1 && b.top < a.bottom - 1 && b.bottom > a.top + 1)) out.push(`the caption line covers ${n.textContent}`);
   }
   return out;
@@ -94,6 +148,27 @@ def _iso(t):
 
 def answer(api, method, path, req):
     mine = getattr(api, 'm2_setup', None)
+    if path == '/v1/day' and getattr(api, 'setup', None) in DAY_SETUPS:
+        paused = ['studio'] if api.setup == 'm2-day-paused' else []
+        return (200, {'ok': True, 'year': 2027, 'date': '2027-10-09', 'timeZone': 'UTC', 'phase': 'on', 'remind': False, 'paused': paused, 'stamp': None, 'todo': None})
+    if path == '/v1/music' or path.startswith('/v1/music/'):
+        # Music from partners: only M2's music states have partners; elsewhere Add sound shows YuhShi's own tracks only.
+        music_state = getattr(api, 'setup', None) in MUSIC_SETUPS
+        if path == '/v1/music':
+            if not music_state:
+                return (200, {'ok': True, 'sources': []})
+            none = getattr(api, 'setup', None) == 'm2-music-none' and 'term=' in req.url
+            return (200, {'ok': True, 'sources': [
+                {'id': 'epidemic', 'credit': 'Music from Epidemic Sound', 'tracks': [] if none else _TUNES, 'more': not none, 'available': True},
+                {'id': 'pixabay', 'credit': 'Music from Pixabay', 'tracks': [] if none else _PICKED, 'more': False, 'available': True},
+            ]})
+        key = urllib.parse.unquote(path.split('/')[3])
+        t = next((x for x in _TUNES + _PICKED if x['key'] == key), None)
+        if not t:
+            return (404, {'ok': False, 'code': 'notFound', 'message': 'This track isn’t available any more.', 'retryable': False})
+        if path.endswith('/hear'):
+            return (200, {'ok': True, 'url': '/l20-music.mp3', 'stream': 'file'})
+        return (200, {'ok': True, 'track': t, 'credit': 'Music from Epidemic Sound' if t['source'] == 'epidemic' else 'Music from Pixabay', 'file': '/l20-music.mp3'})
     if mine is None and getattr(api, 'setup', None) in LIKE:
         # l20.py answers as for the borrowed room; this file remembers which state it really is.
         mine = api.m2_setup = api.setup
@@ -115,6 +190,19 @@ def answer(api, method, path, req):
         return (200, {'doing': None, 'sign': None})
     if getattr(api, 'setup', None) == 'm2-live-fam' and path == '/v1/pub/me':
         return (200, {'plan': 'ok', 'ageChecked': True, 'minutesLeft': 4, 'shared': True, 'live': None, 'roomsOpen': True})
+    if getattr(api, 'setup', None) in CONTINUE_SETUPS:
+        st = api.setup
+        if path.startswith('/v1/continue/asks/'):
+            return (200, _ask(testing=st == 'm2-continue-testing', device=st == 'm2-continue-device'))
+        if path == '/v1/continue/connected':
+            return (200, {'companies': [
+                {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'siteHost': 'kumasikitchens.com', 'sees': ['profile', 'email', 'adult'], 'email': 'relay', 'relay': 'k7m2qxp4rd@relay.yuhshi.com', 'relayOn': True, 'since': '2026-12-20T10:00:00.000Z', 'lastUsed': '2026-12-24T18:30:00.000Z', 'off': False},
+                {'id': 'cvc_fufuclub', 'name': 'Fufu Club of Kumasi and Accra, Tuesday Evenings', 'siteHost': 'fufuclub.example', 'sees': ['email'], 'email': 'real', 'relay': None, 'relayOn': False, 'since': '2026-11-02T10:00:00.000Z', 'lastUsed': '2026-12-01T09:00:00.000Z', 'off': False},
+            ]})
+        if '/domain-record' in path:
+            return (200, {'name': '_yuhshi.kitchens.kumasi-markets.example', 'value': 'yuhshi-domain-verification=k7m2qxp4rd8vna36tbye5hcw'})
+        if path == '/v1/continue/apps':
+            return (200, {'apps': [_DEV_APP, dict(_DEV_APP, id='cvc_fufuclub', name='Fufu Club', site='https://fufuclub.example', domains=[], state='declined', declineReason='Your privacy page doesn’t say what you do with email addresses.', testers=[])], 'limit': 10})
     if mine in SHARE_SETUPS:
         if path == '/v1/share/links':
             on = mine == 'm2-share-tiktok'
@@ -208,6 +296,65 @@ def _text_photo(page):
 
 
 def prepare(page, setup):
+    if setup in DAY_SETUPS:
+        # The morning of the first YuhShi Day; the app works the Day out from the clock.
+        page.clock.set_fixed_time('2027-10-09T09:38:00Z')
+        page.reload()
+        page.wait_for_function("() => typeof window.yuhshiEditPhoto === 'function' && typeof window.yuhshiEditVideo === 'function'", timeout=20000)
+        if setup == 'm2-day-video':
+            clip = open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()
+            page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip))
+            page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
+            page.get_by_test_id('video-editor-tools').wait_for(timeout=15000)
+            page.get_by_test_id('video-editor-tools-text').click()
+        else:
+            page.evaluate(OPEN_PHOTO)
+            page.get_by_test_id('editor-tools-text').wait_for(timeout=10000)
+            page.get_by_test_id('editor-tools-text').click()
+        if setup == 'm2-day-paused':
+            page.wait_for_timeout(800)
+            return
+        page.get_by_test_id('editor-day').click()
+        page.get_by_test_id('editor-day-sheet').wait_for()
+        page.get_by_test_id('editor-day-stickers').locator('img').first.wait_for()
+        if setup == 'm2-day-video':
+            page.get_by_test_id('editor-day-frame').click()
+            page.get_by_test_id('editor-day-hello-GH').click()
+            page.wait_for_timeout(900)
+        else:
+            page.wait_for_timeout(400)
+        return
+    if setup in CONTINUE_SETUPS:
+        first = {'m2-continue-allow': 'continue-go', 'm2-continue-testing': 'continue-testing', 'm2-continue-device': 'continue-go', 'm2-continue-companies': 'continue-company-cvc_kumasikitchens', 'm2-developers': 'dev-app-cvc_kumasikitchens', 'm2-developers-domain': 'dev-app-cvc_kumasikitchens'}[setup]
+        page.get_by_test_id(first).wait_for(timeout=15000)
+        page.wait_for_timeout(400)
+        if setup == 'm2-developers-domain':
+            page.get_by_test_id('dev-domains-cvc_kumasikitchens').click()
+            page.get_by_test_id('dev-domain').fill('kitchens.kumasi-markets.example')
+            page.get_by_test_id('dev-domain-show').click()
+            page.get_by_test_id('dev-domain-value').wait_for()
+            page.wait_for_timeout(300)
+    if setup in MUSIC_SETUPS:
+        clip = open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()
+        page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip))
+        tone = open(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'tone.mp3'), 'rb').read()
+        page.route('**/l20-music.mp3', lambda r, *_: r.fulfill(status=200, content_type='audio/mpeg', body=tone))
+        page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
+        page.get_by_test_id('video-editor-tools').wait_for()
+        page.wait_for_timeout(600)
+        page.get_by_test_id('video-editor-tools-sound').click()
+        page.get_by_test_id('video-sound-library').click()
+        page.get_by_test_id('video-library-sources').wait_for()
+        page.get_by_test_id('video-library-sources').get_by_text('Epidemic Sound', exact=True).click()
+        page.get_by_test_id('video-library-source-epidemic').wait_for()
+        if setup == 'm2-music-added':
+            page.get_by_test_id('video-library-epidemic:t1').click()
+            page.get_by_test_id('video-volume-added').wait_for()
+        if setup == 'm2-music-none':
+            page.get_by_test_id('video-library-search').fill('zzq')
+            page.get_by_test_id('video-library-nomatch').wait_for()
+        page.wait_for_timeout(500)
+        return
     if setup in SHARE_SETUPS:
         # As l20.py's mine-share: Manage first, then Share out in its sheet.
         page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
@@ -281,6 +428,29 @@ def prepare(page, setup):
         page.get_by_test_id('turn-doing-xch_3-photo').wait_for()
         page.get_by_test_id('exchange-xch_3').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
+        return
+    if setup == 'm2-screen-group':
+        page.evaluate(FAKE_SCREEN)
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if page.get_by_test_id('create-live-way-menu').count():
+            page.get_by_test_id('create-live-way-menu').first.click()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('group-choose-usr_go1').click()
+        page.get_by_test_id('group-choose-usr_go2').click()
+        page.get_by_test_id('group-call-start').click()
+        page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
+        if page.get_by_test_id('permission-blocked').count():
+            page.get_by_test_id('permission-blocked-close').click()
+        page.wait_for_timeout(1000)
+        _screen_open(page, 'group-more')
+        page.get_by_test_id('call-screen-go').click()
+        page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
         return
     if setup == 'm2-group-names':
         page.get_by_test_id('tab-create').click()
@@ -379,6 +549,29 @@ def prepare(page, setup):
         page.get_by_test_id('create-live-add-hours').wait_for()
         page.get_by_test_id('create-live-add-hours').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
+        return
+    if setup in ('m2-screen-ask', 'm2-screen-on'):
+        page.evaluate(FAKE_SCREEN)
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if page.get_by_test_id('create-live-way-menu').count():
+            page.get_by_test_id('create-live-way-menu').first.click()
+            page.get_by_test_id('create-live-way').get_by_role('radio').first.or_(page.get_by_role('radio').first).first.wait_for()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('create-people').wait_for()
+        page.get_by_test_id('go-call-usr_go1').click()
+        page.get_by_test_id('now-call').wait_for()
+        page.get_by_test_id('call-toggles').wait_for(timeout=8000)
+        page.wait_for_timeout(1500)
+        _screen_open(page, 'now-more')
+        if setup == 'm2-screen-on':
+            page.get_by_test_id('call-screen-go').click()
+            page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
         return
     if setup == 'm2-call-recording':
         page.get_by_test_id('tab-create').click()
@@ -516,6 +709,14 @@ QUICK = """(name) => {
 
 
 def check(page, name):
+    if name in DAY_SETUPS:
+        return page.evaluate(DAY_CHECK, name)
+    if name in SCREEN_SETUPS:
+        return page.evaluate(SCREEN_CHECK, name)
+    if name in CONTINUE_SETUPS:
+        return page.evaluate(CONTINUE_CHECK, name)
+    if name in MUSIC_SETUPS:
+        return page.evaluate(MUSIC_CHECK, name)
     if name in SHARE_SETUPS:
         return page.evaluate(SHARE_CHECK, name)
     if name in ('m2-post-rows', 'm2-post-who'):
@@ -578,6 +779,126 @@ SHARE_CHECK = r"""
       const r = el.getBoundingClientRect();
       if (r.left < -1 || r.right > vw + 1) problems.push(`${el.getAttribute('data-testid')} runs off the screen`);
     }
+  }
+  return problems;
+}
+"""
+
+
+# Continue with YuhShi: the app and its site are named, the sign-in ID is said (never a box), what it never gets is
+# said, and each company card is whole on the screen.
+CONTINUE_CHECK = r"""
+(name) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  // Addresses carry break points (zero-width spaces) and direction marks; the words are read without them.
+  const said = (id) => (q(id)?.textContent ?? '').replace(/[\u200B\u2066-\u2069]/g, '');
+  const out = [];
+  const vw = document.documentElement.clientWidth;
+  if (name === 'm2-continue-allow' || name === 'm2-continue-testing' || name === 'm2-continue-device') {
+    if (!/Kumasi Kitchens/.test(said('continue-intro'))) out.push('the app is not named');
+    if (!said('continue-site').includes('kumasikitchens.com')) out.push('the site is not named');
+    if (!q('continue-id') || !q('continue-never')) out.push('the sign-in ID or what it never gets is missing');
+    if (!q('continue-go') || !q('continue-no')) out.push('Continue or Cancel is missing');
+    if (name === 'm2-continue-testing' && !q('continue-testing')) out.push('it does not say the app is still being made');
+  }
+  if (name === 'm2-continue-companies') {
+    for (const id of ['continue-company-cvc_kumasikitchens', 'continue-company-cvc_fufuclub', 'continue-disconnect-cvc_kumasikitchens', 'continue-relay-cvc_kumasikitchens']) if (!q(id)) out.push(`${id} is missing`);
+    if (q('continue-relay-cvc_fufuclub')) out.push('a forwarding switch shows for a company given the real email');
+  }
+  if (name === 'm2-developers' && !q('dev-state-cvc_fufuclub')) out.push('the declined app has no state');
+  for (const el of document.querySelectorAll('[data-testid^="continue-company-"], [data-testid^="dev-app-"]')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.left < -1 || r.right > vw + 1)) out.push(`${el.getAttribute('data-testid')} runs off the screen`);
+  }
+  return out;
+}
+"""
+
+
+# Music from partners: each partner under its own name after YuhShi's own tracks, an explicit track said in words, every
+# row whole; once added, the panel names the track and its partner; a search that finds nothing says so.
+MUSIC_CHECK = r"""
+(name) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const problems = [];
+  if (name === 'm2-music') {
+    const tabs = [...document.querySelectorAll('[data-testid="video-library-sources"] [role="tab"], [data-testid="video-library-sources"] [role="button"], [data-testid="video-library-sources"] [aria-selected]')].map((e) => e.textContent?.trim());
+    if (!q('video-library-credit-epidemic')) problems.push('Epidemic Sound’s tracks are not shown under its own name');
+    if (!/YuhShi/.test(tabs[0] ?? '') || !tabs.some((t) => t === 'Epidemic Sound') || !tabs.some((t) => t === 'Pixabay')) problems.push(`the sources are not YuhShi first, then each partner: ${tabs.join(', ')}`);
+    if (!/Explicit|صريح/.test(q('video-library-epidemic:t2')?.textContent ?? '')) problems.push('the explicit track does not say so');
+    if (!q('video-library-more-epidemic')) problems.push('More tracks is missing');
+  }
+  if (name === 'm2-music-added') {
+    if (!/Harmattan morning/.test(q('video-added-name')?.textContent ?? '')) problems.push('the added track is not named');
+    if (!/Epidemic Sound/.test(q('video-added-by')?.textContent ?? '')) problems.push('the partner is not credited under the track');
+    if (!/Kofi Mensah/.test(q('video-added-by')?.textContent ?? '')) problems.push('who made the track is not said');
+  }
+  if (name === 'm2-music-none' && !q('video-library-nomatch')) problems.push('a search that finds nothing does not say so');
+  return problems;
+}
+"""
+
+
+DAY_CHECK = r"""
+(name) => {
+  const problems = [];
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  if (name === 'm2-day-paused') {
+    if (q('editor-day')) problems.push('the Day button shows while staff paused the Day in YuhStudio');
+    if (!q('editor-add-sticker')) problems.push('the text tools did not open');
+    return problems;
+  }
+  if (name === 'm2-day-studio') {
+    if (!q('editor-day-sheet')) problems.push('the Day sheet did not open');
+    if (!q('editor-day-frame')) problems.push('the Day frame is not offered');
+    const tiles = document.querySelectorAll('[data-testid="editor-day-stickers"] [role="button"]');
+    if (tiles.length !== 10) problems.push(`the Day has ${tiles.length} stickers, not 10`);
+    for (const t of tiles) {
+      if (!t.getAttribute('aria-label')) problems.push('a Day sticker has no words for screen readers');
+      const r = t.getBoundingClientRect();
+      if (r.width < 44 || r.height < 44) problems.push('a Day sticker is smaller than a 44-point touch area');
+    }
+    if (document.querySelector('[data-testid="editor-day-stickers"] [data-testid*="stamp"]')) problems.push('the passport stamp is offered as a sticker');
+    return problems;
+  }
+  if (name === 'm2-day-video') {
+    if (q('editor-day-sheet')) problems.push('the Day sheet stayed open after a sticker was chosen');
+    const chosen = q('text-tools-chosen');
+    if (!chosen) problems.push('the hello sticker was not added and chosen');
+    const layer = document.querySelectorAll('[data-testid^="text-item-"] img');
+    if (!layer.length) problems.push('the hello sticker does not show on the video');
+  }
+  return problems;
+}
+"""
+
+
+SCREEN_CHECK = r"""
+(name) => {
+  const problems = [];
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  if (name === 'm2-screen-ask') {
+    const sheet = q('call-screen-sheet');
+    if (!sheet) return ['the why-first sheet did not open'];
+    if (!/notifications|الإشعارات/i.test(sheet.innerText)) problems.push('the sheet does not say notifications can be seen');
+    if (!q('call-screen-go')) problems.push('there is no way on to the browser\'s picker');
+    return problems;
+  }
+  const line = q('call-screen-line');
+  if (!line) return ['no line says your screen is being shown'];
+  if (!q('call-screen-stop')) problems.push('there is no Stop beside the line');
+  const self = document.querySelector(name === 'm2-screen-group' ? '[data-testid^="group-tile-"] video' : '[data-testid="now-self"] video');
+  if (self && self.style.objectFit !== 'contain') problems.push('your shown screen is cropped in your own picture');
+  const r = line.getBoundingClientRect();
+  if (r.left < 0 || r.right > innerWidth + 1) problems.push('the screen line runs off the screen');
+  const words = q('call-screen-words'), stop = q('call-screen-stop');
+  if (words && stop) {
+    const a = words.getBoundingClientRect(), b = stop.getBoundingClientRect();
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) problems.push('Stop overlaps the screen line');
+    for (const el of [words, stop]) if (el.scrollWidth > el.clientWidth + 2) problems.push(`${el === stop ? 'Stop' : 'the screen line'} is cut`);
+    // Stop's word is one short line: broken over lines it can no longer be read at a glance.
+    if (b.height > 2.6 * a.height / Math.max(1, Math.round(a.height / b.height)) && b.width < 90) problems.push('Stop is squeezed');
+    if (b.right > innerWidth + 1 || b.left < -1) problems.push('Stop runs off the screen');
   }
   return problems;
 }

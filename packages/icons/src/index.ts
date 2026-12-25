@@ -328,6 +328,77 @@ export type IconName =
   | 'sticker-later'
   | 'sticker-back-soon'
   | 'sticker-shh'
+  | 'yuh-business'
+  | 'yuh-explore'
+  | 'yuh-ads'
+  | 'yuh-campaign'
+  | 'yuh-tools'
+  | 'yuh-insights'
+  | 'yuh-opportunity'
+  | 'yuh-partners'
+  | 'yuh-dev'
+  | 'yuh-api'
+  | 'yuh-store'
+  | 'yuh-files'
+  | 'yuh-flow'
+  | 'yuh-id'
+  | 'yuh-mpay'
+  | 'yuh-org'
+  | 'yuh-pass'
+  | 'yuh-addon'
+  | 'yuh-points'
+  | 'yuh-chat'
+  | 'yuh-assist'
+  | 'yuh-support'
+  | 'yuh-live-support'
+  | 'yuh-faq'
+  | 'yuh-survey'
+  | 'yuh-vote'
+  | 'yuh-letter'
+  | 'yuh-blog'
+  | 'yuh-feedback'
+  | 'yuh-check'
+  | 'yuh-vids'
+  | 'yuh-glints'
+  | 'yuh-vista'
+  | 'yuh-sagas'
+  | 'yuh-yarns'
+  | 'yuh-lessons'
+  | 'yuh-courses'
+  | 'yuh-step'
+  | 'yuh-bit'
+  | 'yuh-set'
+  | 'g-yuh-set'
+  | 'yuh-drop'
+  | 'yuh-edit'
+  | 'yuh-duet'
+  | 'yuh-go'
+  | 'g-yuh-go'
+  | 'yuh-hop'
+  | 'yuh-pub'
+  | 'yuh-meet'
+  | 'yuh-exchange'
+  | 'yuh-exchanges'
+  | 'yuh-invites'
+  | 'yuh-interests'
+  | 'yuh-connect'
+  | 'yuh-spotlight'
+  | 'yuh-turn'
+  | 'yuh-kin'
+  | 'yuh-space'
+  | 'yuh-atlas'
+  | 'yuh-roots'
+  | 'yuh-lingo'
+  | 'yuh-daily'
+  | 'yuh-discoveries'
+  | 'yuh-topic'
+  | 'yuh-lite'
+  | 'yuh-day'
+  | 'pay-card'
+  | 'pay-bank'
+  | 'pay-mobile'
+  | 'pay-receipt'
+  | 'pay-back'
   ;
 
 export interface IconEntry { group: string; svg: string; active?: string; mirrorInRtl: boolean }
@@ -1971,6 +2042,361 @@ export const icons: Record<IconName, IconEntry> = {
     "group": "stickers",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Sticker shh\"><title>Sticker shh</title><path d=\"M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0z\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"none\"/><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"9\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"10\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9 15.25h6\"/><path d=\"M12 11.5v6.75\"/><circle cx=\"12\" cy=\"19.5\" r=\"1.25\"/></svg>",
     "mirrorInRtl": false
+  },
+  "yuh-business": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh business\"><title>Yuh business</title><path d=\"M4 20.25V8.5l6.5-3.75v15.5\"/><path d=\"M10.5 10h8a1.5 1.5 0 0 1 1.5 1.5v8.75\"/><path d=\"M2.75 20.25h18.5\"/><path d=\"M7.25 11v.01M7.25 14.75v.01\"/><circle cx=\"15.25\" cy=\"14.25\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.75 20c.2-1.9 1.1-2.75 2.5-2.75s2.3.85 2.5 2.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-explore": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh explore\"><title>Yuh explore</title><path d=\"M12 2.75a6.75 6.75 0 0 1 6.75 6.75c0 2.9-2.4 4.7-4.1 7h-5.3c-1.7-2.3-4.1-4.1-4.1-7A6.75 6.75 0 0 1 12 2.75z\"/><path d=\"M12 2.75c-1.9 1.9-2.75 4.2-2.75 6.75s.6 4.7 1.35 7M12 2.75c1.9 1.9 2.75 4.2 2.75 6.75s-.6 4.7-1.35 7\"/><path d=\"M9.75 19v1a1.25 1.25 0 0 0 1.25 1.25h2a1.25 1.25 0 0 0 1.25-1.25v-1\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-ads": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh ads\"><title>Yuh ads</title><path d=\"M4.25 9.75h3.5l7.5-4.5v13.5l-7.5-4.5h-3.5a1 1 0 0 1-1-1v-2.5a1 1 0 0 1 1-1z\"/><path d=\"M7 14.5l1 4.75h2.75l-.75-3.5\"/><circle cx=\"19.25\" cy=\"12\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-campaign": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh campaign\"><title>Yuh campaign</title><path d=\"M6.75 4.75h10.5a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-10.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z\"/><path d=\"M9 4.75V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v.75\"/><path d=\"M9.92 8.02l4.62 2.73l-4.62 2.73z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.5 17h7\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-tools": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh tools\"><title>Yuh tools</title><path d=\"M19.9 7.6l-3 3l-3.5-3.5l3-3a5.3 5.3 0 0 0-6.9 6.75L4.3 16a2.62 2.62 0 0 0 3.7 3.7l5.15-5.2a5.3 5.3 0 0 0 6.75-6.9z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-insights": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh insights\"><title>Yuh insights</title><path d=\"M5 20.25v-4.5M9.75 20.25v-7M14.5 20.25v-5.5M19.25 20.25v-9\"/><path d=\"M5 10.75l4.75-3.5l4.75 2.25l3.6-3.6\"/><circle cx=\"19.25\" cy=\"4.75\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-opportunity": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh opportunity\"><title>Yuh opportunity</title><path d=\"M3 20.25h18M6.25 20.25V5.5a1.5 1.5 0 0 1 1.5-1.5h8.5a1.5 1.5 0 0 1 1.5 1.5v14.75\"/><path d=\"M6.25 5.5l6.75 2v12.75\"/><circle cx=\"10.25\" cy=\"13.75\" r=\"1.25\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-partners": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh partners\"><title>Yuh partners</title><circle cx=\"7\" cy=\"5.25\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17\" cy=\"5.25\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3.75 19.5c0-5 1-8.75 3.5-8.75c2 0 3.2 2.4 4.75 4.5c1.55-2.1 2.75-4.5 4.75-4.5c2.5 0 3.5 3.75 3.5 8.75\"/><path d=\"M12 15.25v4.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-dev": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh dev\"><title>Yuh dev</title><path d=\"M7.75 7l-5 5l5 5M16.25 7l5 5l-5 5\"/><circle cx=\"12\" cy=\"12\" r=\"1.85\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-api": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh api\"><title>Yuh api</title><path d=\"M9 3.25V7.5M15 3.25V7.5M6 7.5h12v2.75a6 6 0 0 1-12 0z\"/><path d=\"M12 16.25v1.75\"/><circle cx=\"12\" cy=\"19.75\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-store": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh store\"><title>Yuh store</title><path d=\"M5.35 3.75h3.55a1.6 1.6 0 0 1 1.6 1.6v3.55a1.6 1.6 0 0 1 -1.6 1.6h-3.55a1.6 1.6 0 0 1 -1.6 -1.6v-3.55a1.6 1.6 0 0 1 1.6 -1.6z\"/><path d=\"M5.35 13.5h3.55a1.6 1.6 0 0 1 1.6 1.6v3.55a1.6 1.6 0 0 1 -1.6 1.6h-3.55a1.6 1.6 0 0 1 -1.6 -1.6v-3.55a1.6 1.6 0 0 1 1.6 -1.6z\"/><path d=\"M15.1 13.5h3.55a1.6 1.6 0 0 1 1.6 1.6v3.55a1.6 1.6 0 0 1 -1.6 1.6h-3.55a1.6 1.6 0 0 1 -1.6 -1.6v-3.55a1.6 1.6 0 0 1 1.6 -1.6z\"/><circle cx=\"16.9\" cy=\"7.1\" r=\"2.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-files": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh files\"><title>Yuh files</title><path d=\"M3.25 18V6.5A1.5 1.5 0 0 1 4.75 5h4.1a1.5 1.5 0 0 1 1.1.5l1.6 1.75h7.7a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H4.75A1.5 1.5 0 0 1 3.25 18z\"/><path d=\"M3.5 11h17\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-flow": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh flow\"><title>Yuh flow</title><circle cx=\"5.75\" cy=\"5.75\" r=\"2.25\"/><path d=\"M8 5.75h7.25a3.1 3.1 0 0 1 0 6.25h-6.5a3.1 3.1 0 0 0 0 6.25h7\"/><circle cx=\"18.25\" cy=\"18.25\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-id": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh id\"><title>Yuh id</title><path d=\"M4.75 5h14.5a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14.5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z\"/><circle cx=\"8.5\" cy=\"10\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M5.75 15.5c.3-1.75 1.3-2.5 2.75-2.5s2.45.75 2.75 2.5M14.75 10h3M14.75 14h3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-mpay": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh mpay\"><title>Yuh mpay</title><path d=\"M6 2.75h6a2 2 0 0 1 2 2v14.5a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-14.5a2 2 0 0 1 2 -2z\"/><circle cx=\"9\" cy=\"17.5\" r=\"1.25\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M17 9.25a4 4 0 0 1 0 5.5M19.6 6.75a7.4 7.4 0 0 1 0 10.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-org": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh org\"><title>Yuh org</title><circle cx=\"12\" cy=\"4.75\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 9v3M5.25 15.25V13.5a1.5 1.5 0 0 1 1.5-1.5h10.5a1.5 1.5 0 0 1 1.5 1.5v1.75M12 12v3.25\"/><circle cx=\"5.25\" cy=\"18.5\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"12\" cy=\"18.5\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.75\" cy=\"18.5\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-pass": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh pass\"><title>Yuh pass</title><path d=\"M4.25 6h15.5a1.5 1.5 0 0 1 1.5 1.5v2.25a2.25 2.25 0 0 0 0 4.5v2.25a1.5 1.5 0 0 1-1.5 1.5H4.25a1.5 1.5 0 0 1-1.5-1.5v-2.25a2.25 2.25 0 0 0 0-4.5V7.5A1.5 1.5 0 0 1 4.25 6z\"/><path d=\"M15.25 9v.01M15.25 12v.01M15.25 15v.01\"/><circle cx=\"9.25\" cy=\"12\" r=\"1.9\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-addon": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh addon\"><title>Yuh addon</title><path d=\"M10.5 20.25H5.25a1.5 1.5 0 0 1-1.5-1.5V5.25a1.5 1.5 0 0 1 1.5-1.5h13.5a1.5 1.5 0 0 1 1.5 1.5v5.25\"/><path d=\"M17.25 14v6.5M14 17.25h6.5\"/><circle cx=\"9.25\" cy=\"9.25\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-points": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh points\"><title>Yuh points</title><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.25 8.6c1.9.3 3.25 1.9 3.75 4.2c.5-2.3 1.85-3.9 3.75-4.2M12 12.8v3.7\"/><circle cx=\"12\" cy=\"7.1\" r=\"1.3\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-chat": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh chat\"><title>Yuh chat</title><path d=\"M4.5 4h9.25a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H8.25l-3 2.75V12H4.5A1.5 1.5 0 0 1 3 10.5v-5A1.5 1.5 0 0 1 4.5 4z\"/><path d=\"M18.5 9h1a1.5 1.5 0 0 1 1.5 1.5v5.25a1.5 1.5 0 0 1-1.5 1.5h-.75V20l-3-2.75h-5a1.5 1.5 0 0 1-1.5-1.5\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-assist": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh assist\"><title>Yuh assist</title><path d=\"M5.5 4h13a1.75 1.75 0 0 1 1.75 1.75v9.5A1.75 1.75 0 0 1 18.5 17h-6.75L7.75 20.5V17H5.5a1.75 1.75 0 0 1-1.75-1.75v-9.5A1.75 1.75 0 0 1 5.5 4z\"/><path d=\"M12 6.4c.45 2.6 1.55 3.7 4.15 4.15c-2.6.45-3.7 1.55-4.15 4.15c-.45-2.6-1.55-3.7-4.15-4.15c2.6-.45 3.7-1.55 4.15-4.15z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-support": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh support\"><title>Yuh support</title><path d=\"M4.75 13.25v-1.5a7.25 7.25 0 0 1 14.5 0v1.5\"/><path d=\"M4.75 12.75H7a.75.75 0 0 1 .75.75v3.25a.75.75 0 0 1-.75.75h-.75a1.5 1.5 0 0 1-1.5-1.5zM19.25 12.75H17a.75.75 0 0 0-.75.75v3.25a.75.75 0 0 0 .75.75h.75a1.5 1.5 0 0 0 1.5-1.5z\"/><path d=\"M18.25 17.5c-.3 1.6-1.5 2.5-3.5 2.5\"/><circle cx=\"12.75\" cy=\"20\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-live-support": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh live support\"><title>Yuh live support</title><circle cx=\"8\" cy=\"9.5\" r=\"2.5\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M3 19.75c.45-3.4 2.2-5 5-5s4.55 1.6 5 5\"/><path d=\"M13.75 3.5h5.5a1.5 1.5 0 0 1 1.5 1.5v3.75a1.5 1.5 0 0 1-1.5 1.5H17.5l-2.5 2.25v-2.25h-1.25a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-faq": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh faq\"><title>Yuh faq</title><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.4 9.5a2.65 2.65 0 1 1 4.1 2.35c-1 .65-1.5 1.15-1.5 2.15\"/><circle cx=\"12\" cy=\"17\" r=\"1.15\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-survey": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh survey\"><title>Yuh survey</title><path d=\"M6.25 3.25h11.5a2 2 0 0 1 2 2v13.5a2 2 0 0 1 -2 2h-11.5a2 2 0 0 1 -2 -2v-13.5a2 2 0 0 1 2 -2z\"/><circle cx=\"8.6\" cy=\"8.25\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12.25 8.25h3.5M12.25 12h3.5M12.25 15.75h3.5\"/><path d=\"M8.6 12v.01M8.6 15.75v.01\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-vote": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh vote\"><title>Yuh vote</title><path d=\"M4.25 12.5h15.5a1 1 0 0 1 1 1v5.25a1.5 1.5 0 0 1-1.5 1.5H4.75a1.5 1.5 0 0 1-1.5-1.5V13.5a1 1 0 0 1 1-1z\"/><path d=\"M7.25 12.5V4.75a1 1 0 0 1 1-1h7.5a1 1 0 0 1 1 1v7.75\"/><path d=\"M9.75 8l1.6 1.6l2.9-3.1\"/><path d=\"M9 16.4h6\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-letter": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh letter\"><title>Yuh letter</title><path d=\"M4.75 5h14.5a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14.5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z\"/><path d=\"M3.4 6.6l6.1 5.3M20.6 6.6l-6.1 5.3\"/><circle cx=\"12\" cy=\"13.1\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-blog": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh blog\"><title>Yuh blog</title><path d=\"M6.5 20.25h11a2 2 0 0 0 2-2V5.75a2 2 0 0 0-2-2h-11a2 2 0 0 0-2 2v12.5a2 2 0 0 0 2 2z\"/><path d=\"M8.25 12.75h7.5M8.25 16.25h4.5\"/><circle cx=\"9.4\" cy=\"8.4\" r=\"1.65\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M13.25 8.4h2.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-feedback": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh feedback\"><title>Yuh feedback</title><path d=\"M5.5 4h13a1.75 1.75 0 0 1 1.75 1.75v9.5A1.75 1.75 0 0 1 18.5 17h-6.75L7.75 20.5V17H5.5a1.75 1.75 0 0 1-1.75-1.75v-9.5A1.75 1.75 0 0 1 5.5 4z\"/><path d=\"M8.5 12.75l5.6-5.6a1.24 1.24 0 0 1 1.75 1.75l-5.6 5.6l-2.25.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-check": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh check\"><title>Yuh check</title><path d=\"M12 2.75l7.5 2.75v5.75c0 4.6-3 8.1-7.5 10c-4.5-1.9-7.5-5.4-7.5-10V5.5z\"/><circle cx=\"11.4\" cy=\"10.9\" r=\"3\"/><path d=\"M13.6 13.1l2.15 2.15\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-vids": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh vids\"><title>Yuh vids</title><path d=\"M5 7.5h14a2 2 0 0 1 2 2v8.75a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8.75a2 2 0 0 1 2 -2z\"/><path d=\"M6 4.25h12\"/><path d=\"M9.68 10.78l5.28 3.12l-5.28 3.12z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-glints": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh glints\"><title>Yuh glints</title><path d=\"M8.5 2.75h7a2.25 2.25 0 0 1 2.25 2.25v14a2.25 2.25 0 0 1 -2.25 2.25h-7a2.25 2.25 0 0 1 -2.25 -2.25v-14a2.25 2.25 0 0 1 2.25 -2.25z\"/><path d=\"M12 7.9c0.53 2.87 1.23 3.57 4.1 4.1c-2.87 0.53 -3.57 1.23 -4.1 4.1c-0.53 -2.87 -1.23 -3.57 -4.1 -4.1c2.87 -0.53 3.57 -1.23 4.1 -4.1z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-vista": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh vista\"><title>Yuh vista</title><path d=\"M4.75 6h14.5a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14.5a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z\"/><path d=\"M3 15.5l4.75-4.25l3.75 3.25l3.25-2.75l6.25 4.25\"/><circle cx=\"16.25\" cy=\"9.4\" r=\"1.35\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-sagas": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh sagas\"><title>Yuh sagas</title><path d=\"M5 4h14a2 2 0 0 1 2 2v12.25a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-12.25a2 2 0 0 1 2 -2z\"/><path d=\"M3 9.25h18M9 4.25L7.25 9M15 4.25L13.25 9\"/><path d=\"M9.92 12.02l4.62 2.73l-4.62 2.73z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-yarns": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh yarns\"><title>Yuh yarns</title><path d=\"M12 3a9 9 0 1 1-6.4 2.7\"/><path d=\"M7.75 12a4.25 4.25 0 1 1 2.6 3.9\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-lessons": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh lessons\"><title>Yuh lessons</title><path d=\"M4.5 3.75h15a1.75 1.75 0 0 1 1.75 1.75v9a1.75 1.75 0 0 1 -1.75 1.75h-15a1.75 1.75 0 0 1 -1.75 -1.75v-9a1.75 1.75 0 0 1 1.75 -1.75z\"/><path d=\"M10 7.4l4.4 2.6l-4.4 2.6z\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 16.25v1.5M12 17.75l-3.25 3M12 17.75l3.25 3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-courses": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh courses\"><title>Yuh courses</title><path d=\"M12 3.25l9 4.25l-9 4.25l-9-4.25z\"/><path d=\"M3 12l9 4.25L21 12M3 16.5l9 4.25l9-4.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-step": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh step\"><title>Yuh step</title><path d=\"M3 20h5v-4.75h5V10.5h5V5.75h3\"/><circle cx=\"10.25\" cy=\"8.5\" r=\"1.9\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-bit": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh bit\"><title>Yuh bit</title><path d=\"M2.75 12h2M19.25 12h2\"/><path d=\"M9.4 4.75h5.2a1.9 1.9 0 0 1 1.9 1.9v10.7a1.9 1.9 0 0 1 -1.9 1.9h-5.2a1.9 1.9 0 0 1 -1.9 -1.9v-10.7a1.9 1.9 0 0 1 1.9 -1.9z\"/><path d=\"M9.92 9.27l4.62 2.73l-4.62 2.73z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-set": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh set\"><title>Yuh set</title><path d=\"M4.15 7.5h1.45a1.4 1.4 0 0 1 1.4 1.4v6.2a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-6.2a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M11.275 7.5h1.45a1.4 1.4 0 0 1 1.4 1.4v6.2a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-6.2a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M18.4 7.5h1.45a1.4 1.4 0 0 1 1.4 1.4v6.2a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-6.2a1.4 1.4 0 0 1 1.4 -1.4z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "g-yuh-set": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"G yuh set\"><title>G yuh set</title><path d=\"M4.15 3.75h1.45a1.4 1.4 0 0 1 1.4 1.4v3.45a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-3.45a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M11.275 3.75h1.45a1.4 1.4 0 0 1 1.4 1.4v3.45a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-3.45a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M18.4 3.75h1.45a1.4 1.4 0 0 1 1.4 1.4v3.45a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-3.45a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M4.15 14h1.45a1.4 1.4 0 0 1 1.4 1.4v3.45a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-3.45a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M11.275 14h1.45a1.4 1.4 0 0 1 1.4 1.4v3.45a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-3.45a1.4 1.4 0 0 1 1.4 -1.4z\"/><path d=\"M18.4 14h1.45a1.4 1.4 0 0 1 1.4 1.4v3.45a1.4 1.4 0 0 1 -1.4 1.4h-1.45a1.4 1.4 0 0 1 -1.4 -1.4v-3.45a1.4 1.4 0 0 1 1.4 -1.4z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-drop": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh drop\"><title>Yuh drop</title><path d=\"M12 2.75c3.5 4.2 6.5 7.6 6.5 11.4a6.5 6.5 0 0 1-13 0c0-3.8 3-7.2 6.5-11.4z\"/><path d=\"M9.92 11.37l4.62 2.73l-4.62 2.73z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-edit": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh edit\"><title>Yuh edit</title><path d=\"M3 17h18M3 20.25h11\"/><path d=\"M8.75 13.5l.7-3.3l6.6-6.6a1.8 1.8 0 0 1 2.6 2.6l-6.6 6.6z\"/><circle cx=\"18\" cy=\"17\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-duet": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh duet\"><title>Yuh duet</title><path d=\"M4.75 4h14.5a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2z\"/><path d=\"M12 4v16\"/><circle cx=\"7.4\" cy=\"9.9\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M5.1 16c.25-1.9 1-2.75 2.3-2.75s2.05.85 2.3 2.75\"/><circle cx=\"16.6\" cy=\"9.9\" r=\"1.75\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M14.3 16c.25-1.9 1-2.75 2.3-2.75s2.05.85 2.3 2.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-go": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh go\"><title>Yuh go</title><path d=\"M5.25 3.25h13.5a2.25 2.25 0 0 1 2.25 2.25v13a2.25 2.25 0 0 1 -2.25 2.25h-13.5a2.25 2.25 0 0 1 -2.25 -2.25v-13a2.25 2.25 0 0 1 2.25 -2.25z\"/><circle cx=\"10.25\" cy=\"9.75\" r=\"2.1\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M6.25 17.5c.4-2.8 1.8-4.1 4-4.1c1.35 0 2.4.5 3.1 1.5\"/><path d=\"M16.35 13.5h3.05a1.6 1.6 0 0 1 1.6 1.6v4.05a1.6 1.6 0 0 1 -1.6 1.6h-3.05a1.6 1.6 0 0 1 -1.6 -1.6v-4.05a1.6 1.6 0 0 1 1.6 -1.6z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "g-yuh-go": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"G yuh go\"><title>G yuh go</title><path d=\"M5.25 3.25h13.5a2.25 2.25 0 0 1 2.25 2.25v13a2.25 2.25 0 0 1 -2.25 2.25h-13.5a2.25 2.25 0 0 1 -2.25 -2.25v-13a2.25 2.25 0 0 1 2.25 -2.25z\"/><path d=\"M12 3.25v17.5M3 12h18\"/><circle cx=\"7.5\" cy=\"7.6\" r=\"1.55\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"16.5\" cy=\"7.6\" r=\"1.55\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"7.5\" cy=\"16.4\" r=\"1.55\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"16.5\" cy=\"16.4\" r=\"1.55\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-hop": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh hop\"><title>Yuh hop</title><circle cx=\"4.75\" cy=\"18\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"19.25\" cy=\"18\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M5.25 13.25C6.5 7.5 9 4.75 12 4.75c2.75 0 5 2.3 6.4 7\"/><path d=\"M20.6 8.9l-2.1 3.1l-3.3-1.8\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-pub": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh pub\"><title>Yuh pub</title><circle cx=\"12\" cy=\"9\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M7.75 20.25c.35-4.1 1.75-6 4.25-6s3.9 1.9 4.25 6\"/><path d=\"M7.6 13.4a6.25 6.25 0 1 1 8.8 0\"/><path d=\"M4.6 15.75a10 10 0 0 1-1.85-6M19.4 15.75a10 10 0 0 0 1.85-6\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-meet": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh meet\"><title>Yuh meet</title><circle cx=\"6.25\" cy=\"7\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.75\" cy=\"7\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M2.75 18.75c.3-4 1.4-6 3.5-6c2.4 0 3.1 2.75 5.75 2.75s3.35-2.75 5.75-2.75c2.1 0 3.2 2 3.5 6\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-exchange": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh exchange\"><title>Yuh exchange</title><circle cx=\"4.75\" cy=\"7.75\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M9 7.75h11.5M17 4.25l3.5 3.5l-3.5 3.5\"/><path d=\"M12 13.75v6.5M8.75 17h6.5\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-exchanges": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh exchanges\"><title>Yuh exchanges</title><path d=\"M5.25 3.5h13.5a2.25 2.25 0 0 1 2.25 2.25v12.5a2.25 2.25 0 0 1 -2.25 2.25h-13.5a2.25 2.25 0 0 1 -2.25 -2.25v-12.5a2.25 2.25 0 0 1 2.25 -2.25z\"/><path d=\"M7 9.5h10l-2.5-2.5M17 14.5H7L9.5 17\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-invites": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh invites\"><title>Yuh invites</title><path d=\"M20.75 13V7a2 2 0 0 0-2-2H4.75a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2H11.5\"/><path d=\"M3.25 6.25L11.75 12.5l8.5-6.25\"/><circle cx=\"17.25\" cy=\"17.75\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-interests": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh interests\"><title>Yuh interests</title><path d=\"M12 12C9.6 9.6 8.9 8.3 8.9 6.2C8.9 4.3 10.2 2.9 12 2.9C13.8 2.9 15.1 4.3 15.1 6.2C15.1 8.3 14.4 9.6 12 12zM12 12C14.4 9.6 15.7 8.9 17.8 8.9C19.7 8.9 21.1 10.2 21.1 12C21.1 13.8 19.7 15.1 17.8 15.1C15.7 15.1 14.4 14.4 12 12zM12 12C14.4 14.4 15.1 15.7 15.1 17.8C15.1 19.7 13.8 21.1 12 21.1C10.2 21.1 8.9 19.7 8.9 17.8C8.9 15.7 9.6 14.4 12 12zM12 12C9.6 14.4 8.3 15.1 6.2 15.1C4.3 15.1 2.9 13.8 2.9 12C2.9 10.2 4.3 8.9 6.2 8.9C8.3 8.9 9.6 9.6 12 12z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-connect": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh connect\"><title>Yuh connect</title><circle cx=\"4.75\" cy=\"12\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"19.25\" cy=\"12\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M6.75 6.6a8.2 8.2 0 0 1 10.5 0M6.75 17.4a8.2 8.2 0 0 0 10.5 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-spotlight": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh spotlight\"><title>Yuh spotlight</title><path d=\"M9.25 3.25h5.5M8.5 7L4.25 17.5M15.5 7l4.25 10.5\"/><circle cx=\"12\" cy=\"10.75\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.5 20.25c.35-3.4 1.45-5 3.5-5s3.15 1.6 3.5 5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-turn": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh turn\"><title>Yuh turn</title><path d=\"M20.25 12a8.25 8.25 0 0 1-12.4 7.15L3.75 20.25l1.1-4.1A8.25 8.25 0 1 1 20.25 12z\"/><path d=\"M8.5 12h6.25M12.25 9.25L15 12l-2.75 2.75\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-kin": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh kin\"><title>Yuh kin</title><circle cx=\"12\" cy=\"5\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"5.5\" cy=\"16.25\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.5\" cy=\"16.25\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M8.9 6.9a7.6 7.6 0 0 0-3.9 5.6M15.1 6.9a7.6 7.6 0 0 1 3.9 5.6M8.6 18.9a7.7 7.7 0 0 0 6.8 0\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-space": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh space\"><title>Yuh space</title><path d=\"M3 11.5L12 4l9 7.5\"/><path d=\"M5.25 9.75v9a1.5 1.5 0 0 0 1.5 1.5h10.5a1.5 1.5 0 0 0 1.5-1.5v-9\"/><circle cx=\"9.1\" cy=\"13\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"14.9\" cy=\"13\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M6.9 17.5c.25-1.4 1-2 2.2-2s1.95.6 2.2 2M12.7 17.5c.25-1.4 1-2 2.2-2s1.95.6 2.2 2\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-atlas": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh atlas\"><title>Yuh atlas</title><path d=\"M12 21c4.3-4.5 6.75-7.9 6.75-11.1a6.75 6.75 0 0 0-13.5 0C5.25 13.1 7.7 16.5 12 21z\"/><path d=\"M5.4 9.75h13.2\"/><path d=\"M12 3.25c1.6 1.8 2.3 4 2.3 6.5s-.7 4.7-2.3 6.5c-1.6-1.8-2.3-4-2.3-6.5s.7-4.7 2.3-6.5z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-roots": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh roots\"><title>Yuh roots</title><path d=\"M12 13.5V8.75\"/><path d=\"M12 8.75C12 5.5 9.75 3.5 6 3.5C6 7 8.25 8.75 12 8.75zM12 10.25c0-2.6 1.8-4.25 5.25-4.25c0 2.9-1.9 4.25-5.25 4.25z\"/><path d=\"M3.5 13.5h17\"/><path d=\"M12 13.5v7M12 14.5c-1 2.5-2.9 3.75-5.5 4.25M12 14.5c1 2.5 2.9 3.75 5.5 4.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-lingo": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh lingo\"><title>Yuh lingo</title><circle cx=\"7\" cy=\"8.25\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M2.75 19.25c.4-4.2 1.9-6.1 4.25-6.1s3.85 1.9 4.25 6.1\"/><path d=\"M13.25 9.75a3.25 3.25 0 0 1 0 4.5M16 7a7 7 0 0 1 0 10M18.75 4.25a11 11 0 0 1 0 15.5\"/></svg>",
+    "mirrorInRtl": true
+  },
+  "yuh-daily": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh daily\"><title>Yuh daily</title><path d=\"M4 9.25h12.5v5.5a4.5 4.5 0 0 1-4.5 4.5H8.5a4.5 4.5 0 0 1-4.5-4.5z\"/><path d=\"M16.5 10.75h1.25a2.75 2.75 0 0 1 0 5.5h-1.5\"/><path d=\"M8 6.25V4M12.5 6.25V4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-discoveries": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh discoveries\"><title>Yuh discoveries</title><circle cx=\"10.75\" cy=\"10.75\" r=\"7\"/><path d=\"M15.9 15.9l4.85 4.85\"/><path d=\"M10.75 6.85c0.51 2.73 1.17 3.39 3.9 3.9c-2.73 0.51 -3.39 1.17 -3.9 3.9c-0.51 -2.73 -1.17 -3.39 -3.9 -3.9c2.73 -0.51 3.39 -1.17 3.9 -3.9z\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-topic": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh topic\"><title>Yuh topic</title><path d=\"M9.25 3.75L7.5 20.25M16.5 3.75l-1.75 16.5M4.25 8.75H20.5M3.5 15.25h16.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-lite": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh lite\"><title>Yuh lite</title><path d=\"M4.25 19.75c1.4-4 3.7-7.2 7.25-9.75\"/><path d=\"M6.6 15.9C5.2 9 9.5 4 20 3.75c.4 9-3.9 14-10.9 13.4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-day": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh day\"><title>Yuh day</title><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4\"/><path d=\"M8.2 12h7.6\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "pay-card": {
+    "group": "pay",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Pay card\"><title>Pay card</title><path d=\"M4.75 5h14.5a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14.5a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2z\"/><path d=\"M3 9.75h18M6.5 15h4\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "pay-bank": {
+    "group": "pay",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Pay bank\"><title>Pay bank</title><path d=\"M3.75 9.5L12 4l8.25 5.5z\"/><path d=\"M6.25 12.75v4M12 12.75v4M17.75 12.75v4M3.75 20h16.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "pay-mobile": {
+    "group": "pay",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Pay mobile\"><title>Pay mobile</title><path d=\"M4.75 2.75h6a2 2 0 0 1 2 2v14.5a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-14.5a2 2 0 0 1 2 -2z\"/><path d=\"M6.5 17.75h2.5\"/><circle cx=\"18.25\" cy=\"12\" r=\"2.75\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "pay-receipt": {
+    "group": "pay",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Pay receipt\"><title>Pay receipt</title><path d=\"M5 3.75h14v16.75l-2.35-1.6l-2.3 1.6L12 18.9l-2.35 1.6l-2.3-1.6L5 20.5z\"/><path d=\"M8.75 8.25h6.5M8.75 12h6.5\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "pay-back": {
+    "group": "pay",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Pay back\"><title>Pay back</title><path d=\"M7.25 3.75L3.5 7.5l3.75 3.75\"/><path d=\"M3.75 7.5h10.5a6 6 0 0 1 0 12H8\"/><circle cx=\"4.75\" cy=\"19.5\" r=\"1.5\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": true
   }
 };
 

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "what": "A shop: everything one person offers on YuhShi, on one page (owner, 2026-12-24: the plain word Shop, no Yuh name). It is not a service of its own: each thing stays in YuhMarket, YuhStore, YuhWork, YuhLearn, YuhExplore or YuhEvents, with its own rules, price and checks.",
+  "decided": "owner, 2026-12-24: \"Go\" to a page for each shop, then \"Go\" to plain Shop",
+  "words": { "nameMin": 2, "nameMax": 40, "lineMax": 80, "aboutMax": 1000, "rule": "A person at YuhShi reads them before anyone sees them, and again when they are changed or reported. Until then the shop carries its owner's own name." },
+  "sections": ["market", "app", "work", "course", "experience", "event"],
+  "each": 6,
+  "never": ["how many people bought, saw or keep up", "ratings or a place in a list of shops", "anything across a block", "a price on yuhshi.com"],
+  "onSite": { "default": false, "listMax": 200, "cacheSeconds": 300, "rule": "Off until its owner turns it on, and only once its words are approved. It shows only what each maker put on yuhshi.com, one by one." },
+  "reasons": ["misleading", "contact", "not-theirs", "unkind", "unclear"]
+}

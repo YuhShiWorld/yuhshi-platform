@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { support as S } from '@yuhshi/registers/support';
 import { PublicPage } from '../../../../components/PublicPage';
@@ -21,7 +22,7 @@ export default async function Case({ params, searchParams }: { params: Promise<{
       {!c ? (
         <>
           <p className="notice" role="status">{r && !r.ok && !r.missing ? r.message : 'This conversation isn’t available. Check that you opened the whole link.'}</p>
-          <p className="note"><a href={`/${lang}/support`}>Write to YuhSupport</a></p>
+          <p className="note"><a href={`${siteFolder(lang)}/support`}>Write to YuhSupport</a></p>
         </>
       ) : (
         <>
@@ -59,7 +60,7 @@ export default async function Case({ params, searchParams }: { params: Promise<{
             {problem ? <p className="error" role="alert">{problem}</p> : null}
             <div><button type="submit" className="primary">Send</button></div>
           </form>
-          <p className="note"><a href={`/${lang}/support/case?key=${encodeURIComponent(key!)}`}>Look for an answer</a></p>
+          <p className="note"><a href={`${siteFolder(lang)}/support/case?key=${encodeURIComponent(key!)}`}>Look for an answer</a></p>
         </>
       )}
     </PublicPage>

@@ -105,4 +105,15 @@ describe('captions and names in a G-YuhGo', () => {
       expect(t === Math.ceil(tall) + 4 || (!g.scroll && g.h + t - tall >= 20)).toBe(true);
     }
   });
+  it('over the pictures, a notice is one short line and a name keeps its own direction', () => {
+    const f = src('src/calls/CallCaptions.tsx');
+    expect(f).toMatch(/numberOfLines=\{compact \? 1 : undefined\}/);
+    expect(f).toMatch(/compact \? shortNote : note/);
+    for (const k of ['call.captionsNoSpeechShort', 'call.captionsMicOffShort'] as const) {
+      expect((en as Record<string, string>)[k]).toBeTruthy();
+      expect((ar as Record<string, string>)[k]).toBeTruthy();
+      expect((en as Record<string, string>)[k]!.length).toBeLessThan(48);
+    }
+    expect(src('src/calls/GroupStage.tsx')).toMatch(/dir: 'auto'/);
+  });
 });

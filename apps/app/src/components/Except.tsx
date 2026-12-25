@@ -3,7 +3,8 @@
  * who can't watch"; once chosen it shows the count ("Except 2 people"). The list is the people you keep up with and
  * your YuhConnect connections; nobody is told they were left out.
  */
-import { useEffect, useState } from 'react';
+import { CouldntLoad } from './CouldntLoad';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Button, handleText, Row, Skeleton, Text } from '@yuhshi/ui';
@@ -35,12 +36,17 @@ function ExceptSheet({ chosen, onChange, onClose, testID }: { chosen: string[]; 
   const { w, session } = useApp();
   const [people, setPeople] = useState<ExceptPerson[] | null>(null);
   const [picked, setPicked] = useState<string[]>(chosen);
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
     void Promise.all([session.api.get<{ keepingUpWith: ExceptPerson[] }>('/v1/me/keep-up'), session.api.get<{ friends: ExceptPerson[] }>('/v1/friends')]).then(([k, f]) => {
-      const all = [...(k.ok ? k.data.keepingUpWith : []), ...(f.ok ? f.data.friends : [])];
+      // Someone missing here could be let see a post by mistake, so half a list is not shown as the whole one.
+      if (!k.ok || !f.ok) return setFailed(true);
+      const all = [...k.data.keepingUpWith, ...f.data.friends];
       setPeople([...new Map(all.map((p) => [p.userId, p])).values()]);
     });
   }, [session]);
+  useEffect(load, [load]);
   return (
     <AppSheet
       open
@@ -61,7 +67,7 @@ function ExceptSheet({ chosen, onChange, onClose, testID }: { chosen: string[]; 
     >
       <View style={{ gap: space.sm }}>
         <Text variant="body.secondary" tone="secondary">{w.t('except.intro')}</Text>
-        {people === null ? (
+        {people === null ? failed ? <CouldntLoad onRetry={load} testID={`${testID}-problem`} /> : (
           <Skeleton shape="list" />
         ) : people.length === 0 ? (
           <Text variant="body.secondary" tone="secondary" testID={`${testID}-none`}>{w.t('except.none')}</Text>

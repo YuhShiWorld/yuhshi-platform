@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import * as emblemDark from '@yuhshi/brand/svg/emblem-dark';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { passportSvg, type CoverId } from '@yuhshi/registers/invites';
 import { isCode } from '@yuhshi/registers/links';
 import { parts } from '@yuhshi/tokens';
@@ -41,7 +41,7 @@ export default async function InvitePage({ params }: Props) {
           <p>This passport is blank, and it is yours to fill. On YuhShi you meet people in other countries, one at a time.</p>
           <p><a className="button primary" href={`${app}?invite=${code}`}>Take the passport and join</a></p>
           <p className="blog-meta">YuhShi is for adults and free to join. {v.name ?? 'The person who invited you'} isn’t told that you opened this, or that you joined, unless you choose to say so.</p>
-          <p className="blog-meta">Something wrong with this note? <a href={`/${lang}/contact`}>Tell us</a></p>
+          <p className="blog-meta">Something wrong with this note? <a href={`${siteFolder(lang)}/contact`}>Tell us</a></p>
         </div>
       </div>
     </ItemFrame>

@@ -3,19 +3,19 @@ import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
-import { languageCodes, reportReason, safety } from '@yuhshi/registers';
+import { languageCodes } from '@yuhshi/registers';
 import { events as E } from '@yuhshi/registers/events';
-import { canOpen, endsBy, explore as X, overlaps, remindersDue, timeAllowed, type ExploreAudience } from '@yuhshi/registers/explore';
+import { canOpen, explore as X, overlaps, remindersDue, timeAllowed, type ExploreAudience } from '@yuhshi/registers/explore';
 import { NOTIFICATION_KINDS, type NotificationKind } from '@yuhshi/registers/notifications';
-import { now as NOW } from '@yuhshi/registers/now';
 import { requireSession } from '../auth';
 import { backUntil, cancelOrder, priceHere } from '../learn-sales';
 import { livePicture, pruneLive, sendLivePicture, sendPicture } from '../live-pictures';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
-import { clearBetween, notify, type Link } from './notifications';
+import { notify, type Link } from './notifications';
 import { offPlatform, people } from './posts';
-import { roomPass, roomServer, tellRoomServer } from './rooms';
+import { hostedTimes, isOn, isOver, overAt, stageRoom } from '../stage-room';
+import { tellRoomServer } from './rooms';
 import { blockedEitherWay } from './safety';
 
 /**
@@ -56,9 +56,9 @@ async function seatsTaken(db: Db, sessionId: string, hostId: string): Promise<nu
   return Number((await db.query<{ n: number | string }>(`SELECT count(*) AS n FROM explore_people p WHERE session_id = $1 AND ${SEATED}`, [sessionId, hostId]))[0]?.n ?? 0);
 }
 /** When a session is over at the latest, whether or not anyone closed it. */
-export const overBy = (s: { starts_at: string | Date; minutes: number }) => endsBy({ startsAt: new Date(s.starts_at), minutes: s.minutes });
-const over = (x: Experience, s: Session, now: Date) => Boolean(s.ended_at) || now > overBy({ starts_at: s.starts_at, minutes: x.minutes });
-const isLive = (x: Experience, s: Session, now: Date) => Boolean(s.started_at && !s.cancelled_at && !over(x, s, now));
+export const overBy = overAt;
+const over = (x: Experience, s: Session, now: Date) => isOver({ ...s, minutes: x.minutes }, now);
+const isLive = (x: Experience, s: Session, now: Date) => isOn({ ...s, minutes: x.minutes }, now);
 
 /** The host; anyone for public; people who keep up both ways for Keep ups only; never across a block. */
 async function maySee(db: Db, x: Experience, userId: string): Promise<boolean> {
@@ -176,32 +176,6 @@ async function view(ctx: AppContext, x: Experience, userId: string, only?: 'book
   };
 }
 
-async function roomView(ctx: AppContext, x: Experience, s: Session, userId: string) {
-  const rows = await ctx.db.query<Person>('SELECT * FROM explore_people WHERE session_id = $1 AND joined_at IS NOT NULL AND left_at IS NULL AND removed_at IS NULL', [s.id]);
-  const own = x.host_id === userId;
-  const stage = rows.filter((r) => r.on_stage || r.user_id === x.host_id);
-  const hands = own ? rows.filter((r) => r.hand_at && !r.on_stage && r.user_id !== x.host_id).sort((a, b) => new Date(a.hand_at!).getTime() - new Date(b.hand_at!).getTime()) : [];
-  const found = await people(ctx.db, [...new Set([...stage, ...hands].map((r) => r.user_id))], ctx.now());
-  const say = (r: Person) => {
-    const p = found.get(r.user_id);
-    return { userId: r.user_id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null, isHost: r.user_id === x.host_id, isYou: r.user_id === userId };
-  };
-  const me = rows.find((r) => r.user_id === userId);
-  return {
-    eventId: s.id,
-    title: x.title,
-    live: isLive(x, s, ctx.now()),
-    youAreHost: own,
-    youInRoom: Boolean(me),
-    youOnStage: Boolean(me && (me.on_stage || own)),
-    yourHand: Boolean(me?.hand_at),
-    youInvited: Boolean(me?.invited_at && !me.on_stage),
-    stage: stage.sort((a, b) => Number(b.user_id === x.host_id) - Number(a.user_id === x.host_id)).map(say),
-    hands: hands.map(say),
-    inRoom: own ? rows.length : null,
-  };
-}
-
 type Fields = { title: string; about: string | null; kind: string; place: string | null; language: string | null; minutes: number; group_size: number; ready: string[]; price_cents: number | null; audience: ExploreAudience };
 /** Checks and tidies what a host typed, or says which field is wrong and why. */
 function fieldsFrom(b: Record<string, unknown>): Fields | { field: string; problem: string } {
@@ -265,14 +239,14 @@ export function exploreModule(ctx: AppContext) {
       const startsAt = typeof raw === 'string' ? new Date(raw) : new Date(NaN);
       const now = ctx.now();
       if (Number.isNaN(startsAt.getTime()) || !timeAllowed(startsAt, now)) return (fail(reply, 'invalid', `Choose a time from ${X.times.aheadMinutes} minutes to ${X.times.aheadDays} days from now.`, { field: 'startsAt' }), null);
-      const others = await ctx.db.query<{ id: string; experience_id: string; starts_at: string | Date; minutes: number }>('SELECT s.id, s.experience_id, s.starts_at, x.minutes FROM explore_sessions s JOIN explore_experiences x ON x.id = s.experience_id WHERE x.host_id = $1 AND s.cancelled_at IS NULL AND s.ended_at IS NULL AND s.starts_at > $2', [x.host_id, new Date(now.getTime() - PAST).toISOString()]);
-      if (others.some((o) => o.id !== except && overlaps({ startsAt, minutes: x.minutes }, { startsAt: new Date(o.starts_at), minutes: o.minutes }))) return (fail(reply, 'conflict', 'You are already hosting at that time.', { field: 'startsAt' }), null);
-      if (!except && x.id && others.filter((o) => o.experience_id === x.id && new Date(o.starts_at) > now).length >= X.times.upcomingPerExperience) return (fail(reply, 'rateLimited', `You can have up to ${X.times.upcomingPerExperience} times ahead.`, { field: 'startsAt' }), null);
+      const others = await hostedTimes(ctx.db, x.host_id, new Date(now.getTime() - PAST));
+      if (others.some((o) => o.id !== except && overlaps({ startsAt, minutes: x.minutes }, o))) return (fail(reply, 'conflict', 'You are already hosting at that time.', { field: 'startsAt' }), null);
+      if (!except && x.id && others.filter((o) => o.of === x.id && o.startsAt > now).length >= X.times.upcomingPerExperience) return (fail(reply, 'rateLimited', `You can have up to ${X.times.upcomingPerExperience} times ahead.`, { field: 'startsAt' }), null);
       return startsAt;
     }
 
     // What you can book (soonest first; one kind, place or language), what you booked, or what you host.
-    app.get<{ Querystring: { view?: string; kind?: string; place?: string; language?: string } }>('/v1/explore/experiences', async (req, reply) => {
+    app.get<{ Querystring: { view?: string; kind?: string; place?: string; language?: string; host?: string } }>('/v1/explore/experiences', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const now = ctx.now();
@@ -284,8 +258,8 @@ export function exploreModule(ctx: AppContext) {
       else
         rows = await ctx.db.query<Experience>(
           `SELECT x.* FROM explore_experiences x JOIN (SELECT experience_id, min(starts_at) AS first FROM explore_sessions WHERE cancelled_at IS NULL AND ended_at IS NULL AND started_at IS NULL AND starts_at > $1 GROUP BY experience_id) n ON n.experience_id = x.id
-           WHERE x.closed_at IS NULL AND x.host_id <> $2 AND ($3::text IS NULL OR x.kind = $3) AND ($4::text IS NULL OR x.place = $4) AND ($5::text IS NULL OR x.language = $5) ORDER BY n.first, x.id LIMIT 300`,
-          [now.toISOString(), m.id, req.query.kind || null, req.query.place || null, req.query.language || null],
+           WHERE x.closed_at IS NULL AND ($6::text IS NULL AND x.host_id <> $2 OR x.host_id = $6) AND ($3::text IS NULL OR x.kind = $3) AND ($4::text IS NULL OR x.place = $4) AND ($5::text IS NULL OR x.language = $5) ORDER BY n.first, x.id LIMIT 300`,
+          [now.toISOString(), m.id, req.query.kind || null, req.query.place || null, req.query.language || null, req.query.host || null],
         );
       const out = [];
       for (const x of rows) {
@@ -459,170 +433,29 @@ export function exploreModule(ctx: AppContext) {
       return (await sendPicture(ctx, reply, await livePicture(ctx, r.x.id, 'event', r.x.host_id === r.m.id), Number(req.query.w))) ?? fail(reply, 'notFound', 'There is no cover.');
     });
 
-    // ---- The room (a YuhEvent's, at this address) ----
-    async function enter(r: { m: Member; x: Experience; s: Session }, reply: FastifyReply) {
-      await ctx.db.query(
-        `INSERT INTO explore_people (session_id, user_id, joined_at, on_stage) VALUES ($1, $2, $3, $4) ON CONFLICT (session_id, user_id) DO UPDATE SET joined_at = $3, left_at = NULL`,
-        [r.s.id, r.m.id, ctx.now().toISOString(), r.x.host_id === r.m.id],
-      );
-      return reply.send({ ok: true, room: await roomView(ctx, r.x, r.s, r.m.id) });
-    }
-    app.post('/v1/explore/sessions/:id/start', async (req, reply) => {
-      const r = await on(req, reply, true);
-      if (!r) return reply;
-      if (r.s.cancelled_at || over(r.x, r.s, ctx.now())) return fail(reply, 'conflict', 'This time has finished or been cancelled.');
-      if (!r.s.started_at) {
-        if (!canOpen({ startsAt: new Date(r.s.starts_at), minutes: r.x.minutes, now: ctx.now() })) return fail(reply, 'conflict', `You can open the room from ${E.hostOpensMinutesBefore} minutes before the start.`);
-        await ctx.db.query('UPDATE explore_sessions SET started_at = $2 WHERE id = $1', [r.s.id, ctx.now().toISOString()]);
-        r.s.started_at = ctx.now();
-        await tellGuests(ctx, 'explore-live', r.x, r.s);
-      }
-      return enter(r, reply);
+    // ---- The room (a YuhEvent's, at this address; ../stage-room.ts) ----
+    const { report } = stageRoom(app, ctx, {
+      base: '/v1/explore/sessions',
+      name: 'YuhExplore',
+      sessions: 'explore_sessions',
+      people: 'explore_people',
+      key: 'session_id',
+      reportKind: 'experience',
+      roomOf,
+      at: async (req, reply, hosting) => {
+        const r = await on(req, reply, hosting);
+        return r && { userId: r.m.id, ageChecked: Boolean(r.m.age_checked_at), id: r.s.id, hostId: r.x.host_id, title: r.x.title, minutes: r.x.minutes, starts_at: r.s.starts_at, started_at: r.s.started_at, ended_at: r.s.ended_at, cancelled_at: r.s.cancelled_at };
+      },
+      age: AGE,
+      mayEnter: async (r, me) => (me?.booked_at ? null : 'Book a place first.'),
+      opened: async (r) => {
+        const s = (await sessionOf(ctx.db, r.id))!;
+        await tellGuests(ctx, 'explore-live', (await experienceOf(ctx.db, s.experience_id))!, s);
+      },
     });
-    app.post('/v1/explore/sessions/:id/enter', async (req, reply) => {
-      const r = await on(req, reply);
-      if (!r) return reply;
-      if (!r.m.age_checked_at) return fail(reply, 'ageCheckNeeded', AGE);
-      if (!isLive(r.x, r.s, ctx.now())) return fail(reply, 'conflict', r.s.started_at ? 'This time has finished.' : "The host hasn't opened the room yet.");
-      const me = await personOf(ctx.db, r.s.id, r.m.id);
-      if (me?.removed_at) return fail(reply, 'forbidden', REFUSED.removed);
-      if (r.x.host_id !== r.m.id && !me?.booked_at) return fail(reply, 'forbidden', 'Book a place first.');
-      return enter(r, reply);
-    });
-    async function inside(req: FastifyRequest, reply: FastifyReply, hosting = false): Promise<{ m: Member; x: Experience; s: Session; me: Person } | null> {
-      const r = await on(req, reply, hosting);
-      if (!r) return null;
-      const me = await personOf(ctx.db, r.s.id, r.m.id);
-      if (!me?.joined_at || me.left_at || me.removed_at || !isLive(r.x, r.s, ctx.now())) return (fail(reply, 'conflict', 'You are not in this room right now.'), null);
-      return { ...r, me };
-    }
-    const room = async (reply: FastifyReply, r: { m: Member; x: Experience; s: Session }) => reply.send({ ok: true, room: await roomView(ctx, r.x, r.s, r.m.id) });
-    const speak = (s: Session, identity: string, yes: boolean) => tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity, permission: { canPublish: yes, canSubscribe: true, canPublishData: yes } });
-
-    app.get('/v1/explore/sessions/:id/room', async (req, reply) => {
-      const r = await on(req, reply);
-      return r ? room(reply, r) : reply;
-    });
-    // A short pass to the room server: people on stage may send picture and sound, everyone else only receives.
-    app.get('/v1/explore/sessions/:id/pass', async (req, reply) => {
-      const r = await inside(req, reply);
-      if (!r) return reply;
-      const server = await roomServer(ctx);
-      if (!server) return fail(reply, 'unavailable', 'YuhExplore rooms are not open yet. Try again soon.');
-      const name = (await people(ctx.db, [r.m.id], ctx.now())).get(r.m.id)?.displayName ?? undefined;
-      const speaks = r.me.on_stage || r.x.host_id === r.m.id;
-      const pass = roomPass({ key: server.key, secret: server.secret, identity: r.m.id, name, room: roomOf(r.s.id), grants: { roomJoin: true, canPublish: speaks, canSubscribe: true, canPublishData: speaks }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });
-      return reply.send({ ok: true, url: server.url, speaks, ...pass });
-    });
-    app.post<{ Params: { id: string }; Body: { up?: unknown } }>('/v1/explore/sessions/:id/hand', async (req, reply) => {
-      const r = await inside(req, reply);
-      if (!r) return reply;
-      if (r.me.on_stage) return fail(reply, 'conflict', 'You are already on stage.');
-      await ctx.db.query('UPDATE explore_people SET hand_at = $3 WHERE session_id = $1 AND user_id = $2', [r.s.id, r.m.id, req.body?.up === false ? null : ctx.now().toISOString()]);
-      return room(reply, r);
-    });
-    app.post<{ Params: { id: string }; Body: { userId?: unknown; action?: unknown } }>('/v1/explore/sessions/:id/stage', async (req, reply) => {
-      const r = await inside(req, reply, true);
-      if (!r) return reply;
-      const target = String(req.body?.userId ?? '');
-      const them = target && target !== r.m.id ? await personOf(ctx.db, r.s.id, target) : null;
-      if (!them?.joined_at || them.left_at || them.removed_at) return fail(reply, 'invalid', 'Choose someone in the room.', { field: 'userId' });
-      if (req.body?.action === 'remove') {
-        await ctx.db.query('UPDATE explore_people SET on_stage = false, invited_at = NULL, hand_at = NULL WHERE session_id = $1 AND user_id = $2', [r.s.id, target]);
-        await speak(r.s, target, false);
-      } else await ctx.db.query('UPDATE explore_people SET invited_at = $3 WHERE session_id = $1 AND user_id = $2', [r.s.id, target, ctx.now().toISOString()]);
-      return room(reply, r);
-    });
-    // Nobody is seen or heard before saying yes. The whole group fits on the stage, so it is never full.
-    app.post<{ Params: { id: string }; Body: { yes?: unknown } }>('/v1/explore/sessions/:id/stage/answer', async (req, reply) => {
-      const r = await inside(req, reply);
-      if (!r) return reply;
-      if (!r.me.invited_at) return fail(reply, 'conflict', 'Nobody has invited you on stage.');
-      const yes = req.body?.yes === true;
-      await ctx.db.query('UPDATE explore_people SET on_stage = $3, invited_at = NULL, hand_at = NULL WHERE session_id = $1 AND user_id = $2', [r.s.id, r.m.id, yes]);
-      if (yes) await speak(r.s, r.m.id, true);
-      return room(reply, r);
-    });
-    app.post<{ Params: { id: string }; Body: { userId?: unknown } }>('/v1/explore/sessions/:id/remove', async (req, reply) => {
-      const r = await inside(req, reply, true);
-      if (!r) return reply;
-      const target = String(req.body?.userId ?? '');
-      if (!target || target === r.m.id || !(await personOf(ctx.db, r.s.id, target))) return fail(reply, 'invalid', 'Choose someone in the room.', { field: 'userId' });
-      await ctx.db.query('UPDATE explore_people SET removed_at = $3, on_stage = false, invited_at = NULL, hand_at = NULL, left_at = coalesce(left_at, $3) WHERE session_id = $1 AND user_id = $2', [r.s.id, target, ctx.now().toISOString()]);
-      await tellRoomServer(ctx, 'RemoveParticipant', { room: roomOf(r.s.id), identity: target });
-      return room(reply, r);
-    });
-    async function leave(x: Experience, s: Session, userId: string) {
-      await ctx.db.query('UPDATE explore_people SET left_at = $3, on_stage = $4, invited_at = NULL, hand_at = NULL WHERE session_id = $1 AND user_id = $2', [s.id, userId, ctx.now().toISOString(), x.host_id === userId]);
-      await tellRoomServer(ctx, 'RemoveParticipant', { room: roomOf(s.id), identity: userId });
-    }
-    app.post('/v1/explore/sessions/:id/leave', async (req, reply) => {
-      const r = await on(req, reply);
-      if (!r) return reply;
-      await leave(r.x, r.s, r.m.id);
-      return reply.send({ ok: true });
-    });
-    app.post('/v1/explore/sessions/:id/end', async (req, reply) => {
-      const r = await on(req, reply, true);
-      if (!r) return reply;
-      if (!r.s.started_at) return fail(reply, 'conflict', 'This has not started. Cancel the time instead.');
-      const now = ctx.now().toISOString();
-      await ctx.db.query('UPDATE explore_sessions SET ended_at = coalesce(ended_at, $2) WHERE id = $1', [r.s.id, now]);
-      await ctx.db.query('UPDATE explore_people SET left_at = coalesce(left_at, $2), invited_at = NULL, hand_at = NULL WHERE session_id = $1 AND joined_at IS NOT NULL', [r.s.id, now]);
-      await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(r.s.id) });
-      return reply.send({ ok: true });
-    });
-    /** Report the host or someone on stage; in the room, you leave it at once. */
-    async function report(r: { m: Member; x: Experience; s: Session | null }, body: { target?: unknown; reason?: unknown; note?: unknown; alsoBlock?: unknown; frames?: unknown } | undefined, reply: FastifyReply) {
-      const target = typeof body?.target === 'string' && body.target ? body.target : r.x.host_id;
-      const onStage = target === r.x.host_id || Boolean(r.s && (await personOf(ctx.db, r.s.id, target))?.on_stage);
-      if (target === r.m.id || !onStage) return fail(reply, 'invalid', 'Choose who you are reporting.', { field: 'target' });
-      const reason = reportReason(String(body?.reason ?? ''));
-      if (!reason) return fail(reply, 'invalid', 'Choose why you are reporting this.', { field: 'reason' });
-      const now = ctx.now();
-      const id = newId('report');
-      const keys: string[] = [];
-      for (const f of Array.isArray(body?.frames) && r.s ? body.frames.slice(0, NOW.safety.reportEvidenceSeconds) : []) {
-        if (typeof f !== 'string') continue;
-        const bytes = Uint8Array.from(Buffer.from(f.replace(/^data:image\/(jpeg|webp);base64,/, ''), 'base64'));
-        const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
-        const webp = bytes.length > 12 && Buffer.from(bytes.subarray(8, 12)).toString('ascii') === 'WEBP';
-        if (!(jpeg || webp) || bytes.length > 60_000) continue;
-        const key = `safety/now/${id}/${keys.length}`;
-        await ctx.files.put(key, bytes, jpeg ? 'image/jpeg' : 'image/webp');
-        keys.push(key);
-      }
-      const note = typeof body?.note === 'string' ? body.note.trim().slice(0, safety.noteMaxChars) : null;
-      await ctx.db.transaction(async (tx) => {
-        await tx.query('INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [id, r.m.id, target, 'experience', r.s?.id ?? r.x.id, reason.id, note || null, reason.queue, now.toISOString()]);
-        if (keys.length && r.s) await tx.query('INSERT INTO now_evidence (report_id, call_id, keys, created_at, delete_after) VALUES ($1, $2, $3, $4, $5)', [id, r.s.id, keys, now.toISOString(), new Date(now.getTime() + 90 * DAY).toISOString()]);
-        if (body?.alsoBlock === true) {
-          await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [r.m.id, target, now.toISOString()]);
-          await clearBetween(tx, r.m.id, target);
-        }
-      });
-      const me = r.s ? await personOf(ctx.db, r.s.id, r.m.id) : null;
-      if (r.s && me?.joined_at && !me.left_at) await leave(r.x, r.s, r.m.id);
-      return reply.send({ ok: true, reportId: id, evidence: keys.length });
-    }
     app.post<{ Params: { id: string }; Body: Record<string, unknown> }>('/v1/explore/experiences/:id/report', async (req, reply) => {
       const r = await at(req, reply);
-      return r ? report({ ...r, s: null }, req.body, reply) : reply;
-    });
-    app.post<{ Params: { id: string }; Body: Record<string, unknown> }>('/v1/explore/sessions/:id/report', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
-      const r = await on(req, reply);
-      return r ? report(r, req.body, reply) : reply;
-    });
-    app.post<{ Params: { id: string }; Body: { target?: unknown } }>('/v1/explore/sessions/:id/block', async (req, reply) => {
-      const r = await on(req, reply);
-      if (!r) return reply;
-      const target = typeof req.body?.target === 'string' && req.body.target ? req.body.target : r.x.host_id;
-      const known = target === r.x.host_id || Boolean(await personOf(ctx.db, r.s.id, target));
-      if (target === r.m.id || !known) return fail(reply, 'invalid', 'Choose who you want to block.', { field: 'target' });
-      await ctx.db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [r.m.id, target, ctx.now().toISOString()]);
-      await clearBetween(ctx.db, r.m.id, target);
-      await leave(r.x, r.s, r.m.id);
-      return reply.send({ ok: true });
+      return r ? report({ userId: r.m.id, hostId: r.x.host_id, id: null, about: r.x.id }, req.body, reply) : reply;
     });
   };
 }

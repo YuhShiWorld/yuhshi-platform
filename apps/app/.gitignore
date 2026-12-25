@@ -1,2 +1,5 @@
 dist/
 .expo/
+# Made by expo prebuild for each phone build (.github/workflows/phones.yml), never kept.
+android/
+ios/

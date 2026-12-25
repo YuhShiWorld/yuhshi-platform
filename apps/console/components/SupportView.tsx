@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { support as S } from '@yuhshi/registers/support';
 import { call } from '../lib/api';
+import { AboutSelects, aboutName, keyName, Resort, RoutesCard, useRoutes, type Names } from './SupportRouting';
 import { AssistSays, LivePanel, lineWords, PassOn, useLiveDesk, type About, type Helper, type Line } from './SupportLive';
 
 /**
@@ -13,15 +14,15 @@ type State = 'open' | 'answered' | 'closed';
 /** The three states in their order (steps), then the cases taken by you and those rated low to look at again. */
 type View = State | 'mine' | 'low';
 type Taken = 'you' | 'other' | null;
-type Listed = { id: string; number: string; topic: string; lang: string; urgent: boolean; signedIn: boolean; state: State; at: string; taken: Taken; stars: number | null };
+type Listed = { id: string; number: string; topic: string; service?: string | null; area?: string | null; fast?: boolean; country?: string | null; lang: string; urgent: boolean; signedIn: boolean; state: State; at: string; taken: Taken; stars: number | null };
 type Desk = { here: boolean; totals: Partial<Record<State | 'mine', number>>; rating: { cases: number; mean: number } | null; cases: Listed[] };
 type Group = Array<{ id: string; n: number }>;
-type Totals = { days: number; waiting: number; urgent: number; untaken: number; oldestMinutes: number | null; firstAnswerMinutes: number | null; opened: number; solvedByAssist: number; byTopic: Group; byLang: Group; byCountry: Group };
+type Totals = { days: number; waiting: number; urgent: number; untaken: number; oldestMinutes: number | null; firstAnswerMinutes: number | null; opened: number; solvedByAssist: number; byTopic: Group; byService?: Group; byArea?: Group; byLang: Group; byCountry: Group };
 type Note = { id: string; you: boolean; words: string; at: string };
 type Linked = { id: string; number: string; state: State; why: 'follows' | 'followed' | 'joined' };
 type Reply = { id: string; fits: boolean; question: string; words: string; theirs: string | null };
 type Msg = { id: string; staff: boolean; you: boolean; by?: string | null; words: string; translated: string | null; photo: string | null; at: string; sign?: 'sent' | 'received' | 'read' };
-type Open = { id: string; number: string; topic: string; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; taken: Taken; with?: boolean; helper?: string | null; events?: Line[]; assist?: (About & { team: string | null }) | null; tried?: About[]; mergedInto: string | null; solvedBy: string | null; notes: Note[]; linked: Linked[]; joinable: Array<{ id: string; number: string; topic: string }>; messages: Msg[] };
+type Open = { id: string; number: string; topic: string; service?: string | null; area?: string | null; item?: { kind: string; title: string; number: string | null; state: string; at: string } | null; fast?: boolean; lang: string; urgent: boolean; state: State; stars: number | null; details: Record<string, string>; username: string | null; signedIn: boolean; writing: boolean; translates: boolean; cart: boolean; taken: Taken; with?: boolean; helper?: string | null; events?: Line[]; assist?: (About & { team: string | null }) | null; tried?: About[]; mergedInto: string | null; solvedBy: string | null; notes: Note[]; linked: Linked[]; joinable: Array<{ id: string; number: string; topic: string; service?: string | null; area?: string | null }>; messages: Msg[] };
 const STATES: Record<State, string> = { open: 'Waiting', answered: 'Answered', closed: 'Closed' };
 const VIEWS: Record<View, string> = { ...STATES, mine: 'Taken by you', low: 'Rated low' };
 const TAKEN = { you: 'Taken by you', other: 'Taken by someone else' };
@@ -29,6 +30,8 @@ const LINKS = { follows: 'Follows', followed: 'Followed by', joined: 'Joined int
 const minutes = (m: number) => (m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`);
 const country = (code: string) => new Intl.DisplayNames('en', { type: 'region' }).of(code) ?? code;
 const TOPICS: Record<string, string> = { accessibility: 'Accessibility', account: 'Account and signing in', calls: 'Calls and lives', cart: 'YuhCart', learning: 'Lessons and learning', market: 'YuhMarket', payments: 'Plans and payments', privacy: 'Privacy and their data', videos: 'Videos and YuhYarns', other: 'Something else' };
+/** The person's own thing they added. */
+const ITEMS: Record<string, string> = { order: 'Their order', payment: 'Their payment', event: 'Their YuhEvent', session: 'Their YuhExplore' };
 const SIGNS = { sent: 'Sent', received: 'Received', read: 'Read' };
 const when = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 const language = (code: string) => new Intl.DisplayNames('en', { type: 'language' }).of(code) ?? code;
@@ -39,11 +42,20 @@ export function SupportView({ announce }: { announce: (words: string) => void })
   const { desk: live, again } = useLiveDesk();
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const { data: routes, again: routesAgain } = useRoutes();
+  const names = routes?.names ?? null;
+  const [only, setOnly] = useState({ service: '', area: '', lang: '', country: '' });
+  /** The languages and countries in this view, to filter by. */
+  const [seen, setSeen] = useState<{ langs: string[]; countries: string[] }>({ langs: [], countries: [] });
+  const filter = Object.entries(only).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
   const load = useCallback(async () => {
-    const r = await call<Desk>('GET', state === 'mine' || state === 'low' ? `/internal/v1/support?view=${state}` : `/internal/v1/support?state=${state}`);
-    if (r.ok) setDesk(r);
+    const r = await call<Desk>('GET', `/internal/v1/support?${state === 'mine' || state === 'low' ? 'view' : 'state'}=${state}${filter}`);
+    if (r.ok) {
+      setDesk(r);
+      if (!filter) setSeen({ langs: [...new Set(r.cases.map((c) => c.lang))].sort((a, b) => language(a).localeCompare(language(b))), countries: [...new Set(r.cases.flatMap((c) => c.country ?? []))].sort((a, b) => country(a).localeCompare(country(b))) });
+    }
     setError(r.ok ? '' : r.message);
-  }, [state]);
+  }, [state, filter]);
   useEffect(() => {
     void load();
     const t = setInterval(() => void load(), 15_000);
@@ -55,34 +67,53 @@ export function SupportView({ announce }: { announce: (words: string) => void })
         <h1 className="name-title">YuhSupport</h1>
         <p className="muted">People who wrote to YuhShi. They see your first name or work name with the YuhShi emblem, never your surname or picture. Opening a case is logged. Never ask for a password, a code or a card number.</p>
       </div>
-      {live ? <LivePanel desk={live} again={again} announce={announce} topics={TOPICS} brief={openId !== null} onOpen={setOpenId} /> : null}
+      {live ? <LivePanel desk={live} again={again} announce={announce} topics={TOPICS} names={names} brief={openId !== null} onOpen={setOpenId} /> : null}
       {error ? (
         <div className="message attention" role="alert">
           <p>{error}</p>
           <button type="button" className="button secondary" onClick={() => void load()}>Try again</button>
         </div>
       ) : null}
-      {openId ? <CaseCard key={openId} id={openId} helpers={live?.helpers ?? []} lead={live?.me.lead ?? false} announce={announce} onOpen={setOpenId} onBack={() => { setOpenId(null); void load(); }} /> : (
+      {openId ? <CaseCard key={openId} id={openId} names={names} helpers={live?.helpers ?? []} lead={live?.me.lead ?? false} announce={announce} onOpen={setOpenId} onBack={() => { setOpenId(null); void load(); }} /> : (
         <>
-        <TotalsCard />
+        <TotalsCard names={names} />
+        {routes?.lead ? <RoutesCard data={routes} again={routesAgain} announce={announce} /> : null}
         <section className="stack-sm" aria-labelledby="support-list">
           <h2 id="support-list">Conversations</h2>
           <div className="row" role="group" aria-label="Which conversations">
-            {(Object.keys(VIEWS) as View[]).map((s) => <button key={s} type="button" className={`button ${s === state ? 'primary' : 'secondary'}`} aria-pressed={s === state} onClick={() => { setDesk(null); setState(s); }}>{VIEWS[s]}{s !== 'low' && desk?.totals[s] ? ` (${desk.totals[s]})` : ''}</button>)}
+            {(Object.keys(VIEWS) as View[]).map((s) => <button key={s} type="button" className={`button ${s === state ? 'primary' : 'secondary'}`} aria-pressed={s === state} onClick={() => { setDesk(null); setOnly({ service: '', area: '', lang: '', country: '' }); setState(s); }}>{VIEWS[s]}{s !== 'low' && desk?.totals[s] ? ` (${desk.totals[s]})` : ''}</button>)}
           </div>
+          {names ? (
+            <details>
+              <summary style={{ marginBottom: 'var(--yh-space-sm)' }}>{filter ? 'Filtered' : 'Filter by service, language or country'}</summary>
+              <div className="stack-sm">
+                <AboutSelects names={names} all value={only} onChange={(v) => setOnly((o) => ({ ...o, ...v }))} />
+                <div className="field">
+                  <label htmlFor="support-lang">Language</label>
+                  <select id="support-lang" value={only.lang} onChange={(e) => setOnly((o) => ({ ...o, lang: e.target.value }))}><option value="">All languages</option>{seen.langs.map((l) => <option key={l} value={l}>{language(l)}</option>)}</select>
+                </div>
+                <div className="field">
+                  <label htmlFor="support-country">Country</label>
+                  <select id="support-country" value={only.country} onChange={(e) => setOnly((o) => ({ ...o, country: e.target.value }))}><option value="">All countries</option>{seen.countries.map((c) => <option key={c} value={c}>{country(c)}</option>)}</select>
+                </div>
+                {filter ? <div><button type="button" className="button secondary" onClick={() => setOnly({ service: '', area: '', lang: '', country: '' })}>Show all</button></div> : null}
+              </div>
+            </details>
+          ) : null}
           {desk?.rating ? <p className="muted">Rated {desk.rating.mean.toFixed(1)} of 5, from {desk.rating.cases} cases.</p> : null}
           {!desk ? (error ? null : <p role="status" className="muted">Loading</p>) : desk.cases.length ? (
             <ul className="cards">
               {desk.cases.map((c) => (
                 <li key={c.id} className="card review stack-sm" data-part="card">
-                  <p><strong>{TOPICS[c.topic]}</strong></p>
+                  <p><strong>{aboutName(names, TOPICS, c)}</strong></p>
                   {c.urgent ? <p><span className="state attention">Someone may be in danger</span></p> : null}
-                  <p className="muted">{[c.number, state === 'mine' || state === 'low' ? STATES[c.state] : null, language(c.lang), when(c.at), c.signedIn ? null : 'not signed in', c.taken ? TAKEN[c.taken] : null, c.stars ? `rated ${c.stars} of 5` : null].filter(Boolean).join(' · ')}</p>
+                  {c.fast && !c.urgent && c.state === 'open' ? <p><span className="state">Before ordinary ones</span></p> : null}
+                  <p className="muted">{[c.number, state === 'mine' || state === 'low' ? STATES[c.state] : null, language(c.lang), c.country ? country(c.country) : null, when(c.at), c.signedIn ? null : 'not signed in', c.taken ? TAKEN[c.taken] : null, c.stars ? `rated ${c.stars} of 5` : null].filter(Boolean).join(' · ')}</p>
                   <div><button type="button" className="button secondary" onClick={() => setOpenId(c.id)} aria-label={`Open ${c.number}`}>Open</button></div>
                 </li>
               ))}
             </ul>
-          ) : <div className="empty" data-part="card"><p><strong>{state === 'open' ? 'Nobody is waiting.' : state === 'mine' ? 'You haven’t taken any case.' : state === 'low' ? 'No low ratings.' : 'Nothing here.'}</strong></p></div>}
+          ) : <div className="empty" data-part="card"><p><strong>{filter ? 'Nothing here with this filter.' : state === 'open' ? 'Nobody is waiting.' : state === 'mine' ? 'You haven’t taken any case.' : state === 'low' ? 'No low ratings.' : 'Nothing here.'}</strong></p></div>}
         </section>
         </>
       )}
@@ -91,7 +122,7 @@ export function SupportView({ announce }: { announce: (words: string) => void })
 }
 
 /** How the desk is doing (registers/support.v1.json desk.totals): never per staff member, small groups as Other. */
-function TotalsCard() {
+function TotalsCard({ names }: { names: Names | null }) {
   const [t, setT] = useState<Totals | null>(null);
   useEffect(() => {
     const look = async () => { const r = await call<Totals>('GET', '/internal/v1/support/totals'); if (r.ok) setT(r); };
@@ -105,7 +136,8 @@ function TotalsCard() {
     <section className="card review stack-sm" data-part="card" aria-labelledby="support-totals">
       <h2 id="support-totals">How the desk is doing</h2>
       <p><strong>{t.waiting ? `${t.waiting} waiting` : 'Nobody is waiting'}</strong>{t.waiting ? ` · ${t.untaken} not taken${t.urgent ? ` · ${t.urgent} may be in danger` : ''}${t.oldestMinutes !== null ? ` · longest ${minutes(t.oldestMinutes)}` : ''}` : ''}</p>
-      {t.waiting ? <p className="muted">{list(t.byTopic, (id) => TOPICS[id] ?? id)}</p> : null}
+      {t.waiting ? <p className="muted">{t.byService && names ? list(t.byService, (id) => names.services[id] ?? id) : list(t.byTopic, (id) => TOPICS[id] ?? id)}</p> : null}
+      {t.waiting && names && t.byArea?.some((a) => a.id !== 'other') ? <p className="muted">Most asked: {list(t.byArea.filter((a) => a.id !== 'other').slice(0, 5), (id) => keyName(names, TOPICS, id))}</p> : null}
       {t.waiting ? <p className="muted">{list(t.byLang, language)}</p> : null}
       {t.byCountry.length && t.waiting ? <p className="muted">{list(t.byCountry, country)}</p> : null}
       <p className="muted">Last {t.days} days: {t.opened} cases{t.firstAnswerMinutes !== null ? `, first answer usually within ${minutes(t.firstAnswerMinutes)}` : ''}, {t.solvedByAssist} solved by YuhAssist’s answer. Only for us: people are never promised a time.</p>
@@ -113,7 +145,7 @@ function TotalsCard() {
   );
 }
 
-function CaseCard({ id, helpers, lead, announce, onBack, onOpen }: { id: string; helpers: Helper[]; lead: boolean; announce: (words: string) => void; onBack: () => void; onOpen: (id: string) => void }) {
+function CaseCard({ id, names, helpers, lead, announce, onBack, onOpen }: { id: string; names: Names | null; helpers: Helper[]; lead: boolean; announce: (words: string) => void; onBack: () => void; onOpen: (id: string) => void }) {
   const field = useId();
   const [c, setC] = useState<Open | null>(null);
   const [words, setWords] = useState('');
@@ -164,10 +196,11 @@ function CaseCard({ id, helpers, lead, announce, onBack, onOpen }: { id: string;
       <div><button type="button" className="button secondary" onClick={onBack}>Back to conversations</button></div>
       <div className="card review stack" data-part="card">
         <div className="stack-sm">
-          <h2 id={`${field}-title`}>{TOPICS[c.topic]}</h2>
+          <h2 id={`${field}-title`}>{aboutName(names, TOPICS, c)}</h2>
           <p className="muted">{[c.number, STATES[c.state], language(c.lang), c.stars ? `rated ${c.stars} of 5` : null, c.solvedBy === 'assist' ? 'solved by YuhAssist’s answer' : null, c.taken ? (c.taken === 'other' && c.helper ? `${c.helper} has it` : TAKEN[c.taken]) : 'Not taken'].filter(Boolean).join(' · ')}</p>
+          {c.item ? <p className="message" dir="auto"><strong>{ITEMS[c.item.kind] ?? 'Theirs'}:</strong> {[c.item.title, c.item.number, c.item.state.replace(/-/g, ' '), when(c.item.at)].filter(Boolean).join(' · ')}</p> : null}
           {c.username ? <p className="muted">@{c.username.split(/(?<=[._])/).map((x, n) => <span key={n}>{n ? <wbr /> : null}{x}</span>)}</p> : null}
-          {Object.keys(c.details).length ? <p className="muted">{Object.entries(c.details).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p> : null}
+          {Object.keys(c.details).length ? <p className="muted">{Object.entries(c.details).map(([k, v]) => (k === 'country' ? country(v) : k === 'language' ? `reads ${language(v)}` : v)).join(' · ')}</p> : null}
         </div>
         {c.urgent ? <p className="message attention"><strong>Someone may be in danger.</strong> They were shown Get help now. If a person is being hurt or threatened, tell the safety team at once.</p> : null}
         {c.mergedInto ? <div className="message attention stack-sm"><p><strong>Joined into another case.</strong> Everything moved there.</p><div><button type="button" className="button secondary" onClick={() => onOpen(c.mergedInto!)}>Open that case</button></div></div> : null}
@@ -178,6 +211,7 @@ function CaseCard({ id, helpers, lead, announce, onBack, onOpen }: { id: string;
                 : <button type="button" className="button secondary" disabled={busy} onClick={() => void step('/take', {}, 'You took this case.')}>Take this case</button>}
           </div>
         ) : null}
+        {names && c.state !== 'closed' && !c.mergedInto ? <Resort names={names} now={c} inChat={Boolean(c.taken)} step={step} /> : null}
         {c.state !== 'closed' && !c.mergedInto && (c.taken === 'you' || c.with || lead) ? <PassOn id={c.id} helpers={helpers} guess={c.assist?.team ?? null} inChat={c.taken === 'you' || Boolean(c.with)} step={step} /> : null}
         <AssistSays assist={c.assist ?? null} tried={c.tried ?? []} />
         {other ? <p className="message attention">{c.helper ?? 'Someone else'} is answering this case. Take it over only if they can’t carry on: it is noted.</p> : null}
@@ -185,7 +219,7 @@ function CaseCard({ id, helpers, lead, announce, onBack, onOpen }: { id: string;
         {c.signedIn ? null : <p className="message attention"><strong>Not signed in.</strong> Nobody has checked who this is. Never change an account, or say whether one exists, on their word.</p>}
         <ul className="stack-sm" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }} aria-label="Messages">
           {[...c.messages.map((m) => ({ at: m.at, m, e: null })), ...(c.events ?? []).map((e) => ({ at: e.at, m: null, e }))].sort((x, y) => x.at.localeCompare(y.at)).map(({ m, e }) => e ? (
-            <li key={e.id} className="muted" style={{ textAlign: 'center' }}>{lineWords(e)} · {when(e.at)}</li>
+            <li key={e.id} className="muted" style={{ textAlign: 'center' }}>{lineWords(e, names, TOPICS)} · {when(e.at)}</li>
           ) : (
             <li key={m.id} className={`message${m.staff ? ' good' : ''}`}>
               <p className="muted">{m.staff ? (m.you ? 'You' : m.by ?? 'Another staff member') : 'They wrote'} · {when(m.at)}{m.sign ? ` · ${SIGNS[m.sign]}` : ''}</p>
@@ -243,7 +277,7 @@ function CaseCard({ id, helpers, lead, announce, onBack, onOpen }: { id: string;
             <label htmlFor={`${field}-join-case`}>Their other case</label>
             <select id={`${field}-join-case`} value={join} onChange={(e) => setJoin(e.target.value)}>
               <option value="">Choose a case</option>
-              {c.joinable.map((j) => <option key={j.id} value={j.id}>{`${j.number} · ${TOPICS[j.topic] ?? j.topic}`}</option>)}
+              {c.joinable.map((j) => <option key={j.id} value={j.id}>{`${j.number} · ${aboutName(names, TOPICS, j)}`}</option>)}
             </select>
           </div>
           <div><button type="button" className="button secondary" disabled={busy || !join} onClick={async () => { if (await step('/merge', { from: join }, 'Joined into this case.')) setJoin(''); }}>Join into this case</button></div>

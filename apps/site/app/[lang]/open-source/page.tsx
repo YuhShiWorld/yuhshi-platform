@@ -25,7 +25,7 @@ export default async function OpenSource({ params }: { params: Promise<{ lang: s
       <p className="lead">Many people share their work freely. YuhShi is built with it, and we thank every one of them.</p>
       <p className="note"><a href="/open-source.txt">Read every licence in full</a></p>
       <section className="help-group" aria-labelledby="os-made">
-        <h2 id="os-made">Letters, flags and emoji</h2>
+        <h2 id="os-made">Letters, drawings and models</h2>
         <ul className="fact-list">
           {made.map((w) => <li key={w.name}><Name name={w.name} url={w.url} /> · {line(w)}</li>)}
         </ul>

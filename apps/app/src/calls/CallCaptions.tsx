@@ -17,7 +17,10 @@ export function CallCaptions({ state, lines, nameOf, compact = false }: { state:
   const cinema = cinemaFor('dark');
   // On small screens and at large text the name sits above the words, so they take fewer lines.
   const stacked = useSpacing().compact;
+  // Over the pictures (compact) the notice is one short line, so it never hides a picture or a name; the whole
+  // sentence is still read out to screen readers.
   const note = state === 'no-speech' ? w.t('call.captionsNoSpeech') : state === 'no-mic' ? w.t('call.captionsMicOff') : null;
+  const shortNote = state === 'no-speech' ? w.t('call.captionsNoSpeechShort') : state === 'no-mic' ? w.t('call.captionsMicOffShort') : null;
   if (!lines.length && !note) return null;
   return (
     <View style={{ alignSelf: 'center', maxWidth: 560, width: '100%', gap: space.xs, backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder, borderRadius: parts.card.radius, paddingHorizontal: compact ? space.sm : space.md, paddingVertical: compact ? space.xs : space.sm }} accessibilityLiveRegion="polite" testID="call-captions-lines">
@@ -42,7 +45,7 @@ export function CallCaptions({ state, lines, nameOf, compact = false }: { state:
           </View>
         );
       })}
-      {note ? <Text variant="meta.footnote" color={cinema.inkSoft} testID="call-captions-note">{note}</Text> : null}
+      {note ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={compact ? 1 : undefined} accessibilityLabel={note} testID="call-captions-note">{compact ? shortNote : note}</Text> : null}
     </View>
   );
 }

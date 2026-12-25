@@ -9,7 +9,7 @@
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { connectionMode, IdbStore, MemoryStore, type LocalStore } from '@yuhshi/sync';
 
-export type PrefName = 'yuh_lang' | 'yuh_country' | 'yuh_prefs' | 'yuh_last_signin' | 'yuh_last_place' | 'yuh_recovery_wait' | 'yuh_trusted_device' | 'yuh_resume' | 'yuh_yarn_trail' | 'yuh_invite';
+export type PrefName = 'yuh_lang' | 'yuh_country' | 'yuh_prefs' | 'yuh_last_signin' | 'yuh_last_place' | 'yuh_recovery_wait' | 'yuh_trusted_device' | 'yuh_resume' | 'yuh_yarn_trail' | 'yuh_invite' | 'yuh_call_back';
 
 export interface Platform {
   kind: 'web' | 'native';
@@ -40,6 +40,8 @@ export interface Platform {
   /** Address bar (web only): screens get real addresses so links, Back and reload all work. */
   location: {
     path(): string;
+    /** What follows the path ("?id=…"): the one thing an address opens. */
+    search(): string;
     push(path: string): void;
     replace(path: string): void;
     onPop(cb: () => void): () => void;
@@ -152,6 +154,7 @@ export const platform: Platform = {
   passkeysSupported: () => typeof window !== 'undefined' && 'PublicKeyCredential' in window,
   location: {
     path: () => (typeof window === 'undefined' ? '/' : window.location.pathname),
+    search: () => (typeof window === 'undefined' ? '' : window.location.search),
     push: (path) => window.history.pushState(null, '', path),
     replace: (path) => window.history.replaceState(null, '', path),
     onPop(cb) {

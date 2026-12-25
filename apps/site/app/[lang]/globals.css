@@ -156,11 +156,14 @@ textarea { padding-block: var(--yh-space-sm); line-height: 1.5; }
 input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 
 /* YuhBlog (B25, owner 2026-12-17): one reading column, cards from the one rule, no scripts needed to read. */
+/* Parts of a page one under the other, evenly spaced and never wider than the page. */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-page-stack-gap); }
+.stack > * { margin-block: 0; }
 .blog { max-width: 680px; width: 100%; min-width: 0; margin-inline: auto; }
 .blog input, .blog select, .blog textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
 .blog-page h1 { font-size: clamp(1.5rem, 8vw, 2.5rem); }
-.blog-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--yh-page-stack-gap); }
-.blog-card { border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); padding: var(--yh-card-padding-fluid); display: grid; gap: var(--yh-space-sm); background: var(--yh-background-card); min-width: 0; }
+.blog-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-page-stack-gap); }
+.blog-card { border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); box-shadow: var(--yh-elevation-card); padding: var(--yh-card-padding-fluid); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-sm); background: var(--yh-background-card); min-width: 0; }
 .blog-card h2, .blog-card h3 { margin: 0; overflow-wrap: anywhere; }
 .blog-card a { color: inherit; }
 .blog-meta { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); line-height: var(--yh-type-meta-footnote-line-height); margin: 0; }
@@ -176,3 +179,10 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 .blog-short { margin: 0; padding: var(--yh-notice-padding-block) var(--yh-notice-padding-inline-fluid); border-radius: var(--yh-notice-radius); background: var(--yh-background-secondary); }
 .blog-pages { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); justify-content: space-between; }
 @media print { .top, .foot, .blog-listen, .blog-chips, .blog-pages, .skip { display: none; } .blog-words a::after { content: " (" attr(href) ")"; } }
+
+/* A long name in a title stays whole on a 360 px phone at 200% text. */
+@media (max-width: 200px) { main h1 { font-size: var(--yh-type-heading-section-size); } }
+/* The page in the reader's own language, offered and never forced (Address Framework). Over the foot, so nothing jumps. */
+.language-bar { position: fixed; inset-inline: var(--yh-page-edge-fluid); inset-block-end: calc(var(--yh-space-lg) + env(safe-area-inset-bottom)); margin-inline: auto; max-width: max-content; display: flex; align-items: center; gap: var(--yh-notice-gap); padding-inline: var(--yh-notice-padding-inline-fluid) 0; border: 1px solid var(--yh-border-default); border-radius: var(--yh-notice-radius); background: var(--yh-background-card); z-index: 5; }
+.language-bar a { min-height: var(--yh-control-height); display: flex; align-items: center; font-weight: 600; }
+.language-bar button { min-width: var(--yh-control-height); min-height: var(--yh-control-height); border: 0; background: none; color: var(--yh-text-secondary); font: inherit; cursor: pointer; }

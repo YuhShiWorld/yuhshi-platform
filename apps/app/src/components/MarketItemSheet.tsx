@@ -17,7 +17,7 @@ import { useApp } from '../context';
 import { useShopWords } from './ShopWords';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
-import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem } from '../market';
+import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem, takeReporting } from '../market';
 import { NoScreenshots } from '../no-screenshots';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from '../screens/Shell';
@@ -26,6 +26,7 @@ import { AppSheet } from './AppSheet';
 import { AddToCart } from './CartButton';
 import { listIcon, listName, useMyLists } from './Lists';
 import { MarketTag } from './ListingCard';
+import { ShopButton } from './ShopButton';
 
 export function useMediaHeaders(): Record<string, string> | undefined {
   const { platform } = useApp();
@@ -56,7 +57,10 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
   const load = useCallback(async () => {
     if (!id) return;
     const r = await session.api.get<{ item: MarketItem }>(`/v1/market/items/${id}`);
-    if (r.ok) setItem(r.data.item);
+    if (r.ok) {
+      setItem(r.data.item);
+      if (takeReporting(id) && !r.data.item.mine) setPanel('report');
+    }
     else setProblem(problemWords(w, r));
   }, [id, session, w]);
   useEffect(() => {
@@ -162,6 +166,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             {item.clip || item.pictures.length ? <Button size="sm" variant="secondary" icon="download" label={w.t('market.downloadPreview')} onPress={() => void download()} testID="market-download" /> : null}
             <Button size="sm" variant="secondary" icon="rail-save" label={w.t(saved ? 'market.saved' : 'market.save')} selected={saved} onPress={() => void save()} testID="market-save" />
             {item.mine ? null : <KeepUpThing target="shop" id={item.seller.userId} name={sellerName(w, item.seller)} named />}
+            {nav ? <ShopButton userId={item.seller.userId} nav={nav} onOpen={onClose} /> : null}
           </View>
           {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />

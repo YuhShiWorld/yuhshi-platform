@@ -41,6 +41,10 @@ export const businessFinders: Partial<Record<EmailId, Find>> = {
   'ad-question': async (db, a, b) =>
     (await db.query<{ user_id: string; org_id: string; name: string }>(
       `SELECT DISTINCT a.maker_id AS user_id, q.org_id, o.name FROM ad_asks q JOIN ads a ON a.id = q.ad_id JOIN orgs o ON o.id = q.org_id WHERE q.asked_at > $1 AND q.asked_at <= $2 AND q.answer IS NULL AND a.maker_id IS NOT NULL`, [iso(new Date(Date.parse(a) - 10 * MINUTE)), iso(new Date(Date.parse(b) - 10 * MINUTE))])).map((r) => ({ key: `${r.org_id}:${r.user_id}:${b.slice(0, 10)}`, user: r.user_id, said: { vars: { name: r.name } } })),
+  // Forms people sent from an ad: once a day at most, never who or how many, since what they gave stays in YuhAds.
+  'ad-lead': async (db, a, b) =>
+    (await db.query<{ user_id: string; org_id: string; name: string }>(
+      `SELECT DISTINCT a.maker_id AS user_id, l.org_id, o.name FROM ad_leads l JOIN ads a ON a.id = l.ad_id JOIN orgs o ON o.id = l.org_id WHERE l.at > $1 AND l.at <= $2 AND a.maker_id IS NOT NULL`, [a, b])).map((r) => ({ key: `${r.org_id}:${r.user_id}:${b.slice(0, 10)}`, user: r.user_id, said: { vars: { name: r.name } } })),
   // The week from Monday to Sunday, only when an ad was seen, to whoever made the ads and is still in the business.
   'ad-week': async (db, a, b) => {
     const monday = MONDAY + Math.floor((Date.parse(b) - MONDAY) / WEEK) * WEEK;
@@ -81,6 +85,12 @@ export const businessFinders: Partial<Record<EmailId, Find>> = {
   'survey-answers': async (db, a, b) =>
     (await db.query<{ id: string | number; user_id: string; title: string; did: string; state: string; reason: string | null }>(
       "SELECT d.id, t.user_id, s.title, d.did, t.state, d.reason FROM survey_decisions d JOIN survey_takes t ON t.id = d.take_id JOIN surveys s ON s.id = t.survey_id WHERE d.at > $1 AND d.at <= $2", [a, b])).map((r) => ({ key: String(r.id), user: r.user_id, said: { vars: { title: r.title }, facts: [now(`post.now.answers.${r.did === 'pay' ? 'paid' : r.state === 'final' ? 'final' : 'refused'}`), ...why(r.reason && `sur.refuse.${r.reason}`)] } })),
+
+  // Whoever pays hears of every live key, their own too: if it wasn't them, someone else is in the account.
+  'dev-key': async (db, a, b) =>
+    (await db.query<{ id: string; user_id: string; name: string; last4: string; created_at: At }>(
+      `SELECT k.id, COALESCE(o.owner_id, d.user_id) AS user_id, k.name, k.last4, k.created_at FROM dev_keys k JOIN dev_accounts d ON d.id = k.account_id LEFT JOIN orgs o ON o.id = d.org_id
+        WHERE NOT k.test AND k.created_at > $1 AND k.created_at <= $2`, [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: { vars: { name: r.name }, facts: [['post.fact.keyEnds', r.last4], ['post.fact.when', `dt:${iso(r.created_at)}`]] } })),
 
   'bank-asked': async (db, a, b) =>
     (await claims(db, a, b)).filter((c) => c.user_id).map((c) => ({ key: c.key, user: c.user_id!, said: { vars: { title: c.orders[0]!.title }, facts: [...(c.minor !== null && c.currency ? [['post.fact.amount', `p:${c.currency}:${c.minor}`] as [string, string]] : []), ['post.fact.order', c.orders[0]!.id], now(`post.now.bank.${c.what === 'lost' && c.part ? 'part' : c.what}`)] } })),

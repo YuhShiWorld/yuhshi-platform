@@ -1,6 +1,7 @@
 import { createFile, DataStream, Endianness, MP4BoxBuffer, type Movie, type Sample } from 'mp4box';
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { create } from '@yuhshi/registers';
+import { openBackdrop } from '../backdrop';
 import { FramePainter, loadFlags, loadLogos, loadPicture, outputSize, type BurnCaptions, type Layout, type MarkDraw } from './paint';
 import { measure, exportPlan } from '@yuhshi/loudness';
 import { HdrToSdr, isHdr } from './hdr';
@@ -333,6 +334,9 @@ export async function renderVideo(
         };
       })()
     : undefined;
+  // Another background: every frame goes through the one painter first, in order (registers/lenses.v1.json `backs`).
+  const back = await openBackdrop(e.lens, true);
+  if (back === 'unavailable') return encoder.close(), 'failed';
   const total = playLength(e) + tail;
   const step = 1 / OUT.fps;
   let next = 0;
@@ -365,19 +369,29 @@ export async function renderVideo(
           // At most 30 frames a second: faster speeds skip frames, slower ones hold them longer.
           if (out >= next - step / 4) {
             next = Math.max(next, out - step / 4) + step;
-            const draw = (source: TexImageSource) => {
-              encode(painter.paint(source, view.rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
+            const draw = (source: TexImageSource, rotation: number = view.rotation) => {
+              encode(painter.paint(source, rotation, e, out, opts.mark ? { ...opts.mark, seconds: playLength(e) } : null, images), out);
               opts.onProgress?.(Math.min(0.99, out / total));
             };
-            if (!isHdr(frame.colorSpace)) {
+            const bright = isHdr(frame.colorSpace);
+            if (!bright && !back) {
               draw(frame);
               frame.close();
             } else {
               inFlight += 1;
               chain = chain.then(async () => {
                 try {
-                  hdr ??= new HdrToSdr();
-                  draw((await hdr.convert(frame)) ?? frame);
+                  if (bright) hdr ??= new HdrToSdr();
+                  const seen = (bright ? await hdr!.convert(frame) : null) ?? frame;
+                  if (back) {
+                    // The part of the frame that is shown, upright.
+                    const own = seen === frame;
+                    const from = { x: 0, y: 0, w: own ? frame.displayWidth : (seen as HTMLCanvasElement).width, h: own ? frame.displayHeight : (seen as HTMLCanvasElement).height };
+                    const k = Math.min(1, (Math.min(size.width, size.height) * (crop ? 1 / Math.min(crop.w, crop.h) : 1)) / Math.min(from.w, from.h));
+                    const turned = view.rotation % 180 !== 0;
+                    await back.painter.paint(seen as CanvasImageSource, back.behind, { from, w: Math.round((turned ? from.h : from.w) * k), h: Math.round((turned ? from.w : from.h) * k), turn: view.rotation });
+                    draw(back.painter.canvas, 0);
+                  } else draw(seen);
                 } catch {
                   failed = true;
                 } finally {

@@ -14,6 +14,7 @@ import { planPoints } from '@yuhshi/registers/plan-points';
 import { iconSize, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Icon, Row, Segmented, Skeleton, Text, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
+import { CameThrough } from '../components/CameThrough';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { buy, type PayOrder } from '../pay';
@@ -133,6 +134,7 @@ export function Plans({ nav }: { nav: Navigate }) {
               ) : null}
             </View>
           </Card>
+          {data.familyOf || data.seatIn ? null : <CameThrough />}
           {data.invites.map((p) => (
             <Card key={p.userId} testID={`plans-invite-${p.userId}`}>
               <View style={{ gap: space.md }}>

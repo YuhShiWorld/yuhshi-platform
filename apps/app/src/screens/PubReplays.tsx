@@ -55,7 +55,7 @@ export function PubReplays() {
       {failed ? <Padded><Banner tone="warning" icon="weak-connection" message={w.t('video.needsConnection')} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="pub-replays-failed" /></Padded> : null}
       <Section>
         {items === null ? (
-          <Padded><Skeleton shape="list" /></Padded>
+          failed ? null : <Padded><Skeleton shape="list" /></Padded>
         ) : items.length === 0 ? (
           <Padded><Text variant="body.secondary" tone="secondary" testID="pub-replays-empty">{w.t('replays.empty')}</Text></Padded>
         ) : (

@@ -1,5 +1,6 @@
 // The web address system (owner, 2026-12-09; registers/addresses.v1.json "items"): yuhshi.com/<kind>/<name>-<code>.
 // The code alone finds the item; the readable name is decoration, so renames never break links.
+import { siteFolder } from './index';
 import addressesRegister from '../../../registers/addresses.v1.json';
 
 export const links = addressesRegister.items;
@@ -96,7 +97,7 @@ export function itemPath(kind: ItemKind, o: { code: string; title?: string | nul
 
 /** Full share link on yuhshi.com (never app.yuhshi.com), optionally in a language. */
 export function shareLink(kind: ItemKind, o: { code: string; title?: string | null; lang?: string }): string {
-  return `${PUBLIC_ORIGIN}${o.lang ? `/${o.lang}` : ''}${itemPath(kind, o)}`;
+  return `${PUBLIC_ORIGIN}${o.lang ? siteFolder(o.lang) : ''}${itemPath(kind, o)}`;
 }
 
 /**
@@ -113,7 +114,7 @@ export function readAddress(path: string): { kind: ItemKind; code: string; name:
   if (parts.length > 2 && section !== 'courses') return null;
   const m = /^(?:(.*)-)?([2-9a-hjkmnp-z]{8,16})$/.exec(last);
   if (!m) return null;
-  const bySection: Record<string, ItemKind> = { courses: parts.length > 2 ? 'course-lesson' : 'course', lessons: 'lesson', market: 'market', events: 'event', work: 'work', apps: 'app', glint: 'glint', drop: 'drop', set: 'set', yarn: 'yarn', live: 'live' };
+  const bySection: Record<string, ItemKind> = { courses: parts.length > 2 ? 'course-lesson' : 'course', lessons: 'lesson', market: 'market', events: 'event', work: 'work', apps: 'app', shop: 'shop', glint: 'glint', drop: 'drop', set: 'set', yarn: 'yarn', live: 'live' };
   const kind = section ? bySection[section] : undefined;
   if (!kind || !isCode(m[2]!)) return null;
   return { kind, code: m[2]!, name: m[1] ?? '' };

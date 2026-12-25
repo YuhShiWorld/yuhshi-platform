@@ -370,7 +370,7 @@
   },
   {
    "id": "press",
-   "label": "Press",
+   "label": "Newsroom",
    "kind": "page",
    "page": "press"
   },
@@ -397,6 +397,12 @@
    "name": "YuhLive Support",
    "kind": "service",
    "page": "yuhlive-support"
+  },
+  {
+   "id": "basic-phones",
+   "label": "Basic phones",
+   "kind": "page",
+   "page": "basic-phones"
   },
   {
    "id": "yuhfaq",

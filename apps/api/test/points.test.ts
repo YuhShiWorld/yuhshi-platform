@@ -127,7 +127,7 @@ describe('YuhPoints', () => {
     expect(await awardCallMinutes(db, 'gyuhgo-10-minutes', ama.userId, 'rom_1', 25, clock)).toBe(50);
   });
 
-  it('confirmed reports earn 50 at most 5 times a month; inactive rules earn nothing', async () => {
+  it('confirmed reports earn 50 at most 5 times a month', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     for (let i = 0; i < 7; i++) await award(db, ama.userId, 'report-confirmed', `rpt_${i}`, clock);
     const r = (await lines(ama.userId)).filter((l) => l.rule === 'report-confirmed');
@@ -135,7 +135,14 @@ describe('YuhPoints', () => {
     expect(r[0]).toMatchObject({ amount: 50, source: 'report' });
     clock = new Date('2027-01-02T10:00:00.000Z');
     expect(await award(db, ama.userId, 'report-confirmed', 'rpt_next', clock)).toBe(50);
+  });
+
+  it('finishing a YuhLesson earns 30 and a YuhCourse 100, once for each', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    expect(await award(db, ama.userId, 'lesson-complete', 'les_1', clock)).toBe(30);
     expect(await award(db, ama.userId, 'lesson-complete', 'les_1', clock)).toBe(0);
+    expect(await award(db, ama.userId, 'course-finish', 'crs_1', clock)).toBe(100);
+    expect(await award(db, ama.userId, 'course-finish', 'crs_1', clock)).toBe(0);
   });
 
   it('a staff decision that upholds a report earns the reporter points; "no breach" earns nothing', async () => {

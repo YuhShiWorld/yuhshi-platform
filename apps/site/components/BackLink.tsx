@@ -2,15 +2,15 @@
 
 import type { MouseEvent } from 'react';
 import { iconSvg } from '@yuhshi/icons';
-import { backTarget, backWords } from '@yuhshi/registers';
+import { backTarget, backWords, trail } from '@yuhshi/registers';
 
 /**
  * The visible Back control on every public page below Home (Navigation Framework, L16).
  * Works without JavaScript as a link to the register parent; with JavaScript it retraces the
  * person's own steps when they came from another YuhShi page, so scroll and place are kept.
  */
-export function BackLink({ pageId, lang }: { pageId: string; lang: string }) {
-  const target = backTarget(pageId, lang);
+export function BackLink({ pageId, lang, inside = false }: { pageId: string; lang: string; /** One thing inside the page (an event, a country): Back goes to the page itself. */ inside?: boolean }) {
+  const target = inside ? trail(pageId, lang).at(-1) : backTarget(pageId, lang);
   if (!target) return null;
   const words = backWords(lang);
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {

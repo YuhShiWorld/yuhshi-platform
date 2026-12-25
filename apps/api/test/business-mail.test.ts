@@ -114,6 +114,18 @@ it('a question from an ad waits ten minutes, comes once a day, and never says wh
   expect(await look()).toEqual([]);
 });
 
+it('a form from an ad comes once a day, and never says who sent it, what they gave or how many', async () => {
+  await ad('adv_1', { format: 'lead' });
+  const lead = (id: string, user: string, when: string) => put('ad_leads', { id, ad_id: 'adv_1', org_id: 'org1', user_id: user, answers: JSON.stringify({ name: 'Ama Mensah' }), at: when });
+  await lead('l1', ama, at(1000));
+  const sent = await look();
+  expect(sent.map((m) => [m.to, m.subject])).toEqual([['boss', 'Adom Foods: someone sent the form in your ad']]);
+  expect(sent[0]!.text).not.toMatch(/ama|Mensah/i);
+  await lead('l2', boss, clock.toISOString());
+  wait(20 * MINUTE);
+  expect(await look()).toEqual([]);
+});
+
 it('the week’s ads come on Monday, in one email, only when they were seen, and can be switched off', async () => {
   await ad('adv_1');
   await ad('adv_2');
@@ -204,6 +216,16 @@ it('a survey: the decision, the end, and what a person decided about someone’s
   expect(refused!.text).toContain('You can ask for someone else to look');
   await did('pay', null, 't1');
   expect((await look())[0]!.text).toContain('You are paid for them');
+});
+
+it('a live key: whoever pays hears of it once, and a test key makes no noise', async () => {
+  await db.query("INSERT INTO dev_accounts (id, user_id, org_id, what, rules_at, month, created_at) VALUES ('dev1', $1, 'org1', 'A site', $2, '2026-12', $2)", [ama, at()]);
+  await db.query("INSERT INTO dev_keys (id, account_id, name, test, hash, last4, made_by, created_at) VALUES ('k1', 'dev1', 'Our website', false, 'h1', 'k7f2', $1, $2), ('k2', 'dev1', 'Trying', true, 'h2', 'aaaa', $1, $2)", [ama, at(1000)]);
+  const [m, ...rest] = await look();
+  expect(rest).toEqual([]);
+  expect(m).toMatchObject({ to: 'boss', subject: 'A live YuhAPI key was made: “Our website”' });
+  expect(m!.text).toContain('k7f2');
+  expect(await look()).toEqual([]);
 });
 
 it('a payment a bank asks back: the buyer and each seller, when it opens and when it ends, and never twice', async () => {

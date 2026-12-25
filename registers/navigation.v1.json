@@ -329,6 +329,44 @@
    "path": "/market/selling/item"
   },
   {
+   "id": "discover.shop",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Shop"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/shop"
+  },
+  {
+   "id": "discover.shop-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-selling",
+   "title": {
+    "en": "Your shop"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/selling/shop"
+  },
+  {
    "id": "discover.store-app",
    "kind": "screen",
    "tab": "discover",
@@ -612,6 +650,82 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/settings/apps"
+  },
+  {
+   "id": "settings.basic-phone",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Basic phone"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/basic-phone"
+  },
+  {
+   "id": "continue.allow",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.apps",
+   "title": {
+    "en": "Continue with YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/continue"
+  },
+  {
+   "id": "continue.device",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.apps",
+   "title": {
+    "en": "Continue on a TV"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/continue/device"
+  },
+  {
+   "id": "settings.developers",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "dev.home",
+   "title": {
+    "en": "Continue with YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/developers/continue"
   },
   {
    "id": "discover.exchanges",
@@ -1492,6 +1606,54 @@
    "status": "live"
   },
   {
+   "id": "yuhdev",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "YuhDev"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "developers-continue",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "yuhdev",
+   "title": {
+    "en": "Continue with YuhShi"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "developers-button",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "developers-continue",
+   "title": {
+    "en": "The button"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
    "id": "feedback",
    "kind": "public-page",
    "tab": null,
@@ -2289,6 +2451,25 @@
    "path": "/profile/business/ads/ad"
   },
   {
+   "id": "ads.mine",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Ads and you"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/ads"
+  },
+  {
    "id": "insights.home",
    "kind": "screen",
    "tab": "profile",
@@ -2420,6 +2601,44 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/surveys/survey"
+  },
+  {
+   "id": "dev.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhDev"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/developers"
+  },
+  {
+   "id": "partners.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhPartners"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/partners"
   },
   {
    "id": "campaign.home",

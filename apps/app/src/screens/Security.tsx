@@ -44,7 +44,9 @@ export function Security() {
       if (d.kind === 'signed-out') return void session.ended();
       return setError(d.kind === 'offline' ? w.t('common.unreachable') : w.t('common.somethingWrong'));
     }
-    setData({ devices: d.data.sessions, connected: c.ok ? c.data.connected : [], passkeys: p.ok ? p.data.passkeys : [], available: a.ok ? a.data.providers.map((x) => x.id) : [] });
+    // Passkeys or linked accounts that didn't come are never shown as "none".
+    if (!c.ok || !p.ok) return setError([c, p].some((r) => !r.ok && r.kind === 'offline') ? w.t('common.unreachable') : w.t('common.somethingWrong'));
+    setData({ devices: d.data.sessions, connected: c.data.connected, passkeys: p.data.passkeys, available: a.ok ? a.data.providers.map((x) => x.id) : [] });
   }, [session, country, w]);
 
   useEffect(() => {

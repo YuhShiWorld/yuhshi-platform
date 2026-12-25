@@ -187,6 +187,8 @@ export function Choice<T extends string>({ label, options: given, value, onChang
           borderWidth: control.borderWidth,
           borderColor: open ? colors.brand.text : colors.border.control,
           paddingHorizontal: control.paddingInline,
+          // A long name on two or three lines never touches the edge.
+          paddingVertical: space.xs,
           flexDirection: 'row',
           alignItems: 'center',
           gap: space.sm,

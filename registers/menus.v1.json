@@ -29,6 +29,10 @@
    "what": "Safety and leaving last (Report, Block, Delete, Stop, Leave, Sign out), A-Z inside that group"
   },
   {
+   "id": "by-heart",
+   "what": "The numbers of the basic-phone menu, which people learn by heart and must never move (owner approved, 2026-12-25)"
+  },
+  {
    "id": "own-first",
    "what": "Your own first, then A-Z (your language and your phone's; your country)"
   },
@@ -49,8 +53,33 @@
  ],
  "fixed": [
   {
+   "id": "basic-phone-menu",
+   "where": "registers: basic-phone.v1.json",
+   "reason": "by-heart"
+   },
+   {
+   "id": "ad-cap",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-days",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ad-hours",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "ad-amounts",
    "where": "app: screens/Ads.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "dev-amounts",
+   "where": "app: screens/Developers.tsx",
    "reason": "amounts"
   },
   {
@@ -324,6 +353,16 @@
    "reason": "scale"
   },
   {
+   "id": "class-minutes",
+   "where": "app: components/LiveClasses.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "class-weeks",
+   "where": "app: components/LiveClasses.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "learn-language",
    "where": "app: screens/Learn.tsx",
    "reason": "own-first",
@@ -438,7 +477,7 @@
   },
   {
    "id": "kin-item-reason",
-   "where": "app: screens/Kin.tsx",
+   "where": "app: components/KinTalk.tsx",
    "reason": "scale"
   },
   {
@@ -654,10 +693,10 @@
    "note": "World's sections in the owner's MVP2 order (2026-12-16)"
   },
   {
-  "id": "thumbnail-choice",
-  "where": "app: components/Thumbnail.tsx",
-  "reason": "steps",
-  "note": "Automatic, A moment, Your photo: from least to most effort (YuhStudio, 2026-12-18)"
+   "id": "thumbnail-choice",
+   "where": "app: components/Thumbnail.tsx",
+   "reason": "steps",
+   "note": "Automatic, A moment, Your photo: from least to most effort (YuhStudio, 2026-12-18)"
   },
   {
    "id": "keepup-alerts",
@@ -713,6 +752,11 @@
   {
    "id": "team-app-state",
    "where": "app: screens/StoreTeam.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "store-edit-together",
+   "where": "app: screens/StoreMake.tsx",
    "reason": "scale"
   },
   {
@@ -812,6 +856,18 @@
    "id": "work-ask-when",
    "where": "app: screens/WorkAsk.tsx",
    "reason": "amounts"
+  },
+  {
+   "id": "continue-email-way",
+   "where": "app: screens/Continue.tsx",
+   "reason": "pairs",
+   "note": "Hide my email, then Share my email: the private choice comes first, as the default."
+  },
+  {
+   "id": "support-item",
+   "where": "app: components/SupportAbout.tsx",
+   "reason": "dates",
+   "note": "Your own orders, payments and events, the newest first, then None of these (YuhSupport, 2026-12-25)"
   }
  ],
  "notMenus": [

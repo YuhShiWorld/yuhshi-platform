@@ -72,7 +72,7 @@ describe('the ready choices', () => {
     for (const t of THINGS) {
       expect(thingKinds(t).length, t).toBeGreaterThan(0);
       const start = thingStart(t);
-      expect(thingPreset(t, start), t).toBe(t === 'space' ? 'essentials' : 'daily');
+      expect(thingPreset(t, start), t).toBe(t === 'space' || t === 'course' || t === 'kin' ? 'essentials' : 'daily');
       for (const p of push.things.of[t].presets.filter((x) => x !== 'choice')) expect(thingPreset(t, applyThing(t, p as never, start)), `${t} ${p}`).toBe(p);
       // A choice made for many at once leaves alone what it means nothing for.
       expect(applyThing(t, 'videos', start)).toEqual(start);
@@ -106,6 +106,24 @@ describe('news from more than people', () => {
     expect((await notes(ama)).length).toBe(1);
     await roundUp(ama, '2026-12-02T18:01:00.000Z');
     expect((await notes(ama)).length).toBe(1);
+  });
+  it('in a YuhKin: an announcement for everyone, answers only for whoever was answered, and only once', async () => {
+    const [ama, kofi, lin] = [await person('Ama'), await person('Kofi'), await person('Lin')];
+    await kin([ama, kofi, lin]);
+    // Ama wants everything once a day; Lin is as at the start, so answers reach her at once and not again here.
+    await set(ama, 'kin', 'kin_music', applyThing('kin', 'daily', thingStart('kin')));
+    later(5);
+    const say = (id: string, w: Who) => db.query("INSERT INTO kin_posts (id, group_id, author_id, body, created_at) VALUES ($1, 'kin_music', $2, 'Hello', $3)", [id, w.id, at()]);
+    await say('kpo_a', ama);
+    await say('kpo_l', lin);
+    later(5);
+    for (const [i, on] of ['kpo_a', 'kpo_l'].entries()) await db.query("INSERT INTO kin_replies (id, post_id, author_id, body, created_at) VALUES ($1, $2, $3, 'Yes', $4)", [`krp_${i}`, on, kofi.id, at()]);
+    await db.query("INSERT INTO kin_announcements (id, group_id, body, days, made_by, made_at, decided_by, decided_at, approved, until_at) VALUES ('kan_1', 'kin_music', 'News', 7, $1, $3, $2, $3, true, $4)", [kofi.id, lin.id, at(), at(60 * 24 * 7)]);
+    expect(await tellKeepUps(ctx)).toEqual({ told: 0 });
+    expect((await roundUp(ama))?.[0]?.kinds.sort()).toEqual(['announcements', 'posts', 'replies']);
+    const n = (await notes(lin)).find((x) => x.kind === 'keep-up-round-up')!;
+    expect(n.link.news!.flatMap((x) => x.slice(2)).sort()).toEqual(['announcements', 'posts']);
+    expect((await notes(kofi)).find((x) => x.kind === 'keep-up-round-up')!.link.news!.flatMap((x) => x.slice(2)).sort()).toEqual(['announcements', 'posts']);
   });
   it('a live room in a YuhSpace comes right away, once an hour; a post waits; Nothing and quiet hours hold', async () => {
     const [ama, kofi, lin] = [await person('Ama'), await person('Kofi'), await person('Lin')];
@@ -198,6 +216,17 @@ describe('news from more than people', () => {
     expect((await get(ama, '/v1/me/keep-up-things')).things).toHaveLength(2);
     later(60 * 25);
     expect(await sweepThings(ctx)).toEqual({ gone: 1 });
+  });
+  it('a culture day of a place is in the round-up a few days before it, once', async () => {
+    const ama = await person('Ama');
+    await set(ama, 'place', 'GH');
+    // Farmers' Day in Ghana is on 4 December 2026: told on the 1st.
+    clock = new Date('2026-12-01T10:00:00.000Z');
+    expect((await roundUp(ama, '2026-12-01T18:01:00.000Z'))![0]).toMatchObject({ target: 'place', kinds: ['culture-days'] });
+    const before = (await notes(ama)).length;
+    clock = new Date('2026-12-02T18:01:00.000Z');
+    await sendRoundUps(ctx);
+    expect(await notes(ama)).toHaveLength(before);
   });
   it('In YuhLetter: its line is in Sunday’s email and nowhere else', async () => {
     const [ama, kofi] = [await person('Ama'), await person('Kofi')];

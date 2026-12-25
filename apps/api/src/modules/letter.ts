@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { FastifyInstance } from 'fastify';
 import { switches } from '@yuhshi/registers/switches';
 import { offFor } from '../switches';
@@ -9,6 +10,7 @@ import { darkTheme, lightTheme } from '@yuhshi/tokens';
 import { blog, isPublic } from '@yuhshi/registers/blog';
 import { cleanEmail, isDue, knownTimeZone, letter as L, postsFor } from '@yuhshi/registers/letter';
 import { emailPrefs } from '@yuhshi/registers/emails';
+import { dayDate, dayTimes, worldTimes, yuhshiDay } from '@yuhshi/registers/yuhshi-day';
 import { hashToken, randomToken, requireUser } from '../auth';
 import { stopAddress } from '../post/send';
 import { fail, type AppContext } from '../server';
@@ -27,6 +29,8 @@ interface Subscriber {
 interface Issue {
   id: string; status: 'draft' | 'review' | 'approved'; note: string; notes: Record<string, string>; post_ids: string[]; made_by: string; submitted_by: string | null;
   approved_by: string | null; approved_at: string | Date | null; returned: string | null; created_at: string | Date; sent: number; opened: number; unsubscribed: number;
+  /** The edition about YuhShi Day of that year (dayEdition). */
+  day_year: number | null;
 }
 type Post = { cover: { id: string; alt: string } | null; id: string; slug: string; title: string; summary: string; inShort: string[]; topics: string[]; translated: boolean; feature: string | null };
 
@@ -42,7 +46,7 @@ const topicsOf = async (db: Db) => {
 const topicIds = async (db: Db) => new Set([...(blog.topics.starter as string[]), ...(await topicsOf(db)).map((t) => t.id)]);
 const langOf = (v: unknown) => (typeof v === 'string' && /^[a-z]{2,3}$/.test(v) ? v : 'en');
 /** Links in an email or a page: the site's own pages, in the person's language, with nothing that follows them. */
-const page = (ctx: AppContext, lang: string, path: string) => `${ctx.siteOrigin}/${lang}/letter${path}`;
+const page = (ctx: AppContext, lang: string, path: string) => `${ctx.siteOrigin}${siteFolder(lang)}/letter${path}`;
 
 /** The issue's posts as they are now, in one language: a correction shows corrected, an unpublished post is gone. */
 async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: string): Promise<Post[]> {
@@ -60,16 +64,25 @@ async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: st
   });
 }
 
+/** YuhShi Day in an edition about it, in the reader's language: the same words as the email about the Day. */
+export function dayPart(ctx: AppContext, lang: string, year: number | null): { title: string; words: string; label: string; url: string } | null {
+  if (!year) return null;
+  const w = words(lang);
+  return { title: w.t('post.day-soon.subject', { date: w.date(`${dayDate(year)}T12:00:00.000Z`, { dateStyle: 'long', timeZone: 'UTC' }) }), words: w.t('post.day-soon.body'), label: w.t('post.day-soon.button'), url: `${ctx.siteOrigin}${siteFolder(lang)}/yuhshi-day` };
+}
+
 /** One person's issue as plain text, which every mail app and screen reader can read. */
 export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null, sponsor: Sponsor | null = null): { subject: string; text: string } {
   const w = words(s.lang);
   const note = issue.notes[s.lang] ?? issue.note;
-  const blocks = posts.map((p) => [p.title, ...(p.translated ? [] : [w.t('letter.english')]), ...(p.inShort.length ? p.inShort.map((x) => `• ${x}`) : [p.summary]), w.t('letter.read', { url: `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}` })].join('\n'));
+  const day = dayPart(ctx, s.lang, issue.day_year);
+  const blocks = posts.map((p) => [p.title, ...(p.translated ? [] : [w.t('letter.english')]), ...(p.inShort.length ? p.inShort.map((x) => `• ${x}`) : [p.summary]), w.t('letter.read', { url: `${ctx.siteOrigin}${siteFolder(s.lang)}/blog/${p.slug}` })].join('\n'));
   return {
-    subject: w.t('letter.subject', { title: posts[0]!.title }),
+    subject: day ? day.title : w.t('letter.subject', { title: posts[0]!.title }),
     text: [
       ...(word ? [`${w.t('post.word')} ${word}`] : []),
       ...(note ? [`${w.t('letter.from')}\n${note}`] : []),
+      ...(day ? [`${day.title}\n${day.words}\n${day.label}: ${day.url}`] : []),
       ...blocks,
       // One marked sponsor block, with no tracking (YuhAds, places.letter).
       ...(sponsor ? [[w.t('letter.ad', { business: sponsor.org }), sponsor.headline, sponsor.words, sponsorUrl(ctx, s.lang, sponsor)].filter(Boolean).join('\n')] : []),
@@ -90,25 +103,27 @@ export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
   const c = lightTheme;
   const d = darkTheme;
   const note = issue.notes[s.lang] ?? issue.note;
+  const day = dayPart(ctx, s.lang, issue.day_year);
   const dir = languageInfo(s.lang).dir;
   const link = (url: string, label: string) => `<a class="a" href="${safe(url)}" style="color:${c.brand.text}">${safe(label)}</a>`;
   /** A line of the plain version whose address becomes the link itself. */
   const line = (text: string, url: string) => link(url, text.replace(url, '').replace(/[\s:：]+$/u, '').trim());
   const post = (p: Post) => {
-    const url = `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}`;
+    const url = `${ctx.siteOrigin}${siteFolder(s.lang)}/blog/${p.slug}`;
     return `<tr><td class="card"${p.translated ? '' : ' lang="en"'} style="background:${c.background.card};border-radius:20px;padding:20px">${p.cover ? `<img src="${safe(`${ctx.siteOrigin}/api/blog/pictures/${p.cover.id}?w=800`)}" alt="${safe(p.cover.alt)}" width="520" class="t" style="color:${c.text.primary};font-size:16px;display:block;width:100%;height:auto;border-radius:14px;margin:0 0 16px">` : ''}<h2 dir="auto" class="t" style="margin:0 0 8px;font-size:20px;line-height:1.3;color:${c.text.primary}">${safe(p.title)}</h2>${p.translated ? '' : `<p class="s" style="margin:0 0 8px;font-size:14px;color:${c.text.secondary}">${safe(w.t('letter.english'))}</p>`}${p.inShort.length ? `<ul class="t" style="margin:0 0 12px;padding-inline-start:20px;font-size:16px;line-height:1.5;color:${c.text.primary}">${p.inShort.map((x) => `<li dir="auto">${safe(x)}</li>`).join('')}</ul>` : `<p dir="auto" class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(p.summary)}</p>`}<p style="margin:0;font-size:16px;font-weight:700">${line(w.t('letter.read', { url }), url)}</p></td></tr><tr><td style="height:12px"></td></tr>`;
   };
   // The sponsor block: says "Ad" and who pays; its link is the business's own address, never a tracked one.
   const ad = sponsor ? `<tr><td class="card" style="background:${c.background.card};border-radius:20px;padding:20px"><p class="s" style="margin:0 0 8px;font-size:14px;font-weight:700;color:${c.text.secondary}">${safe(w.t('letter.ad', { business: sponsor.org }))}</p><h2 dir="auto" lang="${safe(sponsor.lang)}" class="t" style="margin:0 0 8px;font-size:18px;line-height:1.3;color:${c.text.primary}">${safe(sponsor.headline)}</h2><p dir="auto" lang="${safe(sponsor.lang)}" class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(sponsor.words)}</p>${sponsorUrl(ctx, s.lang, sponsor) ? `<p style="margin:0;font-size:16px;font-weight:700">${link(sponsorUrl(ctx, s.lang, sponsor)!, sponsor.headline)}</p>` : ''}</td></tr><tr><td style="height:12px"></td></tr>` : '';
+  const dayCard = day ? `<tr><td class="card" style="background:${c.background.card};border-radius:20px;padding:20px"><h2 class="t" style="margin:0 0 8px;font-size:22px;line-height:1.3;color:${c.text.primary}">${safe(day.title)}</h2><p class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(day.words)}</p><p style="margin:0;font-size:16px;font-weight:700">${link(day.url, day.label)}</p></td></tr><tr><td style="height:12px"></td></tr>` : '';
   const web = page(ctx, s.lang, `/issues/${issue.id.toLowerCase()}`);
   const change = page(ctx, s.lang, `/settings?key=${s.manage_key}`);
   const stop = page(ctx, s.lang, `/settings?key=${s.manage_key}&stop=1`);
-  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1>${word ? `<p class="s" style="margin:4px 0 0;font-size:14px;color:${c.text.secondary}">${safe(w.t('post.word'))} <strong class="t" dir="auto" style="color:${c.text.primary}">${safe(word)}</strong></p>` : ''}</td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${posts.map(post).join('')}${ad}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html lang="${safe(s.lang)}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${safe(day ? day.title : posts[0]!.title)}</title><style>@media (prefers-color-scheme:dark){.page{background:${d.background.canvas}!important}.card{background:${d.background.card}!important}.t{color:${d.text.primary}!important}.s{color:${d.text.secondary}!important}.a{color:${d.brand.text}!important}}</style></head><body class="page" style="margin:0;background:${c.background.canvas};font-family:Figtree,system-ui,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${c.background.canvas}"><tr><td align="center" style="padding:20px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="padding:0 8px 16px"><h1 class="t" style="margin:0;font-size:24px;color:${c.text.primary}">YuhLetter</h1>${word ? `<p class="s" style="margin:4px 0 0;font-size:14px;color:${c.text.secondary}">${safe(w.t('post.word'))} <strong class="t" dir="auto" style="color:${c.text.primary}">${safe(word)}</strong></p>` : ''}</td></tr>${note ? `<tr><td class="t" style="padding:0 8px 16px;font-size:16px;line-height:1.5;color:${c.text.primary}"><strong>${safe(w.t('letter.from'))}</strong><br><span dir="auto">${safe(note).replace(/\n/g, '<br>')}</span></td></tr>` : ''}${dayCard}${posts.map(post).join('')}${ad}<tr><td class="s" style="padding:8px;font-size:14px;line-height:1.7;color:${c.text.secondary}">${safe(w.t('letter.why'))}<br>${line(w.t('letter.web', { url: web }), web)}<br>${line(w.t('letter.change', { url: change }), change)}<br>${line(w.t('letter.stop', { url: stop }), stop)}</td></tr></table></td></tr></table></body></html>`;
 }
 
 /** Where the sponsor block goes: the business's web page, or the event's public page on yuhshi.com. */
 function sponsorUrl(ctx: AppContext, lang: string, s: Sponsor): string | null {
-  return s.link ?? (s.eventId ? `${ctx.siteOrigin}/${lang}/events/${s.eventId}` : null);
+  return s.link ?? (s.eventId ? `${ctx.siteOrigin}${siteFolder(lang)}/events/${s.eventId}` : null);
 }
 
 /** Leaves at once: the address and what it chose are deleted; only the issue's total remains. */
@@ -129,6 +144,33 @@ export async function letterBounced(db: Db, email: string): Promise<void> {
 export async function letterForget(db: Db, userId: string): Promise<void> {
   for (const s of await db.query<{ id: string }>('SELECT id FROM letter_subscribers WHERE user_id = $1', [userId])) await leave(db, s.id);
 }
+
+/**
+ * Every hour, from 30 days before YuhShi Day (registers/letter.v1.json dayEdition): the issue about it makes itself, once
+ * a year, with the posts waiting then, or alone. Two staff members still send and approve it.
+ */
+export async function makeDayEdition(ctx: AppContext): Promise<{ made: number }> {
+  const now = ctx.now();
+  const year = now.getUTCFullYear();
+  if (year < yuhshiDay.when.firstYear) return { made: 0 };
+  const from = worldTimes(year).from.getTime();
+  if (now.getTime() < from - L.dayEdition.daysBefore * 24 * HOUR || now.getTime() >= from) return { made: 0 };
+  return ctx.db.transaction(async (tx) => {
+    const posts = await waitingPosts(tx, now);
+    const id = newId('letterIssue', now.getTime());
+    const made = await tx.query("INSERT INTO letter_issues (id, status, note, post_ids, made_by, created_at, day_year) VALUES ($1, 'draft', '', $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id", [id, posts.map((p) => p.id), L.dayEdition.madeBy, now.toISOString(), year]);
+    if (made.length && posts.length) await tx.query('UPDATE blog_letter_queue SET issue_id = $1 WHERE post_id = ANY($2)', [id, posts.map((p) => p.id)]);
+    return { made: made.length };
+  });
+}
+
+/** Approved posts that wait for the next issue. */
+const waitingPosts = (db: Pick<Db, 'query'>, now: Date) => db.query<{ id: string; title: string; topics: string[] | null }>(
+  `SELECT p.id, p.live_title AS title, p.live_topics AS topics FROM blog_letter_queue q JOIN blog_posts p ON p.id = q.post_id
+    WHERE q.issue_id IS NULL AND p.live_title IS NOT NULL AND p.status <> 'unpublished' AND COALESCE(p.publish_at, p.published_at) <= $1 AND (p.embargo_until IS NULL OR p.embargo_until <= $1)
+    ORDER BY q.queued_at LIMIT $2`,
+  [now.toISOString(), L.issue.postsMax],
+);
 
 /**
  * Every hour: approved issues go to everyone whose day and hour it is. Each person gets an issue once; the send is
@@ -158,16 +200,21 @@ export async function sendLetters(ctx: AppContext): Promise<{ sent: number; fail
       if (!closedIn.has(country)) closedIn.set(country, new Set((await offFor(ctx, switches.features, country)).map((f) => f.id)));
       const closed = closedIn.get(country)!;
       const posts = postsFor(s.topics, inLang.get(s.lang)!).filter((p) => !p.feature || !closed.has(p.feature) || p.topics.includes('safety'));
+      // The edition about YuhShi Day is for everyone, until the Day begins where they are.
+      if (issue.day_year && now >= dayTimes(issue.day_year, s.time_zone).startsAt) continue;
+      // Alone, it would say the same as the email about the Day someone had already.
+      const told = issue.day_year && !posts.length && s.user_id ? (await ctx.db.query("SELECT 1 FROM post_log WHERE user_id = $1 AND kind = 'day-soon' AND state = 'sent' AND key LIKE $2 LIMIT 1", [s.user_id, `${issue.day_year}:%`])).length > 0 : false;
       const first = await ctx.db.query('INSERT INTO letter_sends (issue_id, subscriber_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING issue_id', [issue.id, s.id, now.toISOString()]);
-      if (!first.length || !posts.length) continue;
+      if (!first.length || told || (!posts.length && !issue.day_year)) continue;
       try {
         // A member's safety word is in every email they get; it goes only to their own confirmed address.
         const word = emailPrefs((await ctx.db.query<{ email_prefs: unknown }>('SELECT email_prefs FROM users WHERE email = $1 AND email_confirmed_at IS NOT NULL', [s.email]))[0]?.email_prefs).word;
         // No ads for people on YuhPass Plus and above, as everywhere.
         const plan = s.user_id ? ((await ctx.db.query<{ plan: string }>('SELECT pass_plan AS plan FROM users WHERE id = $1', [s.user_id]))[0]?.plan ?? 'free') : 'free';
         const key = `${country ?? ''}|${s.lang}`;
-        if (plan === 'free' && !sponsors.has(key)) sponsors.set(key, await letterSponsor(ctx, { country, lang: s.lang }).catch(() => null));
-        const sponsor = plan === 'free' ? (sponsors.get(key) ?? null) : null;
+        if (plan === 'free' && !issue.day_year && !sponsors.has(key)) sponsors.set(key, await letterSponsor(ctx, { country, lang: s.lang }).catch(() => null));
+        // Never beside YuhShi Day: no advertiser uses its name or look (registers/yuhshi-day.v1.json never).
+        const sponsor = plan === 'free' && !issue.day_year ? (sponsors.get(key) ?? null) : null;
         await ctx.providers.email.send({ from: L.sender as 'updates', to: s.email, ...letterText(ctx, issue, s, posts, word, sponsor), html: letterHtml(ctx, issue, s, posts, word, sponsor), unsubscribeUrl: `${ctx.siteOrigin}/api/letter/stop?key=${s.manage_key}` });
         if (sponsor) await letterSent(ctx, sponsor.id, country).catch(() => undefined);
         await ctx.db.query('UPDATE letter_issues SET sent = sent + 1 WHERE id = $1', [issue.id]);
@@ -289,7 +336,7 @@ export function letterModule(ctx: AppContext) {
       const issue = isId(id, 'letterIssue') ? (await db.query<Issue>("UPDATE letter_issues SET opened = opened + 1 WHERE id = $1 AND status = 'approved' RETURNING *", [id]))[0] : undefined;
       if (!issue) return fail(reply, 'notFound', 'There is no such issue.');
       const lang = langOf(req.query.lang);
-      return reply.send({ ok: true, at: iso(issue.approved_at), note: issue.notes[lang] ?? issue.note, posts: (await postsOf(ctx, issue, lang)).map(({ slug, title, summary, inShort, translated }) => ({ slug, title, summary, inShort, translated })) });
+      return reply.send({ ok: true, at: iso(issue.approved_at), note: issue.notes[lang] ?? issue.note, day: dayPart(ctx, lang, issue.day_year), posts: (await postsOf(ctx, issue, lang)).map(({ slug, title, summary, inShort, translated }) => ({ slug, title, summary, inShort, translated })) });
     });
 
     // ---------- In the app: your own ----------
@@ -331,12 +378,7 @@ export function letterModule(ctx: AppContext) {
     });
 
     // ---------- YuhShi Console (the Blog role, signed in with a passkey) ----------
-    const waiting = () => db.query<{ id: string; title: string; topics: string[] | null }>(
-      `SELECT p.id, p.live_title AS title, p.live_topics AS topics FROM blog_letter_queue q JOIN blog_posts p ON p.id = q.post_id
-        WHERE q.issue_id IS NULL AND p.live_title IS NOT NULL AND p.status <> 'unpublished' AND COALESCE(p.publish_at, p.published_at) <= $1 AND (p.embargo_until IS NULL OR p.embargo_until <= $1)
-        ORDER BY q.queued_at LIMIT $2`,
-      [ctx.now().toISOString(), L.issue.postsMax],
-    );
+    const waiting = () => waitingPosts(db, ctx.now());
     const issueOf = async (id: string) => (isId(id, 'letterIssue') ? (await db.query<Issue>('SELECT * FROM letter_issues WHERE id = $1', [id]))[0] : undefined);
 
     app.get('/internal/v1/letter', async (req, reply) => {
@@ -347,7 +389,7 @@ export function letterModule(ctx: AppContext) {
       return reply.send({
         ok: true, me: staff, subscribers: people, waiting: await waiting(),
         issues: await Promise.all(issues.map(async (i) => ({
-          id: i.id, status: i.status, note: i.note, returned: i.returned, madeBy: i.made_by, submittedBy: i.submitted_by, approvedAt: iso(i.approved_at), createdAt: iso(i.created_at),
+          id: i.id, status: i.status, day: i.day_year ? dayDate(i.day_year) : null, note: i.note, returned: i.returned, madeBy: i.made_by, submittedBy: i.submitted_by, approvedAt: iso(i.approved_at), createdAt: iso(i.created_at),
           sent: i.sent, opened: i.opened, unsubscribed: i.unsubscribed, posts: (await postsOf(ctx, i, 'en')).map((p) => ({ id: p.id, title: p.title, topics: p.topics })),
           mayApprove: i.status === 'review' && i.made_by !== staff && i.submitted_by !== staff,
         }))),
@@ -381,6 +423,7 @@ export function letterModule(ctx: AppContext) {
         if (i.status !== 'draft') return fail(reply, 'conflict', 'This issue is waiting for approval. Send it back first to change it.');
         await db.query('UPDATE letter_issues SET note = $2, status = $3, submitted_by = $4, returned = NULL WHERE id = $1', [i.id, note ?? i.note, step === 'submit' ? 'review' : 'draft', step === 'submit' ? staff : i.submitted_by]);
       } else if (step === 'delete') {
+        if (i.day_year) return fail(reply, 'conflict', 'The YuhShi Day edition makes itself and can’t be deleted. Leave it here if it shouldn’t go out.');
         // Its posts wait for the next one.
         await db.transaction(async (tx) => {
           await tx.query('UPDATE blog_letter_queue SET issue_id = NULL WHERE issue_id = $1', [i.id]);
@@ -394,7 +437,7 @@ export function letterModule(ctx: AppContext) {
           return reply.send({ ok: true });
         }
         if (i.made_by === staff || i.submitted_by === staff) return fail(reply, 'forbidden', 'A second staff member approves each issue. You made this one or sent it for approval.');
-        if (!(await postsOf(ctx, i, 'en')).length) return fail(reply, 'conflict', 'None of its posts are public any more.');
+        if (!i.day_year && !(await postsOf(ctx, i, 'en')).length) return fail(reply, 'conflict', 'None of its posts are public any more.');
         // The note in the languages people chose; English where it can't be translated.
         const notes: Record<string, string> = {};
         if (i.note && ctx.providers.translate) {

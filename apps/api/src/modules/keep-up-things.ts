@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { placeByCode } from '@yuhshi/registers';
+import { cultureDayNews } from '@yuhshi/registers/culture-days';
 import { deliveryFor, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
 import { kinEventTopics } from '@yuhshi/registers/kin';
 import { byBeingIn, clockIn, isQuiet, isStopped, push, saves, THINGS, thingStart, type PushPrefs, type ThingTarget } from '@yuhshi/registers/push';
@@ -18,7 +19,7 @@ import { maySee, people, type Post } from './posts';
  */
 export type Kept = { user_id: string; target: ThingTarget; id: string; since: string | Date; setting: KeepUpSetting | null };
 /** Something new in one of them. `by`: whoever made it, never told about their own and never across a block. */
-type Happening = { target: ThingTarget; id: string; kind: string; ref: string; by: string | null; at: string };
+type Happening = { target: ThingTarget; id: string; kind: string; ref: string; by: string | null; at: string; /** For this one person alone: an answer to them. */ to?: string | null };
 /** One line: which one, and the kinds of new things in it. */
 export type ThingNews = { target: ThingTarget; id: string; kinds: string[] };
 export type ThingName = { target: ThingTarget; id: string; name: string | null; /** A YuhKin of an interest: the interest's own word. */ interest?: string; /** A shop's newest item: a shop has no page of its own yet, so that opens. */ item?: string };
@@ -46,10 +47,12 @@ async function kept(db: Db, where: { user?: string; target?: ThingTarget; id?: s
 async function happenings(db: Db, from: string, to: string, only: Pick<Kept, 'target' | 'id'>[] | null): Promise<Happening[]> {
   const ids = (t: ThingTarget) => (only ? only.filter((k) => k.target === t).map((k) => k.id) : null);
   const some = (t: ThingTarget) => !only || ids(t)!.length > 0;
-  const q = (sql: string, t: ThingTarget, more: unknown[] = []) => (some(t) ? db.query<{ id: string; kind: string; ref: string; by: string | null; at: string | Date }>(sql, [from, to, ids(t), ...more]) : Promise.resolve([]));
+  const q = (sql: string, t: ThingTarget, more: unknown[] = []) => (some(t) ? db.query<{ id: string; kind: string; ref: string; by: string | null; at: string | Date; to?: string | null }>(sql, [from, to, ids(t), ...more]) : Promise.resolve([]));
   const out: Happening[] = [];
-  const add = (target: ThingTarget, rows: { id: string; kind: string; ref: string; by: string | null; at: string | Date }[]) => out.push(...rows.map((r) => ({ ...r, target, at: new Date(r.at).toISOString() })));
-  add('kin', await q("SELECT group_id AS id, 'posts' AS kind, id AS ref, author_id AS by, created_at AS at FROM kin_posts WHERE created_at > $1 AND created_at <= $2 AND deleted_at IS NULL AND hidden_at IS NULL AND ($3::text[] IS NULL OR group_id = ANY($3))", 'kin'));
+  const add = (target: ThingTarget, rows: { id: string; kind: string; ref: string; by: string | null; at: string | Date; to?: string | null }[]) => out.push(...rows.map((r) => ({ ...r, target, at: new Date(r.at).toISOString() })));
+  add('kin', await q(`SELECT group_id AS id, 'posts' AS kind, id AS ref, author_id AS by, created_at AS at, NULL AS to FROM kin_posts WHERE created_at > $1 AND created_at <= $2 AND deleted_at IS NULL AND hidden_at IS NULL AND ($3::text[] IS NULL OR group_id = ANY($3))
+    UNION ALL SELECT p.group_id, 'replies', r.id, r.author_id, r.created_at, x.who FROM kin_replies r JOIN kin_posts p ON p.id = r.post_id LEFT JOIN kin_replies t ON t.id = r.to_id CROSS JOIN LATERAL (SELECT p.author_id AS who WHERE p.deleted_at IS NULL AND p.hidden_at IS NULL UNION SELECT t.author_id WHERE t.author_id IS NOT NULL) x WHERE r.created_at > $1 AND r.created_at <= $2 AND r.hidden_at IS NULL AND ($3::text[] IS NULL OR p.group_id = ANY($3))
+    UNION ALL SELECT group_id, 'announcements', id, NULL, decided_at, NULL FROM kin_announcements WHERE approved AND decided_at > $1 AND decided_at <= $2 AND until_at > $2 AND ($3::text[] IS NULL OR group_id = ANY($3))`, 'kin'));
   // A YuhKin shows the public YuhEvents on its interest; a new one there is news.
   if (some('kin')) {
     const events = await db.query<{ id: string; topic: string; host_id: string; created_at: string | Date }>("SELECT id, topic, host_id, created_at FROM yuh_events WHERE audience = 'public' AND space_id IS NULL AND cancelled_at IS NULL AND created_at > $1 AND created_at <= $2 AND starts_at > $2", [from, to]);
@@ -64,7 +67,8 @@ async function happenings(db: Db, from: string, to: string, only: Pick<Kept, 'ta
   // A lesson still being checked when it was added counts from when it can be watched.
   add('course', await q(`SELECT h.target_id AS id, h.kind, h.ref, c.teacher_id AS by, GREATEST(h.at, v.posted_at) AS at FROM keep_up_happenings h JOIN learn_courses c ON c.id = h.target_id AND c.deleted_at IS NULL JOIN video_posts v ON v.id = h.ref AND v.status = 'posted'
       WHERE h.target = 'course' AND h.kind = 'lessons' AND h.at > 'epoch' AND GREATEST(h.at, v.posted_at) > $1 AND GREATEST(h.at, v.posted_at) <= $2 AND ($3::text[] IS NULL OR h.target_id = ANY($3)) AND EXISTS (SELECT 1 FROM learn_course_lessons l WHERE l.course_id = h.target_id AND l.lesson_id = h.ref)
-    UNION ALL SELECT h.target_id, h.kind, h.ref, c.teacher_id, h.at FROM keep_up_happenings h JOIN learn_courses c ON c.id = h.target_id AND c.deleted_at IS NULL WHERE h.target = 'course' AND h.kind = 'changes' AND h.at > $1 AND h.at <= $2 AND ($3::text[] IS NULL OR h.target_id = ANY($3))`, 'course'));
+    UNION ALL SELECT h.target_id, h.kind, h.ref, c.teacher_id, h.at FROM keep_up_happenings h JOIN learn_courses c ON c.id = h.target_id AND c.deleted_at IS NULL WHERE h.target = 'course' AND h.kind = 'changes' AND h.at > $1 AND h.at <= $2 AND ($3::text[] IS NULL OR h.target_id = ANY($3))
+    UNION ALL SELECT k.course_id, 'live-classes', k.id, c.teacher_id, k.created_at FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id AND c.deleted_at IS NULL WHERE k.cancelled_at IS NULL AND k.created_at > $1 AND k.created_at <= $2 AND ($3::text[] IS NULL OR k.course_id = ANY($3))`, 'course'));
   add('shop', await q(`SELECT owner_id AS id, 'listings' AS kind, id AS ref, owner_id AS by, listed_at AS at FROM market_listings WHERE live IS NOT NULL AND paused_at IS NULL AND taken_down_at IS NULL AND listed_at > $1 AND listed_at <= $2 AND ($3::text[] IS NULL OR owner_id = ANY($3))
     UNION ALL SELECT h.target_id, h.kind, h.ref, l.owner_id, h.at FROM keep_up_happenings h JOIN market_listings l ON l.id = h.ref AND l.live IS NOT NULL AND l.paused_at IS NULL AND l.taken_down_at IS NULL WHERE h.target = 'shop' AND h.at > $1 AND h.at <= $2 AND ($3::text[] IS NULL OR h.target_id = ANY($3))`, 'shop'));
   if (some('topic') || some('place')) {
@@ -81,6 +85,8 @@ async function happenings(db: Db, from: string, to: string, only: Pick<Kept, 'ta
   }
   if (some('place') || some('blog-topic')) {
     const [places, topics] = [ids('place'), ids('blog-topic')];
+    // A culture day there, a few days ahead (registers/culture-days.v1.json); the same for everyone, so nothing is looked up.
+    if (some('place')) add('place', cultureDayNews(new Date(from), new Date(to)).filter((n) => !places || places.includes(n.place)).map((n) => ({ id: n.place, kind: 'culture-days', ref: n.id, by: null, at: n.at })));
     for (const p of await db.query<{ id: string; countries: string[]; topics: string[]; at: string | Date }>("SELECT id, countries, COALESCE(live_topics, '{}') AS topics, COALESCE(publish_at, published_at) AS at FROM blog_posts WHERE status <> 'unpublished' AND live_title IS NOT NULL AND COALESCE(publish_at, published_at) > $1 AND COALESCE(publish_at, published_at) <= $2", [from, to])) {
       add('place', p.countries.filter((c) => !places || places.includes(c)).map((id) => ({ id, kind: 'blog-posts', ref: p.id, by: null, at: p.at })));
       add('blog-topic', p.topics.filter((t) => !topics || topics.includes(t)).map((id) => ({ id, kind: 'posts', ref: p.id, by: null, at: p.at })));
@@ -91,7 +97,7 @@ async function happenings(db: Db, from: string, to: string, only: Pick<Kept, 'ta
 
 /** May this person be told: never their own, never across a block, never a video or an item they can't see. */
 async function may(db: Db, me: string, h: Happening): Promise<boolean> {
-  if (h.by === me) return false;
+  if (h.by === me || (h.to && h.to !== me)) return false;
   if (h.by && (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, h.by])).length) return false;
   if (h.kind === 'price-drops') return (await db.query('SELECT 1 FROM market_list_items i JOIN saved_lists l ON l.id = i.list_id AND l.deleted_at IS NULL WHERE l.owner_id = $1 AND i.listing_id = $2 LIMIT 1', [me, h.ref])).length > 0;
   if (h.kind === 'round-up' || h.kind === 'daily') {
@@ -139,7 +145,8 @@ export async function thingsNow(db: Db, from: string, now: Date, tell: (k: Kept,
   let told = 0;
   const seen = new Set<string>();
   for (const h of await happenings(db, from, now.toISOString(), null)) {
-    if (push.things.neverRightAway.includes(h.target)) continue;
+    // An answer to someone was told at once, by name, when it was written (kin-talk.ts).
+    if (push.things.neverRightAway.includes(h.target) || h.to) continue;
     for (const k of await kept(db, { target: h.target, id: h.id })) {
       const key = `${k.user_id}:${h.target}:${h.id}`;
       if (seen.has(key) || h.at < new Date(k.since).toISOString()) continue;

@@ -1,3 +1,4 @@
+import hosting from '../../../registers/hosting.v1.json';
 import { safePageFetch, type PageFetch } from './safe-fetch';
 import { linkPreviewsModule } from './modules/link-previews';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
@@ -166,6 +167,14 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
       })(),
   };
 
+  // api.yuhshi.com is for other companies' servers: only what the hosting register opens there, never a person's own addresses.
+  const { host: apiHost, opens } = hosting.services.find((x) => x.id === 'api') as { host: string; opens: string[] };
+  app.addHook('onRequest', async (req, reply) => {
+    const host = (req.headers.host ?? String(req.headers[':authority'] ?? '')).split(':')[0]!.toLowerCase();
+    if (host !== apiHost && !(host.startsWith('api.') && host.endsWith(`.${apiHost.slice(4)}`))) return;
+    const path = req.url.split('?')[0]!;
+    if (!opens.some((o) => (o.endsWith('/') ? path.startsWith(o) : path === o))) return fail(reply, 'notFound', 'There is nothing here.');
+  });
   app.addHook('onSend', async (_req, reply) => {
     reply.header('Yuhshi-Api-Version', API_VERSION);
     reply.header('Cache-Control', 'no-store');

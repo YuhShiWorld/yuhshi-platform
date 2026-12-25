@@ -3,7 +3,7 @@
  * alert, "Why did I get this?" in one plain sentence, and the way to change it. What was done is said in the button's
  * own place, so nothing jumps and nothing pops up.
  */
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import type { AlertAction } from '@yuhshi/registers/push';
@@ -24,13 +24,17 @@ export function NoticeMore({ note, name, nav, onOpen, onDone, onClose }: { note:
   const { w, session, lang } = useApp();
   const [done, setDone] = useState<Partial<Record<AlertAction, string>>>(note.remindAt ? { 'remind-1h': w.t('notice.done.remind', { time: w.date(note.remindAt, { timeStyle: 'short' }) }) } : {});
   const [busy, setBusy] = useState<AlertAction | null>(null);
+  // Read at the tap itself: a tap right after the last answer must not see the drawing from before it, or it is lost.
+  const going = useRef(false);
   const [problem, setProblem] = useState<string | null>(null);
   const act = async (action: AlertAction) => {
     if (action === 'join') return onOpen();
-    if (busy || done[action]) return;
+    if (going.current || done[action]) return;
+    going.current = true;
     setBusy(action);
     setProblem(null);
     const r = await session.api.post<{ said: string }>(`/v1/notifications/${encodeURIComponent(note.id)}/act`, { action, lang });
+    going.current = false;
     setBusy(null);
     if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('notifications.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
     AccessibilityInfo.announceForAccessibility(r.data.said);

@@ -4,7 +4,8 @@
  * own screen; YuhHop (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
  * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
  */
-import { useEffect, useState } from 'react';
+import { useLoaded } from '../components/CouldntLoad';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
@@ -42,10 +43,7 @@ export function World({ nav }: { nav: Navigate }) {
   const reduced = useReducedMotion();
   const largeTitle = useLargeTitle();
   const { list } = useExchanges();
-  const [stamps, setStamps] = useState<Stamp[] | null>(null);
-  useEffect(() => {
-    void session.api.get<{ stamps: Stamp[] }>('/v1/passport').then((r) => setStamps(r.ok ? r.data.stamps : []));
-  }, [session]);
+  const { data: stamps, failed } = useLoaded(useCallback(() => session.api.get<{ stamps: Stamp[] }>('/v1/passport'), [session]), (d) => d.stamps);
 
   const name = snap.me?.displayName;
   const greeting = w.t(`home.greeting.${partOfDay(new Date().getHours())}`, { name: name ?? '' });
@@ -72,31 +70,31 @@ export function World({ nav }: { nav: Navigate }) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' }}>
           <View style={{ width: parts.glass.size, height: parts.glass.size, borderRadius: parts.glass.radius, backgroundColor: colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="video" color={colors.brand.text} />
+            <Icon name="yuh-hop" color={colors.brand.text} />
           </View>
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 3, gap: space.xxs }}>
             <Text variant="heading.card">{w.t('now.title')}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t('now.worldHint')}</Text>
           </View>
         </View>
-        <Button fullWidth variant="connection" icon="video" label={w.t('now.open')} onPress={() => nav.open('world.now')} testID="open-now" />
+        <Button fullWidth variant="connection" icon="yuh-hop" label={w.t('now.open')} onPress={() => nav.open('world.now')} testID="open-now" />
       </View>
 
       {/* World's sections in the MVP2 order (5.1 to 5.8); YuhSpace joins when it is built. */}
       <Section title={w.t('world.explore')}>
         <MenuGroup order={{ fixed: 'locked' }}>
-        <Row icon="map" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
-        <Row icon="play" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
-        <Row icon="phrasebook" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
-        <Row icon="play" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
-        <Row icon="friends" title={w.t('world.section.space')} detail={w.t('world.spaceHint')} onPress={() => nav.open('world.spaces')} testID="open-spaces" />
+        <Row icon="yuh-atlas" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
+        <Row icon="yuh-roots" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
+        <Row icon="yuh-lingo" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
+        <Row icon="yuh-daily" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
+        <Row icon="yuh-space" title={w.t('world.section.space')} detail={w.t('world.spaceHint')} onPress={() => nav.open('world.spaces')} testID="open-spaces" />
         <Row icon="events" title={w.t('world.section.events')} detail={w.t('world.eventsHint')} onPress={() => nav.open('world.events')} testID="open-events" />
-        <Row icon="map" title={w.t('explore.title')} detail={w.t('explore.about')} onPress={() => openExplore(nav)} testID="open-explore" />
+        <Row icon="yuh-explore" title={w.t('explore.title')} detail={w.t('explore.about')} onPress={() => openExplore(nav)} testID="open-explore" />
         {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
         <View testID="world-missions">
           <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
         </View>
-        <Row icon="passport" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
+        <Row icon="yuh-discoveries" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
         <Row icon="friends" title={w.t('round.title')} detail={w.t('places.world.group')} onPress={() => nav.open('world.group')} testID="open-group" />
         <Row icon="world" title={w.t('spin.title')} detail={w.t('places.world.spin')} onPress={() => nav.open('world.spin')} testID="open-spin" />
         <Row icon="idea" title={w.t('quiz.title')} detail={w.t('places.world.quiz')} onPress={() => nav.open('world.quiz')} testID="open-quiz" />
@@ -127,7 +125,7 @@ export function World({ nav }: { nav: Navigate }) {
           <Icon name="passport" color={colors.brand.onFill} />
           <Text variant="heading.card" color={colors.brand.onFill}>{w.t('world.passport')}</Text>
         </View>
-        {countries === null ? (
+        {failed ? <Text variant="body.secondary" color={colors.brand.onFill} testID="home-passport-problem">{w.t('home.couldntLoad')}</Text> : countries === null ? (
           <Skeleton shape="text" rows={2} />
         ) : countries.length ? (
           <>

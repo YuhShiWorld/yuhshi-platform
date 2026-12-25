@@ -11,21 +11,23 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
+import { useOnce } from '../use-once';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
 export function ReportMessage({ messageId, userId, name, onClose }: { messageId: string; userId: string; name: string; onClose: (done: boolean) => void }) {
   const { w, session, snap } = useApp();
+  const once = useOnce();
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
   const [done, setDone] = useState<'sent' | 'saved' | null>(null);
   const [full, setFull] = useState(false);
-  const send = async () => {
+  const send = () => once('send', async () => {
     if (!reason) return;
     const ok = await session.queue('report.filed', newId('report'), { subjectKind: 'message', subjectId: messageId, userId, reason, alsoBlock });
     if (!ok) return setFull(true);
     setDone(snap.connection === 'offline' ? 'saved' : 'sent');
-  };
+  });
   return (
     <AppSheet
       open

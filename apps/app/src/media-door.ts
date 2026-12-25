@@ -1,7 +1,7 @@
 /**
  * The browser's side of permissions (registers/permissions.v1.json; build session M1): what it says about each one, and
- * the only place that opens the camera and microphone. Phones use media-door.native.ts with the same shape. Screens
- * never come here: they ask through permissions.ts, which says why first.
+ * the only place that opens the camera, the microphone and a screen to show in a call. Phones use media-door.native.ts with
+ * the same shape. Everything asks through permissions.ts, which says why first.
  */
 import { browserOf, computerOf, type Browser, type SystemSays } from '@yuhshi/registers/permissions';
 
@@ -43,6 +43,12 @@ export function onSystemChange(tell: () => void): () => void {
 export const pretendSaid = (): boolean => pretend()?.said === 'yes';
 export const canOpenMedia = (): boolean => typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia);
 export const openStream = (c: MediaStreamConstraints): Promise<MediaStream> => navigator.mediaDevices.getUserMedia(c);
+/**
+ * Showing a screen in a call (registers/permissions.v1.json "screen"): where the browser can (computers; phones' browsers
+ * can't), it asks every time and the person picks what to show. Never the computer's sound: only the picture.
+ */
+export const canShowScreen = (): boolean => typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+export const openScreen = (): Promise<MediaStream> => navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
 /** The phone's own question, for what isn't a stream. Browsers ask when the thing itself starts. */
 export const askSystem = async (_kinds: readonly Kind[]): Promise<void> => undefined;
 

@@ -56,6 +56,13 @@ async function event(host: Who, watching: Who[]) {
   for (const u of [host, ...watching]) await db.query('INSERT INTO yuh_event_people (event_id, user_id, joined_at, attended, on_stage) VALUES ($1, $2, $3, true, false)', [id, u.userId, now()]);
   return { id, at: `/v1/live/event/${id}/moments` };
 }
+async function spaceRoom(host: Who, inside: Who[]) {
+  const [space, id] = [newId('space'), newId('spaceRoom')];
+  await db.query("INSERT INTO yuh_spaces (id, name, type, access, founder_id, created_at, updated_at) VALUES ($1, 'Weavers', 'hobby', 'open', $2, $3, $3)", [space, host.userId, now()]);
+  await db.query("INSERT INTO yuh_space_rooms (id, space_id, title, opened_by, opened_at) VALUES ($1, $2, 'Evening chat', $3, $4)", [id, space, host.userId, now()]);
+  for (const u of [host, ...inside]) await db.query('INSERT INTO yuh_space_room_people (room_id, user_id, joined_at, seen_at, on_stage) VALUES ($1, $2, $3, $3, false)', [id, u.userId, now()]);
+  return `/v1/live/space/${id}/moments`;
+}
 async function video(owner: Who, over: Record<string, unknown> = {}) {
   const id = newId('video');
   const row = { id, owner_id: owner.userId, format: 'glints', status: 'posted', visibility: 'everyone', title: 'Kente from thread to cloth', seconds: 60, width: 1280, height: 720, copies: JSON.stringify({ main: { key: 'video/secret', type: 'video/mp4', bytes: 9_000_000, width: 1280, height: 720 } }), comments: 'everyone', created_at: now(), posted_at: now(), ...over };
@@ -130,6 +137,24 @@ describe('asking the room', () => {
     expect((await sweepLiveMoments(ctx())).removed).toBe(1);
     expect(await db.query('SELECT 1 FROM room_answers')).toEqual([]);
   });
+  it('asks a YuhSpace room too, led by whoever opened it, and forgets it a day after the room closes', async () => {
+    const [kofi, ama, yuki] = [await member('kofi', 'GH'), await member('ama', 'NG'), await member('yuki', 'JP')];
+    const at = await spaceRoom(kofi, [ama]);
+    expect(await call('GET', yuki, at)).toMatchObject({ status: 404 });
+    expect(await call('POST', ama, `${at}/ask`, { kind: 'question' })).toMatchObject({ status: 403 });
+    const ask = (await call('POST', kofi, `${at}/ask`, { kind: 'question' })).ask;
+    await call('POST', ama, `${at}/answer`, { ask: ask.id, words: 'Which thread first?' });
+    const [said] = (await call('GET', kofi, at)).ask.answers;
+    await call('POST', kofi, `${at}/show`, { answer: said.id });
+    expect((await call('GET', ama, at)).ask.shown).toMatchObject({ words: 'Which thread first?' });
+    expect(await call('POST', kofi, `${at.replace('/moments', '')}/party`, { video: 'vid_1' })).not.toMatchObject({ status: 200 });
+    await db.query('UPDATE yuh_space_rooms SET closed_at = $1', [now()]);
+    expect(await call('GET', ama, at)).toMatchObject({ status: 404 });
+    expect((await sweepLiveMoments(ctx())).removed).toBe(0);
+    later(25 * 60);
+    expect((await sweepLiveMoments(ctx())).removed).toBe(1);
+  });
+
   it('is only for people in the room', async () => {
     const [kofi, ama, out] = [await member('kofi', 'GH'), await member('ama', 'NG'), await member('out', 'KE')];
     const at = await pub(kofi, [ama]);

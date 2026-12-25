@@ -2,6 +2,8 @@
  * Hand-offs between World and Discover (MVP2): the place a YuhAtlas page shows, and the filters YuhMeet opens with when
  * reached from a country page or YuhLingo. Each is taken once.
  */
+import { keepsThing } from './thing-address';
+
 let place: string | null = null;
 export function choosePlace(code: string): void {
   place = code;
@@ -9,6 +11,8 @@ export function choosePlace(code: string): void {
 export function chosenPlace(): string | null {
   return place;
 }
+
+keepsThing('world.country', { get: () => (place ? { id: place } : null), set: (words) => void (/^[A-Z]{2}$/.test(words.get('id') ?? '') && (place = words.get('id'))) });
 
 export type MeetFilter = { country?: string; language?: string; interest?: string };
 let meetFilter: MeetFilter | null = null;

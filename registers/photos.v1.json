@@ -270,8 +270,8 @@
     },
     "ad": {
       "who": "a business, for an ad (YuhAds)",
-      "shape": "square to wide",
-      "aspect": "1:1",
+      "shape": "upright to wide (one photo in every shape an ad needs: 9:16, 4:5, 1:1, 16:9)",
+      "aspect": "9:16",
       "maxWideAspect": 1.7778,
       "minSidePx": 320,
       "maxSidePx": 1920,

@@ -2,6 +2,10 @@
  * The signed-in app: the four tabs and the ＋ (YuhHome · YuhWorld · ＋ · Keep ups · Profile, HOME 2026-12-19) with a history each, Back that always has somewhere to go, the Android
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
+import { openShared, sharedLink } from '../shared-link';
+import { SharedLinkHost } from '../components/SharedLinkHost';
+import { addressOf, addressToPutRight, chooseFromAddress, onThings } from '../thing-address';
+import { serviceFor as supportServiceFor } from '@yuhshi/registers/support';
 import { writeToSupport } from '../support';
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
@@ -94,7 +98,7 @@ const YuhMeet = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.Yu
 const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.MeetProfile })));
 const YuhWallet = lazy(() => import('./Wallet').then((m) => ({ default: m.YuhWallet })));
 const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
-const KinGroupPage = lazy(() => import('./Kin').then((m) => ({ default: m.KinGroupPage })));
+const YuhKin = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhKin })));
 const KinPropose = lazy(() => import('./Kin').then((m) => ({ default: m.KinPropose })));
 const YuhMissions = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMissions })));
 const YuhSpotlight = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhSpotlight })));
@@ -261,7 +265,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'discover.interests':
       return <YuhInterests nav={nav} />;
     case 'discover.kin':
-      return <KinGroupPage nav={nav} />;
+      return <YuhKin nav={nav} />;
     case 'discover.kin-propose':
       return <KinPropose nav={nav} />;
     case 'discover.missions':
@@ -357,15 +361,33 @@ export function Shell() {
   const wide = useWide();
   const typing = useKeyboardOpen();
   const writing = useWritingBarShown();
-  const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !screenForPath(platform.location.path()));
+  // A shared address (a video, a YuhYarn, a person, a list) opens over YuhHome (SharedLinkHost).
+  const [shared] = useState(() => {
+    const link = sharedLink(platform.location.path());
+    if (link) openShared(link);
+    return link !== null;
+  });
+  const [notFound, setNotFound] = useState(() => platform.kind === 'web' && !shared && !screenForPath(platform.location.path()));
   const [state, setState] = useState<NavState>(() => {
     // Continue where you left off: only when YuhShi opens at its start, never over a link or typed address.
     const path = platform.location.path();
     const atStart = path === '/' || path.startsWith('/signin') || path.startsWith('/signup');
     // Opening YuhShi, signing in or signing up lands on YuhHome (HOME, owner 2026-12-19), unless the person was somewhere
     // else a moment ago.
-    return (atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
+    const last = atStart ? placeToReturn(platform.prefs.get('yuh_last_place'), Date.now()) : null;
+    if (last) {
+      // Back to the very thing that was open, not only its screen.
+      const was = (JSON.parse(platform.prefs.get('yuh_last_place')!) as { path: string }).path;
+      if (was.includes('?')) {
+        platform.location.replace(was);
+        chooseFromAddress(current(last), was.slice(was.indexOf('?')));
+      }
+    }
+    return (atStart ? last ?? initialNav('discover') : null) ?? navForPath(path) ?? initialNav('discover');
   });
+  const [popped, setPopped] = useState(0);
+  const [, setThings] = useState(0);
+  useEffect(() => onThings(() => setThings((n) => n + 1)), []);
   const [jumping, setJumping] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
   const [plainBarHeight, setPlainBarHeight] = useState(0);
@@ -411,7 +433,7 @@ export function Shell() {
     return () => setImmersive(false);
   }, [watching]);
   // Back inside the app replaces the address instead of adding one, so the browser's Back stays honest.
-  const replaceNext = useRef(false);
+  const replaceNext = useRef(shared);
   visited.current.add(state.tab);
 
   // Keep the address bar in step with the screen (web).
@@ -420,31 +442,44 @@ export function Shell() {
   useEffect(() => {
     platform.setTitle(notFound ? `${w.t('notFound.title')} · YuhShi` : `${screenTitle(w, here)} · YuhShi`);
   }, [here, notFound, platform, w, hidden]);
+  const address = addressOf(here);
   useEffect(() => {
     if (notFound) return;
-    const path = screen(here).path;
-    if (platform.location.path() !== path) {
-      if (replaceNext.current) platform.location.replace(path);
-      else platform.location.push(path);
+    if (platform.location.path() !== screen(here).path) {
+      if (replaceNext.current) platform.location.replace(address);
+      else platform.location.push(address);
+    } else {
+      // The same screen with another thing on it (the next YuhLesson), or one chosen since.
+      const right = addressToPutRight(here, platform.location.search());
+      if (right) platform.location.replace(right);
     }
     replaceNext.current = false;
-  }, [here, notFound, platform]);
+  });
 
   // Keep the place for a short while (registers/navigation.v1.json "continue"; storage item yuh_last_place).
   useEffect(() => {
     if (notFound) return;
-    if (keepsPlace(here)) platform.prefs.set('yuh_last_place', JSON.stringify({ path: screen(here).path, at: Date.now() }));
+    if (keepsPlace(here)) platform.prefs.set('yuh_last_place', JSON.stringify({ path: address, at: Date.now() }));
     else platform.prefs.remove('yuh_last_place');
-  }, [here, notFound, platform]);
+  }, [here, address, notFound, platform]);
 
   // The browser's Back and Forward.
   useEffect(
     () =>
       platform.location.onPop(() => {
         const path = platform.location.path();
+        const link = sharedLink(path);
+        if (link) {
+          openShared(link);
+          setNotFound(false);
+          replaceNext.current = true;
+          return setState((old) => ({ ...old }));
+        }
         const s = screenForPath(path);
         if (!s?.tab) return setNotFound(true);
         setNotFound(false);
+        // Another thing on a screen that is open already: that screen starts again with it.
+        if (chooseFromAddress(s.id, platform.location.search())) setPopped((n) => n + 1);
         setState((old) => open({ ...old, tab: s.tab! }, s.id));
       }),
     [platform],
@@ -589,7 +624,7 @@ export function Shell() {
         <ConnectionBannerSlot />
         <View style={{ flex: 1 }}>
           <LargeTitleContext.Provider value={titleSetter(tab)}>
-            <Suspense fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
+            <Suspense key={visible ? popped : 0} fallback={<LoadingScreen />}>{body(id, nav)}</Suspense>
           </LargeTitleContext.Provider>
         </View>
       </View>
@@ -653,8 +688,8 @@ export function Shell() {
           screen={here}
           onHelp={(words) => {
             setFeedbackOpen(null);
-            const topic = (FB.notWorking.topics as Record<string, string>)[feedbackService];
-            writeToSupport(nav, { ...(topic ? { topic } : {}), ...(words ? { words } : {}) });
+            const service = supportServiceFor(feedbackService);
+            writeToSupport(nav, { ...(service ? { service, area: 'broken' } : {}), ...(words ? { words } : {}) });
           }}
           onReport={() => {
             setFeedbackOpen(null);
@@ -672,6 +707,8 @@ export function Shell() {
         <CheckoutHost nav={nav} />
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
+        {/* A video, YuhYarn, person or list opened from a link. */}
+        <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}
         <DuetHost />
         {/* What YuhCheck says before an address leaves YuhShi (L38). */}
@@ -685,7 +722,9 @@ export function Shell() {
               setNotFound(false);
               requestWatch({ kind: 'country', country: c });
             }}
-            onGo={(id) => {
+            onGo={(to) => {
+              // YuhKin is a list of groups first: its own screen is one group (rule "all-of-yuhshi").
+              const id = to === 'discover.kin' ? 'discover.interests' : to;
               setJumping(false);
               setNotFound(false);
               const s = screen(id);

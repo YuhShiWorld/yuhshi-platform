@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder, siteHome } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { ItemFrame } from '../../../../../components/ItemFrame';
 import { publicFetch, type PublicItem } from '../../../../../lib/addresses';
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const item = r?.data && !r.data.private ? r.data : null;
   const title = item?.title ? `${item.title} · ${company.name}` : `${KIND_WORDS[kind] ?? company.name} on ${company.name}`;
   const description = item?.creator?.username ? `By @${item.creator.username} on ${company.name}.` : `Open it on ${company.name}.`;
-  const canonical = `${ORIGIN}/${lang}${r?.data?.canonical ?? `/${kind}/${code}`}`;
+  const canonical = `${ORIGIN}${siteFolder(lang)}${r?.data?.canonical ?? `/${kind}/${code}`}`;
   return {
     metadataBase: new URL(ORIGIN),
     title,
@@ -47,7 +47,7 @@ export default async function ItemPage({ params }: { params: Promise<{ lang: str
     <ItemFrame lang={lang} title={item?.title ?? KIND_WORDS[kind] ?? company.name}>
       {item?.creator?.username ? (
         <p>
-          By <a href={`/${lang}/@${item.creator.username}`}>{item.creator.displayName ?? `@${item.creator.username}`}</a>
+          By <a href={`/@${item.creator.username}`}>{item.creator.displayName ?? `@${item.creator.username}`}</a>
         </p>
       ) : null}
       {item?.paidBy ? (
@@ -60,7 +60,7 @@ export default async function ItemPage({ params }: { params: Promise<{ lang: str
         <a className="button" href={open}>
           Open in {company.name}
         </a>{' '}
-        <a href={`/${lang}`}>Get {company.name}</a>
+        <a href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>
   );

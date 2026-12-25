@@ -13,6 +13,7 @@ import { store as S, type AppUse } from '@yuhshi/registers/store';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
+import { ShopButton } from '../components/ShopButton';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketTag } from '../components/ListingCard';
 import { PictureImage } from '../components/Still';
@@ -26,6 +27,7 @@ import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindW
 import { buy } from '../pay';
 import type { Navigate } from './Shell';
 import { TeamAppSheet } from './StoreTeam';
+import { ContinueCompanies } from './Continue';
 import { openOutside } from '../outside';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
@@ -129,6 +131,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
             </View>
           </View>
           <View style={{ flexDirection: 'row' }}><MarketTag label={appPriceWords(w, cost, a)} free={a.price === null} testID="store-app-price" /></View>
+          <View style={{ flexDirection: 'row' }}><ShopButton userId={a.dev.id} nav={nav} /></View>
           {a.offReason ? <Banner tone="warning" icon="block" message={w.t('store.off', { why: isolate(a.offReason) })} testID="store-app-off" /> : !a.running ? <Banner tone="info" icon="pause" message={w.t('store.notNow')} testID="store-app-not-now" /> : null}
           {i?.trialUntil ? <Text variant="body.secondary" testID="store-app-trial">{i.mayUse ? w.t('store.trialUntil', { day: day(i.trialUntil) }) : w.t('store.trialEnded')}</Text> : null}
           {a.notForWork.map((name) => <Banner key={name} tone="info" icon="block" message={w.t('store.team.notForWork', { business: isolate(name) })} testID="store-not-for-work" />)}
@@ -299,7 +302,7 @@ function ReviewSheet({ app, reply, open, onClose, onDone }: { app: AppView; repl
   );
 }
 
-function ReportSheet({ open, title, onClose, onSend }: { open: boolean; title: string; onClose: () => void; onSend: (reason: ReasonId) => void }) {
+export function ReportSheet({ open, title, onClose, onSend }: { open: boolean; title: string; onClose: () => void; onSend: (reason: ReasonId) => void }) {
   const { w } = useApp();
   const [reason, setReason] = useState<ReasonId | null>(null);
   useEffect(() => void (open && setReason(null)), [open]);
@@ -364,6 +367,8 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="info" icon="safety" message={note} testID="store-connected-note" /> : null}
           {problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="store-connected-problem" /> : null}
           {!items && !problem ? <Skeleton shape="list" rows={3} /> : null}
+          {/* Continue with YuhShi (M2): companies' apps and sites people signed in to, with Change and Disconnect. */}
+          <ContinueCompanies />
           {items?.map((a) => {
             const said = state(a);
             const can = a.install.allowed;
@@ -408,6 +413,10 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
         </Section>
       ) : null}
       {items && !items.length && !family.length && !teams.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.noneYours')} body={w.t('store.noneYoursBody')} action={{ label: w.t('store.browse'), onPress: () => nav.open('discover.market') }} testID="store-connected-none" /> : null}
+      {/* Continue with YuhShi (M2): the way to a company's own apps, at app.yuhshi.com/developers/continue. */}
+      <Section>
+        <Row icon="link" title={w.t('continueDev.title')} onPress={() => nav.open('settings.developers')} testID="open-developers" />
+      </Section>
       <UsesSheet app={asking} onClose={() => setAsking(null)} onDone={() => { setNote(w.t('store.changed', { name: appName(asking!) })); setAsking(null); void load(); }} />
     </Page>
   );

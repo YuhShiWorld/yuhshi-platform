@@ -58,7 +58,7 @@ describe('YuhWork', () => {
     // A search looks everywhere, not only in the chosen kind.
     fireEvent.change(screen.getByTestId('work-query'), { target: { value: 'logo' } });
     await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/work?q=logo')).toBe(true), slow);
-  }, 15000);
+  });
 
   it('asks with a brief, a time and an optional budget, and opens the work', async () => {
     const answers = { ...HOME, 'GET /v1/work/services/wsv_1': { service: { ...card(), about: 'Letters, menus and subtitles.', shown: true, pictures: [], openJob: null } }, 'POST /v1/work/services/wsv_1/ask': { jobId: 'wjb_1' }, 'GET /v1/work/jobs/wjb_1': { job: job({ state: 'asked', stages: [] }) } };
@@ -74,7 +74,7 @@ describe('YuhWork', () => {
     fireEvent.click(screen.getByTestId('work-ask-send'));
     await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/ask'))?.body).toEqual({ brief: 'Two menus from English to Twi, about one page each.', wantedDays: null, budget: 4550 }), slow);
     expect((await screen.findByTestId('work-state', {}, slow)).textContent).toContain('Waiting for a quote');
-  }, 15000);
+  });
 
   it('a buyer sees the quote with its total, and pays the first stage through the one checkout', async () => {
     const { api } = await openJob({});
@@ -89,7 +89,7 @@ describe('YuhWork', () => {
     fireEvent.click(screen.getByTestId('work-stop'));
     expect(await screen.findByTestId('work-act-yes', {}, slow)).toBeTruthy();
     expect(api.calls.some((c) => c.path.endsWith('/stop'))).toBe(false);
-  }, 15000);
+  });
 
   it('after a delivery the buyer has everything, asks for changes, or reports a problem', async () => {
     const delivered = stage({ step: 'delivered', orderId: 'ord_1', money: 'held', reviewUntil: '2027-01-05T10:00:00.000Z', deliveries: [{ id: 'wdl_1', n: 1, words: 'Three ideas.', changes: null, at: '2026-12-22T10:00:00.000Z', files: [{ id: 'fil_1', name: 'Ideas.pdf', bytes: 120000, ext: 'pdf' }] }] });
@@ -101,7 +101,7 @@ describe('YuhWork', () => {
     fireEvent.click(screen.getByTestId('work-act-yes'));
     await waitFor(() => expect(api.calls.find((c) => c.path.endsWith('/changes'))?.body).toEqual({ words: 'A rounder loaf, please.' }), slow);
     await waitFor(() => expect(screen.queryByTestId('work-received')).toBeNull(), slow);
-  }, 15000);
+  });
 
   it('a seller starts, delivers and never sees the buyer’s buttons; giving money back is asked about first', async () => {
     const { api } = await openJob({ role: 'seller', state: 'agreed', stages: [stage({ step: 'in-progress', orderId: 'ord_1', dueAt: '2026-12-24T10:00:00.000Z', youGet: 4350, cancelAsked: 'The bakery opens later.' })] });
@@ -114,7 +114,7 @@ describe('YuhWork', () => {
     await openJob({ role: 'seller', state: 'agreed', stages: [stage({ step: 'in-progress', orderId: 'ord_1', dueAt: '2026-12-24T10:00:00.000Z' })] });
     fireEvent.click(screen.getByTestId('work-deliver'));
     expect((await screen.findByTestId('work-act-yes', {}, slow)).getAttribute('aria-disabled')).toBe('true');
-  }, 20000);
+  });
 
   it('a refused message comes back to be changed', async () => {
     await openJob({}, { 'POST /v1/work/jobs/wjb_1/words': { status: 422, code: 'invalid', field: 'words', message: 'Messages here can’t share links.' } });
@@ -124,7 +124,7 @@ describe('YuhWork', () => {
     fireEvent.click(await screen.findByTestId('work-talk-send', {}, slow));
     await waitFor(() => expect((screen.getByTestId('work-talk-bar') as HTMLTextAreaElement).value).toBe('See my-site.example'), slow);
     expect(document.body.textContent).toContain('can’t share links');
-  }, 15000);
+  });
 
   it('a quote says what the seller keeps, and names each stage once there are several', async () => {
     const { api } = await openJob({ role: 'seller', state: 'asked', stages: [], quoteNote: null }, { 'GET /v1/work/offers': { seller, services: [] }, 'POST /v1/work/jobs/wjb_1/quote': { status: 422, code: 'invalid', field: 'stages.1.title', message: 'Give each stage a short name.' } });
@@ -141,7 +141,7 @@ describe('YuhWork', () => {
     fireEvent.click(screen.getByTestId('work-q-send'));
     await waitFor(() => expect(screen.getByTestId('work-q-1').textContent).toContain('Give each stage a short name'), slow);
     expect((api.calls.find((c) => c.path.endsWith('/quote'))!.body as { stages: object[] }).stages).toEqual([{ title: 'First ideas', what: '', amount: 5000, days: 4, revisions: 1 }, { title: '', what: '', amount: 7000, days: 3, revisions: 1 }]);
-  }, 15000);
+  });
 
   it('nobody offers a service before reading the rules, and the form says what is missing', async () => {
     const answers: Record<string, unknown> = { 'GET /v1/work/offers': { seller: { ...seller, rulesRead: false, approved: false, asked: false }, services: [] }, 'POST /v1/work/offers/rules': {} };
@@ -154,7 +154,7 @@ describe('YuhWork', () => {
     fireEvent.click(await screen.findByTestId('work-mine-wsv_9', {}, slow));
     expect((await screen.findByTestId('work-edit-missing', {}, slow)).textContent).toContain('a language');
     expect(screen.getByTestId('work-edit-reason').textContent).toContain('Say what people get');
-  }, 15000);
+  });
 
   it('keeps the work open by its id for notices and orders', () => {
     const went: string[] = [];

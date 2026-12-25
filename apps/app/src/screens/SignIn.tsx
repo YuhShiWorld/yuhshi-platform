@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { getCountryCallingCode } from 'libphonenumber-js/min';
 import { en, type WordKey } from '@yuhshi/i18n';
 import { borderWidth, space, control } from '@yuhshi/tokens';
@@ -81,7 +81,10 @@ export function SignIn() {
     const path = platform.location.path();
     if (!path.startsWith('/signin')) {
       // Signed-out addresses (/recover, /welcome) are never a place to come back to after signing in.
-      if (path !== '/' && !/^\/(recover|welcome)(\/|$)/.test(path)) returnTo.current = path;
+      if (path !== '/' && !/^\/(recover|welcome)(\/|$)/.test(path)) {
+        const words = platform.location.search();
+        returnTo.current = path + (words.includes('outside=') ? '' : words);
+      }
       platform.location.replace('/signin' + (typeof window !== 'undefined' && platform.kind === 'web' ? window.location.search + window.location.hash : ''));
     }
   }, [platform]);
@@ -608,7 +611,7 @@ export function SignIn() {
         />
         <Row icon="safety" title={w.t('help.needHelp')} detail={w.t('help.forYouOrSomeone')} onPress={() => setStep({ kind: 'help' })} testID="signin-help-row" />
         {/* Someone who can't sign in can still write to a person (build session M1); opens yuhshi.com/support. */}
-        <Row icon="text" title={w.t('support.name')} detail={w.t('support.intro')} onPress={() => platform.location.open(`${ORIGIN}/${app.lang}/support`)} testID="signin-support-row" />
+        <Row icon="text" title={w.t('support.name')} detail={w.t('support.intro')} onPress={() => platform.location.open(`${ORIGIN}${siteFolder(app.lang)}/support`)} testID="signin-support-row" />
         <Row icon="report" title={w.t('signIn.legalRow')} detail={w.t('signIn.legalRowHint')} onPress={() => setStep({ kind: 'legal' })} testID="signin-legal-row" />
       </View>
       <Footer />

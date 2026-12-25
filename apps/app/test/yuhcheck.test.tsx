@@ -8,7 +8,7 @@ import { openOutside, remember, remembered, REMEMBER_DAYS } from '../src/outside
 import { fakeApi, fakeDevice } from './fakes';
 
 const DAY = 86_400_000;
-const slow = { timeout: 8000 };
+const slow = {};
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -74,8 +74,8 @@ describe('leaving YuhShi', () => {
   });
   it('no other part of the app opens an outside address by itself', () => {
     const src = `${process.cwd()}/src/`;
-    // YuhShi's own site, mail to YuhShi, the sign-in window of a platform someone connects, the payment partner's page and help in danger never wait behind the notice.
-    const may = ['outside.ts', 'blog-link.ts', 'components/Footer.tsx', 'components/FromYuhShi.tsx', 'components/Checkout.tsx', 'screens/Assist.tsx', 'screens/Storage.tsx', 'screens/Help.tsx', 'screens/BusinessTeam.tsx', 'screens/GettingPaid.tsx', 'screens/CampaignBrand.tsx', 'share-direct.ts'];
+    // YuhShi's own site, the phones' platform.location.open (addresses the server checked), mail to YuhShi, the sign-in window of a platform someone connects, the payment partner's page and help in danger never wait behind the notice.
+    const may = ['outside.ts', 'blog-link.ts', 'components/Footer.tsx', 'components/FromYuhShi.tsx', 'components/Checkout.tsx', 'screens/Assist.tsx', 'screens/Storage.tsx', 'screens/Help.tsx', 'screens/BusinessTeam.tsx', 'screens/GettingPaid.tsx', 'screens/CampaignBrand.tsx', 'share-direct.ts', 'platform.native.ts'];
     const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && /Linking\.openURL|window\.open\(/.test(readFileSync(src + f, 'utf8')));
     expect(files.sort()).toEqual(may.sort());
   });

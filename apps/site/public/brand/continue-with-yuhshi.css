@@ -1,0 +1,21 @@
+/* Continue with YuhShi: the official button. Do not change it; see https://yuhshi.com/developers/button */
+.continue-with-yuhshi {
+  position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 4px 20px; border-radius: 24px;
+  font: 600 16px/1.25 Figtree, "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", "Noto Sans Armenian", "Noto Sans Georgian", "Noto Sans Khmer", "Noto Sans Lao", "Noto Sans Myanmar", "Noto Sans Sinhala", "Noto Sans Thaana", "Noto Serif Tibetan", "Noto Sans Tifinagh", system-ui, sans-serif; text-decoration: none; cursor: pointer; max-width: 100%; text-align: center;
+  color: #17192A; background: #FFFFFF; border: 1.5px solid #D5D9E5;
+}
+.continue-with-yuhshi img { width: 20px; height: 20px; flex: none; }
+.continue-with-yuhshi .dark-emblem { display: none; }
+.continue-with-yuhshi:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.continue-with-yuhshi.full { display: flex; width: 100%; }
+.continue-with-yuhshi.round { width: 48px; padding: 0; border-radius: 50%; }
+.continue-with-yuhshi.round span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.continue-with-yuhshi.dark { color: #F7F8FC; background: #272A3B; border-color: #36394B; }
+.continue-with-yuhshi.dark .light-emblem { display: none; }
+.continue-with-yuhshi.dark .dark-emblem { display: inline; }
+@media (prefers-color-scheme: dark) {
+  .continue-with-yuhshi.auto { color: #F7F8FC; background: #272A3B; border-color: #36394B; }
+  .continue-with-yuhshi.auto .light-emblem { display: none; }
+  .continue-with-yuhshi.auto .dark-emblem { display: inline; }
+}

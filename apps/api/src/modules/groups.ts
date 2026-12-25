@@ -11,6 +11,7 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { exchanges, reportReason, safety } from '@yuhshi/registers';
 import { groupYuhshi as G, nextGroup } from '@yuhshi/registers/group-yuhshi';
 import { answersOf, choicesFor, isThreeLines, swapGame, swapGames as S } from '@yuhshi/registers/swap-games';
+import { wingPhrase, type Wing, type WingKind } from '@yuhshi/registers/turn-wings';
 import { labelsForText, sizeFor } from '@yuhshi/scan';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
@@ -34,6 +35,7 @@ const OFF = 'A game can’t share phone numbers, addresses, other apps or paymen
 const FREE = "status <> 'escalated' AND NOT EXISTS (SELECT 1 FROM reports t WHERE t.subject_kind = 'group' AND t.subject_id = profile_photos.exchange_id AND t.target_id = profile_photos.user_id AND t.status = 'open')";
 const membersOf = (db: Db, id: string) => db.query<Member>('SELECT m.user_id, m.country, m.words, m.photo_id, p.status AS photo_status, m.answer, m.choices, m.clue_at FROM group_people m LEFT JOIN profile_photos p ON p.id = m.photo_id WHERE m.group_id = $1 AND m.left_at IS NULL ORDER BY m.user_id', [id]);
 const guessesOf = (db: Db, id: string) => db.query<Guess>('SELECT of_id, by_id, guess FROM group_guesses WHERE group_id = $1 ORDER BY at, by_id', [id]);
+const wingsIn = (db: Db, id: string) => db.query<{ of_id: string; by_id: string; kind: WingKind; lang: string; form: number }>('SELECT of_id, by_id, kind, lang, form FROM group_wings WHERE group_id = $1 ORDER BY at, by_id', [id]);
 const roundFor = async (db: Db, id: string, userId: string) => (await db.query<Round>('SELECT r.* FROM group_rounds r JOIN group_people m ON m.group_id = r.id WHERE r.id = $1 AND m.user_id = $2 AND m.left_at IS NULL', [id, userId]))[0] ?? null;
 /** Everyone in `ids` with a block between them and this person, either way. */
 async function apart(db: Db, userId: string, ids: string[]): Promise<Set<string>> {
@@ -134,6 +136,8 @@ export function groupsModule(ctx: AppContext) {
       const here = all.filter((m) => !away.has(m.user_id));
       const who = await people(db, here.map((m) => m.user_id), ctx.now());
       const guesses = (await guessesOf(db, r.id)).filter((g) => !away.has(g.of_id) && !away.has(g.by_id) && here.some((m) => m.user_id === g.by_id));
+      const wings = (await wingsIn(db, r.id)).filter((x) => !away.has(x.of_id) && !away.has(x.by_id));
+      const wing = (x: (typeof wings)[number]): Wing => ({ kind: x.kind, lang: x.lang, form: x.form });
       const open = r.status === 'guesses' || r.status === 'done';
       groups.push({
         id: r.id,
@@ -154,6 +158,9 @@ export function groupsModule(ctx: AppContext) {
               choices: m.choices,
               guess,
               answer: answered ? m.answer : null,
+              // Seen only by the two of them: yours on this clue, or everyone's on your own.
+              wing: own ? null : (wings.filter((x) => x.of_id === m.user_id && x.by_id === userId).map(wing)[0] ?? null),
+              wings: own ? wings.filter((x) => x.of_id === userId).map((x) => ({ by: x.by_id, wing: wing(x) })) : [],
               guesses: r.status === 'done' ? guesses.filter((g) => g.of_id === m.user_id && g.by_id !== userId).map((g) => ({ by: g.by_id, guess: g.guess })) : [],
             };
           }),
@@ -174,6 +181,7 @@ export function groupsModule(ctx: AppContext) {
     const photos = await db.query<{ id: string; user_id: string; file_key: string | null; sizes: string | null }>(`SELECT id, user_id, file_key, sizes FROM profile_photos WHERE exchange_id = $1 AND user_id = $2 AND ${FREE}`, [id, userId]);
     await db.transaction(async (tx) => {
       await tx.query('UPDATE group_people SET left_at = $3, words = NULL, photo_id = NULL, answer = NULL, choices = NULL, clue_at = NULL WHERE group_id = $1 AND user_id = $2', [id, userId, ctx.now().toISOString()]);
+      await tx.query('DELETE FROM group_wings WHERE group_id = $1 AND (of_id = $2 OR by_id = $2)', [id, userId]);
       await tx.query('DELETE FROM group_guesses WHERE group_id = $1 AND (of_id = $2 OR by_id = $2)', [id, userId]);
     });
     for (const p of photos) await removePhoto(ctx, p);
@@ -257,6 +265,20 @@ export function groupsModule(ctx: AppContext) {
       if (!clue.choices && offPlatform(guess)) return fail(reply, 'invalid', OFF, { field: 'guess' });
       await db.query('INSERT INTO group_guesses (group_id, of_id, by_id, guess, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING', [g.r.id, clue.user_id, g.userId, guess, ctx.now().toISOString()]);
       await moveOn(ctx, g.r.id);
+      return reply.send(await mine(g.userId));
+    });
+
+    /** One wing on someone's clue, once you have guessed it (registers/turn-wings.v1.json `group`); `kind` null takes it back. Nobody is notified. */
+    app.post<{ Params: { id: string }; Body: { of?: unknown; kind?: unknown; lang?: unknown; form?: unknown } }>('/v1/groups/:id/wing', async (req, reply) => {
+      const g = await inRound(req, reply);
+      if (!g) return reply;
+      const clue = (await membersOf(db, g.r.id)).find((m) => m.user_id === req.body?.of && m.user_id !== g.userId && m.clue_at);
+      const seen = clue && (g.r.status === 'done' || (await guessesOf(db, g.r.id)).some((x) => x.of_id === clue.user_id && x.by_id === g.userId));
+      if (!clue || !seen || (await blockedEitherWay(db, g.userId, clue.user_id))) return fail(reply, 'notFound', 'This clue isn’t available any more.');
+      const { kind, lang, form = 0 } = req.body;
+      if (kind === null) await db.query('DELETE FROM group_wings WHERE group_id = $1 AND of_id = $2 AND by_id = $3', [g.r.id, clue.user_id, g.userId]);
+      else if (!wingPhrase({ kind, lang, form })) return fail(reply, 'invalid', 'Choose one from the list.');
+      else await db.query('INSERT INTO group_wings (group_id, of_id, by_id, kind, lang, form, at) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (group_id, of_id, by_id) DO UPDATE SET kind = $4, lang = $5, form = $6, at = $7', [g.r.id, clue.user_id, g.userId, kind, lang, form, ctx.now().toISOString()]);
       return reply.send(await mine(g.userId));
     });
 

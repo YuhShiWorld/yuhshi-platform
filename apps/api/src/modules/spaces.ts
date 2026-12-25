@@ -9,7 +9,7 @@ import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { openKinGroup } from './kin';
 import { notify } from './notifications';
-import { people } from './posts';
+import { offPlatformWords, people } from './posts';
 
 /**
  * YuhSpace part 1 (MVP2 5.5; owner 2026-12-16: "Two parts", "Any adult, up to 5", "Age-checked adults",
@@ -35,6 +35,8 @@ export async function blockedWith(db: Db, userId: string): Promise<Set<string>> 
   const r = await db.query<{ other: string }>('SELECT CASE WHEN blocker_id = $1 THEN blocked_id ELSE blocker_id END AS other FROM blocks WHERE blocker_id = $1 OR blocked_id = $1', [userId]);
   return new Set(r.map((x) => x.other));
 }
+/** Where people write to people, web links are fine; ways to reach someone outside YuhShi are not (registers/link-previews.v1.json). */
+export const SPACE_NO_CONTACT = 'This can’t share phone numbers, addresses, other apps or payment details. People reach you on YuhShi.';
 export const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().replace(/\r\n/g, '\n').slice(0, max + 1) : '');
 
 export function spacesModule(ctx: AppContext) {
@@ -383,6 +385,7 @@ export function spacesModule(ctx: AppContext) {
       if (!r) return reply;
       const body = cleanText(req.body?.body, L.postMax);
       if (!body || body.length > L.postMax) return fail(reply, 'invalid', `Write up to ${L.postMax} characters.`, { field: 'body' });
+      if (offPlatformWords(body)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
       const videoId = typeof req.body?.videoId === 'string' && req.body.videoId ? req.body.videoId : null;
       if (videoId && !(await ctx.db.query("SELECT 1 FROM video_posts WHERE id = $1 AND owner_id = $2 AND status = 'posted' AND deleted_at IS NULL AND removed_at IS NULL", [videoId, m.id])).length) return fail(reply, 'invalid', 'Choose one of your own videos.', { field: 'videoId' });
       const id = newId('spacePost');
@@ -413,6 +416,7 @@ export function spacesModule(ctx: AppContext) {
       const body = cleanText(req.body?.body, L.discussionMax);
       if (title.length < 3 || title.length > L.titleMax) return fail(reply, 'invalid', `Give it a title of 3 to ${L.titleMax} characters.`, { field: 'title' });
       if (!body || body.length > L.discussionMax) return fail(reply, 'invalid', `Write up to ${L.discussionMax} characters.`, { field: 'body' });
+      if (offPlatformWords(`${title}\n${body}`)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
       const id = newId('discussion');
       const t = ctx.now().toISOString();
       await ctx.db.query('INSERT INTO yuh_space_discussions (id, space_id, author_id, title, body, created_at, last_at) VALUES ($1, $2, $3, $4, $5, $6, $6)', [id, r.sp.id, m.id, title, body, t]);
@@ -449,6 +453,7 @@ export function spacesModule(ctx: AppContext) {
       if (await blockedWith(ctx.db, m.id).then((b) => b.has(d.author_id))) return fail(reply, 'notFound', 'This discussion is not available.');
       const body = cleanText(req.body?.body, L.replyMax);
       if (!body || body.length > L.replyMax) return fail(reply, 'invalid', `Write up to ${L.replyMax} characters.`, { field: 'body' });
+      if (offPlatformWords(body)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
       const id = newId('spaceReply');
       const t = ctx.now();
       await ctx.db.query('INSERT INTO yuh_space_replies (id, discussion_id, space_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, d.id, r.sp.id, m.id, body, t.toISOString()]);

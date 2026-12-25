@@ -1,10 +1,22 @@
 {
   "version": 1,
   "decided": "YuhShi 2.0 Master MVP Blueprint (MVP2): YuhKin is the wider global interest-based community product, kept distinct from YuhSpace and connected to it, YuhMeet and YuhInterests; names register: \"Worldwide groups built around one shared interest, linked to YuhSpace communities\". Owner, 2026-12-16: \"YuhShi's list + proposals (Recommended)\", \"Discover › YuhInterests (Recommended)\", \"Feed + linked spaces and events (Recommended)\".",
-  "rule": "One worldwide YuhKin group for every YuhInterest, run by YuhShi; members propose more groups under an interest and YuhShi's content team approves or declines them with a reason. Any age-checked adult joins at once and posts to the group's one worldwide feed; there are no founders, roles or access models (that is YuhSpace). A group shows the YuhSpaces that link to it (never invitation-only ones) and upcoming public YuhEvents on its interest. YuhShi's safety team moderates: reports go to it, and staff hide posts. No member counts, no ranking. Blocked people never see each other's posts.",
+  "rule": "One worldwide YuhKin group for every YuhInterest, run by YuhShi; members propose more groups under an interest and YuhShi's content team approves or declines them with a reason. Any age-checked adult joins at once and posts to the group's one worldwide feed; there are no founders, roles or access models (that is YuhSpace). A group shows the YuhSpaces that link to it (never invitation-only ones) and upcoming public YuhEvents on its interest. YuhShi's safety team moderates: reports go to it, and staff hide posts. No member counts, no ranking. Blocked people never see each other's posts or replies.",
   "core": "every id in registers/meet.v1.json interests",
   "proposals": { "waitingPerPerson": 3, "nameMin": 3, "nameMax": 40, "aboutMax": 300, "reasonMax": 300 },
   "posts": { "max": 2000, "page": 50 },
+  "replies": {
+    "what": "Members answer a post in one thread under it (rule 24): one level deep, in the order written, folded under \"N YuhReplies\". The person answered is told right away unless they chose otherwise in Keep up settings. A removed post with answers stays as \"Post removed\", so nobody's words are lost.",
+    "max": 1000,
+    "page": 50
+  },
+  "announcements": {
+    "what": "Something YuhShi tells everyone in a group, above its posts, signed YuhShi. One person of the content team writes it, a second approves it; it ends by itself. Nobody replies to one, and nobody else can make one: a YuhKin has no founders.",
+    "max": 300,
+    "days": [1, 3, 7, 14, 30],
+    "daysStart": 7,
+    "openPerGroup": 2
+  },
   "eventTopics": {
     "languages": ["language"],
     "music": ["music"],

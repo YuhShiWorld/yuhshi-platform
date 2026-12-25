@@ -9,8 +9,11 @@ import os
 import re
 
 from . import m2
+from . import m3
+from . import m4
 from . import m5_campaign as camp
 from . import m5_insights as ins
+from . import m5_adsfb as fb
 
 PAY = 'm5-pay-'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,6 +21,49 @@ ADS = '/profile/business/ads'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
+    # YuhDev (registers/yuhdev.v1.json).
+    ('m5-dev', '/developers', True, 'm5-dev'),
+    ('m5-dev-pro', '/developers', True, 'm5-dev-pro'),
+    ('m5-dev-start', '/developers', True, 'm5-dev-start'),
+    ('m5-dev-start-many', '/developers', True, 'm5-dev-start-many'),
+    ('m5-dev-age', '/developers', True, 'm5-dev-age'),
+    ('m5-dev-first', '/developers', True, 'm5-dev-first'),
+    ('m5-dev-off', '/developers', True, 'm5-dev-off'),
+    ('m5-dev-admin', '/developers', True, 'm5-dev-admin'),
+    ('m5-dev-key', '/developers', True, 'm5-dev-key'),
+    ('m5-dev-key-shown', '/developers', True, 'm5-dev-key-shown'),
+    ('m5-dev-end', '/developers', True, 'm5-dev-end'),
+    ('m5-dev-money', '/developers', True, 'm5-dev-money'),
+    ('m5-dev-money-other', '/developers', True, 'm5-dev-money-other'),
+    ('m5-dev-close', '/developers', True, 'm5-dev-close'),
+    ('m5-dev-offline', '/developers', True, 'm5-dev-offline'),
+    # YuhPartners (registers/yuhpartners.v1.json).
+    ('m5-partner', '/partners', True, 'm5-partner'),
+    ('m5-partner-ways', '/partners', True, 'm5-partner-ways'),
+    ('m5-partner-waiting', '/partners', True, 'm5-partner-waiting'),
+    ('m5-partner-no', '/partners', True, 'm5-partner-no'),
+    ('m5-partner-paused', '/partners', True, 'm5-partner-paused'),
+    ('m5-partner-age', '/partners', True, 'm5-partner-age'),
+    ('m5-partner-ask', '/partners', True, 'm5-partner-ask'),
+    ('m5-partner-ask-business', '/partners', True, 'm5-partner-ask-business'),
+    ('m5-partner-ask-no', '/partners', True, 'm5-partner-ask-no'),
+    ('m5-partner-leave', '/partners', True, 'm5-partner-leave'),
+    ('m5-partner-offline', '/partners', True, 'm5-partner-offline'),
+    ('m5-partner-share', '/partners', True, 'm5-partner-share'),
+    ('m5-through-plans', '/profile/plans', True, 'm5-through-plans'),
+    ('m5-through-team', '/profile/business/team', True, 'm5-through-team'),
+    # Shops (registers/shops.v1.json).
+    ('m5-shop', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop'),
+    ('m5-shop-foot', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-foot'),
+    ('m5-shop-plain', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-plain'),
+    ('m5-shop-report', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-report'),
+    ('m5-shop-partly', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-partly'),
+    ('m5-shop-empty', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-empty'),
+    ('m5-shop-mine', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-mine'),
+    ('m5-shop-gone', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-gone'),
+    ('m5-shop-edit-new', '/market/selling/shop', True, 'm5-shop-edit-new'),
+    ('m5-shop-edit', '/market/selling/shop', True, 'm5-shop-edit'),
+    ('m5-shop-edit-no', '/market/selling/shop', True, 'm5-shop-edit-no'),
     # Switched off by staff where the person is (registers/switches.v1.json).
     ('m5-closed-gifts', '/profile/gifts', True, 'm5-closed-gifts'),
     ('m5-closed-events', '/world/events', True, 'm5-closed-events'),
@@ -202,7 +248,7 @@ STATES += [(n, p, True, s) for n, p, s, f in (
 ) if shows(f)]
 
 # YuhCampaign keeps its own answers and pictures beside this file.
-STATES += camp.STATES + ins.STATES
+STATES += camp.STATES + ins.STATES + fb.STATES
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
@@ -421,6 +467,9 @@ def local(x):
 
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
+    if st.startswith(fb.C):
+        r = fb.said(st, method, path)
+        return r if r else said('m5-tickets-list', method, path)
     if path == '/v1/ads/one':
         body = json.loads(req.post_data or '{}')
         if st == 'm5-slot-house':
@@ -441,9 +490,94 @@ def answer(api, method, path, req):
     return said(st, method, path)
 
 
+SHOP_WORDS = {'name': 'Okafor and Daughters Textile Studio', 'line': 'Handwoven cloth and patterns from Lagos, made one at a time', 'about': 'I draw every pattern by hand and weave the first piece myself before it goes on sale. My mother taught me, and her mother taught her. Ask me about colours for a wedding, a naming day or a new shop, and I will show you what goes well together. New patterns come at the start of each month.'}
+
+
+def shop(st, method, path):
+    who, bare = path.split('?')[0], st in ('m5-shop-empty', 'm5-shop-mine')
+    own = m3.LONG
+    if who == '/v1/shops/mine':
+        s = {'words': SHOP_WORDS, 'state': 'declined' if st == 'm5-shop-edit-no' else 'listed', 'reason': 'not-theirs' if st == 'm5-shop-edit-no' else None, 'shown': True, 'onSite': True, 'link': 'https://yuhshi.com/shop/okafor-and-daughters-textile-studio-k7fq2m9x'}
+        return 200, {'ok': True, 'ageChecked': True, 'shop': None if st == 'm5-shop-edit-new' else s}
+    if who.endswith('/translate') and st == 'm5-shop':
+        return 200, {'ok': True, 'said': [{'id': 'k7fq2m9x', 'kind': 'market-listings', 'from': 'fr', 'texts': {'line': SHOP_WORDS['line'], 'about': SHOP_WORDS['about']}, 'improved': False}]}
+    if who.startswith('/v1/shops/'):
+        if st == 'm5-shop-gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This shop isn’t here.'}
+        named = {'name': None, 'line': None, 'about': None} if st in ('m5-shop-plain', 'm5-shop-mine') else SHOP_WORDS
+        return 200, {'ok': True, 'shop': {'userId': own['userId'], 'wordsId': 'k7fq2m9x', **named, 'by': own, 'mine': st == 'm5-shop-mine', 'link': None if bare else 'https://yuhshi.com/shop/okafor-k7fq2m9x'}}
+    if st == 'm5-shop-partly' and who in ('/v1/work', '/v1/events'):
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+    if who == '/v1/market':
+        return 200, {'ok': True, 'items': [] if bare else [{**c, 'seller': own} for c in m3.CARDS], 'more': False, 'elsewhere': None}
+    if who == '/v1/store':
+        return 200, {'ok': True, 'picks': [], 'items': [] if bare else [{**a, 'dev': {'id': own['userId'], 'name': 'Okafor Textiles', 'verified': True}} for a in m3.APPS[:3]], 'more': False}
+    if who == '/v1/work':
+        return 200, {'ok': True, 'items': [] if bare else [{**s, 'person': own} for s in m3.SERVICES[:3]], 'more': True, 'yours': False, 'offers': False}
+    if who == '/v1/learn/courses':
+        return 200, {'ok': True, 'courses': [] if bare else [{**m4.course(True), 'teacher': own}]}
+    if who == '/v1/explore/experiences':
+        return 200, {'ok': True, 'experiences': [] if bare else [m4.experience(host=own, priceCents=1200)]}
+    if who == '/v1/events':
+        return 200, {'ok': True, 'events': [] if bare else [{'id': f'yev_{i}', 'title': t, 'about': None, 'topic': 'music', 'place': 'NG', 'language': 'en', 'startsAt': f'2027-01-1{i}T18:00:00.000Z', 'minutes': 60, 'audience': 'public', 'spaceId': None, 'host': own, 'youAreHost': False, 'youAreGoing': False, 'full': False, 'live': i == 1, 'canOpen': False, 'cancelled': False, 'ended': False, 'removed': False, 'counts': None} for i, t in ((1, 'The story behind adire, told while the cloth dries'), (2, 'Weaving together'))]}
+    return None
+
+
+def developers(st):
+    key = lambda n, name, test, last, used: {'id': f'dvk_{n}', 'name': name, 'test': test, 'last4': last, 'usedOn': used, 'madeAt': '2026-12-20T08:00:00.000Z'}
+    a = {'id': 'dev_1', 'name': None, 'role': 'owner', 'what': 'A map of cultural events for my town.', 'tier': 'free', 'proUntil': None, 'used': {'calls': 64210, 'chars': 418300}, 'included': {'calls': 100000, 'chars': 500000}, 'left': {'calls': 0, 'chars': 0}, 'days': [],
+         'keys': [key(1, 'The events page of my website', False, 'x7Qa', '2026-12-24'), key(2, 'Trying things out', True, 'k2_Z', None)], 'off': None, 'prices': {'callsStepMilli': 50000, 'charsStepMilli': 11000, 'proCents': 14900}, 'money': {'leftCents': 0, 'backCents': 0}}
+    if st == 'm5-dev-pro':
+        a = {**a, 'tier': 'pro', 'proUntil': '2027-01-20T10:00:00.000Z', 'used': {'calls': 1402877, 'chars': 507300}, 'included': {'calls': 2000000, 'chars': 500000}, 'left': {'calls': 0, 'chars': 2700}, 'money': {'leftCents': 1978, 'backCents': 1978}}
+    if st == 'm5-dev-first':
+        a = {**a, 'keys': [], 'used': {'calls': 0, 'chars': 0}}
+    if st == 'm5-dev-off':
+        a = {**a, 'off': {'reason': 'resale', 'note': 'Your site sells our lists of events. Please take that page down.'}, 'money': {'leftCents': 1978, 'backCents': 1978}}
+    if st == 'm5-dev-money':
+        a = {**a, 'money': {'leftCents': 1978, 'backCents': 1978}}
+    if st == 'm5-dev-admin':
+        a = {**a, 'name': 'Okafor and Daughters Textile Studio', 'role': 'admin', 'money': None}
+    none = st in ('m5-dev-start', 'm5-dev-start-many', 'm5-dev-age')
+    many = [{'id': 'org_1', 'name': 'Okafor and Daughters Textile Studio'}, {'id': 'org_2', 'name': 'Accra Sounds'}] if st in ('m5-dev-start-many', 'm5-dev-pro') else []
+    return {'ok': True, 'ageChecked': st != 'm5-dev-age', 'accounts': [] if none else [a], 'businesses': many, 'own': not none and st != 'm5-dev-admin'}
+
+
+def partners(st):
+    place = lambda programme, state, **more: {'id': f'ptr_{programme}', 'programme': programme, 'state': state, 'reason': None, 'note': None, 'words': 'I teach English online to about 40 adults and write a blog for them.', 'business': None, 'percent': {'affiliate': 25, 'reseller': 20, 'integration': 0}[programme], 'link': None, 'paying': None, **more}
+    link = 'https://yuhshi.com/partner/k7fq2m9x'
+    places = {
+        'm5-partner': [place('affiliate', 'in', link=link, paying=37), place('reseller', 'in', link='https://yuhshi.com/partner/r4tw8hzn', business='Okafor and Daughters Textile Studio')],
+        'm5-partner-leave': [place('affiliate', 'in', link=link)], 'm5-partner-share': [place('affiliate', 'in', link=link, paying=5)],
+        'm5-partner-waiting': [place('affiliate', 'waiting')],
+        'm5-partner-no': [place('affiliate', 'declined', reason='unclear', note='Tell us which site it is, and we will look again.'), place('integration', 'in', note='Thank you. Esi from YuhShi will write to you in YuhSupport about the first tour.')],
+        'm5-partner-paused': [place('affiliate', 'paused', reason='misleading', note='Your page says YuhPass is free. Please change it.'), place('reseller', 'ended', reason='spam')],
+    }.get(st, [])
+    months = [{'month': '2026-12', 'usdMinor': 18430}, {'month': '2026-11', 'usdMinor': 9215}] if st == 'm5-partner' else []
+    businesses = [{'id': 'org_1', 'name': 'Okafor and Daughters Textile Studio'}, {'id': 'org_2', 'name': 'Accra Sounds'}] if st == 'm5-partner-ask-business' else []
+    return {'ok': True, 'ageChecked': st != 'm5-partner-age', 'places': places, 'months': months, 'businesses': businesses}
+
+
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if path.startswith('/v1/developers'):
+        if st == 'm5-dev-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+        d = developers(st)
+        return 200, {'ok': True, 'key': 'yk_test_' + 'Xh2kPq9vRt4mWz7cLb5nYd8sFg3jKa6eUo1iTx0wQrE', 'account': d['accounts'][0]} if path.endswith('/keys') else d
+    if path.startswith('/v1/partners/through'):
+        x = {'m5-through-plans': {'name': 'Amara Ngozi Adaeze Okafor-Eze', 'programme': 'affiliate', 'percent': 25, 'until': '2027-03-01T10:00:00.000Z', 'paid': False}, 'm5-through-team': {'name': 'Kwame and Partners Communications Agency', 'programme': 'reseller', 'percent': 20, 'until': None, 'paid': True}}.get(st)
+        return 200, {'ok': True, 'through': x}
+    if path == '/v1/partners':
+        if st == 'm5-partner-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+        if method == 'POST':
+            return 400, {'ok': False, 'code': 'invalid', 'field': 'words', 'message': 'Tell us a little more, so a person can answer you.'}
+        return 200, partners(st)
+    if st.startswith('m5-shop'):
+        r = shop(st, method, path)
+        if r:
+            return r
     if st.startswith(ins.C):
         r = ins.said(st, method, path)
         if r is not None:
@@ -723,17 +857,114 @@ def slot(page, setup):
     page.wait_for_timeout(700)
 
 
+def shop_page(page, setup):
+    # M3's own answers come first for these addresses: this page's are given here, and it is opened again.
+    if not setup.startswith('m5-shop-edit'):
+        for part in ('market', 'store', 'work'):
+            page.route(re.compile(rf'/v1/{part}\?'), lambda r, q: r.fulfill(status=(a := shop(setup, q.method, re.sub(r'^https?://[^/]+', '', q.url)))[0], json=a[1], headers={'access-control-allow-origin': '*'}))
+        page.reload()
+    page.route('**/v1/market/**/pictures/**', lambda r: r.fulfill(status=200, content_type='image/png', body=m3.picture()))
+    if setup.startswith('m5-shop-edit'):
+        page.get_by_test_id('shop-edit-name').wait_for()
+        if setup == 'm5-shop-edit-new':
+            page.get_by_test_id('shop-edit-name').fill('Okafor and Daughters')
+        return
+    if setup == 'm5-shop-gone':
+        return page.get_by_test_id('shop-gone').wait_for()
+    page.get_by_test_id('shop-empty' if setup in ('m5-shop-empty', 'm5-shop-mine') else 'shop-market').wait_for()
+    if setup == 'm5-shop-foot':
+        page.get_by_test_id('shop-report').scroll_into_view_if_needed()
+    if setup == 'm5-shop-partly':
+        page.get_by_test_id('shop-partly').scroll_into_view_if_needed()
+    if setup == 'm5-shop-report':
+        page.get_by_test_id('shop-report').click()
+        page.get_by_test_id('work-report-send').wait_for()
+    page.wait_for_timeout(400)
+
+
+OTHER = ['Another amount', 'مبلغ آخر']
+
+
+def dev_page(page, setup):
+    at = {'m5-dev-age': 'dev-age', 'm5-dev-offline': 'dev-problem', 'm5-dev-start': 'dev-open', 'm5-dev-start-many': 'dev-who', 'm5-dev-off': 'dev-off'}.get(setup, 'dev-make')
+    page.get_by_test_id(at).first.wait_for()
+    if setup.startswith('m5-dev-key'):
+        page.get_by_test_id('dev-make').click()
+        page.get_by_test_id('dev-key-name').fill('My website')
+        page.keyboard.press('Tab')
+        page.wait_for_timeout(500)
+        if setup == 'm5-dev-key-shown':
+            page.get_by_test_id('dev-key-make').click()
+            page.get_by_test_id('dev-key-shown').wait_for()
+    if setup == 'm5-dev-end':
+        page.get_by_test_id('dev-key-dvk_1').scroll_into_view_if_needed()
+        page.get_by_test_id('dev-key-dvk_1').click()
+        page.get_by_test_id('dev-end-sure').wait_for()
+    if setup.startswith('m5-dev-money'):
+        page.get_by_test_id('dev-add').scroll_into_view_if_needed()
+        page.get_by_test_id('dev-add').click()
+        page.get_by_test_id('dev-money-add').wait_for()
+        if setup == 'm5-dev-money-other':
+            page.get_by_test_id('dev-amount-menu').click()
+            page.wait_for_timeout(600)
+            page.get_by_text(OTHER[1] if page.evaluate("document.documentElement.dir") == 'rtl' else OTHER[0]).last.click()
+            page.get_by_test_id('dev-amount-other').fill('2')
+    if setup == 'm5-dev-close':
+        page.get_by_test_id('dev-close').scroll_into_view_if_needed()
+        page.get_by_test_id('dev-close').click()
+        page.get_by_test_id('dev-closing-sure').wait_for()
+    page.wait_for_timeout(500)
+
+
+def partner_page(page, setup):
+    if setup.startswith('m5-through'):
+        page.get_by_test_id('came-through').wait_for()
+        page.get_by_test_id('came-through').scroll_into_view_if_needed()
+        return page.wait_for_timeout(300)
+    page.get_by_test_id({'m5-partner-age': 'partners-age', 'm5-partner-offline': 'partners-problem', 'm5-partner': 'partners-share', 'm5-partner-share': 'partners-share', 'm5-partner-leave': 'partners-share', 'm5-partner-waiting': 'partners-state-affiliate', 'm5-partner-no': 'partners-note', 'm5-partner-paused': 'partners-note'}.get(setup, 'partners-affiliate')).first.wait_for()
+    if setup.startswith('m5-partner-ask'):
+        page.get_by_test_id('partners-ask-affiliate' if setup == 'm5-partner-ask-no' else 'partners-ask-reseller').click()
+        if setup == 'm5-partner-ask-no':
+            page.get_by_test_id('partners-words').fill('My blog')
+            # The keyboard's room is given back before the box is ticked.
+            page.keyboard.press('Tab')
+            page.wait_for_timeout(500)
+            page.get_by_test_id('partners-rules').click()
+            page.get_by_test_id('partners-send').click()
+            page.get_by_text('Tell us a little more').wait_for()
+        else:
+            page.get_by_test_id('partners-words' if setup == 'm5-partner-ask-business' else 'partners-to-business').wait_for()
+    if setup == 'm5-partner-leave':
+        page.get_by_test_id('partners-leave-affiliate').click()
+        page.get_by_test_id('partners-leave-sure').wait_for()
+    if setup == 'm5-partner-share':
+        page.evaluate("() => { delete Navigator.prototype.share; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }); }")
+        page.get_by_test_id('partners-share').click()
+        page.get_by_test_id('partners-copied').wait_for()
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if setup.startswith('m5-dev'):
+        return dev_page(page, setup)
+    if setup.startswith(('m5-partner', 'm5-through')):
+        return partner_page(page, setup)
     if setup == 'm4-learn-ads':
         setup = 'm5-slot-learn'
     if setup.startswith(ins.C):
         return ins.prepare(page, setup)
+    if setup.startswith(fb.C):
+        ad_pictures(page)
+        page.route('**/v1/ads/*/cards/*/picture*', lambda r: r.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(HERE, '..', 'fixtures', 'ad-square.jpg'), 'rb').read()))
+        return fb.prepare(page, setup)
     if setup.startswith(camp.C):
         return camp.prepare(page, setup)
     if setup.startswith('m5-ad'):
         return ads(page, setup)
     if setup.startswith('m5-slot'):
         return slot(page, setup)
+    if setup.startswith('m5-shop'):
+        return shop_page(page, setup)
     if setup == 'm5-live-team':
         return m2.prepare(page, 'm2-live-fam')
     if setup == 'm5-emails-choice':

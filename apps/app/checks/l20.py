@@ -21,11 +21,45 @@ import threading
 import time
 from functools import partial
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Locator, sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+# A tap comes after the screen is drawn, as a person's does. A button is given its newest action just after it is drawn, and on
+# a busy machine a tap in the same instant as typing or an answer met the button from before it and was lost (Firefox,
+# 2026-12-25, YuhCheck's Check it).
+_click = Locator.click
+DRAWN = '() => new Promise((done) => { const end = () => setTimeout(done, 0); setTimeout(end, 150); requestAnimationFrame(() => requestAnimationFrame(end)); })'
+
+
+def click_once_drawn(self, **how):
+    try:
+        # Brought into view first: a tap in the same instant as that scroll is taken for the scroll and lost (WebKit on CI,
+        # 2026-12-25, the photo editor's Add a flag). A person's finger comes down on a page that stands still.
+        self.scroll_into_view_if_needed(timeout=how.get('timeout', 30000))
+        self.page.evaluate(DRAWN)
+    except Exception:
+        pass  # The page is on its way somewhere else; the tap itself says so if that is wrong.
+    return _click(self, **how)
+
+
+Locator.click = click_once_drawn
 LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m')]  # the build sessions' own checks, then M's
+
+
+def stays_for_fonts(page):
+    """A check that goes on to another address, or loads the page again, waits first until the page's letters are in
+    (at most 5 seconds). Leaving earlier cancels them, and Firefox reports that as an error of the page (CI, 2026-12-25)."""
+    def first(go):
+        def gone(*args, **kw):
+            try:
+                page.evaluate("Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]).then(() => 0)")
+            except Exception:  # the page is already on its way somewhere else
+                pass
+            return go(*args, **kw)
+        return gone
+    page.goto, page.reload = first(page.goto), first(page.reload)
+    return page
 DIST = os.path.join(HERE, '..', 'dist')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20'
 os.makedirs(OUT, exist_ok=True)
@@ -113,6 +147,13 @@ CLIP_CHECK = '''(id) => {
   }
   return out;
 }'''
+
+
+def small_player(page, room='now'):
+    """The call's small player: a tile, or inside More on phones (rule 63)."""
+    if not page.get_by_test_id(f'{room}-small').count():
+        page.get_by_test_id(f'{room}-more').click()
+    page.get_by_test_id(f'{room}-small').click()
 
 
 def open_menu(page, tid=None):
@@ -1646,6 +1687,11 @@ def run():
         # L20_STATES takes name prefixes; with L20_EXACT=1 whole names only (to split a full run across processes).
         exact = os.environ.get('L20_EXACT') == '1'
         states = [st for st in STATES if not os.environ.get('L20_STATES') or any((st[0] == x) if exact else st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
+        # Firefox on GitHub's machines has no H.264 encoder, so YuhEdit says there that it can't edit and never opens. The
+        # states inside it run in the other engines.
+        if os.environ.get('L20_BROWSER') == 'firefox':
+            inside_editor = ('m2-music', 'm2-music-added', 'm2-music-none', 'm2-day-video')
+            states = [st for st in states if st[0] not in inside_editor]
         # L20_SHARD=i/n: this run checks every n-th state from i, so CI can share the states across n machines.
         shard = os.environ.get('L20_SHARD')
         if shard:
@@ -1656,7 +1702,7 @@ def run():
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
                 # Phones and tablets are touch devices (sheets swipe, no Close); 1280 px is a computer with a mouse (Close shows).
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
-                page = ctx.new_page()
+                page = stays_for_fonts(ctx.new_page())
                 # Say which state and size a browser crash happened in, so a crash is never a mystery (rule 32).
                 recent = []
                 page.on('console', lambda m, r=recent: (r.append(f'{m.type}: {m.text[:200]}'), r.__delitem__(slice(0, max(0, len(r) - 8)))))
@@ -1672,6 +1718,8 @@ def run():
                 page.add_init_script(f"localStorage.setItem('yuh_lang', '{lang}'); localStorage.setItem('yuh_country', '{'FR' if setup == 'country-FR' else 'NG'}');")
                 # What the browser and this person already said about the camera and microphone (rule "permissions"): yes, so every
                 # call and camera state opens as before; M1's own states look at the asking.
+                # Which pictures are drawn on a canvas (Firefox gives their tracks no name of their own).
+                page.add_init_script("(() => { const P = HTMLCanvasElement.prototype, was = P.captureStream; if (was) P.captureStream = function (...a) { const s = was.apply(this, a); s.getVideoTracks().forEach((t) => { t.yuhDrawn = true; }); return s; }; })();")
                 page.add_init_script("window.__yuhPermissions = { camera: 'granted', microphone: 'granted', keep: 'granted', said: 'yes' };")
                 # A browser without a camera (WebKit here; L20_NO_CAMERA=1 tries the same in Chromium): YuhShi's card about it opens
                 # over a call, and is closed as a person would before the next tap. The states about that card look at it instead.
@@ -2381,7 +2429,7 @@ def run():
                     page.get_by_test_id('now-tools').wait_for()
                     page.wait_for_timeout(600)
                     if name == 'float-call':
-                        page.get_by_test_id('now-small').click()
+                        small_player(page)
                         page.get_by_test_id('now-window').wait_for()
                         page.wait_for_timeout(500)
                 if setup == 'pub-replay-open':
@@ -3494,7 +3542,7 @@ def run():
                         page.get_by_test_id('now-window-open').click()
                         page.get_by_test_id('now-tools').wait_for()
                         # The call outlives its screen: in the window, another tab and back, and it is still on.
-                        page.get_by_test_id('now-small').click()
+                        small_player(page)
                         page.get_by_test_id('now-window').wait_for()
                         page.get_by_test_id('tab-profile').click()
                         page.wait_for_timeout(500)
@@ -3506,7 +3554,7 @@ def run():
                         page.get_by_test_id('now-window-open').click()
                         page.get_by_test_id('now-tools').wait_for()
                         # Back in the window for the picture and the checks that follow.
-                        page.get_by_test_id('now-small').click()
+                        small_player(page)
                         page.get_by_test_id('now-window').wait_for()
                         page.wait_for_timeout(400)
                 if setup == 'float-desktop':

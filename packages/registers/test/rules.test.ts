@@ -93,6 +93,11 @@ describe('rule "addresses"', () => {
   });
 });
 
+it('every live public page below Home has a Back that leads somewhere live', () => {
+  const live = addresses.pages.filter((p) => p.status === 'live');
+  for (const p of live) if (p.id !== 'home') expect(live.map((x) => x.id), p.id).toContain(backTarget(p.id)?.id);
+});
+
 describe('rule "placements"', () => {
   it('has the thirteen footer columns in the agreed order (L38)', () => {
     expect(placements.footer.columns.map((c) => c.label)).toEqual([
@@ -311,7 +316,7 @@ describe('rule "navigation" (Navigation Framework, L16)', () => {
     }
   });
   it('says where Back goes and how it is read aloud', () => {
-    expect(backTarget('facts')).toEqual({ id: 'home', label: 'Home', href: '/en' });
+    expect(backTarget('facts')).toEqual({ id: 'home', label: 'Home', href: '/' });
     expect(backTarget('home')).toBeNull();
     expect(backWords().backTo('Home')).toBe('Back to Home');
     expect(navigation.targets.backControlMinPt).toBeGreaterThanOrEqual(48);

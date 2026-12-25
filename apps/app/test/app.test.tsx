@@ -102,7 +102,7 @@ describe('the app (W3)', () => {
     const device = fakeDevice(api, { prefs: { yuh_lang: 'en' } });
     render(<App platform={device} />);
     // The first screen of the file loads the app cold, which takes over the default second on a busy CI runner.
-    const email = await screen.findByRole('textbox', { name: 'Email' }, { timeout: 5000 });
+    const email = await screen.findByRole('textbox', { name: 'Email' });
     expect(screen.getAllByText('The world, person to person.').length).toBeGreaterThan(0);
     fireEvent.change(email, { target: { value: 'not-an-email' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue with email' }));
@@ -199,7 +199,7 @@ describe('the app (W3)', () => {
       await act(async () => fireEvent.click(screen.getAllByTestId('signup-next').at(-1)!));
     };
     // The sign-up screen loads lazily; slower CI machines need more than the default second (main went red after #128).
-    await screen.findByText('Set up your account', undefined, { timeout: 8000 });
+    await screen.findByText('Set up your account');
     await next();
     fireEvent.change(screen.getByRole('textbox', { name: 'Day' }), { target: { value: '4' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Month' }), { target: { value: '7' } });
@@ -208,7 +208,7 @@ describe('the app (W3)', () => {
     fireEvent.change(await screen.findByRole('textbox', { name: 'Your real name' }), { target: { value: 'Chiamaka Okafor' } });
     await next();
     fireEvent.change(await screen.findByRole('textbox', { name: 'Your username' }), { target: { value: 'chiamaka.o' } });
-    await screen.findByText(/chiamaka\.o is free/, undefined, { timeout: 3000 });
+    await screen.findByText(/chiamaka\.o is free/);
     // On slow CI machines a Next pressed while the username check settles can be ignored: press again until the step moves.
     let shown: HTMLElement | null = null;
     for (let tries = 0; tries < 4 && !shown; tries++) {
@@ -256,7 +256,7 @@ describe('the app (W3)', () => {
   it('Security: the checkup adds a phone with a code, and money waits for both contacts', async () => {
     const { api } = await signedInApp('/settings/security');
     // The Security screen loads on first use, which can take over the default second on a busy CI runner.
-    expect(await screen.findByText(/Buying, gifts and payouts need both/, undefined, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/Buying, gifts and payouts need both/)).toBeTruthy();
     fireEvent.click(screen.getByTestId('fix-add-phone'));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Phone number' }), { target: { value: '+234 801 234 5678' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send a code' }));
@@ -430,7 +430,9 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'YuhWorld' }));
     fireEvent.click(await screen.findByTestId('open-lingo'));
     fireEvent.click(await screen.findByTestId('lingo-phrases'));
-    expect(await screen.findByText('Your phrasebook')).toBeTruthy();
+    // It says once that nothing is saved yet, never a second time underneath.
+    expect(await screen.findByTestId('my-phrases-empty')).toBeTruthy();
+    expect(screen.queryByText('Your phrasebook')).toBeNull();
   });
 
   it('goes to Settings and back, with Back saying where it goes and the address following', async () => {
@@ -439,7 +441,7 @@ describe('the app (W3)', () => {
     fireEvent.click(await screen.findByRole('link', { name: /Settings/ }));
     fireEvent.click(await screen.findByRole('link', { name: /Storage/ }));
     // Settings screens load on first use, which can take over the default second on a busy CI runner.
-    await screen.findByText('Storage on this device', undefined, { timeout: 5000 });
+    await screen.findByText('Storage on this device');
     expect(device.pathNow).toBe('/settings/storage');
     fireEvent.click(screen.getByRole('button', { name: 'Back to Settings' }));
     await waitFor(() => expect(device.pathNow).toBe('/settings'));
@@ -583,7 +585,7 @@ describe('the app (W3)', () => {
     await waitFor(() => expect(screen.getByTestId('handle-status').textContent).toBe('@taken_ng is free.'));
     fireEvent.click(screen.getByRole('button', { name: 'Use this username' }));
     // A slow CI machine can take a few seconds to save and confirm.
-    expect(await screen.findByText('Your username is @taken_ng.', undefined, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByText('Your username is @taken_ng.')).toBeTruthy();
     expect(api.user.username).toBe('taken_ng');
     // The confirmation stays after the account refreshes with the new name (it was cleared before: CI caught it).
     await waitFor(() => expect(screen.getByTestId('handle-status').textContent).toContain('your username'));

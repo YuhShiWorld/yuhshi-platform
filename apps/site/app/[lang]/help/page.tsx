@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { PublicPage } from '../../../components/PublicPage';
 import { metadataFor } from '../../../lib/seo';
@@ -29,7 +30,7 @@ export default async function HelpCentre({ params }: { params: Promise<{ lang: s
           ))}
         </section>
       ))}
-      <p className="note">Still stuck? <a href={`/${lang}/support`}>Write to YuhSupport</a></p>
+      <p className="note">Still stuck? <a href={`${siteFolder(lang)}/support`}>Write to YuhSupport</a></p>
     </PublicPage>
   );
 }

@@ -1,5 +1,5 @@
 import { learn as L } from '@yuhshi/registers/learn';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import type { ReactNode } from 'react';
 import { clock, jsonLd, minutes, type PublicCourse, type PublicLesson } from '../lib/learn';
 import s from './learn.module.css';
@@ -32,7 +32,7 @@ export function Facts({ x, lang }: { x: PublicLesson | PublicCourse; lang: strin
   );
 }
 export function TeacherLine({ x, lang }: { x: PublicLesson | PublicCourse; lang: string }) {
-  return <p>Taught by {x.teacher?.username ? <a href={`/${lang}/@${x.teacher.username}`}>{teacherName(x.teacher)}</a> : teacherName(x.teacher)}</p>;
+  return <p>Taught by {x.teacher?.username ? <a href={`/@${x.teacher.username}`}>{teacherName(x.teacher)}</a> : teacherName(x.teacher)}</p>;
 }
 /** A lesson's picture. Its title stands beside it, so it says nothing of its own. */
 export function Picture({ code, big = false }: { code: string; big?: boolean }) {
@@ -44,7 +44,7 @@ export function LearnCard({ x, lang, note }: { x: PublicLesson | PublicCourse; l
   return (
     <article className="blog-card" data-part="card">
       {still ? <Picture code={still} /> : null}
-      <h3><a href={`/${lang}${x.path}`} dir="auto">{x.title ?? 'A YuhLesson'}</a></h3>
+      <h3><a href={`${siteFolder(lang)}${x.path}`} dir="auto">{x.title ?? 'A YuhLesson'}</a></h3>
       {note ? <p className="blog-meta"><strong>{note}</strong></p> : null}
       <Facts x={x} lang={lang} />
       <p className="blog-meta">By {teacherName(x.teacher)}</p>
@@ -55,7 +55,7 @@ export function LearnCard({ x, lang, note }: { x: PublicLesson | PublicCourse; l
 /** yuhshi.com/lessons and /courses: what teachers chose to show here, by subject. */
 export function LearnList({ lang, kind, subject, list }: { lang: string; kind: 'lessons' | 'courses'; subject?: string; list: Array<PublicLesson | PublicCourse> | null }) {
   const name = kind === 'lessons' ? 'YuhLessons' : 'YuhCourses';
-  const base = `/${lang}/${kind}`;
+  const base = `${siteFolder(lang)}/${kind}`;
   return (
       <div className={s.page}>
         <p className="lead">{kind === 'lessons' ? 'Short lessons taught by people on YuhShi, from languages and cooking to music and crafts. Watching is free with a YuhShi account.' : 'Three or more YuhLessons in order, taught by people on YuhShi. Learn at your own pace.'}</p>
@@ -72,8 +72,8 @@ export function LearnList({ lang, kind, subject, list }: { lang: string; kind: '
         ) : (
           <ul className={s.cards} aria-label={name}>{list.map((x) => <li key={x.code}><LearnCard x={x} lang={lang} /></li>)}</ul>
         )}
-        <p>{kind === 'lessons' ? <a href={`/${lang}/courses`}>See YuhCourses</a> : <a href={`/${lang}/lessons`}>See YuhLessons</a>}</p>
-        {list?.length ? <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${ORIGIN}/${lang}${x.path}` })) })} /> : null}
+        <p>{kind === 'lessons' ? <a href={`${siteFolder(lang)}/courses`}>See YuhCourses</a> : <a href={`${siteFolder(lang)}/lessons`}>See YuhLessons</a>}</p>
+        {list?.length ? <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${ORIGIN}${siteFolder(lang)}${x.path}` })) })} /> : null}
       </div>
   );
 }
@@ -88,7 +88,7 @@ export function Chapters({ list }: { list: { title: string; at: number }[] }) {
 export function Closed({ lang, kind, why, open }: { lang: string; kind: 'lesson' | 'course'; why: 'private' | 'unreachable'; open: string }): ReactNode {
   const what = kind === 'lesson' ? 'YuhLesson' : 'YuhCourse';
   return (
-    <PublicPage pageId={kind === 'lesson' ? 'yuhlessons' : 'courses'} className={PAGE} lang={lang} title={`A ${what}`}>
+    <PublicPage pageId={kind === 'lesson' ? 'yuhlessons' : 'courses'} className={PAGE} lang={lang} title={`A ${what}`} inside>
       <div className={s.page}>
         <p className="notice" role="status">{why === 'private' ? `This ${what} opens in the YuhShi app for the people allowed to see it.` : `This ${what} can’t be reached right now. Try again in a moment.`}</p>
         {why === 'private' ? <div className="row"><a className="button primary" href={open}>Open in YuhShi</a></div> : null}

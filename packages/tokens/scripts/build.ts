@@ -67,7 +67,7 @@ const staticVars: string[] = [
   `  --yh-ease-enter: ${easing.enter};`,
   `  --yh-ease-exit: ${easing.exit};`,
   `  --yh-stage-night: ${stage.night};`,
-  `  --yh-font-primary: ${fontFamily.primary.map((f) => (f.includes(' ') ? `"${f}"` : f)).join(', ')};`,
+  `  --yh-font-primary: Figtree, var(--yh-font-own, "Noto Sans"), ${fontFamily.primary.slice(1).map((f) => (f.includes(' ') ? `"${f}"` : f)).join(', ')};`,
   ...Object.entries(typography).flatMap(([k, s]) => {
     const n = kebab(k);
     return [

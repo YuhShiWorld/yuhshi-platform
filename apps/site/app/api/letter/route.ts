@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import { API_ORIGIN } from '../../../lib/addresses';
 import { NOT_NOW } from '../../../lib/letter';
 
@@ -7,7 +8,7 @@ export async function POST(req: Request) {
   const text = (k: string) => String(form.get(k) ?? '');
   const lang = text('lang').replace(/[^a-z-]/g, '').slice(0, 8) || 'en';
   const step = text('step');
-  const go = (path: string, q: Record<string, string>) => new Response(null, { status: 303, headers: { location: `/${lang}/letter${path}?${new URLSearchParams(q)}` } });
+  const go = (path: string, q: Record<string, string>) => new Response(null, { status: 303, headers: { location: `${siteFolder(lang)}/letter${path}?${new URLSearchParams(q)}` } });
   const send = async (path: string, body: unknown) => {
     if (!API_ORIGIN) return { ok: false as const, message: NOT_NOW };
     const r = await fetch(`${API_ORIGIN}/v1/public/letter${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: JSON.stringify(body) }).catch(() => null);

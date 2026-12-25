@@ -221,7 +221,7 @@ describe('someone who can’t sign in', () => {
     later(11);
     expect((await sweepSupport(ctx)).mailed).toBe(1);
     expect(mail.last()!.to).toBe('lost@example.com');
-    expect(mail.last()!.text).toContain(`https://yuhshi.com/en/support/case?key=${key}`);
+    expect(mail.last()!.text).toContain(`https://yuhshi.com/support/case?key=${key}`);
     const back = (await post('/v1/public/support/open', { key })).json();
     expect(back.messages.map((m: { mine: boolean }) => m.mine)).toEqual([true, false]);
     expect((await post('/v1/public/support/messages', { key, words: 'Thank you' })).statusCode).toBe(201);

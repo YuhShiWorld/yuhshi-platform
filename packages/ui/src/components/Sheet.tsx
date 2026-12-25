@@ -41,6 +41,8 @@ export interface SheetProps {
    * closes the sheet.
    */
   topLine?: number;
+  /** What stands beside the raised video, over the clear part above the sheet (Sound and Play/Pause). */
+  above?: ReactNode;
   testID?: string;
 }
 
@@ -134,7 +136,7 @@ const screenReaderOnly = { position: 'absolute', width: 1, height: 1, overflow: 
  * and a tap outside always close it. Reduced motion moves it at once. It never reaches above the standard line
  * (`sheetTopLine`, YouTube's panel height), at any text size and with the keyboard open.
  */
-export function Sheet({ open, title, titleAside, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, topLine, testID }: SheetProps) {
+export function Sheet({ open, title, titleAside, closeLabel, words, onClose, children, footer, insets = { top: 0, bottom: 0 }, layer = 'modal', side = false, sideWidth = 420, topLine, above, testID }: SheetProps) {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const { edge } = useSpacing();
@@ -257,6 +259,7 @@ export function Sheet({ open, title, titleAside, closeLabel, words, onClose, chi
       <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, opacity: veil }} testID={testID ? `${testID}-veil` : 'sheet-veil'}>
         <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={close} style={{ flex: 1, backgroundColor: topLine !== undefined ? 'transparent' : cinema.veil }} />
       </Animated.View>
+      {topLine !== undefined && !side ? above : null}
       <Animated.View style={[side ? { position: 'absolute', top: 0, bottom: 0, end: 0, width: sideWidth } : { width: '100%', maxWidth: parts.sheet.maxWidth, alignSelf: 'center' }, { transform: [{ translateY: drop }] }]}>
         <Animated.View
           accessibilityViewIsModal

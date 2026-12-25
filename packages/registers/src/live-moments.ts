@@ -3,7 +3,7 @@ import register from '../../../registers/live-moments.v1.json';
 
 export const liveMoments = register;
 export type AskKind = 'poll' | 'question' | 'word' | 'game';
-export type MomentRoom = 'pub' | 'event';
+export type MomentRoom = 'pub' | 'event' | 'space' | 'class' | 'explore';
 /** How a poll went, in words only: one answer ahead, or none; or a game's right answer, once the host shows it. */
 export type Outcome = { kind: 'most'; option: number } | { kind: 'split' } | { kind: 'answer'; option: number };
 

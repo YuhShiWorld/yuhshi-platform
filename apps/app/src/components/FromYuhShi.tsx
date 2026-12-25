@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform as RNPlatform, View } from 'react-native';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { space, touchTarget } from '@yuhshi/tokens';
 import { GlassButton, PassThroughPill, Row, Text, useSpacing } from '@yuhshi/ui';
@@ -10,7 +10,7 @@ import { Padded } from './Chrome';
 type Brief = { slug: string; title: string; summary: string };
 const DAY = 86_400_000;
 const open = (lang: string, slug: string) => {
-  const url = `${ORIGIN}/${lang}/blog/${slug}`;
+  const url = `${ORIGIN}${siteFolder(lang)}/blog/${slug}`;
   if (RNPlatform.OS === 'web' && typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
   else void Linking.openURL(url).catch(() => undefined);
 };

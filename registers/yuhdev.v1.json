@@ -1,0 +1,332 @@
+{
+ "id": "yuhdev",
+ "version": 1,
+ "decided": "YuhDev and YuhAPI: names (owner, 2026-11-27), prices (owner, 2026-12-08: \"Approve\"; translation US$22, the same evening), addresses (owner, 2026-12-24, 23:46: yuhshi.com/developers for the public guides, app.yuhshi.com/developers signed in, no address of its own). Built by session M5, 2026-12-25.",
+ "rule": "With a key, a developer's own server reads what is already on yuhshi.com for everyone, and translates words. Nothing else: YuhAPI has no address for a person, a profile, a message, a call, a count, or anything someone didn't put on yuhshi.com themselves. What a member allows one app to use goes through YuhStore's connected apps, which ask that member. A key is shown once and kept only as a fingerprint. Money is added before and never charged after.",
+ "things": [
+  {
+   "id": "apps",
+   "what": "YuhStore apps",
+   "filters": {
+    "category": "a YuhStore category"
+   },
+   "fields": {
+    "code": "its short code, the end of its address",
+    "title": "its name",
+    "line": "what it is, in one line",
+    "category": "one of YuhStore's categories",
+    "free": "true or false; there is no price, because each country has its own",
+    "by": "who made it, as @username",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "w5nk9tdq",
+    "title": "Pattern Match",
+    "line": "See a pattern on your own room before you choose it",
+    "category": "tools",
+    "free": true,
+    "by": "@adaeze.makes",
+    "url": "https://yuhshi.com/apps/pattern-match-w5nk9tdq"
+   },
+   "about": true
+  },
+  {
+   "id": "blog",
+   "what": "YuhBlog posts",
+   "filters": {
+    "topic": "a YuhBlog topic, as in its address",
+    "country": "a country’s two letters"
+   },
+   "fields": {
+    "code": "the end of its address",
+    "title": "its title",
+    "summary": "what it is about, in one or two sentences",
+    "topics": "its topics",
+    "publishedAt": "when it was published, in UTC",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "how-turns-work",
+    "title": "How turns work",
+    "summary": "One of you starts, the other answers. Here is why we built it that way.",
+    "topics": [
+     "culture"
+    ],
+    "publishedAt": "2026-12-01T09:00:00.000Z",
+    "url": "https://yuhshi.com/blog/how-turns-work"
+   }
+  },
+  {
+   "id": "courses",
+   "what": "YuhCourses",
+   "filters": {
+    "subject": "a YuhLearn subject"
+   },
+   "fields": {
+    "code": "its short code, the end of its address",
+    "title": "its title",
+    "language": "the language it is taught in",
+    "subject": "one of YuhLearn's subjects",
+    "level": "who it is for",
+    "lessons": "how many lessons it has",
+    "seconds": "how long they are together",
+    "free": "true or false; there is no price, because each country has its own",
+    "stars": "out of 5, from people who finished; null until there are 5",
+    "by": "who made it, as @username",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "h3ry7cpa",
+    "title": "Your first adire cloth",
+    "language": "en",
+    "subject": "crafts",
+    "level": "beginner",
+    "lessons": 5,
+    "seconds": 3400,
+    "free": false,
+    "stars": 4.8,
+    "by": "@adaeze.makes",
+    "url": "https://yuhshi.com/courses/your-first-adire-cloth-h3ry7cpa"
+   },
+   "about": true
+  },
+  {
+   "id": "events",
+   "what": "YuhEvents still to come, or on now",
+   "filters": {
+    "place": "a country’s two letters",
+    "topic": "a YuhEvents topic"
+   },
+   "fields": {
+    "code": "its id",
+    "title": "its name",
+    "about": "what it is, in the host's words",
+    "topic": "one of YuhEvents' topics",
+    "place": "the country it is about, as two letters, or null",
+    "language": "the language it is held in",
+    "startsAt": "when it starts, in UTC",
+    "minutes": "how long it is",
+    "live": "true while it is on",
+    "free": "true or false; there is no price, because each country has its own",
+    "by": "the host, as @username",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2",
+    "title": "The story behind adire",
+    "about": "Told while the cloth dries.",
+    "topic": "storytelling",
+    "place": "NG",
+    "language": "en",
+    "startsAt": "2027-01-10T18:00:00.000Z",
+    "minutes": 60,
+    "live": false,
+    "free": true,
+    "by": "@adaeze.makes",
+    "url": "https://yuhshi.com/events/event-01jdx4q2m8n5p6r7s8t9v0w1y2"
+   }
+  },
+  {
+   "id": "languages",
+   "what": "Every language YuhShi is made for",
+   "filters": {},
+   "fields": {
+    "code": "its short code",
+    "name": "its name in English",
+    "native": "its own name",
+    "direction": "ltr or rtl"
+   },
+   "example": {
+    "code": "am",
+    "name": "Amharic",
+    "native": "አማርኛ",
+    "direction": "ltr"
+   }
+  },
+  {
+   "id": "lessons",
+   "what": "YuhLessons",
+   "filters": {
+    "subject": "a YuhLearn subject"
+   },
+   "fields": {
+    "code": "its short code, the end of its address",
+    "title": "its title",
+    "language": "the language it is taught in",
+    "subject": "one of YuhLearn's subjects",
+    "level": "who it is for",
+    "seconds": "how long it is",
+    "stars": "out of 5, from people who finished; null until there are 5",
+    "by": "who made it, as @username",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "r4tw8hzn",
+    "title": "Greetings in Twi",
+    "language": "en",
+    "subject": "languages",
+    "level": "beginner",
+    "seconds": 420,
+    "stars": null,
+    "by": "@ama.teaches",
+    "url": "https://yuhshi.com/lessons/greetings-in-twi-r4tw8hzn"
+   },
+   "about": true
+  },
+  {
+   "id": "market",
+   "what": "YuhMarket items",
+   "filters": {
+    "group": "a YuhMarket group",
+    "category": "a category in that group"
+   },
+   "fields": {
+    "code": "its short code, the end of its address",
+    "title": "its title",
+    "category": "one of YuhMarket's categories",
+    "group": "the group that category is in",
+    "free": "true or false; there is no price, because each country has its own",
+    "by": "who made it, as @username",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "q8vh3kre",
+    "title": "Adire pattern pack",
+    "category": "patterns-textures",
+    "group": "design",
+    "free": false,
+    "by": "@adaeze.makes",
+    "url": "https://yuhshi.com/market/adire-pattern-pack-q8vh3kre"
+   },
+   "about": true
+  },
+  {
+   "id": "places",
+   "what": "Every country and territory",
+   "filters": {},
+   "fields": {
+    "code": "two letters (ISO 3166)",
+    "name": "its name in English",
+    "languages": "languages spoken there",
+    "currencies": "its money (ISO 4217)",
+    "timeZones": "its time zones"
+   },
+   "example": {
+    "code": "GH",
+    "name": "Ghana",
+    "languages": [
+     "en",
+     "ak",
+     "ee"
+    ],
+    "currencies": [
+     "GHS"
+    ],
+    "timeZones": [
+     "Africa/Accra"
+    ]
+   }
+  },
+  {
+   "id": "shops",
+   "what": "Shops their owners put on yuhshi.com",
+   "filters": {},
+   "fields": {
+    "code": "its short code, the end of its address",
+    "title": "its name",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "k7fq2m9x",
+    "title": "Okafor and Daughters Textile Studio",
+    "url": "https://yuhshi.com/shop/okafor-and-daughters-textile-studio-k7fq2m9x"
+   },
+   "about": true
+  },
+  {
+   "id": "work",
+   "what": "YuhWork services",
+   "filters": {
+    "category": "a YuhWork category"
+   },
+   "fields": {
+    "code": "its short code, the end of its address",
+    "title": "its title",
+    "category": "one of YuhWork's categories",
+    "by": "who made it, as @username",
+    "url": "its page on yuhshi.com"
+   },
+   "example": {
+    "code": "p2kd7vmr",
+    "title": "Patterns drawn for your family",
+    "category": "design",
+    "by": "@adaeze.makes",
+    "url": "https://yuhshi.com/work/patterns-drawn-for-your-family-p2kd7vmr"
+   },
+   "about": true
+  }
+ ],
+ "open": {
+  "address": "/v1/open",
+  "host": "api.yuhshi.com",
+  "describe": "/v1/open/openapi",
+  "translate": "/v1/open/translate",
+  "newest": "A list has the newest ones, up to what yuhshi.com shows on its own lists. Ask again with a filter for more.",
+  "changes": "Something new can be added to an answer at any time. Nothing is taken out or renamed within v1; a change that would break an app gets a new version, and the old one goes on for at least a year."
+ },
+ "keys": {
+  "live": "yk_live_",
+  "test": "yk_test_",
+  "max": 10,
+  "nameMin": 2,
+  "nameMax": 40,
+  "testNote": "A test key answers with the samples in this register, is never counted and costs nothing."
+ },
+ "limits": {
+  "perMinute": {
+   "free": 60,
+   "pro": 600,
+   "test": 60
+  },
+  "translateMax": 5000,
+  "days": 30
+ },
+ "money": {
+  "amounts": [
+   1000,
+   2500,
+   5000,
+   10000
+  ],
+  "addMin": 500,
+  "addMax": 500000,
+  "backDays": 180,
+  "callsStep": 1000,
+  "charsStep": 5000,
+  "bands": "Calls and YuhDev Pro follow the price level of the country, like everything on YuhShi. Translation is US$22 per million characters everywhere: it costs YuhShi US$20 at the translation partner whoever asks, so a lower price would be sold at a loss.",
+  "steps": "Beyond the free allowance, calls are taken 1,000 at a time and characters 5,000 at a time, and what is left of a step is kept until it is used."
+ },
+ "tell": {
+  "nearShare": 0.8,
+  "rule": "Told once a month when 80% of the month's free calls or characters are used, and once when an answer is refused because there is no money left."
+ },
+ "reasons": [
+  "rules",
+  "resale",
+  "tracking",
+  "load",
+  "unsafe"
+ ],
+ "never": [
+  "a person's profile, picture, real name or country",
+  "messages, calls, YuhYarns or anything shown to some people only",
+  "counts, ranks or who watched, bought or kept up",
+  "matching people or ranking by popularity",
+  "training an AI on people's words, pictures or voices"
+ ],
+ "waitsFor": [
+  "Counsel's word on the YuhDev terms (Business Terms): until then the switch stays off in the live system",
+  "The payment accounts: until then money is in test mode",
+  "The translation partner (Google Cloud): until then translation answers that it is not available"
+ ]
+}

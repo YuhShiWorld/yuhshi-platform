@@ -16,6 +16,7 @@ import { pickedOk } from '@yuhshi/registers/media';
 import { iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Check, Choice, EmptyState, Flag, Icon, Row, Skeleton, Text, threadHue, useTheme } from '@yuhshi/ui';
 import { HeldRoom } from '../calls/held';
+import { ShopButton } from '../components/ShopButton';
 import { useApp } from '../context';
 import { AdSlot } from '../components/AdSlot';
 import { adSpots } from '@yuhshi/registers/ads';
@@ -48,7 +49,7 @@ type Said = { ok: boolean; kind?: string; message?: string | null };
 const whenSaid = (w: { date: (d: string, o?: Intl.DateTimeFormatOptions) => string }, at: string) => w.date(at, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const coverOf = (x: ExperienceView, width: number, v = 0) => `/v1/explore/experiences/${x.id}/cover?w=${width}${v ? `&v=${v}` : ''}`;
 
-function ExperienceCard({ x, nav }: { x: ExperienceView; nav: Navigate }) {
+export function ExperienceCard({ x, nav }: { x: ExperienceView; nav: Navigate }) {
   const { w } = useApp();
   const price = usePrice();
   const next = x.sessions.find((s) => !s.cancelled && !s.ended);
@@ -317,6 +318,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
             </View>
           </View>
         </View>
+        {x.host ? <View style={{ flexDirection: 'row' }}><ShopButton userId={x.host.userId} nav={nav} /></View> : null}
         {note ? <Banner tone="success" icon="check" message={note} testID="experience-note" /> : null}
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="experience-problem" /> : null}
         {x.closed ? <Banner tone="info" icon="time-capsule" message={w.t('explore.closed')} testID="experience-closed" /> : x.priceCents ? <Text variant="meta.footnote" tone="secondary" testID="experience-paying">{own ? w.t('explore.payHost', { share: w.number(creatorShares.explore, { style: 'percent' }) }) : w.t('explore.payGuest', { price: price(x.priceCents), hours: w.number(X.paid.moneyBackHoursBefore), after: w.number(X.paid.moneyBackHoursAfterBooking, { style: 'unit', unit: 'hour', unitDisplay: 'long' }) })}</Text> : null}

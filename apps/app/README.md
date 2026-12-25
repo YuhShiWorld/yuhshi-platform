@@ -1130,3 +1130,22 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | A blocked or reported person is given the chat | Members | Never offered to them |
 | Strangers find the test address | The owner and staff | One password before anything shows, ten tries a minute, never in search engines; test partners only, never real people |
 | Reasons for leaving point to someone | People who left | Totals for a month only, nothing under 5, never with a name |
+
+## Safety risk assessment (S1): the fifteenth join
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A shop pretends to be a brand, or shares contact details | Buyers | A person reads the name and words first, YuhShi's own name is refused, Report, and words taken down everywhere at once |
+| Partners make false claims or send unasked messages | Everyone | A person approves each partner; they can be paused or ended with a reason; the page people land on is YuhShi's own and says who earns what |
+| Someone earns from their own payments | YuhShi | Own payments never count, and a share waits 30 days |
+| Sites that look like YuhShi | Everyone | In the partner rules; YuhCheck stops look-alike names |
+| A home or family shows to a stranger | People in calls | Background blur in every call, remembered, and on from the first moment; the picture is covered whenever the outline is lost |
+| A finished video shows the real room | Creators | A video whose background could not be changed is not sent on |
+| Face data | Everyone | The model knows only "a person or not", on the device; nothing is kept |
+| The nudity check is dodged with a lens | People in YuhHop | The check looks at the picture as it arrives, with the lens in it |
+| A status note promises too much or blames someone | Everyone | Plain words only: no time promised, no cause or name; lines people have read are never changed |
+| A look-alike sign-in page asks for a YuhShi account | Everyone | Only companies two people at YuhShi checked go live; the screen names the real site; YuhShi's own pages refuse to be shown inside another |
+| Companies compare who their customers are, or misuse an email address | People who continue with YuhShi | A different sign-in ID for each company; a forwarding address that takes mail only from the company's checked domains and stops in one tap |
+| A company keeps access after someone disconnects | People who continue with YuhShi | Every key ends at once and the company is told; keys live briefly, and one used twice ends them all |
+| A mini app shown in a G-YuhGo learns who is there, or pushes people to join | People in the call | It gets numbers, never names, and never sees or hears the call; each person chooses Join, and nobody is told who didn't |
+| A place's page takes a side about its status | People there | Every place has the same page from the shared list; no word says whether it is a country or a territory |

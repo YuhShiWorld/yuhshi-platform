@@ -39,6 +39,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
   const reveal = useFieldReveal();
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
+  const name = useRef<ComponentRef<typeof View>>(null);
   const t = typography['body.primary'];
   const problem = status.state === 'problem';
   const borderColor = problem ? colors.state.error.text : focused ? colors.brand.text : colors.border.control;
@@ -46,7 +47,9 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
   const tone = status.state === 'free' ? colors.state.success.text : problem ? colors.state.error.text : colors.text.secondary;
   return (
     <View style={{ gap: control.fieldGap }}>
-      <Text variant={control.label} tone="primary">{label}</Text>
+      <View ref={name} collapsable={false} testID={testID ? `${testID}-label` : undefined}>
+        <Text variant={control.label} tone="primary">{label}</Text>
+      </View>
       <View
         // A username reads left to right in every language, so the "@" always sits on its left.
         style={{
@@ -80,7 +83,7 @@ export function HandleField({ label, hint, value, onChangeText, status, suggesti
           maxLength={USERNAME_MAX}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           ref={box}
-          onFocus={() => { setFocused(true); reveal.focus(box, group); }}
+          onFocus={() => { setFocused(true); reveal.focus(box, group, name); }}
           onBlur={() => { setFocused(false); reveal.blur(box); }}
           {...({ dir: 'ltr' } as object)}
           style={{ flex: 1, minWidth: 0, paddingVertical: space.sm, color: colors.text.primary, fontFamily: fontFamilyFor(t.fontWeight), fontSize: t.fontSize, writingDirection: 'ltr', textAlign: 'left', ...({ outlineStyle: 'none' } as object) }}

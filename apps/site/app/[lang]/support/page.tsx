@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { support as S } from '@yuhshi/registers/support';
 import { PublicPage } from '../../../components/PublicPage';
@@ -11,23 +12,39 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 /** YuhSupport on the web (build session M1): for anyone, also someone who can't sign in. Works without scripts. */
-export default async function Support({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ problem?: string }> }) {
+export default async function Support({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ problem?: string; service?: string; area?: string }> }) {
   const { lang } = await params;
-  const { problem } = await searchParams;
+  const { problem, service, area } = await searchParams;
   const help = await helpNow(lang);
+  const sorted = <T extends { name: string }>(l: T[]) => [...l].sort((a, b) => a.name.localeCompare(b.name, lang));
+  // The service first, then what about it: two short lists instead of one long one, without scripts.
+  const chosen = help?.data?.services.find((s) => s.id === service);
   return (
     <PublicPage pageId="yuhsupport" lang={lang} title="YuhSupport">
       <p className="lead">Write to a person from YuhShi, even when you can’t sign in. Signed in? Write from the app, so we know it’s you.</p>
       <p className="notice">In danger, or worried about someone? Don’t wait for us: call your local emergency number first.</p>
-      <p className="note">Your question may be answered already in the <a href={`/${lang}/help`}>Help centre</a>.</p>
-      {!help?.data ? <p className="notice" role="status">{NOT_NOW}</p> : (
+      <p className="note">Your question may be answered already in the <a href={`${siteFolder(lang)}/help`}>Help centre</a>.</p>
+      {!help?.data ? <p className="notice" role="status">{NOT_NOW}</p> : !chosen ? (
+        <form className="pledge" method="get" action={`${siteFolder(lang)}/support`}>
+          <div className="field">
+            <label htmlFor="support-service">Which service?</label>
+            <select id="support-service" name="service" required defaultValue="">
+              <option value="" disabled>Choose one</option>
+              {sorted(help.data.services).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </div>
+          <div><button type="submit" className="primary">Next</button></div>
+        </form>
+      ) : (
         <form className="pledge" method="post" action="/api/support">
           <input type="hidden" name="lang" value={lang} />
+          <input type="hidden" name="service" value={chosen.id} />
+          <p><strong>{chosen.name}</strong> · <a href={`${siteFolder(lang)}/support`}>Choose another service</a></p>
           <div className="field">
-            <label htmlFor="support-topic">What is it about?</label>
-            <select id="support-topic" name="topic" required defaultValue="">
+            <label htmlFor="support-area">What about it?</label>
+            <select id="support-area" name="area" required defaultValue={chosen.areas.some((x) => x.id === area) ? area : ''}>
               <option value="" disabled>Choose one</option>
-              {[...help.data.topics].sort((a, b) => a.name.localeCompare(b.name, lang)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              {sorted(chosen.areas).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </select>
           </div>
           <div className="field">

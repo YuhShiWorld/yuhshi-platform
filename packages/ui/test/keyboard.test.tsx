@@ -147,6 +147,26 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
   });
 
+  it('keeps the words above a field in view with it where both fit, and wholly out of the way where they do not (2026-12-25)', async () => {
+    for (const [height, to] of [[300, 40 - G], [90, Math.max(100 - G, 64)]] as const) {
+      rects.ask = { top: 0, height };
+      // Scrolled past: the label is 40 above the area and the box 20 of its own height above it.
+      rects.question = { top: 100 - 200, height: 48 };
+      rects['question-label'] = { top: 40 - 200, height: 24 };
+      const { unmount } = render(
+        <ThemeProvider preference="light">
+          <KeyboardScroll testID="ask">
+            <TextField label="What would you like to know?" testID="question" />
+          </KeyboardScroll>
+        </ThemeProvider>,
+      );
+      screen.getByTestId('ask').scrollTop = 200;
+      act(() => void fireEvent.focus(screen.getByTestId('question')));
+      await waitFor(() => expect(screen.getByTestId('ask').scrollTop).toBe(Math.max(0, to)));
+      unmount();
+    }
+  });
+
   it('a field that focuses as it appears (a drop-down\'s search box) is brought into view too', async () => {
     // React focuses an autoFocus field before it fills the field's ref, so the area must read the ref when it measures.
     rects.drop = { top: 0, height: 300 };
@@ -531,6 +551,39 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await new Promise((done) => setTimeout(done, 120));
     expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/);
   });
+  it('a button pressed right after typing stays under the finger until it is let go', async () => {
+    // M1, 2026-12-25: the press took the focus, the room closed, the button moved away and the press was lost.
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      rects.press = { top: 0, height: window.innerHeight };
+      const done = vi.fn();
+      render(
+        <ThemeProvider preference="light">
+          <KeyboardRoom testID="press">
+            <TextField label="Web address" testID="press-field" />
+            <Button label="Check it" onPress={done} testID="press-button" />
+          </KeyboardRoom>
+        </ThemeProvider>,
+      );
+      const room = screen.getByTestId('press');
+      const button = screen.getByTestId('press-button');
+      act(() => void fireEvent.focus(screen.getByTestId('press-field')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
+      act(() => void fireEvent(button, new Event('pointerdown', { bubbles: true })));
+      act(() => void fireEvent.blur(screen.getByTestId('press-field')));
+      await act(async () => new Promise<void>((r) => setTimeout(r, 150)));
+      expect(getComputedStyle(room).paddingBottom).toBe('300px');
+      act(() => {
+        fireEvent(button, new Event('pointerup', { bubbles: true }));
+        fireEvent.click(button);
+      });
+      expect(done).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+    } finally {
+      window.matchMedia = media;
+    }
+  });
   it('a page never told about the keyboard (inside another app) still ends above it while a field is typed in, and gets its room back after', async () => {
     // Owner's screenshot, 2026-12-11: "The input field is cut. Adjust it so the suggested emojis show ... over and over".
     // The keyboard seen last (300 high, in the tests above) is where it is expected; the page reports nothing.
@@ -615,7 +668,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField, HandleField and the docked Composer, and each keeps itself in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/OnPictureField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group\)[\s\S]*reveal\.blur\(box\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, name)?\)[\s\S]*reveal\.blur\(box\)/);
   });
 
   it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
@@ -630,7 +683,7 @@ describe('rule "keyboard" across the ecosystem', () => {
     expect(k).toMatch(/if \(!moved\.current \|\| keyboardJustPutAway\(\)\)/);
     expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,160}moved\.current = true/);
     // The field's own focus tells the areas first, so the place kept is the one before any move.
-    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group\);/);
+    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
   });
 

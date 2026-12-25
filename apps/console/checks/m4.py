@@ -25,11 +25,15 @@ LENS = {'origin': 'A sample people of the highlands', 'meaning': 'A sample meani
 YES = {'name': 'Ngozi Adaeze Okafor-Eze', 'yes': True, 'knows': 'I grew up with it and teach it', 'note': None}
 LENSES = [{**LENS, 'id': 'lns_1', 'name': 'Sample weave of the highlands', 'status': 'waiting', 'answers': [YES]}, {**LENS, 'id': 'lns_2', 'name': 'Sample skyline', 'way': 'foot', 'status': 'open', 'answers': [YES, YES], 'notes': [{'id': 'lnn_1', 'words': 'The tower stands on the wrong side'}]},
           {**LENS, 'id': 'lns_3', 'name': 'Sample garland', 'way': 'top', 'status': 'no', 'answers': [{**YES, 'yes': False, 'note': 'It is worn at funerals'}]}]
+# What YuhShi announces in YuhKin groups: one of yours and one of someone else's waiting, one showing.
+KG = [{'id': 'kin_music', 'interest': 'music', 'core': True, 'name': None}, {'id': 'kin_01JD3Z8K7Q2M4N5P6R7S8TKIN2', 'interest': 'hobbies', 'core': False, 'name': 'Chess openings for curious beginners'}]
+KN = {'days': 7, 'by': 'amara.ngozi.ada.okafor.eze', 'yours': False, 'at': '2026-12-25T06:00:00.000Z', 'open': False, 'until': None}
+KIN_NEWS = {'ok': True, 'groups': KG, 'items': [{**KN, 'id': 'kan_1', 'group': KG[0], 'words': 'You can now answer posts here. Be kind: people from every country read this group.'}, {**KN, 'id': 'kan_2', 'group': KG[1], 'words': 'Posts that sell things are taken down. Use YuhMarket for that.', 'yours': True, 'by': 'esi.owusu'}, {**KN, 'id': 'kan_3', 'group': KG[0], 'words': 'World Music Day is on Sunday.', 'open': True, 'until': '2026-12-30T06:00:00.000Z'}]}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'empty', 'error', 'day', 'day-error', 'lenses', 'lenses-form', 'lenses-empty', 'advice'):
+        for state in ('waiting', 'empty', 'error', 'day', 'day-error', 'lenses', 'lenses-form', 'lenses-empty', 'advice', 'kin', 'kin-wrong'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -41,6 +45,8 @@ with sync_playwright() as p:
                     data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety', 'culture']}
                 elif url.endswith('/learn/courses'):
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else {'ok': True, 'needed': 2, 'courses': [COURSE] if state == 'waiting' else []}
+                elif url.endswith('/internal/v1/kin/announcements'):
+                    data = {'ok': False, 'code': 'conflict', 'message': 'A group shows at most 2 at a time. Take one down first.'} if request.method == 'POST' else KIN_NEWS
                 elif '/art' in url:
                     return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><path d="M0 0H400L0 300Z" fill="#F5B942"/><circle cx="90" cy="80" r="50" fill="#5141D7"/></svg>')
                 elif '/internal/v1/lenses' in url:
@@ -53,10 +59,15 @@ with sync_playwright() as p:
 
             page.route('**/internal/v1/**', handle)
             page.goto(BASE)
-            page.get_by_role('tab', name='YuhShi Day' if state.startswith('day') else 'Culture lenses' if state.startswith('lenses') else 'Culture advice' if state == 'advice' else 'YuhLearn').click()
+            page.get_by_role('tab', name='YuhKin' if state.startswith('kin') else 'YuhShi Day' if state.startswith('day') else 'Culture lenses' if state.startswith('lenses') else 'Culture advice' if state == 'advice' else 'YuhLearn').click()
             page.wait_for_timeout(500)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
+            if state == 'kin-wrong':
+                page.get_by_label('Group').select_option('kin_music')
+                page.get_by_label('What to tell them').fill('Hello')
+                page.get_by_role('button', name='Send for approval').click()
+                page.locator('p.error').wait_for()
             if state == 'waiting':
                 page.locator('summary').first.click()
                 page.get_by_role('button', name='Send back').click()

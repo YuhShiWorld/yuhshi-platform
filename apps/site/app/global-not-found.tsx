@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
-import { href, navigation } from '@yuhshi/registers';
 import '@yuhshi/tokens/tokens.css';
 import './[lang]/globals.css';
-import { BackLink } from '../components/BackLink';
+import { NotFoundPage } from '../components/NotFoundPage';
 
 const figtree = localFont({
   src: [
@@ -23,30 +22,10 @@ export const metadata: Metadata = { title: 'Page not found · YuhShi', robots: {
  */
 export default function NotFound() {
   const lang = 'en';
-  const words = navigation.words as Record<string, Record<string, string>>;
   return (
     <html lang={lang} dir="ltr" className={figtree.variable}>
       <body>
-        <header className="top" data-part="top-bar">
-          <a href={href('home', lang)} aria-label="YuhShi, home">
-            <picture>
-              <source srcSet="/brand/yuhshi-logo-dark.svg" media="(prefers-color-scheme: dark)" />
-              <img src="/brand/yuhshi-logo-light.svg" alt="YuhShi" height={36} />
-            </picture>
-          </a>
-        </header>
-        <main id="main">
-          <section className="facts" aria-labelledby="nf-title">
-            <BackLink pageId="not-found" lang={lang} />
-            <h1 id="nf-title">{words.notFoundTitle![lang]}</h1>
-            <p>{words.notFoundBody![lang]}</p>
-            <p>
-              <a className="primary" href={href('home', lang)}>
-                {words.goHome![lang]}
-              </a>
-            </p>
-          </section>
-        </main>
+        <NotFoundPage lang={lang} />
       </body>
     </html>
   );

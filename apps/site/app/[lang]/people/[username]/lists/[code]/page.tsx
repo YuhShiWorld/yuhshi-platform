@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteHome } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { ItemFrame } from '../../../../../../components/ItemFrame';
 import { publicFetch, type PublicList } from '../../../../../../lib/addresses';
@@ -28,9 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return {
     metadataBase: new URL(ORIGIN),
     title,
-    alternates: { canonical: `${ORIGIN}/${lang}/@${username}/lists/${code}` },
+    alternates: { canonical: `${ORIGIN}/@${username}/lists/${code}` },
     robots: { index: false, follow: false },
-    openGraph: { type: 'website', siteName: company.name, title, url: `${ORIGIN}/${lang}/@${username}/lists/${code}`, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: 'website', siteName: company.name, title, url: `${ORIGIN}/@${username}/lists/${code}`, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
   };
 }
 
@@ -44,13 +44,13 @@ export default async function List({ params }: { params: Promise<{ lang: string;
   return (
     <ItemFrame lang={lang} title={d ? titleOf(d) : 'A YuhShi list'}>
       <p>
-        A list by <a href={`/${lang}/@${username}`}>{d?.list?.owner?.displayName ?? `@${username}`}</a>
+        A list by <a href={`/@${username}`}>{d?.list?.owner?.displayName ?? `@${username}`}</a>
       </p>
       {items.length ? (
         <ol className="list-items">
           {items.map((v, k) => (
             <li key={k}>
-              {v.link ? <a href={v.link.replace(ORIGIN, `/${lang}`).replace(/^https:\/\/yuhshi\.com/, `/${lang}`)}>{v.title ?? 'A video'}</a> : <span>{v.title ?? 'A video'}</span>}
+              {v.link ? <a href={v.link.replace(ORIGIN, '').replace(/^https:\/\/yuhshi\.com/, '')}>{v.title ?? 'A video'}</a> : <span>{v.title ?? 'A video'}</span>}
               {v.creator ? ` · ${v.creator}` : ''} · {clock(v.seconds)}
             </li>
           ))}
@@ -59,10 +59,10 @@ export default async function List({ params }: { params: Promise<{ lang: string;
         <p>The videos in this list are only shown inside {company.name}.</p>
       )}
       <p>
-        <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}`}>
+        <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}/lists/${code}`}>
           Open in {company.name}
         </a>{' '}
-        <a href={`/${lang}`}>Get {company.name}</a>
+        <a href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>
   );

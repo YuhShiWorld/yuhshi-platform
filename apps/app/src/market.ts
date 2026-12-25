@@ -2,6 +2,8 @@
  * YuhMarket in the app: what the server sends, which item or order is open, and the words for prices. What may be seen
  * clean, what a price is and who has what are always the server's answers (apps/api/src/modules/market.ts).
  */
+import { keepsThing, oneThing } from './thing-address';
+import { addressNow } from './address-now';
 import type { FileCheck } from './components/MarketFileCheck';
 import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -38,13 +40,16 @@ export type SellerState = { ageChecked: boolean; rulesRead: boolean; asked: bool
 
 /** A link from yuhshi.com opens one thing (app.yuhshi.com/market?id=…): read once, when YuhShi opens on that address. */
 export function fromLink(path: string, prefix: string): string | null {
-  if (typeof window === 'undefined' || window.location?.pathname !== path) return null;
-  const id = new URLSearchParams(window.location.search).get('id');
+  const at = addressNow();
+  if (at?.pathname !== path) return null;
+  const id = new URLSearchParams(at.search).get('id');
   return id && new RegExp(`^${prefix}_[A-Za-z0-9]{1,40}$`).test(id) ? id : null;
 }
 let item: string | null = fromLink('/market', idPrefixes.listing);
 let order: string | null = null;
+keepsThing('discover.market-order', oneThing(idPrefixes.order, () => order, (id) => (order = id)));
 let editing: string | null = null;
+keepsThing('discover.market-edit', oneThing(idPrefixes.listing, () => editing, (id) => (editing = id)));
 export const chosenItem = () => item;
 export const closeItem = () => void (item = null);
 export const chosenOrder = () => order;
@@ -54,6 +59,17 @@ export function openListing(nav: Navigate, id: string): void {
   item = id;
   nav.open('discover.market');
   heard.forEach((f) => f());
+}
+/** Opens an item at its Report, from a card's own menu (YuhHome). The sheet takes it once it has the item. */
+let reporting: string | null = null;
+export function reportListing(nav: Navigate, id: string): void {
+  reporting = id;
+  openListing(nav, id);
+}
+export function takeReporting(id: string): boolean {
+  const yes = reporting === id;
+  reporting = null;
+  return yes;
 }
 const heard = new Set<() => void>();
 /** YuhMarket already on screen hears that another item was chosen. */

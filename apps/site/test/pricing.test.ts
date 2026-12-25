@@ -15,7 +15,7 @@ describe('the price pages', () => {
     const p = await (await load(null)).pricesFor('en', undefined);
     expect(p).toMatchObject({ country: null, band: 'A', currency: 'USD', dollars: false });
     expect(p.say(planPrices.pass.plus.monthly)).toBe('$9.99');
-    expect(p.to('yuhpass')).toBe('/en/pricing/personal');
+    expect(p.to('yuhpass')).toBe('/pricing/personal');
   });
   it('for a country its price level and its own money, like the checkout', async () => {
     const p = await (await load({ ok: true, currency: 'NGN', rate: 1500 })).pricesFor('en', 'ng');
@@ -24,7 +24,7 @@ describe('the price pages', () => {
     const cents = planPriceCents({ tier: 'plus', period: 'monthly' }, p.band);
     expect(cents).toBeLessThan(999);
     expect(p.say(cents).replace(/[^\d]/g, '')).toMatch(new RegExp(`^${String(Math.round((cents / 100) * 1500)).slice(0, 3)}`));
-    expect(p.to('yuhorg')).toBe('/en/pricing/business?country=ng');
+    expect(p.to('yuhorg')).toBe('/pricing/business?country=ng');
   });
   it('says dollars where there is no fresh rate, and nothing for a country that doesn’t exist', async () => {
     expect(await (await load(null)).pricesFor('en', 'GH')).toMatchObject({ country: 'GH', currency: 'USD', dollars: true });

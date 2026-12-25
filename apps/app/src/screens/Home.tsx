@@ -26,6 +26,7 @@ import { useUnread } from '../dots';
 import { AppSheet } from '../components/AppSheet';
 import { PictureImage, StillImage } from '../components/Still';
 import { openLesson } from '../learn-bus';
+import { HomeMarket } from '../components/MarketOnHome';
 import { requestCreate, requestWatch } from '../viewer-bus';
 import { watchPub, type PubLive } from '../calls/pub';
 import { readPositions } from '../resume';
@@ -204,6 +205,10 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
+  const pass = (words: string) => {
+    setNote(words);
+    setTimeout(() => setNote(null), parts.home.refreshMinutes * 600);
+  };
   const refresh = () => {
     setRefreshing(true);
     setNewer(false);
@@ -337,6 +342,10 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
             </Pressable>}
           </Family>
         );
+      case 'market':
+        // YuhMarket's one row (owner approved, 2026-12-25, for the locked HOME): after YuhLearn, never for someone new.
+        // Only once the Keep ups say so: a new person's first moment never holds a shop.
+        return people === null ? null : <HomeMarket key={b} nav={nav} active={active} chip={chip} round={round} onRetry={() => setRound((n) => n + 1)} say={pass} Row={Family} Edge={Edge} />;
       case 'meet-end':
         return <MeetEnd key={b} nav={nav} />;
       case 'end':

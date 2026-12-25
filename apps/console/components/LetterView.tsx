@@ -9,7 +9,7 @@ import { call } from '../lib/api';
  * waiting for it; one person writes the note and sends it for approval, a second approves, and it then goes out by
  * itself. Totals only, never who.
  */
-type Issue = { id: string; status: 'draft' | 'review' | 'approved'; note: string; returned: string | null; approvedAt: string | null; createdAt: string; sent: number; opened: number; unsubscribed: number; posts: { id: string; title: string; topics: string[] }[]; mayApprove: boolean };
+type Issue = { id: string; status: 'draft' | 'review' | 'approved'; note: string; day?: string | null; returned: string | null; approvedAt: string | null; createdAt: string; sent: number; opened: number; unsubscribed: number; posts: { id: string; title: string; topics: string[] }[]; mayApprove: boolean };
 type Desk = { subscribers: number; waiting: { id: string; title: string }[]; issues: Issue[] };
 const STATUS = { draft: 'Draft', review: 'Waiting for approval', approved: 'Approved' };
 const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(new Date(iso));
@@ -69,6 +69,8 @@ export function LetterView({ announce }: { announce: (words: string) => void }) 
 
 function IssueCard({ i, act }: { i: Issue; act: (path: string, body: object, said: string) => Promise<boolean> }) {
   const id = useId();
+  // Everyone has their own weekday, so it needs a week to reach all of them.
+  const by = i.day ? new Date(new Date(`${i.day}T12:00:00.000Z`).getTime() - 8 * 86_400_000).toISOString() : null;
   const [note, setNote] = useState(i.note);
   const [why, setWhy] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,8 +82,14 @@ function IssueCard({ i, act }: { i: Issue; act: (path: string, body: object, sai
   return (
     <li className="card review stack" data-part="card">
       <p><strong>{STATUS[i.status]}</strong><span className="muted"> · {day(i.approvedAt ?? i.createdAt)}</span></p>
+      {i.day ? (
+        <>
+          <h3>YuhShi Day edition</h3>
+          <p className="muted">It makes itself 30 days before YuhShi Day, {day(`${i.day}T12:00:00.000Z`)}, and goes to everyone on YuhLetter. It starts with the Day and never has a sponsor.{i.status === 'approved' ? '' : ` Approve it by ${day(by!)}, so it reaches everyone in time.`}</p>
+        </>
+      ) : null}
       {i.returned ? <p className="message attention">Sent back: {i.returned}</p> : null}
-      <ul className="list">{i.posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul>
+      {i.posts.length ? <ul className="list">{i.posts.map((p) => <li key={p.id}>{p.title}</li>)}</ul> : null}
       {i.status === 'draft' ? (
         <>
           <div className="field">
@@ -92,7 +100,7 @@ function IssueCard({ i, act }: { i: Issue; act: (path: string, body: object, sai
           <div className="row">
             <button type="button" className="button primary" disabled={busy} onClick={() => void step({ step: 'submit', note }, 'Sent for approval.')}>Send for approval</button>
             <button type="button" className="button secondary" disabled={busy} onClick={() => void step({ step: 'save', note }, 'Saved.')}>Save</button>
-            <button type="button" className="button secondary" disabled={busy} onClick={() => void step({ step: 'delete' }, 'Deleted. Its posts wait for the next issue.')}>Delete</button>
+            {i.day ? null : <button type="button" className="button secondary" disabled={busy} onClick={() => void step({ step: 'delete' }, 'Deleted. Its posts wait for the next issue.')}>Delete</button>}
           </div>
         </>
       ) : null}

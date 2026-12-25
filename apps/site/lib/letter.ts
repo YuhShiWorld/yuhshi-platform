@@ -6,7 +6,7 @@ import { publicFetch } from './addresses';
 export type LetterTopic = { id: string; name: string; about: string };
 export type LetterStart = { topics: LetterTopic[]; days: string[]; hours: number[] };
 export type LetterMine = { topics: string[]; lang: string; timeZone: string; day: string; hour: number };
-export type LetterIssue = { at: string; note: string; posts: { slug: string; title: string; summary: string; inShort: string[]; translated: boolean }[] };
+export type LetterIssue = { at: string; note: string; day?: { title: string; words: string; label: string } | null; posts: { slug: string; title: string; summary: string; inShort: string[]; translated: boolean }[] };
 
 export const letterStart = () => publicFetch<LetterStart>('/v1/public/letter');
 export const letterMine = (key: string) => publicFetch<LetterMine>(`/v1/public/letter/mine?key=${encodeURIComponent(key)}`);

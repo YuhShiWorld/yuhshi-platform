@@ -473,6 +473,8 @@ export function YuhshiDay({ nav }: { nav: Navigate }) {
   const [recap, setRecap] = useState<DayRecap | null | 'none'>(null);
   const [shelf, setShelf] = useState<{ items: string[]; lessons: string[] }>({ items: [], lessons: [] });
   const [offline, setOffline] = useState(false);
+  // YuhShi couldn't answer though the phone is online: said as it is.
+  const [down, setDown] = useState(false);
   const [showing, setShowing] = useState(false);
   const [width, setWidth] = useState(0);
   const scroller = useRef<{ scrollTo?: (o: { y: number; animated?: boolean }) => void } | null>(null);
@@ -484,6 +486,7 @@ export function YuhshiDay({ nav }: { nav: Navigate }) {
     const zone = dayNow(new Date(), null).zone;
     const r = await session.api.get<DayState>(`/v1/day?tz=${encodeURIComponent(zone)}`);
     setOffline(!r.ok);
+    setDown(!r.ok && r.kind !== 'offline');
     if (r.ok) {
       setLast(r.data);
       void session.keep('day', r.data);
@@ -546,7 +549,7 @@ export function YuhshiDay({ nav }: { nav: Navigate }) {
   const leftWords = { hours: w.number(left.days * 24 + left.hours), minutes: w.number(left.minutes) };
   const notes = (
     <>
-      {offline ? <Banner tone="info" icon="offline" message={w.t('day.offline')} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="day-offline" /> : null}
+      {offline ? <Banner tone="info" icon="offline" message={w.t(down ? 'day.down' : 'day.offline')} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="day-offline" /> : null}
       {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('day.age')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="day-age" /> : null}
       {on && paused.length ? <Banner tone="info" icon="safety" message={w.t('day.paused', { parts: paused.map((p) => w.t(`day.part.${p}` as WordKey)).join(', ') })} testID="day-paused" /> : null}
     </>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { BlogFrame, PostCard, TopicChips } from '../../../../../components/Blog';
 import { blogList, SLUG } from '../../../../../lib/blog';
@@ -11,8 +11,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, topic } = await params;
   const r = SLUG.test(topic) ? await blogList({ topic }) : null;
   const t = r?.data?.topics.find((x) => x.id === topic);
-  const url = `${ORIGIN}/${lang}/blog/topics/${topic}`;
-  return { metadataBase: new URL(ORIGIN), title: `${t?.name ?? blog.name.product} · ${blog.name.product} · ${company.name}`, description: t?.about, alternates: { canonical: url, types: { 'application/atom+xml': `${ORIGIN}/${lang}/blog/feed?topic=${topic}` } } };
+  const url = `${ORIGIN}${siteFolder(lang)}/blog/topics/${topic}`;
+  return { metadataBase: new URL(ORIGIN), title: `${t?.name ?? blog.name.product} · ${blog.name.product} · ${company.name}`, description: t?.about, alternates: { canonical: url, types: { 'application/atom+xml': `${ORIGIN}${siteFolder(lang)}/blog/feed?topic=${topic}` } } };
 }
 
 /** One topic's posts, newest first, paged (B25). */
@@ -37,9 +37,9 @@ export default async function Topic({ params, searchParams }: { params: Promise<
       )}
       {d && d.pages > 1 ? (
         <nav className="blog-pages" aria-label="Pages">
-          {d.page > 1 ? <a href={`/${lang}/blog/topics/${topic}?page=${d.page - 1}`}>Newer posts</a> : <span />}
+          {d.page > 1 ? <a href={`${siteFolder(lang)}/blog/topics/${topic}?page=${d.page - 1}`}>Newer posts</a> : <span />}
           <span className="blog-meta">Page {d.page} of {d.pages}</span>
-          {d.page < d.pages ? <a href={`/${lang}/blog/topics/${topic}?page=${d.page + 1}`}>Older posts</a> : <span />}
+          {d.page < d.pages ? <a href={`${siteFolder(lang)}/blog/topics/${topic}?page=${d.page + 1}`}>Older posts</a> : <span />}
         </nav>
       ) : null}
     </BlogFrame>

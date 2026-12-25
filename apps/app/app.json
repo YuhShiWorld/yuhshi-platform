@@ -13,7 +13,12 @@
     ],
     "ios": {
       "bundleIdentifier": "com.yuhshi.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "icon": {
+        "light": "./assets/brand/yuhshi-ios-icon-light-1024.png",
+        "dark": "./assets/brand/yuhshi-ios-icon-dark-1024.png",
+        "tinted": "./assets/brand/yuhshi-ios-icon-tinted-1024.png"
+      }
     },
     "android": {
       "package": "com.yuhshi.app",
@@ -36,7 +41,12 @@
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "com.google.android.gms.permission.AD_ID"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/yuhshi-android-foreground-light.png",
+        "monochromeImage": "./assets/brand/yuhshi-android-monochrome-mono.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "web": {
       "bundler": "metro",
@@ -55,6 +65,18 @@
       ],
       "expo-localization",
       "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/yuhshi-splash-icon-light-1024.png",
+          "imageWidth": 200,
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/brand/yuhshi-splash-icon-dark-1024.png",
+            "backgroundColor": "#171923"
+          }
+        }
+      ],
       [
         "expo-audio",
         {
@@ -92,6 +114,8 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/brand/yuhshi-android-notification-mono.png",
+          "color": "#5141D7",
           "sounds": [
             "./src/sounds/yuhshi_live.wav",
             "./src/sounds/yuhshi_video.wav",
@@ -103,7 +127,10 @@
             "./src/sounds/yuhshi_drum.wav"
           ]
         }
-      ]
-    ]
+      ],
+      "./plugins/app-links.js",
+      "./plugins/newest-native.js"
+    ],
+    "icon": "./assets/brand/yuhshi-ios-icon-light-1024.png"
   }
 }

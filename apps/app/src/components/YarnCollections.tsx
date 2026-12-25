@@ -3,6 +3,7 @@
  * YuhYarns to their profile, kept past 24 hours. Everything else goes to the private archive as before. Others see
  * only collections with YuhYarns they may see; never across a block. They open in the YuhYarn player.
  */
+import { CouldntLoad } from './CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -17,21 +18,24 @@ const RULES = (video as unknown as { yarns: { collections: { max: number; nameMa
 export function useYarnCollections(userId: string | 'me') {
   const { session } = useApp();
   const [list, setList] = useState<YarnCollection[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     const r = await session.api.get<{ collections: YarnCollection[] }>(`/v1/users/${userId}/yarn-collections`);
-    setList(r.ok ? r.data.collections : []);
+    if (r.ok) setList(r.data.collections);
+    setFailed(!r.ok);
   }, [session, userId]);
   useEffect(() => void load(), [load]);
-  return { list, load, setList };
+  return { list, load, setList, failed: failed && list === null };
 }
 
 /** A person's collections as rows that open in the YuhYarn player; your own can be made and removed here. */
 export function YarnCollections({ userId, mine, onPlay, testID = 'yarn-collections' }: { userId: string | 'me'; mine: boolean; onPlay?: () => void; testID?: string }) {
   const { w, session } = useApp();
-  const { list, load } = useYarnCollections(userId);
+  const { list, load, failed } = useYarnCollections(userId);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  if (failed && mine) return <CouldntLoad onRetry={() => void load()} testID={`${testID}-problem`} />;
   if (!list || (!mine && !list.length)) return null;
   const make = async () => {
     const r = await session.api.post<{ collection: YarnCollection }>('/v1/me/yarn-collections', { name: name.trim() });

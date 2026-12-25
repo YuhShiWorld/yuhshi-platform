@@ -17,7 +17,8 @@ export function TabHome({ tab, top }: { tab: Area; top?: ReactNode }) {
   return (
     <Page testID={`tab-home-${tab}`}>
       {top}
-      <EmptyState kind="first-use" icon={ICONS[tab]} title={w.t(`empty.${tab}.title`)} body={w.t(`empty.${tab}.body`)} />
+      {/* The Phrasebook says what is in it, or that nothing is, by itself (MyPhrases). */}
+      {tab === 'phrasebook' ? null : <EmptyState kind="first-use" icon={ICONS[tab]} title={w.t(`empty.${tab}.title`)} body={w.t(`empty.${tab}.body`)} />}
       {country && status === 'notOpenYet' ? (
         <EmptyState kind="country-not-open-yet" icon="map" title={w.t('empty.notOpen.title', { country: w.country(country) })} body={w.t('empty.notOpen.body')} />
       ) : null}

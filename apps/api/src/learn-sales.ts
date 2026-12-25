@@ -9,11 +9,12 @@ import { creatorShares } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { orderKind } from '@yuhshi/registers';
 import { explore as X } from '@yuhshi/registers/explore';
+import { learn as L } from '@yuhshi/registers/learn';
 import { bandOf, priceIn } from '@yuhshi/registers/market';
 import { CantGive, onPaid, onPrice, priceSource, type PaidOrder } from './entitlements';
 import { placePaidOrder, recordStep, sellerFull } from './market/orders';
 import { giveSeatIn, overBy, seatPrice } from './modules/explore';
-import { coursePrice, giveCourse } from './modules/learn';
+import { byOwnLink, coursePrice, giveCourse } from './modules/learn';
 import { notify } from './modules/notifications';
 import type { AppContext } from './server';
 import { sellTickets } from './tickets';
@@ -47,7 +48,7 @@ export function sellLearning(): void {
       const p = await coursePrice(ctx.db, id, buyerId);
       if (!p) return { refuse: 'This YuhCourse isn’t for sale.', code: 'notFound' };
       if (p === 'has') return { refuse: 'You already have this YuhCourse.', code: 'conflict' };
-      return (await sellerProblem(ctx, p.teacherId)) ?? { title: p.title, amountMinor: await priceHere(ctx.db, buyerId, p.cents), sellerId: p.teacherId, sellerShare: creatorShares.market.learnThroughYuhshi };
+      return (await sellerProblem(ctx, p.teacherId)) ?? { title: p.title, amountMinor: await priceHere(ctx.db, buyerId, p.cents), sellerId: p.teacherId, sellerShare: creatorShares.market[(await byOwnLink(ctx.db, id, buyerId, ctx.now())) ? 'learnOwnLink' : 'learnThroughYuhshi'] };
     });
     onPaid('course', async ({ ctx, tx, order }) => {
       const c = (await tx.query<{ title: string }>('SELECT title FROM learn_courses WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [order.id]))[0];
@@ -123,5 +124,6 @@ export async function sweepLearnSales(ctx: AppContext): Promise<{ received: numb
     });
   }
   const gone = (await ctx.db.query("DELETE FROM learn_enrolments e USING market_orders o WHERE o.id = e.order_id AND o.money = 'refunded' RETURNING e.course_id")).length;
+  await ctx.db.query('DELETE FROM learn_link_opens WHERE at < $1', [new Date(now.getTime() - L.course.paid.ownLink.days * DAY).toISOString()]);
   return { received, back, gone };
 }

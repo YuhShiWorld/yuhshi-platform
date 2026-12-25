@@ -16,6 +16,7 @@ import { dropAds } from '../ads';
 import { leaveCampaigns } from '../campaigns';
 import { leaveSurveys } from '../surveys';
 import { leaveAllOrgs } from '../orgs';
+import { dropDev } from '../yuhdev';
 import { forgetWays } from '../renewals';
 import { seal } from '../seal';
 import type { AppContext } from '../server';
@@ -46,7 +47,7 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
   const now = ctx.now();
   const at = now.toISOString();
   const until = deletedOn(now);
-  const told: Array<{ kind: 'event-changed' | 'explore-changed'; to: string; id: string }> = [];
+  const told: Array<{ kind: 'event-changed' | 'explore-changed' | 'class-changed'; to: string; id: string; course?: { id: string; name: string } }> = [];
   await ctx.db.transaction(async (tx) => {
     const u = (await tx.query<{ display_name: string | null; country: string | null; meet_visible: boolean }>('SELECT display_name, country, meet_visible FROM users WHERE id = $1 FOR UPDATE', [me]))[0]!;
     const picture = (await tx.query<{ use: string; cover_use: string }>('SELECT use, cover_use FROM profile_pictures WHERE user_id = $1', [me]))[0] ?? null;
@@ -71,13 +72,14 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
     // Meetings still to come can't wait for someone who may not return: they are cancelled, and their guests are told.
     for (const e of await tx.query<{ id: string }>('UPDATE yuh_events SET cancelled_at = $2 WHERE host_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL RETURNING id', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM yuh_event_people WHERE event_id = $1 AND going_at IS NOT NULL AND user_id <> $2', [e.id, me])) told.push({ kind: 'event-changed', to: p.user_id, id: e.id });
     for (const s of await tx.query<{ id: string; experience_id: string }>('UPDATE explore_sessions SET cancelled_at = $2 WHERE cancelled_at IS NULL AND ended_at IS NULL AND experience_id IN (SELECT id FROM explore_experiences WHERE host_id = $1) RETURNING id, experience_id', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM explore_people WHERE session_id = $1 AND booked_at IS NOT NULL AND user_id <> $2', [s.id, me])) told.push({ kind: 'explore-changed', to: p.user_id, id: s.experience_id });
+    for (const k of await tx.query<{ id: string; course_id: string; title: string }>('UPDATE learn_classes k SET cancelled_at = $2 FROM learn_courses c WHERE c.id = k.course_id AND c.teacher_id = $1 AND k.cancelled_at IS NULL AND k.ended_at IS NULL AND k.starts_at > $2::timestamptz - interval \'3 hours\' RETURNING k.id, k.course_id, c.title', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM learn_enrolments WHERE course_id = $1 AND user_id <> $2', [k.course_id, me])) told.push({ kind: 'class-changed', to: p.user_id, id: k.id, course: { id: k.course_id, name: k.title } });
     await tx.query('INSERT INTO account_keep_up (leaver, user_id, creator_id, at) SELECT $1, user_id, creator_id, at FROM keep_up WHERE user_id = $1 OR creator_id = $1 ON CONFLICT DO NOTHING', [me]);
     await tx.query('DELETE FROM keep_up WHERE user_id = $1 OR creator_id = $1', [me]);
     await tx.query('DELETE FROM now_queue WHERE user_id = $1', [me]);
     await tx.query('INSERT INTO account_leaving (user_id, asked_at, delete_at, lang, parked) VALUES ($1, $2, $3, $4, $5)', [me, at, until.toISOString(), lang, JSON.stringify(parked)]);
     await tx.query('UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL', [me, at]);
   });
-  for (const t of told) await notify(ctx.db, { userId: t.to, kind: t.kind, subject: t.id, link: t.kind === 'event-changed' ? { eventId: t.id } : { experienceId: t.id }, now }).catch(() => undefined);
+  for (const t of told) await notify(ctx.db, { userId: t.to, kind: t.kind, subject: t.id, link: t.course ? { thing: { target: 'course', ...t.course } } : t.kind === 'event-changed' ? { eventId: t.id } : { experienceId: t.id }, now }).catch(() => undefined);
   await post(ctx, { kind: 'leaving', key: `${me}:${at}`, userId: me, lang, said: { vars: { date: `d:${until.toISOString().slice(0, 10)}` }, path: '/signin' } }).catch(() => undefined);
   return until;
 }
@@ -199,6 +201,10 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     // A business they own goes on with its next admin, or closes and gives everyone their own plan back.
     await dropAds(tx, { makerId: me }, now);
     for (const h of await leaveAllOrgs(tx, me, now)) await notify(tx, { userId: h.to, kind: 'org-owner', subject: `org:${h.orgId}:owner:${now.getTime()}`, now });
+    // Their own YuhDev keys end; an account they opened for a business is its owner's.
+    await dropDev(tx, { userId: me }, now);
+    await tx.query('UPDATE dev_accounts a SET user_id = o.owner_id FROM orgs o WHERE o.id = a.org_id AND a.user_id = $1', [me]);
+    await tx.query('UPDATE dev_keys SET made_by = NULL WHERE made_by = $1', [me]);
     await leaveCampaigns(tx, me, now);
     await leaveSurveys(tx, me);
     // Things other people have: they stay, without the person.
@@ -230,6 +236,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
         await tx.query('UPDATE yuh_spaces SET founder_id = $2 WHERE id = $1', [s.id, next]);
       } else await tx.query('UPDATE yuh_spaces SET deleted_at = $2, about = NULL WHERE id = $1', [s.id, now.toISOString()]);
     }
+    await tx.query("UPDATE kin_posts SET body = '', deleted_at = COALESCE(deleted_at, $2) WHERE author_id = $1", [me, now.toISOString()]);
+    await remove(tx, 'kin_posts', 'author_id = $1 AND NOT EXISTS (SELECT 1 FROM kin_replies r WHERE r.post_id = kin_posts.id AND r.author_id <> $1)', [me], files);
     await tx.query("UPDATE yuh_space_discussions SET body = '' WHERE author_id = $1", [me]);
     await remove(tx, 'yuh_space_discussions', 'author_id = $1 AND NOT EXISTS (SELECT 1 FROM yuh_space_replies r WHERE r.discussion_id = yuh_space_discussions.id AND r.author_id <> $1)', [me], files);
     for (const p of await tx.query<Record<string, unknown>>('SELECT * FROM drop_people WHERE user_id = $1', [me])) for (const k of filesOf('drop_people', p)) files.add(k);

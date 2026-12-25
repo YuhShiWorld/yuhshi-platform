@@ -19,7 +19,7 @@ export default async function AppShelf({ params, searchParams }: { params: Promi
   const r = await shopList('app', undefined, chosen);
   const title = chosen ? categoryLabel('app', chosen) : undefined;
   return (
-    <PublicPage pageId="yuhstore" className={PAGE} lang={lang} title={title ?? 'YuhStore'}>
+    <PublicPage pageId="yuhstore" className={PAGE} lang={lang} title={title ?? 'YuhStore'} inside={!!title}>
       <ShopList kind="app" lang={lang} list={r?.data?.items ?? null} title={title} chosen={chosen} />
     </PublicPage>
   );

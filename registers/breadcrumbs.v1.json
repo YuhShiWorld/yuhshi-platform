@@ -4,6 +4,8 @@
  "parents": {
   "home": null,
   "facts": "home",
+  "developers-continue": "yuhdev",
+  "developers-button": "developers-continue",
   "blog": "home",
   "contact": "home",
   "cookies": "home",
@@ -12,14 +14,25 @@
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
   "yuhcheck": "home",
+  "status": "home",
+  "countries": "home",
+  "basic-phones": "home",
   "open-source": "home",
   "yuhletter": "home",
   "yuhevents": "home",
+  "yuhads": "home",
   "yuhlessons": "home",
   "courses": "home",
   "yuhmarket": "home",
   "yuhwork": "home",
   "yuhstore": "home",
+  "yuhdev": "home",
+  "yuhapi": "yuhdev",
+  "about": "home",
+  "careers": "home",
+  "press": "home",
+  "yuhsafe": "home",
+  "yuhpartners": "home",
   "yuhshi-day": "home",
   "compare-plans": "home",
   "yuhpass": "compare-plans",
@@ -30,8 +43,26 @@
   "home": {
    "en": "Home"
   },
+  "about": {
+   "en": "About us"
+  },
+  "careers": {
+   "en": "Careers"
+  },
+  "press": {
+   "en": "Newsroom"
+  },
+  "yuhsafe": {
+   "en": "YuhSafe"
+  },
   "facts": {
    "en": "Facts"
+  },
+  "developers-continue": {
+   "en": "Continue with YuhShi"
+  },
+  "developers-button": {
+   "en": "The button"
   },
   "blog": {
    "en": "YuhBlog"
@@ -54,8 +85,17 @@
   "yuhfaq": {
    "en": "Help centre"
   },
+  "countries": {
+   "en": "Countries and territories"
+  },
+  "status": {
+   "en": "Does YuhShi work?"
+  },
   "yuhcheck": {
    "en": "YuhCheck"
+  },
+  "basic-phones": {
+   "en": "Basic phones"
   },
   "open-source": {
    "en": "Open-source credits"
@@ -65,6 +105,9 @@
   },
   "yuhevents": {
    "en": "YuhEvents"
+  },
+  "yuhads": {
+   "en": "YuhAds library"
   },
   "yuhlessons": {
    "en": "YuhLessons"
@@ -80,6 +123,15 @@
   },
   "yuhstore": {
    "en": "YuhStore"
+  },
+  "yuhdev": {
+   "en": "YuhDev"
+  },
+  "yuhapi": {
+   "en": "YuhAPI"
+  },
+  "yuhpartners": {
+   "en": "YuhPartners"
   },
   "yuhshi-day": {
    "en": "YuhShi Day"

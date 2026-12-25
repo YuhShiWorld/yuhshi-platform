@@ -2,6 +2,7 @@
  * YuhHome's families full screen (HOME, owner 2026-12-19, LOCKED): YuhLive, YuhSave and YuhLessons. The video families
  * (YuhDrops, YuhGlints, YuhVista) open in YuhVids. Chips at the top move between all six families.
  */
+import { CouldntLoad } from '../components/CouldntLoad';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView } from 'react-native';
 import { borderWidth, neutral, parts, space, touchTarget } from '@yuhshi/tokens';
@@ -69,18 +70,21 @@ export function LiveFamily({ nav }: { nav: Navigate }) {
   const [pubs, setPubs] = useState<PubLive[] | null>(null);
   const [events, setEvents] = useState<EventView[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let alive = true;
+    setProblem(null);
     void Promise.all([session.api.get<{ live: PubLive[] }>('/v1/pub/live'), session.api.get<{ events: EventView[] }>('/v1/events')]).then(([p, e]) => {
       if (!alive) return;
+      // The one that came still shows; "nobody is live" is only said when both answered.
       setPubs(p.ok ? p.data.live : []);
       setEvents(e.ok ? e.data.events.filter((x) => !x.cancelled && !x.ended) : []);
-      if (!p.ok && !e.ok) setProblem(p.kind === 'offline' ? w.t('video.needsConnection') : w.t('home.couldntLoad'));
+      if (!p.ok || !e.ok) setProblem((!p.ok && p.kind === 'offline') || (!e.ok && e.kind === 'offline') ? w.t('video.needsConnection') : w.t('home.couldntLoad'));
     });
     return () => {
       alive = false;
     };
-  }, [session, w]);
+  }, [session, w, round]);
   const now = (events ?? []).filter((e) => e.live);
   const later = (events ?? []).filter((e) => !e.live);
   const who = (h: { displayName: string | null; username: string | null } | null) => h?.displayName ?? (h?.username ? `@${h.username}` : w.t('video.someone'));
@@ -92,14 +96,14 @@ export function LiveFamily({ nav }: { nav: Navigate }) {
       </Padded>
       {problem ? (
         <Padded>
-          <Banner tone="info" icon="offline" message={problem} testID="live-problem" />
+          <CouldntLoad onRetry={() => setRound((n) => n + 1)} message={problem} testID="live-problem" />
         </Padded>
       ) : null}
       {pubs === null || events === null ? (
         <Padded>
           <Skeleton shape="list" rows={3} />
         </Padded>
-      ) : !pubs.length && !events.length ? (
+      ) : problem && !pubs.length && !events.length ? null : !pubs.length && !events.length ? (
         <EmptyState kind="first-use" icon="live" title={w.t('home.liveNone')} body={w.t('home.liveNoneBody')} action={{ label: w.t('world.section.events'), onPress: () => nav.open('world.events') }} testID="live-none" />
       ) : (
         <>

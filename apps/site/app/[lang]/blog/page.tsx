@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { JsonLd, PostCard, TopicChips } from '../../../components/Blog';
 import { PublicPage } from '../../../components/PublicPage';
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 /** yuhshi.com/blog (B25): the newest post large, then the rest; topics; search from the start of words; paged; archive by month. */
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  const url = `${ORIGIN}/${lang}/blog`;
+  const url = `${ORIGIN}${siteFolder(lang)}/blog`;
   return { metadataBase: new URL(ORIGIN), title: `${blog.name.product} (${blog.name.plain}) · ${company.name}`, description: 'News, safety and culture from YuhShi, in your language.', alternates: { canonical: url, types: { 'application/atom+xml': `${url}/feed` } }, openGraph: { type: 'website', siteName: company.name, title: blog.name.product, url, locale: lang } };
 }
 
@@ -25,9 +25,9 @@ export default async function BlogHome({ params, searchParams }: { params: Promi
   return (
     <PublicPage pageId="blog" lang={lang} title={blog.name.product}>
       <div className="blog stack">
-      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Blog', name: blog.name.product, url: `${ORIGIN}/${lang}/blog`, inLanguage: lang, publisher: { '@type': 'Organization', name: company.name } }} />
+      <JsonLd data={{ '@context': 'https://schema.org', '@type': 'Blog', name: blog.name.product, url: `${ORIGIN}${siteFolder(lang)}/blog`, inLanguage: lang, publisher: { '@type': 'Organization', name: company.name } }} />
       <p className="lead">News, safety and culture from YuhShi, in your language.</p>
-      <form role="search" action={`/${lang}/blog`} method="get" className="field">
+      <form role="search" action={`${siteFolder(lang)}/blog`} method="get" className="field">
         <label htmlFor="blog-search">Search {blog.name.product}</label>
         <input id="blog-search" name="q" type="search" defaultValue={q.q ?? ''} maxLength={60} />
       </form>
@@ -46,15 +46,15 @@ export default async function BlogHome({ params, searchParams }: { params: Promi
           </ul>
           {d.pages > 1 ? (
             <nav className="blog-pages" aria-label="Pages">
-              {page > 1 ? <a href={`/${lang}/blog?page=${page - 1}`}>Newer posts</a> : <span />}
+              {page > 1 ? <a href={`${siteFolder(lang)}/blog?page=${page - 1}`}>Newer posts</a> : <span />}
               <span className="blog-meta">Page {page} of {d.pages}</span>
-              {page < d.pages ? <a href={`/${lang}/blog?page=${page + 1}`}>Older posts</a> : <span />}
+              {page < d.pages ? <a href={`${siteFolder(lang)}/blog?page=${page + 1}`}>Older posts</a> : <span />}
             </nav>
           ) : null}
         </>
       )}
       <p className="blog-meta">
-        <a href={`/${lang}/blog/corrections`}>Corrections</a> · <a href={`/${lang}/blog/feed`}>Feed</a> · <a href={`/${lang}/letter`}>YuhLetter, by email</a>
+        <a href={`${siteFolder(lang)}/blog/corrections`}>Corrections</a> · <a href={`${siteFolder(lang)}/blog/feed`}>Feed</a> · <a href={`${siteFolder(lang)}/letter`}>YuhLetter, by email</a>
       </p>
       </div>
     </PublicPage>

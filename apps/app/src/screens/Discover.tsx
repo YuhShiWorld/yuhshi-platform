@@ -12,6 +12,7 @@ import { useEvenVolume, type Level } from '../even-volume';
 import { allowSound, onSoundAllowed, onSoundRefused, soundAllowed } from '../sound-first';
 import { newId } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
+import { isolate } from '../text-breaks';
 import type { YarnReplyWho } from '@yuhshi/registers/chat';
 import { countries } from '@yuhshi/registers';
 import { formatsFor, lengthProblem, video, videoFormat, type Captions, type VideoFormatId } from '@yuhshi/registers/video';
@@ -47,13 +48,15 @@ import { openOutside } from '../outside';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
 import { AdSlot } from '../components/AdSlot';
-import { adSpots } from '@yuhshi/registers/ads';
+import { EarnFromAds, InstreamBreak } from '../components/AdKinds';
+import { ads as ADS, adSpots } from '@yuhshi/registers/ads';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
 import { hasFloatWindow, openFloatWindow } from '../float-window';
 import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
+import { RaisedControls } from '../components/RaisedControls';
 import { AskSheet, WhoSheet, type YarnAsk } from '../components/YarnReplies';
 import { ReportForm } from '../components/Report';
 import { BarPlain, BarVideo, Bell, Padded, Page, Section, useBarOverVideo } from '../components/Chrome';
@@ -914,6 +917,28 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     ]).start();
   };
   const playing = usePlayerState(handle, { time: false });
+  // In-stream breaks: asked once for a long video; at each break the video waits for the ad, which may be none.
+  const [adBreak, setAdBreak] = useState(false);
+  useEffect(() => {
+    if (!handle || !active || item.card || !(item.seconds >= ADS.places.instream.minSeconds) || lite) return;
+    let breaks: number[] = [];
+    const done = new Set<number>();
+    let live = true;
+    void session.api.get<{ breaks: number[] }>(`/v1/videos/${item.id}/ad-breaks`).then((r) => live && r.ok && (breaks = r.data.breaks ?? []));
+    const look = () => {
+      const t = handle.player.currentTime;
+      const due = breaks.find((b) => !done.has(b) && t >= b && t < b + 3);
+      if (due === undefined) return;
+      done.add(due);
+      handle.player.pause();
+      setAdBreak(true);
+    };
+    const sub = handle.player.addListener?.('timeUpdate', look);
+    return () => {
+      live = false;
+      sub?.remove();
+    };
+  }, [handle, active, item.id, item.seconds, item.card, lite, session]);
   // Carry on where you stopped in videos over a minute long (owner, 2026-12-17), with "Resumed at 3:12".
   const resumed = useRef(false);
   useEffect(() => {
@@ -1511,6 +1536,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const [stageH] = useState(() => new Animated.Value(0));
   const watchRef = useRef<ComponentRef<typeof View>>(null);
   const [watchTop, setWatchTop] = useState(0);
+  const [watchLeft, setWatchLeft] = useState(0);
   // The share is of the room under the app's own top bar, so a small video still shows under it.
   // While typing, the room is what the keyboard leaves, so the video, the list and the bar all fit above it.
   const roomH = talkState === 'typing' ? Math.max(watchTop + 1, screenH - keyboardHeight()) : screenH;
@@ -1530,7 +1556,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // a third of the way down, and the video shrank to a strip with a gap under it.
   const frameRef = useRef<ComponentRef<typeof View>>(null);
   const measureTop = useCallback(() => {
-    (frameRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3)))));
+    (frameRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((x, y) => {
+      if (Number.isFinite(x)) setWatchLeft(Math.round(x));
+      if (Number.isFinite(y)) setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3))));
+    });
   }, [screenH]);
   useEffect(() => {
     if (size.height) measureTop();
@@ -1579,7 +1608,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       return say(w.t('save.cardFailedShort'), { said: w.t('save.cardFailed'), icon: 'rail-save' });
     }
     if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
-    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: item.source?.countries ?? [], kind: item.source?.kind ?? (item.format as EndKind), rtl: w.dir === 'rtl', lite, onProgress, signal }));
+    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: item.source?.countries ?? [], kind: item.source?.kind ?? (item.format as EndKind), ...(item.paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(item.paidBy) }) } : {}), rtl: w.dir === 'rtl', lite, onProgress, signal }));
     if (r === null || r === 'saved') return;
     say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
@@ -1678,6 +1707,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           announcePlayback(w.t('viewer.tapForSound'));
         }} onSound={() => setBlocked(false)} onHandle={setHandle} stage={size} />
       )}
+      {/* In-stream: an ad at a natural break of a long video its creator switched ads on for (registers/ads.v1.json). */}
+      {adBreak ? <View style={[fill, { zIndex: 50, elevation: 50 }]}><InstreamBreak nav={nav} video={item.id} onDone={() => { setAdBreak(false); handle?.player.play(); }} /></View> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {/* The bottom shade only as tall as the words over it (NEW UPDATE, 2026-12-22); the full shade until they are measured. */}
       {chrome ? <View pointerEvents="none" style={!page && zoneTall > 0 ? zoneScrim(cinema, zoneTall + barInset + parts.videoZones.scrimPad) : [fill, scrim(cinema, 'bottom')]} testID="video-scrim-bottom" /> : null}
@@ -1940,6 +1971,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       {sheet === 'details' ? (
         <BottomSheet title={w.t('details.title')} onClose={() => setSheet(null)} testID="sheet-details">
           <VideoDetails
+            videoId={item.id}
+            music={item.loudness?.music === true}
             title={item.title}
             description={item.description}
             {...(item.links ? { links: item.links } : {})}
@@ -1972,6 +2005,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           level={item.engagement?.comment ?? null}
           people={mineVideo ? (item.totals?.commentPeople ?? null) : null}
           topLine={pushUp ? pushTo : undefined}
+          above={pushUp && handle && !item.card ? <RaisedControls handle={handle} centre={watchLeft + size.width / 2} half={(size.width * Math.min(1, (pushTo - watchTop) / H)) / 2} foot={pushTo} width={win.width} /> : undefined}
           onWriting={setTalkState}
           country={item.country}
           at={handle && !item.card ? { seconds: item.seconds, onSeek: (s) => {
@@ -1986,7 +2020,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           <GiftsSheetBody creator={who} picked={gift} onPick={setGift} />
         </BottomSheet>
       ) : null}
-      <ShareOutSheet id={item.id} kind={item.source?.kind ?? (item.format as EndKind)} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} title={item.title ?? null} />
+      <ShareOutSheet id={item.id} kind={item.source?.kind ?? (item.format as EndKind)} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mineVideo} open={sheet === 'share'} onClose={() => setSheet(null)} title={item.title ?? null} paidBy={item.paidBy ?? null} />
       {/* YuhSave opens Save to (owner, 2026-12-17): Save to phone, then Watch later, Favourites and your own lists. */}
       <SaveToSheet videoId={item.id} open={sheet === 'save'} onClose={() => setSheet(null)} onPhone={() => void save()} phoneOff={!item.saveable && !mineVideo} onHolding={setInList} testID="save-to" />
       {cardMenu ? (
@@ -3104,9 +3138,9 @@ export function RowGroup({ children, testID }: { children: ReactNode; testID?: s
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-export function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at, searches }: { searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
+export function TalkSheet({ videoId, mine, level, people, onClose, topLine, above, onWriting, country, at, searches }: { above?: ReactNode; searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
   const { width } = useWindowDimensions();
-  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} onWriting={onWriting} country={country} at={at} searches={searches} testID="sheet-talk" />;
+  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} above={above} onWriting={onWriting} country={country} at={at} searches={searches} testID="sheet-talk" />;
 }
 
 export function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
@@ -3274,6 +3308,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
   const [music, setMusic] = useState(prepared?.music === true);
+  // A music partner's track from the editor (registers/music.v1.json): sent with the post so its name stays with it.
+  const [musicTrack, setMusicTrack] = useState<string | null>(prepared?.musicTrack ?? null);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
   // YuhDuet: this one waits for the other creator's yes; any other YuhGlint can be opened to YuhDuets (off by default).
@@ -3364,6 +3400,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     if (!edited || edited === 'as-chosen') return;
     setChosen({ blob: edited.blob, type: 'video/mp4', seconds: edited.seconds, uri: null });
     if (edited.music) setMusic(true);
+    setMusicTrack(edited.musicTrack ?? null);
     setSoundMarks([]);
     setProblem(null);
     smallCopy.current = videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(edited.blob)).catch(() => null) : null;
@@ -3451,7 +3488,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), ...(duetOf ? { duetOf: duetOf.id } : format === 'glints' && duets && !prepared?.fromDrop ? { duets: true } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), ...(duetOf ? { duetOf: duetOf.id } : format === 'glints' && duets && !prepared?.fromDrop ? { duets: true } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true, ...(musicTrack ? { musicTrack } : {}) } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
       'essential',
     );
     setBusy(false);
@@ -3537,7 +3574,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                     const [a, b] = v.suggestedSeconds;
                     const why = lengthProblem(f as VideoFormatId, chosen?.seconds ?? 0);
                     const tip = a! >= 300 ? w.t('video.suggestedMinutes', { from: Math.round(a! / 60), to: Math.round(b! / 60) }) : w.t('video.suggested', { from: a!, to: b! });
-                    const hint = !why ? tip : why.reason === 'too-long' ? w.t('video.categoryTooLong', { minutes: Math.round(why.limit / 60) }) : w.t('video.categoryTooShort', { minutes: Math.round(why.limit / 60) });
+                    // A limit under a minute, or not a whole minute, is said in seconds (M4, 2026-12-24: "Needs at least 0 minutes").
+                    const inSeconds = !!why && (why.limit < 60 || why.limit % 60 !== 0);
+                    const hint = !why ? tip : why.reason === 'too-long' ? (inSeconds ? w.t('video.categoryTooLongSeconds', { seconds: Math.round(why.limit) }) : w.t('video.categoryTooLong', { minutes: why.limit / 60 })) : inSeconds ? w.t('video.categoryTooShortSeconds', { seconds: Math.round(why.limit) }) : w.t('video.categoryTooShort', { minutes: why.limit / 60 });
                     return { value: f, label: formatName(w, f), disabled: !!why, hint };
                   })}
                 />
@@ -3967,6 +4006,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
+        {live && !v.card && v.seconds >= ADS.places.instream.minSeconds ? <EarnFromAds id={v.id} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
@@ -4035,7 +4075,7 @@ function MineThumbnail({ v, onClose, onSaved }: { v: Mine; onClose: () => void; 
  */
 function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () => void }) {
   const { snap } = useApp();
-  return <ShareOutSheet id={v.id} kind={v.format as EndKind} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} title={v.title ?? null} />;
+  return <ShareOutSheet id={v.id} kind={v.format as EndKind} seconds={v.seconds} captions={v.captions ?? null} credit={snap.me?.username ?? null} own open={open} onClose={onClose} title={v.title ?? null} paidBy={v.paidBy ?? null} />;
 }
 
 /**
@@ -4043,7 +4083,7 @@ function MineShare({ v, open, onClose }: { v: Mine; open: boolean; onClose: () =
  * handed to the phone's share sheet. Your own videos, and other people's when they let people save them (owner,
  * 2026-12-03); then their @username always stays under the mark. Nothing is posted by YuhShi.
  */
-export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose, title }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void; title?: string | null }) {
+export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, onClose, title, paidBy }: { id: string; kind?: EndKind; seconds: number; captions: Captions | null; credit: string | null; own: boolean; open: boolean; onClose: () => void; title?: string | null; /** Rule 92: a video made for a business carries its label inside every file. */ paidBy?: string | null }) {
   const v = { id, seconds, captions };
   const { w, session, snap, platform, lite } = useApp();
   const list = platformsFor(snap.me?.country ?? null);
@@ -4079,6 +4119,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
     makeShareFiles({
       uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
       ...(kind ? { kind } : {}),
+      ...(paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(paidBy) }) } : {}),
       ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
       platform: p,
       username: username || !own ? credit : null,
@@ -4125,6 +4166,7 @@ export function ShareOutSheet({ id, kind, seconds, captions, credit, own, open, 
         const r = await shareOut({
           uri: `${platform.apiBase}/v1/videos/${v.id}/save`,
           ...(kind ? { kind } : {}),
+          ...(paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(paidBy) }) } : {}),
           ...(token ? { headers: { authorization: `Bearer ${token}` } } : {}),
           platform: p,
           username: username || !own ? credit : null,

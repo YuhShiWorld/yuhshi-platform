@@ -28,6 +28,7 @@ import { answerProblem, appealProblem, decideProblem, orderById, orderView, plac
 import { audioClip, videoClip, type Clip } from '../market/previews';
 import { readLang, sayIn } from '../market/words';
 import { inspect, sizeProblem } from '../pictures';
+import { featureOnFor } from '../switches';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { audioFileType, intake, sampleFrames, takeAudioFile, type VideoType } from '../video';
@@ -234,6 +235,24 @@ export function marketModule(ctx: AppContext) {
       const from = req.query.before ? rows.findIndex((l) => l.id === req.query.before) + 1 : 0;
       const page = rows.slice(from, from + 24);
       return reply.send({ ok: true, items: await cards(page, m), more: rows.length > from + 24, elsewhere: q ? elsewhereFor(q) : null });
+    });
+
+    // YuhHome's one row (registers/market.v1.json home): newest first and one from each seller, so no shop can fill it.
+    app.get<{ Querystring: { chip?: string } }>('/v1/market/home', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      if (!(await featureOnFor(ctx, 'yuhmarket', m.country))) return reply.send({ ok: true, items: [] });
+      const chip = String(req.query.chip ?? 'for-you');
+      const topic = chip === 'for-you' || chip === 'country' ? null : new Set<string>((M.home.topics as Record<string, string[]>)[chip] ?? []);
+      let rows = topic && !topic.size ? [] : (await shownTo(m.id)).filter((l) => l.owner_id !== m.id && (!topic || topic.has(l.live!.category)));
+      if (chip === 'country') {
+        const near = new Set(m.country ? (await ctx.db.query<{ id: string }>('SELECT id FROM users WHERE country = $1 AND id = ANY($2)', [m.country, [...new Set(rows.map((l) => l.owner_id))]])).map((u) => u.id) : []);
+        rows = rows.filter((l) => near.has(l.owner_id));
+      }
+      const theirs = new Set((await ctx.db.query<{ listing_id: string }>('SELECT listing_id FROM market_owned WHERE user_id = $1 AND ended_at IS NULL', [m.id])).map((x) => x.listing_id));
+      const sellers = new Set<string>();
+      rows = rows.filter((l) => !theirs.has(l.id) && !sellers.has(l.owner_id) && sellers.add(l.owner_id)).slice(0, M.home.sent);
+      return reply.send({ ok: true, items: await cards(rows, m) });
     });
 
     async function open(idOrCode: string, m: Member): Promise<Listing | null> {

@@ -1,6 +1,6 @@
 /**
  * Asking the room and watch parties (registers/live-moments.v1.json; Master Blueprint L23, "Interactive lives"). The host
- * of a YuhPub or a YuhEvent asks one thing at a time: a poll, questions, or Teach me a word. Answers go to the host alone,
+ * of a YuhPub, a YuhEvent, a YuhSpace room, a live class or a YuhExplore session asks one thing at a time: a poll, questions, or Teach me a word. Answers go to the host alone,
  * who shows one at a time; a poll ends in words, never numbers. In a YuhEvent the host can also play a video for everyone
  * at the same moment: only its address and place on the clock are kept here, and each person's app asks for the video
  * itself, so who may see it never changes. YuhAssist can host a light game (`games`): its answer never leaves here
@@ -18,6 +18,7 @@ import { playbackGainDb } from '@yuhshi/loudness';
 import { labelsForText } from '@yuhshi/scan';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
+import { isOn } from '../stage-room';
 import { clearBetween } from './notifications';
 import { maySee, people, postFor, type Post } from './posts';
 import { maySeePub } from './pub';
@@ -40,6 +41,14 @@ const chosen = (k: AskKind) => k === 'poll' || k === 'game';
 const HIDDEN = {
   pub: 'EXISTS (SELECT 1 FROM pub_people g WHERE g.stream_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
   event: 'EXISTS (SELECT 1 FROM yuh_event_people g WHERE g.event_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
+  space: 'EXISTS (SELECT 1 FROM yuh_space_room_people g WHERE g.room_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
+  class: 'EXISTS (SELECT 1 FROM learn_class_people g WHERE g.class_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
+  explore: 'EXISTS (SELECT 1 FROM explore_people g WHERE g.session_id = $2 AND g.user_id = a.user_id AND g.removed_at IS NOT NULL)',
+} as const;
+/** The two kinds of planned rooms, for someone who is in one now. */
+const ROOMS = {
+  class: 'SELECT c.teacher_id AS host_id, k.starts_at, k.started_at, k.ended_at, k.cancelled_at, k.minutes FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id AND c.deleted_at IS NULL JOIN learn_class_people p ON p.class_id = k.id AND p.user_id = $2 AND p.joined_at IS NOT NULL AND p.left_at IS NULL AND p.removed_at IS NULL WHERE k.id = $1',
+  explore: 'SELECT x.host_id, s.starts_at, s.started_at, s.ended_at, s.cancelled_at, x.minutes FROM explore_sessions s JOIN explore_experiences x ON x.id = s.experience_id JOIN explore_people p ON p.session_id = s.id AND p.user_id = $2 AND p.joined_at IS NOT NULL AND p.left_at IS NULL AND p.removed_at IS NULL WHERE s.id = $1',
 } as const;
 async function answersFor(db: Db, ask: Ask, viewer: string): Promise<Answer[]> {
   return db.query<Answer>(
@@ -64,7 +73,10 @@ export async function sweepLiveMoments(ctx: AppContext): Promise<{ removed: numb
   const gone = await ctx.db.query<{ id: string }>(
     `DELETE FROM room_asks k WHERE k.closed_at < $1
        OR (k.room = 'pub' AND NOT EXISTS (SELECT 1 FROM pub_streams s WHERE s.id = k.room_id AND (s.ended_at IS NULL OR s.ended_at >= $1)))
-       OR (k.room = 'event' AND NOT EXISTS (SELECT 1 FROM yuh_events e WHERE e.id = k.room_id AND e.cancelled_at IS NULL AND (e.ended_at >= $1 OR (e.ended_at IS NULL AND k.opened_at >= $1)))) RETURNING id`,
+       OR (k.room = 'event' AND NOT EXISTS (SELECT 1 FROM yuh_events e WHERE e.id = k.room_id AND e.cancelled_at IS NULL AND (e.ended_at >= $1 OR (e.ended_at IS NULL AND k.opened_at >= $1))))
+       OR (k.room = 'space' AND NOT EXISTS (SELECT 1 FROM yuh_space_rooms r WHERE r.id = k.room_id AND (r.closed_at IS NULL OR r.closed_at >= $1)))
+       OR (k.room = 'class' AND NOT EXISTS (SELECT 1 FROM learn_classes r WHERE r.id = k.room_id AND r.cancelled_at IS NULL AND (r.ended_at >= $1 OR (r.ended_at IS NULL AND k.opened_at >= $1))))
+       OR (k.room = 'explore' AND NOT EXISTS (SELECT 1 FROM explore_sessions r WHERE r.id = k.room_id AND r.cancelled_at IS NULL AND (r.ended_at >= $1 OR (r.ended_at IS NULL AND k.opened_at >= $1)))) RETURNING id`,
     [before],
   );
   await ctx.db.query('DELETE FROM watch_parties p USING yuh_events e WHERE e.id = p.event_id AND (e.ended_at IS NOT NULL OR e.cancelled_at IS NOT NULL OR p.since < $1)', [before]);
@@ -92,6 +104,20 @@ export function liveMomentsModule(ctx: AppContext) {
         [id, userId],
       ))[0];
       if (e && ctx.now() <= endsBy({ startsAt: new Date(e.starts_at), minutes: e.minutes })) return { userId, room, id, hostId: e.host_id };
+    } else if (room === 'space') {
+      const r = (await db.query<{ opened_by: string }>(
+        `SELECT r.opened_by FROM yuh_space_rooms r JOIN yuh_space_room_people p ON p.room_id = r.id AND p.user_id = $2 AND p.left_at IS NULL AND p.removed_at IS NULL
+          WHERE r.id = $1 AND r.closed_at IS NULL AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = r.opened_by) OR (b.blocker_id = r.opened_by AND b.blocked_id = $2))`,
+        [id, userId],
+      ))[0];
+      if (r) return { userId, room, id, hostId: r.opened_by };
+    } else if (room === 'class' || room === 'explore') {
+      // A live class or a YuhExplore session: the one room of ../stage-room.ts.
+      const m = (await db.query<{ host_id: string; starts_at: string | Date; started_at: string | Date | null; ended_at: string | Date | null; cancelled_at: string | Date | null; minutes: number }>(
+        `SELECT h.* FROM (${ROOMS[room]}) h WHERE NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = h.host_id) OR (b.blocker_id = h.host_id AND b.blocked_id = $2))`,
+        [id, userId],
+      ))[0];
+      if (m && isOn(m, ctx.now())) return { userId, room, id, hostId: m.host_id };
     }
     fail(reply, 'notFound', 'You are not in this room right now.');
     return null;
@@ -271,7 +297,7 @@ export function liveMomentsModule(ctx: AppContext) {
       if (Number(recent[0]?.n ?? 0) >= safety.reportsPerHour) return fail(reply, 'rateLimited', 'You have sent many reports this hour. We have them all; try again a little later.');
       const note = `${k.kind === 'word' ? 'Taught the room a word' : 'Asked in the room'}: ${[a.words, a.meaning ? `(${a.meaning})` : null].filter(Boolean).join(' ')}`.slice(0, safety.noteMaxChars);
       await db.transaction(async (tx) => {
-        await tx.query('INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('report', now.getTime()), h.userId, a.user_id, h.room, h.id, reason.id, note, reason.queue, now.toISOString()]);
+        await tx.query('INSERT INTO reports (id, reporter_id, target_id, subject_kind, subject_id, reason, note, queue, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('report', now.getTime()), h.userId, a.user_id, h.room === 'space' ? 'space-room' : h.room, h.id, reason.id, note, reason.queue, now.toISOString()]);
         if (req.body?.alsoBlock === true) {
           await tx.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [h.userId, a.user_id, now.toISOString()]);
           await clearBetween(tx, h.userId, a.user_id);
