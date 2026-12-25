@@ -89,7 +89,7 @@ export function AppProvider({ platform, session, initial, children }: { platform
       hidden,
       setHidden,
       clearSettings() {
-        for (const name of ['yuh_lang', 'yuh_country', 'yuh_prefs', 'yuh_last_signin', 'yuh_last_place', 'yuh_recovery_wait', 'yuh_trusted_device', 'yuh_resume', 'yuh_yarn_trail', 'yuh_invite', 'yuh_call_back', 'yuh_coming'] as PrefName[]) platform.prefs.remove(name);
+        for (const name of ['yuh_lang', 'yuh_country', 'yuh_prefs', 'yuh_last_signin', 'yuh_last_place', 'yuh_recovery_wait', 'yuh_trusted_device', 'yuh_resume', 'yuh_yarn_trail', 'yuh_invite', 'yuh_call_back', 'yuh_coming', 'yuh_opportunity'] as PrefName[]) platform.prefs.remove(name);
         const fresh = readSettings(platform);
         setLangState(fresh.lang);
         setCountryState(fresh.country);

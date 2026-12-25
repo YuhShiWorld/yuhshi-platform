@@ -2,3 +2,6 @@
 .ways { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
 .ways > li { min-width: 0; display: grid; gap: var(--yh-space-sm); }
 .share { font-size: var(--yh-type-heading-section-size); line-height: 1.3; font-weight: 700; }
+.service section a { color: var(--yh-text-link); }
+/* A long name of one word keeps to its line on the smallest screens and at 200% text. */
+@media (max-width: 12.5rem) { .service.service h1 { font-size: var(--yh-type-heading-card-size); line-height: 1.3; } }

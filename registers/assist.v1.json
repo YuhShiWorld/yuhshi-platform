@@ -159,6 +159,10 @@
    "screen": null
   },
   {
+   "id": "chances",
+   "screen": "opportunity.home"
+  },
+  {
    "id": "about",
    "screen": null
   }

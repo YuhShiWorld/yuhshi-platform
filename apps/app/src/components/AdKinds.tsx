@@ -15,8 +15,9 @@ import { useApp } from '../context';
 import { openListing, type MarketCard } from '../market';
 import type { Navigate } from '../screens/Shell';
 import { openOutside } from '../outside';
-import { breakable, isolate } from '../text-breaks';
+import { isolate } from '../text-breaks';
 import { requestWatch } from '../viewer-bus';
+import { AdBy } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { useAd, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { AppSheet } from './AppSheet';
@@ -44,7 +45,7 @@ function Words({ ad }: { ad: ShownAd }) {
     <View style={{ gap: space.xxs }}>
       {ad.headline ? <Text variant="body.primary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
       {ad.words ? <Text variant="body.secondary" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
-      <Text variant="meta.footnote" tone="secondary">{[isolate(ad.by), ad.host ? isolate(breakable(ad.host)) : null].filter(Boolean).join(' · ')}</Text>
+      <AdBy by={ad.by} host={ad.host} />
     </View>
   );
 }
@@ -122,7 +123,7 @@ export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: Non
               {c.picture ? <PictureImage path={`${c.picture}?w=720`} /> : null}
             </View>
             <Text variant="body.primary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{c.headline}</Text>
-            <Text variant="meta.footnote" tone="secondary">{isolate(c.host ? breakable(c.host) : ad.by)}</Text>
+            <AdBy by={ad.by} host={c.host} />
           </Pressable>
         ))}
       </ScrollView>
@@ -230,7 +231,7 @@ export function BoostAd({ ad, nav, open }: { ad: ShownAd; nav: Navigate; open: (
       <View style={{ gap: space.xxs }}>
         <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '700' }}>{w.t('ads.boosted')}</Text>
         {v.title ? <Text variant="body.primary" style={{ fontWeight: '700' }} numberOfLines={2} {...dirOf(ad.lang)}>{v.title}</Text> : null}
-        <Text variant="meta.footnote" tone="secondary">{isolate(ad.by)}</Text>
+        <AdBy by={ad.by} />
       </View>
     </Pressable>
   );
@@ -299,7 +300,7 @@ export function LeadSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; o
             <TextField key={k} label={w.t(`ads.field.${k}` as WordKey)} value={answers[k] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [k]: t }))} maxLength={ADS.leads.answerMax}
               {...(k === 'email' ? { keyboardType: 'email-address' as const, autoCapitalize: 'none' as const, autoComplete: 'email' as const } : k === 'phone' ? { keyboardType: 'phone-pad' as const, autoComplete: 'tel' as const } : k === 'name' ? { autoComplete: 'name' as const } : {})} {...err(k)} testID={`ad-lead-${k}`} />
           ))}
-          {f.questions.map((q) => <TextField key={q.id} label={q.q} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
+          {f.questions.map((q) => <TextField key={q.id} label={isolate(q.q)} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
           <Text variant="body.secondary" tone="secondary" testID="ad-lead-sends">{w.t('ads.leadSends', { business: isolate(ad.by), days: w.number(ADS.leads.keepDays) })}</Text>
           {f.privacy ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="link" label={w.t('ads.leadPrivacy', { business: isolate(ad.by) })} onPress={() => openOutside(f.privacy!, 'page')} testID="ad-lead-privacy" /></View> : null}
           {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ad-lead-problem" /> : null}

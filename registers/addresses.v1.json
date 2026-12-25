@@ -118,13 +118,13 @@
   {
    "id": "projects",
    "path": "/projects",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhopportunity",
    "path": "/opportunities",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -178,7 +178,7 @@
   {
    "id": "yuhbusiness",
    "path": "/business",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -190,19 +190,19 @@
   {
    "id": "yuhcampaign",
    "path": "/campaigns",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "yuhinsights",
    "path": "/insights",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
    "id": "talent-research",
    "path": "/talent",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -496,7 +496,7 @@
   {
    "id": "yuhsurvey",
    "path": "/surveys",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {

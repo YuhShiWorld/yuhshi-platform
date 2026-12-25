@@ -9,7 +9,7 @@
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { connectionMode, IdbStore, MemoryStore, type LocalStore } from '@yuhshi/sync';
 
-export type PrefName = 'yuh_lang' | 'yuh_country' | 'yuh_prefs' | 'yuh_last_signin' | 'yuh_last_place' | 'yuh_recovery_wait' | 'yuh_trusted_device' | 'yuh_resume' | 'yuh_yarn_trail' | 'yuh_invite' | 'yuh_call_back' | 'yuh_coming';
+export type PrefName = 'yuh_lang' | 'yuh_country' | 'yuh_prefs' | 'yuh_last_signin' | 'yuh_last_place' | 'yuh_recovery_wait' | 'yuh_trusted_device' | 'yuh_resume' | 'yuh_yarn_trail' | 'yuh_invite' | 'yuh_call_back' | 'yuh_coming' | 'yuh_opportunity';
 
 export interface Platform {
   kind: 'web' | 'native';
