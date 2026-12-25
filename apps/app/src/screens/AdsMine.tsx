@@ -59,11 +59,11 @@ export function AdsMine({ nav }: { nav: Navigate }) {
           {problem ? <Banner tone="warning" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="ads-mine-problem" /> : null}
           {gone ? <Banner tone="success" icon="check" message={gone} testID="ads-mine-done" /> : null}
 
-          {side === 'saved' ? (saved === null ? <Skeleton shape="record" /> : !saved.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineSavedNone')}</Text> : (
+          {side === 'saved' ? (saved === null ? problem ? null : <Skeleton shape="record" /> : !saved.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineSavedNone')}</Text> : (
             <View style={{ gap: space.md }}>{saved.map((a) => <AdSlotFor key={a.id} ad={a} nav={nav} />)}</View>
           )) : null}
 
-          {side === 'forms' ? (forms === null ? <Skeleton shape="list" rows={2} /> : !forms.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineFormsNone', { days: w.number(ADS.leads.keepDays) })}</Text> : (
+          {side === 'forms' ? (forms === null ? problem ? null : <Skeleton shape="list" rows={2} /> : !forms.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineFormsNone', { days: w.number(ADS.leads.keepDays) })}</Text> : (
             <View style={{ gap: space.md }}>
               <Text variant="meta.footnote" tone="secondary">{w.t('ads.mineFormsHint', { days: w.number(ADS.leads.keepDays) })}</Text>
               {forms.map((f) => (
@@ -79,7 +79,7 @@ export function AdsMine({ nav }: { nav: Navigate }) {
             </View>
           )) : null}
 
-          {side === 'talks' ? (talks === null ? <Skeleton shape="list" rows={2} /> : !talks.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineTalksNone')}</Text> : (
+          {side === 'talks' ? (talks === null ? problem ? null : <Skeleton shape="list" rows={2} /> : !talks.length ? <Text variant="body.primary" testID="ads-mine-empty">{w.t('ads.mineTalksNone')}</Text> : (
             <View style={{ borderTopWidth: borderWidth.hairline, borderTopColor: colors.border.subtle }}>
               {talks.map((t) => (
                 <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
