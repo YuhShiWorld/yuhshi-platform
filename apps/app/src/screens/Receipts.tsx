@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
-import { Banner, Row, Skeleton, Text } from '@yuhshi/ui';
+import { Banner, Button, Row, Skeleton, Text } from '@yuhshi/ui';
 import { noteWords } from '../components/Checkout';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -14,6 +14,8 @@ import { useApp } from '../context';
 import type { PayOrder } from '../pay';
 import { isolate } from '../text-breaks';
 import { asPrice } from '../price-words';
+import { writeToSupport } from '../support';
+import type { Navigate } from './Shell';
 
 type Item = PayOrder & { option: string | null; taxMinor: number; seller: { username: string | null; displayName: string | null } | null };
 export type Receipt = { id: string; at: string; currency: string; test: boolean; amountMinor: number; backMinor: number; items: Item[] };
@@ -21,7 +23,7 @@ export type Receipt = { id: string; at: string; currency: string; test: boolean;
 /** The order's number in groups of four, so it can be read out, and breaks between groups at very large text. */
 export const orderNumber = (id: string) => (id.replace(/^ord_/, '').match(/.{1,4}/g) ?? []).join(' ');
 
-export function Receipts() {
+export function Receipts({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   const [list, setList] = useState<Receipt[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -81,6 +83,7 @@ export function Receipts() {
               <Total label={w.t('receipts.paid')} value={money(open.amountMinor, open.currency)} testID="receipt-paid" />
               {open.backMinor ? <Total label={w.t('receipts.back')} value={money(open.backMinor, open.currency)} testID="receipt-back" /> : null}
             </View>
+            <Button fullWidth variant="secondary" icon="text" label={w.t('support.getHelp')} onPress={() => { setOpen(null); writeToSupport(nav, { service: 'yuhwallet', area: 'receipt', item: open.items.length === 1 ? open.items[0]!.orderId : null }); }} testID="receipt-help" />
             {open.test ? <Text variant="meta.footnote" tone="secondary" testID="receipt-test">{w.t('receipts.test')}</Text> : null}
           </View>
         </AppSheet>

@@ -3,7 +3,7 @@ import type { Navigate } from './screens/Shell';
 
 let openId: string | null = null;
 /** `follows`: a new conversation after an old one that can't be reopened any more. */
-export type SupportStart = { service?: string | null; area?: string | null; item?: string | null; words?: string; follows?: string; topic?: string };
+export type SupportStart = { service?: string | null; area?: string | null; item?: string | null; words?: string; follows?: string };
 let start: SupportStart = {};
 const listeners = new Set<() => void>();
 export const supportCase = () => openId;
