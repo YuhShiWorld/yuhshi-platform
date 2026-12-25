@@ -65,6 +65,11 @@ export async function closeElsewhere(ctx: AppContext): Promise<{ closed: number 
 }
 
 export async function sendOne(ctx: AppContext, d: Device, a: Alert & { group?: NoticeGroup }): Promise<Sent> {
+  const r = await handOver(ctx, d, a);
+  if (r === 'ok') await ctx.db.query('UPDATE push_devices SET reached_at = $2 WHERE id = $1', [d.id, ctx.now().toISOString()]);
+  return r;
+}
+async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeGroup }): Promise<Sent> {
   try {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
@@ -220,9 +225,9 @@ export function pushModule(ctx: AppContext) {
       await db.transaction(async (tx) => {
         // One device belongs to whoever switched alerts on there last, and one sign-in to one device.
         // Told again for the same sign-in (the address changed, or YuhShi was opened): what rings here stays.
-        const was = (await tx.query<{ tones: unknown; keeps: unknown }>('SELECT tones, keeps FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
+        const was = (await tx.query<{ tones: unknown; keeps: unknown; reached_at: string | Date | null }>('SELECT tones, keeps, reached_at FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
         await tx.query('DELETE FROM push_devices WHERE address = $1 OR session_id = $2', [b.address, s.sessionId]);
-        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? [])]);
+        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null]);
         await tx.query('DELETE FROM push_devices WHERE user_id = $1 AND id NOT IN (SELECT id FROM push_devices WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2)', [s.userId, P.devices.max]);
       });
       return reply.status(201).send(await view(s.userId, s.sessionId));
@@ -256,6 +261,24 @@ export function pushModule(ctx: AppContext) {
     });
 
     /** "Send a test": to this device only, also in quiet hours, because the person asked for it now. */
+    // Do alerts reach this device? What YuhShi's side knows: when it last got through, and what holds alerts back now.
+    app.get('/v1/me/push/health', async (req, reply) => {
+      const s = await requireSession(db, ctx.now(), req, reply);
+      if (!s) return reply;
+      const now = ctx.now();
+      const u = (await db.query<{ push_prefs: unknown; push_zone: string | null }>('SELECT push_prefs, push_zone FROM users WHERE id = $1', [s.userId]))[0];
+      const d = (await db.query<{ reached_at: string | Date | null }>('SELECT reached_at FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
+      const prefs = pushPrefs(u?.push_prefs);
+      const zone = u?.push_zone ?? null;
+      let quietUntil: string | null = null;
+      if (isQuiet(prefs, clockIn(zone, now))) {
+        // Hours begin at the half or the quarter in some places, so it looks every 15 minutes, for a week at most.
+        const step = 15 * 60_000;
+        for (let t = Math.ceil(now.getTime() / step) * step; t < now.getTime() + 7 * 86_400_000 && !quietUntil; t += step) if (!isQuiet(prefs, clockIn(zone, new Date(t)))) quietUntil = new Date(t).toISOString();
+      }
+      return reply.send({ ok: true, here: !!d, reachedAt: d?.reached_at ? new Date(d.reached_at).toISOString() : null, quiet: isQuiet(prefs, clockIn(zone, now)), quietUntil, mode: prefs.mode, full: (await alertsToday(db, s.userId, zone, now)) >= N.dailyMost });
+    });
+
     app.post('/v1/me/push/test', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;

@@ -9,6 +9,7 @@ import { useApp } from '../context';
 import { heardNotices } from '../dots';
 import type { NoticeGroup } from '@yuhshi/registers/notice';
 import { UndoLine, type Undoing } from './UndoLine';
+import { testCame } from '../alert-health';
 import { ComingHost, openComing } from './ComingHost';
 import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
 import { answerCall, declinePath } from '../calls/answer';
@@ -102,7 +103,10 @@ export function PushHost({ nav }: { nav: Navigate }) {
         openNote(id, true);
         nav.open('notifications');
       }),
-      () => void session.api.get<{ unread: number; gone?: string[] }>('/v1/notifications').then((r) => r.ok && heardNotices(r.data)),
+      (arrived) => {
+        if (arrived === 'test') testCame();
+        void session.api.get<{ unread: number; gone?: string[] }>('/v1/notifications').then((r) => r.ok && heardNotices(r.data));
+      },
     );
   }, [me, nav, session, lang]);
   return me ? <><ComingHost me={me} />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;

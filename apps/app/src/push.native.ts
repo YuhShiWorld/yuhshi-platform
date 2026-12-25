@@ -16,7 +16,12 @@ export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p2
 export type Tapped = { id: string; url: string };
 
 // Someone looking at YuhShi sees it there: nothing rings on top.
-Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: false, shouldShowList: false }) });
+// A test is always shown: that is what it is for.
+const idOf = (n: Notifications.Notification): string | undefined => ({ ...((n.request.trigger as { payload?: Record<string, unknown> } | null)?.payload ?? {}), ...(n.request.content.data ?? {}) } as { id?: string }).id;
+Notifications.setNotificationHandler({ handleNotification: async (n) => {
+  const show = idOf(n) === 'test';
+  return { shouldPlaySound: show, shouldSetBadge: false, shouldShowBanner: show, shouldShowList: show };
+} });
 let off = false;
 
 export async function pushState(): Promise<PushState> {
@@ -68,7 +73,7 @@ export async function pushNow(): Promise<PushAddress | null> {
 }
 /** On phones the system plays the sound of the channel that was chosen; nothing is asked of the app. */
 export const onRing = (_ring: (group: string) => Promise<boolean>, _over: () => void): (() => void) => () => undefined;
-export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
+export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: (id?: string) => void): () => void {
   const read = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;
     const q = r.notification.request;
@@ -81,7 +86,7 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
   // The alert that opened YuhShi, and those tapped while it is open.
   void Notifications.getLastNotificationResponseAsync().then(read);
   const a = Notifications.addNotificationResponseReceivedListener(read);
-  const b = Notifications.addNotificationReceivedListener(arrived);
+  const b = Notifications.addNotificationReceivedListener((n) => arrived(idOf(n)));
   return () => {
     a.remove();
     b.remove();

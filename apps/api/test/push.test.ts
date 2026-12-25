@@ -246,6 +246,30 @@ describe('alerts', () => {
     expect((await call('POST', '/v1/me/push/devices/remove', ama.token, {})).json().devices).toEqual([]);
     expect((await call('POST', '/v1/me/push/test', ama.token, {})).statusCode).toBe(409);
   });
+  it('says whether alerts reach this device: when one last got through, and what holds them back', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const health = async () => (await call('GET', '/v1/me/push/health', ama.token)).json();
+    expect(await health()).toMatchObject({ here: false, reachedAt: null });
+    const b = browser('one');
+    await on(ama, b);
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'Africa/Douala' });
+    answer = 503;
+    await call('POST', '/v1/me/push/test', ama.token, {});
+    expect(await health()).toMatchObject({ here: true, reachedAt: null, quiet: false, quietUntil: null, full: false });
+    answer = 201;
+    await call('POST', '/v1/me/push/test', ama.token, {});
+    const at = clock.toISOString();
+    later(5);
+    expect(await health()).toMatchObject({ reachedAt: at });
+    // Switched on again on the same device: what is known stays. Nobody else's sign-in learns it.
+    await on(ama, b);
+    expect(await health()).toMatchObject({ reachedAt: at });
+    expect((await call('GET', '/v1/me/push/health', kofi.token)).json()).toMatchObject({ here: false, reachedAt: null });
+    expect((await call('GET', '/v1/me/push/health')).statusCode).toBe(401);
+    // 11:05 in Douala; quiet from 11 to 14 there ends at 13:00 UTC.
+    await call('POST', '/v1/me/push/prefs', ama.token, { quiet: { from: 11, to: 14 }, mode: 'calls' });
+    expect(await health()).toMatchObject({ quiet: true, quietUntil: '2026-12-01T13:00:00.000Z', mode: 'calls' });
+  });
   it('one browser belongs to whoever switched alerts on there last', async () => {
     const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
     const b = browser('one');

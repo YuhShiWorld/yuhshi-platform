@@ -42,4 +42,11 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE notifications ADD COLUMN undo jsonb;
     `,
   },
+  {
+    id: 'notice_005_health',
+    sql: `
+      -- When this device's own alert service last took an alert from YuhShi, for "Do alerts reach this device?".
+      ALTER TABLE push_devices ADD COLUMN reached_at timestamptz;
+    `,
+  },
 ];

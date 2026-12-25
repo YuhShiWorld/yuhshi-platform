@@ -22,7 +22,7 @@ self.addEventListener('push', (e) => {
     let a = null;
     try { a = e.data.json(); } catch { return; }
     const pages = await shown();
-    pages.forEach((p) => p.postMessage({ yuhshi: 'new' }));
+    pages.forEach((p) => p.postMessage({ yuhshi: 'new', id: a.id }));
     // Opened on another device since: their alerts go from this screen too.
     if (a.gone) await close(a.gone);
     if (a.ring === 'off') pages.forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));

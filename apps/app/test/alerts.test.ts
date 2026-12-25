@@ -34,7 +34,7 @@ describe('alerts', () => {
     const w = worker([away]);
     await w.push(alert);
     expect(w.self.registration.showNotification).toHaveBeenCalledWith(alert.title, expect.objectContaining({ tag: 'chat:1', icon: '/alerts/icon-192.png', dir: 'ltr' }));
-    expect(away.postMessage).toHaveBeenCalledWith({ yuhshi: 'new' });
+    expect(away.postMessage).toHaveBeenCalledWith({ yuhshi: 'new', id: 'evt_1' });
   });
   it('stays quiet over YuhShi itself, except for a test and in Safari, which must show each one', async () => {
     const w = worker([page(true)]);
