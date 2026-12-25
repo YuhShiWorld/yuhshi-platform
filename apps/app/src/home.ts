@@ -43,11 +43,11 @@ export function isNewPerson(o: { joinedAt: string | null | undefined; keepUps: n
 }
 
 /** The blocks of YuhHome, top to bottom (brief section 4). Widgets and empty rows are left out where they draw. */
-export type Block = 'yarns' | 'meet-top' | 'turn' | 'live' | 'finish' | 'world' | 'drops' | 'glints' | 'vista' | 'save' | 'learn' | 'meet-end' | 'end';
+export type Block = 'yarns' | 'meet-top' | 'turn' | 'live' | 'finish' | 'world' | 'drops' | 'glints' | 'vista' | 'save' | 'learn' | 'market' | 'meet-end' | 'end';
 export function blocksFor(o: { newPerson: boolean; offline: boolean }): Block[] {
   // Offline: what is on the phone comes first, and what needs a connection is left out.
   if (o.offline) return ['yarns', 'save', 'finish', 'glints', 'vista', 'learn', 'end'];
-  return ['yarns', ...(o.newPerson ? (['meet-top'] as const) : []), 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', ...(o.newPerson ? [] : (['meet-end'] as const)), 'end'];
+  return ['yarns', ...(o.newPerson ? (['meet-top'] as const) : []), 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'market', ...(o.newPerson ? [] : (['meet-end'] as const)), 'end'];
 }
 
 /** Morning, afternoon, evening or night on this device's own clock. */

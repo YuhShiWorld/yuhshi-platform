@@ -33,6 +33,9 @@ import { downloadsSupported, listDownloads, type Download } from '../downloads';
 import { choosePlace } from '../world-bus';
 import { PREVIEW } from '../settings';
 import { useDayOn } from '../day';
+import { MarketTile } from '../components/ListingCard';
+import { useClosed } from '../closed-here';
+import { openListing, type MarketCard } from '../market';
 import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn, type ChipId } from '../home';
 import type { Navigate } from './Shell';
 
@@ -75,6 +78,9 @@ function openHere(country: string | null): boolean {
   return Boolean(country) && (PREVIEW || countryPack(country!).status === 'open');
 }
 
+/** How many things YuhHome's YuhMarket row shows; the rest are one tap away. */
+const MARKET_ROW = 10;
+
 export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
   const { w, session, snap, country, platform } = useApp();
   const { colors } = useTheme();
@@ -91,6 +97,8 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
   const [rows, setRows] = useState<{ drops: Row<Card>; glints: Row<Card>; vista: Row<Card> }>({ drops: EMPTY, glints: EMPTY, vista: EMPTY });
   const [live, setLive] = useState<Row<{ kind: 'pub'; pub: PubLive } | { kind: 'event'; ev: EventView }>>(EMPTY);
   const [save, setSave] = useState<Row<Card>>(EMPTY);
+  const marketClosed = useClosed('yuhmarket');
+  const [market, setMarket] = useState<Row<MarketCard>>(EMPTY);
   const [saved, setSaved] = useState<Download[]>([]);
   const [turn, setTurn] = useState<Exchange | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
@@ -137,6 +145,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
     const set = <T,>(f: (v: T) => void) => (v: T) => alive && f(v);
     if (!offline) {
       void session.api.get<{ keepingUpWith: Person[] }>('/v1/me/keep-up').then((r) => set(setPeople)(r.ok ? r.data.keepingUpWith : []));
+      void session.api.get<{ items: MarketCard[] }>('/v1/market').then((r) => set(setMarket)(r.ok ? { items: r.data.items, problem: false } : { items: null, problem: r.code !== 'notAllowed' }));
       void session.api.get<{ set: { items: Card[] } }>(YARNS_NOW).then((r) => set(setYarns)(r.ok ? yarnPeople(r.data.set.items) : []));
       // YuhLearn: YuhLessons as soon as there are any (none can be posted until YuhLearn opens).
       void session.api.get<{ set: { items: Card[] } }>(`/v1/videos/sets?format=lessons&kind=fresh`).then((r) => set(setLessons)(r.ok ? r.data.set.items : []));
@@ -337,6 +346,15 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
             </Pressable>}
           </Family>
         );
+      case 'market': {
+        // Nothing to show, or not open in their country: no row (switches, rule 81).
+        if (marketClosed || (market.items && !market.items.length && !market.problem)) return null;
+        return (
+          <Family key={b} id="market" name="YuhMarket" about={w.t('home.marketAbout')} all={w.t('home.allMarket')} onAll={() => nav.open('discover.market')} problem={market.problem} onRetry={() => setRound((n) => n + 1)} loading={market.items === null && !market.problem} tall>
+            {(market.items ?? []).slice(0, MARKET_ROW).map((c) => <MarketTile key={c.id} card={c} onPress={() => openListing(nav, c.id)} />)}
+          </Family>
+        );
+      }
       case 'meet-end':
         return <MeetEnd key={b} nav={nav} />;
       case 'end':

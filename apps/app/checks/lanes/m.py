@@ -1,8 +1,12 @@
 """M's own screen checks: YuhCheck's page and the notice before an address leaves YuhShi (registers/yuhcheck.v1.json)."""
+import os
+
 PAGE = '/settings/yuhcheck'
 P = 'yuhcheck-'
 STATES = [(P + n, PAGE, True, P + n) for n in ('page', 'end', 'waiting', 'one', 'offline', 'error', 'link-checked', 'link-unknown', 'link-blocked', 'link-ours', 'link-wrong', 'file', 'file-harmful', 'file-wait')]
 STATES += [(P + 'leaving' + n, PAGE, True, P + 'leaving' + n) for n in ('', '-looking', '-checked', '-blocked', '-failed', '-page', '-reported')]
+# YuhHome's YuhMarket row, brought into view (its pictures are the other lanes' own sample).
+STATES += [('home-market', '/home', True, 'home-market')]
 ALL = ['links', 'files', 'pictures', 'videos', 'sound', 'words', 'sale', 'check-ins', 'calls', 'age', 'names', 'sellers']
 MINE = [
     {'kind': 'library', 'id': 'lst_1', 'name': 'The night market of Onitsha, the complete illustrated edition.epub', 'state': 'stopped'},
@@ -17,6 +21,13 @@ SAYS = {
 HELD = []  # an answer that never comes, let go once it has been looked at
 ADDRESS = {'checked': 'http://museum.example/kente', 'blocked': 'https://yuhshi-login.example/prize', 'ours': 'https://yuhshi.com/en/blog'}  # the address each answer is about
 LONG = 'https://www.traditional-weaving-workshops.example/courses/2027/spring/kente-for-beginners-in-kumasi?place=online&from=yuhshi'
+
+
+def COVER(url):
+    """A drawn cover for a design sheet, when a folder of them is given."""
+    d = os.environ.get('L20_COVERS')
+    f = os.path.join(d, url.split('/pictures/')[1].split('?')[0] + '.png') if d else ''
+    return open(f, 'rb').read() if os.path.exists(f) else None
 
 
 def answer(api, method, path, req):
@@ -47,6 +58,15 @@ def answer(api, method, path, req):
 
 
 def prepare(page, setup):
+    if setup == 'home-market':
+        import lanes.m3 as m3
+        page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=COVER(route.request.url) or m3.picture()))
+        page.reload()
+        page.get_by_test_id('home-market-row').wait_for()
+        page.get_by_test_id('home-market-row').scroll_into_view_if_needed()
+        page.get_by_test_id('home-scroll').evaluate("(e) => e.scrollBy(0, 160)")
+        page.wait_for_timeout(700)
+        return
     if not setup or not setup.startswith(P):
         return
     n = setup[len(P):]

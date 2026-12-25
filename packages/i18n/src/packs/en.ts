@@ -3795,6 +3795,8 @@ export const en = {
   "home.allVista": "All YuhVista",
   "home.saveAbout": "Pick up where you left off, even offline",
   "home.allSave": "All YuhSave",
+  "home.marketAbout": "Made by people everywhere, yours to use",
+  "home.allMarket": "All YuhMarket",
   "home.learnAbout": "Lessons and courses from everywhere",
   "home.allLessons": "All YuhLessons",
   "home.live": "YuhLive",

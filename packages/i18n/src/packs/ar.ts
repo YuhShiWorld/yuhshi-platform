@@ -3994,6 +3994,8 @@ export const ar: Pack = {
   "home.allVista": "كل YuhVista",
   "home.saveAbout": "أكمل من حيث توقفت، حتى دون اتصال",
   "home.allSave": "كل YuhSave",
+  "home.marketAbout": "من صنع أناس في كل مكان، لتستخدمها أنت",
+  "home.allMarket": "كل YuhMarket",
   "home.learnAbout": "دروس ودورات من كل مكان",
   "home.allLessons": "كل YuhLessons",
   "home.live": "YuhLive",
