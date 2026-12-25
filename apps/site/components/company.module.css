@@ -19,3 +19,6 @@
 .stage img { max-width: 100%; height: auto; }
 .links { display: flex; flex-wrap: wrap; gap: 0 var(--yh-space-lg); }
 .links a { display: inline-flex; align-items: center; min-height: var(--yh-control-height); }
+/* A long country name in a menu never makes its field wider than the page. */
+.page :global(.field) { grid-template-columns: minmax(0, 1fr); }
+.page :global(.field) > :is(input, select) { width: 100%; min-width: 0; }

@@ -305,6 +305,8 @@ describe('Continue with YuhShi: Connected apps, the relay and switching off', ()
     expect(less.email).toBeTruthy();
     expect((await app.inject({ method: 'DELETE', url: `/v1/continue/connected/${k.id}`, headers: auth(ama.sessionToken) })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/v1/continue/userinfo', headers: auth(t.access_token) })).statusCode).toBe(401);
+    // The database writes when a company is told by its own clock, which may be ahead of this test's.
+    await db.query('UPDATE continue_logouts SET next_at = $1', [clock.toISOString()]);
     await continueSweep(ctxOf());
     expect(told).toHaveLength(1);
     expect(told[0]!.url).toBe('https://kumasikitchens.com/auth/logout');
@@ -325,6 +327,8 @@ describe('Continue with YuhShi: Connected apps, the relay and switching off', ()
     const left = await db.query<{ client_id: string; sub: string }>('SELECT client_id, sub FROM continue_logouts');
     expect(left).toHaveLength(1);
     expect(JSON.stringify(left)).not.toContain(ama.userId);
+    // The database writes when a company is told by its own clock, which may be ahead of this test's.
+    await db.query('UPDATE continue_logouts SET next_at = $1', [clock.toISOString()]);
     await continueSweep(ctxOf());
     expect(told.map((x) => x.url)).toEqual(['https://kumasikitchens.com/auth/logout']);
   });

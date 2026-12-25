@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
-import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
+import { company, href, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { ads as R } from '@yuhshi/registers/ads';
 import { countriesAlphabetical, countryName, isCountryCode } from '@yuhshi/geo';
+import styles from '../../../components/company.module.css';
+import { PAGE } from '../../../components/Learn';
+import page from '../../../components/learn.module.css';
 import { PublicPage } from '../../../components/PublicPage';
 import { formatWord, libraryList, placeWords, type LibraryAd } from '../../../lib/ads';
 
@@ -17,11 +20,11 @@ function AdCard({ a, lang }: { a: LibraryAd; lang: string }) {
   const where = a.countries.length ? new Intl.ListFormat(lang).format(a.countries.map((c) => countryName(c, lang))) : 'Every country YuhAds is open in';
   const places = placeWords(a.places);
   return (
-    <article className="blog-card" data-part="card" lang={a.lang}>
+    <article className="blog-card" data-part="card">
       {a.picture ? <img src={`/api/ads/${a.id}`} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', borderRadius: 'var(--yh-card-radius)' }} /> : null}
       <p className="blog-meta"><strong><bdi>{a.by}</bdi></strong> · {formatWord(a.format)}</p>
-      {a.headline ? <h3 dir="auto">{a.headline}</h3> : null}
-      {a.words ? <p dir="auto">{a.words}</p> : null}
+      {a.headline ? <h3 dir="auto" lang={a.lang}>{a.headline}</h3> : null}
+      {a.words ? <p dir="auto" lang={a.lang}>{a.words}</p> : null}
       <p className="blog-meta">{a.running ? 'Running since ' : 'Ran from '}{new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(a.since))}{a.running ? '' : ', now ended'}</p>
       <p className="blog-meta">{where}{places.length ? ` · ${new Intl.ListFormat(lang).format(places)}` : ''}</p>
       {a.host ? <p className="blog-meta" dir="ltr">{a.host}</p> : null}
@@ -40,10 +43,10 @@ export default async function AdsLibrary({ params, searchParams }: { params: Pro
   const searching = !!(q.q?.trim() || country);
   const more = next ? `${siteFolder(lang)}/ads?${new URLSearchParams({ ...(q.q ? { q: q.q } : {}), ...(country ? { country } : {}), cursor: next })}` : null;
   return (
-    <PublicPage pageId="yuhads" lang={lang} title="YuhAds library">
-      <div className="blog stack">
+    <PublicPage pageId="yuhads" className={PAGE} lang={lang} title="YuhAds library">
+      <div className={`${page.page} ${styles.page}`}>
         <p className="lead">{`Every ad on YuhShi, running now or in the last ${R.library.keepDays} days: which business runs it, since when, in which countries and where in YuhShi. Ads on YuhShi are chosen by the place, country, language and topic of what is open, never by anything about a person.`}</p>
-        <form role="search" action={`${siteFolder(lang)}/ads`} method="get" className="stack">
+        <form role="search" action={`${siteFolder(lang)}/ads`} method="get" className={page.page}>
           <div className="field">
             <label htmlFor="ads-search">Business or words</label>
             <input id="ads-search" name="q" type="search" defaultValue={q.q ?? ''} maxLength={80} />
@@ -62,12 +65,12 @@ export default async function AdsLibrary({ params, searchParams }: { params: Pro
         ) : list.length === 0 ? (
           <p className="notice">{searching ? 'No ads match. Try other words or another country.' : 'No ads are running yet.'}</p>
         ) : (
-          <ul className="blog-list" aria-label="Ads">
+          <ul className={styles.pair} aria-label="Ads">
             {list.map((a) => <li key={a.id}><AdCard a={a} lang={lang} /></li>)}
           </ul>
         )}
         {more ? <p><a href={more}>Older ads</a></p> : null}
-        <p>Seen an ad that shouldn’t be on YuhShi? Report it from the ad in the app, or write to <a href={`${siteFolder(lang)}/support`}>YuhSupport</a>.</p>
+        <p>Seen an ad that shouldn’t be on YuhShi? Report it from the ad in the app, or write to <a href={href('yuhsupport', lang)}>YuhSupport</a>.</p>
       </div>
     </PublicPage>
   );
