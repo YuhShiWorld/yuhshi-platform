@@ -22,6 +22,7 @@ import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, usePrice } from '../components/LessonCard';
 import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
+import { LiveClasses, NextClasses } from '../components/LiveClasses';
 import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
@@ -148,6 +149,7 @@ export function LearnHome({ nav }: { nav: Navigate }) {
         {browsing && !loading && !empty ? <AdSlot nav={nav} place="learn" topic={filters.subject === ANY ? null : filters.subject} /> : null}
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
+      {browsing ? null : <NextClasses nav={nav} teaching={view === 'teaching'} />}
       {empty && !problem ? (
         <EmptyState
           kind="first-use"
@@ -647,6 +649,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
       </Padded>
       <Outcomes list={c.outcomes} />
       {c.about ? <Padded><Text variant="body.primary" {...AUTO} testID="course-about">{c.about}</Text></Padded> : null}
+      <LiveClasses course={c} />
       <Padded>
         <Text variant="heading.card" accessibilityRole="header">{w.t('learn.view.lessons')}</Text>
         {lessons.length ? <View>{lessons.map((x) => <LessonCard key={x.id} id={x.id} lesson={{ ...x, teacher: null }} nav={nav} preview={x.preview && Boolean(c.priceCents) && !inIt} locked={!x.open} />)}</View> : <Text variant="body.secondary" tone="secondary" testID="course-empty">{w.t('learn.courseEmpty')}</Text>}

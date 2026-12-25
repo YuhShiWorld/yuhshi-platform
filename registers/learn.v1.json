@@ -42,6 +42,23 @@
       "order": "a bought YuhCourse opens at once; its order has the review window of registers/orders.v1.json kind file"
     }
   },
+  "classes": {
+    "source": "The list of what a YuhCourse can tell (registers/notifications.v1.json keepUp targets, LOCKED 2026-12-17: \"live-classes\"); built by session M4, 2026-12-25. Numbers here marked mine were chosen by the session and wait for the owner.",
+    "rule": "A teacher can meet the people in a YuhCourse live, at times the teacher chooses. The class is only for people who are in the course (joined or bought); nobody books and nothing more is paid. It happens in YuhShi's own group room: the teacher is on stage, everyone else watches and listens, raises a hand, and is seen and heard only after the teacher asks and they say yes. Report and Block are always one tap away. Every time shows in the reader's own time zone. The course page shows the coming times to anyone who can see the course. Only the teacher sees how many are in the room. Never recorded, never across a block.",
+    "titleMaxChars": 80,
+    "aboutMaxChars": 300,
+    "minutes": [30, 45, 60, 90, 120],
+    "defaultMinutes": 60,
+    "aheadMinutes": 30,
+    "aheadDays": 90,
+    "weeksMax": 12,
+    "weeksNote": "Every week: the same day and hour on the teacher's own clock, up to weeksMax classes in one go (mine).",
+    "upcomingPerCourse": 30,
+    "roomMax": 100,
+    "roomNote": "The same as a free YuhEvent (mine). For a bigger course the teacher plans the same class at another time too.",
+    "mostSpots": "The stage is a YuhEvent's: the teacher and up to 9 more",
+    "money": "A class is an extra of the course and never sold on its own. A class the teacher cancels brings no money back by itself; the course's own order rules stay as they are."
+  },
   "publicPages": {
     "source": "The web address system (owner, 2026-12-09: improvements 3, 4, 12 and 15) and build session M4's part 3",
     "where": "yuhshi.com/{lang}/lessons and /courses (lists, by subject), /lessons/{name}-{code} and /courses/{name}-{code}",
@@ -60,5 +77,5 @@
   "waitsFor": {
     "selling": "the owner's payment accounts and the identity partner: until then the checkout runs in test mode and no money moves"
   },
-  "never": ["streaks", "leaderboards", "certificates sold as qualifications", "public learner counts", "ads"]
+  "never": ["recording a live class", "streaks", "leaderboards", "certificates sold as qualifications", "public learner counts", "ads"]
 }

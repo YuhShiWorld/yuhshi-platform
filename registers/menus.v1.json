@@ -324,6 +324,16 @@
    "reason": "scale"
   },
   {
+   "id": "class-minutes",
+   "where": "app: components/LiveClasses.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "class-weeks",
+   "where": "app: components/LiveClasses.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "learn-language",
    "where": "app: screens/Learn.tsx",
    "reason": "own-first",

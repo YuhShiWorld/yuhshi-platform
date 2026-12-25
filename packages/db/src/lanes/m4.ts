@@ -468,4 +468,37 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Live classes in a YuhCourse (registers/learn.v1.json classes): the times, and who came in or was reminded.
+    id: 'm4_017_live_classes',
+    sql: `
+      CREATE TABLE learn_classes (
+        id text PRIMARY KEY,
+        course_id text NOT NULL REFERENCES learn_courses (id) ON DELETE CASCADE,
+        title text NOT NULL,
+        about text,
+        minutes integer NOT NULL,
+        starts_at timestamptz NOT NULL,
+        started_at timestamptz,
+        ended_at timestamptz,
+        cancelled_at timestamptz,
+        created_at timestamptz NOT NULL
+      );
+      CREATE INDEX learn_classes_when ON learn_classes (starts_at) WHERE cancelled_at IS NULL;
+      CREATE INDEX learn_classes_course ON learn_classes (course_id, starts_at);
+      CREATE TABLE learn_class_people (
+        class_id text NOT NULL REFERENCES learn_classes (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        reminded text[] NOT NULL DEFAULT '{}',
+        joined_at timestamptz,
+        left_at timestamptz,
+        on_stage boolean NOT NULL DEFAULT false,
+        invited_at timestamptz,
+        hand_at timestamptz,
+        removed_at timestamptz,
+        PRIMARY KEY (class_id, user_id)
+      );
+      CREATE INDEX learn_class_people_user ON learn_class_people (user_id);
+    `,
+  },
 ];

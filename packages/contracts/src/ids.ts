@@ -133,6 +133,8 @@ export const idPrefixes = {
   experience: 'exp',
   /** One time an experience happens. */
   exploreSession: 'exs',
+  /** One live class of a YuhCourse. */
+  liveClass: 'lcl',
   /** An invitation to YuhShi: a blank passport with a note. */
   invite: 'inv',
   /** A Group YuhShi: one round of 3 to 6 people from different countries. */
