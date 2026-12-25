@@ -70,7 +70,7 @@ describe('the Continue with YuhShi screen', () => {
 
 describe('a company’s apps', () => {
   it('shows each app’s state, its client ID and the discovery address', async () => {
-    start('/developers', {
+    start('/developers/continue', {
       'GET /v1/continue/apps': {
         apps: [{ id: 'cvc_kk', name: 'Kumasi Kitchens', site: 'https://kumasikitchens.com', privacy: null, returns: ['https://kumasikitchens.com/back'], domains: [], logoutUrl: null, public: false, hasSecret: true, scopes: ['openid', 'profile'], testers: [], state: 'testing', declineReason: null, offReason: null, pending: null, domainTokens: {}, issuer: 'https://app.yuhshi.com', discovery: 'https://app.yuhshi.com/.well-known/openid-configuration' }],
         limit: 10,
@@ -82,7 +82,7 @@ describe('a company’s apps', () => {
     expect(screen.getByTestId('dev-discovery-cvc_kk-copy')).toBeTruthy();
   });
   it('makes an app and shows its secret once', async () => {
-    const { asked } = start('/developers', {
+    const { asked } = start('/developers/continue', {
       'GET /v1/continue/apps': { apps: [], limit: 10 },
       'POST /v1/continue/apps': { app: { id: 'cvc_new', name: 'Fufu Club' }, secret: 'ycs_shown_once' },
     });
