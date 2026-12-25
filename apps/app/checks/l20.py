@@ -41,7 +41,7 @@ def click_once_drawn(self, **how):
 
 
 Locator.click = click_once_drawn
-LANES = [importlib.import_module('lanes.notice')] + [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m')]  # the build sessions' own checks, then M's
+LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m'), importlib.import_module('lanes.notice')]  # the build sessions' own checks, then M's
 
 
 def stays_for_fonts(page):
@@ -202,7 +202,8 @@ class FakeApi:
             status, said = LANES[3].day_answer('m4-day-card-home', path)
             today = time.strftime('%Y-%m-%d', time.gmtime())
             return body(status, json.loads(json.dumps(said).replace('2027-10-09', today).replace('"year": 2027', f'"year": {today[:4]}')))
-        for lane in LANES:
+        # NOTICE's own states answer first: they stand on screens of M1.
+        for lane in [LANES[-1], *LANES[:-1]]:
             said = lane.answer(self, req.method, path, req)
             if said is not None:
                 return body(*said)
