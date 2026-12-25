@@ -5,8 +5,8 @@ import { languageCodes } from '@yuhshi/registers';
 import { meet } from '@yuhshi/registers/meet';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
-import { ads as R, adFormat, highestCents, isAdFormat, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, shapeOf, topicsOf, type AdPay, type AdThing } from '@yuhshi/registers/ads';
-import { AD, adById, adPicture, checkAd, countShow, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad } from '../ads';
+import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, roundReach, shapeAt, shapeOf, shapesOf, tapShare, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { AD, adById, adPicture, cardsOf, whoCode as whoOf, checkAd, countResult, countShow, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
 import { labelsForText } from '@yuhshi/scan';
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
 import { requireSession, requireUser } from '../auth';
@@ -32,6 +32,8 @@ const L = R.limits;
 const DAY = 86_400_000;
 const REASONS = R.reasons as string[];
 const few = (n: number) => (n === 0 || n >= R.few ? n : null);
+/** The goal that fits a kind of ad made on its own. */
+const goalOf = (f: AdFormat): AdGoal => (f === 'lead' ? 'leads' : f === 'listing' || f === 'shop' || f === 'collection' ? 'sales' : f === 'event' || f === 'mission' || f === 'post' || f === 'message' || f === 'boost' ? 'engagement' : f === 'app' ? 'installs' : f === 'yarn' || f === 'instream' || f === 'glint' || f === 'vista' ? 'awareness' : 'traffic');
 
 export function adsModule(ctx: AppContext) {
   const { db } = ctx;
@@ -58,7 +60,18 @@ export function adsModule(ctx: AppContext) {
       const moving = a.video_id ? await videoOf(db, a, a.video_id) : null;
       const pic = adFormat(a.format).headline ? await adPicture(db, a.id) : null;
       const thing = a.thing_kind && a.thing_kind !== 'link' && a.thing_id ? await thingOf(db, a.thing_kind, a.thing_id, now) : null;
-      const n = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; today: string | number; done: string | number; sales: string | number }>('SELECT coalesce(sum(done), 0) AS done, coalesce(sum(sales), 0) AS sales, coalesce(sum(views), 0) AS views, coalesce(sum(clicks), 0) AS clicks, coalesce(sum(milli), 0) AS milli, coalesce(sum(milli) FILTER (WHERE day = $2::date), 0) AS today FROM ad_days WHERE ad_id = $1', [a.id, dayOf(now)]))[0]!;
+      const n = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; today: string | number; done: string | number; sales: string | number; leads: string | number; messages: string | number; installs: string | number }>('SELECT coalesce(sum(done), 0) AS done, coalesce(sum(sales), 0) AS sales, coalesce(sum(leads), 0) AS leads, coalesce(sum(messages), 0) AS messages, coalesce(sum(installs), 0) AS installs, coalesce(sum(views), 0) AS views, coalesce(sum(clicks), 0) AS clicks, coalesce(sum(milli), 0) AS milli, coalesce(sum(milli) FILTER (WHERE day = $2::date), 0) AS today FROM ad_days WHERE ad_id = $1', [a.id, dayOf(now)]))[0]!;
+      const cards = await cardsOf(db, a.id);
+      const cardPics = await Promise.all(cards.map((c) => adPicture(db, a.id, { card: c.id })));
+      const shapes: Record<string, string> = {};
+      for (const sh of shapesOf(a.format)) {
+        const p = await adPicture(db, a.id, { shape: sh });
+        if (p && p.shape === sh && p.status !== 'refused' && p.status !== 'escalated') shapes[sh] = p.id;
+      }
+      const byPlace = await db.query<{ place: string; views: string | number; clicks: string | number }>('SELECT place, sum(views) AS views, sum(clicks) AS clicks FROM ad_place_days WHERE ad_id = $1 GROUP BY place ORDER BY sum(views) DESC', [a.id]);
+      const saves = Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM ad_saved WHERE ad_id = $1', [a.id]))[0]?.n ?? 0);
+      const twin = (await db.query<{ id: string }>('SELECT id FROM ads WHERE (test_of = $1 OR id = $2) AND id <> $1 AND state <> \'gone\' LIMIT 1', [a.id, a.test_of]))[0]?.id ?? null;
+      const camp = a.campaign_id ? (await db.query<{ id: string; name: string; goal: AdGoal; daily_cents: number | null }>('SELECT id, name, goal, daily_cents FROM ad_campaigns WHERE id = $1', [a.campaign_id]))[0] ?? null : null;
       const reached = Number((await db.query<{ n: string | number }>('SELECT count(DISTINCT who) AS n FROM ad_reach WHERE ad_id = $1', [a.id]))[0]?.n ?? 0);
       return {
         id: a.id, orgId: a.org_id, name: a.name, format: a.format, thing: a.thing_kind ? { kind: a.thing_kind, id: a.thing_id, title: thing?.title ?? null, live: a.thing_kind === 'link' ? true : (thing?.live ?? false) } : null, link: a.link,
@@ -66,8 +79,13 @@ export function adsModule(ctx: AppContext) {
         startsOn: dayOf(a.starts_on), endsOn: a.ends_on ? dayOf(a.ends_on) : null, state: a.state, paused: a.paused, checks: a.checks, reason: a.reason, note: a.note, mine: a.maker_id === userId, tag: a.tag, reward: a.reward,
         video: a.video_id ? { id: a.video_id, title: moving?.title ?? null, seconds: moving?.seconds ?? 0, live: moving?.live ?? false } : null,
         picture: pic && pic.status !== 'refused' && pic.status !== 'escalated' ? pic.id : null, pictureRefused: pic?.status === 'refused',
-        missing: missing(a, !!pic && pic.status !== 'refused'),
-        results: { done: Number(n.done), views: Number(n.views), clicks: Number(n.clicks), reached: few(reached), /** Sales inside YuhShi after a tap, from few on, never who. */ sales: few(Number(n.sales)), asks: Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM ad_asks WHERE ad_id = $1 AND answer IS NULL', [a.id]))[0]?.n ?? 0), spentCents: Math.round(Number(n.milli) / MILLI), todayCents: Math.round(Number(n.today) / MILLI) },
+        missing: missing(a, !!pic && pic.status !== 'refused', cards.map((c, i) => ({ ...c, pictured: !!cardPics[i] && cardPics[i]!.status !== 'refused' }))),
+        campaign: camp ? { id: camp.id, name: camp.name, goal: camp.goal, dailyCents: camp.daily_cents } : null, setId: a.set_id,
+        places: a.places, days: a.days, hours: a.hours, cap: a.cap, avoid: a.avoid, button: a.button, fields: a.fields, questions: a.questions, privacyUrl: a.privacy_url,
+        cards: cards.map((c, i) => ({ id: c.id, n: c.n, headline: c.headline, thing: c.thing_kind ? { kind: c.thing_kind, id: c.thing_id } : null, link: c.link, picture: cardPics[i] && cardPics[i]!.status !== 'refused' && cardPics[i]!.status !== 'escalated' ? cardPics[i]!.id : null })),
+        shapes, test: twin ? { other: twin, isB: !!a.test_of, keep: a.test_keep, won: a.test_won } : null,
+        results: { leads: Number(n.leads), messages: Number(n.messages), installs: Number(n.installs), saves: few(saves), byPlace: byPlace.map((p) => ({ place: p.place, views: Number(p.views), clicks: Number(p.clicks) })),
+          done: Number(n.done), views: Number(n.views), clicks: Number(n.clicks), reached: few(reached), /** Sales inside YuhShi after a tap, from few on, never who. */ sales: few(Number(n.sales)), asks: Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM ad_asks WHERE ad_id = $1 AND answer IS NULL', [a.id]))[0]?.n ?? 0), spentCents: Math.round(Number(n.milli) / MILLI), todayCents: Math.round(Number(n.today) / MILLI) },
       };
     }
     const send = async (reply: FastifyReply, id: string, userId: string) => reply.send({ ok: true, ad: await view((await adById(db, id))!, userId) });
@@ -79,7 +97,19 @@ export function adsModule(ctx: AppContext) {
       if (!m) return reply;
       const now = ctx.now();
       const from = dayOf(new Date(now.getTime() - (R.reachDays - 1) * DAY));
+      // Ads made before campaigns each get a campaign and an ad set of their own, with a goal that fits their kind.
+      for (const o of await db.query<{ id: string; name: string; format: AdFormat; created_at: string | Date }>("SELECT id, name, format, created_at FROM ads WHERE org_id = $1 AND campaign_id IS NULL AND state <> 'gone'", [m.orgId])) {
+        const goal = goalOf(o.format);
+        const at = new Date(o.created_at).toISOString();
+        const cid = newId('adCampaign', now.getTime());
+        const sid = newId('adSet', now.getTime());
+        await db.query('INSERT INTO ad_campaigns (id, org_id, name, goal, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)', [cid, m.orgId, o.name, goal, at]);
+        await db.query('INSERT INTO ad_sets (id, campaign_id, name, created_at) VALUES ($1, $2, $3, $4)', [sid, cid, o.name, at]);
+        await db.query('UPDATE ads SET campaign_id = $2, set_id = $3 WHERE id = $1', [o.id, cid, sid]);
+      }
       const rows = await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.org_id = $1 AND a.state <> 'gone' ORDER BY a.created_at DESC, a.id DESC`, [m.orgId]);
+      const campaigns = await db.query<{ id: string; name: string; goal: AdGoal; daily_cents: number | null; paused: boolean }>('SELECT id, name, goal, daily_cents, paused FROM ad_campaigns WHERE org_id = $1 ORDER BY created_at DESC, id DESC', [m.orgId]);
+      const sets = await db.query<{ id: string; campaign_id: string; name: string }>('SELECT s.id, s.campaign_id, s.name FROM ad_sets s JOIN ad_campaigns c ON c.id = s.campaign_id WHERE c.org_id = $1 ORDER BY s.created_at, s.id', [m.orgId]);
       const t = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; done: string | number }>('SELECT coalesce(sum(d.done), 0) AS done, coalesce(sum(d.views), 0) AS views, coalesce(sum(d.clicks), 0) AS clicks, coalesce(sum(d.milli), 0) AS milli FROM ad_days d JOIN ads a ON a.id = d.ad_id WHERE a.org_id = $1 AND d.day >= $2::date', [m.orgId, from]))[0]!;
       // One person counts once for each ad: codes of two ads can't be compared, on purpose.
       const reached = Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM (SELECT DISTINCT r.ad_id, r.who FROM ad_reach r JOIN ads a ON a.id = r.ad_id WHERE a.org_id = $1) x', [m.orgId]))[0]?.n ?? 0);
@@ -92,6 +122,7 @@ export function adsModule(ctx: AppContext) {
         totals: { spentCents: Math.round(cents), reached: few(reached), clicks: Number(t.clicks), costPerResultCents: results ? Math.round(cents / results) : null },
         money: { leftCents: Math.floor(bal.leftMilli / MILLI), backCents: bal.backCents }, leastDaily: leastDaily(m.band), test: ctx.environment === 'test',
         ads: await Promise.all(rows.map((a) => view(a, m.userId))),
+        campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, goal: c.goal, dailyCents: c.daily_cents, paused: c.paused, sets: sets.filter((x) => x.campaign_id === c.id).map((x) => ({ id: x.id, name: x.name })) })),
       });
     });
 
@@ -123,7 +154,7 @@ export function adsModule(ctx: AppContext) {
       return reply.send({ ok: true, videos: all.filter((v) => v?.live).map((v) => ({ id: v!.id, title: v!.title, seconds: Math.round(v!.seconds) })) });
     });
 
-    app.post<{ Body: { org?: unknown; format?: unknown; name?: unknown; lang?: unknown } }>('/v1/ads', async (req, reply) => {
+    app.post<{ Body: { org?: unknown; format?: unknown; name?: unknown; lang?: unknown; campaign?: unknown; set?: unknown } }>('/v1/ads', async (req, reply) => {
       const m = await forOrg(req, reply, req.body?.org);
       if (!m) return reply;
       const b = req.body ?? {};
@@ -132,8 +163,32 @@ export function adsModule(ctx: AppContext) {
       const now = ctx.now();
       const id = newId('ad', now.getTime());
       const name = cleanText(b.name, L.nameMax).replace(/\s+/g, ' ').slice(0, L.nameMax);
-      await db.query('INSERT INTO ads (id, org_id, maker_id, name, format, lang, bid_cents, daily_cents, starts_on, key, created_at, updated_at, pay_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10, $11, $11, $12)',
-        [id, m.orgId, m.userId, name || `Ad ${dayOf(now)}`, b.format, (languageCodes as readonly unknown[]).includes(b.lang) ? b.lang : 'en', lowestCents(adFormat(b.format).pay ?? 'views'), leastDaily(m.band), dayOf(now), newKey(), now.toISOString(), adFormat(b.format).pay ?? 'views']);
+      // Its ad set (and campaign): the one asked for, if it is this business's, else a new one.
+      let set = typeof b.set === 'string' ? (await db.query<{ id: string; campaign_id: string; goal: AdGoal }>('SELECT s.id, s.campaign_id, c.goal FROM ad_sets s JOIN ad_campaigns c ON c.id = s.campaign_id WHERE s.id = $1 AND c.org_id = $2', [b.set, m.orgId]))[0] ?? null : null;
+      if (!set && typeof b.campaign === 'string') {
+        const c = (await db.query<{ id: string; goal: AdGoal }>('SELECT id, goal FROM ad_campaigns WHERE id = $1 AND org_id = $2', [b.campaign, m.orgId]))[0];
+        if (c) {
+          const sid = newId('adSet', now.getTime());
+          await db.query('INSERT INTO ad_sets (id, campaign_id, name, created_at) VALUES ($1, $2, $3, $4)', [sid, c.id, name || 'Ad set', now.toISOString()]);
+          set = { id: sid, campaign_id: c.id, goal: c.goal };
+        }
+      }
+      // An ad made on its own gets a campaign and an ad set of its own, with the goal that fits its kind; it pays as before.
+      const chosen = !!set;
+      if (!set) {
+        const goal = goalOf(b.format);
+        const cid = newId('adCampaign', now.getTime());
+        const sid = newId('adSet', now.getTime());
+        await db.query('INSERT INTO ad_campaigns (id, org_id, name, goal, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)', [cid, m.orgId, name || `Campaign ${dayOf(now)}`, goal, now.toISOString()]);
+        await db.query('INSERT INTO ad_sets (id, campaign_id, name, created_at) VALUES ($1, $2, $3, $4)', [sid, cid, name || 'Ad set', now.toISOString()]);
+        set = { id: sid, campaign_id: cid, goal };
+      }
+      if ((await db.query("SELECT 1 FROM ads WHERE set_id = $1 AND state <> 'gone'", [set.id])).length >= R.campaigns.adsPerSet) return fail(reply, 'conflict', `An ad set can have up to ${R.campaigns.adsPerSet} ads.`);
+      const pay = paysFor(b.format, chosen ? set.goal : null)[0]!;
+      // A lead form and a message ad open what they are; a shop is the maker's own.
+      const opens = adFormat(b.format).form ? 'form' : b.format === 'message' ? 'talk' : b.format === 'shop' ? 'shop' : null;
+      await db.query('INSERT INTO ads (id, org_id, maker_id, name, format, lang, bid_cents, daily_cents, starts_on, key, created_at, updated_at, pay_by, campaign_id, set_id, thing_kind, thing_id, button) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10, $11, $11, $12, $13, $14, $15, $16, $17)',
+        [id, m.orgId, m.userId, name || `Ad ${dayOf(now)}`, b.format, (languageCodes as readonly unknown[]).includes(b.lang) ? b.lang : 'en', lowestCents(pay), leastDaily(m.band), dayOf(now), newKey(), now.toISOString(), pay, set?.campaign_id ?? null, set?.id ?? null, opens, opens === 'shop' ? m.userId : opens ? 'self' : null, adFormat(b.format).button ? (opens === 'form' ? 'signUp' : opens === 'talk' ? 'sendMessage' : 'learnMore') : null]);
       return send(reply, id, m.userId);
     });
 
@@ -143,13 +198,11 @@ export function adsModule(ctx: AppContext) {
     });
 
     // Any change to what people see or who sees it stops the ad until it has passed every check again.
-    app.put<{ Params: { id: string }; Body: Record<string, unknown> }>('/v1/ads/:id', async (req, reply) => {
-      const x = await forAd(req, reply);
-      if (!x) return reply;
+    type Said = { field: string; message: string } | null;
+    async function change(x: { userId: string; ad: Ad; band: ReturnType<typeof bandOf> }, b: Record<string, unknown>): Promise<Said> {
       const { ad: a } = x;
-      const b = req.body ?? {};
       const f = adFormat(a.format);
-      const bad = (message: string, field: string) => fail(reply, 'invalid', message, { field });
+      const bad = (message: string, field: string): Said => ({ field, message });
       const set: Record<string, unknown> = {};
       const again: Record<string, unknown> = {};
       if (b.name !== undefined) {
@@ -204,6 +257,7 @@ export function adsModule(ctx: AppContext) {
           Object.assign(again, { link: url, thing_kind: 'link', thing_id: null });
         } else {
           const t = b.thing as { kind?: unknown; id?: unknown } | null;
+          if (t && t.kind === 'shop') t.id = a.maker_id;
           if (!t || typeof t.kind !== 'string' || typeof t.id !== 'string' || t.kind === 'link' || !f.things.includes(t.kind)) return bad('Choose what the ad opens.', 'thing');
           const thing = await thingOf(db, t.kind as AdThing, t.id, ctx.now());
           if (!thing || thing.owner !== a.maker_id || !thing.live) return bad('Choose something of yours that everyone can open.', 'thing');
@@ -227,7 +281,52 @@ export function adsModule(ctx: AppContext) {
         again.search_words = v;
       }
       const payBy = (b.payBy === undefined ? a.pay_by : b.payBy) as AdPay;
-      if (f.pay ? payBy !== f.pay : payBy !== 'views' && payBy !== 'clicks') return bad('Choose what you pay for.', 'payBy');
+      if (!paysFor(a.format).includes(payBy)) return bad('Choose what you pay for.', 'payBy');
+      // Where, when and how often (an ad set's choices), and what it should never be beside.
+      if (b.places !== undefined) {
+        const fit = placesOf(a.format) as string[];
+        if (!Array.isArray(b.places) || !b.places.every((p) => typeof p === 'string' && fit.includes(p))) return bad('Choose places where this kind of ad fits.', 'places');
+        again.places = [...new Set(b.places as string[])];
+      }
+      if (b.days !== undefined) {
+        if (!Array.isArray(b.days) || !b.days.every((d) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6)) return bad('Choose days of the week.', 'days');
+        set.days = [...new Set(b.days as number[])].sort();
+      }
+      if (b.hours !== undefined) {
+        const h = b.hours;
+        if (!Array.isArray(h) || !(h.length === 0 || (h.length === 2 && h.every((x) => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 24) && h[0] !== h[1]))) return bad('Choose a first and a last hour.', 'hours');
+        set.hours = h;
+      }
+      if (b.cap !== undefined) {
+        if (!Number.isInteger(b.cap) || (b.cap as number) < R.cap.min || (b.cap as number) > L.perPersonADay) return bad(`Choose ${R.cap.min} to ${L.perPersonADay} times a day.`, 'cap');
+        set.cap = b.cap;
+      }
+      if (b.avoid !== undefined) {
+        if (!Array.isArray(b.avoid) || b.avoid.length > 30 || !b.avoid.every((t) => typeof t === 'string' && t.length <= 40)) return bad('Choose YuhTopics and places to keep away from.', 'avoid');
+        set.avoid = [...new Set((b.avoid as string[]).map((t) => (adPlaces as readonly string[]).includes(t) ? t : topicName(t.replace(/#/g, ''))).filter(Boolean))];
+      }
+      if (b.button !== undefined) {
+        if (b.button !== null && !(R.buttons as string[]).includes(b.button as string)) return bad('Choose what the button says.', 'button');
+        again.button = b.button;
+      }
+      if (f.form) {
+        if (b.fields !== undefined) {
+          if (!Array.isArray(b.fields) || !b.fields.every((x) => (R.leads.fields as string[]).includes(x as string))) return bad('Choose what the form asks.', 'fields');
+          again.fields = (R.leads.fields as string[]).filter((x) => (b.fields as string[]).includes(x));
+        }
+        if (b.questions !== undefined) {
+          const q = Array.isArray(b.questions) ? b.questions.map((x) => cleanText(typeof x === 'string' ? x : (x as { q?: unknown })?.q, R.leads.questionMax).replace(/\s+/g, ' ')).filter(Boolean) : null;
+          if (!q || q.length > R.leads.ownQuestions || q.some((x) => [...x].length > R.leads.questionMax)) return bad(`Ask up to ${R.leads.ownQuestions} questions of your own, each under ${R.leads.questionMax} characters.`, 'questions');
+          // A form never asks for what YuhShi never lets anyone collect.
+          if (q.some((x) => /password|passcode|\bpin\b|card number|bank account|id number|passport|social security/i.test(x))) return bad('A form can’t ask for passwords, card or bank numbers, or ID numbers.', 'questions');
+          again.questions = JSON.stringify(q.map((x, i) => ({ id: `q${i + 1}`, q: x })));
+        }
+        if (b.privacyUrl !== undefined) {
+          const url = typeof b.privacyUrl === 'string' ? allowedUrl(b.privacyUrl.trim()) : null;
+          if (!url || !url.startsWith('https:')) return bad('Add the full address of your own privacy page, starting with https.', 'privacy');
+          again.privacy_url = url;
+        }
+      }
       const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
       const bid = b.bidCents === undefined ? (payBy === a.pay_by ? a.bid_cents : lowestCents(payBy)) : b.bidCents;
       if (!whole(bid) || bid < lowestCents(payBy) || bid > highestCents(payBy)) return bad(`The price can be $${(lowestCents(payBy) / 100).toFixed(2)} to $${(highestCents(payBy) / 100).toFixed(2)}.`, 'bidCents');
@@ -243,40 +342,58 @@ export function adsModule(ctx: AppContext) {
       if (end !== null && (!day(end) || end < start || (b.endsOn !== undefined && end < today))) return bad('The last day comes after the first.', 'endsOn');
       Object.assign(set, { starts_on: start, ends_on: end });
       const row = a as unknown as Record<string, unknown>;
-      const changed = Object.entries(again).some(([k, v]) => JSON.stringify(v ?? null) !== JSON.stringify(row[k] ?? null));
+      const changed = Object.entries(again).some(([k, v]) => JSON.stringify((k === 'questions' && typeof v === 'string' ? JSON.parse(v) : v) ?? null) !== JSON.stringify(row[k] ?? null));
       // An ended ad with new days, or one whose words changed, goes through the checks again.
       const state = changed || (a.state === 'ended' && (end === null || end >= today)) ? 'draft' : a.state;
       const cols = Object.entries({ ...set, ...(changed ? again : {}), state, ...(state === 'draft' && a.state !== 'draft' ? { reason: null, note: null } : {}) });
       await db.query(`UPDATE ads SET ${cols.map(([k], i) => `${k} = $${i + 2}`).join(', ')}, updated_at = $${cols.length + 2} WHERE id = $1`, [a.id, ...cols.map(([, v]) => v), ctx.now().toISOString()]);
-      return send(reply, a.id, x.userId);
-    });
-
-    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/ads/:id/picture', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      return null;
+    }
+    app.put<{ Params: { id: string }; Body: Record<string, unknown> }>('/v1/ads/:id', async (req, reply) => {
       const x = await forAd(req, reply);
       if (!x) return reply;
-      if (!adFormat(x.ad.format).headline || adFormat(x.ad.format).video === 'needed') return fail(reply, 'invalid', 'This ad uses the picture of what it promotes.', { field: 'data' });
-      if (typeof req.body?.data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
-      const seen = inspect(Uint8Array.from(Buffer.from(req.body.data, 'base64')));
-      if (seen.ok && Math.abs(seen.width / seen.height / shapeOf(x.ad.format) - 1) > R.picture.ratioRoom) return fail(reply, 'invalid', `This picture is the wrong shape. Crop it to ${adFormat(x.ad.format).shape}.`, { field: 'data' });
+      const said = await change(x, req.body ?? {});
+      return said ? fail(reply, 'invalid', said.message, { field: said.field }) : send(reply, x.ad.id, x.userId);
+    });
+
+    /** A picture of one shape (one photo is every shape), or of a card: checked, scanned, and the old one of the same goes. */
+    async function putPicture(req: FastifyRequest, reply: FastifyReply, x: { userId: string; ad: Ad }, card: Card | null, shape: string) {
+      const data = (req.body as { data?: unknown } | undefined)?.data;
+      if (typeof data !== 'string') return fail(reply, 'invalid', 'Choose a picture.', { field: 'data' });
+      const [w, h] = shape.split(':').map(Number) as [number, number];
+      const seen = inspect(Uint8Array.from(Buffer.from(data, 'base64')));
+      if (seen.ok && Math.abs(seen.width / seen.height / (w / h) - 1) > R.picture.ratioRoom) return fail(reply, 'invalid', `This picture is the wrong shape. Crop it to ${shape}.`, { field: 'data' });
       if (seen.ok && seen.width < R.picture.minWidth) return fail(reply, 'invalid', `This picture is too small. Choose one at least ${R.picture.minWidth} pixels wide.`, { field: 'data' });
-      const old = await db.query<{ id: string; user_id: string; file_key: string | null; sizes: string | null }>("SELECT id, user_id, file_key, sizes FROM profile_photos WHERE live_id = $1 AND kind = 'ad' AND status <> 'escalated'", [x.ad.id]);
-      const sent = await uploadPicture(ctx, scanner, reply, x.userId, 'ad', req.body.data, null, null, x.ad.id);
+      const live = card?.id ?? x.ad.id;
+      const old = await db.query<{ id: string; user_id: string; file_key: string | null; sizes: string | null }>("SELECT p.id, p.user_id, p.file_key, p.sizes FROM profile_photos p LEFT JOIN ad_pictures q ON q.photo_id = p.id WHERE p.live_id = $1 AND p.kind = 'ad' AND p.status <> 'escalated' AND (q.shape IS NULL OR q.shape = $2)", [live, shape]);
+      const sent = await uploadPicture(ctx, scanner, reply, x.userId, 'ad', data, null, null, live);
       if (reply.statusCode < 300) {
-        for (const p of old) await removePhoto(ctx, p);
+        const made = (await db.query<{ id: string }>("SELECT id FROM profile_photos WHERE live_id = $1 AND kind = 'ad' ORDER BY created_at DESC, id DESC LIMIT 1", [live]))[0];
+        if (made) await db.query('INSERT INTO ad_pictures (photo_id, ad_id, card_id, shape) VALUES ($1, $2, $3, $4) ON CONFLICT (photo_id) DO NOTHING', [made.id, x.ad.id, card?.id ?? null, shape]);
+        for (const p of old) if (p.id !== made?.id) await removePhoto(ctx, p);
         await db.query("UPDATE ads SET state = 'draft', updated_at = $2 WHERE id = $1", [x.ad.id, ctx.now().toISOString()]);
       }
       return sent;
-    });
-    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/ads/:id/picture', async (req, reply) => {
+    }
+    async function getPicture(req: FastifyRequest, reply: FastifyReply, adId: string, o: { shape?: string | null; card?: string | null }) {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const ad = await adById(db, req.params.id);
-      const p = ad ? await adPicture(db, ad.id) : null;
+      const ad = await adById(db, adId);
+      const p = ad ? await adPicture(db, ad.id, o) : null;
       const role = ad?.org_id ? await roleIn(db, ad.org_id, userId) : null;
       const theirs = role === 'owner' || role === 'admin';
       if (!ad || !p || p.status === 'escalated' || (!theirs && (ad.state !== 'running' || p.status !== 'shown'))) return none(reply) ?? reply;
-      return (await sendPicture(ctx, reply, p, Number(req.query.w))) ?? none(reply) ?? reply;
+      return (await sendPicture(ctx, reply, p, Number((req.query as { w?: string }).w))) ?? none(reply) ?? reply;
+    }
+    app.post<{ Params: { id: string }; Body: { data?: unknown; shape?: unknown } }>('/v1/ads/:id/picture', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const f = adFormat(x.ad.format);
+      if (!f.headline || f.video === 'needed' || f.cards || f.photos) return fail(reply, 'invalid', 'This ad uses the picture of what it promotes.', { field: 'data' });
+      const shape = typeof req.body?.shape === 'string' && shapesOf(x.ad.format).includes(req.body.shape) ? req.body.shape : f.shape;
+      return putPicture(req, reply, x, null, shape);
     });
+    app.get<{ Params: { id: string }; Querystring: { w?: string; shape?: string } }>('/v1/ads/:id/picture', async (req, reply) => getPicture(req, reply, req.params.id, { shape: req.query.shape ?? null }));
 
     app.post<{ Params: { id: string } }>('/v1/ads/:id/send', async (req, reply) => {
       const x = await forAd(req, reply);
@@ -284,7 +401,9 @@ export function adsModule(ctx: AppContext) {
       const { ad: a } = x;
       if (a.state === 'running' || a.state === 'team' || a.state === 'checking') return send(reply, a.id, x.userId);
       const pic = await adPicture(db, a.id);
-      const left = missing(a, !!pic && pic.status !== 'refused');
+      const cards = await cardsOf(db, a.id);
+      const cardPics = await Promise.all(cards.map((c) => adPicture(db, a.id, { card: c.id })));
+      const left = missing(a, !!pic && pic.status !== 'refused', cards.map((c, i) => ({ ...c, pictured: !!cardPics[i] && cardPics[i]!.status !== 'refused' })));
       if (left.length) return fail(reply, 'conflict', 'Something is still missing in this ad.', { field: left[0]! });
       if (a.format === 'mission' && (await moneyOf(db, a.org_id!, ctx.now())).leftMilli < missionFrom * MILLI && !(await db.query('SELECT 1 FROM ad_done WHERE ad_id = $1 LIMIT 1', [a.id])).length) return fail(reply, 'conflict', `A sponsored mission starts from $${missionFrom / 100}. Add money in Billing first; what isn’t used can go back.`, { field: 'money' });
       const now = ctx.now().toISOString();
@@ -312,29 +431,441 @@ export function adsModule(ctx: AppContext) {
       return n ? reply.send({ ok: true }) : fail(reply, 'conflict', 'There is no unused money that can go back by itself. YuhSupport can help.');
     });
 
+    // ---- Campaigns and ad sets (registers/ads.v1.json campaigns) ----
+
+    app.post<{ Body: { org?: unknown; name?: unknown; goal?: unknown; dailyCents?: unknown } }>('/v1/ads/campaigns', async (req, reply) => {
+      const m = await forOrg(req, reply, req.body?.org);
+      if (!m) return reply;
+      const b = req.body ?? {};
+      if (!isAdGoal(b.goal)) return fail(reply, 'invalid', 'Choose what the campaign is for.', { field: 'goal' });
+      if ((await db.query('SELECT 1 FROM ad_campaigns WHERE org_id = $1', [m.orgId])).length >= R.campaigns.perBusiness) return fail(reply, 'conflict', `A business can have up to ${R.campaigns.perBusiness} campaigns. Delete one first.`);
+      const daily = b.dailyCents === undefined || b.dailyCents === null ? null : b.dailyCents;
+      if (daily !== null && (!Number.isInteger(daily) || (daily as number) < leastDaily(m.band) || (daily as number) > L.dailyMaxCents)) return fail(reply, 'invalid', `A campaign can use from $${(leastDaily(m.band) / 100).toFixed(2)} a day.`, { field: 'dailyCents' });
+      const now = ctx.now();
+      const id = newId('adCampaign', now.getTime());
+      const name = cleanText(b.name, L.nameMax).replace(/\s+/g, ' ').slice(0, L.nameMax) || `Campaign ${dayOf(now)}`;
+      await db.query('INSERT INTO ad_campaigns (id, org_id, name, goal, daily_cents, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)', [id, m.orgId, name, b.goal, daily, now.toISOString()]);
+      const set = newId('adSet', now.getTime());
+      await db.query('INSERT INTO ad_sets (id, campaign_id, name, created_at) VALUES ($1, $2, $3, $4)', [set, id, name, now.toISOString()]);
+      return reply.status(201).send({ ok: true, id, set });
+    });
+    async function campaignFor(req: FastifyRequest, reply: FastifyReply, id: string) {
+      const c = (await db.query<{ id: string; org_id: string }>('SELECT id, org_id FROM ad_campaigns WHERE id = $1', [id]))[0];
+      const m = await forOrg(req, reply, c?.org_id ?? 'none');
+      return m && c ? { ...m, campaignId: c.id } : null;
+    }
+    app.put<{ Params: { id: string }; Body: { name?: unknown; dailyCents?: unknown; paused?: unknown } }>('/v1/ads/campaigns/:id', async (req, reply) => {
+      const x = await campaignFor(req, reply, req.params.id);
+      if (!x) return reply;
+      const b = req.body ?? {};
+      if (b.name !== undefined) {
+        const name = cleanText(b.name, L.nameMax).replace(/\s+/g, ' ');
+        if (!name) return fail(reply, 'invalid', `Give the campaign a name of up to ${L.nameMax} characters.`, { field: 'name' });
+        await db.query('UPDATE ad_campaigns SET name = $2 WHERE id = $1', [x.campaignId, name]);
+      }
+      if (b.dailyCents !== undefined) {
+        const d = b.dailyCents;
+        if (d !== null && (!Number.isInteger(d) || (d as number) < leastDaily(x.band) || (d as number) > L.dailyMaxCents)) return fail(reply, 'invalid', `A campaign can use from $${(leastDaily(x.band) / 100).toFixed(2)} a day.`, { field: 'dailyCents' });
+        await db.query('UPDATE ad_campaigns SET daily_cents = $2 WHERE id = $1', [x.campaignId, d]);
+      }
+      if (typeof b.paused === 'boolean') await db.query('UPDATE ad_campaigns SET paused = $2 WHERE id = $1', [x.campaignId, b.paused]);
+      await db.query('UPDATE ad_campaigns SET updated_at = $2 WHERE id = $1', [x.campaignId, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
+    });
+    app.delete<{ Params: { id: string } }>('/v1/ads/campaigns/:id', async (req, reply) => {
+      const x = await campaignFor(req, reply, req.params.id);
+      if (!x) return reply;
+      await db.query("UPDATE ads SET state = 'gone', key = NULL, updated_at = $2 WHERE campaign_id = $1", [x.campaignId, ctx.now().toISOString()]);
+      await db.query('DELETE FROM ad_campaigns WHERE id = $1', [x.campaignId]);
+      return reply.send({ ok: true });
+    });
+    app.post<{ Params: { id: string }; Body: { name?: unknown } }>('/v1/ads/campaigns/:id/sets', async (req, reply) => {
+      const x = await campaignFor(req, reply, req.params.id);
+      if (!x) return reply;
+      if ((await db.query('SELECT 1 FROM ad_sets WHERE campaign_id = $1', [x.campaignId])).length >= R.campaigns.setsPerCampaign) return fail(reply, 'conflict', `A campaign can have up to ${R.campaigns.setsPerCampaign} ad sets.`);
+      const id = newId('adSet', ctx.now().getTime());
+      await db.query('INSERT INTO ad_sets (id, campaign_id, name, created_at) VALUES ($1, $2, $3, $4)', [id, x.campaignId, cleanText(req.body?.name, L.nameMax).replace(/\s+/g, ' ') || 'Ad set', ctx.now().toISOString()]);
+      return reply.status(201).send({ ok: true, id });
+    });
+    // An ad set's choices of who, where, when and how often apply to every ad in it; each changed ad is checked again.
+    app.put<{ Params: { id: string }; Body: Record<string, unknown> }>('/v1/ads/sets/:id', async (req, reply) => {
+      const st = (await db.query<{ id: string; org_id: string }>('SELECT s.id, c.org_id FROM ad_sets s JOIN ad_campaigns c ON c.id = s.campaign_id WHERE s.id = $1', [req.params.id]))[0];
+      const m = await forOrg(req, reply, st?.org_id ?? 'none');
+      if (!m || !st) return reply;
+      const b = req.body ?? {};
+      if (typeof b.name === 'string' && cleanText(b.name, L.nameMax)) await db.query('UPDATE ad_sets SET name = $2 WHERE id = $1', [st.id, cleanText(b.name, L.nameMax).replace(/\s+/g, ' ')]);
+      const keys = ['countries', 'languages', 'topics', 'places', 'days', 'hours', 'cap', 'avoid', 'startsOn', 'endsOn'];
+      const body = Object.fromEntries(Object.entries(b).filter(([k]) => keys.includes(k)));
+      for (const a of await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.set_id = $1 AND a.state <> 'gone'`, [st.id])) {
+        const said = await change({ userId: m.userId, ad: a, band: m.band }, { ...body, ...(body.places && Array.isArray(body.places) ? { places: (body.places as string[]).filter((p) => (placesOf(a.format) as string[]).includes(p)) } : {}), ...(body.topics && Array.isArray(body.topics) ? { topics: (body.topics as string[]).filter((t) => topicsOf(a.format).includes(t)) } : {}) });
+        if (said) return fail(reply, 'invalid', said.message, { field: said.field });
+        // A running ad whose audience changed goes through the checks again by itself.
+        const now = await adById(db, a.id);
+        if (now?.state === 'draft' && a.state !== 'draft') {
+          await db.query("UPDATE ads SET state = 'checking', sent_at = $2, updated_at = $2 WHERE id = $1", [a.id, ctx.now().toISOString()]);
+          await settleAd(ctx, (await adById(db, a.id))!);
+        }
+      }
+      return reply.send({ ok: true });
+    });
+
+    // ---- Cards: a carousel's cards, a collection's items, a slideshow's photos ----
+
+    const cardKind = (a: Ad) => { const f = adFormat(a.format); return f.cards ? f.cards : f.items ? f.items : f.photos ? f.photos : null; };
+    app.post<{ Params: { id: string }; Body: { headline?: unknown; thing?: unknown; link?: unknown } }>('/v1/ads/:id/cards', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const k = cardKind(x.ad);
+      if (!k) return fail(reply, 'invalid', 'This kind of ad has no cards.');
+      const have = await cardsOf(db, x.ad.id);
+      if (have.length >= k.max) return fail(reply, 'conflict', `This kind of ad has up to ${k.max}.`);
+      const said = await cardBody(x.ad, req.body ?? {});
+      if ('message' in said) return fail(reply, 'invalid', said.message, { field: said.field });
+      const id = newId('adCard', ctx.now().getTime());
+      await db.query('INSERT INTO ad_cards (id, ad_id, n, headline, thing_kind, thing_id, link, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, x.ad.id, (have.at(-1)?.n ?? 0) + 1, said.headline, said.kind, said.thingId, said.link, ctx.now().toISOString()]);
+      await toDraft(x.ad.id);
+      return send(reply, x.ad.id, x.userId);
+    });
+    app.put<{ Params: { id: string; card: string }; Body: { headline?: unknown; thing?: unknown; link?: unknown; move?: unknown } }>('/v1/ads/:id/cards/:card', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const cards = await cardsOf(db, x.ad.id);
+      const c = cards.find((y) => y.id === req.params.card);
+      if (!c) return none(reply) ?? reply;
+      // Move up or down: the two cards change places.
+      if (req.body?.move === 'up' || req.body?.move === 'down') {
+        const i = cards.indexOf(c);
+        const o = cards[req.body.move === 'up' ? i - 1 : i + 1];
+        if (o) await db.transaction(async (tx) => {
+          await tx.query('UPDATE ad_cards SET n = -1 WHERE id = $1', [c.id]);
+          await tx.query('UPDATE ad_cards SET n = $2 WHERE id = $1', [o.id, c.n]);
+          await tx.query('UPDATE ad_cards SET n = $2 WHERE id = $1', [c.id, o.n]);
+        });
+      } else {
+        const said = await cardBody(x.ad, { headline: c.headline, ...(c.link ? { link: c.link } : c.thing_kind ? { thing: { kind: c.thing_kind, id: c.thing_id } } : {}), ...req.body });
+        if ('message' in said) return fail(reply, 'invalid', said.message, { field: said.field });
+        await db.query('UPDATE ad_cards SET headline = $2, thing_kind = $3, thing_id = $4, link = $5 WHERE id = $1', [c.id, said.headline, said.kind, said.thingId, said.link]);
+      }
+      await toDraft(x.ad.id);
+      return send(reply, x.ad.id, x.userId);
+    });
+    app.delete<{ Params: { id: string; card: string } }>('/v1/ads/:id/cards/:card', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      for (const p of await db.query<{ id: string; user_id: string; file_key: string | null; sizes: string | null }>("SELECT p.id, p.user_id, p.file_key, p.sizes FROM profile_photos p WHERE p.live_id = $1 AND p.kind = 'ad' AND p.status <> 'escalated'", [req.params.card])) await removePhoto(ctx, p);
+      await db.query('DELETE FROM ad_cards WHERE id = $1 AND ad_id = $2', [req.params.card, x.ad.id]);
+      await toDraft(x.ad.id);
+      return send(reply, x.ad.id, x.userId);
+    });
+    const toDraft = (id: string) => db.query("UPDATE ads SET state = 'draft', updated_at = $2 WHERE id = $1 AND state <> 'gone'", [id, ctx.now().toISOString()]);
+    async function cardBody(a: Ad, b: { headline?: unknown; thing?: unknown; link?: unknown }): Promise<{ headline: string; kind: AdThing | null; thingId: string | null; link: string | null } | { field: string; message: string }> {
+      const f = adFormat(a.format);
+      const max = f.cards?.headline ?? 40;
+      const headline = cleanText(b.headline ?? '', max).replace(/\s+/g, ' ');
+      if ([...headline].length > max) return { field: 'headline', message: `Keep each card’s headline under ${max} characters.` };
+      if (typeof b.link === 'string' && b.link) {
+        if (f.items) return { field: 'thing', message: 'A collection shows things of yours on YuhShi.' };
+        const url = allowedUrl(b.link.trim());
+        if (!url || !url.startsWith('https:')) return { field: 'link', message: 'Use the full address of a safe web page, starting with https.' };
+        return { headline, kind: 'link', thingId: null, link: url };
+      }
+      const t = b.thing as { kind?: unknown; id?: unknown } | null | undefined;
+      if (!t) return f.photos ? { headline, kind: null, thingId: null, link: null } : { field: 'thing', message: 'Choose what this card opens.' };
+      const kinds = f.items ? f.items.kinds : f.things;
+      if (typeof t.kind !== 'string' || typeof t.id !== 'string' || !kinds.includes(t.kind)) return { field: 'thing', message: 'Choose what this card opens.' };
+      const thing = await thingOf(db, t.kind as AdThing, t.id, ctx.now());
+      if (!thing || thing.owner !== a.maker_id || !thing.live) return { field: 'thing', message: 'Choose something of yours that everyone can open.' };
+      return { headline: headline || (f.items ? thing.title.slice(0, max) : ''), kind: t.kind as AdThing, thingId: t.id, link: null };
+    }
+    app.post<{ Params: { id: string; card: string }; Body: { data?: unknown } }>('/v1/ads/:id/cards/:card/picture', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const c = (await cardsOf(db, x.ad.id)).find((y) => y.id === req.params.card);
+      if (!c) return none(reply) ?? reply;
+      return putPicture(req, reply, x, c, adFormat(x.ad.format).shape);
+    });
+    app.get<{ Params: { id: string; card: string }; Querystring: { w?: string } }>('/v1/ads/:id/cards/:card/picture', async (req, reply) => getPicture(req, reply, req.params.id, { card: req.params.card }));
+
+    // ---- A/B test, the reach estimate ----
+
+    app.post<{ Params: { id: string }; Body: { keep?: unknown } }>('/v1/ads/:id/test', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const a = x.ad;
+      if (a.test_of || (await db.query("SELECT 1 FROM ads WHERE test_of = $1 AND state <> 'gone'", [a.id])).length) return fail(reply, 'conflict', 'This ad is already in a test.');
+      if ((await db.query("SELECT 1 FROM ads WHERE org_id = $1 AND state NOT IN ('gone', 'ended')", [a.org_id])).length >= L.adsPerBusiness) return fail(reply, 'conflict', `A business can have up to ${L.adsPerBusiness} ads. Delete one first.`);
+      const now = ctx.now();
+      const id = newId('ad', now.getTime());
+      // Version B starts as a copy of the words, cards and choices; its picture or video is chosen anew, to be tested.
+      await db.query(`INSERT INTO ads (id, org_id, maker_id, name, format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, key, created_at, updated_at,
+                        campaign_id, set_id, places, days, hours, cap, avoid, test_of, test_keep, button, fields, questions, privacy_url)
+                      SELECT $2, org_id, $3, left(name || ' · B', ${L.nameMax}), format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, $4, $5, $5,
+                        campaign_id, set_id, places, days, hours, cap, avoid, id, $6, button, fields, questions, privacy_url FROM ads WHERE id = $1`, [a.id, id, x.userId, newKey(), now.toISOString(), req.body?.keep === true]);
+      for (const c of await cardsOf(db, a.id)) await db.query('INSERT INTO ad_cards (id, ad_id, n, headline, thing_kind, thing_id, link, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [newId('adCard', now.getTime()), id, c.n, c.headline, c.thing_kind, c.thing_id, c.link, now.toISOString()]);
+      await db.query('UPDATE ads SET test_keep = $2 WHERE id = $1', [a.id, req.body?.keep === true]);
+      return send(reply, id, x.userId);
+    });
+    app.get<{ Params: { id: string } }>('/v1/ads/:id/estimate', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const a = x.ad;
+      const now = ctx.now();
+      // Members who could see an ad: Free, past their first week, active in the last 7 days, in its countries and languages.
+      const n = Number((await db.query<{ n: string | number }>(
+        `SELECT count(*) AS n FROM users u WHERE u.pass_plan = 'free' AND u.created_at < $1 AND EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id AND s.revoked_at IS NULL AND (s.created_at > $2 OR s.expires_at > $6)) AND (cardinality($3::text[]) = 0 OR u.country = ANY($3)) AND (cardinality($4::text[]) = 0 OR u.languages && $4)
+           AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = $5 AND p.user_id = u.id)`,
+        [new Date(now.getTime() - R.newMemberDays * DAY).toISOString(), new Date(now.getTime() - 7 * DAY).toISOString(), a.countries, a.languages, a.org_id, now.toISOString()]))[0]?.n ?? 0);
+      const share = 1;
+      const unit = unitMilli(a.pay_by, a.bid_cents, share);
+      const most = unit ? Math.floor((a.daily_cents * MILLI) / unit) * (a.pay_by === 'views' ? 1000 : 1) : 0;
+      return reply.send({ ok: true, people: roundReach(n), most, payBy: a.pay_by, tapRate: tapShare(0, 0) });
+    });
+
+    // ---- Lead forms (registers/ads.v1.json leads) ----
+
+    app.post<{ Params: { id: string }; Body: { answers?: unknown } }>('/v1/ads/shows/:id/lead', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      if (!isId(req.params.id, 'adShow')) return none(reply) ?? reply;
+      const sh = (await db.query<{ ad_id: string }>('SELECT ad_id FROM ad_shows WHERE id = $1', [req.params.id]))[0];
+      const a = sh ? await adById(db, sh.ad_id) : null;
+      if (!a || a.state !== 'running' || !adFormat(a.format).form || !a.org_id) return none(reply) ?? reply;
+      const given = (req.body?.answers ?? {}) as Record<string, unknown>;
+      const allowed = [...a.fields, ...a.questions.map((q) => q.id)];
+      const answers: Record<string, string> = {};
+      for (const [k, v] of Object.entries(given)) {
+        if (!allowed.includes(k) || typeof v !== 'string') return fail(reply, 'invalid', 'This form doesn’t ask that.', { field: k });
+        const t = cleanText(v, R.leads.answerMax).replace(/\s+/g, ' ');
+        if (!t) continue;
+        if (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t)) return fail(reply, 'invalid', 'Check the email address.', { field: k });
+        if (k === 'phone' && !/^\+?[0-9 ()-]{6,20}$/.test(t)) return fail(reply, 'invalid', 'Check the phone number.', { field: k });
+        // Never more than a form is for: no card, bank or ID numbers in any answer.
+        if (labelsForText(t).includes('payment-details') || labelsForText(t).includes('sensitive-numbers')) return fail(reply, 'invalid', 'Answers can’t hold card, bank or ID numbers.', { field: k });
+        answers[k] = t;
+      }
+      if (!Object.keys(answers).length) return fail(reply, 'invalid', 'Answer at least one question, or close the form.', { field: allowed[0] ?? 'answers' });
+      const now = ctx.now();
+      const id = newId('adLead', now.getTime());
+      const saved = await db.transaction(async (tx) => {
+        const r = await tx.query('INSERT INTO ad_leads (id, ad_id, org_id, user_id, answers, at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (ad_id, user_id) DO NOTHING RETURNING id', [id, a.id, a.org_id, userId, JSON.stringify(answers), now.toISOString()]);
+        if (!r.length) return false;
+        await countResult(tx, a, req.params.id, 'leads', now);
+        return true;
+      });
+      if (!saved) return fail(reply, 'conflict', 'You already sent this form. You can see or delete it in Forms you sent.');
+      if (a.maker_id) await notify(db, { userId: a.maker_id, kind: 'ad-lead', subject: `ad:${a.id}`, now });
+      return reply.status(201).send({ ok: true, id });
+    });
+    const leadRows = (adId: string) => db.query<{ id: string; answers: Record<string, string>; at: string | Date }>('SELECT id, answers, at FROM ad_leads WHERE ad_id = $1 ORDER BY at DESC LIMIT 5000', [adId]);
+    app.get<{ Params: { id: string } }>('/v1/ads/:id/leads', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const rows = await leadRows(x.ad.id);
+      return reply.header('cache-control', 'private, no-store').send({ ok: true, fields: x.ad.fields, questions: x.ad.questions, keepDays: R.leads.keepDays, leads: rows.map((r) => ({ id: r.id, answers: r.answers, at: new Date(r.at).toISOString() })) });
+    });
+    app.get<{ Params: { id: string } }>('/v1/ads/:id/leads.csv', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const cols = [...x.ad.fields, ...x.ad.questions.map((q) => q.id)];
+      const head = [...x.ad.fields, ...x.ad.questions.map((q) => q.q), 'sent'];
+      // A cell that starts like a formula is written as words, so a spreadsheet never runs it.
+      const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`;
+      const lines = [head.map(cell).join(','), ...(await leadRows(x.ad.id)).map((r) => [...cols.map((c) => r.answers[c] ?? ''), new Date(r.at).toISOString()].map(cell).join(','))];
+      return reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="yuhads-leads-${x.ad.id}.csv"`).header('cache-control', 'private, no-store').send(`\uFEFF${lines.join('\r\n')}\r\n`);
+    });
+    app.delete<{ Params: { id: string; lead: string } }>('/v1/ads/:id/leads/:lead', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      await db.query('DELETE FROM ad_leads WHERE id = $1 AND ad_id = $2', [req.params.lead, x.ad.id]);
+      return reply.send({ ok: true });
+    });
+    // The forms someone sent: they see each one and can delete it, for the business too.
+    app.get('/v1/me/ad-forms', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const rows = await db.query<{ id: string; answers: Record<string, string>; at: string | Date; org: string; headline: string; fields: string[]; questions: Array<{ id: string; q: string }> }>('SELECT l.id, l.answers, l.at, o.name AS org, a.headline, a.fields, a.questions FROM ad_leads l JOIN orgs o ON o.id = l.org_id JOIN ads a ON a.id = l.ad_id WHERE l.user_id = $1 ORDER BY l.at DESC', [userId]);
+      return reply.header('cache-control', 'private, no-store').send({ ok: true, keepDays: R.leads.keepDays, forms: rows.map((r) => ({ id: r.id, by: r.org, headline: r.headline, at: new Date(r.at).toISOString(), answers: Object.entries(r.answers).map(([k, v]) => ({ field: k, question: r.questions.find((q) => q.id === k)?.q ?? null, answer: v })) })) });
+    });
+    app.delete<{ Params: { id: string } }>('/v1/me/ad-forms/:id', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      await db.query('DELETE FROM ad_leads WHERE id = $1 AND user_id = $2', [req.params.id, userId]);
+      return reply.send({ ok: true });
+    });
+
+    // ---- Conversations: Ask the business and message ads (registers/ads.v1.json talks) ----
+
+    const lines = (ask: string) => db.query<{ id: string; by_business: boolean; words: string; at: string | Date }>('SELECT id, by_business, words, at FROM ad_ask_lines WHERE ask_id = $1 ORDER BY at, id', [ask]);
+    async function addLine(reply: FastifyReply, ask: { id: string; ad_id: string; asker_id: string }, by: { business: boolean; userId: string }, raw: unknown) {
+      const max = by.business ? R.ask.answerMax : R.ask.askMax;
+      const words = cleanText(raw, max).replace(/\s+/g, ' ');
+      if ([...words].length < 1 || [...words].length > max) return fail(reply, 'invalid', `Write up to ${max} characters.`, { field: 'words' });
+      if (offPlatform(words)) return fail(reply, 'invalid', 'Messages can’t share phone numbers, addresses, other apps or payment details. You meet on YuhShi.', { field: 'words' });
+      if ((await lines(ask.id)).length >= R.talks.linesMax) return fail(reply, 'conflict', 'This conversation is full. Start a new one from the ad.');
+      const now = ctx.now();
+      await db.query('INSERT INTO ad_ask_lines (id, ask_id, by_business, user_id, words, at) VALUES ($1, $2, $3, $4, $5, $6)', [newId('adLine', now.getTime()), ask.id, by.business, by.userId, words, now.toISOString()]);
+      await db.query('UPDATE ad_asks SET last_at = $2, seen_by_asker = $3 WHERE id = $1', [ask.id, now.toISOString(), !by.business]);
+      const ad = await adById(db, ask.ad_id);
+      if (by.business) await notify(db, { userId: ask.asker_id, kind: 'ad-reply', subject: `ask:${ask.id}`, now });
+      else if (ad?.maker_id) await notify(db, { userId: ad.maker_id, kind: 'ad-asked', subject: `ad:${ask.ad_id}`, now });
+      return reply.status(201).send({ ok: true });
+    }
+    app.post<{ Params: { ask: string }; Body: { words?: unknown } }>('/v1/ads/asks/:ask/lines', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const k = (await db.query<{ id: string; ad_id: string; asker_id: string }>('SELECT id, ad_id, asker_id FROM ad_asks WHERE id = $1 AND asker_id = $2', [req.params.ask, userId]))[0];
+      if (!k) return none(reply) ?? reply;
+      return addLine(reply, k, { business: false, userId }, req.body?.words);
+    });
+    app.post<{ Params: { id: string; ask: string }; Body: { words?: unknown } }>('/v1/ads/:id/asks/:ask/lines', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const k = (await db.query<{ id: string; ad_id: string; asker_id: string; answer: string | null }>('SELECT id, ad_id, asker_id, answer FROM ad_asks WHERE id = $1 AND ad_id = $2', [req.params.ask, x.ad.id]))[0];
+      if (!k) return none(reply) ?? reply;
+      return addLine(reply, k, { business: true, userId: x.userId }, req.body?.words);
+    });
+    // Every conversation someone started with a business, newest first.
+    app.get('/v1/me/ad-talks', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const rows = await db.query<{ id: string; words: string; org: string; at: string | Date; seen: boolean }>('SELECT k.id, k.words, o.name AS org, coalesce(k.last_at, k.answered_at, k.asked_at) AS at, k.seen_by_asker AS seen FROM ad_asks k JOIN orgs o ON o.id = k.org_id WHERE k.asker_id = $1 ORDER BY 4 DESC LIMIT 100', [userId]);
+      return reply.header('cache-control', 'private, no-store').send({ ok: true, talks: rows.map((r) => ({ id: r.id, words: r.words, by: r.org, at: new Date(r.at).toISOString(), fresh: !r.seen })) });
+    });
+
+    // ---- Saved ads ----
+
+    app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/ads/:id/save', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      if (!isId(req.params.id, 'ad')) return none(reply) ?? reply;
+      if (req.body?.on === false) await db.query('DELETE FROM ad_saved WHERE user_id = $1 AND ad_id = $2', [userId, req.params.id]);
+      else if ((await db.query("SELECT 1 FROM ads WHERE id = $1 AND state = 'running'", [req.params.id])).length) await db.query('INSERT INTO ad_saved (user_id, ad_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [userId, req.params.id, ctx.now().toISOString()]);
+      return reply.send({ ok: true, on: req.body?.on !== false });
+    });
+    app.get('/v1/me/saved-ads', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const now = ctx.now();
+      const rows = await db.query<Ad & { org: string }>(`SELECT ${AD}, o.name AS org FROM ad_saved v JOIN ads a ON a.id = v.ad_id JOIN orgs o ON o.id = a.org_id WHERE v.user_id = $1 AND a.state = 'running' AND a.key IS NOT NULL ORDER BY v.at DESC LIMIT 50`, [userId]);
+      const out = [];
+      for (const a of rows) {
+        // Opened again from the list: counted like any show, at the lowest price.
+        const show = newId('adShow', now.getTime());
+        await db.query('INSERT INTO ad_shows (id, ad_id, who, pay_by, milli, at, place) VALUES ($1, $2, $3, $4, $5, $6, $7)', [show, a.id, whoOf(a.key!, userId), a.pay_by, unitMilli(a.pay_by, lowestCents(a.pay_by), 1), now.toISOString(), 'saved']);
+        out.push(await shown(a, a.org, show, 'saved', null, userId));
+      }
+      return reply.header('cache-control', 'private, no-store').send({ ok: true, ads: out });
+    });
+
+    // ---- In-stream ads in a creator's long video (registers/ads.v1.json instream) ----
+
+    async function streamable(videoId: string, userId: string): Promise<{ ok: boolean; why: string | null; on: boolean; at: number | null; seconds: number }> {
+      // A posted video's sound has already passed the copyright check (rule 44): a post with an open section is refused.
+      const v = (await db.query<{ owner_id: string; status: string; visibility: string; format: string; seconds: number; ads_in: boolean; ads_at: number | null; adult: boolean }>(
+        'SELECT v.owner_id, v.status, v.visibility, v.format, v.seconds, v.ads_in, v.ads_at, (u.age_checked_at IS NOT NULL) AS adult FROM video_posts v JOIN users u ON u.id = v.owner_id WHERE v.id = $1 AND v.deleted_at IS NULL AND v.removed_at IS NULL', [videoId]))[0];
+      if (!v || v.owner_id !== userId) return { ok: false, why: 'notYours', on: false, at: null, seconds: 0 };
+      const why = !v.adult ? 'age' : v.format === 'lessons' || v.format === 'yarns' ? 'kind' : v.seconds < R.places.instream.minSeconds ? 'short' : v.status !== 'posted' || v.visibility !== 'everyone' ? 'notPublic' : null;
+      return { ok: !why, why, on: v.ads_in && !why, at: v.ads_at, seconds: Math.round(v.seconds) };
+    }
+    app.get<{ Params: { id: string } }>('/v1/videos/:id/ads-in', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const s2 = await streamable(req.params.id, userId);
+      if (s2.why === 'notYours') return none(reply) ?? reply;
+      return reply.send({ ok: true, can: s2.ok, why: s2.why, on: s2.on, at: s2.at, seconds: s2.seconds, share: R.instream.creatorShare });
+    });
+    app.put<{ Params: { id: string }; Body: { on?: unknown; at?: unknown } }>('/v1/videos/:id/ads-in', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId) return reply;
+      const s2 = await streamable(req.params.id, userId);
+      if (s2.why === 'notYours') return none(reply) ?? reply;
+      if (req.body?.on === true && !s2.ok) return fail(reply, 'conflict', s2.why === 'short' ? `Ads come only in videos of ${R.places.instream.minSeconds / 60} minutes or more.` : s2.why === 'age' ? 'Earning from ads needs the age check first.' : s2.why === 'kind' ? 'YuhLessons and YuhYarns never have ads inside them.' : 'Post it for everyone first.');
+      const at = req.body?.at === null ? null : Number.isInteger(req.body?.at) && (req.body!.at as number) > 30 && (req.body!.at as number) < s2.seconds - 30 ? (req.body!.at as number) : s2.at;
+      await db.query('UPDATE video_posts SET ads_in = $2, ads_at = $3 WHERE id = $1', [req.params.id, req.body?.on === true, at]);
+      return reply.send({ ok: true, on: req.body?.on === true, at });
+    });
+    // Where a player puts its in-stream breaks: only for a video whose creator switched them on.
+    app.get<{ Params: { id: string } }>('/v1/videos/:id/ad-breaks', async (req, reply) => {
+      const v = (await db.query<{ seconds: number; ads_in: boolean; ads_at: number | null; format: string }>("SELECT seconds, ads_in, ads_at, format FROM video_posts WHERE id = $1 AND status = 'posted' AND visibility = 'everyone' AND deleted_at IS NULL", [req.params.id]))[0];
+      return reply.header('cache-control', 'public, max-age=300').send({ ok: true, breaks: v && v.ads_in && v.format !== 'lessons' ? instreamBreaks(v.seconds, v.ads_at) : [] });
+    });
+
+    // ---- The public Ads Library (registers/ads.v1.json library): every ad and who paid, never numbers about people ----
+
+    app.get<{ Querystring: { q?: string; country?: string; cursor?: string } }>('/v1/public/ads', async (req, reply) => {
+      const now = ctx.now();
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+      const country = typeof req.query.country === 'string' && isCountryCode(req.query.country) ? req.query.country : null;
+      const before = typeof req.query.cursor === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(req.query.cursor) ? req.query.cursor : null;
+      const rows = await db.query<Ad & { org: string }>(
+        `SELECT ${AD}, o.name AS org FROM ads a JOIN orgs o ON o.id = a.org_id
+          WHERE a.decided_at IS NOT NULL AND (a.state = 'running' OR (a.state = 'ended' AND a.updated_at > $1)) AND ($2 = '' OR o.name ILIKE '%' || $2 || '%' OR a.headline ILIKE '%' || $2 || '%')
+            AND ($3::text IS NULL OR a.countries = '{}' OR $3 = ANY(a.countries)) AND ($4::timestamptz IS NULL OR a.decided_at < $4)
+          ORDER BY a.decided_at DESC LIMIT 30`,
+        [new Date(now.getTime() - R.library.keepDays * DAY).toISOString(), q.replace(/[%_\\]/g, ''), country, before]);
+      const items = await Promise.all(rows.map(async (a) => {
+        const pic = await adPicture(db, a.id);
+        const thing = a.thing_kind && a.thing_kind !== 'link' && a.thing_id && !['form', 'talk', 'shop'].includes(a.thing_kind) ? await thingOf(db, a.thing_kind, a.thing_id, now) : null;
+        return {
+          id: a.id, by: a.org, format: a.format, headline: a.headline || thing?.title || '', words: a.words, lang: a.lang, since: new Date(a.decided_at!).toISOString(), running: a.state === 'running' && !a.paused,
+          countries: a.countries, places: a.places.length ? a.places : placesOf(a.format), picture: pic && pic.status === 'shown' ? `/v1/public/ads/${a.id}/picture` : null, video: a.video_id, host: a.link_host,
+        };
+      }));
+      return reply.header('cache-control', 'public, max-age=300').send({ ok: true, ads: items, next: rows.length === 30 ? new Date(rows.at(-1)!.decided_at!).toISOString() : null });
+    });
+    app.get<{ Params: { id: string }; Querystring: { w?: string } }>('/v1/public/ads/:id/picture', async (req, reply) => {
+      const a = await adById(db, req.params.id);
+      const p = a && a.decided_at && (a.state === 'running' || a.state === 'ended') ? await adPicture(db, a.id) : null;
+      if (!p || p.status !== 'shown') return none(reply) ?? reply;
+      return (await sendPicture(ctx, reply, p, Number(req.query.w) || 720)) ?? none(reply) ?? reply;
+    });
+
     // ---- One ad for one place ----
 
-    app.post<{ Body: { place?: unknown; country?: unknown; topic?: unknown; query?: unknown; lang?: unknown; space?: unknown } }>('/v1/ads/one', async (req, reply) => {
+    /** What the app needs to draw an ad, for every kind: never where files are kept, never anything about who sees it. */
+    async function shown(a: Ad, org: string, show: string, place: AdPlace | 'saved', ask: { topic: string | null } | null, userId?: string) {
+      const f = adFormat(a.format);
+      const now = ctx.now();
+      const v = a.video_id ? await videoOf(db, a, a.video_id) : null;
+      const size = (c: { bytes: number; height?: number } | null | undefined) => (c ? { bytes: c.bytes, height: c.height ?? 0 } : null);
+      const moving = v ? { ...v, copies: { main: size(v.copies.main), small: size(v.copies.small) } } : null;
+      const title = f.own && a.thing_kind && a.thing_id && a.thing_kind !== 'shop' ? ((await thingOf(db, a.thing_kind, a.thing_id, now))?.title ?? null) : null;
+      // One photo in every shape: the shape this place shows, else the ad's first.
+      const shape = place === 'saved' ? f.shape : shapeAt(a.format, place);
+      const cards = f.cards || f.items || f.photos ? await cardsOf(db, a.id) : [];
+      const cardOut = await Promise.all(cards.map(async (c) => {
+        const t = c.thing_kind && c.thing_kind !== 'link' && c.thing_id ? await thingOf(db, c.thing_kind, c.thing_id, now) : null;
+        const pic = f.items ? null : await adPicture(db, a.id, { card: c.id });
+        return { id: c.id, headline: c.headline || t?.title || '', thing: { kind: c.thing_kind, id: c.thing_id }, host: c.link ? new URL(c.link).hostname.replace(/^www\./, '') : null, picture: pic && pic.status === 'shown' ? `/v1/ads/${a.id}/cards/${c.id}/picture` : null };
+      }));
+      // A shop: up to four of the maker's items, the ones on this place's topic first.
+      const items = a.format === 'shop' && a.maker_id ? (await db.query<{ id: string }>("SELECT id FROM market_listings WHERE owner_id = $1 AND live IS NOT NULL AND paused_at IS NULL AND taken_down_at IS NULL AND state <> 'removed' ORDER BY (category = $2) DESC, listed_at DESC LIMIT $3", [a.maker_id, ask?.topic ?? '', f.shopItems ?? 4])).map((r) => r.id) : [];
+      // A boosted post plays the maker's own video itself.
+      const boosted = a.format === 'boost' && a.thing_id ? (await db.query<{ id: string; title: string | null; seconds: number; width: number; height: number; copies: { main: { bytes: number; height?: number }; small?: { bytes: number; height?: number } | null } }>("SELECT id, coalesce(title, description) AS title, seconds, width, height, copies FROM video_posts WHERE id = $1 AND status = 'posted' AND visibility = 'everyone'", [a.thing_id]))[0] ?? null : null;
+      const sent = userId && f.form ? (await db.query('SELECT 1 FROM ad_leads WHERE ad_id = $1 AND user_id = $2', [a.id, userId])).length > 0 : false;
+      const saved = userId ? (await db.query('SELECT 1 FROM ad_saved WHERE ad_id = $1 AND user_id = $2', [a.id, userId])).length > 0 : false;
+      return {
+        show, id: a.id, format: a.format, by: org, lang: a.lang, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host,
+        ...(a.tag ? { tag: a.tag, reward: a.reward } : {}), ...(moving ? { video: { id: moving.id, seconds: moving.seconds, aspect: moving.aspect, copies: moving.copies } } : {}),
+        picture: f.headline && !f.cards && !f.photos ? `/v1/ads/${a.id}/picture?shape=${encodeURIComponent(shape)}` : null, shape,
+        ...(cards.length ? { cards: cardOut } : {}), ...(items.length ? { items } : {}), ...(f.photos ? { secondsEach: f.photos.secondsEach } : {}),
+        ...(boosted ? { boosted: { id: boosted.id, title: boosted.title ?? '', seconds: boosted.seconds, aspect: boosted.width / boosted.height, copies: { main: size(boosted.copies.main), small: size(boosted.copies.small) } } } : {}),
+        ...(a.button ? { button: a.button } : {}), ...(f.form ? { form: { fields: a.fields, questions: a.questions, privacy: a.privacy_url, sent } } : {}), ...(f.skipAfter ? { skipAfter: f.skipAfter } : {}), saved,
+        why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? (ask?.topic ?? null) : null, search: a.format === 'search', hour: a.hours.length > 0 || a.days.length > 0 },
+      };
+    }
+    app.post<{ Body: { place?: unknown; country?: unknown; topic?: unknown; query?: unknown; lang?: unknown; space?: unknown; hour?: unknown; weekday?: unknown; video?: unknown } }>('/v1/ads/one', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
       const b = req.body ?? {};
       if (!isAdPlace(b.place)) return fail(reply, 'invalid', 'This place has no ads.');
       const text = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
-      const ask = { place: b.place, country: typeof b.country === 'string' && isCountryCode(b.country) ? b.country : null, topic: text(b.topic, 40), query: text(b.query, 80), lang: text(b.lang, 12) ?? 'en', space: typeof b.space === 'string' && isId(b.space, 'space') ? b.space : null };
+      const int = (v: unknown, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : null);
+      const ask = { place: b.place, country: typeof b.country === 'string' && isCountryCode(b.country) ? b.country : null, topic: text(b.topic, 40), query: text(b.query, 80), lang: text(b.lang, 12) ?? 'en', space: typeof b.space === 'string' && isId(b.space, 'space') ? b.space : null, hour: int(b.hour, 0, 23), weekday: int(b.weekday, 0, 6), video: typeof b.video === 'string' && isId(b.video, 'video') ? b.video : null };
       const got = await pickAd(ctx, userId, ask);
       // No paid ad: a list place may show one of YuhShi's own, never to someone who has no ads (registers/ads.v1.json house).
       if (!got) return reply.send({ ok: true, ad: null, house: await houseCard(ctx, userId, ask.place) });
-      const a = got.ad;
-      const f = adFormat(a.format);
-      const v = a.video_id ? await videoOf(db, a, a.video_id) : null;
-      // Only what the player needs: how big each copy is, never where it is kept.
-      const size = (c: { bytes: number; height?: number } | null | undefined) => (c ? { bytes: c.bytes, height: c.height ?? 0 } : null);
-      const moving = v ? { ...v, copies: { main: size(v.copies.main), small: size(v.copies.small) } } : null;
-      const title = f.own && a.thing_kind && a.thing_id ? ((await thingOf(db, a.thing_kind, a.thing_id, ctx.now()))?.title ?? null) : null;
-      return reply.header('cache-control', 'private, no-store').send({
-        ok: true,
-        ad: { show: got.show, id: a.id, format: a.format, by: got.org, lang: a.lang, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host, ...(a.tag ? { tag: a.tag, reward: a.reward } : {}), ...(moving ? { video: { id: moving.id, seconds: moving.seconds, aspect: moving.aspect, copies: moving.copies } } : {}), why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? ask.topic : null, search: a.format === 'search' } },
-      });
+      return reply.header('cache-control', 'private, no-store').send({ ok: true, ad: await shown(got.ad, got.org, got.show, ask.place, ask, userId) });
     });
     app.post<{ Params: { id: string }; Body: { did?: unknown } }>('/v1/ads/shows/:id', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
@@ -359,16 +890,22 @@ export function adsModule(ctx: AppContext) {
       if (offPlatform(words)) return fail(reply, 'invalid', 'Questions can’t share phone numbers, addresses, other apps or payment details. The business answers you here.', { field: 'words' });
       const lang = typeof req.body?.lang === 'string' && (languageCodes as readonly string[]).includes(req.body.lang) ? req.body.lang : 'en';
       const id = newId('adAsk', ctx.now().getTime());
-      await db.query('INSERT INTO ad_asks (id, ad_id, org_id, asker_id, words, lang, asked_at) VALUES ($1, $2, $3, $4, $5, $6, $7)', [id, s.ad_id, s.org_id, userId, words, lang, ctx.now().toISOString()]);
       const ad = await adById(db, s.ad_id);
+      const country = (await db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
+      // A conversation started: a result of a message ad, paid for when the ad is paid that way.
+      await db.transaction(async (tx) => {
+        await tx.query('INSERT INTO ad_asks (id, ad_id, org_id, asker_id, words, lang, asked_at, country, last_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $7)', [id, s.ad_id, s.org_id, userId, words, lang, ctx.now().toISOString(), country]);
+        if (ad) await countResult(tx, ad, req.params.id, 'messages', ctx.now());
+      });
       if (ad?.maker_id) await notify(db, { userId: ad.maker_id, kind: 'ad-asked', subject: `ad:${s.ad_id}`, now: ctx.now() });
       return reply.send({ ok: true, id });
     });
     app.get<{ Params: { id: string } }>('/v1/ads/:id/asks', async (req, reply) => {
       const x = await forAd(req, reply);
       if (!x) return reply;
-      const rows = await db.query<{ id: string; words: string; lang: string; answer: string | null; asked_at: string | Date; answered_at: string | Date | null }>('SELECT id, words, lang, answer, asked_at, answered_at FROM ad_asks WHERE ad_id = $1 ORDER BY answer IS NULL DESC, asked_at DESC LIMIT 100', [x.ad.id]);
-      return reply.send({ ok: true, asks: rows.map((r) => ({ id: r.id, words: r.words, lang: r.lang, answer: r.answer, askedAt: new Date(r.asked_at).toISOString(), answeredAt: r.answered_at ? new Date(r.answered_at).toISOString() : null })) });
+      const rows = await db.query<{ id: string; words: string; lang: string; answer: string | null; asked_at: string | Date; answered_at: string | Date | null; country: string | null }>('SELECT id, words, lang, answer, asked_at, answered_at, country FROM ad_asks WHERE ad_id = $1 ORDER BY answer IS NULL DESC, coalesce(last_at, asked_at) DESC LIMIT 100', [x.ad.id]);
+      const out = await Promise.all(rows.map(async (r) => ({ id: r.id, words: r.words, lang: r.lang, answer: r.answer, country: r.country, askedAt: new Date(r.asked_at).toISOString(), answeredAt: r.answered_at ? new Date(r.answered_at).toISOString() : null, lines: (await lines(r.id)).map((l) => ({ id: l.id, business: l.by_business, words: l.words, at: new Date(l.at).toISOString() })) })));
+      return reply.send({ ok: true, asks: out });
     });
     app.post<{ Params: { id: string; ask: string }; Body: { answer?: unknown } }>('/v1/ads/:id/asks/:ask', async (req, reply) => {
       const x = await forAd(req, reply);
@@ -387,7 +924,8 @@ export function adsModule(ctx: AppContext) {
       if (!userId) return reply;
       const r = (await db.query<{ words: string; answer: string | null; org: string; ad_id: string }>('SELECT k.words, k.answer, o.name AS org, k.ad_id FROM ad_asks k JOIN orgs o ON o.id = k.org_id WHERE k.id = $1 AND k.asker_id = $2', [req.params.ask, userId]))[0];
       if (!r) return none(reply) ?? reply;
-      return reply.send({ ok: true, ask: { words: r.words, answer: r.answer, by: r.org } });
+      await db.query('UPDATE ad_asks SET seen_by_asker = true WHERE id = $1', [req.params.ask]);
+      return reply.send({ ok: true, ask: { id: req.params.ask, words: r.words, answer: r.answer, by: r.org, lines: (await lines(req.params.ask)).map((l) => ({ id: l.id, business: l.by_business, words: l.words, at: new Date(l.at).toISOString() })) } });
     });
     // A YuhSpace's owner switches ads in its feed on or off (off by default).
     app.put<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/spaces/:id/ads', async (req, reply) => {
@@ -459,7 +997,7 @@ export function adsModule(ctx: AppContext) {
         if (checks.some((c) => c.state === 'fix')) return fail(reply, 'conflict', 'A check says this has to change first. Decline it with the reason.');
         const pic = await adPicture(db, a.id);
         if (pic?.status === 'checking') return fail(reply, 'conflict', 'Its picture is still being checked. Try again in a minute.');
-        await db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE live_id = $1 AND kind = 'ad' AND status = 'held'", [a.id, now.toISOString()]);
+        await db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE (live_id = $1 OR live_id IN (SELECT id FROM ad_cards WHERE ad_id = $1)) AND kind = 'ad' AND status = 'held'", [a.id, now.toISOString()]);
         await db.query("UPDATE ads SET state = 'running', checks = $2, reason = NULL, note = NULL, decided_at = $3, link_at = $3 WHERE id = $1", [a.id, JSON.stringify(checks.map((c) => ({ id: c.id, state: 'ok' }))), now.toISOString()]);
       } else await db.query("UPDATE ads SET state = 'declined', reason = $2, note = $3, decided_at = $4 WHERE id = $1", [a.id, reason, note || null, now.toISOString()]);
       await db.query('INSERT INTO ad_decisions (ad_id, did, reason, note, by_id, at) VALUES ($1, $2, $3, $4, $5, $6)', [a.id, did === 'decline' && a.state === 'running' ? 'stop' : did, did === 'decline' ? reason : null, note || null, staff, now.toISOString()]);

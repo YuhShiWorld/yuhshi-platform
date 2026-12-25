@@ -213,7 +213,8 @@ export const ecosystemPrices = {
     integration: 'negotiated',
   },
   /** YuhAds: contextual only, for Free members; floors for the auction. */
-  ads: { cpmFloor: 600, cpcFloor: 30, minDaily: 500 },
+  // Per lead and per conversation started (owner, 2026-12-25: "Approved", paying per result like Facebook's Leads and Messages goals).
+  ads: { cpmFloor: 600, cpcFloor: 30, minDaily: 500, cplFloor: 100, cpmsgFloor: 50, creatorShareInStream: 0.55 },
   /** YuhCampaign: brand fee; the creator pays their YuhWork rate by plan. */
   campaign: {
     brandFeePercent: 8,

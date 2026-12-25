@@ -2,12 +2,12 @@
  "id": "ads",
  "version": 1,
  "decided": "Build split M1 to M5 (owner, 2026-12-23), session M5. The approved boards YuhAds on \"Content layouts\" (owner, 2026-12-08: \"Great all previews approved\") and its page Ads, support and automations; prices (owner, 2026-12-08: \"Approve\"), in @yuhshi/contracts ecosystemPrices.ads; one short ad between YuhHop matches for Free (owner, 2026-12-09). Nothing here changes a price.",
- "rule": "Every ad says \"Ad\" and is chosen only by the place it shows in, the country, the language and the topic of what is open now. Nothing about a person is used or kept to choose one: no tracking, no cookies, no interests, no history. Every ad passes every check before it runs, and again after every change. Nobody can pay to be higher in a list, a search or a match: an ad has its own marked place beside them.",
+ "rule": "Every ad says \"Ad\" and is chosen only by the place it shows in, the country, the language and the topic of what is open now. Nothing about a person is used or kept to choose one: no tracking, no cookies, no interests, no history. Every ad passes every check before it runs, and again after every change. Nobody can pay to be higher in a list, a search or a match: an ad has its own marked place beside them. Facebook's ways to advertise are here (campaigns, ad sets and ads, goals, every kind of ad and place, A/B tests, lead forms, messages, paying per result, the Ads Library), and YuhShi's own way of choosing stays: by place, country, language, topic and time of day only.",
  "never": {
   "places": [
    "calls",
    "messages",
-   "YuhYarns",
+   "inside someone's YuhYarn (an ad only comes between two people's YuhYarns)",
    "inside a YuhLesson",
    "YuhShi Lite",
    "Data Saver",
@@ -39,7 +39,10 @@
    "screen": "discover.market",
    "formats": [
     "listing",
-    "search"
+    "search",
+    "shop",
+    "collection",
+    "carousel"
    ],
    "topics": [
     "books",
@@ -56,14 +59,25 @@
   "country": {
    "screen": "world.country",
    "formats": [
-    "window"
+    "window",
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "lead",
+    "message"
    ],
    "topics": []
   },
   "events": {
    "screen": "world.events",
    "formats": [
-    "event"
+    "event",
+    "photo",
+    "carousel",
+    "lead",
+    "message"
    ],
    "topics": [
     "workshop",
@@ -79,7 +93,10 @@
   "learn": {
    "screen": "home.lessons",
    "formats": [
-    "lesson"
+    "lesson",
+    "photo",
+    "carousel",
+    "lead"
    ],
    "topics": [
     "art",
@@ -114,7 +131,8 @@
   "sets": {
    "screen": "tab.discover",
    "formats": [
-    "glint"
+    "glint",
+    "boost"
    ],
    "topics": [],
    "maxPerSet": 1
@@ -129,7 +147,11 @@
   "watch": {
    "screen": "tab.discover",
    "formats": [
-    "vista"
+    "vista",
+    "video",
+    "boost",
+    "collection",
+    "lead"
    ],
    "topics": [],
    "list": {
@@ -141,7 +163,16 @@
   "end": {
    "screen": "tab.discover",
    "formats": [
-    "window"
+    "window",
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "lead",
+    "message",
+    "boost",
+    "shop"
    ],
    "topics": [],
    "what": "the end of a set and You're all caught up, when people have stopped watching"
@@ -149,7 +180,16 @@
   "home": {
    "screen": "tab.home",
    "formats": [
-    "vista"
+    "vista",
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "lead",
+    "message",
+    "boost",
+    "shop"
    ],
    "topics": [],
    "list": {
@@ -161,7 +201,9 @@
   "store": {
    "screen": "discover.market",
    "formats": [
-    "app"
+    "app",
+    "photo",
+    "carousel"
    ],
    "topics": [],
    "list": {
@@ -173,7 +215,11 @@
   "work": {
    "screen": "discover.work",
    "formats": [
-    "service"
+    "service",
+    "photo",
+    "carousel",
+    "lead",
+    "message"
    ],
    "topics": [],
    "list": {
@@ -185,7 +231,10 @@
   "explore": {
    "screen": "explore.home",
    "formats": [
-    "experience"
+    "experience",
+    "photo",
+    "carousel",
+    "message"
    ],
    "topics": [],
    "list": {
@@ -197,7 +246,16 @@
   "kin": {
    "screen": "discover.kin",
    "formats": [
-    "post"
+    "post",
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "lead",
+    "message",
+    "boost",
+    "shop"
    ],
    "topics": [
     "languages",
@@ -221,7 +279,16 @@
   "space": {
    "screen": "world.space",
    "formats": [
-    "post"
+    "post",
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "lead",
+    "message",
+    "boost",
+    "shop"
    ],
    "topics": [
     "languages",
@@ -258,6 +325,26 @@
    ],
    "topics": [],
    "what": "one marked sponsor block in a YuhLetter issue, matched to the topics the reader chose, with no tracking"
+  },
+  "yarns": {
+   "screen": "yarns.player",
+   "formats": [
+    "yarn"
+   ],
+   "topics": [],
+   "betweenPeople": 5,
+   "rule": "One ad after every 5 people's YuhYarns, full screen like a YuhYarn, saying Ad, skipped with a tap or swipe; never inside someone's YuhYarn, never twice in a row, never in a round that started from a link or a chat."
+  },
+  "instream": {
+   "screen": "discover.watch",
+   "formats": [
+    "instream"
+   ],
+   "topics": [],
+   "minSeconds": 180,
+   "firstAt": 0.5,
+   "everySeconds": 600,
+   "rule": "In a YuhSaga or YuhVista video of 3 minutes or more whose creator switched it on: one short ad at a natural break (the creator's chosen moment, else halfway), one more for every 10 minutes after that, Skip after 5 seconds; never in YuhLessons, YuhYarns, calls or Live, never in the first or last 30 seconds."
   }
  },
  "formats": {
@@ -433,6 +520,196 @@
     "link"
    ],
    "counted": "each issue sent with it counts as one view, never opened or read"
+  },
+  "photo": {
+   "shape": "1:1",
+   "shapes": [
+    "1:1",
+    "4:5",
+    "9:16",
+    "16:9"
+   ],
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "button": true
+  },
+  "video": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "needed",
+   "anyShape": true,
+   "button": true
+  },
+  "carousel": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "cards": {
+    "min": 2,
+    "max": 10,
+    "headline": 40
+   },
+   "button": true
+  },
+  "collection": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "optional",
+   "items": {
+    "min": 4,
+    "max": 12,
+    "kinds": [
+     "listing",
+     "event",
+     "course",
+     "experience",
+     "app",
+     "service"
+    ]
+   },
+   "page": true
+  },
+  "slideshow": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "photos": {
+    "min": 3,
+    "max": 10,
+    "secondsEach": 3
+   },
+   "button": true
+  },
+  "boost": {
+   "shape": "9:16",
+   "things": [
+    "video"
+   ],
+   "own": true,
+   "boosted": true
+  },
+  "shop": {
+   "shape": "1:1",
+   "things": [
+    "shop"
+   ],
+   "own": true,
+   "shopItems": 4
+  },
+  "lead": {
+   "shape": "16:9",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "form"
+   ],
+   "form": true,
+   "pays": [
+    "leads",
+    "views",
+    "clicks"
+   ],
+   "button": true
+  },
+  "message": {
+   "shape": "1:1",
+   "headline": 40,
+   "text": 125,
+   "things": [
+    "talk"
+   ],
+   "pays": [
+    "messages",
+    "views",
+    "clicks"
+   ],
+   "button": true
+  },
+  "yarn": {
+   "shape": "9:16",
+   "headline": 40,
+   "text": 90,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "optional",
+   "seconds": 6
+  },
+  "instream": {
+   "shape": "16:9",
+   "headline": 40,
+   "things": [
+    "listing",
+    "event",
+    "lesson",
+    "course",
+    "experience",
+    "app",
+    "service",
+    "link"
+   ],
+   "video": "needed",
+   "anyShape": true,
+   "skipAfter": 5
   }
  },
  "launch": "Every format is live from launch day (owner, 2026-12-24: \"All ads formats go live from launch date\"). This replaces the sponsored YuhGlint's wait of about 6 months and brings moving pictures and the sponsored mission in with the rest.",
@@ -634,7 +911,8 @@
   "The owner's payment accounts: until then money is in test mode",
   "A list of known harmful sites (registers/link-previews.v1.json waitsFor): until then every new web page is seen by a person",
   "Emails about ads (registers/emails.v1.json waitsFor, session M1): until then notices in YuhShi",
-  "YuhPartners' reseller share (agencies.waitsFor)"
+  "YuhPartners' reseller share (agencies.waitsFor)",
+  "Captions written from a video ad's speech on the server: until then an ad's video shows the captions its video already has"
  ],
  "decidedMore": "More places and ways to earn (owner, 2026-12-24 13:15: \"Approved all, apply and build fully\", the fourteen points): the YuhVista list, end screens, YuhStore, YuhWork and YuhExplore, YuhKin and YuhSpace feeds, YuhWorld today, YuhLetter and YuhHome; better ads cost less, local packs, Ask the business, results without tracking, agencies and resellers, YuhShi's own ads in empty places, and one ad per visit's minutes. No price changed: every new kind is paid by views or taps at the approved lowest prices.",
  "visit": {
@@ -684,5 +962,207 @@
    "learn",
    "explore"
   ]
- }
+ },
+ "decidedFacebook": "Owner, 2026-12-25: \"I want the entire advertising system of YuhShi to be that of Facebook ... unique to YuhShi\", then \"Approved\" (all five choices: ads between YuhYarns, in-stream ads in long videos with 55% to the creator, lead forms, paying per result, the public Ads Library) and \"All Ads formats from day 1\". Added to what was built, never replacing a rule that protects people.",
+ "goals": {
+  "rule": "A campaign has one goal; it decides the kinds of ad offered first, what is counted as its result and what can be paid for. Nothing about a person is used for any goal.",
+  "awareness": {
+   "result": "reached",
+   "pays": [
+    "views"
+   ],
+   "formats": [
+    "photo",
+    "video",
+    "carousel",
+    "slideshow",
+    "window",
+    "yarn",
+    "instream",
+    "glint",
+    "vista",
+    "boost",
+    "today",
+    "letter"
+   ]
+  },
+  "traffic": {
+   "result": "taps",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "photo",
+    "video",
+    "carousel",
+    "collection",
+    "slideshow",
+    "window",
+    "search",
+    "break",
+    "yarn",
+    "instream",
+    "vista"
+   ]
+  },
+  "engagement": {
+   "result": "taps",
+   "pays": [
+    "views",
+    "clicks",
+    "messages"
+   ],
+   "formats": [
+    "boost",
+    "message",
+    "photo",
+    "video",
+    "carousel",
+    "post",
+    "event",
+    "mission",
+    "yarn"
+   ]
+  },
+  "leads": {
+   "result": "leads",
+   "pays": [
+    "leads",
+    "views",
+    "clicks"
+   ],
+   "formats": [
+    "lead"
+   ]
+  },
+  "installs": {
+   "result": "installs",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "app",
+    "photo",
+    "video",
+    "carousel",
+    "search",
+    "yarn"
+   ]
+  },
+  "sales": {
+   "result": "sales",
+   "pays": [
+    "clicks",
+    "views"
+   ],
+   "formats": [
+    "shop",
+    "collection",
+    "carousel",
+    "listing",
+    "lesson",
+    "service",
+    "experience",
+    "photo",
+    "video",
+    "search",
+    "event"
+   ]
+  }
+ },
+ "campaigns": {
+  "rule": "A business's ads sit in campaigns; a campaign holds ad sets (who sees it, where, when) and an ad set holds ads (what people see). A campaign's daily budget is shared by all its ads, so the money goes to whichever does best that day; without one, each ad keeps its own.",
+  "perBusiness": 50,
+  "setsPerCampaign": 10,
+  "adsPerSet": 20
+ },
+ "placesAuto": "Automatic places (the start): every place where the ad's kind fits. Or the business chooses places itself; an ad never shows anywhere its kind doesn't fit.",
+ "schedule": {
+  "rule": "An ad set can show only on some days and between some hours, by the clock of the person's own device, which only says the hour and the day.",
+  "hoursStep": 1
+ },
+ "cap": {
+  "rule": "How often one person sees an ad in a day, from 1 to perPersonADay.",
+  "min": 1
+ },
+ "avoid": {
+  "rule": "A business can keep its ads away from YuhTopics and places it doesn't want them beside (brand safety). Ads never show beside reported, removed or age-limited content anywhere."
+ },
+ "shapes": {
+  "rule": "One photo becomes every shape the places need (1:1, 4:5, 9:16, 16:9), cropped on the device round the point the business taps, and each shape can be changed on its own.",
+  "list": [
+   "1:1",
+   "4:5",
+   "9:16",
+   "16:9"
+  ]
+ },
+ "captions": {
+  "rule": "An ad's words are translated into the reader's language like everything people write (rule 40), shown with Translated from {language}; a video ad shows its video's own captions."
+ },
+ "abTest": {
+  "rule": "A business can test two versions of an ad: people are shared evenly between them, each counted apart; once each has minViews views the one with more results per view is said to be better, and with Keep the better one it alone goes on.",
+  "minViews": 1000
+ },
+ "leads": {
+  "rule": "A lead form asks only what the business chose from fields, plus up to ownQuestions of its own; nothing is filled in until the person taps Fill from my account or types it. Before Send it says who gets the answers and links the business's own privacy page (needed). The business keeps answers keepDays and may never sell or share them; the person sees and can delete every form they sent, which deletes it for the business too.",
+  "fields": [
+   "name",
+   "email",
+   "phone",
+   "city",
+   "country",
+   "company",
+   "job"
+  ],
+  "ownQuestions": 3,
+  "questionMax": 80,
+  "answerMax": 200,
+  "keepDays": 90
+ },
+ "talks": {
+  "rule": "Ask the business and message ads open one conversation: the person and the business write back and forth for keepDays, words only, checked by Kind Words, never phone numbers, addresses, other apps or payment details. The business sees the words and the person's country, never who they are; the person sees the business.",
+  "linesMax": 50,
+  "keepDays": 30
+ },
+ "saved": {
+  "rule": "Anyone can save an ad from Why am I seeing this? and find it in Saved ads while it runs. A business sees how many saved it from few on, never who."
+ },
+ "estimate": {
+  "rule": "Before it runs, an ad says about how many people its countries and languages reach, from members who could see ads in the last 7 days, rounded down to thousands (fewer than 1,000 is said so), and the most views or taps its daily amount buys.",
+  "round": 1000
+ },
+ "library": {
+  "rule": "Every running ad, and every ad that ran in the last keepDays, is in the public Ads Library at yuhshi.com/{lang}/ads: who paid, what it says and shows, since when, in which countries and places. Never a number of views, money or who saw it.",
+  "keepDays": 90
+ },
+ "instream": {
+  "rule": "Creators earn creatorShare of what in-stream ads in their videos earn, ready in Getting paid on the 1st of the next month. A creator switches it on for each eligible video in YuhStudio: posted for everyone, 3 minutes or more, its sound cleared by the copyright check, not a YuhLesson, by an age-checked adult. A creator never earns from their own business's ads.",
+  "creatorShare": 0.55
+ },
+ "unique": [
+  "Ads are chosen by place, country, language, topic and the hour, never by anything about a person: no pixel, no audiences made from people, no data sold or shared",
+  "At most one ad in any 5 minutes of use, counted on the device",
+  "No ads on YuhPass Plus and above, YuhShi Lite, Data Saver or in someone's first week",
+  "Ask the business and message ads never show who is asking",
+  "Lead forms ask only what the person chooses to give, and can be deleted by them at any time",
+  "Better ads cost less: hides and reports lower an ad's worth",
+  "The Ads Library shows every ad and who paid, never numbers about people",
+  "Creators keep 55% of in-stream ads in their videos",
+  "YuhShi's own card fills a list place no business paid for"
+ ],
+ "buttons": [
+  "learnMore",
+  "shopNow",
+  "signUp",
+  "book",
+  "getApp",
+  "watchMore",
+  "sendMessage",
+  "seeMenu",
+  "contactUs",
+  "download"
+ ]
 }
