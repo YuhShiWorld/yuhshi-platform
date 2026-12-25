@@ -196,6 +196,20 @@ describe('one cause', () => {
     expect((await list(ama)).items[0]!.link).toMatchObject({ part: 'paying' });
     expect((await list(ama)).items[0]!.link.needs).toBeUndefined();
   });
+  it('a long fault that touches very many never holds up what works again elsewhere', async () => {
+    const ama = await person('ama', 'Ama');
+    await db.query("INSERT INTO users (id, created_at) SELECT 'usr_many' || g, $1 FROM generate_series(1, 1001) g", [clock.toISOString()]);
+    await db.query("INSERT INTO notifications (id, user_id, kind, subject, link, at, push) SELECT 'ntf_many' || g, 'usr_many' || g, 'service-trouble', 'many' || g, '{\"part\":\"paying\"}', $1, 'none' FROM generate_series(1, 1001) g", [clock.toISOString()]);
+    later(1);
+    await down('paying');
+    await down('calls');
+    await touched(db, ama.id, 'calls', clock);
+    await call('POST', '/v1/notifications/read', ama.token, {});
+    await down('calls', false);
+    await tellWorksAgain(ctx);
+    expect((await list(ama)).items[0]!.link.back).toBeTruthy();
+    expect((await db.query("SELECT 1 FROM notifications WHERE kind = 'service-trouble' AND link->>'back' IS NULL")).length).toBe(1001);
+  });
   it('names only parts and kinds that exist, with their words', () => {
     const kinds = Object.values(notice.groups).flatMap((g) => g.kinds as string[]);
     for (const [part, of] of Object.entries(notice.cause.of)) {

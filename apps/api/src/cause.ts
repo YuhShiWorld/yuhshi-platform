@@ -52,12 +52,11 @@ export async function touched(db: Db, userId: string, part: CausePart, now: Date
 /** Twice a minute: what works again is said on the same line, once, to whoever had heard. */
 export async function tellWorksAgain(ctx: AppContext): Promise<{ told: number }> {
   const { db } = ctx;
-  const open = await db.query<{ id: string; part: string }>("SELECT id, link->>'part' AS part FROM notifications WHERE kind = $1 AND link->>'back' IS NULL ORDER BY at LIMIT 1000", [KIND]);
-  if (!open.length) return { told: 0 };
-  const bad = await notWorking(db);
+  // Only the parts that work: many lines about one that is still down never hold up the others.
+  const bad = [...(await notWorking(db))];
+  const open = await db.query<{ id: string; part: string }>("SELECT id, link->>'part' AS part FROM notifications WHERE kind = $1 AND link->>'back' IS NULL AND NOT (link->>'part' = ANY($2::text[])) ORDER BY at LIMIT 1000", [KIND, bad]);
   let told = 0;
   for (const n of open) {
-    if (bad.has(n.part as CausePart)) continue;
     const at = ctx.now().toISOString();
     await db.transaction(async (tx) => {
       const waited = (await tx.query("SELECT 1 FROM notifications WHERE under = $1 AND read_at IS NULL LIMIT 1", [n.id])).length > 0;
