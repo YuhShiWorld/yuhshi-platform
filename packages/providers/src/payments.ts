@@ -1,4 +1,5 @@
 import type { Money } from '@yuhshi/contracts';
+import type { BankClaim, ClaimAnswer, ClaimDoor } from './bank-claims';
 
 /**
  * Payments through a licensed partner (Master Blueprint L4, G2, G3). A payment counts only when
@@ -62,6 +63,8 @@ export interface PaymentsProvider {
    * promise that, YuhShi asks once, and a person looks if no answer came.
    */
   repeatsRefundsSafely(paymentRef: string): boolean;
+  /** Payments a buyer's bank asked back. */
+  readonly claims: ClaimDoor;
 }
 
 /** Test partner: idempotent by key; the test decides when a payment succeeds. */
@@ -151,6 +154,23 @@ export class TestPaymentsProvider implements PaymentsProvider {
   repeatsRefundsSafely(): boolean {
     return this.safeRepeats;
   }
+  /** What banks asked back, for tests, and what YuhShi said to them. */
+  readonly bank = new Map<string, BankClaim>();
+  readonly answers: ClaimAnswer[] = [];
+  readonly accepted: string[] = [];
+  readonly claims: ClaimDoor = {
+    get: async (ref) => this.bank.get(ref) ?? null,
+    since: async () => [...this.bank.values()],
+    answer: async (a) => {
+      this.answers.push(a);
+      this.bank.set(a.ref, { ...this.bank.get(a.ref)!, state: 'waiting' });
+    },
+    accept: async (ref) => {
+      this.accepted.push(ref);
+      this.bank.set(ref, { ...this.bank.get(ref)!, state: 'lost' });
+      return true;
+    },
+  };
   /** How much of a payment was given back, for tests. */
   refunded(ref: string): number {
     return [...(this.backs.get(ref)?.values() ?? [])].reduce((n, x) => n + x, 0);

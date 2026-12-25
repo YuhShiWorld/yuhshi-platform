@@ -68,6 +68,16 @@
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
   },
   {
+   "id": "duet-asked",
+   "default": true,
+   "what": "Someone made a YuhDuet with your video and it waits for your yes; nobody else sees it until then"
+  },
+  {
+   "id": "duet-answered",
+   "default": true,
+   "what": "The other creator answered about your YuhDuet, never why"
+  },
+  {
    "id": "group-ready",
    "default": true,
    "what": "Your Group YuhShi is ready for a clue, for guesses, or for a look at the answers; never who wrote or left"
@@ -128,6 +138,11 @@
    "what": "YuhHop opened in your country, for people who asked to be told"
   },
   {
+   "id": "drop-ask",
+   "default": true,
+   "what": "Someone dropped a call you were in and asks if you may be shown clearly; once, with one reminder a day later"
+  },
+  {
    "id": "pub-live",
    "default": true,
    "what": "Someone you keep up with started a YuhPub (or invited you to a Private one); follows your Keep up settings and quiet hours"
@@ -166,6 +181,11 @@
    "id": "market-update",
    "default": true,
    "what": "Something you have from YuhMarket has a new version, free for you, with what changed"
+  },
+  {
+   "id": "market-harmful",
+   "default": true,
+   "what": "The virus check found something harmful in a file you have from YuhMarket: don't open it, and delete it"
   },
   {
    "id": "order-moved",
@@ -248,6 +268,21 @@
    "what": "Someone applied to your brief, or something new in a campaign you are part of; never how many"
   },
   {
+   "id": "report-shared",
+   "default": true,
+   "what": "Someone in your business shared a report or a survey's results with you"
+  },
+  {
+   "id": "survey-answered",
+   "default": true,
+   "what": "A survey of your business was checked, or is finished"
+  },
+  {
+   "id": "survey-moved",
+   "default": true,
+   "what": "Your answers to a survey were paid, or a person looked at them"
+  },
+  {
    "id": "renews-soon",
    "default": true,
    "what": "Something you switched on to renew by itself is charged soon (the email always comes)"
@@ -278,6 +313,16 @@
    "what": "Your own money couldn't be sent, and what to do"
   },
   {
+   "id": "bank-asked",
+   "default": true,
+   "what": "Your bank is looking at a payment you asked back, or has decided"
+  },
+  {
+   "id": "sale-asked",
+   "default": true,
+   "what": "A buyer's bank is looking at the payment for something you sold, or has decided"
+  },
+  {
    "id": "keep-up-new",
    "default": true,
    "what": "Something new from someone you keep up with, only for what you chose to hear right away in Keep up settings; one notice an hour for each person at most, never a count"
@@ -291,6 +336,11 @@
    "id": "keep-up-week",
    "default": true,
    "what": "This week from your Keep ups, only for who chose it: once a week, new YuhCourses, YuhEvents coming up and Lives missed"
+  },
+  {
+   "id": "keep-up-thing",
+   "default": true,
+   "what": "Something new in a YuhKin, a YuhSpace or a YuhCourse you are in, or from a shop, a place or a YuhBlog topic you keep up with; only what you chose to hear right away (a YuhSpace's live room at the start), one notice an hour for each at most, never a count"
   }
  ],
  "never": [

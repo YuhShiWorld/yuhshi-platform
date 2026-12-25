@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { wordStrength, type Levels, type WordKind } from '@yuhshi/registers/engagement';
 import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
-import { hashtagOf, topicName } from '@yuhshi/registers/topics';
+import { hashtagOf, topicKey, topicName } from '@yuhshi/registers/topics';
 import { video, type Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engagementTint, useTheme, withAlpha, type IconName, SearchChips, type SearchChip } from '@yuhshi/ui';
@@ -21,6 +21,7 @@ import { useApp } from '../context';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
 import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
+import { KeepUpThing } from './ThingAlerts';
 
 type Variant = 'body.primary' | 'body.secondary';
 
@@ -166,15 +167,19 @@ function StatName({ icon, color, name, testID }: { icon: IconName; color: string
 }
 
 /** A labelled line in About this video: the label over its value, the value never cut. */
-function Fact({ label, value, leading, testID }: { label: string; value: string; leading?: ReactNode; testID: string }) {
+function Fact({ label, value, leading, trailing, testID }: { label: string; value: string; leading?: ReactNode; /** A button that belongs to this fact: beside it, under it where the words are large. */ trailing?: ReactNode; testID: string }) {
   const { colors } = useTheme();
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border.subtle }} testID={testID}>
-      {leading}
-      <View style={{ flex: 1, gap: space.xxs }}>
-        <Text variant="meta.footnote" tone="secondary">{label}</Text>
-        <Text variant="body.primary">{value}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md, rowGap: space.sm, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.border.subtle }}>
+      {/* The words are read as one line; a button beside them stays its own. */}
+      <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 140, flexDirection: 'row', alignItems: 'center', gap: space.md }} testID={testID}>
+        {leading}
+        <View style={{ flex: 1, gap: space.xxs }}>
+          <Text variant="meta.footnote" tone="secondary">{label}</Text>
+          <Text variant="body.primary">{value}</Text>
+        </View>
       </View>
+      {trailing}
     </View>
   );
 }
@@ -298,7 +303,8 @@ export function VideoDetails(p: VideoDetailsProps) {
 
       <View testID="details-about">
         <Text variant="label.control" tone="secondary" accessibilityRole="header">{w.t('details.about')}</Text>
-        {p.topic ? <Fact label="YuhTopic" value={topicName(p.topic)} testID="details-topic" /> : null}
+        {/* Keep up with the YuhTopic, here and never over the video (owner, 2026-12-24): its new videos come in the round-up. */}
+        {p.topic ? <Fact label="YuhTopic" value={topicName(p.topic)} trailing={<KeepUpThing target="topic" id={topicKey(p.topic)} name={topicName(p.topic)} named />} testID="details-topic" /> : null}
         {p.country ? <Fact label={w.t('details.country')} value={w.country(p.country)} leading={<Flag code={p.country} size={24} />} testID="details-country" /> : null}
         {p.language ? <Fact label={w.t('details.language')} value={languageLabel(p.language, w.lang)} testID="details-language" /> : null}
         {caps.length ? <Fact label={w.t('captions.title')} value={caps.join(', ')} testID="details-captions" /> : null}

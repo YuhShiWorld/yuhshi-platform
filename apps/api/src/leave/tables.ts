@@ -64,16 +64,17 @@ export const plans: Record<string, Plan> = {
   rights_songs: safety('sent_by', 'created_at', { others: ['decided_by'] }),
 
   // People
+  keep_up_happenings: del('target_id', { notGiven: 'What was new in a YuhCourse or a shop, when, and how it was before.' }),
   blocks: del(['blocker_id', 'blocked_id'], { others: [] }), keep_up: del(['user_id', 'creator_id']), keep_up_settings: del(['user_id', 'target_id']), keep_in_touch: del(['user_id', 'other_id']),
   notifications: del(['user_id', 'actor_id']), blog_follows: del('user_id'), letter_subscribers: del('user_id'), letter_sends: none('Goes with the address.'),
   chats: shared(['a_id', 'b_id']), chat_messages: shared('sender_id', { why: 'The other person keeps the conversation.' }), chat_sign_settings: del('user_id'),
   chat_translations: none('Goes with its message.'), chat_versions: none('Earlier words of a message, deleted by themselves.'), chat_staff_looks: none('Which reported message staff looked at.', ['staff_id']),
-  exchanges: shared(['asker_id', 'partner_id', 'asked_to'], { others: ['ended_by'] }), exchange_turns: shared('user_id'), swap_rounds: shared('user_id'), group_waits: del('user_id'), group_rounds: none('Which game a group played, and when; its people are in group_people.'), group_people: shared('user_id'), group_guesses: shared('by_id', { others: ['of_id'] }), exchange_feedback: del(['user_id', 'about_id'], { notGiven: 'Feedback about a person is private to its writer; yours is in your YuhShis.' }), passport_stamps: del('user_id'),
+  exchanges: shared(['asker_id', 'partner_id', 'asked_to'], { others: ['ended_by'] }), exchange_turns: shared('user_id'), swap_rounds: shared('user_id'), turn_wings: shared('user_id'), group_waits: del('user_id'), group_rounds: none('Which game a group played, and when; its people are in group_people.'), group_people: shared('user_id'), group_guesses: shared('by_id', { others: ['of_id'] }), exchange_feedback: del(['user_id', 'about_id'], { notGiven: 'Feedback about a person is private to its writer; yours is in your YuhShis.' }), passport_stamps: del('user_id'),
   now_queue: del('user_id'), now_waitlist: del('user_id', { notGiven: 'Only that you asked to be told when YuhHop opens in your country.' }), now_calls: shared(['a_id', 'b_id'], { others: ['ended_by'], notGiven: 'Only that a call was held; no sound or picture is kept.' }), now_signals: del('to_id', { notGiven: 'Technical messages of a call that has ended.' }), now_evidence: none('Kept with a report, deleted by its own date.'),
   go_rooms: shared('host_id', { others: ['ended_by'] }), go_room_people: del('user_id'),
   pub_streams: del('host_id', { files: ['replay_key'] }), pub_people: del('user_id'), pub_chat: del('user_id'), pub_hour_credits: del('user_id'), pub_hour_spent: del('user_id'),
   kin_groups: shared('proposed_by', { others: ['approved_by'] }), kin_members: del('user_id'), kin_posts: del('author_id', { others: ['hidden_by'] }),
-  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), room_asks: del('host_id'), room_answers: del('user_id'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
+  yuh_events: del('host_id', { files: ['recording_key'] }), yuh_event_people: del('user_id'), duets: del('maker_id', { others: ['creator_id'] }), room_asks: del('host_id'), room_answers: del('user_id'), watch_parties: none('Which video a YuhEvent is watching together; goes with the event.'),
   yuh_spaces: special('founder_id', 'Passes to the person who has helped run it longest, or closes when nobody else is in it.'),
   yuh_space_members: del('user_id'), yuh_space_asks: del(['user_id', 'by_id']), yuh_space_bans: safety('user_id', 'at', { others: ['by_id'] }), yuh_space_channel_seen: del('user_id'), yuh_space_channels: shared('created_by'), yuh_space_contacts: del('from_id'),
   yuh_space_discussions: special('author_id', 'With replies from others only its first words go; without, all of it.', { others: ['hidden_by'] }),
@@ -108,6 +109,9 @@ export const plans: Record<string, Plan> = {
   ads: special('maker_id', 'Stopped at once and removed with their pictures (dropAds).'), ad_money: money('user_id', 'at'), ad_days: none('Totals of an ad.'), ad_shows: none('Made with a code of the ad’s own; gone the next day.'), ad_reach: none('Counted with a code of the ad’s own, never an id.'), ad_done: none('Counted with a code of the ad’s own, never an id.'), ad_today: none('Which ad is the phrase of the day in a country today.'), ad_asks: del('asker_id', { others: ['answered_by'] }), ad_decisions: none('What staff decided about an ad.', ['by_id']),
   // YuhCampaign (M5).
   campaigns: special('maker_id', 'The business keeps its briefs; the owner looks after them (leaveCampaigns).'), campaign_places: shared('user_id', { why: 'The business keeps that they took part; their words are emptied (leaveCampaigns).' }), campaign_videos: none('Goes with its video.'), campaign_notes: shared('user_id', { why: 'The other side keeps the words.' }), campaign_decisions: none('What staff decided about a brief.', ['by_id']),
+  // YuhInsights and YuhSurvey (M5).
+  insight_keys: del('user_id', { notGiven: 'A secret that keeps visitors uncounted by name.' }), insight_visits: del('owner_id', { notGiven: 'Codes that name nobody; the totals are in YuhInsights.' }), insight_reports: del('maker_id'), insight_shares: del('user_id'), insight_trends: none('A business’s Trends; its payments are in pay_orders.'), insight_trend_rows: none('Totals; nobody’s name.'),
+  surveys: special('maker_id', 'The business keeps its surveys; the owner looks after them (leaveSurveys).'), survey_takes: special('user_id', 'Their answers are deleted; that a place was paid stays with the payment (leaveSurveys).', { others: ['by_id'] }), survey_decisions: none('What staff decided about a survey.', ['by_id']),
   gifts_given: money(['giver_id', 'recipient_id'], 'created_at'), gift_reviews: safety(['giver_id', 'recipient_id'], 'created_at', { others: ['reviewer_id'], notGiven: 'How YuhShi looks for misuse of YuhGifts.' }), giving_settings: del('user_id'),
   points_ledger: money('user_id', 'at'), points_payouts: money('user_id', 'requested_at'),
 
@@ -139,8 +143,10 @@ export const plans: Record<string, Plan> = {
   // YuhWork: the other person keeps the work, its messages and what was handed over.
   work_sellers: del('user_id'), work_services: special('owner_id', 'Emptied where someone has work from it; otherwise deleted.', { others: ['checked_by'] }), work_pictures: { what: 'none', why: 'Goes with its service.', files: ['storage_key'] },
   work_jobs: shared(['buyer_id', 'seller_id'], { why: 'The other person keeps the work.' }), work_stages: none('Goes with its work.'), work_notes: shared('user_id', { why: 'The other person keeps the messages.' }), work_deliveries: none('Goes with its work.'),
+  shop_file_checks: none('What the virus check said about a stored file; the line goes when the file does.'),
   work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
+  pay_claims: money('user_id', 'opened_at'), pay_claim_looks: none('What staff did about a payment a bank asked back.', ['by_id']),
 };
 
 /** Never in a download, whatever the table: secrets, file addresses, and what someone else did or decided. */

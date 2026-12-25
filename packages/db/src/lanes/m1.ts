@@ -407,6 +407,29 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
         at timestamptz NOT NULL
       );
       CREATE INDEX support_notes_case ON support_notes (case_id, at);
+      `,
+  },
+  {
+    // Keep up with more than people (Keep up settings, section 1). What has no time of its own (a lesson put in a
+    // YuhCourse, a course that closed, a lower price) is noted by a job that remembers how it was last.
+    id: 'm1_014_keep_up_things',
+    sql: `
+      CREATE TABLE keep_up_happenings (
+        target    text        NOT NULL,
+        target_id text        NOT NULL,
+        kind      text        NOT NULL,
+        ref       text        NOT NULL,
+        at        timestamptz NOT NULL,
+        was       jsonb,
+        PRIMARY KEY (target, target_id, kind, ref)
+      );
+      CREATE INDEX keep_up_happenings_at ON keep_up_happenings (at);
+      -- What is new is looked up by its time every minute.
+      CREATE INDEX kin_posts_at ON kin_posts (created_at);
+      CREATE INDEX yuh_space_posts_at ON yuh_space_posts (created_at);
+      CREATE INDEX yuh_space_discussions_at ON yuh_space_discussions (created_at);
+      CREATE INDEX yuh_space_rooms_at ON yuh_space_rooms (opened_at);
+      CREATE INDEX keep_up_settings_target ON keep_up_settings (target_kind, target_id);
     `,
   },
 ];

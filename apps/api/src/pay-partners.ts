@@ -69,5 +69,15 @@ export function partnerPayments(p: PartnerContext): PaymentsProvider {
     refund: async (i) => (await of(i.ref)).refund(i),
     refundStatus: async (ref) => (await of(ref)).refundStatus(ref),
     repeatsRefundsSafely: (ref) => SAFE_REPEATS.has(ref.split(':')[0]!),
+    claims: {
+      get: async (ref) => (await of(ref)).claims.get(ref),
+      // One partner that doesn't answer never hides what the others say.
+      async since(from) {
+        const out = await Promise.all(PAY_PARTNERS.map(async (id) => (await payPartner(p, id))?.claims.since(from) ?? []).map((x) => x.catch(() => [])));
+        return out.flat();
+      },
+      answer: async (a) => (await of(a.ref)).claims.answer(a),
+      accept: async (ref) => (await of(ref)).claims.accept(ref),
+    },
   };
 }

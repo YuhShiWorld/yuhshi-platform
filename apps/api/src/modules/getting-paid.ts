@@ -69,6 +69,8 @@ export function gettingPaidModule(ctx: AppContext) {
         identityHere: page || (!!check && (!check.available || (await check.available(u.country)))),
         payee: payee ? { place: payee.place, kind: payee.kind, last4: payee.last4, ready: payee.ready, problem: payee.problem || renamed, from: usable && usable > ctx.now() ? usable.toISOString() : null } : null,
         ready: { usdMinor: total, salesMinor: ready.sales, pointsMinor: ready.points, giftsMinor: ready.gifts, localMinor: inLocal(total, m), currency: m.currency },
+        // Sales a buyer's bank is looking at: theirs again, or not, when it has decided.
+        bankLooksMinor: Number((await ctx.db.query<{ n: number | string }>("SELECT coalesce(sum(amount_minor), 0) AS n FROM pay_seller_credits WHERE user_id = $1 AND status = 'asked-back'", [userId]))[0]!.n),
         minimumMinor: P.minimumUsd * 100,
         held: await held(ctx, userId),
         going,

@@ -93,7 +93,9 @@ export type PayOrder = {
   test: boolean;
   /** Why it was given back or never charged: `why` in the app's own words, else `note` in the server's. */
   note?: string;
-  why?: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven' | 'undone';
+  why?: 'gone' | 'soldOut' | 'country' | 'cancelled' | 'owned' | 'notGiven' | 'undone' | 'bank';
+  /** The buyer's own bank is deciding about this payment. */
+  bankLooks?: boolean;
   paidAt?: string | null;
   items?: PayOrder[];
   /** false: the partner didn't answer this time. */

@@ -7,6 +7,7 @@ import { fail, type AppContext } from '../server';
 import { openTicket, twoStepNeeded, twoStepWays } from '../two-step';
 import { seal, unseal } from '../seal';
 import { safeNext } from './identity';
+import { BARRED_WORDS, barred, leavingOwner } from '../leave/join';
 import {
   SECURITY,
   cleanCode,
@@ -209,7 +210,11 @@ export async function findAccount(ctx: AppContext, identifier: unknown): Promise
   const name = normaliseUsername(text.replace(/^@/, ''));
   if (!name) return null;
   const u = (await ctx.db.query<UserRow>("SELECT u.* FROM usernames n JOIN users u ON u.id = n.owner_id WHERE n.name = $1 AND n.status = 'current'", [name]))[0];
-  return u ? { user: u, via: 'username' } : null;
+  if (u) return { user: u, via: 'username' };
+  // An account waiting to be deleted: its owner can still come back with the username.
+  const leaving = await leavingOwner(ctx.db, name);
+  const back = leaving ? await userRow(ctx.db, leaving) : null;
+  return back ? { user: back, via: 'username' } : null;
 }
 
 /** The phone number of an account, unsealed only to send it a code. */
@@ -272,6 +277,8 @@ export function securityModule(ctx: AppContext) {
       if (user?.frozen_at) return fail(reply, 'forbidden', "This account is paused because you said someone else got in. Use \"Can't sign in?\" to get back in.");
       let isNew = false;
       if (!user) {
+        // Someone banned can't come back under the same email or number after deleting the account.
+        if (await barred(ctx.db, row.channel === 'phone' ? { phoneHash: row.target_hash } : { email: target }, now)) return fail(reply, 'forbidden', BARRED_WORDS);
         // A new account: the email or phone is confirmed by this code. Sign-up continues on the next screens.
         const userId = newId('user', now.getTime());
         const created = await ctx.db.transaction(async (tx) => {
@@ -387,6 +394,7 @@ export function securityModule(ctx: AppContext) {
       const target = await unseal(ctx.vault, row.target);
       await ctx.db.query('UPDATE sign_in_codes SET target = NULL WHERE id = $1', [row.id]);
       if (!target) return fail(reply, 'invalid', codeWords.expired, { field: 'code' });
+      if (await barred(ctx.db, row.channel === 'phone' ? { phoneHash: row.target_hash } : { email: target }, now)) return fail(reply, 'forbidden', BARRED_WORDS);
       let old: string | null = null;
       const ok = await ctx.db.transaction(async (tx) => {
         if (row.channel === 'email') {

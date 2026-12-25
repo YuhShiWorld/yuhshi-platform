@@ -122,7 +122,7 @@ def order(**more):
 def listing(i, title, state, **more):
     return {**{'id': f'lst_m{i}', 'code': f'm7m2p9q{i}', 'category': 'recipe-books', 'title': title, 'about': 'Twelve ways to cook jollof, from Lagos party smoke to a quiet pot for two.', 'languages': ['en', 'yo'], 'offline': True, 'prices': {'once': 499}, 'sample': None, 'culture': None, 'whatsNew': None,
                'state': state, 'reason': None, 'onSale': state == 'listed', 'paused': False, 'takenDown': False, 'hasLive': state == 'listed', 'changed': False,
-               'files': [{'id': 'fil_1', 'name': 'Jollof, 12 ways, the complete illustrated edition for home cooks.pdf', 'bytes': 8400000, 'ext': 'pdf', 'clip': None}], 'clip': None,
+               'files': [{'id': 'fil_1', 'name': 'Jollof, 12 ways, the complete illustrated edition for home cooks.pdf', 'bytes': 8400000, 'ext': 'pdf', 'check': 'harmful' if i == 2 else 'checking', 'clip': None}], 'clip': None,
                'pictures': [{'id': 'pho_e1', 'status': 'shown', 'width': 900, 'height': 1200}, {'id': 'pho_e2', 'status': 'checking', 'width': 900, 'height': 1200}], 'keeps': {'once': 449}, 'missing': []}, **more}
 
 
@@ -227,7 +227,7 @@ def stage(n, title, amount, **more):
 
 def job(setup):
     who = {'m3-work-late': 'seller', 'm3-work-quote': 'seller'}.get(setup, 'buyer')
-    files = [{'id': 'fil_1', 'name': 'Three first ideas for the bakery, with notes.pdf', 'bytes': 2400000, 'ext': 'pdf'}, {'id': 'fil_2', 'name': 'Ideas.zip', 'bytes': 18400000, 'ext': 'zip'}]
+    files = [{'id': 'fil_1', 'name': 'Three first ideas for the bakery, with notes.pdf', 'bytes': 2400000, 'ext': 'pdf', 'check': 'harmful'}, {'id': 'fil_2', 'name': 'Ideas.zip', 'bytes': 18400000, 'ext': 'zip', 'check': 'none'}]
     done = {'orderId': 'ord_1', 'number': 'YS-7K2M9QXA', 'money': 'held'}
     first = {'m3-work-late': stage(1, 'First ideas', 5000, **done, step='in-progress', dueAt='2026-12-21T10:00:00.000Z', late=True, youGet=4350, newDueAt=None, cancelAsked=None),
              'm3-work-delivered': None, 'm3-work-changes': None}.get(setup, stage(1, 'First ideas', 5000, payable=True))
@@ -317,8 +317,8 @@ def answer(api, method, path, req):
         return 200, {'ok': True, 'item': item(c, **more)}
     if path == '/v1/market/library':
         return 200, {'ok': True, 'items': [] if setup == 'm3-empty' else [
-            {**CARDS[2], 'way': 'once', 'gotAt': '2026-12-20T10:00:00.000Z', 'until': None, 'orderId': 'ord_1', 'files': [{'id': 'fil_9', 'name': 'The night market of Onitsha, parts one to six.epub', 'bytes': 24000000, 'ext': 'epub'}], 'whatsNew': {'note': 'Part six is here.', 'at': '2026-12-22T10:00:00.000Z'}},
-            {**CARDS[5], 'way': 'monthly', 'gotAt': '2026-12-01T10:00:00.000Z', 'until': '2026-12-31T10:00:00.000Z', 'orderId': None, 'files': [{'id': 'fil_8', 'name': 'December.mp3', 'bytes': 9100000, 'ext': 'mp3'}], 'whatsNew': None}]}
+            {**CARDS[2], 'way': 'once', 'gotAt': '2026-12-20T10:00:00.000Z', 'until': None, 'orderId': 'ord_1', 'files': [{'id': 'fil_9', 'name': 'The night market of Onitsha, parts one to six.epub', 'bytes': 24000000, 'ext': 'epub', 'check': 'harmful'}], 'whatsNew': {'note': 'Part six is here.', 'at': '2026-12-22T10:00:00.000Z'}},
+            {**CARDS[5], 'way': 'monthly', 'gotAt': '2026-12-01T10:00:00.000Z', 'until': '2026-12-31T10:00:00.000Z', 'orderId': None, 'files': [{'id': 'fil_8', 'name': 'December.mp3', 'bytes': 9100000, 'ext': 'mp3', 'check': 'none'}], 'whatsNew': None}]}
     if path == '/v1/market/saved':
         return 200, {'ok': True, 'items': CARDS[:3]}
     problem = {'kind': 'not-as-described', 'note': 'Parts four and five are the same file.', 'at': '2026-12-21T10:00:00.000Z', 'fixBy': '2026-12-24T10:00:00.000Z', 'answer': 'Sorry! Part five is fixed in the new version.', 'decision': None, 'decisionNote': None, 'appealed': False, 'canAppeal': False}

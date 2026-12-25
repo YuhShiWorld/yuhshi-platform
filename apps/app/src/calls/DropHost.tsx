@@ -16,7 +16,7 @@ import { Button, Choice, Text, TextField, useSpacing } from '@yuhshi/ui';
 import { promptMs, space } from '@yuhshi/tokens';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
-import { DROP_KIND_NAMES, onDropRequest, type DropKind, type DropSummary } from '../drops';
+import { DROP_KIND_NAMES, onDropAsk, onDropRequest, type DropKind, type DropSummary } from '../drops';
 import { DropPlayer } from '../components/Drops';
 import { allKept, forget, kept, keyOf, onKeptChange, sendDropFile, type Kept } from './drop-record';
 
@@ -90,6 +90,31 @@ export function DropHost() {
     return onKeptChange(look);
   }, [offer]);
 
+  const show = useCallback(
+    (d: Ask, mine: Kept[]) => {
+      const k = mine.find((x) => x.key === keyOf(d.kind as DropKind, d.you!.call)) ?? null;
+      seen.current.add(d.id);
+      setAskKept(k);
+      setAsk(d);
+      // The blurred copy goes at once (it is what the drop shows until they answer).
+      if (k && !d.you!.cover) whenAllowed(k.cover.size, () => void send(d.id, k, ['cover']));
+    },
+    [send, whenAllowed],
+  );
+  // Opened from its notice, also after "Later"; answered or withdrawn meanwhile, the drop itself says how it stands.
+  useEffect(
+    () =>
+      onDropAsk((id) => {
+        void session.api.get<{ drops: Ask[] }>('/v1/drops/asks').then(async (r) => {
+          if (!r.ok) return setNote(r.kind === 'offline' ? w.t('drops.offline') : (r.message ?? w.t('drops.sendFailed')));
+          const d = r.data.drops.find((x) => x.id === id && x.you);
+          if (d) show(d, await allKept());
+          else setPlaying(id);
+        });
+      }),
+    [session, show, w],
+  );
+
   // What others dropped that this person is in, while their phone may hold a recording for it.
   useEffect(() => {
     if (snap.status !== 'signed-in') return;
@@ -101,12 +126,7 @@ export function DropHost() {
       if (!live || !r.ok) return;
       for (const d of r.data.drops) {
         if (!d.you || seen.current.has(d.id)) continue;
-        const k = mine.find((x) => x.key === keyOf(d.kind as DropKind, d.you!.call)) ?? null;
-        seen.current.add(d.id);
-        setAskKept(k);
-        setAsk(d);
-        // The blurred copy goes at once (it is what the drop shows until they answer).
-        if (k && !d.you.cover) whenAllowed(k.cover.size, () => void send(d.id, k, ['cover']));
+        show(d, mine);
         break;
       }
     };
@@ -116,7 +136,7 @@ export function DropHost() {
       live = false;
       clearInterval(t);
     };
-  }, [snap.status, session, send, whenAllowed]);
+  }, [snap.status, session, show]);
 
   const drop = async () => {
     if (!offer) return;

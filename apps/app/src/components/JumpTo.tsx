@@ -37,7 +37,7 @@ export function useJumpKeys(open: () => void) {
 }
 
 /** Other words people use for a screen (owner 2026-12-03: someone typing "dark" finds Appearance). */
-const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display' };
+const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display', 'tab.discover': 'jump.also.vids' };
 
 export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<string, WordKey>; onGo: (id: string) => void; onCountry: (code: string) => void; onClose: () => void }) {
   const { w } = useApp();

@@ -4,6 +4,7 @@
  * The server draws the marks and decides who gets which copy. Buying is the one checkout (`pay.ts`); what is sold once can
  * wait in YuhCart, a monthly pack is bought on its own. YuhSave keeps it in the same lists as videos (rule 34).
  */
+import { KeepUpThing } from './ThingAlerts';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,6 +18,7 @@ import { useShopWords } from './ShopWords';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
 import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem } from '../market';
+import { NoScreenshots } from '../no-screenshots';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from '../screens/Shell';
 import { breakable } from '../text-breaks';
@@ -141,6 +143,8 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
         </View>
       ) : (
         <View style={{ gap: space.md }}>
+          {/* Until it is theirs, Android takes no screenshot of it; elsewhere the mark protects it. */}
+          {item.clean ? null : <NoScreenshots />}
           <Preview item={item} zoom={zoom} page={page} headers={headers} />
           {item.pictures.length > 1 && !item.clip ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
@@ -157,6 +161,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             {item.clip?.kind === 'audio' || (!item.clip && !item.pictures.length) ? null : <Button size="sm" variant="secondary" icon={zoom ? 'full-screen-leave' : 'full-screen'} label={w.t(zoom ? 'market.zoomOut' : 'market.zoomIn')} selected={zoom} onPress={() => { setNote(null); setZoom(!zoom); }} testID="market-zoom" />}
             {item.clip || item.pictures.length ? <Button size="sm" variant="secondary" icon="download" label={w.t('market.downloadPreview')} onPress={() => void download()} testID="market-download" /> : null}
             <Button size="sm" variant="secondary" icon="rail-save" label={w.t(saved ? 'market.saved' : 'market.save')} selected={saved} onPress={() => void save()} testID="market-save" />
+            {item.mine ? null : <KeepUpThing target="shop" id={item.seller.userId} name={sellerName(w, item.seller)} named />}
           </View>
           {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />
@@ -299,7 +304,7 @@ function VideoPreview({ item, zoom, headers, label }: { item: MarketItem; zoom: 
   });
   const aspect = item.clip!.width && item.clip!.height ? item.clip!.width / item.clip!.height : 16 / 9;
   const most = zoom ? height * 0.55 : width >= parts.market.wideFrom ? parts.market.viewWide : parts.market.view;
-  return <VideoView player={player} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', maxWidth: Math.round(most * aspect), aspectRatio: aspect, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={zoom ? 'market-video-zoomed' : 'market-video'} />;
+  return <VideoView player={player} surfaceType={item.clean ? 'surfaceView' : 'textureView'} nativeControls contentFit="contain" accessibilityLabel={label} style={{ width: '100%', maxWidth: Math.round(most * aspect), aspectRatio: aspect, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }} testID={zoom ? 'market-video-zoomed' : 'market-video'} />;
 }
 
 /** The same lists videos are saved to: Watch later, Favourites and the person's own (rule 34). */

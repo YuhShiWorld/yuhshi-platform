@@ -115,7 +115,7 @@ onPaid('gift', async ({ ctx, tx, order }) => {
 
 /** The next bought one of a gift to send: the oldest first. */
 export const nextLot = async (db: Db, userId: string, giftId: string): Promise<{ order_id: string; each_minor: number } | null> =>
-  (await db.query<{ order_id: string; each_minor: number }>('SELECT order_id, each_minor FROM gift_lots WHERE user_id = $1 AND gift_id = $2 AND left_qty > 0 ORDER BY at, order_id LIMIT 1', [userId, giftId]))[0] ?? null;
+  (await db.query<{ order_id: string; each_minor: number }>('SELECT order_id, each_minor FROM gift_lots WHERE user_id = $1 AND gift_id = $2 AND left_qty > 0 AND NOT EXISTS (SELECT 1 FROM pay_orders o WHERE o.id = order_id AND o.bank_asked_at IS NOT NULL) ORDER BY at, order_id LIMIT 1', [userId, giftId]))[0] ?? null;
 
 /** Takes one from what they bought. False when it was sent or given back a moment before. */
 export const takeOne = async (tx: Db, lotId: string): Promise<boolean> => (await tx.query('UPDATE gift_lots SET left_qty = left_qty - 1 WHERE order_id = $1 AND left_qty > 0 RETURNING order_id', [lotId])).length > 0;
@@ -135,7 +135,7 @@ export async function arrivesAs(ctx: AppContext, db: Db, to: { id: string; plan:
 export async function releaseGifts(ctx: AppContext): Promise<{ released: number }> {
   const now = ctx.now();
   let released = 0;
-  const due = await ctx.db.query<{ id: string; recipient_id: string }>("SELECT id, recipient_id FROM gifts_given WHERE paid_with = 'money' AND status = 'given' AND released_at IS NULL AND ready_at <= $1 ORDER BY ready_at, id LIMIT 500", [now.toISOString()]);
+  const due = await ctx.db.query<{ id: string; recipient_id: string }>("SELECT id, recipient_id FROM gifts_given WHERE paid_with = 'money' AND status = 'given' AND released_at IS NULL AND ready_at <= $1 AND NOT EXISTS (SELECT 1 FROM pay_orders o WHERE o.id = lot_id AND o.bank_asked_at IS NOT NULL) ORDER BY ready_at, id LIMIT 500", [now.toISOString()]);
   for (const g of due) {
     // While Safety has paused the receiver's account it waits, like all money.
     if ((await held(ctx, g.recipient_id)) === 'paused') continue;
@@ -168,7 +168,7 @@ export async function refundUnused(ctx: AppContext, userId: string, giftId: stri
     await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
     const lots = await tx.query<Lot>(
       `SELECT l.order_id, l.qty, l.left_qty, l.each_minor, l.back_until, o.amount_minor, o.currency, o.charge_minor, o.charge_currency FROM gift_lots l JOIN pay_orders o ON o.id = l.order_id
-        WHERE l.user_id = $1 AND l.gift_id = $2 AND l.left_qty > 0 AND l.back_until > $3 AND o.status = 'paid' ORDER BY l.at`,
+        WHERE l.user_id = $1 AND l.gift_id = $2 AND l.left_qty > 0 AND l.back_until > $3 AND o.status = 'paid' AND o.bank_asked_at IS NULL ORDER BY l.at`,
       [userId, giftId, now.toISOString()],
     );
     for (const l of lots) {

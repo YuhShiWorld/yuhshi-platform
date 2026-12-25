@@ -26,6 +26,7 @@
     "what": "Strong copyleft: never allowed (G10).",
     "prefixes": ["GPL-", "AGPL-", "SSPL", "CC-BY-SA", "CC-BY-NC", "BUSL", "Commons-Clause"]
   },
+  "exceptions": { "what": "Programs, never packages: nothing here may be a dependency of the app or the API.", "programs": [{ "name": "ClamAV", "licence": "GPL-2.0-only", "decided": "Owner, 2026-12-24 (\"Approved\")", "only": "Unchanged from Debian, on a server of its own (infra/servers/scan-startup.sh), asked over the network." }] },
   "dualLicences": "A choice of licences ((A OR B)) passes when any choice is allowed; YuhShi uses that one (for example node-forge under BSD-3-Clause). Combined licences (A AND B) pass only when every part is allowed.",
   "unknown": "A licence not listed here fails the check until the master session adds it, or the owner decides."
 }

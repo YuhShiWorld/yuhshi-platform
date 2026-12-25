@@ -32,7 +32,7 @@
  "kindWords": true,
  "lite": "text only",
  "services": [
-  { "id": "discover", "name": "YuhVids", "screens": ["tab.home", "tab.discover", "home.live", "home.save", "home.lessons", "discover.post", "discover.mine"] },
+  { "id": "discover", "name": "YuhVids", "screens": ["tab.home", "tab.discover", "home.live", "home.save", "home.lessons", "discover.post", "discover.mine", "discover.duets"] },
   { "id": "yuhmarket", "name": "YuhMarket", "screens": ["discover.market", "discover.market-library", "discover.market-order", "discover.market-selling", "discover.market-edit"] },
   { "id": "yuhstore", "name": "YuhStore", "screens": ["discover.store-app", "discover.store-run", "discover.store-try", "discover.store-making", "discover.store-edit", "discover.store-allow", "settings.apps", "continue.allow", "continue.device", "settings.developers"] },
   { "id": "yuhwork", "name": "YuhWork", "screens": ["discover.work", "discover.work-service", "discover.work-ask", "discover.work-mine", "discover.work-job", "discover.work-quote", "discover.work-offers", "discover.work-edit"] },
@@ -60,6 +60,8 @@
   { "id": "yuhwallet", "name": "YuhWallet", "screens": ["profile.wallet", "profile.getting-paid", "profile.gifts"] },
   { "id": "yuhcart", "name": "YuhCart", "screens": ["profile.cart", "profile.receipts", "profile.paying"] },
   { "id": "yuhcampaign", "name": "YuhCampaign", "screens": ["campaign.home", "campaign.brief", "campaign.place", "campaign.brand", "campaign.creators", "campaign.edit"] },
+  { "id": "yuhinsights", "name": "YuhInsights", "screens": ["insights.home", "insights.report", "insights.results", "insights.edit", "insights.trends"] },
+  { "id": "yuhsurvey", "name": "YuhSurvey", "screens": ["survey.home", "survey.one"] },
   { "id": "yuhads", "name": "YuhAds", "screens": ["ads.home", "ads.edit"] },
   { "id": "yuhbusiness", "name": "YuhBusiness", "screens": ["business.home", "business.team", "business.apps"] },
   { "id": "yuhpass", "name": "YuhPass", "screens": ["profile.plans"] },

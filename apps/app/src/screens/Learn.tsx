@@ -3,6 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhCourse. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
+import { ThingAlertsButton } from '../components/ThingAlerts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -635,7 +636,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
             {c.learners ? <Text variant="meta.footnote" tone="secondary" testID="course-learners">{w.t('learn.learners', { count: w.number(c.learners) })}</Text> : null}
           </View>
         )}
-        {c.status === 'open' ? <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(c.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="course-link" /></View> : null}
+        {c.status === 'open' || c.joined ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{c.joined ? <ThingAlertsButton target="course" id={c.id} name={c.title} /> : null}<Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(c.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="course-link" /></View> : null}
       </Padded>
       <Outcomes list={c.outcomes} />
       {c.about ? <Padded><Text variant="body.primary" {...AUTO} testID="course-about">{c.about}</Text></Padded> : null}

@@ -17,5 +17,9 @@ under `providers`.
   `PRIVATE_IP` for the relay. The API then needs the same values in its vault (`rooms/<environment>/key`, `secret`,
   `api`, `relay/<environment>/secret`).
 
+- **The virus check:** `servers/scan-startup.sh` (ClamAV, unchanged, the one exception to G10) on any Debian 12 server with
+  4 GB of memory and a fixed public address, with `YUHSHI_HOST` and `SCAN_SECRET` (32 characters or more) in
+  `/etc/yuhshi/server.env`. The API then needs `scan/<environment>/url` and `scan/<environment>/secret` in its vault.
+
 Choosing another provider means one deploy script for it beside `gcloud/`; the app, the API and the servers stay as
 they are.

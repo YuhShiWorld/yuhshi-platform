@@ -23,9 +23,10 @@ import { useApp } from '../../context';
 import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../../components/HopChoices';
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
-import { GROUP_MAX_CHOSEN, GroupStage, roomEndWords, type RoomView } from '../../calls/GroupStage';
 import { LivePlace } from '../../components/LivePlace';
 import { ImportantLive } from '../../components/ImportantLive';
+import { GROUP_MAX_CHOSEN, roomEndWords, type RoomView } from '../../calls/GroupStage';
+import { holdGroup } from '../../calls/held';
 import { watchPub, type PubMe } from '../../calls/pub';
 import { buy } from '../../pay';
 import { pub as PUB } from '@yuhshi/registers/pub';
@@ -145,6 +146,23 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
   const [cameraReady, setCameraReady] = useState(false);
   useEffect(() => void opensNow('film').then((yes) => yes && setCameraReady(true)), []);
   const camera = useCamera(!hopCall && !groupRoom && (cameraReady || records(mode)));
+  // A G-YuhGo started here is held by the app (rule 63), so it goes on over every screen once it floats: ＋ steps
+  // aside then, and says how it went only if it is still open when the call ends.
+  const here = useRef(true);
+  useEffect(() => () => void (here.current = false), []);
+  useEffect(() => {
+    if (!groupRoom) return;
+    holdGroup({
+      room: groupRoom,
+      onDone: (how) => {
+        if (!here.current) return;
+        setGroupRoom(null);
+        const words = roomEndWords(how);
+        setCallNote(words ? w.t(words) : null);
+      },
+      onFloat: onClose,
+    });
+  }, [groupRoom]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (camera.state === 'on') setCameraReady(true);
   }, [camera.state]);
@@ -454,16 +472,6 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
 
   return (
     <>
-      {groupRoom ? (
-        <GroupStage
-          room={groupRoom}
-          onDone={(how) => {
-            setGroupRoom(null);
-            const words = roomEndWords(how);
-            setCallNote(words ? w.t(words) : null);
-          }}
-        />
-      ) : null}
       {hopCall ? (
         <CallStage
           call={hopCall.call}

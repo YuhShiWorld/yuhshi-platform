@@ -329,4 +329,70 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE room_asks ADD COLUMN game jsonb;
     `,
   },
+  {
+    // YuhDuet (registers/duets.v1.json). `duets` opens a video to them; `duet_of` is the first video. The database follows
+    // the first video itself, so a YuhDuet is hidden whichever part of YuhShi closed, removed or deleted that video.
+    id: 'm4_012_duets',
+    sql: `
+      ALTER TABLE video_posts ADD COLUMN duets boolean NOT NULL DEFAULT false;
+      ALTER TABLE video_posts ADD COLUMN duet_of text;
+      CREATE TABLE duets (
+        video_id text PRIMARY KEY,
+        of_id text NOT NULL,
+        maker_id text NOT NULL REFERENCES users (id),
+        creator_id text NOT NULL REFERENCES users (id),
+        wanted text NOT NULL,
+        status text NOT NULL,
+        created_at timestamptz NOT NULL,
+        asked_at timestamptz,
+        answered_at timestamptz
+      );
+      CREATE INDEX video_posts_duet_of ON video_posts (duet_of) WHERE duet_of IS NOT NULL;
+      CREATE INDEX duets_of ON duets (of_id);
+      CREATE INDEX duets_maker ON duets (maker_id);
+      CREATE INDEX duets_creator ON duets (creator_id);
+      CREATE FUNCTION duets_follow() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF TG_OP = 'DELETE' OR NEW.status IN ('deleted', 'escalated') THEN
+          UPDATE video_posts SET visibility = 'only-me' WHERE id IN (SELECT video_id FROM duets WHERE of_id = OLD.id AND status IN ('waiting', 'yes'));
+          UPDATE duets SET status = 'gone', answered_at = now() WHERE of_id = OLD.id AND status IN ('waiting', 'yes');
+          RETURN NULL;
+        END IF;
+        UPDATE video_posts v SET visibility = CASE WHEN d.status = 'yes' AND NEW.status = 'posted' AND NEW.visibility = 'everyone' THEN d.wanted ELSE 'only-me' END
+          FROM duets d WHERE d.of_id = NEW.id AND v.id = d.video_id AND d.status IN ('waiting', 'yes');
+        IF NOT NEW.saveable THEN UPDATE video_posts SET saveable = false WHERE duet_of = NEW.id AND saveable; END IF;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER duets_follow AFTER DELETE OR UPDATE OF status, visibility, saveable ON video_posts FOR EACH ROW EXECUTE FUNCTION duets_follow();
+      CREATE FUNCTION duets_saveable() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.duet_of IS NOT NULL AND NEW.saveable THEN NEW.saveable := COALESCE((SELECT saveable FROM video_posts WHERE id = NEW.duet_of), false); END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER duets_saveable BEFORE UPDATE OF saveable, duet_of ON video_posts FOR EACH ROW EXECUTE FUNCTION duets_saveable();
+      CREATE FUNCTION duets_blocked() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        UPDATE video_posts SET visibility = 'only-me' WHERE id IN (SELECT video_id FROM duets WHERE status IN ('waiting', 'yes') AND ((maker_id = NEW.blocker_id AND creator_id = NEW.blocked_id) OR (maker_id = NEW.blocked_id AND creator_id = NEW.blocker_id)));
+        UPDATE duets SET status = 'gone', answered_at = now() WHERE status IN ('waiting', 'yes') AND ((maker_id = NEW.blocker_id AND creator_id = NEW.blocked_id) OR (maker_id = NEW.blocked_id AND creator_id = NEW.blocker_id));
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER duets_blocked AFTER INSERT ON blocks FOR EACH ROW EXECUTE FUNCTION duets_blocked();
+    `,
+  },
+  {
+    // Wings (registers/turn-wings.v1.json): user_id answered the other person's turn `step`, once.
+    id: 'm4_013_turn_wings',
+    sql: `
+      CREATE TABLE turn_wings (
+        exchange_id text NOT NULL REFERENCES exchanges (id) ON DELETE CASCADE,
+        user_id text NOT NULL REFERENCES users (id),
+        step text NOT NULL,
+        kind text NOT NULL,
+        lang text NOT NULL,
+        form int NOT NULL,
+        at timestamptz NOT NULL,
+        PRIMARY KEY (exchange_id, user_id, step)
+      );
+    `,
+  },
 ];

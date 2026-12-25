@@ -3,7 +3,7 @@
  "version": 1,
  "decided": "Build split M1 to M5 (owner, 2026-12-23): session M5 builds plans, billing and payouts, and first the doors every other session buys, owns and pays through. Prices are the locked ones in @yuhshi/contracts (planPrices, creatorShares); nothing here changes a price. Rules from Master Blueprint L4, L17, L18, L25, G2, G3 and registers/orders.v1.json.",
  "rule": "One checkout sells everything in YuhShi: plans, YuhAddon hours, YuhMarket listings, YuhCourses, event tickets and YuhGifts. The server works out every price from the registers in the buyer's price band; the app only shows it, and what the button says is what is charged. An order is paid only when the licensed payment partner says so and the amount matches; then, in one step, the money is written in the double-entry ledger, the thing is given and whoever sells it is told. The partner holds a seller's money until the buyer has received what they bought; YuhShi never holds it and never pays anyone from its own money. Repeating any step changes nothing.",
- "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app", "event-extras", "work", "org", "ads", "campaign"],
+ "kinds": ["plan", "listing", "course", "ticket", "hours", "gift", "app", "event-extras", "work", "org", "ads", "campaign", "survey", "trends"],
  "plans": {
   "order": ["free", "plus", "pro", "max", "fam", "life"],
   "periods": ["monthly", "yearly"],
@@ -84,6 +84,21 @@
   "answerMinutes": 10,
   "tryHours": 24,
   "unsure": "Where a partner doesn't promise that a repeated request pays only once (dLocal, Flutterwave) and no answer came, YuhShi never asks again by itself: a person looks. The same after tryHours of a partner refusing, or when it says the refund failed."
+ },
+ "claims": {
+  "decided": "Session M5, 2026-12-24, from Master Blueprint 26 (chargebacks, disputes, fraud controls) and what was already locked: YuhShi never pays anyone from its own, and a seller's money that has gone stays theirs.",
+  "what": "A buyer can ask their own bank to take a payment back (a card dispute). The bank decides, not YuhShi. The payment partner tells YuhShi, and only the partner's own answer is believed.",
+  "whileOpen": "The seller's part waits and isn't sent. Gifts bought with it can't be sent and ones still in their safety hold wait. YuhShi doesn't give the same money back itself, except when the bank only asks and has taken nothing. The buyer can't pay for anything new. Everyone it concerns is told, never why.",
+  "answer": "A person at YuhShi reads it and sends the bank the facts: what was bought, when, when it was handed over, and what the buyer did with the order. Never messages, calls or where someone was. Or they let the buyer keep the money. Nobody decides on their own payment or sale.",
+  "won": "Everything goes on as before.",
+  "lost": "What was bought ends and the order is closed as given back. The seller's part goes back only while it hasn't been sent; what has been sent, or earned by answering a survey, or reached someone as a gift, stays theirs and is YuhShi's loss (account yuhshi:card-losses).",
+  "wholeFrom": 0.98,
+  "wholeNote": "Banks work with their own exchange rate, so a claim of at least this share is for all of it. A claim for less ends nothing: both sides keep what they have and the part is YuhShi's loss.",
+  "oftenFrom": 2,
+  "oftenDays": 365,
+  "often": "After this many payments a bank gave back within oftenDays, paying is off for that account until a person has looked.",
+  "lookBackDays": 7,
+  "partners": "Stripe, Flutterwave and Razorpay take the answer or the yes from the Console. dLocal takes the answer; letting the buyer keep it means not answering. Flutterwave may ask for a file, which is added in its own dashboard."
  },
  "cart": {
   "decided": "YuhCart (owner, 2026-12-23): a list of things about to be bought, paid together in the one checkout. claude/patches/build-brief-2026-12-23-yuhcart.md",

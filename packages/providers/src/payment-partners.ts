@@ -6,13 +6,14 @@
  */
 import type { Money } from '@yuhshi/contracts';
 import { currencyDigits } from '@yuhshi/registers';
+import { claimMoney, claimPdf, claimReason, unixDate, type BankClaim, type ClaimState } from './bank-claims';
 import { PartnerRefused, type PaymentIntent, type PaymentsProvider, type RefundStatus, type SavedWay } from './payments';
 
 export type PayFetch = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 export interface PaymentPartner extends PaymentsProvider {
   /** Checks a notice's signature and says which payment it is about. Its words are never believed: YuhShi asks again. */
-  notice(raw: string, headers: Record<string, string | undefined>, now: Date): Promise<{ ok: false } | { ok: true; ref: string | null }>;
+  notice(raw: string, headers: Record<string, string | undefined>, now: Date): Promise<{ ok: false } | { ok: true; ref: string | null; /** The bank's claim it is about, instead of a payment. */ claim?: string }>;
   /** How much of each currency one US dollar buys at this partner, for showing prices and charging alike. */
   rates?(currencies: readonly string[]): Promise<Map<string, number>>;
 }
@@ -89,6 +90,14 @@ export async function ask(partner: string, fetch: PayFetch, url: string, init: P
   return data as Data;
 }
 
+/** Null when the partner says there is no such thing; keys and faults are still thrown. */
+const orNull = async (p: Promise<Data>): Promise<Data | null> =>
+  p.catch((err: unknown) => {
+    if (err instanceof PartnerRefused && !err.message.includes('keys')) return null;
+    throw err;
+  });
+const rowsOf = (d: unknown): Data[] => (Array.isArray(d) ? (d as Data[]) : []);
+
 // ---------- Stripe ----------
 
 /** Currencies Stripe counts in whole units, and those it counts in hundredths although they have no smaller unit. */
@@ -101,6 +110,8 @@ export const fromStripe = (amount: number, currency: string): Money => {
 };
 /** Stripe's exchange rates are a public preview, asked for with this version; without them another partner's are used. */
 const STRIPE_RATES_VERSION = '2026-02-25.preview';
+
+const STRIPE_CLAIM: Record<string, ClaimState> = { warning_needs_response: 'answer', needs_response: 'answer', warning_under_review: 'waiting', under_review: 'waiting', warning_closed: 'won', won: 'won', lost: 'lost' };
 
 export function stripePayments(creds: { secretKey: string; webhookSecret: string }, s: PartnerSetup): PaymentPartner {
   const call = (method: 'GET' | 'POST', path: string, form?: Record<string, string | number>, extra: Record<string, string> = {}) =>
@@ -117,8 +128,38 @@ export function stripePayments(creds: { secretKey: string; webhookSecret: string
     return { payment_intent: pi, currency: pi.currency, amount_total: pi.amount };
   };
   const refundWords = (status: unknown): RefundStatus => (status === 'succeeded' ? 'succeeded' : status === 'failed' || status === 'canceled' ? 'failed' : 'pending');
+  /** Stripe names the payment inside its page; YuhShi knows the page. A kept way's payment has no page. */
+  const claimOf = async (d: Data): Promise<BankClaim> => {
+    const pi = typeof d.payment_intent === 'string' ? d.payment_intent : ((d.payment_intent as Data | null)?.id as string | undefined);
+    const page = pi ? rowsOf((await call('GET', `checkout/sessions?payment_intent=${encodeURIComponent(pi)}&limit=1`)).data)[0]?.id : null;
+    const status = String(d.status);
+    return {
+      ref: `stripe:${d.id}`,
+      paymentRef: page ? `stripe:${page}` : pi ? `stripe:${pi}` : null,
+      amount: Number(d.amount) > 0 && typeof d.currency === 'string' ? fromStripe(Number(d.amount), d.currency) : null,
+      state: STRIPE_CLAIM[status] ?? 'look',
+      reason: claimReason(d.reason),
+      asking: status.startsWith('warning'),
+      answerBy: unixDate((d.evidence_details as Data | undefined)?.due_by),
+    };
+  };
+  const claimPath = (ref: string) => `disputes/${encodeURIComponent(idOf('stripe', ref))}`;
   return {
     name: 'stripe',
+    claims: {
+      async get(ref) {
+        const d = await orNull(call('GET', claimPath(ref)));
+        return d?.id ? claimOf(d) : null;
+      },
+      async since(from) {
+        const d = await call('GET', `disputes?limit=100&created[gte]=${Math.floor(from.getTime() / 1000)}`);
+        const out: BankClaim[] = [];
+        for (const x of rowsOf(d.data)) out.push(await claimOf(x));
+        return out;
+      },
+      answer: async (a) => void (await call('POST', claimPath(a.ref), { 'evidence[product_description]': a.what.slice(0, 5000), 'evidence[uncategorized_text]': a.lines.join('\n').slice(0, 20_000), submit: 'true' }, { 'idempotency-key': a.key })),
+      accept: async (ref) => (await call('POST', `${claimPath(ref)}/close`, {}), true),
+    },
     async createIntent(i) {
       const c = i.amount.currency.toLowerCase();
       const d = await call(
@@ -211,6 +252,7 @@ export function stripePayments(creds: { secretKey: string; webhookSecret: string
       const mine = await hmacHex(creds.webhookSecret, `${t}.${raw}`);
       if (!parts.some(([k, v]) => k === 'v1' && !!v && same(v, mine))) return { ok: false };
       const o = parse(raw)?.data?.object as Data | undefined;
+      if (o?.object === 'dispute' && typeof o.id === 'string') return { ok: true, ref: null, claim: `stripe:${o.id}` };
       return { ok: true, ref: (o?.object === 'checkout.session' || o?.object === 'payment_intent') && typeof o.id === 'string' ? `stripe:${o.id}` : null };
     },
     async rates(currencies) {
@@ -239,8 +281,32 @@ export function flutterwavePayments(creds: { secretKey: string; webhookHash: str
     }
   };
   const refundWords = (status: unknown): RefundStatus => (String(status).startsWith('completed') ? 'succeeded' : status === 'failed' ? 'failed' : 'pending');
+  const CLAIM: Record<string, ClaimState> = { initiated: 'answer', pending: 'answer', accepted: 'lost', declined: 'waiting', won: 'won', reversed: 'won', lost: 'lost' };
+  /** Flutterwave names the amount, not the currency: it is the payment's own. */
+  const claimOf = (d: Data): BankClaim => {
+    const due = d.due_date ? new Date(String(d.due_date)) : null;
+    return { ref: `flutterwave:${d.id}`, paymentRef: typeof d.tx_ref === 'string' && d.tx_ref ? `flutterwave:${d.tx_ref}` : null, amount: claimMoney(d.amount, d.currency), state: CLAIM[String(d.status).toLowerCase()] ?? 'look', reason: claimReason(d.comment), asking: false, answerBy: due && !Number.isNaN(due.getTime()) ? due : null };
+  };
+  const claimList = async (page: number) => rowsOf((await call('GET', `chargebacks?page=${page}`)).data);
+  const claimPut = (ref: string, action: 'accept' | 'decline', comment: string) =>
+    ask('flutterwave', s.fetch, `https://api.flutterwave.com/v3/chargebacks/${encodeURIComponent(idOf('flutterwave', ref))}`, { method: 'PUT', headers: { authorization: `Bearer ${creds.secretKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ action, comment }) });
   return {
     name: 'flutterwave',
+    claims: {
+      // Flutterwave shows them only as a list, newest first.
+      async get(ref) {
+        for (let page = 1; page <= 5; page += 1) {
+          const rows = await claimList(page);
+          const d = rows.find((x) => String(x.id) === idOf('flutterwave', ref));
+          if (d) return claimOf(d);
+          if (!rows.length) return null;
+        }
+        return null;
+      },
+      since: async (from) => (await claimList(1)).filter((d) => !d.created_at || new Date(String(d.created_at)) >= from).map(claimOf),
+      answer: async (a) => void (await claimPut(a.ref, 'decline', a.lines.join(' ').slice(0, 2000))),
+      accept: async (ref) => (await claimPut(ref, 'accept', 'The buyer keeps the money.'), true),
+    },
     async createIntent(i) {
       if (!i.buyer?.email) throw new PartnerRefused('flutterwave: a buyer’s email is needed');
       const d = await call('POST', 'payments', {
@@ -301,7 +367,10 @@ export function flutterwavePayments(creds: { secretKey: string; webhookHash: str
     forgetSaved: async () => undefined,
     async notice(raw, headers) {
       if (!same(headers['verif-hash'] ?? '', creds.webhookHash)) return { ok: false };
-      const ref = (parse(raw)?.data as Data | undefined)?.tx_ref;
+      const said = parse(raw);
+      const about = said?.data as Data | undefined;
+      if (String(said?.event ?? said?.type ?? '').startsWith('chargeback') && about?.id) return { ok: true, ref: null, claim: `flutterwave:${about.id}` };
+      const ref = about?.tx_ref;
       return { ok: true, ref: typeof ref === 'string' ? `flutterwave:${ref}` : null };
     },
     async rates(currencies) {
@@ -336,9 +405,22 @@ export function dlocalPayments(creds: { login: string; transKey: string; secretK
   };
   const STATUS: Record<string, PaymentIntent['status']> = { PAID: 'succeeded', PENDING: 'requires-action', VERIFIED: 'requires-action', REJECTED: 'failed', CANCELLED: 'failed', EXPIRED: 'failed' };
   const refundWords = (status: unknown): RefundStatus => (status === 'SUCCESS' ? 'succeeded' : status === 'REJECTED' || status === 'CANCELLED' ? 'failed' : 'pending');
+  const CLAIM: Record<string, ClaimState> = { PENDING: 'answer', INQUIRY: 'answer', DISPUTE_RECEIVED: 'waiting', IN_DISPUTE: 'waiting', COMPLETED: 'lost', DISPUTE_LOST: 'lost', REVERSAL: 'won' };
   return {
     ...NO_SAVING,
     name: 'dlocal',
+    claims: {
+      async get(ref) {
+        const d = await orNull(call('GET', `chargebacks/${encodeURIComponent(idOf('dlocal', ref))}`));
+        if (!d?.id) return null;
+        return { ref: `dlocal:${d.id}`, paymentRef: typeof d.payment_id === 'string' ? `dlocal:${d.payment_id}` : null, amount: claimMoney(d.amount, d.currency), state: CLAIM[String(d.status)] ?? 'look', reason: claimReason(d.reason_description, d.reason_code), asking: d.status === 'INQUIRY', answerBy: null };
+      },
+      // dLocal has no list of them: its notices, sent again until they are thanked, are the only word.
+      since: async () => [],
+      answer: async (a) => void (await call('POST', `chargebacks/dispute/${encodeURIComponent(idOf('dlocal', a.ref))}`, { filename: 'yuhshi-answer.pdf', content: btoa(claimPdf('YuhShi: about this payment', a.lines)) })),
+      // Not answering is how dLocal is told: after its last day the buyer keeps the money.
+      accept: async () => false,
+    },
     async createIntent(i) {
       const d = await call('POST', 'payments', {
         amount: major(i.amount),
@@ -371,6 +453,8 @@ export function dlocalPayments(creds: { login: string; transKey: string; secretK
       const date = headers['x-date'];
       if (!date || !same(headers.authorization ?? '', await sign(date, raw))) return { ok: false };
       const d = parse(raw);
+      // A bank's claim and a refund both name their payment; only a claim has these.
+      if (typeof d?.id === 'string' && d.payment_id && ('chargeback_date' in d || 'chargeback_stage' in d || /^CHAR/i.test(d.id) || (typeof d.status === 'string' && !['PENDING', 'COMPLETED'].includes(d.status) && d.status in CLAIM))) return { ok: true, ref: null, claim: `dlocal:${d.id}` };
       const id = d?.payment_id ?? d?.id;
       return { ok: true, ref: typeof id === 'string' ? `dlocal:${id}` : null };
     },
@@ -396,9 +480,41 @@ export function razorpayPayments(creds: { keyId: string; keySecret: string; webh
     ask('razorpay', s.fetch, `https://api.razorpay.com/v1/${path}`, { method, headers: { authorization: auth, ...(body ? { 'content-type': 'application/json' } : {}), ...extra }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const link = (ref: string) => call('GET', `payment_links/${encodeURIComponent(idOf('razorpay', ref))}`);
   const refundWords = (status: unknown): RefundStatus => (status === 'processed' ? 'succeeded' : status === 'failed' ? 'failed' : 'pending');
+  const CLAIM: Record<string, ClaimState> = { open: 'answer', under_review: 'waiting', won: 'won', lost: 'lost' };
+  const claimPath = (ref: string) => `disputes/${encodeURIComponent(idOf('razorpay', ref))}`;
+  const claimOf = async (d: Data): Promise<BankClaim> => {
+    // Razorpay names the payment; YuhShi knows the link it was paid through.
+    const paid = typeof d.payment_id === 'string' ? rowsOf((await call('GET', `payment_links?payment_id=${encodeURIComponent(d.payment_id)}`)).payment_links)[0]?.id : null;
+    const why = d.reason as Data | undefined;
+    return { ref: `razorpay:${d.id}`, paymentRef: paid ? `razorpay:${paid}` : null, amount: claimMoney(d.amount, d.currency, true), state: CLAIM[String(d.status)] ?? 'look', reason: claimReason(d.reason_code, d.reason_description, why?.code, why?.description, why?.category), asking: d.phase === 'retrieval', answerBy: unixDate(d.respond_by) };
+  };
   return {
     ...NO_SAVING,
     name: 'razorpay',
+    claims: {
+      async get(ref) {
+        const d = await orNull(call('GET', claimPath(ref)));
+        return d?.id ? claimOf(d) : null;
+      },
+      async since(from) {
+        const out: BankClaim[] = [];
+        for (const x of rowsOf((await call('GET', `disputes?count=100&from=${Math.floor(from.getTime() / 1000)}`)).items)) out.push(await claimOf(x));
+        return out;
+      },
+      async answer(a) {
+        // Razorpay takes an answer only with a document, so the facts go as one and in words.
+        const edge = `yuhshi${a.key.replace(/\W/g, '')}`;
+        const doc = await ask('razorpay', s.fetch, 'https://api.razorpay.com/v1/documents', {
+          method: 'POST',
+          headers: { authorization: auth, 'content-type': `multipart/form-data; boundary=${edge}` },
+          body: `--${edge}\r\ncontent-disposition: form-data; name="purpose"\r\n\r\ndispute_evidence\r\n--${edge}\r\ncontent-disposition: form-data; name="file"; filename="yuhshi-answer.pdf"\r\ncontent-type: application/pdf\r\n\r\n${claimPdf('YuhShi: about this payment', a.lines)}\r\n--${edge}--\r\n`,
+        });
+        if (typeof doc.id !== 'string') throw new Error('razorpay: the document came back without a number');
+        await ask('razorpay', s.fetch, `https://api.razorpay.com/v1/${claimPath(a.ref)}/contest`, { method: 'PATCH', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify({ summary: a.lines.join(' ').slice(0, 1000), explanation_letter: [doc.id], action: 'submit' }) });
+      },
+      // No words may be sent with it: Razorpay refuses any body.
+      accept: async (ref) => (await call('POST', `${claimPath(ref)}/accept`), true),
+    },
     async createIntent(i) {
       const d = await call('POST', 'payment_links', {
         amount: i.amount.minor,
@@ -433,7 +549,10 @@ export function razorpayPayments(creds: { keyId: string; keySecret: string; webh
     repeatsRefundsSafely: () => true,
     async notice(raw, headers) {
       if (!same(headers['x-razorpay-signature'] ?? '', await hmacHex(creds.webhookSecret, raw))) return { ok: false };
-      const id = (parse(raw)?.payload as Data | undefined)?.payment_link?.entity?.id;
+      const about = parse(raw)?.payload as Data | undefined;
+      const claim = about?.dispute?.entity?.id;
+      if (typeof claim === 'string') return { ok: true, ref: null, claim: `razorpay:${claim}` };
+      const id = about?.payment_link?.entity?.id;
       return { ok: true, ref: typeof id === 'string' ? `razorpay:${id}` : null };
     },
   };

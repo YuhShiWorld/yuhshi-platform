@@ -16,6 +16,7 @@ import { useApp } from '../context';
 import { openCourse, openLesson } from '../learn-bus';
 import { openListing } from '../market';
 import { chosenNews, KEPT } from '../push-open';
+import { openThing, THING_ICONS, thingName, type Thing as More } from '../things';
 import { requestWatch } from '../viewer-bus';
 import { openYarns } from '../yarns';
 import { openEvent } from './Events';
@@ -29,6 +30,7 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
   const { colors } = useTheme();
   const [groups, setGroups] = useState<Group[] | null>(null);
+  const [more, setMore] = useState<(More & { kinds: string[] })[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const kept = useKeptRoundUp();
@@ -37,8 +39,11 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
     setProblem(null);
     if (!id) return setGroups([]);
     if (id === KEPT) return setProblem(w.t('notifications.needsConnection'));
-    const r = await session.api.get<{ groups: Group[] }>(`/v1/me/keep-up-news/${encodeURIComponent(id)}`);
-    if (r.ok) setGroups(r.data.groups);
+    const r = await session.api.get<{ groups: Group[]; things?: (More & { kinds: string[] })[] }>(`/v1/me/keep-up-news/${encodeURIComponent(id)}`);
+    if (r.ok) {
+      setGroups(r.data.groups);
+      setMore(r.data.things ?? []);
+    }
     else if (r.code === 'notFound') setGroups([]);
     else setProblem(w.t('notifications.needsConnection'));
   }, [session, id, w]);
@@ -64,7 +69,7 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
   if (problem && !groups && kept.length) return <Page testID="keep-up-news"><KeptRoundUp items={kept} /></Page>;
   if (problem && !groups) return <Page testID="keep-up-news"><Padded><Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="news-offline" /></Padded></Page>;
   if (!groups) return <Page testID="keep-up-news"><Section><Skeleton shape="list" rows={4} /></Section></Page>;
-  if (!groups.length) return <Page testID="keep-up-news"><EmptyState kind="all-done" icon="notifications" title={w.t('notifications.allRead')} body={w.t('news.none')} testID="news-none" /></Page>;
+  if (!groups.length && !more.length) return <Page testID="keep-up-news"><EmptyState kind="all-done" icon="notifications" title={w.t('notifications.allRead')} body={w.t('news.none')} testID="news-none" /></Page>;
   return (
     <Page testID="keep-up-news">
       {videos.length > 1 ? <Padded><View style={{ alignItems: 'flex-start' }}><Button size="sm" icon="play" label={w.t('news.play')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void play()} testID="news-play" /></View></Padded> : null}
@@ -91,6 +96,14 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
           </Section>
         );
       })}
+      {/* More than people: one line for each with the kinds of new things in it, never how many. */}
+      {more.length ? (
+        <Section title={w.t('things.title')}>
+          {more.map((t) => (
+            <Row key={`${t.target}:${t.id}`} icon={THING_ICONS[t.target]} title={thingName(w, t)} detail={t.kinds.map((k) => w.t(`keepUpSettings.kind.${k}` as WordKey)).join(' · ')} onPress={() => openThing(t)} testID={`news-thing-${t.target}`} />
+          ))}
+        </Section>
+      ) : null}
     </Page>
   );
 }

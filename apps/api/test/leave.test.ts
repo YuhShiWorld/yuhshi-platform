@@ -6,6 +6,8 @@ import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryFileStore, MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { hashToken } from '../src/auth';
 import { AWAY, barred, keysIn, leavingOwner, sweepLeaving } from '../src/leave/delete';
+import { BARRED_WORDS } from '../src/leave/join';
+import { findAccount } from '../src/modules/security';
 import { gather, sweepDownloads, zip } from '../src/leave/download';
 import { isPersonColumn, plans } from '../src/leave/tables';
 import { buildServer, type AppContext } from '../src/server';
@@ -126,8 +128,13 @@ describe('leaving', () => {
     expect((await rows('SELECT status FROM video_comments WHERE id = $1', c1))[0]).toEqual({ status: 'waiting' });
     expect(await count('keep_up', 'user_id = $1 OR creator_id = $1', ama.id)).toBe(0);
     expect((await call('GET', `/v1/chat/with/${ama.id}`, kofi.token)).json()).toMatchObject({ canWrite: false, person: { displayName: null, username: null } });
-    expect(await leavingOwner(db, 'ama_test')).toBe(ama.id);
     expect(mail.last()!.text).toContain('Dec 31, 2026');
+    expect(await leavingOwner(db, 'ama_test')).toBe(ama.id);
+    expect((await findAccount(ctx, '@ama_test'))?.user.id).toBe(ama.id);
+    const sentBefore = mail.last();
+    await app.inject({ method: 'POST', url: '/v1/auth/username/start', payload: { username: 'ama_test' } });
+    expect(mail.last()).not.toBe(sentBefore);
+    expect(mail.last()!.to).toBe(ama.email);
     // The name can't be taken by somebody else.
     expect(await count('usernames', "name = 'ama_test'")).toBe(1);
     expect((await call('GET', '/v1/me/leaving', kofi.token)).json().leaving).toBeNull();
@@ -211,6 +218,20 @@ describe('deleting for good', () => {
     await sweepLeaving(ctx);
     expect(await barred(db, { email: 'AMA_TEST@example.com' }, clock)).toBe(true);
     expect(await barred(db, { email: kofi.email }, clock)).toBe(false);
+    // Signing up again with the same address is refused, by its link and by its code; a new person is not.
+    const said = async (email: string) => {
+      const { codeId } = (await app.inject({ method: 'POST', url: '/v1/auth/email/start', payload: { email } })).json() as { codeId: string };
+      const text = mail.last()!.text;
+      return { codeId, token: text.match(/#token=([A-Za-z0-9_-]+)/)![1]!, code: text.match(/\b\d{3} ?\d{3}\b/)![0].replace(' ', '') };
+    };
+    const a = await said(ama.email);
+    const byLink = await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token: a.token } });
+    expect([byLink.statusCode, byLink.json().message]).toEqual([403, BARRED_WORDS]);
+    const b = await said(ama.email);
+    expect((await app.inject({ method: 'POST', url: '/v1/auth/code/finish', payload: { codeId: b.codeId, code: b.code } })).statusCode).toBe(403);
+    expect(await count('users', 'email = $1', ama.email)).toBe(0);
+    const c = await said('new_person@example.com');
+    expect((await app.inject({ method: 'POST', url: '/v1/auth/email/finish', payload: { token: c.token } })).statusCode).toBe(200);
     expect((await rows<{ hash: string }>('SELECT hash FROM account_bars'))[0]!.hash).not.toContain('ama');
     expect(await files.has(bad.key)).toBe(true);
     later(2 * 366 + 1);

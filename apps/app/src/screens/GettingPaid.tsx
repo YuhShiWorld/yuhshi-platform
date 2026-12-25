@@ -23,7 +23,7 @@ type Data = {
   test: boolean; open: boolean; setUp: 'page' | 'form' | null; needs: Need[]; realName: string | null; identity: 'none' | 'checking' | 'passed' | 'no-match' | 'failed'; identityHere: boolean;
   payee: { place: string | null; kind: 'bank' | 'mobile' | null; last4: string | null; ready: boolean; problem: boolean; from: string | null } | null;
   ready: { usdMinor: number; salesMinor: number; pointsMinor: number; giftsMinor?: number; localMinor: number; currency: string };
-  minimumMinor: number; held: 'recovered' | 'paused' | null; going: boolean; waits?: 'rate' | 'ask';
+  bankLooksMinor?: number; minimumMinor: number; held: 'recovered' | 'paused' | null; going: boolean; waits?: 'rate' | 'ask';
   quote?: { free: boolean; freeFromMinor: number; look: boolean; feeMinor: number; sendMinor: number; sendCurrency: string };
   payouts: Sent[];
 };
@@ -137,6 +137,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
               <Text variant="heading.section" testID="payouts-amount">{shown(ready.usdMinor)}</Text>
               {ready.currency !== 'USD' && ready.usdMinor ? <Text variant="body.secondary" tone="secondary" testID="payouts-local">{w.t('payouts.about', { price: shown(ready.localMinor, ready.currency) })}</Text> : null}
               {from.length > 1 ? <Text variant="meta.footnote" tone="secondary" testID="payouts-of">{from.join(' · ')}</Text> : null}
+              {data.bankLooksMinor ? <Text variant="body.secondary" testID="payouts-bank">{w.t('payouts.bankLooks', { price: shown(data.bankLooksMinor) })}</Text> : null}
               {wait ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="payouts-wait">{wait}</Text> : null}
               {quote && !wait ? (
                 <Button

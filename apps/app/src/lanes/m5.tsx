@@ -22,6 +22,13 @@ const CampaignCreators = lazy(() => import('../screens/CampaignBrand').then((m) 
 const CampaignEdit = lazy(() => import('../screens/CampaignEdit').then((m) => ({ default: m.CampaignEdit })));
 const AdEdit = lazy(() => import('../screens/AdEdit').then((m) => ({ default: m.AdEdit })));
 const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
+const Insights = lazy(() => import('../screens/Insights').then((m) => ({ default: m.Insights })));
+const InsightsReport = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsReport })));
+const InsightsResults = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsResults })));
+const InsightsTrends = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsTrends })));
+const SurveyEdit = lazy(() => import('../screens/SurveyEdit').then((m) => ({ default: m.SurveyEdit })));
+const SurveyHome = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyHome })));
+const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyOne })));
 
 export const m5: LaneScreens = {
   'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },
@@ -32,6 +39,13 @@ export const m5: LaneScreens = {
   'campaign.brand': { title: 'camp.yourBriefs', show: (nav) => <CampaignBrand nav={nav} /> },
   'campaign.creators': { title: 'camp.e.brief', show: (nav) => <CampaignCreators nav={nav} /> },
   'campaign.edit': { title: 'camp.e.brief', show: (nav) => <CampaignEdit nav={nav} /> },
+  'insights.home': { title: 'ins.title', show: (nav) => <Insights nav={nav} /> },
+  'insights.report': { title: 'ins.aReport', show: (nav) => <InsightsReport nav={nav} /> },
+  'insights.results': { title: 'ins.results', show: (nav) => <InsightsResults nav={nav} /> },
+  'insights.edit': { title: 'ins.aSurvey', show: (nav) => <SurveyEdit nav={nav} /> },
+  'insights.trends': { title: 'ins.trendsTitle', show: (nav) => <InsightsTrends nav={nav} /> },
+  'survey.home': { title: 'sur.title', show: (nav) => <SurveyHome nav={nav} /> },
+  'survey.one': { title: 'ins.aSurvey', show: (nav) => <SurveyOne nav={nav} /> },
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },

@@ -31,6 +31,9 @@ import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
+import { heldGroupFloats } from './held';
+import { openStoreKind } from '../market';
+import type { Navigate } from '../screens/Shell';
 
 export type RoomPerson = {
   userId: string;
@@ -104,7 +107,23 @@ export function tileLayout(count: number, width: number, height: number, gap: nu
   return { cols, w, h, scroll: rows * h + gap * (rows - 1) > height + 1 };
 }
 
-export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: RoomEnd) => void }) {
+/** The line at the top of a picture with who it is, flag included. */
+const NAME_LINE = iconSize.md + space.xs;
+/**
+ * How far the captions sit below the pictures: nothing while the last row has room for its name above them, otherwise
+ * just enough that a caption never covers a name (small screens, very large text).
+ */
+export function captionTuck(count: number, width: number, height: number, gap: number, captions: number): number {
+  if (!captions) return 0;
+  const most = Math.ceil(captions) + gap;
+  for (let t = 0; t < most; t += 4) {
+    const g = tileLayout(count, width, height - t, gap);
+    if (!g.scroll && g.h + t >= captions + gap + NAME_LINE) return t;
+  }
+  return most;
+}
+
+export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
   const { w, session, snap, prefs } = useApp();
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
@@ -126,6 +145,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
   const floatSince = useRef(Date.now()).current;
+  // In the small player the screen it was started from (＋) steps aside, so the rest of YuhShi can be used (rule 63).
+  useEffect(() => {
+    if (floated) heldGroupFloats();
+  }, [floated]);
   // Live captions (registers/calls.v1.json liveCaptions): words only, through the room, never kept.
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
@@ -158,6 +181,8 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const [giftSpeaker, setGiftSpeaker] = useState<string | null>(null);
   const giftsSeen = useRef<Set<string>>(new Set());
   const [area, setArea] = useState({ w: 0, h: 0 });
+  // How tall the captions over the pictures are now.
+  const [captionsTall, setCaptionsTall] = useState(0);
   const frames = useRef<Record<string, string[]>>({});
   const done = useRef(onDone);
   done.current = onDone;
@@ -387,7 +412,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   const strip = large ? tiles.filter((p) => p.userId !== large.userId) : [];
   // Until the pictures' space is measured (first frame), a fair guess from the screen, so nothing blinks in empty.
   const space_ = { w: area.w || width - 2 * edge, h: area.h || height * 0.5 };
-  const grid = tileLayout(tiles.length, space_.w, space_.h, space.xs);
+  // Captions lie over the foot of the grid; the names then sit at the top of each picture, and stay clear of them.
+  const namesTop = captionsOn && !alone && !onBreak && layout === 'grid';
+  const tuck = namesTop ? captionTuck(tiles.length, space_.w, space_.h, space.xs, captionsTall) : 0;
+  const grid = tileLayout(tiles.length, space_.w, space_.h - tuck, space.xs);
   // The preview has nobody on the other end: one person's greeting stands in for their words.
   const firstOther = view.people.find((p) => !p.isYou && p.state === 'in');
   const captions = useLiveCaptions(captionLink, {
@@ -432,9 +460,10 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           </View>
         )}
         {self && local ? <MediaDot /> : null}
-        {/* Who it is, at the foot of each picture: flag, name, Host. Never a number or a rank. */}
+        {/* Who it is, at the foot of each picture: flag, name, Host. Never a number or a rank. While live captions show
+            over the foot of the grid, the names sit at the top instead, so a caption never covers one. */}
         {small ? null : (
-          <View style={{ position: 'absolute', bottom: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
+          <View style={{ position: 'absolute', ...(namesTop ? { top: space.xs, end: space.lg } : { bottom: space.xs, end: space.xs }), start: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none" testID={`group-name-${p.userId}`}>
             {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
             <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{self ? w.t('group.you') : nameOf(p)}</Text>
             {p.isHost && !narrow ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{`· ${w.t('group.host')}`}</Text> : null}
@@ -445,7 +474,7 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
   };
 
   const pictures = (
-    <View style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="group-pictures">
+    <View style={{ flex: 1, minHeight: 0, marginBottom: tuck }} testID="group-pictures">
       {large ? (
         <View style={{ flex: 1, gap: space.xs }}>
           {tile(large, { flex: 1 })}
@@ -532,11 +561,11 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
             )}
 
             {/* Live captions lie over the foot of the pictures, like a video's captions, so they never squeeze them. */}
-            <View style={{ flex: 1, minHeight: 0 }}>
+            <View style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
               {pictures}
               {captionsOn && !alone && !onBreak ? (
                 // Over the foot of the grid; at the top in the overlay layout, whose small pictures sit at the foot.
-                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', ...(layout === 'overlay' ? { top: space.xs } : { bottom: space.xs }) }} testID="call-captions-over">
+                <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', ...(layout === 'overlay' ? { top: space.xs } : { bottom: tuck ? 0 : space.xs }) }} onLayout={(e: LayoutChangeEvent) => setCaptionsTall(e.nativeEvent.layout.height)} testID="call-captions-over">
                   <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(view.people.find((p) => p.userId === id))} compact />
                 </View>
               ) : null}
@@ -661,7 +690,12 @@ export function GroupStage({ room, onDone }: { room: RoomView; onDone: (how: Roo
           </View>
         </AppSheet>
         {/* YuhStore's mini apps, over the call: only this person sees them (session M3's part). */}
-        <CallAppsSheet open={sheet === 'apps'} onClose={() => setSheet(null)} />
+        <CallAppsSheet
+          open={sheet === 'apps'}
+          onClose={() => setSheet(null)}
+          // Looking for a new one leaves the stage, never the call: it goes on in the small player.
+          {...(nav ? { onFind: () => { setSheet(null); setFloated(true); openStoreKind(nav, 'calls'); } } : {})}
+        />
         <AppSheet open={sheet === 'host'} title={w.t('group.passTitle')} onClose={() => setSheet(null)} testID="group-host-sheet">
           <View style={{ gap: space.md }}>
             <Choice layout="list" label={w.t('group.passWho')} value={target} onChange={setTarget} options={inRoomNames} testID="group-host-who" flush />

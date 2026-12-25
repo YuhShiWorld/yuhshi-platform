@@ -44,6 +44,10 @@ STATES = [
     ('m2-quick-camera-rec', '/yuhshi', True, 'm2-quick-camera-rec'),
     # YuhPub hours in YuhPass Fam: the Go live panel with the family's shared minutes running low, and Add YuhPub Hours.
     ('m2-live-fam', '/discover', True, 'm2-live-fam'),
+    # A G-YuhGo with live captions in the grid: the caption line sits above the pictures' names, never over one.
+    ('m2-group-names', '/discover', True, 'm2-group-names'),
+    # Notices that ask something or warn: a dropped call you were in, a harmful file, numbers shared with you, a survey.
+    ('m2-notice-new', '/notifications', True, 'm2-notice-new'),
     # Share Out, posting straight (L22, owner 2026-12-24): Connect TikTok; TikTok connected with who can see it and the
     # posts sent from here; and WhatsApp Status, which no app may post to, saying so and using the share screen.
     ('m2-share-connect', '/discover/mine', True, 'm2-share-connect'),
@@ -57,7 +61,7 @@ STATES = [
     ('m2-continue-companies', '/settings/apps', True, 'm2-continue-companies'),
     ('m2-developers', '/developers', True, 'm2-developers'),
 ]
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -82,6 +86,20 @@ _PLAN = {'seconds': 30, 'people': [
 ]}
 
 
+GROUP_NAMES = """() => {
+  const line = document.querySelector('[data-testid="call-captions-over"] [data-testid]') || document.querySelector('[data-testid="call-captions-over"]');
+  if (!line) return ['no caption line'];
+  const kids = [...document.querySelectorAll('[data-testid="call-captions-over"] *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+  const out = [];
+  for (const n of document.querySelectorAll('[data-testid^="group-name-"]')) {
+    const a = n.getBoundingClientRect();
+    if (!a.width) continue;
+    if (kids.some((b) => b.left < a.right - 1 && b.right > a.left + 1 && b.top < a.bottom - 1 && b.bottom > a.top + 1)) out.push(`the caption line covers ${n.textContent}`);
+  }
+  return out;
+}"""
+
+
 def _iso(t):
     return t.strftime('%Y-%m-%dT%H:%M:%S.000Z')
 
@@ -93,6 +111,10 @@ def answer(api, method, path, req):
         mine = api.m2_setup = api.setup
         api.setup = LIKE[mine]
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
+    if getattr(api, 'setup', None) == 'm2-notice-new' and path == '/v1/notifications':
+        n = lambda i, kind, subject, link=None, person=None: {'id': f'ntf_w{i}', 'kind': kind, 'subject': subject, 'at': f'2026-12-24T0{9 - i}:40:00.000Z', 'unread': i < 3, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None}
+        kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
+        return (200, {'ok': True, 'unread': 3, 'items': [n(0, 'drop-ask', 'drp_1', {'dropId': 'drp_1'}, kofi), n(1, 'market-harmful', 'lst_1'), n(2, 'report-shared', 'irp_1'), n(3, 'survey-answered', 'svy_1'), n(4, 'survey-moved', 'svy_2')]})
     if mine is None and getattr(api, 'setup', None) in DROP_SETUPS:
         mine = api.m2_setup = api.setup
         api.m2_t0 = datetime.datetime.now(datetime.timezone.utc)
@@ -287,6 +309,26 @@ def prepare(page, setup):
         page.get_by_test_id('turn-doing-xch_3-photo').wait_for()
         page.get_by_test_id('exchange-xch_3').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
+        return
+    if setup == 'm2-group-names':
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        menu = page.get_by_test_id('create-live-way-menu')
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if menu.count():
+            menu.first.click()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('group-choose-usr_go1').click()
+        page.get_by_test_id('group-choose-usr_go2').click()
+        page.get_by_test_id('group-call-start').click()
+        page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
+        if page.get_by_test_id('permission-blocked').count():
+            page.get_by_test_id('permission-blocked-close').click()
+        page.get_by_test_id('call-captions-over').wait_for(timeout=10000)
+        page.wait_for_timeout(600)
         return
     if setup == 'm2-hop-from':
         page.get_by_test_id('now-start').click()
@@ -519,6 +561,8 @@ def check(page, name):
         return [] if words and ('family' in words or 'عائلتك' in words) else [f'the shared minutes are not said: {words!r}']
     if name == 'm2-hop-from':
         return page.evaluate(HOP_FROM)
+    if name == 'm2-group-names':
+        return page.evaluate(GROUP_NAMES)
     if name in ('m2-text-photo', 'm2-text-drag'):
         return page.evaluate(TEXT_CHECK, name)
     if name == 'm2-call-recording':

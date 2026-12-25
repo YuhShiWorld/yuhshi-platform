@@ -68,6 +68,7 @@ export function Receipts() {
                     {i.option ? <Text variant="body.secondary" tone="secondary">{i.option}</Text> : null}
                     {i.note ? <Text variant="body.secondary">{noteWords(w, i)}</Text> : null}
                     {i.status === 'released' ? <Text variant="body.secondary">{w.t('cart.notCharged')}</Text> : null}
+                    {i.bankLooks ? <Text variant="body.secondary" testID={`receipt-bank-${i.orderId}`}>{w.t('receipts.bankLooks')}</Text> : null}
                     {back ? <Text variant="body.secondary">{w.t(i.status === 'refunded' ? 'pay.itemBack' : 'pay.itemGoingBack', { price: money(i.amountMinor, i.currency) })}</Text> : null}
                     {i.taxMinor ? <Text variant="meta.footnote" tone="secondary">{w.t('receipts.tax', { price: money(i.taxMinor, i.currency) })}</Text> : null}
                     {i.status === 'released' ? null : <Text variant="meta.footnote" tone="secondary" selectable>{w.t('receipts.order', { id: isolate(orderNumber(i.orderId)) })}</Text>}

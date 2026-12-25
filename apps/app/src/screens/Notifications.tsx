@@ -25,9 +25,12 @@ import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
 import { openCase } from '../support';
+import { openThing, thingName, type Thing } from '../things';
 import { openExperience } from '../explore-bus';
 import { openOrder } from '../market';
+import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
+import { openInsightNews } from '../insights';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openSpace } from './Spaces';
@@ -35,10 +38,10 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; supportId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
@@ -90,6 +93,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
       chooseNews(n.id);
       nav.open('keep-up-news');
     }
+    // A YuhKin, a YuhSpace, a YuhCourse, a shop…: straight to it.
+    else if (n.kind === 'keep-up-thing' && n.link.thing) openThing(n.link.thing);
     else if (n.kind === 'support' && n.link.supportId) openCase(nav, n.link.supportId);
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
@@ -98,13 +103,17 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
+    // A YuhDuet waits for your yes, or yours was answered.
+    else if (n.kind.startsWith('duet-')) nav.open('discover.duets');
+    // YuhDrop: may you be shown clearly? The question opens over wherever you are.
+    else if (n.kind === 'drop-ask' && n.link.dropId) openDropAsk(n.link.dropId);
     else if (n.kind === 'invite-joined') nav.open('profile.invite');
     else if (n.kind === 'group-ready') nav.open('world.group');
     // YuhShi Day: tomorrow, or today.
     else if (n.kind.startsWith('day-')) nav.open('day.home');
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
-    else if (n.kind === 'market-update') nav.open('discover.market-library');
+    else if (n.kind === 'market-update' || n.kind === 'market-harmful') nav.open('discover.market-library');
     else if (n.kind === 'order-moved') openOrder(nav, n.subject);
     // YuhStore: an app you made was checked, or an app's access changed or was switched off.
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
@@ -114,7 +123,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'work-moved') (n.subject ? openWork(nav, n.subject) : nav.open('discover.work-mine'));
     // Renewals and payouts (M5): your own plan or money, each opens where it is settled.
     else if (n.kind === 'renews-soon' || n.kind === 'ends-soon' || n.kind === 'renewed' || n.kind === 'renew-failed') nav.open('profile.paying');
-    else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped') nav.open('profile.getting-paid');
+    else if (n.kind === 'payout-sent' || n.kind === 'payout-stopped' || n.kind === 'sale-asked') nav.open('profile.getting-paid');
+    else if (n.kind === 'bank-asked') nav.open('profile.receipts');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
@@ -131,6 +141,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
     // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
     else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
+    // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
+    else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
@@ -205,7 +217,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             const many = MANY[n.kind];
             // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".
             const inVideo = n.kind === 'mention' && !n.link.commentId;
-            const title = n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : n.kind === 'pub-live' && n.link.country ? w.t('notice.liveFrom', { name, place: w.country(n.link.country) }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
+            const title = n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : n.kind === 'keep-up-thing' && n.link.thing ? w.t(n.link.live ? 'notice.thingLive' : 'notifications.keep-up-thing', { name: thingName(w, n.link.thing) }) : n.kind === 'pub-live' && n.link.country ? w.t('notice.liveFrom', { name, place: w.country(n.link.country) }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
             const when = w.date(n.at, { dateStyle: 'medium', timeStyle: 'short' });
             return (
               <View key={n.id} style={{ flexDirection: 'row', alignItems: 'stretch' }}>

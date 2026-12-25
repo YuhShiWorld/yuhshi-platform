@@ -18,9 +18,9 @@ import { AppRow } from './StoreParts';
 type Found = { picks: StoreCard[]; items: StoreCard[]; more: boolean };
 const kept = { chip: 'all' };
 
-export function StoreList({ nav, q, wrap }: { nav: Navigate; q: string; wrap: boolean }) {
+export function StoreList({ nav, q, wrap, kind }: { nav: Navigate; q: string; wrap: boolean; kind?: string }) {
   const { w, session, lite } = useApp();
-  const [chip, setChip] = useState(kept.chip);
+  const [chip, setChip] = useState(kind ?? kept.chip);
   const [found, setFound] = useState<Found | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);

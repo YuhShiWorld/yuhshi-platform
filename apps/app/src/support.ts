@@ -20,6 +20,10 @@ export function writeToSupport(nav: Navigate, with_: { topic?: string; words?: s
   start = with_;
   nav.open('profile.support.write');
 }
+/** Read while the screen is drawn, used up once it stands (`useTaken`). */
+export function startAsked(): { topic?: string; words?: string; follows?: string } {
+  return start;
+}
 export function takeStart(): { topic?: string; words?: string; follows?: string } {
   const s = start;
   start = {};
