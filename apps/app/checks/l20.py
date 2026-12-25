@@ -34,6 +34,9 @@ DRAWN = '() => new Promise((done) => { const end = () => setTimeout(done, 0); se
 
 def click_once_drawn(self, **how):
     try:
+        # Brought into view first: a tap in the same instant as that scroll is taken for the scroll and lost (WebKit on CI,
+        # 2026-12-25, the photo editor's Add a flag). A person's finger comes down on a page that stands still.
+        self.scroll_into_view_if_needed(timeout=how.get('timeout', 30000))
         self.page.evaluate(DRAWN)
     except Exception:
         pass  # The page is on its way somewhere else; the tap itself says so if that is wrong.
