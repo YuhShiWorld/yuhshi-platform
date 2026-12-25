@@ -27,7 +27,7 @@ async function open(put: { status: number; body: object }) {
     return new Response(JSON.stringify({ ok: status < 400, ...body }), { status, headers: { 'content-type': 'application/json' } });
   };
   render(<App platform={fakeDevice(api, { path: '/home', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
-  await screen.findByTestId('on-site-check', {}, { timeout: 5000 });
+  await screen.findByTestId('on-site-check');
   return sent;
 }
 

@@ -115,7 +115,7 @@ describe('the bottom bar (HOME, owner 2026-12-19)', () => {
     await waitFor(() => expect(device.pathNow).toBe('/notifications'));
     fireEvent.click(screen.getByRole('button', { name: 'Back to YuhHome' }));
     await waitFor(() => expect(device.pathNow).toBe('/home'));
-  }, 15000);
+  });
 });
 
 describe('World', () => {
@@ -187,7 +187,7 @@ describe('Keep ups', () => {
       api.withYou = 12;
     }, 'Keep ups');
     // The Keep ups tab loads when first opened; on a busy CI machine that takes longer than the default second.
-    const keepups = await screen.findByTestId('keepups', {}, { timeout: 5000 });
+    const keepups = await screen.findByTestId('keepups');
     expect(screen.getByText('Live calls and invites')).toBeTruthy();
     expect(screen.getByText('Messages')).toBeTruthy();
     // YuhHome stays open under its tab and shows Maria's YuhYarn too: look inside Keep ups only.
@@ -231,11 +231,11 @@ describe('Discover top (owner, 2026-12-08)', () => {
     // The test window has no width, so YuhHome draws its smallest top (the emblem, the bell and search; YuhMarket is in
     // Search and YuhVids there): the address opens it the same way.
     const { device } = await signedIn(() => undefined, undefined, '/market');
-    expect(await screen.findByTestId('market-query', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId('market-query')).toBeTruthy();
     expect(device.pathNow).toBe('/market');
     fireEvent.click(screen.getByRole('button', { name: 'Back to YuhHome' }));
     await waitFor(() => expect(device.pathNow).toBe('/home'));
-  }, 15000);
+  });
 });
 
 describe('status bar mood (decision 15)', () => {

@@ -60,7 +60,7 @@ describe('A G-YuhGo started in ＋', () => {
     expect(await screen.findByTestId('call-app', undefined, slow)).toBeTruthy();
     expect(screen.getByTestId('group-call')).toBeTruthy();
     expect(screen.queryByTestId('group-window')).toBeNull();
-  }, 30000);
+  });
 
   it('Find mini apps opens YuhStore at its Calls kind; ＋ steps aside and the call goes on in the small player', async () => {
     const api = await inGroup([]);
@@ -71,5 +71,5 @@ describe('A G-YuhGo started in ＋', () => {
     await waitFor(() => expect(screen.queryByTestId('create')).toBeNull(), slow);
     expect(screen.queryByTestId('group-call')).toBeNull();
     await waitFor(() => expect(api.calls.some((c) => c.path.startsWith('/v1/store?') && c.path.includes('category=calls'))).toBe(true), slow);
-  }, 30000);
+  });
 });

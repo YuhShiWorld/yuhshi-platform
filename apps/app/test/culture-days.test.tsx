@@ -30,7 +30,7 @@ describe('culture days', () => {
   it('a place shows its days, what each means and what people say, and never how many keep it', async () => {
     choosePlace('KR');
     open('/world/country');
-    await screen.findByTestId('country-name', {}, { timeout: 4000 });
+    await screen.findByTestId('country-name');
     fireEvent.click(await screen.findByTestId('culture-day-seollal'));
     expect((await screen.findByTestId('culture-day-about')).textContent).toContain('tteokguk');
     expect(screen.getByTestId('culture-day-say').textContent).toBe('새해 복 많이 받으세요');
@@ -39,7 +39,7 @@ describe('culture days', () => {
   it('a place with nothing written yet shows no empty section', async () => {
     choosePlace('TW');
     open('/world/country');
-    await screen.findByTestId('country-name', {}, { timeout: 4000 });
+    await screen.findByTestId('country-name');
     expect(screen.queryByText('Culture days')).toBeNull();
   });
 });
