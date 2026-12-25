@@ -37,10 +37,12 @@ import { sweepGiftPasses } from '../gift-pass';
 import { controlModule } from '../modules/control';
 import { sweepControl } from '../control';
 import { flushMeter } from '../meter';
+import { giftCirclesModule } from '../modules/gift-circles';
+import { sweepCircles } from '../gift-circles';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule],
   jobs: [
     // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
     { name: 'meter', every: 60_000, run: flushMeter },
@@ -63,6 +65,8 @@ export const m5: Lane = {
     { name: 'pay-claims', every: 60 * 60_000, run: sweepClaims },
     // YuhGifts paid with money reach their receivers when the safety hold is over.
     { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
+    // Gift Circles: full ones go, the ones whose time is over give everything back.
+    { name: 'gift-circles', every: 5 * 60_000, run: sweepCircles },
     // Gift Passes nobody used in time: the money goes back.
     { name: 'gift-passes', every: 60 * 60_000, run: sweepGiftPasses },
     // Tickets of events that happened, and the money back for those that didn't.

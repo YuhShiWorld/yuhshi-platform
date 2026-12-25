@@ -14,6 +14,10 @@ const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ d
 
 const Gifts = lazy(() => import('../screens/Gifts').then((m) => ({ default: m.Gifts })));
 
+const GiftCircles = lazy(() => import('../screens/GiftCircles').then((m) => ({ default: m.GiftCircles })));
+const GiftCircle = lazy(() => import('../screens/GiftCircle').then((m) => ({ default: m.GiftCircle })));
+const GiftAlbum = lazy(() => import('../screens/GiftAlbum').then((m) => ({ default: m.GiftAlbum })));
+
 const Business = lazy(() => import('../screens/Business').then((m) => ({ default: m.Business })));
 const Ads = lazy(() => import('../screens/Ads').then((m) => ({ default: m.Ads })));
 const CampaignHome = lazy(() => import('../screens/Campaign').then((m) => ({ default: m.CampaignHome })));
@@ -69,5 +73,8 @@ export const m5: LaneScreens = {
   'profile.paying': { title: 'paying.title', show: () => <Paying /> },
   'profile.getting-paid': { title: 'payouts.title', show: (nav) => <GettingPaid nav={nav} /> },
   'profile.gifts': { title: 'giftShop.title', show: (nav) => <Gifts nav={nav} /> },
+  'profile.gift-circles': { title: 'circle.title', show: (nav) => <GiftCircles nav={nav} /> },
+  'profile.gift-circle': { title: 'circle.oneTitle', show: (nav) => <GiftCircle nav={nav} /> },
+  'profile.gift-album': { title: 'album.title', show: () => <GiftAlbum /> },
   'profile.plans': { title: 'plans.title', show: (nav) => <Plans nav={nav} /> },
 };

@@ -735,6 +735,26 @@
    "reason": "amounts"
   },
   {
+   "id": "circle-gift",
+   "where": "app: screens/GiftCircles.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "circle-parts",
+   "where": "app: screens/GiftCircles.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "circle-days",
+   "where": "app: screens/GiftCircles.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "circle-put-parts",
+   "where": "app: screens/GiftCircle.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "gift-limit",
    "where": "app: screens/Gifts.tsx",
    "reason": "amounts"

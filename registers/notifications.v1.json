@@ -253,6 +253,31 @@
    "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
   },
   {
+   "id": "circle-ask",
+   "default": true,
+   "what": "Someone who keeps up with you too asked you to give a part of a bigger gift (once, no reminder)"
+  },
+  {
+   "id": "circle-gift",
+   "default": true,
+   "what": "Several people gave you one bigger gift together (never how much)"
+  },
+  {
+   "id": "circle-given",
+   "default": true,
+   "what": "A Gift Circle you gave a part in was given"
+  },
+  {
+   "id": "circle-ended",
+   "default": true,
+   "what": "A Gift Circle you gave a part in ended without its gift, so your part is on its way back"
+  },
+  {
+   "id": "gift-thanks",
+   "default": true,
+   "what": "Someone wrote you a thank-you note for a gift"
+  },
+  {
    "id": "gift-pass",
    "default": true,
    "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"

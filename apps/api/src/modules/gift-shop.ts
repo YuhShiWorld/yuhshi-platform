@@ -19,11 +19,14 @@ export function giftShopModule(ctx: AppContext) {
       const room = await roomToBuy(ctx, userId);
       const s = await givingSettings(ctx.db, userId, now);
       const waits = await ctx.db.query<{ item_id: string; ready_at: string | Date }>('SELECT item_id, ready_at FROM gift_waits WHERE user_id = $1 ORDER BY ready_at', [userId]);
-      const coming = await ctx.db.query<{ id: string; gift_id: string; giver_id: string; ready_at: string | Date; received: number; arrives: string; cash_minor: number; status: string }>(
-        "SELECT id, gift_id, giver_id, ready_at, received, arrives, cash_minor, status FROM gifts_given WHERE recipient_id = $1 AND paid_with = 'money' AND released_at IS NULL AND status IN ('given', 'held') ORDER BY ready_at, id LIMIT 100",
+      const coming = await ctx.db.query<{ id: string; gift_id: string; giver_id: string; ready_at: string | Date; received: number; arrives: string; cash_minor: number; status: string; circle: boolean }>(
+        // What several people gave together comes as one, so nobody can see who gave how much.
+        `SELECT id, gift_id, giver_id, ready_at, received, arrives, cash_minor, status, false AS circle FROM gifts_given WHERE recipient_id = $1 AND circle_id IS NULL AND paid_with = 'money' AND released_at IS NULL AND status IN ('given', 'held')
+         UNION ALL SELECT circle_id, max(gift_id), '', max(ready_at), sum(received)::int, max(arrives), sum(cash_minor)::int, max(status), true FROM gifts_given WHERE recipient_id = $1 AND circle_id IS NOT NULL AND paid_with = 'money' AND released_at IS NULL AND status IN ('given', 'held') GROUP BY circle_id
+         ORDER BY ready_at, id LIMIT 100`,
         [userId],
       );
-      const who = await people(ctx.db, [...new Set(coming.map((c) => c.giver_id))], now);
+      const who = await people(ctx.db, [...new Set(coming.filter((c) => !c.circle).map((c) => c.giver_id))], now);
       return {
         ok: true,
         test: ctx.environment === 'test',
@@ -35,7 +38,7 @@ export function giftShopModule(ctx: AppContext) {
         thinkFirst: s.coolingOff,
         waits: waits.filter((x) => new Date(x.ready_at) > now || waitOver(x.ready_at, now)).map((x) => ({ id: x.item_id, readyAt: new Date(x.ready_at).toISOString(), ready: new Date(x.ready_at) <= now })),
         // While someone looks at it, only that it is being checked.
-        coming: coming.map((c) => ({ id: c.id, gift: c.gift_id, from: who.get(c.giver_id)?.username ?? null, ...(c.status === 'held' ? { checked: true } : { readyAt: new Date(c.ready_at).toISOString(), ...(c.arrives === 'cash' ? { cashMinor: c.cash_minor } : { points: c.received }) }) })),
+        coming: coming.map((c) => ({ id: c.id, gift: c.gift_id, from: who.get(c.giver_id)?.username ?? null, ...(c.circle ? { together: true } : {}), ...(c.status === 'held' ? { checked: true } : { readyAt: new Date(c.ready_at).toISOString(), ...(c.arrives === 'cash' ? { cashMinor: c.cash_minor } : { points: c.received }) }) })),
       };
     }
     app.get('/v1/gifts/shop', async (req, reply) => {

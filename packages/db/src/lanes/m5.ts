@@ -1292,4 +1292,63 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Gift Circles, thank-you notes and the album of thanks (registers/gift-circles.v1.json).
+    id: 'm5_027_gift_circles',
+    sql: `
+      CREATE TABLE gift_circles (
+        id           text        PRIMARY KEY,
+        starter_id   text        NOT NULL REFERENCES users (id),
+        receiver_id  text        NOT NULL REFERENCES users (id),
+        gift_id      text        NOT NULL,
+        reason       text        NOT NULL,
+        parts        integer     NOT NULL CHECK (parts > 1),
+        state        text        NOT NULL CHECK (state IN ('open', 'given', 'ended')),
+        at           timestamptz NOT NULL,
+        ends_at      timestamptz NOT NULL,
+        done_at      timestamptz,
+        CHECK (starter_id <> receiver_id)
+      );
+      CREATE INDEX gift_circles_open ON gift_circles (ends_at) WHERE state = 'open';
+      CREATE TABLE gift_circle_people (
+        circle_id    text        NOT NULL REFERENCES gift_circles (id) ON DELETE CASCADE,
+        user_id      text        NOT NULL REFERENCES users (id),
+        state        text        NOT NULL CHECK (state IN ('asked', 'in', 'no')),
+        at           timestamptz NOT NULL,
+        in_at        timestamptz,
+        PRIMARY KEY (circle_id, user_id)
+      );
+      CREATE INDEX gift_circle_people_user ON gift_circle_people (user_id, at);
+      -- What someone put in. Only they ever see it. Paid with YuhPoints, or with money (its lot).
+      CREATE TABLE gift_circle_parts (
+        id            text        PRIMARY KEY,
+        circle_id     text        NOT NULL REFERENCES gift_circles (id) ON DELETE CASCADE,
+        user_id       text        NOT NULL REFERENCES users (id),
+        parts         integer     NOT NULL CHECK (parts > 0),
+        lot_id        text        UNIQUE REFERENCES gift_lots (order_id),
+        from_spending integer     NOT NULL DEFAULT 0,
+        from_cashable integer     NOT NULL DEFAULT 0,
+        value_minor   integer     NOT NULL DEFAULT 0,
+        state         text        NOT NULL CHECK (state IN ('in', 'given', 'back')),
+        at            timestamptz NOT NULL
+      );
+      CREATE INDEX gift_circle_parts_circle ON gift_circle_parts (circle_id);
+      ALTER TABLE gift_lots ADD COLUMN circle_id text REFERENCES gift_circles (id);
+      ALTER TABLE gifts_given ADD COLUMN circle_id text REFERENCES gift_circles (id);
+      -- A written thank-you for a gift (its circle, or its sending), and what someone took out of their album.
+      CREATE TABLE gift_thanks (
+        id           text        PRIMARY KEY,
+        moment       text        NOT NULL,
+        writer_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        words        text        NOT NULL,
+        at           timestamptz NOT NULL,
+        UNIQUE (moment, writer_id)
+      );
+      CREATE TABLE gift_album_out (
+        user_id      text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        moment       text        NOT NULL,
+        PRIMARY KEY (user_id, moment)
+      );
+    `,
+  },
 ];

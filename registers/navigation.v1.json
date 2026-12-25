@@ -2318,6 +2318,63 @@
    "path": "/profile/storage"
   },
   {
+   "id": "profile.gift-circles",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.gifts",
+   "title": {
+    "en": "Gift Circles"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts/circles"
+  },
+  {
+   "id": "profile.gift-circle",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.gift-circles",
+   "title": {
+    "en": "Gift Circle"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts/circle"
+  },
+  {
+   "id": "profile.gift-album",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.gifts",
+   "title": {
+    "en": "Album of thanks"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts/album"
+  },
+  {
    "id": "profile.gift-pass",
    "kind": "screen",
    "tab": "profile",
