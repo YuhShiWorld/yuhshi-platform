@@ -34,10 +34,14 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
       return { ok: false, status: 0, kind: 'offline', message: null };
     }
     let data: Record<string, unknown> = {};
+    // An answer that broke off on the way is no answer: never taken for an empty one (a weak connection, CI 2026-12-25).
+    const words = await res.text().catch(() => null);
+    if (words === null) return { ok: false, status: 0, kind: 'offline', message: null };
     try {
-      data = (await res.json()) as Record<string, unknown>;
+      if (words) data = JSON.parse(words) as Record<string, unknown>;
     } catch {
-      // Not JSON: an edge or proxy page. Handled by the status below.
+      // Not JSON: an edge or proxy page, never YuhShi's own answer. An error's status says the rest below.
+      if (res.ok) return { ok: false, status: res.status, kind: 'server', message: null };
     }
     if (res.ok) return { ok: true, status: res.status, data: data as T };
     const message = typeof data.message === 'string' ? data.message : null;

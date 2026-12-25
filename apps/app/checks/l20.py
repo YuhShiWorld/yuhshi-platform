@@ -34,6 +34,9 @@ DRAWN = '() => new Promise((done) => { const end = () => setTimeout(done, 0); se
 
 def click_once_drawn(self, **how):
     try:
+        # Brought into view first: a tap in the same instant as that scroll is taken for the scroll and lost (WebKit on CI,
+        # 2026-12-25, the photo editor's Add a flag). A person's finger comes down on a page that stands still.
+        self.scroll_into_view_if_needed(timeout=how.get('timeout', 30000))
         self.page.evaluate(DRAWN)
     except Exception:
         pass  # The page is on its way somewhere else; the tap itself says so if that is wrong.
@@ -42,6 +45,21 @@ def click_once_drawn(self, **how):
 
 Locator.click = click_once_drawn
 LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m')]  # the build sessions' own checks, then M's
+
+
+def stays_for_fonts(page):
+    """A check that goes on to another address, or loads the page again, waits first until the page's letters are in
+    (at most 5 seconds). Leaving earlier cancels them, and Firefox reports that as an error of the page (CI, 2026-12-25)."""
+    def first(go):
+        def gone(*args, **kw):
+            try:
+                page.evaluate("Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]).then(() => 0)")
+            except Exception:  # the page is already on its way somewhere else
+                pass
+            return go(*args, **kw)
+        return gone
+    page.goto, page.reload = first(page.goto), first(page.reload)
+    return page
 DIST = os.path.join(HERE, '..', 'dist')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20'
 os.makedirs(OUT, exist_ok=True)
@@ -1686,7 +1704,7 @@ def run():
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
                 # Phones and tablets are touch devices (sheets swipe, no Close); 1280 px is a computer with a mouse (Close shows).
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
-                page = ctx.new_page()
+                page = stays_for_fonts(ctx.new_page())
                 # Say which state and size a browser crash happened in, so a crash is never a mystery (rule 32).
                 recent = []
                 page.on('console', lambda m, r=recent: (r.append(f'{m.type}: {m.text[:200]}'), r.__delitem__(slice(0, max(0, len(r) - 8)))))
