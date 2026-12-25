@@ -26,6 +26,7 @@ import { AppSheet } from './AppSheet';
 import { AddToCart } from './CartButton';
 import { listIcon, listName, useMyLists } from './Lists';
 import { MarketTag } from './ListingCard';
+import { ShopButton } from './ShopButton';
 
 export function useMediaHeaders(): Record<string, string> | undefined {
   const { platform } = useApp();
@@ -162,6 +163,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             {item.clip || item.pictures.length ? <Button size="sm" variant="secondary" icon="download" label={w.t('market.downloadPreview')} onPress={() => void download()} testID="market-download" /> : null}
             <Button size="sm" variant="secondary" icon="rail-save" label={w.t(saved ? 'market.saved' : 'market.save')} selected={saved} onPress={() => void save()} testID="market-save" />
             {item.mine ? null : <KeepUpThing target="shop" id={item.seller.userId} name={sellerName(w, item.seller)} named />}
+            {nav ? <ShopButton userId={item.seller.userId} nav={nav} onOpen={onClose} /> : null}
           </View>
           {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />

@@ -564,6 +564,35 @@
    "sharedDevice": "cleared at sign-out"
   },
   {
+   "name": "yuh_partner",
+   "where": "local-storage",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "account",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "The partner whose link you chose to come through, so it is still known after you sign up. You can end it in Plans."
+   },
+   "keepsFor": "90 days",
+   "sizeBudget": 128,
+   "sizeBudgetLite": 128,
+   "clearedWhen": [
+    "expiry",
+    "sign-out",
+    "clear-my-settings",
+    "sign-out-all-devices"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
    "name": "yuh_resume",
    "where": "local-storage",
    "platforms": [
@@ -761,6 +790,15 @@
    ],
    "change": {
     "en": "Added: alerts when YuhShi is closed, only on a device where you turn them on. It keeps no messages, goes when you turn alerts off or sign out, and is never used on a shared device."
+   }
+  },
+  {
+   "date": "2026-12-25",
+   "items": [
+    "yuh_partner"
+   ],
+   "change": {
+    "en": "Added: the partner whose link you chose to come through, so it is still known after you sign up. Kept for 90 days at most, on this device only, and removed as soon as you are signed in."
    }
   },
   {

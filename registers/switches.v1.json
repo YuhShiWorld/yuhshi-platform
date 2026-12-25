@@ -248,6 +248,18 @@
    ]
   },
   {
+   "id": "yuhpartners",
+   "name": "YuhPartners",
+   "what": "Asking to be a partner there. Off: no new requests; partners who are in go on, and shares of real payments are still added.",
+   "places": true,
+   "on": true,
+   "screens": [],
+   "stops": [
+    "POST /v1/partners"
+   ],
+   "kinds": []
+  },
+  {
    "id": "yuhcampaign",
    "name": "YuhCampaign",
    "what": "Posting briefs, applying to them and choosing creators there. Off: no new briefs, applications or creators; work already paid for goes on to its end.",

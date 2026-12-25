@@ -10,6 +10,7 @@ import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { clearBetween, notify } from './notifications';
+import { ownedBy, shopAsked } from '../shops';
 import { people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
 import { roleIn } from './spaces';
@@ -291,14 +292,14 @@ export function eventsModule(ctx: AppContext) {
       };
     };
     const isPublic = (ev: Ev | null): ev is Ev => Boolean(ev && ev.audience === 'public' && !ev.space_id);
-    app.get<{ Querystring: { place?: string; topic?: string } }>('/v1/public/events', async (req, reply) => {
+    app.get<{ Querystring: { place?: string; topic?: string; shop?: string } }>('/v1/public/events', async (req, reply) => {
       const t = ctx.now();
       const place = typeof req.query.place === 'string' && isCountryCode(req.query.place) ? req.query.place : null;
       const topic = typeof req.query.topic === 'string' && (E.topics as readonly string[]).includes(req.query.topic) ? req.query.topic : null;
       const since = new Date(t.getTime() - (Math.max(...E.minutes) + E.graceMinutesAfter) * 60_000).toISOString();
       const rows = await ctx.db.query<Ev>(
-        `SELECT ${EV} FROM yuh_events WHERE audience = 'public' AND space_id IS NULL AND cancelled_at IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) AND ($3::text IS NULL OR topic = $3) ORDER BY starts_at, id LIMIT ${E.publicPages.listMax * 2}`,
-        [since, place, topic],
+        `SELECT ${EV} FROM yuh_events WHERE audience = 'public' AND space_id IS NULL AND cancelled_at IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) AND ($3::text IS NULL OR topic = $3) AND ${ownedBy('host_id', 4)} ORDER BY starts_at, id LIMIT ${E.publicPages.listMax * 2}`,
+        [since, place, topic, shopAsked(req.query.shop)],
       );
       const out = [];
       for (const ev of rows) {
@@ -322,7 +323,7 @@ export function eventsModule(ctx: AppContext) {
     });
 
     // Upcoming events you can see (one place or everywhere), the ones you're going to, or the ones you host.
-    app.get<{ Querystring: { view?: string; place?: string } }>('/v1/events', async (req, reply) => {
+    app.get<{ Querystring: { view?: string; place?: string; host?: string } }>('/v1/events', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const t = ctx.now();
@@ -348,7 +349,7 @@ export function eventsModule(ctx: AppContext) {
           `SELECT ${EV.split(', ').map((c) => 'e.' + c).join(', ')} FROM yuh_events e JOIN yuh_event_people p ON p.event_id = e.id AND p.user_id = $1 AND p.going_at IS NOT NULL WHERE e.starts_at > $2 ORDER BY e.starts_at, e.id LIMIT 100`,
           [m.id, since],
         );
-      else rows = await ctx.db.query<Ev>(`SELECT ${EV} FROM yuh_events WHERE cancelled_at IS NULL AND space_id IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) ORDER BY starts_at, id LIMIT 300`, [since, place]);
+      else rows = await ctx.db.query<Ev>(`SELECT ${EV} FROM yuh_events WHERE cancelled_at IS NULL AND space_id IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) AND ($3::text IS NULL OR host_id = $3) ORDER BY starts_at, id LIMIT 300`, [since, place, req.query.host || null]);
       const out = [];
       for (const ev of rows) {
         if (!(await maySee(ctx.db, ev, m.id))) continue;

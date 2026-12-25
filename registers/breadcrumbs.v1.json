@@ -20,6 +20,7 @@
   "yuhmarket": "home",
   "yuhwork": "home",
   "yuhstore": "home",
+  "yuhpartners": "home",
   "yuhshi-day": "home",
   "compare-plans": "home",
   "yuhpass": "compare-plans",
@@ -80,6 +81,9 @@
   },
   "yuhstore": {
    "en": "YuhStore"
+  },
+  "yuhpartners": {
+   "en": "YuhPartners"
   },
   "yuhshi-day": {
    "en": "YuhShi Day"

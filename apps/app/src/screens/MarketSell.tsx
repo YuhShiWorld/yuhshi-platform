@@ -93,6 +93,7 @@ export function MarketSelling({ nav }: { nav: Navigate }) {
               {orders.map((o) => <Row key={o.id} icon="wallet" title={isolate(o.title)} detail={`${o.number} · ${orderLine(w, o)}`} onPress={() => openOrder(nav, o.id)} testID={`market-sold-${o.id}`} />)}
             </Section>
           ) : null}
+          <Section><Row icon="market" title={w.t('shop.yours')} detail={w.t('shop.yoursHint')} onPress={() => nav.open('discover.shop-edit')} testID="market-your-shop" /></Section>
           <Section title={w.t('market.checks')} hint={w.t(s.approved ? 'market.checksDone' : 'market.checksHint')}>
             {(['identity', 'payout'] as const).map((k) => <Row key={k} icon={s[k] ? 'check' : 'pending'} title={w.t(`market.check.${k}` as WordKey)} detail={w.t(s[k] ? 'market.checkPassed' : 'market.checkGo')} {...(s[k] ? {} : { onPress: () => nav.open('profile.getting-paid') })} testID={`market-check-${k}`} />)}
             <Row icon={s.approved ? 'check' : 'pending'} title={w.t('market.check.people')} detail={w.t(s.approved ? 'market.checkPassed' : 'market.checkPeopleHint')} testID="market-check-people" />

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "what": "YuhPartners: people and agencies who bring paying members and businesses to YuhShi, and organisations that build something together with it.",
+  "decided": "Shares: owner, 2026-12-08 (\"Approve\"): Affiliate 25% of the first year's YuhPass or YuhOrg payments, 90-day link window; Reseller 20% of every payment while the customer stays; Integration negotiated. Ads through a reseller: YuhAds, agencies (owner, 2026-12-24). The numbers live in @yuhshi/contracts ecosystemPrices.partners.",
+  "rule": "A share is paid only from a real payment a real customer made, never from YuhShi's own money (Master Blueprint 25). The customer pays the same price, is told before anything is counted, and can end it at any time. A partner never learns who joined or what anyone bought.",
+  "programmes": {
+    "affiliate": { "pays": ["plan", "org"], "years": 1 },
+    "reseller": { "pays": ["org", "ads"], "years": null, "needs": "business" },
+    "integration": { "pays": [], "years": null }
+  },
+  "apply": { "whereMin": 20, "whereMax": 600, "noteMax": 500 },
+  "link": { "address": "/partner/{code}", "newest": "The newest link someone chose to come through counts, until their first payment.", "firstPaymentOnly": "Only someone who has never paid for a YuhPass or YuhOrg plan before is counted." },
+  "money": { "waitDays": 30, "why": "A share is ready once the payment is this old and was not given back, and all of a month's are added together on the 1st, so no single payment can be told apart.", "basis": "What the customer paid, without tax. For ads, only what was really shown.", "takenBack": "A payment a bank takes back ends its share. What was sent to a partner before that stays theirs." },
+  "few": 5,
+  "never": ["who joined, or when", "what one person bought", "pay for sign-ups, installs, reviews or Keep ups", "a share of your own payments, or of your own business", "a share across another partner"],
+  "reasons": ["rules", "misleading", "spam", "unclear", "not-now"],
+  "waitsFor": "The partner agreement checked by the lawyer, and the payment partners' accounts, before the first share is sent."
+}

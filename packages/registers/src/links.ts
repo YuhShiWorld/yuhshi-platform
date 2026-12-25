@@ -113,7 +113,7 @@ export function readAddress(path: string): { kind: ItemKind; code: string; name:
   if (parts.length > 2 && section !== 'courses') return null;
   const m = /^(?:(.*)-)?([2-9a-hjkmnp-z]{8,16})$/.exec(last);
   if (!m) return null;
-  const bySection: Record<string, ItemKind> = { courses: parts.length > 2 ? 'course-lesson' : 'course', lessons: 'lesson', market: 'market', events: 'event', work: 'work', apps: 'app', glint: 'glint', drop: 'drop', set: 'set', yarn: 'yarn', live: 'live' };
+  const bySection: Record<string, ItemKind> = { courses: parts.length > 2 ? 'course-lesson' : 'course', lessons: 'lesson', market: 'market', events: 'event', work: 'work', apps: 'app', shop: 'shop', glint: 'glint', drop: 'drop', set: 'set', yarn: 'yarn', live: 'live' };
   const kind = section ? bySection[section] : undefined;
   if (!kind || !isCode(m[2]!)) return null;
   return { kind, code: m[2]!, name: m[1] ?? '' };

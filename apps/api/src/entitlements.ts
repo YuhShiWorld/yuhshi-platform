@@ -160,7 +160,7 @@ export function entitlements(ctx: Pick<AppContext, 'db' | 'now'>, db: Db = ctx.d
       if (!Number.isSafeInteger(amount) || amount <= 0 || amount > o.seller_minor) throw new Error('creditSeller: the amount is more than the seller’s part of this order');
       const now = ctx.now();
       const write = async (tx: Db) => {
-        const done = await tx.query('INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at, status) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (order_id, user_id) DO NOTHING RETURNING order_id', [id, userId, amount, currency, now.toISOString(), o.asked ? 'asked-back' : 'ready']);
+        const done = await tx.query('INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at, status) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (order_id, user_id, part) DO NOTHING RETURNING order_id', [id, userId, amount, currency, now.toISOString(), o.asked ? 'asked-back' : 'ready']);
         if (!done.length) return { credited: false };
         await post(tx, `${id}:received`, id, [
           { account: accountName('user', 'held', userId), amount: money(amount, currency) },

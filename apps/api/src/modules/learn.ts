@@ -567,7 +567,7 @@ export function learnModule(ctx: AppContext) {
           ? await db.query<Course>('SELECT * FROM learn_courses WHERE teacher_id = $1 AND deleted_at IS NULL ORDER BY updated_at DESC', [userId])
           : q.view === 'started'
             ? await db.query<Course>('SELECT c.* FROM learn_courses c JOIN learn_enrolments e ON e.course_id = c.id AND e.user_id = $1 WHERE c.deleted_at IS NULL ORDER BY (e.finished_at IS NOT NULL), e.at DESC LIMIT 200', [userId])
-            : await db.query<Course>(`SELECT * FROM learn_courses WHERE status = 'open' AND deleted_at IS NULL AND teacher_id <> $1 AND ($2::text IS NULL OR subject = $2) AND ($3::text IS NULL OR level IN ($3, 'any')) AND ($4::text IS NULL OR language = $4) AND ($5::text IS NULL OR teacher_id = $5) ORDER BY opened_at DESC LIMIT ${L.listMax * 3}`, [userId, subject, level, language, by]);
+            : await db.query<Course>(`SELECT * FROM learn_courses WHERE status = 'open' AND deleted_at IS NULL AND ($5::text IS NOT NULL OR teacher_id <> $1) AND ($2::text IS NULL OR subject = $2) AND ($3::text IS NULL OR level IN ($3, 'any')) AND ($4::text IS NULL OR language = $4) AND ($5::text IS NULL OR teacher_id = $5) ORDER BY opened_at DESC LIMIT ${L.listMax * 3}`, [userId, subject, level, language, by]);
       const out = [];
       for (const c of rows) {
         if (!(await maySeeCourse(db, userId, c))) continue;

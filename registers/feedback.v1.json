@@ -37,7 +37,7 @@
  "lite": "text only",
  "services": [
   { "id": "discover", "name": "YuhVids", "screens": ["tab.home", "tab.discover", "home.live", "home.save", "home.lessons", "discover.post", "discover.mine", "discover.duets"] },
-  { "id": "yuhmarket", "name": "YuhMarket", "screens": ["discover.market", "discover.market-library", "discover.market-order", "discover.market-selling", "discover.market-edit"] },
+  { "id": "yuhmarket", "name": "YuhMarket", "screens": ["discover.market", "discover.market-library", "discover.market-order", "discover.market-selling", "discover.market-edit", "discover.shop", "discover.shop-edit"] },
   { "id": "yuhstore", "name": "YuhStore", "screens": ["discover.store-app", "discover.store-run", "discover.store-try", "discover.store-making", "discover.store-edit", "discover.store-allow", "settings.apps"] },
   { "id": "yuhwork", "name": "YuhWork", "screens": ["discover.work", "discover.work-service", "discover.work-ask", "discover.work-mine", "discover.work-job", "discover.work-quote", "discover.work-offers", "discover.work-edit"] },
   { "id": "exchanges", "name": "Exchanges", "screens": ["discover.exchanges", "discover.exchange", "discover.invites"] },
@@ -63,6 +63,7 @@
   { "id": "profile", "name": "Profile", "screens": ["tab.profile", "profile.yarns", "profile.replays", "profile.names", "profile.username", "profile.picture", "profile.cover", "profile.avatar"] },
   { "id": "yuhwallet", "name": "YuhWallet", "screens": ["profile.wallet", "profile.getting-paid", "profile.gifts"] },
   { "id": "yuhcart", "name": "YuhCart", "screens": ["profile.cart", "profile.receipts", "profile.paying"] },
+  { "id": "yuhpartners", "name": "YuhPartners", "screens": ["partners.home"] },
   { "id": "yuhcampaign", "name": "YuhCampaign", "screens": ["campaign.home", "campaign.brief", "campaign.place", "campaign.brand", "campaign.creators", "campaign.edit"] },
   { "id": "yuhinsights", "name": "YuhInsights", "screens": ["insights.home", "insights.report", "insights.results", "insights.edit", "insights.trends"] },
   { "id": "yuhsurvey", "name": "YuhSurvey", "screens": ["survey.home", "survey.one"] },

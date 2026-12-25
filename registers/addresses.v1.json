@@ -340,7 +340,7 @@
   {
    "id": "yuhpartners",
    "path": "/partners",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -495,6 +495,11 @@
   }
  ],
  "redirects": [
+  {
+   "from": "/shop",
+   "to": "/market",
+   "since": "2026-12-24"
+  },
   {
    "from": "/faq",
    "to": "/help",
@@ -665,6 +670,12 @@
     "path": "/apps/{name}-{code}",
     "status": "live",
     "structuredData": "SoftwareApplication"
+   },
+   {
+    "id": "shop",
+    "path": "/shop/{name}-{code}",
+    "status": "live",
+    "structuredData": "OnlineStore"
    },
    {
     "id": "glint",

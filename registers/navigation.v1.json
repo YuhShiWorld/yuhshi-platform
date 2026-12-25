@@ -329,6 +329,44 @@
    "path": "/market/selling/item"
   },
   {
+   "id": "discover.shop",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Shop"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/shop"
+  },
+  {
+   "id": "discover.shop-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-selling",
+   "title": {
+    "en": "Your shop"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/selling/shop"
+  },
+  {
    "id": "discover.store-app",
    "kind": "screen",
    "tab": "discover",
@@ -2420,6 +2458,25 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/surveys/survey"
+  },
+  {
+   "id": "partners.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhPartners"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/partners"
   },
   {
    "id": "campaign.home",

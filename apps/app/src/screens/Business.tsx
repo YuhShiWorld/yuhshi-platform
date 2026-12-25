@@ -112,9 +112,11 @@ export function Business({ nav }: { nav: Navigate }) {
               <Tiles>
                 {s ? <Tile icon="market" title={w.t('biz.listings')} line={s.listings ? w.tn('biz.listingsShown', s.listings, { count: w.number(s.listings) }) : 'YuhMarket'} onPress={() => nav.open('discover.market-selling')} testID="biz-listings" /> : null}
                 {s ? <Tile icon="storage" title={w.t('biz.orders')} line={s.toSend ? w.t('biz.toSend', { count: w.number(s.toSend) }) : w.t('biz.nothingToSend')} onPress={() => nav.open('discover.market-selling')} testID="biz-orders" /> : null}
+                {s ? <Tile icon="edit" title={w.t('shop.yours')} line={w.t('shop.tileLine')} onPress={() => nav.open('discover.shop-edit')} testID="biz-shop" /> : null}
                 {org.role !== 'member' ? <Tile icon="link" title={w.t('store.team.title')} line="YuhStore" onPress={() => { chooseOrg(org.id); nav.open('business.apps'); }} testID="biz-apps" /> : null}
                 <Tile icon="friends" title={w.t('biz.team')} line={org.role === 'owner' ? (org.plan ? w.t('biz.seatsUsed', { used: w.number(org.used), n: w.number(org.plan.seats) }) : w.t('biz.seatsLine')) : w.tn('biz.peopleN', org.people.length, { count: w.number(org.people.length) })} onPress={() => openTeam(nav, org.id)} testID="biz-team" />
                 {org.role !== 'member' ? <Tile icon="rising" title={w.t('biz.ads')} line={w.t('biz.adsLine')} onPress={() => openAds(nav, org.id)} testID="biz-ads" /> : null}
+                {org.role === 'owner' ? <Tile icon="exchange" title="YuhPartners" line={w.t('places.partners.home')} onPress={() => nav.open('partners.home')} testID="biz-partners" /> : null}
                 {org.role !== 'member' ? <Tile icon="mission" title={w.t('biz.campaigns')} line={w.t('biz.campaignsLine')} onPress={() => openBrand(nav, org.id)} testID="biz-campaigns" /> : null}
                 <Tile icon="idea" title={w.t('biz.insights')} line={w.t('biz.insightsLine')} onPress={() => openInsights(nav, org.id)} testID="biz-insights" />
                 {s ? <Tile icon="wallet" title={w.t('biz.payments')} line="YuhMPay" onPress={() => nav.open('profile.getting-paid')} testID="biz-payments" /> : null}

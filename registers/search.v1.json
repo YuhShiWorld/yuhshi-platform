@@ -211,7 +211,17 @@
     }
    }
   },
-  "yuhshi-day": {
+  "yuhpartners": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhPartners: earn a share, or build with YuhShi",
+      "description": "Tell people about YuhShi, bring businesses to it, or build something together. See what each way gives, the rules, and how to ask."
+     }
+    }
+   },
+   "yuhshi-day": {
    "index": true,
    "structuredData": ["BreadcrumbList"],
    "words": {
