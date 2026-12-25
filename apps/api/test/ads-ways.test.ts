@@ -286,7 +286,13 @@ describe('lead forms', () => {
     expect((await call(o, 'PUT', `/v1/ads/${id}`, { questions: ['What is your card number?'] })).statusCode).toBe(422);
     pages['https://okafor.example/privacy'] = '<title>Privacy</title>';
     expect((await call(o, 'PUT', `/v1/ads/${id}`, { fields: ['email', 'name'], questions: ['Which day suits you?'], privacyUrl: 'https://okafor.example/privacy', payBy: 'leads', bidCents: 100 })).statusCode).toBe(200);
-    await go(o, s, id);
+    const sent = await sendIt(o, id);
+    if (sent.state === 'team') {
+      // The person who approves reads what the form asks and its privacy page.
+      const desk = (await call(s, 'GET', '/internal/v1/ads')).json().items.find((x: { id: string }) => x.id === id);
+      expect(desk).toMatchObject({ fields: ['name', 'email'], questions: ['Which day suits you?'], privacyUrl: 'https://okafor.example/privacy' });
+      expect((await approve(s, id)).statusCode).toBe(200);
+    } else expect(sent.state).toBe('running');
     const v = await member('ama@example.com');
     const a = await one(v, 'end');
     expect(a.form).toEqual({ fields: ['name', 'email'], questions: [{ id: 'q1', q: 'Which day suits you?' }], privacy: 'https://okafor.example/privacy', sent: false });

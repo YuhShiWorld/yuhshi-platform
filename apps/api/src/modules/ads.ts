@@ -977,7 +977,7 @@ export function adsModule(ctx: AppContext) {
         items.push({
           id: a.id, business: a.org, maker: a.maker_id ? (who.get(a.maker_id)?.username ?? null) : null, name: a.name, format: a.format, headline: a.headline, words: a.words, video: a.video_id, tag: a.tag, reward: a.reward, lang: a.lang, subject: a.subject, searchWords: a.search_words, link: a.link, thing: thing ? { kind: a.thing_kind, title: thing.title } : null,
           countries: a.countries, topics: a.topics, checks: a.checks, state: a.state, sentAt: a.sent_at ? new Date(a.sent_at).toISOString() : null, picture: pic && pic.status !== 'escalated' && pic.status !== 'refused' ? pic.id : null, pictureHeld: pic?.status === 'held', reports, canAct: !role,
-          cards, button: a.button, fields: a.fields ?? [], questions: a.questions ?? [], privacyUrl: a.privacy_url,
+          cards, button: a.button, fields: a.fields ?? [], questions: (a.questions ?? []).map((q) => q.q), privacyUrl: a.privacy_url,
         });
       }
       const steps = await db.query<{ ad_id: string; did: string; reason: string | null; note: string | null; by_id: string | null; at: string | Date }>('SELECT ad_id, did, reason, note, by_id, at FROM ad_decisions ORDER BY id DESC LIMIT 30');
