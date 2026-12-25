@@ -23,7 +23,7 @@ jobs:
   build:
     name: Build and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -58,15 +58,15 @@ jobs:
   # scrolling, cut-off, squeezed or mid-word-broken text, anything covering the tab bar, or a console error.
   # They run beside the build, the app's states shared across eight machines, so a full check takes about ten minutes (owner, 2026-12-17: "achieve the results without having to spend for ever").
   app-screens:
-    name: App screens (part ${{ matrix.part }} of 10)
+    name: App screens (part ${{ matrix.part }} of 15)
     runs-on: ubuntu-latest
-    # Ten parts of about 15 minutes each: with eight, every part ran 18 to 19 minutes and the first one, which also
-    # runs the seal check, was cut off at 20 (2026-12-24).
-    timeout-minutes: 25
+    # Fifteen parts of 16 to 18 minutes each. With ten, every part ran 23 to 25 minutes and one was cut off at 25
+    # (2026-12-25): when they pass 25 again, add parts here rather than time.
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -77,7 +77,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The browser and its packages are kept between runs, so a slow package mirror can't stop the checks
       # (2026-12-23: 100 KB a second, three tries of 7 minutes were not enough, rule 32).
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/ms-playwright
@@ -106,7 +106,7 @@ jobs:
       - name: Build the app for the web
         run: cd apps/app && EXPO_PUBLIC_PREVIEW=1 npx expo export --platform web --output-dir dist --clear
       - name: Screen checks
-        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/10 python3 apps/app/checks/l20.py /tmp/l20-app
+        run: L20_CI=1 L20_SHARD=$(( ${{ matrix.part }} - 1 ))/15 python3 apps/app/checks/l20.py /tmp/l20-app
       - name: The seal round mini apps (YuhStore)
         if: matrix.part == 1
         run: L20_CI=1 python3 apps/app/checks/m3_frame.py /tmp/l20-app
@@ -124,15 +124,15 @@ jobs:
   other-browsers:
     # YuhEdit's screens run in WebKit only: Firefox on this machine has no video encoder of its own, so YuhEdit rightly says
     # it can't edit there and offers Send as it is; Lenses are checked there in the photo editor.
-    # In five parts for each browser (2026-12-24: Firefox was cut off at 25 minutes as screens were added).
-    name: App screens in ${{ matrix.browser }} (part ${{ matrix.part }} of 5)
+    # In seven parts for each browser (2026-12-24: Firefox was cut off at 25 minutes as screens were added).
+    name: App screens in ${{ matrix.browser }} (part ${{ matrix.part }} of 7)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         browser: [webkit, firefox]
-        part: [1, 2, 3, 4, 5]
+        part: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -143,7 +143,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The browser and its packages are kept between runs, so a slow package mirror can't stop the checks
       # (2026-12-23: 100 KB a second, three tries of 7 minutes were not enough, rule 32).
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/ms-playwright
@@ -174,7 +174,7 @@ jobs:
         # run before the remaining states are checked; only then is the whole run tried once more. A crash in the second
         # run, or any problem the checks find, fails as before.
         run: |
-          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_SHARD=$(( ${{ matrix.part }} - 1 ))/5 L20_STATES=m3-home-market,m5-dev,m5-dev-key-shown,m5-dev-start-many,m4-class-,m1-support-live,m3-together,m2-continue,m1-raised,m5-shop,m5-partner,m5-partner-ask-business,m5-through-plans,m4-call-lens-,m4-ask-space,m4-group-wing,m4-lens-photo-back,m2-share-connect,m2-share-tiktok,m2-share-screen,m4-lens-photo,m5-live-team,m5-emails-choice,yuhcheck-page,yuhcheck-link-blocked,yuhcheck-leaving,yuhcheck-leaving-blocked,m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,m5-tickets-buy,m5-tickets-host,m5-tickets-form,m5-closed-gifts,m4-invite-new,m1-find-me,m5-biz,m5-biz-form,m5-team,m5-team-seats,m2-text-photo,m4-game-choose,m4-game-draw,m4-group-,m4-spin-start,m4-quiz-start,m3-edit-site,m3-store-family-share,m3-store-team-app,m3-item-words-rate,m3-work-words,m2-post-rows,m2-hop-tip,m1-permissions,m1-perm-,m5-ads,m5-ad-content,m5-slot-sets,m5-slot-market,m4-ask-,m4-party-,m1-notice-,m1-push-sounds,m1-keep-up-sound,m2-turn-signs,m2-quick-camera,m2-live-fam,m1-keep-all,m1-round-up-kept,m1-assist-keep,m1-event,m1-keep-letter,m1-things,m1-watch-topic,m2-group-names,m2-notice-new,m3-store-call,m5-ins-read,m5-ins-results,m5-ins-edit,m5-ins-s-one,m5-ins-s-ask,m1-support-closed,m1-support-assist,m1-support-guess,m5-camp,m5-camp-brief,m5-camp-mine-chosen,m5-camp-their-look,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer,m4-wing-,m4-duet-list,m4-duet-empty,m4-duet-error,m4-duet-play,m4-duet-no,m4-duet-more,m4-duet-refused,m4-duet-seen,m4-duet-allow,m5-receipts-one-bank,m5-payouts-bank${{ matrix.browser == 'webkit' && ',m4-lens-video,m4-lens-video-hello,m4-lens-quick,m4-lens-culture,m4-lens-tell' || '' }} python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
+          run() { L20_CI=1 L20_BROWSER=${{ matrix.browser }} L20_SHARD=$(( ${{ matrix.part }} - 1 ))/7 L20_STATES=m5-fb-show-lead,m5-fb-show-carousel,m5-fb-lead-edit,m2-music,m2-day-,m2-screen-ask,m4-kin-,m4-days-,m1-support-about,m1-support-change,m3-home-market,m5-dev,m5-dev-key-shown,m5-dev-start-many,m4-class-,m1-support-live,m3-together,m2-continue,m1-raised,m5-shop,m5-partner,m5-partner-ask-business,m5-through-plans,m4-call-lens-,m4-ask-space,m4-group-wing,m4-lens-photo-back,m2-share-connect,m2-share-tiktok,m2-share-screen,m4-lens-photo,m5-live-team,m5-emails-choice,yuhcheck-page,yuhcheck-link-blocked,yuhcheck-leaving,yuhcheck-leaving-blocked,m3-market,m3-item,m3-item-sound,m3-edit,m3-store,m3-store-app,m3-store-ask,m3-store-connected,m5-cart,m5-cart-reasons,m5-receipts-one,m5-tickets-buy,m5-tickets-host,m5-tickets-form,m5-closed-gifts,m4-invite-new,m1-find-me,m5-biz,m5-biz-form,m5-team,m5-team-seats,m2-text-photo,m4-game-choose,m4-game-draw,m4-group-,m4-spin-start,m4-quiz-start,m3-edit-site,m3-store-family-share,m3-store-team-app,m3-item-words-rate,m3-work-words,m2-post-rows,m2-hop-tip,m1-permissions,m1-perm-,m5-ads,m5-ad-content,m5-slot-sets,m5-slot-market,m4-ask-,m4-party-,m1-notice-,m1-push-sounds,m1-keep-up-sound,m2-turn-signs,m2-quick-camera,m2-live-fam,m1-keep-all,m1-round-up-kept,m1-assist-keep,m1-event,m1-keep-letter,m1-things,m1-watch-topic,m2-group-names,m2-notice-new,m3-store-call,m5-ins-read,m5-ins-results,m5-ins-edit,m5-ins-s-one,m5-ins-s-ask,m1-support-closed,m1-support-assist,m1-support-guess,m5-camp,m5-camp-brief,m5-camp-mine-chosen,m5-camp-their-look,discover-comments,discover-comment-typing,discover-comment-emoji,discover-comment-stickers,discover-comments-search,discover-comments-gifs,discover-comments-order,discover-thread-open,discover-comment-react,turns-typing,chat-panel,yuhshi-turn,space-chat,pub-viewer,m4-wing-,m4-duet-list,m4-duet-empty,m4-duet-error,m4-duet-play,m4-duet-no,m4-duet-more,m4-duet-refused,m4-duet-seen,m4-duet-allow,m5-receipts-one-bank,m5-payouts-bank${{ matrix.browser == 'webkit' && ',m4-lens-video,m4-lens-video-hello,m4-lens-quick,m4-lens-culture,m4-lens-tell' || '' }} python3 apps/app/checks/l20.py /tmp/l20-${{ matrix.browser }} 2>&1 | tee /tmp/l20-run.log; return ${PIPESTATUS[0]}; }
           run && exit 0
           grep -q 'L20 page crashed' /tmp/l20-run.log || exit 1
           echo "The browser's page process crashed; checking every state again once."
@@ -190,7 +190,7 @@ jobs:
   web-screens:
     name: Console and site screens${{ matrix.browser != 'chromium' && format(' in {0}', matrix.browser) || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -206,7 +206,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # The browser and its packages are kept between runs, so a slow package mirror can't stop the checks
       # (2026-12-23: 100 KB a second, three tries of 7 minutes were not enough, rule 32).
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.cache/ms-playwright
@@ -244,7 +244,10 @@ jobs:
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m1.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m5.py /tmp/l20-console
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/company.py /tmp/l20-console
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m2.py /tmp/l20-console
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} SITE=http://127.0.0.1:3240 python3 apps/site/checks/l20.py /tmp/l20-site
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m1.py /tmp/l20-site/m1
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m4.py /tmp/l20-site/m4
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m5.py /tmp/l20-site/m5
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m3.py /tmp/l20-site/m3
@@ -252,6 +255,7 @@ jobs:
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m.py /tmp/l20-site/m
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m2.py /tmp/l20-site/m2
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/partners.py /tmp/l20-site/partners
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/company.py /tmp/l20-site/company
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7

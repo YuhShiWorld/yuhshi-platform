@@ -14,9 +14,13 @@ type Check = { id: string; state: 'ok' | 'fix' | 'team'; why?: string; said?: st
 type Item = {
   id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
   countries: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean;
+  cards: Array<{ id: string; headline: string; link: string | null; thing: { kind: string; title: string } | null; picture: string | null; pictureHeld: boolean }>; button: string | null; fields: string[]; questions: string[]; privacyUrl: string | null;
 };
 type Loaded = { items: Item[]; running: number; reasons: string[]; steps: Array<{ id: string; did: 'approve' | 'decline' | 'stop'; reason: string | null; note: string | null; by: string | null; at: string }> };
-const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Promoted event', lesson: 'Promoted YuhLesson or YuhCourse', window: 'Country window', search: 'Search ad', break: 'Between YuhHop matches', glint: 'Sponsored YuhGlint', mission: 'Sponsored mission' };
+const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Promoted event', lesson: 'Promoted YuhLesson or YuhCourse', window: 'Country window', search: 'Search ad', break: 'Between YuhHop matches', glint: 'Sponsored YuhGlint', mission: 'Sponsored mission', vista: 'Promoted wide video', app: 'Promoted app', service: 'Promoted service', experience: 'Promoted experience', post: 'Promoted post', today: 'Phrase of the day sponsor', letter: 'YuhLetter sponsor',
+  photo: 'Photo ad', video: 'Video ad', carousel: 'Carousel', collection: 'Collection', slideshow: 'Slideshow', boost: 'Boosted YuhGlint', shop: 'Shop ad', lead: 'Form ad', message: 'Conversation ad', yarn: 'Between YuhYarns', instream: 'In a long video' };
+const FIELD: Record<string, string> = { name: 'name', email: 'email', phone: 'phone number', city: 'city', country: 'country', company: 'company', job: 'job title' };
+const BUTTON: Record<string, string> = { learnMore: 'Learn more', shopNow: 'Shop now', signUp: 'Sign up', book: 'Book', getApp: 'Get the app', watchMore: 'Watch more', sendMessage: 'Send a message', seeMenu: 'See the menu', contactUs: 'Contact us', download: 'Download' };
 const CHECK: Record<string, string> = { words: 'Kind Words', label: 'Says “Ad”', sizes: 'Sizes and lengths', scams: 'Scams', landing: 'What it opens', claims: 'Claims', countries: 'Country rules', audience: 'Audience' };
 const WHY: Record<string, string> = { first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
 const REASON: Record<string, string> = { misleading: 'Not clear or not true', scam: 'Looks like a scam', landing: 'The page isn’t what the ad says, or isn’t safe', picture: 'The picture can’t be used', subject: 'A subject YuhShi doesn’t allow', country: 'Not allowed in a country it chose', words: 'Breaks Kind Words', brand: 'A name or logo that isn’t theirs' };
@@ -127,6 +131,25 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
       ) : i.thing ? (
         <p dir="auto">{`Opens the ${i.thing.kind === 'listing' ? 'listing' : i.thing.kind} “${i.thing.title}”`}</p>
       ) : null}
+      {i.cards?.length ? (
+        <ol className="stack" aria-label="Cards" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+          {i.cards.map((c, n) => (
+            <li key={c.id} className="stack">
+              <strong dir="auto">{`Card ${n + 1}: ${c.headline || c.thing?.title || 'no headline'}`}</strong>
+              {c.picture ? <img src={`/internal/v1/ads/${encodeURIComponent(i.id)}/cards/${encodeURIComponent(c.id)}/picture`} alt={`The picture of card ${n + 1}: ${c.headline}`} style={{ maxWidth: '100%', maxHeight: 240, objectFit: 'contain' }} /> : null}
+              {c.pictureHeld ? <p className="message attention">The picture check wants a person to look at this card’s picture.</p> : null}
+              {c.link ? <a href={c.link} target="_blank" rel="noopener noreferrer nofollow" className="break" dir="ltr">{c.link.replace(/([/.-])/g, '$1\u200b')}</a> : c.thing ? <p className="muted">{`Opens ${c.thing.title}`}</p> : null}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      {i.fields?.length || i.questions?.length ? (
+        <div className="stack">
+          <p>{`The form asks for: ${[...(i.fields ?? []).map((f) => FIELD[f] ?? f), ...(i.questions ?? []).map((q) => `“${q}”`)].join(', ')}.`}</p>
+          {i.privacyUrl ? <p>Privacy page: <a href={i.privacyUrl} target="_blank" rel="noopener noreferrer nofollow" className="break" dir="ltr" style={{ display: 'block' }}>{i.privacyUrl.replace(/([/.-])/g, '$1\u200b')}</a></p> : <p className="message attention">No privacy page.</p>}
+        </div>
+      ) : null}
+      {i.button ? <p className="muted">{`Button: ${BUTTON[i.button] ?? i.button}`}</p> : null}
       <p className="muted">{`${i.countries.length ? i.countries.map(place).join(', ') : 'Everywhere YuhAds is open'}. Subject: ${i.subject ?? 'its own'}.${i.searchWords.length ? ` Search words: ${i.searchWords.join(', ')}.` : ''}`}</p>
       {unsure.length ? (
         <div className="message attention">

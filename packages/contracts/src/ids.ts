@@ -46,6 +46,11 @@ export const idPrefixes = {
   adShow: 'ash',
   /** A question to a business from its ad (YuhAds, Ask the business). */
   adAsk: 'aak',
+  adCampaign: 'acm',
+  adSet: 'ads',
+  adCard: 'acd',
+  adLead: 'ald',
+  adLine: 'aln',
   /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */
   campaign: 'cmp',
   campaignPlace: 'cpl',
@@ -56,6 +61,8 @@ export const idPrefixes = {
   partner: 'ptr',
   devAccount: 'dev',
   devKey: 'dvk',
+  /** An open role or a newsroom story on yuhshi.com (registers/company-pages.v1.json). */
+  companyPage: 'cpg',
   surveyTake: 'svt',
   insightReport: 'irp',
   event: 'evt',
@@ -92,6 +99,8 @@ export const idPrefixes = {
   /** A YuhKin group members proposed, and its posts. */
   kin: 'kin',
   kinPost: 'kpo',
+  kinReply: 'krp',
+  kinNews: 'kan',
   /** A YuhStore app, and a review of one (M3). */
   shownApp: 'shn',
   app: 'app',

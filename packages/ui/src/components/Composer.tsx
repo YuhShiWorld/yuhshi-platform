@@ -157,6 +157,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   // keeps its whole room under it, so nothing is left empty when the keyboard goes unseen (owner, 2026-12-23).
   // Only a bar docked at the foot of its section floats; one inside a scrolling page is brought into view like any field.
   const docked = !useInKeyboardScroll();
+  // It reaches the sides of its page or sheet and never past them: on small windows those side spaces are smaller.
+  const bleed = Math.min(space.md, useSpacing().edge);
   if (docked) markBarField(box);
   const liftTop = useBarLift(box);
   const slot = useRef<ComponentRef<typeof View>>(null);
@@ -321,7 +323,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     <View
       ref={barRef}
       onLayout={(e) => setBarHeight(Math.round(e.nativeEvent.layout.height))}
-      style={[{ gap: C.gap }, floating ? { position: 'absolute', left: -space.md, right: -space.md, bottom: lift, paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.background.card, borderTopWidth: 1, borderTopColor: colors.border.subtle } : null]}
+      style={[{ gap: C.gap }, floating ? { position: 'absolute', left: -bleed, right: -bleed, bottom: lift, paddingHorizontal: bleed, paddingVertical: space.sm, backgroundColor: colors.background.card, borderTopWidth: 1, borderTopColor: colors.border.subtle } : null]}
       testID={`${testID}-bar`}
       {...({ dataSet: { part: 'composer', floatClear: 'yes', ...(floating ? { floating: 'true' } : {}) } } as object)}
     >

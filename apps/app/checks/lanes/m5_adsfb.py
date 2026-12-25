@@ -1,0 +1,164 @@
+"""YuhAds like Facebook's (owner, 2026-12-25): screen checks read by m5.py, what the pretend server says and how each picture is reached.
+
+Campaigns with their goal, the editor's new parts (cards, a form, where and when, the reach estimate, results by place,
+forms received, A/B), every new kind of ad where it shows (carousel, collection, slideshow, form, conversation, shop),
+and Ads and you.
+"""
+C = 'm5-fb'
+ADS = '/profile/business/ads'
+EVENTS = '/world/events'
+MINE = '/profile/ads'
+OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-budget', '-results', '-results-foot']
+SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo']
+MINE_S = ['-mine', '-mine-forms', '-mine-talks']
+STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
+
+BUSINESS = 'Okafor and Daughters Textile Studio'
+CHECKS = ['words', 'label', 'sizes', 'scams', 'landing', 'claims', 'countries', 'audience']
+NOTHING = {'done': 0, 'views': 0, 'clicks': 0, 'reached': None, 'spentCents': 0, 'todayCents': 0}
+CAMPAIGN = {'id': 'acm_1', 'name': 'Workshops in January', 'goal': 'leads', 'dailyCents': 2000, 'paused': False, 'sets': [{'id': 'ads_1', 'name': 'Workshops in January'}]}
+CAMPAIGN2 = {'id': 'acm_2', 'name': 'Adire patterns in YuhMarket', 'goal': 'sales', 'dailyCents': None, 'paused': False, 'sets': [{'id': 'ads_2', 'name': 'Adire patterns in YuhMarket'}]}
+CARDS = [
+    {'id': 'acd_1', 'n': 1, 'headline': 'Indigo dye workshop', 'thing': None, 'link': 'https://okafordaughters.example/indigo', 'picture': 'pho_c1'},
+    {'id': 'acd_2', 'n': 2, 'headline': 'Adire scarf, made by you', 'thing': {'kind': 'listing', 'id': 'lst_1'}, 'link': None, 'picture': 'pho_c2'},
+    {'id': 'acd_3', 'n': 3, 'headline': 'Weaving for two, with tea from Kigali', 'thing': None, 'link': 'https://okafordaughters.example/two', 'picture': None},
+]
+
+
+def ad(i, name, **more):
+    return {'id': f'adv_{i}', 'orgId': 'org_1', 'name': name, 'format': 'carousel', 'thing': None, 'link': None, 'headline': 'Learn adire from our weavers in Lagos', 'words': 'Three online workshops, cloth and dye sent to you before each one starts.', 'lang': 'en',
+            'subject': 'clothes', 'searchWords': [], 'countries': ['GH', 'NG', 'DE'], 'languages': ['en'], 'topics': [], 'payBy': 'clicks', 'bidCents': 40, 'dailyCents': 1000, 'startsOn': '2026-12-26', 'endsOn': None, 'state': 'draft', 'paused': False,
+            'checks': [], 'reason': None, 'note': None, 'mine': True, 'picture': None, 'pictureRefused': False, 'missing': [], 'video': None, 'tag': None, 'reward': '', 'results': NOTHING,
+            'campaign': {k: CAMPAIGN[k] for k in ('id', 'name', 'goal', 'dailyCents')}, 'setId': 'ads_1', 'places': [], 'days': [], 'hours': [], 'cap': 3, 'avoid': [], 'button': 'signUp', 'fields': [], 'questions': [], 'privacyUrl': None, 'cards': CARDS, 'shapes': {}, 'test': None, **more}
+
+
+def the_ad(st):
+    if st.startswith(C + '-lead-edit'):
+        return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150, fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy', button='signUp', shapes={'1:1': 'pho_l1', '9:16': 'pho_l2'})
+    if st.startswith(C + '-audience'):
+        return ad('1', 'Workshop sign-ups, carousel', places=['home', 'events', 'kin'], days=[1, 2, 3, 4, 5], hours=[18, 24], cap=2, avoid=['news'])
+    if st.startswith(C + '-results') or st == C + '-budget':
+        return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', state='running', checks=[{'id': c, 'state': 'ok'} for c in CHECKS], thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150,
+                  fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy',
+                  results={'done': 0, 'views': 21840, 'clicks': 640, 'reached': 9120, 'spentCents': 4920, 'todayCents': 610, 'leads': 37, 'messages': 0, 'installs': 0, 'saves': 12,
+                           'byPlace': [{'place': 'home', 'views': 11200, 'clicks': 380}, {'place': 'events', 'views': 6400, 'clicks': 190}, {'place': 'yarns', 'views': 4240, 'clicks': 70}]},
+                  test={'other': 'adv_2', 'isB': False, 'keep': False, 'won': None})
+    return ad('1', 'Workshop sign-ups, carousel')
+
+
+def home(st):
+    first = the_ad(st)
+    two = {**ad('2', 'Kente and kitenge patterns, shop', format='shop', state='running', cards=[], checks=[{'id': c, 'state': 'ok'} for c in CHECKS], results={**NOTHING, 'views': 9120, 'clicks': 229}, dailyCents=2500, payBy='clicks'),
+           'campaign': {k: CAMPAIGN2[k] for k in ('id', 'name', 'goal', 'dailyCents')}, 'setId': 'ads_2'}
+    three = {**ad('3', 'Harmattan sale, slideshow', format='slideshow', state='ended', results={**NOTHING, 'views': 4210, 'clicks': 61}, startsOn='2026-12-01', endsOn='2026-12-10'), 'campaign': {k: CAMPAIGN2[k] for k in ('id', 'name', 'goal', 'dailyCents')}, 'setId': 'ads_2'}
+    return {'ok': True, 'orgId': 'org_1', 'name': BUSINESS, 'totals': {'spentCents': 6210, 'reached': 12480, 'clicks': 541, 'costPerResultCents': 11}, 'money': {'leftCents': 2350, 'backCents': 2350}, 'leastDaily': 500, 'test': True,
+            'ads': [first, two, three], 'campaigns': [CAMPAIGN, CAMPAIGN2]}
+
+
+SHOW = {'show': 'ash_1', 'id': 'adv_1', 'by': BUSINESS, 'lang': 'en', 'why': {'country': True, 'language': True, 'topic': None, 'search': False, 'hour': True}, 'host': None, 'thing': {'kind': None, 'id': None}, 'saved': False}
+SHOWN_CARDS = [{'id': c['id'], 'headline': c['headline'], 'thing': c['thing'] or {'kind': 'link', 'id': None}, 'host': 'okafordaughters.example' if c['link'] else None, 'picture': f"/v1/ads/adv_1/cards/{c['id']}/picture" if c['picture'] else None} for c in CARDS]
+
+
+def shown(st):
+    words = {'headline': 'Learn adire from our weavers in Lagos', 'words': 'Three online workshops, cloth and dye sent to you before each one starts.', 'button': 'signUp'}
+    if st.endswith('-show-carousel'):
+        return {**SHOW, **words, 'format': 'carousel', 'cards': SHOWN_CARDS}
+    if st.endswith('-show-collection'):
+        return {**SHOW, **words, 'format': 'collection', 'picture': '/v1/ads/adv_1/picture?shape=4%3A5', 'shape': '4:5', 'button': 'shopNow', 'cards': [{**c, 'picture': None, 'thing': {'kind': 'listing', 'id': f'lst_{i + 1}'}} for i, c in enumerate(SHOWN_CARDS)]}
+    if st.endswith('-show-slideshow'):
+        return {**SHOW, **words, 'format': 'slideshow', 'secondsEach': 3, 'button': 'learnMore', 'host': 'okafordaughters.example', 'thing': {'kind': 'link', 'id': None}, 'cards': [c for c in SHOWN_CARDS if c['picture']] * 2}
+    if '-show-lead' in st:
+        return {**SHOW, **words, 'format': 'lead', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'thing': {'kind': 'form', 'id': None},
+                'form': {'fields': ['name', 'email', 'country'], 'questions': [{'id': 'q1', 'q': 'Which workshop would you like first?'}], 'privacy': 'https://okafordaughters.example/privacy', 'sent': False}}
+    if st.endswith('-show-message'):
+        return {**SHOW, **words, 'format': 'message', 'button': 'sendMessage', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'thing': {'kind': 'talk', 'id': None}}
+    return {**SHOW, **words, 'format': 'photo', 'button': 'learnMore', 'picture': '/v1/ads/adv_1/picture?shape=1%3A1', 'shape': '1:1', 'host': 'okafordaughters.example', 'thing': {'kind': 'link', 'id': None}}
+
+
+def said(st, method, path):
+    if path == '/v1/ads/one':
+        return 200, {'ok': True, 'ad': shown(st) if '-show-' in st else None}
+    if path == '/v1/ads/shows/ash_1/lead':
+        return 200, {'ok': True}
+    if path == '/v1/ads/shows/ash_1/ask':
+        return 200, {'ok': True, 'id': 'aak_1'}
+    if path == '/v1/ads/asks/aak_1':
+        return 200, {'ok': True, 'ask': {'words': 'Do you send the cloth to Ghana?', 'answer': None, 'by': BUSINESS, 'lines': [{'id': 'aln_1', 'business': True, 'words': 'Yes, to Accra and Kumasi within a week. Which workshop would you like?', 'at': '2026-12-24T10:00:00.000Z'}]}}
+    if path == '/v1/me':
+        return 200, {'ok': True, 'displayName': 'Ama Mensah', 'email': 'ama.mensah@example.com', 'country': 'GH'}
+    if path == '/v1/me/saved-ads':
+        return 200, {'ok': True, 'ads': [shown(C + '-show-photo'), {**shown(C + '-show-carousel'), 'show': 'ash_2', 'id': 'adv_2'}]}
+    if path == '/v1/me/ad-forms':
+        return 200, {'ok': True, 'forms': [{'id': 'ald_1', 'by': BUSINESS, 'headline': 'Learn adire from our weavers in Lagos', 'at': '2026-12-23T10:00:00.000Z', 'answers': [{'field': 'name', 'question': None, 'answer': 'Ama Mensah'}, {'field': 'email', 'question': None, 'answer': 'ama.mensah@example.com'}, {'field': 'q1', 'question': 'Which workshop would you like first?', 'answer': 'Indigo dye, please'}]}]}
+    if path == '/v1/me/ad-talks':
+        return 200, {'ok': True, 'talks': [{'id': 'aak_1', 'words': 'Do you send the cloth to Ghana?', 'by': BUSINESS, 'at': '2026-12-24T10:00:00.000Z', 'fresh': True}, {'id': 'aak_2', 'words': 'Is the indigo workshop good for children?', 'by': 'Boateng Film Company', 'at': '2026-12-20T10:00:00.000Z', 'fresh': False}]}
+    if not path.startswith('/v1/ads'):
+        return None
+    if path == '/v1/ads/adv_1/estimate':
+        return 200, {'ok': True, 'people': 48000, 'most': 2500, 'payBy': the_ad(st)['payBy']}
+    if path == '/v1/ads/adv_1/leads':
+        return 200, {'ok': True, 'fields': ['name', 'email', 'country'], 'questions': [{'id': 'q1', 'q': 'Which workshop would you like first?'}], 'leads': [
+            {'id': 'ald_1', 'answers': {'name': 'Ama Mensah', 'email': 'ama.mensah@example.com', 'country': 'Ghana', 'q1': 'Indigo dye, please'}, 'at': '2026-12-23T10:00:00.000Z'},
+            {'id': 'ald_2', 'answers': {'name': 'Lena Katharina von Hohenberg', 'email': 'lena.k@example.de', 'country': 'Germany', 'q1': 'Weaving for two'}, 'at': '2026-12-22T15:30:00.000Z'}]}
+    if path == '/v1/ads/things':
+        return 200, {'ok': True, 'things': [{'kind': 'listing', 'id': 'lst_1', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs'}, {'kind': 'event', 'id': 'yev_1', 'title': 'Drum night, live from Kigali'}]}
+    if path == '/v1/ads/videos':
+        return 200, {'ok': True, 'videos': []}
+    if path == '/v1/ads' and method == 'GET':
+        return 200, home(st)
+    if path.startswith('/v1/ads/campaigns'):
+        return 200, {'ok': True, 'id': 'acm_3', 'set': 'ads_3'}
+    return 200, {'ok': True, 'ad': the_ad(st)}
+
+
+def prepare(page, setup):
+    tid = page.get_by_test_id
+    s = setup[len(C):]
+    if s in ('-home', '-campaign', '-goal'):
+        tid('ads-new-campaign').wait_for()
+        if s == '-campaign':
+            tid('ads-new-campaign').click()
+            tid('ads-campaign-goal').wait_for()
+            tid('ads-campaign-goal').get_by_role('radio').nth(3).click()
+            tid('ads-campaign-name').fill('Workshops in January')
+        if s == '-goal':
+            tid('ads-create').click()
+            tid('ad-goal').wait_for()
+            tid('ad-goal').get_by_role('radio').nth(3).click()
+            tid('ad-place').get_by_role('radio').first.click()
+    elif s in OWNER:
+        tid('ad-row-adv_1').click()
+        tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
+        for step in {'-audience': ['ad-next'], '-budget': ['ad-step-budget']}.get(s, []):
+            tid(step).click()
+            page.wait_for_timeout(300)
+        if s == '-carousel-foot':
+            tid('ad-places-preview').scroll_into_view_if_needed()
+        if s == '-results-foot':
+            tid('ad-leads').scroll_into_view_if_needed()
+    elif s in SHOWN:
+        page.reload()
+        page.wait_for_timeout(500)
+        tid('ad-events').first.wait_for(timeout=8000)
+        tid('ad-events').first.scroll_into_view_if_needed()
+        if s.startswith('-show-lead'):
+            tid('ad-button').click()
+            tid('ad-lead-sheet').wait_for()
+            if s == '-show-lead-sent':
+                tid('ad-lead-fill').click()
+                tid('ad-lead-send').click()
+                tid('ad-lead-sent').wait_for()
+        if s == '-show-message':
+            tid('ad-button').click()
+            tid('ad-ask-words').wait_for()
+            tid('ad-ask-words').fill('Do you send the cloth to Ghana before the workshop?')
+        if s == '-show-collection':
+            tid('ad-collection-open').click()
+            tid('ad-collection-page').wait_for()
+    elif s in MINE_S:
+        # Asked for again, so the saved ads' pictures come from the pretend server.
+        page.reload()
+        tid('ads-mine-tabs').wait_for()
+        if s != '-mine':
+            tid('ads-mine-tabs-forms' if s == '-mine-forms' else 'ads-mine-tabs-talks').click()
+    page.wait_for_timeout(700)

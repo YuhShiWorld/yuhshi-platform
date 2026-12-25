@@ -37,7 +37,7 @@ async function openCard() {
   await screen.findByTestId('experience-exp_1');
   await new Promise((r) => setTimeout(r, 400));
   fireEvent.click(await screen.findByTestId('experience-exp_1'));
-  await screen.findByTestId('experience-title', {}, { timeout: 4000 });
+  await screen.findByTestId('experience-title');
 }
 
 describe('YuhExplore', () => {
@@ -50,7 +50,7 @@ describe('YuhExplore', () => {
     const card = await screen.findByTestId('experience-exp_1');
     expect(card.textContent).toContain('Ama Mensah');
     await openCard();
-    await screen.findByTestId('experience-title', {}, { timeout: 4000 });
+    await screen.findByTestId('experience-title');
     // Full is said in words and offers nothing to press; a guest never sees who or how many booked.
     expect(screen.getByTestId('time-exs_2').textContent).toContain('Full');
     expect(screen.queryByTestId('time-book-exs_2')).toBeNull();
@@ -144,7 +144,7 @@ describe('YuhExplore', () => {
     expect(sent).toMatchObject({ groupSize: 6, priceCents: null, audience: 'keep-ups' });
     refuse = false;
     fireEvent.click(screen.getByTestId('offer-save'));
-    expect(await screen.findByTestId('experience-title', {}, { timeout: 4000 })).toBeTruthy();
+    expect(await screen.findByTestId('experience-title')).toBeTruthy();
     // Many steps in one test: a busy machine needs more than the usual 5 seconds.
-  }, 15000);
+  });
 });

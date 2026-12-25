@@ -8,9 +8,9 @@ import { can, spaces as S, type SpaceRole } from '@yuhshi/registers/spaces';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { clearBetween } from './notifications';
-import { people } from './posts';
+import { offPlatformWords, people } from './posts';
 import { roomPass, roomServer, tellRoomServer } from './rooms';
-import { blockedWith, cleanText, getSpace, roleIn, type Space } from './spaces';
+import { blockedWith, cleanText, getSpace, roleIn, type Space, SPACE_NO_CONTACT } from './spaces';
 
 /**
  * YuhSpace part 2 (owner 2026-12-16: "Channels (Recommended)", "Drop-in live rooms (Recommended)", "Hosts and above
@@ -196,6 +196,7 @@ export function spacesLiveModule(ctx: AppContext) {
       if (!c) return fail(reply, 'notFound', 'This channel is not available.');
       const body = cleanText(req.body?.body, C.messageMax);
       if (!body || body.length > C.messageMax) return fail(reply, 'invalid', `Write up to ${C.messageMax} characters.`, { field: 'body' });
+      if (offPlatformWords(body)) return fail(reply, 'invalid', SPACE_NO_CONTACT, { field: 'body' });
       const id = newId('chatMessage');
       await ctx.db.query('INSERT INTO yuh_space_messages (id, channel_id, space_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5, $6)', [id, c.id, r.sp.id, m.id, body, ctx.now().toISOString()]);
       return reply.send({ ok: true, id });

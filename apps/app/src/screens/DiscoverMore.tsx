@@ -17,7 +17,7 @@ import { ReportSheet } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions, placeOptions } from '../lists';
 import { requestCreate, requestWatch } from '../viewer-bus';
-import { kinName, kinProposed, openKin, takeKinProposed, type KinGroup } from './Kin';
+import { kinChosen, KinGroupPage, kinName, kinProposed, openKin, takeKinProposed, type KinGroup } from './Kin';
 import { meetFilterAsked, takeMeetFilter } from '../world-bus';
 import { useTaken } from '../use-taken';
 import type { Navigate } from './Shell';
@@ -314,6 +314,11 @@ export function YuhInterests({ nav }: { nav: Navigate }) {
       </Section>
     </Page>
   );
+}
+
+/** One group; opened by its address with none chosen, the groups to choose from. */
+export function YuhKin({ nav }: { nav: Navigate }) {
+  return kinChosen() ? <KinGroupPage nav={nav} /> : <YuhInterests nav={nav} />;
 }
 
 /** YuhMissions: one shared list, in Discover and World. Take part on the mission's YuhTopic; see what others shared. */

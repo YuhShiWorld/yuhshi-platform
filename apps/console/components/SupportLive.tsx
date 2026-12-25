@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { support as S } from '@yuhshi/registers/support';
 import { call } from '../lib/api';
+import { aboutName, keyName, serviceIds, type Names } from './SupportRouting';
 
 /**
  * YuhLive Support on the desk (owner approved, 2026-12-24; registers/support.v1.json assigning): I say whether I'm here,
@@ -12,17 +13,18 @@ import { call } from '../lib/api';
 const A = S.assigning;
 export type About = { fact: string; about: string };
 type Status = 'here' | 'finishing' | 'break' | 'away';
-type Offer = { id: string; purpose: 'helper' | 'specialist' | 'senior'; team: string; topic: string; lang: string; urgent: boolean; signedIn: boolean; from: string | null; speaks: boolean; again: boolean; waited: number; left: number; note: string | null; assist: About | null; tried: About[] };
-type Chat = { id: string; number: string; topic: string; urgent: boolean; unread: boolean; mine: boolean };
+type Offer = { id: string; purpose: 'helper' | 'specialist' | 'senior'; team: string; topic: string; service?: string | null; area?: string | null; item?: { title: string } | null; country?: string | null; fast?: boolean; lang: string; urgent: boolean; signedIn: boolean; from: string | null; speaks: boolean; again: boolean; waited: number; left: number; note: string | null; assist: About | null; tried: About[] };
+type Chat = { id: string; number: string; topic: string; service?: string | null; area?: string | null; urgent: boolean; unread: boolean; mine: boolean };
 export type Helper = { id: string; you: boolean; name: string | null; status: Status; load: number; max: number; langs: string[]; teams: string[]; lead: boolean };
-type Waiting = { id: string; number: string; topic: string; team: string; lang: string; purpose: string; urgent: boolean; waited: number; close: boolean };
-export type LiveDesk = { me: { name: string | null; langs: string[]; teams: string[]; lead: boolean; max: number; status: Status; resting: boolean }; offers: Offer[]; chats: Chat[]; helpers: Helper[]; known: string[]; lead: { waiting: Waiting[]; faults: Array<{ topic: string; n: number }> } | null };
+type Waiting = { id: string; number: string; topic: string; service?: string | null; area?: string | null; fast?: boolean; team: string; lang: string; purpose: string; urgent: boolean; waited: number; close: boolean };
+export type LiveDesk = { me: { name: string | null; langs: string[]; teams: string[]; services?: string[]; places?: string[]; lead: boolean; max: number; status: Status; resting: boolean }; offers: Offer[]; chats: Chat[]; helpers: Helper[]; known: string[]; lead: { waiting: Waiting[]; faults: Array<{ topic: string; n: number }> } | null };
 
 export const TEAMS: Record<string, string> = { accessibility: 'Accessibility', account: 'Account', any: 'Anyone', calls: 'Calls', cart: 'YuhCart', learning: 'Learning', market: 'YuhMarket', payments: 'Payments', privacy: 'Privacy', safety: 'Safety', videos: 'Videos' };
 const STATUS: Record<Status, string> = { here: 'Here', finishing: 'Finishing', break: 'On a break', away: 'Away' };
 const HINT: Record<Status, string> = { here: 'New chats ring for you. Keep this page open.', finishing: 'You finish your chats; no new ones ring for you.', break: 'No new chats until you’re back. Your chats stay yours.', away: 'Nothing rings for you. If nobody is here, people are told so honestly.' };
 const PURPOSE = { helper: 'New chat', specialist: 'A helper asks a specialist to join', senior: 'Needs a senior helper' };
 const language = (code: string) => new Intl.DisplayNames('en', { type: 'language' }).of(code) ?? code;
+const country = (code: string) => new Intl.DisplayNames('en', { type: 'region' }).of(code) ?? code;
 const minutes = (m: number) => (m < 1 ? 'just now' : m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`);
 
 /** Asked every few seconds while the desk is open; asking is also how YuhShi knows I'm here. */
@@ -62,11 +64,13 @@ function ring() {
   }
 }
 
-export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /** A chat is open: only what rings and my other chats stand above it. */ brief: boolean; desk: LiveDesk; again: () => Promise<void>; announce: (words: string) => void; topics: Record<string, string>; onOpen: (id: string) => void }) {
+export function LivePanel({ desk, again, announce, topics, names, brief, onOpen }: { /** A chat is open: only what rings and my other chats stand above it. */ brief: boolean; desk: LiveDesk; again: () => Promise<void>; announce: (words: string) => void; topics: Record<string, string>; names: Names | null; onOpen: (id: string) => void }) {
   const field = useId();
   const { me } = desk;
   const [name, setName] = useState(me.name ?? '');
   const [langs, setLangs] = useState(me.langs.join(', '));
+  const [services, setServices] = useState(me.services ?? []);
+  const [places, setPlaces] = useState((me.places ?? []).join(', '));
   const [max, setMax] = useState(String(me.max));
   const [edit, setEdit] = useState(!me.name);
   const [error, setError] = useState('');
@@ -83,7 +87,7 @@ export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /*
   useEffect(() => {
     if (key && key !== heard.current) {
       ring();
-      announce(`${PURPOSE[desk.offers[0]!.purpose]}: ${topics[desk.offers[0]!.topic]}. ${desk.offers[0]!.left} seconds to accept.`);
+      announce(`${PURPOSE[desk.offers[0]!.purpose]}: ${aboutName(names, topics, desk.offers[0]!)}. ${desk.offers[0]!.left} seconds to accept.`);
     }
     heard.current = key;
     if (!key) return;
@@ -104,8 +108,10 @@ export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /*
         <section key={`${o.id}${o.purpose}`} className="card review stack-sm" data-part="card" aria-label={PURPOSE[o.purpose]} style={{ borderColor: 'var(--yh-selected-edge)' }}>
           <h2>{PURPOSE[o.purpose]}</h2>
           {o.urgent ? <p><span className="state attention">Someone may be in danger</span></p> : null}
-          <p><strong>{topics[o.topic]}</strong> · {TEAMS[o.team] ?? o.team} team · waiting {minutes(o.waited)}</p>
-          <p className="muted">{language(o.lang)}{o.speaks ? ', which you speak' : ''}{o.again ? ' · You helped them in the last 7 days' : ''}{o.signedIn ? '' : ' · Not signed in'}</p>
+          <p><strong>{aboutName(names, topics, o)}</strong> · {TEAMS[o.team] ?? o.team} team · waiting {minutes(o.waited)}</p>
+          <p className="muted">{language(o.lang)}{o.speaks ? ', which you speak' : ''}{o.country ? ` · ${country(o.country)}` : ''}{o.again ? ' · You helped them in the last 7 days' : ''}{o.signedIn ? '' : ' · Not signed in'}</p>
+          {o.item ? <p dir="auto">About: {o.item.title}</p> : null}
+          {o.fast && !o.urgent ? <p><span className="state">Before ordinary ones</span></p> : null}
           {o.note ? <p className="message" dir="auto"><strong>{o.from ?? 'The last helper'}:</strong> {o.note}</p> : null}
           <AssistSays assist={o.assist} tried={o.tried} />
           <progress max={A.acceptSeconds} value={o.left} aria-label="Time left to accept" style={{ inlineSize: '100%', accentColor: 'var(--yh-spirit)' }} />
@@ -126,7 +132,7 @@ export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /*
         {edit ? (
           <form className="stack-sm" onSubmit={async (e) => {
             e.preventDefault();
-            if (await save({ name, max: Number(max), langs: langs.split(/[\s,]+/).map((l) => l.toLowerCase()).filter(Boolean) }, 'Saved.')) setEdit(false);
+            if (await save({ name, max: Number(max), langs: langs.split(/[\s,]+/).map((l) => l.toLowerCase()).filter(Boolean), services, places: places.split(/[\s,]+/).map((l) => l.toUpperCase()).filter(Boolean) }, 'Saved.')) setEdit(false);
           }}>
             <div className="field">
               <label htmlFor={`${field}-name`}>The name people see</label>
@@ -138,6 +144,19 @@ export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /*
               <input id={`${field}-langs`} value={langs} autoComplete="off" aria-describedby={`${field}-langs-hint`} onChange={(e) => setLangs(e.target.value)} />
               <p id={`${field}-langs-hint`} className="muted">Language codes with commas between them: en, fr, ar.</p>
             </div>
+            {names ? (
+              <details>
+                <summary style={{ marginBottom: 'var(--yh-space-sm)' }}>Services you know well{services.length ? ` (${services.length})` : ''}</summary>
+                <div className="row" role="group" aria-label="Services you know well">
+                  {serviceIds(names).map((id) => <button key={id} type="button" className={`button ${services.includes(id) ? 'primary' : 'secondary'}`} aria-pressed={services.includes(id)} onClick={() => setServices((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))}>{names.services[id]}</button>)}
+                </div>
+              </details>
+            ) : null}
+            <div className="field">
+              <label htmlFor={`${field}-places`}>Countries you know well</label>
+              <input id={`${field}-places`} value={places} autoComplete="off" aria-describedby={`${field}-places-hint`} onChange={(e) => setPlaces(e.target.value)} />
+              <p id={`${field}-places-hint`} className="muted">Country codes with commas between them: CM, NG, GH. It only helps find who knows a place: nobody waits longer or shorter because of their country.</p>
+            </div>
             <div className="field">
               <label htmlFor={`${field}-max`}>Chats at once</label>
               <select id={`${field}-max`} value={max} onChange={(e) => setMax(e.target.value)}>{Array.from({ length: A.maxChats }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select>
@@ -146,7 +165,7 @@ export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /*
           </form>
         ) : (
           <>
-            <p className="muted">People see <strong>{me.name}</strong> · {me.langs.map(language).join(', ')} · up to {me.max} at once · {me.lead ? 'Lead, every team' : me.teams.length ? me.teams.map((t) => TEAMS[t]).join(', ') : 'Every team except account, payments and privacy'}</p>
+            <p className="muted">People see <strong>{me.name}</strong> · {me.langs.map(language).join(', ')} · up to {me.max} at once · {me.lead ? 'Lead, every team' : me.teams.length ? me.teams.map((t) => TEAMS[t]).join(', ') : 'Every team except account, payments and privacy'}{me.services?.length && names ? ` · knows ${me.services.map((x) => names.services[x]).join(', ')}` : ''}{me.places?.length ? ` · ${me.places.map(country).join(', ')}` : ''}</p>
             <div><button type="button" className="button secondary" onClick={() => setEdit(true)}>Change</button></div>
           </>
         )}
@@ -154,11 +173,11 @@ export function LivePanel({ desk, again, announce, topics, brief, onOpen }: { /*
       {desk.chats.length > (brief ? 1 : 0) ? (
         <section className="card review stack-sm" data-part="card" aria-labelledby={`${field}-chats`}>
           <h2 id={`${field}-chats`}>Your chats now</h2>
-          <div className="row">{desk.chats.map((c) => <button key={c.id} type="button" className={`button ${c.unread ? 'primary' : 'secondary'}`} onClick={() => onOpen(c.id)}>{`${topics[c.topic]} · ${c.number}${c.unread ? ' · New message' : ''}`}</button>)}</div>
+          <div className="row">{desk.chats.map((c) => <button key={c.id} type="button" className={`button ${c.unread ? 'primary' : 'secondary'}`} onClick={() => onOpen(c.id)}>{`${aboutName(names, topics, c)} · ${c.number}${c.unread ? ' · New message' : ''}`}</button>)}</div>
         </section>
       ) : null}
       {brief ? null : <Here desk={desk} again={again} announce={announce} />}
-      {desk.lead && !brief ? <Lead desk={desk} again={again} announce={announce} topics={topics} onOpen={onOpen} /> : null}
+      {desk.lead && !brief ? <Lead desk={desk} again={again} announce={announce} topics={topics} names={names} onOpen={onOpen} /> : null}
     </>
   );
 }
@@ -214,7 +233,7 @@ function Here({ desk, again, announce }: { desk: LiveDesk; again: () => Promise<
 }
 
 /** For leads: who waits, what is close to its time, and one honest line when many meet the same fault. */
-function Lead({ desk, again, announce, topics, onOpen }: { desk: LiveDesk; again: () => Promise<void>; announce: (words: string) => void; topics: Record<string, string>; onOpen: (id: string) => void }) {
+function Lead({ desk, again, announce, topics, names, onOpen }: { desk: LiveDesk; again: () => Promise<void>; announce: (words: string) => void; topics: Record<string, string>; names: Names | null; onOpen: (id: string) => void }) {
   const field = useId();
   const { waiting, faults } = desk.lead!;
   const show = [...new Set([...faults.map((f) => f.topic), ...desk.known])];
@@ -228,7 +247,7 @@ function Lead({ desk, again, announce, topics, onOpen }: { desk: LiveDesk; again
       <h2 id={`${field}-lead`}>For leads</h2>
       {show.map((t) => (
         <div key={t} className="message attention stack-sm">
-          <p>{faults.some((f) => f.topic === t) ? <><strong>It may be a fault.</strong> {faults.find((f) => f.topic === t)!.n} people wrote about {topics[t]} in the last hour.</> : <><strong>{topics[t]}:</strong> people see the line below.</>}</p>
+          <p>{faults.some((f) => f.topic === t) ? <><strong>It may be a fault.</strong> {faults.find((f) => f.topic === t)!.n} people wrote about {keyName(names, topics, t)} in the last hour.</> : <><strong>{keyName(names, topics, t)}:</strong> people see the line below.</>}</p>
           <p className="muted">“We know about this and are working on it.”</p>
           <div><button type="button" className="button secondary" aria-pressed={desk.known.includes(t)} onClick={() => void known(t, !desk.known.includes(t))}>{desk.known.includes(t) ? 'Take the line away' : 'Show this line to everyone waiting'}</button></div>
         </div>
@@ -237,7 +256,7 @@ function Lead({ desk, again, announce, topics, onOpen }: { desk: LiveDesk; again
         <ul className="stack-sm" role="list" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {waiting.map((w) => (
             <li key={`${w.id}${w.purpose}`} className="stack-sm">
-              <p><strong>{topics[w.topic]}</strong> <span className="muted">· {w.number} · {TEAMS[w.team] ?? w.team} · {language(w.lang)} · waiting {minutes(w.waited)}</span></p>
+              <p><strong>{aboutName(names, topics, w)}</strong> <span className="muted">· {w.number} · {TEAMS[w.team] ?? w.team} · {language(w.lang)} · waiting {minutes(w.waited)}</span></p>
               {w.urgent || w.close ? <p>{w.urgent ? <span className="state attention">Someone may be in danger</span> : null} {w.close ? <span className="state attention">Close to its time</span> : null}</p> : null}
               <div><button type="button" className="button secondary" onClick={() => onOpen(w.id)} aria-label={`Open ${w.number} to answer or move it`}>Open</button></div>
             </li>
@@ -304,8 +323,9 @@ export function PassOn({ id, helpers, guess, inChat, step }: { id: string; helpe
 
 export type Line = { id: string; kind: string; name: string | null; to: string | null; team: string | null; at: string };
 /** The same changes as the person sees, with a little more for staff. */
-export function lineWords(e: Line): string {
+export function lineWords(e: Line, names: Names | null, topics: Record<string, string>): string {
   const n = e.name ?? 'YuhSupport';
+  if (e.kind === 'sorted' || e.kind === 'sortedYou') return `${e.kind === 'sorted' ? `${n} changed what it’s about` : 'They changed what it’s about'}: ${keyName(names, topics, e.team ?? 'other')}`;
   const team = e.team ? ` (${TEAMS[e.team] ?? e.team})` : '';
   const words: Record<string, string> = {
     looking: 'Finding a helper', queue: 'Waiting behind others', next: 'Next in line', joined: `${n} joined`, fresh: `${n} joined`, passing: `${n} is passing this on${team}`, moved: `${n} passed this to ${e.to ?? 'YuhSupport'}${team}`, specialist: `${n} joined as a specialist`, senior: `${n} joined as a senior helper`,

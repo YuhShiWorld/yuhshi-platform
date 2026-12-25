@@ -491,6 +491,32 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
+    // Tickets go by service and area (owner, 2026-12-25; registers/support.v1.json routing). `about` in support_known is
+    // a topic, as before, or a service and an area ("yuhmarket/refund").
+    id: 'm1_016_support_routing',
+    sql: `
+      ALTER TABLE support_cases ADD COLUMN service text;
+      ALTER TABLE support_cases ADD COLUMN area text;
+      ALTER TABLE support_cases ADD COLUMN fast boolean NOT NULL DEFAULT false;
+      -- The order, payment or event the person chose to add: its kind, id, title, number and state then.
+      ALTER TABLE support_cases ADD COLUMN item jsonb;
+      CREATE INDEX support_cases_about ON support_cases (service, area, created_at) WHERE service IS NOT NULL;
+      -- What a helper knows besides their teams: services, and countries by their code.
+      ALTER TABLE support_helpers ADD COLUMN services text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE support_helpers ADD COLUMN places text[] NOT NULL DEFAULT '{}';
+      -- Where a lead sends an area, in place of where the register starts it.
+      CREATE TABLE support_routes (
+        service   text NOT NULL,
+        area      text NOT NULL,
+        team      text NOT NULL,
+        backup    text,
+        staff_id  text NOT NULL REFERENCES users (id),
+        at        timestamptz NOT NULL,
+        PRIMARY KEY (service, area)
+      );
+    `,
+  },
+  {
     // YuhLetter's edition about YuhShi Day (registers/letter.v1.json dayEdition): one a year, made by itself.
     id: 'm1_017_day_letter',
     sql: `

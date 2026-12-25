@@ -152,4 +152,114 @@ describe('YuhKin', () => {
     expect((await post(ama.sessionToken, `/v1/kin/kin_food/posts/${mine}/delete`)).statusCode).toBe(404);
     expect((await post(kofi.sessionToken, `/v1/kin/kin_food/posts/${mine}/delete`)).statusCode).toBe(200);
   });
+
+  it('answers: only members, one thread, who is told, and what a removed post keeps', async () => {
+    const [ama, kofi, lin] = [await member('ama@example.com', 'ama.mensah'), await member('kofi@example.com', 'kofi.boateng'), await member('lin@example.com', 'lin.wei')];
+    for (const x of [ama, kofi]) await post(x.sessionToken, '/v1/kin/kin_food/join');
+    const pid = (await post(ama.sessionToken, '/v1/kin/kin_food/posts', { body: 'Which rice for jollof?' })).json().id as string;
+    const url = `/v1/kin/kin_food/posts/${pid}/replies`;
+    expect((await post(lin.sessionToken, url, { body: 'Basmati' })).statusCode).toBe(403);
+    await post(lin.sessionToken, '/v1/kin/kin_food/join');
+    expect((await post(kofi.sessionToken, url, { body: 'Call me on +233 24 123 4567' })).json().field).toBe('body');
+    expect((await post(kofi.sessionToken, '/v1/kin/kin_food/posts', { body: 'Call me on +233 24 123 4567' })).json().field).toBe('body');
+    const first = (await post(kofi.sessionToken, url, { body: '@ama.mensah Long grain, always' })).json().id as string;
+    clock = new Date(clock.getTime() + 60_000);
+    const second = (await post(lin.sessionToken, url, { body: '@kofi.boateng Why?', to: first })).json().id as string;
+    expect((await post(lin.sessionToken, url, { body: 'x', to: 'krp_01JD3Z8K7Q2M4N5P6R7S8TKRP1' })).statusCode).toBe(404);
+    const read = async (t: string) => (await get(t, url)).json().replies as { id: string; body: string; replyTo: { username: string } | null }[];
+    expect((await read(ama.sessionToken)).map((r) => [r.id, r.replyTo?.username ?? null])).toEqual([[first, null], [second, 'kofi.boateng']]);
+    // Both are told: whose post it is, and who was answered; by name, with the way to the post. Nobody about their own.
+    const told = async (x: { userId: string }) => (await db.query<{ actor_id: string; subject: string; link: { postId: string } }>("SELECT actor_id, subject, link FROM notifications WHERE user_id = $1 AND kind = 'kin-reply' ORDER BY at", [x.userId])).map((n) => [n.actor_id, n.link.postId]);
+    expect(await told(ama)).toEqual([[kofi.userId, pid], [lin.userId, pid]]);
+    expect(await told(kofi)).toEqual([[lin.userId, pid]]);
+    expect(await told(lin)).toEqual([]);
+    // Across a block neither the answer nor its number is there.
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [lin.userId, ama.userId, clock.toISOString()]);
+    expect((await read(ama.sessionToken)).map((r) => r.id)).toEqual([first]);
+    expect((await get(ama.sessionToken, '/v1/kin/kin_food/posts')).json().posts[0]).toMatchObject({ id: pid, replies: 1 });
+    expect((await get(lin.sessionToken, url)).statusCode).toBe(404);
+    await db.query('DELETE FROM blocks');
+    // The post goes; what others wrote under it stays, and people already talking may go on.
+    await post(ama.sessionToken, `/v1/kin/kin_food/posts/${pid}/delete`);
+    expect((await get(kofi.sessionToken, '/v1/kin/kin_food/posts')).json().posts).toEqual([expect.objectContaining({ id: pid, removed: true, author: null, body: '', replies: 2 })]);
+    expect((await post(kofi.sessionToken, url, { body: 'Anyone else?' })).statusCode).toBe(404);
+    expect((await post(kofi.sessionToken, url, { body: 'It stays loose', to: second })).statusCode).toBe(200);
+    expect((await told(ama)).length).toBe(2);
+    // Only your own can be deleted, and the last one takes the empty post with it.
+    expect((await post(lin.sessionToken, `${url}/${first}/delete`)).statusCode).toBe(404);
+    for (const r of await read(kofi.sessionToken)) await db.query('DELETE FROM kin_replies WHERE id = $1', [r.id]);
+    expect((await get(kofi.sessionToken, '/v1/kin/kin_food/posts')).json().posts).toEqual([]);
+  });
+
+  it('a long thread comes a page at a time; an old post a notice opens is there; Nothing and leaving mean no notice', async () => {
+    const [ama, kofi] = [await member('ama@example.com', 'ama.mensah'), await member('kofi@example.com', 'kofi.boateng')];
+    for (const x of [ama, kofi]) await post(x.sessionToken, '/v1/kin/kin_food/join');
+    const pid = (await post(ama.sessionToken, '/v1/kin/kin_food/posts', { body: 'The oldest' })).json().id as string;
+    const put = (table: string, id: string, i: number, more: string) => db.query(`INSERT INTO ${table} VALUES ${more}`, [id, new Date(clock.getTime() + i * 1000).toISOString()]);
+    for (let i = 1; i <= 51; i++) await put('kin_posts (id, group_id, author_id, body, created_at)', `kpo_${i}`, i, `($1, 'kin_food', '${kofi.userId}', 'More', $2)`);
+    for (let i = 1; i <= 52; i++) await put('kin_replies (id, post_id, author_id, body, created_at)', `krp_01JD3Z8K7Q2M4N5P6R7S8T00${String(i).padStart(2, '0')}`, i, `($1, '${pid}', '${kofi.userId}', 'n${i}', $2)`);
+    const ids = async (q = '') => ((await get(ama.sessionToken, `/v1/kin/kin_food/posts${q}`)).json().posts as { id: string }[]).map((p) => p.id);
+    expect(await ids()).not.toContain(pid);
+    expect(await ids(`?post=${pid}`)).toContain(pid);
+    const url = `/v1/kin/kin_food/posts/${pid}/replies`;
+    const page = (await get(ama.sessionToken, url)).json();
+    expect([page.more, page.replies.length, page.replies[0].body, page.replies.at(-1).body]).toEqual([true, 50, 'n3', 'n52']);
+    const before = (await get(ama.sessionToken, `${url}?before=${page.replies[0].id}`)).json();
+    expect([before.more, before.replies.map((r: { body: string }) => r.body)]).toEqual([false, ['n1', 'n2']]);
+    const count = async () => (await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'kin-reply'", [ama.userId])).length;
+    await db.query("INSERT INTO keep_up_settings (user_id, target_kind, target_id, setting, updated_at) VALUES ($1, 'kin', 'kin_food', $2, now())", [ama.userId, JSON.stringify({ level: 'nothing', kinds: {}, roundUp: 'daily', where: ['app'], pausedUntil: null, liveThroughQuiet: false })]);
+    await post(kofi.sessionToken, url, { body: 'Quiet' });
+    expect(await count()).toBe(0);
+    await db.query('DELETE FROM keep_up_settings');
+    await post(ama.sessionToken, '/v1/kin/kin_food/leave');
+    await post(kofi.sessionToken, url, { body: 'Gone' });
+    expect(await count()).toBe(0);
+    await post(ama.sessionToken, '/v1/kin/kin_food/join');
+    await post(kofi.sessionToken, url, { body: 'Back' });
+    expect(await count()).toBe(1);
+  });
+
+  it('a report hides an answer from who reported it at once, and staff hide it from everyone', async () => {
+    const [ama, kofi] = [await member('ama@example.com', 'ama.mensah'), await member('kofi@example.com', 'kofi.boateng')];
+    const staff = await staffer('staff@example.com');
+    for (const x of [ama, kofi]) await post(x.sessionToken, '/v1/kin/kin_food/join');
+    const pid = (await post(ama.sessionToken, '/v1/kin/kin_food/posts', { body: 'Hello' })).json().id as string;
+    const url = `/v1/kin/kin_food/posts/${pid}/replies`;
+    const rid = (await post(kofi.sessionToken, url, { body: 'Buy cheap gold' })).json().id as string;
+    const now = clock.toISOString();
+    await db.query("INSERT INTO hidden_items (user_id, subject_kind, subject_id, created_at) VALUES ($1, 'kin-reply', $2, $3)", [ama.userId, rid, now]);
+    expect((await get(ama.sessionToken, url)).json().replies).toEqual([]);
+    expect((await get(ama.sessionToken, '/v1/kin/kin_food/posts')).json().posts[0].replies).toBe(0);
+    expect((await get(kofi.sessionToken, url)).json().replies.length).toBe(1);
+    expect((await post(ama.sessionToken, `/internal/v1/kin/replies/${rid}/hide`)).statusCode).toBe(404);
+    expect((await post(staff.sessionToken, `/internal/v1/kin/replies/${rid}/hide`)).statusCode).toBe(200);
+    expect((await get(kofi.sessionToken, url)).json().replies).toEqual([]);
+  });
+
+  it('announcements: written by one, approved by another, signed YuhShi, two at a time, and over by themselves', async () => {
+    const ama = await member('ama@example.com', 'ama.mensah');
+    const [one, two] = [await staffer('one@example.com', '{content}'), await staffer('two@example.com', '{content}')];
+    const all = '/internal/v1/kin/announcements';
+    expect((await post(ama.sessionToken, all, { group: 'kin_food', words: 'Hi', days: 7 })).statusCode).toBe(404);
+    expect((await post(one.sessionToken, all, { group: 'kin_nothing', words: 'Hi', days: 7 })).json().field).toBe('group');
+    expect((await post(one.sessionToken, all, { group: 'kin_food', words: '  ', days: 7 })).json().field).toBe('words');
+    expect((await post(one.sessionToken, all, { group: 'kin_food', words: 'Hi', days: 8 })).json().field).toBe('days');
+    const write = async (words: string) => (await post(one.sessionToken, all, { group: 'kin_food', words, days: 3 })).json().id as string;
+    const seen = async () => (await get(ama.sessionToken, '/v1/kin/kin_food/posts')).json().announcements as Record<string, string>[];
+    const a = await write('You can answer posts now.');
+    expect(await seen()).toEqual([]);
+    expect((await post(one.sessionToken, `${all}/${a}`, { do: 'approve' })).statusCode).toBe(403);
+    expect((await post(two.sessionToken, `${all}/${a}`, { do: 'approve' })).statusCode).toBe(200);
+    expect((await post(two.sessionToken, `${all}/${a}`, { do: 'approve' })).statusCode).toBe(409);
+    expect(await seen()).toEqual([{ id: a, body: 'You can answer posts now.', at: clock.toISOString() }]);
+    const [b, c] = [await write('Second'), await write('Third')];
+    await post(two.sessionToken, `${all}/${b}`, { do: 'approve' });
+    expect((await post(two.sessionToken, `${all}/${c}`, { do: 'approve' })).json().message).toContain('at most 2');
+    expect((await get(two.sessionToken, all)).json().items.map((x: { words: string; open: boolean; yours: boolean }) => [x.words, x.open, x.yours])).toEqual([['Third', false, false], ['You can answer posts now.', true, false], ['Second', true, false]]);
+    await post(one.sessionToken, `${all}/${b}`, { do: 'end' });
+    await post(one.sessionToken, `${all}/${c}`, { do: 'end' });
+    expect((await seen()).map((x) => x.id)).toEqual([a]);
+    clock = new Date(clock.getTime() + 3 * 86_400_000);
+    expect(await seen()).toEqual([]);
+  });
 });

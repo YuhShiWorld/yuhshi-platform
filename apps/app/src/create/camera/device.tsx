@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { View } from 'react-native';
 import { useApp } from '../../context';
 import { onAllowed, openMedia } from '../../permissions';
+import { recordType } from '../../record-types';
 
 export type CameraState = 'asking' | 'on' | 'off' | 'none';
 export type Facing = 'front' | 'back';
@@ -29,12 +30,13 @@ export interface Camera {
   surface: ReactNode;
 }
 
-const TYPES = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+
 const BITS = 2_500_000;
 
+// The one order for every recorder (record-types.ts): a plain MP4 never comes before WebM, so a browser without H.264
+// never fills an MP4 with VP9 that YuhEdit can't open.
 function pickType(): string {
-  if (typeof MediaRecorder === 'undefined') return '';
-  return TYPES.find((t) => MediaRecorder.isTypeSupported?.(t)) ?? '';
+  return recordType() ?? '';
 }
 
 export function useCamera(active: boolean): Camera {

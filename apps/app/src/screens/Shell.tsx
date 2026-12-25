@@ -2,6 +2,7 @@
  * The signed-in app: the four tabs and the ＋ (YuhHome · YuhWorld · ＋ · Keep ups · Profile, HOME 2026-12-19) with a history each, Back that always has somewhere to go, the Android
  * back button, and on the web an address for every screen (reload, share and the browser's Back all work).
  */
+import { serviceFor as supportServiceFor } from '@yuhshi/registers/support';
 import { writeToSupport } from '../support';
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
@@ -94,7 +95,7 @@ const YuhMeet = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.Yu
 const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.MeetProfile })));
 const YuhWallet = lazy(() => import('./Wallet').then((m) => ({ default: m.YuhWallet })));
 const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
-const KinGroupPage = lazy(() => import('./Kin').then((m) => ({ default: m.KinGroupPage })));
+const YuhKin = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhKin })));
 const KinPropose = lazy(() => import('./Kin').then((m) => ({ default: m.KinPropose })));
 const YuhMissions = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMissions })));
 const YuhSpotlight = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhSpotlight })));
@@ -261,7 +262,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'discover.interests':
       return <YuhInterests nav={nav} />;
     case 'discover.kin':
-      return <KinGroupPage nav={nav} />;
+      return <YuhKin nav={nav} />;
     case 'discover.kin-propose':
       return <KinPropose nav={nav} />;
     case 'discover.missions':
@@ -653,8 +654,8 @@ export function Shell() {
           screen={here}
           onHelp={(words) => {
             setFeedbackOpen(null);
-            const topic = (FB.notWorking.topics as Record<string, string>)[feedbackService];
-            writeToSupport(nav, { ...(topic ? { topic } : {}), ...(words ? { words } : {}) });
+            const service = supportServiceFor(feedbackService);
+            writeToSupport(nav, { ...(service ? { service, area: 'broken' } : {}), ...(words ? { words } : {}) });
           }}
           onReport={() => {
             setFeedbackOpen(null);
@@ -685,7 +686,9 @@ export function Shell() {
               setNotFound(false);
               requestWatch({ kind: 'country', country: c });
             }}
-            onGo={(id) => {
+            onGo={(to) => {
+              // YuhKin is a list of groups first: its own screen is one group (rule "all-of-yuhshi").
+              const id = to === 'discover.kin' ? 'discover.interests' : to;
               setJumping(false);
               setNotFound(false);
               const s = screen(id);

@@ -6,6 +6,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, EmptyState, Skeleton, Text, TextField } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { Padded, Page } from '../components/Chrome';
+import { LinkWords } from '../components/MarketLink';
 import { useApp } from '../context';
 import { openShop, type MyShop } from '../shop';
 import type { Navigate } from './Shell';
@@ -84,7 +85,7 @@ export function ShopEdit({ nav }: { nav: Navigate }) {
               <View style={{ gap: space.sm }}>
                 <Check flush label={w.t('learn.public')} hint={w.t('shop.siteHint')} checked={s.onSite} onChange={(on) => void site(on)} testID="shop-site-check" />
                 {/* Breaks only after a slash (rule 13). */}
-                {s.link ? <Text variant="meta.footnote" tone="secondary" selectable testID="shop-site-link">{s.link.replace(/^https:\/\//, '').replace(/\//g, '/​')}</Text> : null}
+                {s.link ? <Text variant="meta.footnote" tone="secondary" selectable testID="shop-site-link"><LinkWords link={s.link} /></Text> : null}
               </View>
             </Card>
           ) : null}

@@ -14,7 +14,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { calls as CALLS, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
-import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { brand, cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, Row, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
 import { gift as giftById, type Gift } from '@yuhshi/registers/gifts';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
@@ -35,6 +35,8 @@ import { CallCheck, sendWhenBack } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
+import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
+import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
 import { heldGroupFloats } from './held';
 import { openStoreKind } from '../market';
@@ -71,7 +73,7 @@ export type RoomView = {
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps' | 'lens';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps' | 'lens' | 'screen';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -146,8 +148,13 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: NOW.quality.free.height });
   const lens = useCallLens(camLocal);
   const local = lens.local;
-  const localNow = useRef(local);
-  localNow.current = local;
+  // Showing your screen (calls/screen-share.ts): through the room, in place of your camera's picture; your sound stays.
+  const [screenLink, setScreenLink] = useState<CaptionLink | null>(null);
+  const screen = useScreenShare({ local, link: screenLink, allowed: screenAllowed('gyuhgo') });
+  const [screenNote, setScreenNote] = useState(false);
+  const outgoing = screen.sending;
+  const localNow = useRef(outgoing);
+  localNow.current = outgoing;
   const sender = useRef<ReturnType<typeof roomSender> | null>(null);
   const [micOn, setMicOn] = useState(true);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
@@ -311,17 +318,19 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
       sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       setAppLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, TOGETHER.topic));
+      setScreenLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, SCREEN_TOPIC));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
       setCaptionLink(null);
       setAppLink(null);
+      setScreenLink(null);
       sender.current = null;
       leave();
     };
   }, [room.id, settled, session]);
-  useEffect(() => sender.current?.(local), [local]);
+  useEffect(() => sender.current?.(outgoing), [outgoing]);
 
   // In the preview nobody is on the other end: whoever is in takes turns speaking, so the ring can be seen.
   useEffect(() => {
@@ -464,7 +473,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
         {self && camera !== 'on' ? (
           <SelfCameraOff state={camera} roomy={!small && grid.w >= SELF_ROOMY} onRetry={retryCamera} />
         ) : showVideo ? (
-          <VideoTile stream={self ? local : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self && lens.mirror} soft={false} label={label} testID={`group-${p.userId}`} />
+          <VideoTile stream={self ? outgoing : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self && lens.mirror && !screen.sharing} soft={false} whole={self ? screen.sharing : screen.theirs.has(p.userId)} label={!self && screen.theirs.has(p.userId) ? w.t('call.screen.theirs', { name: nameOf(p) }) : label} testID={`group-${p.userId}`} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs, paddingBottom: small ? space.xs : space.xl }}>
             <Icon name={p.state === 'ringing' ? 'video' : p.onBreak || (self && onBreak) ? 'pause' : 'camera-off'} color={cinema.inkSoft} />
@@ -578,6 +587,8 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
               </>
             )}
 
+            <ScreenLine mine={screen.sharing} names={[...screen.theirs].map((id) => nameOf(view.people.find((p) => p.userId === id)))} onStop={screen.stop} />
+            {screenNote ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="share" label={w.t('call.screen.none')} testID="call-screen-none" /></View> : null}
             <AppTogetherNote
               apps={apps}
               nameOf={appShower}
@@ -612,6 +623,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
                 {fold ? null : <PassThroughTile icon="link" label={w.t('store.call.title')} onPress={() => setSheet('apps')} compactIcon testID="group-apps" />}
                 {fold ? null : <LensTile lens={lens} onPress={() => setSheet('lens')} />}
                 {fold ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
+                {fold || !screen.can ? null : <ScreenTile sharing={screen.sharing} onPress={() => (screen.sharing ? screen.stop() : setSheet('screen'))} />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text the two view choices (Layout, Small player) fold into More, so no row is
                     added and the pictures keep their room; the safety tools stay as tiles. */}
@@ -714,10 +726,13 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
             <Row icon="link" title={w.t('store.call.title')} detail={w.t('store.call.private')} onPress={() => setSheet('apps')} testID="group-apps" />
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
+            {/* Show screen sorts before Small player (rule 42). */}
+            {screen.can ? <Row icon="share" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="group-small" />
             {canRecord && rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
           </View>
         </AppSheet>
+        <ScreenSheet open={sheet === 'screen'} who={w.t('call.screen.everyone')} onClose={() => setSheet(null)} onGo={() => void screen.start().then((ok) => { setScreenNote(!ok); if (!ok) setTimeout(() => setScreenNote(false), promptMs); })} />
         {/* YuhStore's mini apps, over the call, for this person or shown to everyone (session M3's part). */}
         <CallAppsSheet
           open={sheet === 'apps'}

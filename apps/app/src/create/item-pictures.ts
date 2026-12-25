@@ -6,6 +6,7 @@
 import { flagSvg, loadFlags } from '@yuhshi/icons/src/flags/index';
 import { loadStickerArt, stickerArtSvg } from '@yuhshi/icons/src/stickers/index';
 import type { TextItem } from './edits';
+import { dayStickerSvg, isDaySticker, readyDayStickers } from './day-studio';
 
 const made = new Map<string, HTMLImageElement>();
 const key = (t: Pick<TextItem, 'kind' | 'code'>) => `${t.kind}:${t.code ?? ''}`;
@@ -13,7 +14,7 @@ const key = (t: Pick<TextItem, 'kind' | 'code'>) => `${t.kind}:${t.code ?? ''}`;
 function svgOf(t: Pick<TextItem, 'kind' | 'code'>): string | null {
   if (!t.code) return null;
   if (t.kind === 'flag') return flagSvg(t.code) ?? null;
-  if (t.kind === 'sticker') return stickerArtSvg(t.code);
+  if (t.kind === 'sticker') return isDaySticker(t.code) ? dayStickerSvg(t.code) : stickerArtSvg(t.code);
   return null;
 }
 
@@ -34,6 +35,7 @@ export function itemPicture(t: Pick<TextItem, 'kind' | 'code'>): HTMLImageElemen
 /** Loads what an item needs so it can be drawn: the flag file or the sticker art, then the picture itself. */
 export async function readyItem(t: Pick<TextItem, 'kind' | 'code'>): Promise<boolean> {
   if (t.kind === 'flag') await loadFlags().catch(() => undefined);
+  else if (t.kind === 'sticker' && isDaySticker(t.code)) await readyDayStickers();
   else if (t.kind === 'sticker') await loadStickerArt().catch(() => undefined);
   else return true;
   if (typeof Image === 'undefined') return false;

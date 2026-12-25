@@ -51,7 +51,7 @@ describe('Search in plain words', () => {
     const box = await openSearch();
     fireEvent.change(box, { target: { value: 'qqqzz' } });
     // "Nothing found" shows once the server has answered too (people, videos and apps are looked for there).
-    fireEvent.click(await screen.findByTestId('jump-hard', undefined, { timeout: 4000 }));
+    fireEvent.click(await screen.findByTestId('jump-hard'));
     const sheet = await screen.findByTestId('feedback-kind-menu');
     expect(sheet.textContent).toContain('Hard to use');
     expect((screen.getAllByRole('textbox').find((t) => (t as HTMLTextAreaElement).value.includes('qqqzz')) as HTMLTextAreaElement)?.value).toContain('qqqzz');

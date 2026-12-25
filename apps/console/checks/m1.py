@@ -38,11 +38,26 @@ MAILS = {'ok': True, 'partner': 'test', 'emails': [
     MAIL('new-device', 'account', 'Signed in on a new device', sent=1240, waiting=3, out=2, bounced=4, complaint=1, places=[{'country': 'NG', 'sent': 610, 'bounced': 3, 'complaint': 1}, {'country': 'TZ', 'sent': 220, 'bounced': 0, 'complaint': 0}]),
     MAIL('summary', 'keep-ups', 'What waits in Notifications, for someone who has been away', send='choose', sent=88, waiting=41, paused='2026-12-23T09:00:00.000Z')]}
 LOOK = {'ok': True, 'subject': 'New sign-in to your account', 'text': 'New sign-in', 'html': '<!doctype html><html lang="en"><head><style>@media (prefers-color-scheme:dark){body{background:#171923;color:#fff}}</style></head><body><h1>New sign-in to your account</h1></body></html>', 'langs': [{'code': 'en', 'name': 'English'}, {'code': 'ar', 'name': 'العربية'}]}
+REG = json.load(open(os.path.join(HERE, '..', '..', '..', 'registers', 'support.v1.json')))['routing']
+NAMES = {'services': {x['id']: x['id'].replace('yuh', 'Yuh', 1).capitalize() for x in REG['services']}, 'areas': {a: a for x in REG['services'] for a in [*[y['id'] for y in x['areas']], *REG['everyService']]}}
+NAMES['services'].update({'yuhmarket': 'YuhMarket', 'yuhcart': 'YuhCart', 'yuhvids': 'Videos: YuhVids, YuhYarns and YuhStudio', 'yuhpass': 'YuhPass and plans', 'account': 'Account and signing in', 'yuhcalls': 'YuhHop, YuhGo and G-YuhGo'})
+NAMES['areas'].update({'refund': 'A refund', 'broken': 'Something isn’t working', 'upload': 'Uploading or posting a video', 'charged': 'A charge that is wrong or that I don’t know', 'hacked': 'Someone else is in my account', 'payFailed': 'A payment that didn’t go through', 'camera': 'Camera, microphone or connection'})
+ROUTES = {'ok': True, 'lead': True, 'names': NAMES, 'routes': [{'service': x['id'], 'area': a, 'team': x['team'], 'backup': REG['backup']['teams'].get(x['team']), 'fast': a in REG['fast']['areas'], 'changed': (x['id'], a) == ('yuhmarket', 'file')} for x in REG['services'] for a in [y['id'] for y in x['areas']]],
+          'grows': [{'service': 'yuhcalls', 'area': 'camera', 'n': 42, 'usual': 6}], 'learns': [{'service': 'yuhmarket', 'area': 'refund', 'from': 'market', 'to': 'payments', 'n': 11}]}
+for x, sv, ar in ((LIVE['offers'][0], 'yuhpass', 'charged'), (LIVE['chats'][0], 'yuhcart', 'payFailed'), (LIVE['chats'][1], 'yuhvids', 'upload'), (LIVE['lead']['waiting'][0], 'account', 'hacked'), (CASE, 'yuhcart', 'payFailed'), (OPEN, 'yuhcart', 'payFailed')):
+    x.update({'service': sv, 'area': ar, 'fast': True, 'country': 'CM'})
+ITEM = {'kind': 'payment', 'id': 'pay_1', 'title': 'Basket patterns from Bamenda, the complete collection', 'number': 'pay_01JFQ7', 'state': 'failed', 'at': '2026-12-23T06:58:00.000Z'}
+LIVE['offers'][0]['item'] = OPEN['item'] = ITEM
+LIVE['me'].update({'services': ['yuhcart', 'yuhpass'], 'places': ['CM', 'NG']})
+LIVE['known'] = ['yuhvids/upload']
+LIVE['lead']['faults'] = [{'topic': 'yuhcalls/camera', 'n': 7}]
+OPEN['events'].append({'id': 'spe_3', 'kind': 'sorted', 'name': 'John', 'to': None, 'team': 'yuhcart/payFailed', 'at': '2026-12-23T07:26:00.000Z'})
+TOTALS.update({'byService': [{'id': 'yuhcart', 'n': 6}, {'id': 'yuhvids', 'n': 5}, {'id': 'other', 'n': 3}], 'byArea': [{'id': 'yuhcart/payFailed', 'n': 6}, {'id': 'yuhvids/upload', 'n': 5}, {'id': 'other', 'n': 3}]})
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'live', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error', 'letter-day'):
+        for state in ('waiting', 'live', 'routes', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error', 'letter-day'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -63,6 +78,8 @@ with sync_playwright() as p:
                     data = {'ok': True, 'items': [{'kind': 'listing', 'title': 'Basket patterns from Bamenda', 'qty': 1, 'later': False}]}
                 elif url.endswith('/support/live'):
                     data = LIVE if state in ('live', 'case') else QUIET
+                elif url.endswith('/support/routes'):
+                    data = ROUTES if state in ('live', 'routes', 'case') else {**ROUTES, 'lead': False}
                 elif url.endswith('/support/totals'):
                     data = TOTALS if state != 'empty' else {**TOTALS, 'waiting': 0, 'urgent': 0, 'untaken': 0, 'oldestMinutes': None, 'byTopic': [], 'byLang': [], 'byCountry': []}
                 elif url.endswith('/replies'):
@@ -87,7 +104,7 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='Here', exact=True).click()
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='See their YuhCart (logged)').click()
-                page.get_by_text('Basket patterns').wait_for()
+                page.get_by_label('Their YuhCart').first.wait_for()
                 page.get_by_label('Start from a saved reply').select_option('wallet')
                 page.get_by_role('button', name='Hand back').wait_for()
                 page.get_by_role('button', name='Pass on').click()
@@ -95,6 +112,18 @@ with sync_playwright() as p:
             if state == 'live':
                 page.get_by_role('button', name='Accept').wait_for()
                 page.get_by_role('button', name='Set the teams of Mercy').click()
+            if state == 'live':
+                page.get_by_role('button', name='Change', exact=True).click()
+                page.get_by_text('Services you know well').first.click()
+            if state == 'routes':
+                page.get_by_role('button', name='Send them to Payments').wait_for()
+                page.locator('section', has_text='Where tickets go').last.get_by_label('Service').select_option('yuhmarket')
+                page.get_by_label('What about it').select_option('refund')
+                page.get_by_label('If nobody there can').wait_for()
+                page.get_by_text('Filter by service').click()
+                page.locator('#support-lang').wait_for()
+            if state == 'case':
+                page.get_by_role('button', name='Change what it’s about').click()
             if state == 'case-other':
                 page.get_by_role('button', name='Open YS-4K7QW2').click()
                 page.get_by_role('button', name='Take over').wait_for()

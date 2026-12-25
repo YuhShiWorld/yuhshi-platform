@@ -171,6 +171,8 @@ export interface FakeApi {
   giftChoice: string[];
   cashOuts: Record<string, unknown>[];
   kinPosts: Record<string, Record<string, unknown>[]>;
+  kinReplies: Record<string, Record<string, unknown>[]>;
+  kinNews: Record<string, unknown>[];
   kinMine: Record<string, unknown>[];
   kinActions: { path: string; method: string; body: unknown }[];
   spaceLive: Record<string, { channels: Record<string, unknown>[]; messages: Record<string, Record<string, unknown>[]>; rooms: Record<string, unknown>[] }>;
@@ -223,6 +225,8 @@ export function fakeApi(): FakeApi {
     spaceLive: {},
     kinGroups: ['languages', 'music', 'food', 'education', 'technology', 'arts', 'culture', 'sports', 'hobbies', 'learning', 'collaboration'].map((i) => ({ id: `kin_${i}`, interest: i, core: true, name: null, about: null, joined: false })),
     kinPosts: {},
+    kinReplies: {},
+    kinNews: [],
     gifts: { balance: 2300, pointsOpen: true, needsConfirmFrom: null, sent: [] },
     giftChoice: [],
     cashOuts: [],
@@ -488,6 +492,7 @@ export function fakeApi(): FakeApi {
       }
       if (p === '/v1/kin' || p.startsWith('/v1/kin/') || p.startsWith('/v1/kin?')) {
         const path = p.split('?')[0]!;
+        if (path.endsWith('/translate')) return json(200, { ok: true, said: [] });
         if (method !== 'GET') api.kinActions.push({ path, method, body });
         const me = { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH' };
         if (path === '/v1/kin') return json(200, { ok: true, groups: api.kinGroups });
@@ -511,7 +516,14 @@ export function fakeApi(): FakeApi {
           posts.unshift({ id: `kpo_${posts.length + 1}`, author: me, body: (body as { body: string }).body, at: '2026-12-16T10:00:00.000Z', yours: true });
           return json(200, { ok: true, id: 'kpo_x' });
         }
-        if (action === 'posts') return json(200, { ok: true, posts });
+        if (action === 'posts') return json(200, { ok: true, posts: posts.map((x) => ({ ...x, replies: (api.kinReplies[x.id as string] ?? []).length })), announcements: api.kinNews });
+        const talk = action.startsWith('posts/') && action.endsWith('/replies') ? (api.kinReplies[parts[5]!] ??= []) : null;
+        if (talk && method === 'POST') {
+          const b = body as { body: string; to?: string };
+          talk.push({ id: `krp_${talk.length + 1}`, author: me, replyTo: b.to ? (talk.find((x) => x.id === b.to)?.author ?? null) : null, body: b.body, at: '2026-12-16T10:05:00.000Z', yours: true });
+          return json(200, { ok: true, id: 'krp_x' });
+        }
+        if (talk) return json(200, { ok: true, more: false, replies: talk });
         return json(200, { ok: true });
       }
       if (p === '/v1/spaces' || p.startsWith('/v1/spaces/') || p.startsWith('/v1/spaces?')) {

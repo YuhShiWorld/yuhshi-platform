@@ -47,7 +47,7 @@ describe('writing and posting a text YuhYarn', () => {
     render(<App platform={fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
     await screen.findByTestId('tab-bar');
     fireEvent.click(screen.getByTestId('tab-create'));
-    await screen.findByTestId('create', undefined, { timeout: 8000 });
+    await screen.findByTestId('create');
     key('2');
     fireEvent.click(await screen.findByTestId('create-text-nocamera'));
     const next = await screen.findByTestId('create-text-next');

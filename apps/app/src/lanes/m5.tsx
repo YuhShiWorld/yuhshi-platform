@@ -20,6 +20,7 @@ const CampaignPlace = lazy(() => import('../screens/CampaignPlace').then((m) => 
 const CampaignBrand = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignBrand })));
 const CampaignCreators = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignCreators })));
 const CampaignEdit = lazy(() => import('../screens/CampaignEdit').then((m) => ({ default: m.CampaignEdit })));
+const AdsMine = lazy(() => import('../screens/AdsMine').then((m) => ({ default: m.AdsMine })));
 const AdEdit = lazy(() => import('../screens/AdEdit').then((m) => ({ default: m.AdEdit })));
 const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
 const Insights = lazy(() => import('../screens/Insights').then((m) => ({ default: m.Insights })));
@@ -43,6 +44,7 @@ export const m5: LaneScreens = {
   'discover.shop-edit': { title: 'shop.yours', show: (nav) => <ShopEdit nav={nav} /> },
   'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },
   'ads.edit': { title: 'ads.one', show: (nav) => <AdEdit nav={nav} /> },
+  'ads.mine': { title: 'ads.mineTitle', show: (nav) => <AdsMine nav={nav} /> },
   'campaign.home': { title: 'camp.title', show: (nav) => <CampaignHome nav={nav} /> },
   'campaign.brief': { title: 'camp.e.brief', show: (nav) => <CampaignBrief nav={nav} /> },
   'campaign.place': { title: 'camp.col.campaign', show: (nav) => <CampaignPlace nav={nav} /> },
@@ -59,7 +61,7 @@ export const m5: LaneScreens = {
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },
-  'profile.receipts': { title: 'receipts.title', show: () => <Receipts /> },
+  'profile.receipts': { title: 'receipts.title', show: (nav) => <Receipts nav={nav} /> },
   'profile.paying': { title: 'paying.title', show: () => <Paying /> },
   'profile.getting-paid': { title: 'payouts.title', show: (nav) => <GettingPaid nav={nav} /> },
   'profile.gifts': { title: 'giftShop.title', show: (nav) => <Gifts nav={nav} /> },
