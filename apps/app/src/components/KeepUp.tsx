@@ -4,6 +4,7 @@
  * or users during YuhHop, YuhPub, YuhGo, G-YuhGo call"). Keeping up is private, works offline (queued) and never tells
  * the other person; a block ends it.
  */
+import { KindPause } from './KindPauses';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
@@ -232,7 +233,7 @@ export function KeepUpSettingsHost() {
         {value && (view === 'details' || isThing(open.target)) && value.level !== 'nothing' && value.where.includes('letter') ? <LetterNote words={w.t('keepUpSettings.letterHint', { name: open.name })} onLeave={() => setOpen(null)} /> : null}
         {value && view === 'details' && value.level !== 'nothing' && value.liveThroughQuiet ? <PersonSound value={value as WithSound} onChange={(v) => save(open, v)} /> : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
-        {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
+        {value && view === 'details' && open.target === 'person' ? <><YarnPause userId={open.targetId} name={open.name} /><KindPause userId={open.targetId} name={open.name.split(' ')[0] ?? open.name} /></> : null}
       </AppSheet> : null}
       <UndoBar state={undo} testID="keepup-stop-undo" />
     </>

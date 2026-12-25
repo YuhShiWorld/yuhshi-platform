@@ -4,6 +4,9 @@ const shown = () => self.clients.matchAll({ type: 'window', includeUncontrolled:
 // Safari takes alerts away from a site that receives one without showing it.
 const mustShow = /^((?!chrome|chromium|android|firefox).)*safari/i.test(self.navigator.userAgent);
 
+/** On a discreet device nothing in the picture says YuhShi. */
+const look = (plain) => plain ? { icon: '/alerts/plain-192.png', badge: '/alerts/plain-badge.png' } : { icon: '/alerts/icon-192.png', badge: '/alerts/badge.png' };
+
 /** The buttons this browser can show; one that shows none simply shows the alert. */
 const buttons = (list) => {
   const most = (self.Notification && self.Notification.maxActions) || 0;
@@ -29,7 +32,7 @@ self.addEventListener('push', (e) => {
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
     const heard = a.silent ? false : await rung(pages, a.group);
-    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, ...look(a.plain), ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
     // It stopped ringing: said for a moment, then gone. A missed call takes this place and stays.
     if (a.ring === 'off') {
       await new Promise((go) => setTimeout(go, 4000));
@@ -82,7 +85,7 @@ self.addEventListener('notificationclick', (e) => {
       if (did) {
         const undo = did.undo && e.notification.data.undo && ((self.Notification && self.Notification.maxActions) || 0) > 0;
         (await shown()).forEach((p) => p.postMessage({ yuhshi: 'new' }));
-        await self.registration.showNotification(did.said, { tag, lang, dir, silent: true, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(undo ? { actions: [{ action: 'undo', title: e.notification.data.undo }] } : {}), data: { url: '/notifications', id: 'done', of: id, lang, tag, dir } });
+        await self.registration.showNotification(did.said, { tag, lang, dir, silent: true, ...look(false), ...(undo ? { actions: [{ action: 'undo', title: e.notification.data.undo }] } : {}), data: { url: '/notifications', id: 'done', of: id, lang, tag, dir } });
         await new Promise((go) => setTimeout(go, undo ? did.undo * 1000 : 4000));
         for (const n of await self.registration.getNotifications({ tag })) if (n.data && n.data.id === 'done') n.close();
         return;

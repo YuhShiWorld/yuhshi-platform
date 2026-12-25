@@ -9,6 +9,7 @@
  * until they take it out.
  */
 import type { FastifyInstance } from 'fastify';
+import { NOT_REMINDED } from '../kindly';
 import { isId } from '@yuhshi/contracts';
 import { isCountryCode } from '@yuhshi/geo';
 import { languageCodes } from '@yuhshi/registers';
@@ -83,6 +84,7 @@ export function meetModule(ctx: AppContext) {
           WHERE u.meet_visible AND u.id <> $1 AND u.age_checked_at IS NOT NULL AND u.signup_completed_at IS NOT NULL
             AND u.frozen_at IS NULL AND (u.restricted_until IS NULL OR u.restricted_until < $2)
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))
+            AND ${NOT_REMINDED('$1', 'u.id')}
             AND ($3::text IS NULL OR u.country = $3)
             AND ($4::text IS NULL OR $4 = ANY(u.languages))
             AND ($5::text IS NULL OR $5 = ANY(u.interests))

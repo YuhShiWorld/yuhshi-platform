@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { NOT_REMINDED, pausedKindly } from '../kindly';
 import type { Db } from '@yuhshi/db';
 import { deliveryFor, isPaused, presetOf, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
 import { notifications as N } from '@yuhshi/registers/notifications';
@@ -33,7 +34,7 @@ async function things(db: Db, from: string, to: string, owners: string[] | null 
   return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() })).sort((a, b) => a.at.localeCompare(b.at));
 }
 async function maySeeThing(db: Db, me: string, t: Pick<Thing, 'what' | 'id' | 'owner'>, now: Date): Promise<boolean> {
-  if ((await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, t.owner])).length) return false;
+  if ((await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, t.owner])).length || (await pausedKindly(db, me, t.owner))) return false;
   if (t.what === 'video') {
     const v = (await db.query<Post>('SELECT * FROM video_posts WHERE id = $1', [t.id]))[0];
     if (!v || !(await maySee(db, me, v))) return false;
@@ -290,7 +291,7 @@ export function keepUpNewsModule(ctx: AppContext) {
         `SELECT k.creator_id AS id, s.setting FROM keep_up k
            JOIN notifications n ON n.user_id = k.user_id AND n.actor_id = k.creator_id AND n.kind IN ('keep-up-new', 'pub-live') AND n.at > $2
            LEFT JOIN keep_up_settings s ON s.user_id = k.user_id AND s.target_kind = 'person' AND s.target_id = k.creator_id
-         WHERE k.user_id = $1 AND k.at < $2 AND ($3::text IS NULL OR k.creator_id = $3)
+         WHERE k.user_id = $1 AND ${NOT_REMINDED('$1', 'k.creator_id')} AND k.at < $2 AND ($3::text IS NULL OR k.creator_id = $3)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1))
          GROUP BY k.creator_id, s.setting HAVING count(*) + (SELECT count(*) FROM video_posts v WHERE v.owner_id = k.creator_id AND v.status = 'posted' AND v.posted_at > $2) >= $4 AND bool_and(n.read_at IS NULL) ORDER BY count(*) DESC, k.creator_id LIMIT 20`,
         [me, ago(Q.suggestQuieterAfterDays), recent ? u.last!.person : null, push.quieter.from],

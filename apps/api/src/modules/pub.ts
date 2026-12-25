@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
+import { pausedKindly } from '../kindly';
 import { liveHoursFor, liveRules, newId, planAllowances } from '@yuhshi/contracts';
 import { familyOwner } from '../billing-plans';
 import type { Db } from '@yuhshi/db';
@@ -266,7 +267,7 @@ export function pubModule(ctx: AppContext) {
       const keeping = new Set((await db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [m.id])).map((r) => r.creator_id));
       const out = [];
       for (const s of rows) {
-        if (s.host_id === m.id || !(await maySeePub(db, s, m))) continue;
+        if (s.host_id === m.id || !(await maySeePub(db, s, m)) || (await pausedKindly(db, m.id, s.host_id))) continue;
         const host = (await people(db, [s.host_id], ctx.now())).get(s.host_id);
         out.push({ id: s.id, title: s.title, startedAt: iso(s.started_at), keepingUp: keeping.has(s.host_id), picture: Boolean(await livePicture(ctx, s.id)), host: { userId: s.host_id, username: host?.username ?? null, displayName: host?.displayName ?? null, country: host?.country ?? null } });
       }

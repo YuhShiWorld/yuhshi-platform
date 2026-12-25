@@ -5,6 +5,7 @@
 import type { WordKey } from '@yuhshi/i18n';
 import type { Coming } from '@yuhshi/registers/notice';
 import { comingUrl } from './coming';
+import { isDiscreet } from './discreet';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -103,7 +104,8 @@ export const keepComing = async (_list: readonly Coming[], _sound: 'device' | 'v
 /** A coming date, with no internet and YuhShi open in a tab nobody is looking at. */
 export async function showComing(c: Coming, silent: boolean): Promise<void> {
   if (preview || !able() || (await pushState()) !== 'on') return;
-  await (await registration())?.showNotification(c.title, { tag: c.id, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
+  const plain = isDiscreet();
+  await (await registration())?.showNotification(c.title, { tag: c.id, icon: plain ? '/alerts/plain-192.png' : '/alerts/icon-192.png', badge: plain ? '/alerts/plain-badge.png' : '/alerts/badge.png', silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
 }
 export const RINGS_CLOSED = false;
 /** Opened on another device: their alerts go from this one's screen. */

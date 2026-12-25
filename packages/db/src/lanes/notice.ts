@@ -75,4 +75,20 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX call_backs_due ON call_backs (at) WHERE told_at IS NULL;
     `,
   },
+  {
+    id: 'notice_007_kindly',
+    sql: `
+      -- Someone this person doesn't want to be reminded of. Never told, never asked why.
+      CREATE TABLE kind_pauses (
+        user_id   text        NOT NULL REFERENCES users (id),
+        person_id text        NOT NULL REFERENCES users (id),
+        at        timestamptz NOT NULL,
+        PRIMARY KEY (user_id, person_id)
+      );
+      -- This device's alerts say only that something is new, without YuhShi's name.
+      ALTER TABLE push_devices ADD COLUMN discreet boolean NOT NULL DEFAULT false;
+      -- When "A lot is new" last went out, so it isn't said twice.
+      ALTER TABLE users ADD COLUMN push_storm_at timestamptz;
+    `,
+  },
 ];

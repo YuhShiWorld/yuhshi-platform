@@ -23,7 +23,7 @@ declare module '../settings' {
     alerts?: { on?: boolean; told?: boolean; seen?: number };
   }
 }
-type Health = { here: boolean; reachedAt: string | null; quiet: boolean; quietUntil: string | null; mode: string; full: boolean };
+type Health = { here: boolean; reachedAt: string | null; quiet: boolean; quietUntil: string | null; mode: string; full: boolean; storm?: boolean };
 type Test = 'none' | 'waiting' | 'came' | 'seen' | 'unseen' | 'lost';
 
 /** Where to look, as a small picture: the thing to touch is ringed. Beside words that say the same, so it isn't read out. */
@@ -145,7 +145,7 @@ export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeo
   const when = (d: string) => w.date(d, { dateStyle: 'medium', timeStyle: 'short' });
   const on = state === 'on' && !data?.shared;
   const stopped = state === 'off' && prefs.alerts?.on;
-  const held = facts && on ? [facts.quiet && (facts.quietUntil ? w.t('health.quietUntil', { time: w.date(facts.quietUntil, { weekday: 'short', timeStyle: undefined, hour: 'numeric', minute: '2-digit' }) }) : w.t('health.quiet')), data?.prefs.holidayUntil && Date.parse(data.prefs.holidayUntil) > Date.now() && w.t('health.holiday', { date: w.date(data.prefs.holidayUntil, { dateStyle: 'medium', timeStyle: undefined }) }), facts.mode === 'calls' && w.t('health.calls'), facts.full && w.t('health.full')].filter((x): x is string => !!x) : [];
+  const held = facts && on ? [facts.quiet && (facts.quietUntil ? w.t('health.quietUntil', { time: w.date(facts.quietUntil, { weekday: 'short', timeStyle: undefined, hour: 'numeric', minute: '2-digit' }) }) : w.t('health.quiet')), data?.prefs.holidayUntil && Date.parse(data.prefs.holidayUntil) > Date.now() && w.t('health.holiday', { date: w.date(data.prefs.holidayUntil, { dateStyle: 'medium', timeStyle: undefined }) }), facts.mode === 'calls' && w.t('health.calls'), facts.full && w.t('health.full'), facts.storm && w.t('health.storm')].filter((x): x is string => !!x) : [];
   return (
     <AppSheet open title={w.t('health.title')} onClose={onClose} testID="alert-health">
       <View style={{ gap: space.lg, paddingBottom: space.md }}>

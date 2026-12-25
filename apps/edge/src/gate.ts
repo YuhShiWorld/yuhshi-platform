@@ -9,7 +9,7 @@ import type { Req, Res } from './forward';
 const COOKIE = '__Host-yuh_private';
 const DAYS = 30;
 /** What phones and browsers fetch without the person's cookies. */
-const OPEN = /^\/(app\.webmanifest|alerts\/[\w.-]+\.png|favicon\.ico|\.well-known\/[\w.-]+)$/;
+const OPEN = /^\/((?:app|plain)\.webmanifest|alerts\/[\w.-]+\.png|favicon\.ico|\.well-known\/[\w.-]+)$/;
 const TRIES = 10;
 let tries: number[] = [];
 

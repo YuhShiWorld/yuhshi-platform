@@ -6,6 +6,7 @@
  * yuh_last_signin in local storage, yuhshi.db in IndexedDB. The web session is the __Host- cookie, which
  * script cannot read, so the web never holds a session token.
  */
+import { tabTitle } from './discreet';
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { connectionMode, IdbStore, MemoryStore, type LocalStore } from '@yuhshi/sync';
 
@@ -179,7 +180,7 @@ export const platform: Platform = {
     open: (url) => window.location.assign(url),
   },
   setTitle(title) {
-    if (typeof document !== 'undefined') document.title = title;
+    if (typeof document !== 'undefined') document.title = tabTitle(title);
   },
   noindex() {
     if (typeof document === 'undefined' || document.querySelector('meta[name="robots"]')) return;

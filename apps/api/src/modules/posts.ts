@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { NOT_REMINDED } from '../kindly';
 import { dropSourceFor, keepCut } from './drops';
 import { DUET_SHOWN, canHaveDuets, duetAudience, duetFor, duetShownTo, duetWaits, firstsOf, keepDuet, type DuetWith } from './duets';
 import { repliesFromPost } from './yarn-replies';
@@ -1224,6 +1225,8 @@ export function postsModule(ctx: AppContext) {
             AND ($3::text IS NULL OR v.country = $3)
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
+            -- Someone they would rather not be reminded of comes only when they open that person's videos themselves.
+            AND ($5::text IS NOT NULL OR (${NOT_REMINDED('$2', 'v.owner_id')} AND (v.duet_of IS NULL OR ${NOT_REMINDED('$2', '(SELECT o.owner_id FROM video_posts o WHERE o.id = v.duet_of)')})))
             AND NOT ($2 = ANY(v.except_ids))
             ${modest ? `AND coalesce(v.skin, 0) < ${meeting.comfort.modest.skinFrom}` : ''}
             AND ${DUET_SHOWN}
@@ -1356,6 +1359,7 @@ export function postsModule(ctx: AppContext) {
             AND NOT ($1 = ANY(v.except_ids))
             AND ($3::text IS NOT NULL AND v.owner_id = $3
                  OR $3::text IS NULL AND EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $1 AND k.creator_id = v.owner_id)
+                    AND ${NOT_REMINDED('$1', 'v.owner_id')}
                     AND NOT EXISTS (SELECT 1 FROM yarn_pauses p WHERE p.user_id = $1 AND p.creator_id = v.owner_id))
           ORDER BY v.posted_at ASC LIMIT 400`,
         [userId, since, user, collection],

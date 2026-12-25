@@ -49,6 +49,8 @@ export interface Prefs {
   floatOnLeave?: boolean;
   /** Replay and play next (owner, 2026-12-23; rule "auto-next"): on unless the person turns it off in Settings › Videos. */
   autoNext?: boolean;
+  /** Discreet mode (registers/notice.v1.json discreet): neutral words and icon, on this device only. */
+  discreet?: boolean;
   /** Captions on videos (on by default; off from More while watching or in Settings › Videos). */
   captions: boolean;
   /** Captions in the video's own words instead of the person's language (owner, 2026-12-11: one language at a time). */

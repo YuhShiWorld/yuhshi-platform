@@ -149,8 +149,7 @@
     "family-invite",
     "org-invite",
     "org-owner",
-    "invite-joined",
-    "card-asked"
+    "invite-joined"
    ]
   },
   "orders": {
@@ -224,8 +223,7 @@
     "app-access",
     "app-off",
     "work-answered",
-    "shop-answered",
-    "card-agreed"
+    "shop-answered"
    ]
   },
   "business": {
@@ -749,6 +747,25 @@
    "from": 8,
    "to": 16
   }
+ },
+ "pauseKindly": {
+  "what": "After a death, a break-up or anything else: one person's memories, reminders and suggestions stop everywhere, for as long as someone wants. The other person is never told, nothing is deleted, and it all comes back as it was. YuhShi never asks why.",
+  "kinds": ["pub-live", "keep-up-new", "invite-joined", "call-back", "card-asked", "card-agreed", "yarn-reaction"],
+  "stops": ["Keep up news and round-ups", "their videos and YuhYarns coming by themselves", "suggestions and matches", "Waiting on me", "coming dates to call them", "Fusion Moments in YuhPassport", "the YuhShi Day recap"],
+  "stays": ["what they write or say to you themselves: Block stops that", "finding them by name, and what you open yourself", "anything about money, safety or a booking"],
+  "most": 100
+ },
+ "discreet": {
+  "what": "For someone who isn't safe at home or shares a device: this device alone shows neutral words and a neutral icon in the browser's tab and in alerts, and YuhShi covers itself after it was left. Kept on this device; YuhShi's server knows only that this device's alerts are neutral.",
+  "coverAfterSeconds": 60,
+  "cannot": "The browser itself still shows YuhShi's web address, in its history and on alerts, and emails still come from YuhShi. The screen says so.",
+  "waitsFor": "A neutral name and icon for the installed phone apps: the phone builds."
+ },
+ "storm": {
+  "what": "Very much at once: after a few alerts in a short time one line says that a lot is new, never how much, and it stays quiet for a while. Everything is in Notifications. Calls, safety and security always come alone and first.",
+  "from": 8,
+  "withinMinutes": 10,
+  "calmMinutes": 30
  },
  "health": {
   "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",

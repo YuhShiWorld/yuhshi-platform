@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { notice as NOTICE } from '@yuhshi/registers/notice';
+import { NOT_REMINDED, pausedKindly } from '../kindly';
+import { notice as NOTICE, remindsOf } from '@yuhshi/registers/notice';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type NotificationKind } from '@yuhshi/registers/notifications';
@@ -44,6 +45,7 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
   if (o.actorId) {
     const blocked = await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [o.userId, o.actorId]);
     if (blocked.length) return false;
+    if (remindsOf(o.kind) && (await pausedKindly(db, o.userId, o.actorId))) return false;
   }
   // What Keep up settings say about this person (rule "keep-up-settings"): not at all, only in YuhShi, or as an alert too.
   let inApp = true;
@@ -111,10 +113,11 @@ export function notificationsModule(ctx: AppContext) {
       const rows = await ctx.db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null; remind_at: string | Date | null; why: Why | null; still: boolean | null }>(
         `SELECT n.*, p.id IS NOT NULL AND p.ended_at IS NULL AS still FROM notifications n LEFT JOIN pub_streams p ON n.kind = 'pub-live' AND p.id = n.link->>'pubId' WHERE n.user_id = $1
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE n.actor_id IS NOT NULL AND ((b.blocker_id = $1 AND b.blocked_id = n.actor_id) OR (b.blocker_id = n.actor_id AND b.blocked_id = $1)))
+           AND NOT (n.actor_id IS NOT NULL AND n.kind = ANY($2) AND NOT ${NOT_REMINDED('$1', 'n.actor_id')})
            -- A Live that ended before it was opened leaves the list: there is nothing left to join, and a recording is only its host's.
            AND NOT (n.kind = 'pub-live' AND n.read_at IS NULL AND p.ended_at IS NOT NULL)
          ORDER BY n.at DESC, n.id DESC LIMIT 300`,
-        [userId],
+        [userId, NOTICE.pauseKindly.kinds],
       );
       let items = grouped(rows.map((r) => ({ id: r.id, kind: r.kind, subject: r.subject, actor: r.actor_id, link: r.link, why: r.why, live: r.still === true, remindAt: r.remind_at ? new Date(r.remind_at).toISOString() : null, at: new Date(r.at).toISOString(), readAt: r.read_at ? new Date(r.read_at).toISOString() : null })));
       // Several Keep ups Live at once are one line, never how many (Keep up settings, improvement 28).

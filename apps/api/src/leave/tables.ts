@@ -135,6 +135,7 @@ export const plans: Record<string, Plan> = {
 
   // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
+  kind_pauses: del(['user_id', 'person_id'], { notGiven: 'Whom you would rather not be reminded of: kept out of a file others might open. It is in Settings, Safety.' }),
   call_backs: del(['user_id', 'with_id'], { notGiven: 'That you said you would call someone back, kept until a day after.' }),
   call_rings: del('user_id', { notGiven: 'That a call rang, kept for a day; the calls themselves are in your data.' }),
   push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),

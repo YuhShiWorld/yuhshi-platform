@@ -8,13 +8,13 @@ import { Platform as RNPlatform, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Button, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { PLAIN_TITLE } from '../discreet';
 
-const NEUTRAL_TITLE = 'New tab';
 
 export function NeutralScreen() {
   const { w, setHidden, platform } = useApp();
   const { colors } = useTheme();
-  useEffect(() => platform.setTitle(NEUTRAL_TITLE), [platform]);
+  useEffect(() => platform.setTitle(PLAIN_TITLE), [platform]);
   return (
     <View testID="neutral-screen" style={{ flex: 1, backgroundColor: colors.background.main, justifyContent: 'flex-end', alignItems: 'center', padding: space.xxl }}>
       <Button label={w.t('quickHide.continue')} variant="ghost" size="sm" onPress={() => setHidden(false)} testID="quick-hide-continue" />

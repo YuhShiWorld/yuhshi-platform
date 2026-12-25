@@ -4,6 +4,7 @@
  * the top, previous, play or pause and next in the middle, a thin Fusion line along the foot. The set plays on in the
  * window and ends where it ends. The lock screen, headphones and car buttons control it (Media Session).
  */
+import { isDiscreet } from '../discreet';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -73,7 +74,7 @@ export function FloatingWindow({ onOpen, bottom }: { onOpen: (kind: 'video' | 'y
     if (Platform.OS !== 'web' || !m || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
     try {
-      ms.metadata = new MediaMetadata({ title: m.title || w.t('mini.untitled'), artist: m.by, album: 'YuhShi' });
+      ms.metadata = new MediaMetadata(isDiscreet() ? { title: w.t('discreet.playing') } : { title: m.title || w.t('mini.untitled'), artist: m.by, album: 'YuhShi' });
       const set = (name: MediaSessionAction, fn: (() => void) | null) => {
         try { ms.setActionHandler(name, fn); } catch { /* this browser has no such button */ }
       };

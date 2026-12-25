@@ -1,0 +1,14 @@
+{
+  "name": "Home",
+  "short_name": "Home",
+  "id": "/?plain",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F7FB",
+  "theme_color": "#8A8FA3",
+  "icons": [
+    { "src": "/alerts/plain-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/alerts/plain-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

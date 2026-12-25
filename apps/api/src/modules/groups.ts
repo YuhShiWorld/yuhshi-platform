@@ -93,6 +93,7 @@ export async function sweepGroups(ctx: AppContext): Promise<{ made: number; remo
     no.add(`${b} ${a}`);
   };
   for (const b of await ctx.db.query<{ a: string; b: string }>('SELECT blocker_id AS a, blocked_id AS b FROM blocks WHERE blocker_id = ANY($1) AND blocked_id = ANY($1)', [ids])) both(b.a, b.b);
+  for (const b of await ctx.db.query<{ a: string; b: string }>('SELECT user_id AS a, person_id AS b FROM kind_pauses WHERE user_id = ANY($1) AND person_id = ANY($1)', [ids])) both(b.a, b.b);
   // Never again after "uncomfortable" or a safety concern in a YuhShi, either way.
   for (const b of await ctx.db.query<{ a: string; b: string }>('SELECT user_id AS a, about_id AS b FROM exchange_feedback WHERE user_id = ANY($1) AND about_id = ANY($1) AND choices && $2', [ids, exchanges.feedback.never])) both(b.a, b.b);
   let made = 0;

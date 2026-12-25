@@ -12,6 +12,8 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ComfortChoices } from '../components/Comfort';
+import { DiscreetChoice } from '../components/Discreet';
+import { KindPauses } from '../components/KindPauses';
 import { FindMe } from '../components/FindMe';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -21,6 +23,7 @@ import type { Navigate } from './Shell';
 /** The hub: every safety tool one tap away. */
 export function Safety({ nav }: { nav: Navigate }) {
   const { w, snap } = useApp();
+  const [kind, setKind] = useState(false);
   return (
     <Page testID="safety">
       <Padded>
@@ -32,6 +35,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon="report" title={w.t('safety.report')} detail={w.t('safety.reportHint')} onPress={() => nav.open('settings.safety.report')} testID="open-report" />
         <Row icon="yuh-check" title={w.t('yc.title')} detail={w.t('yc.row')} onPress={() => nav.open('settings.yuhcheck')} testID="open-yuhcheck" />
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
+        <Row icon="pause" title={w.t('kindly.title')} detail={w.t('kindly.rowHint')} onPress={() => setKind(true)} testID="open-kind-pauses" />
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
         <Row icon="report" title={w.t('legal.title')} detail={w.t('legal.hint')} onPress={() => nav.open('settings.safety.legal')} testID="open-legal" />
@@ -41,7 +45,9 @@ export function Safety({ nav }: { nav: Navigate }) {
       </Section>
       {/* Who can find you (owner, 2026-12-24). */}
       <Section><FindMe /></Section>
+      <Section title={w.t('discreet.title')}><DiscreetChoice /></Section>
       <Section title={w.t('comfort.title')} hint={w.t('comfort.hint')}><ComfortChoices /></Section>
+      {kind ? <KindPauses onClose={() => setKind(false)} /> : null}
     </Page>
   );
 }

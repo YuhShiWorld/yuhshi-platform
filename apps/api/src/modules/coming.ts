@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { NOT_REMINDED } from '../kindly';
 import type { Db } from '@yuhshi/db';
 import { LANGUAGES } from '@yuhshi/i18n';
 import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
@@ -40,7 +41,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     db.query<{ year: number; time_zone: string; remind: boolean; reminded_at: unknown; started_at: unknown; adult: boolean }>('SELECT p.year, p.time_zone, p.remind, p.reminded_at, p.started_at, u.age_checked_at IS NOT NULL AS adult FROM day_people p JOIN users u ON u.id = p.user_id WHERE p.user_id = $1 AND p.year >= $2', [userId, now.getUTCFullYear()]),
     // "Remind me in 1 hour". A Live may be over by then, so only YuhShi itself can say it.
     db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; remind_at: string | Date }>("SELECT id, kind, subject, actor_id, link, remind_at FROM notifications WHERE user_id = $1 AND remind_at > $2 AND kind NOT LIKE '%-live'", [userId, from]),
-    db.query<{ call_id: string; with_id: string; at: string | Date }>(`SELECT call_id, with_id, at FROM call_backs WHERE user_id = $1 AND told_at IS NULL AND at > $2 AND ${NOT_BLOCKED('with_id')}`, [userId, from]),
+    db.query<{ call_id: string; with_id: string; at: string | Date }>(`SELECT call_id, with_id, at FROM call_backs WHERE user_id = $1 AND told_at IS NULL AND at > $2 AND ${NOT_BLOCKED('with_id')} AND ${NOT_REMINDED('$1', 'with_id')}`, [userId, from]),
   ]);
   const chosen = (kind: string, id: string) => settings.find((s) => s.target_kind === kind && s.target_id === id)?.setting;
   const rings = (s: KeepUpSetting, what: string) => deliveryFor(s, what, { now, quietHours: false, teen: false }) === 'now';
@@ -109,7 +110,7 @@ const OPEN = `
     WHERE (j.buyer_id = $1 AND (o.step = 'delivered' AND o.problem_at IS NULL OR o.step IN ('accepted', 'in-progress') AND s.new_due_at IS NOT NULL)) OR (j.seller_id = $1 AND o.step IN ('accepted', 'in-progress') AND s.cancel_asked IS NOT NULL) GROUP BY 1, 2, 3`;
 
 export async function waitingOn(db: Db, userId: string, now: Date) {
-  const rows = await db.query<{ kind: string; subject: string; actor: string | null; link: Link; at: string | Date }>(`SELECT q.* FROM (${OPEN}) q WHERE q.at IS NOT NULL AND (q.actor IS NULL OR ${NOT_BLOCKED('q.actor')}) ORDER BY q.at DESC, q.kind, q.subject LIMIT ${N.waiting.most}`, [userId, now.toISOString(), exchanges.turns.order.map((o) => o[0])]);
+  const rows = await db.query<{ kind: string; subject: string; actor: string | null; link: Link; at: string | Date }>(`SELECT q.* FROM (${OPEN}) q WHERE q.at IS NOT NULL AND (q.actor IS NULL OR ${NOT_BLOCKED('q.actor')}) AND (q.kind NOT IN ('turn', 'turn-asked', 'duet-asked', 'card-asked', 'drop-ask') OR q.actor IS NULL OR ${NOT_REMINDED('$1', 'q.actor')}) ORDER BY q.at DESC, q.kind, q.subject LIMIT ${N.waiting.most}`, [userId, now.toISOString(), exchanges.turns.order.map((o) => o[0])]);
   const who = await people(db, [...new Set(rows.map((r) => r.actor).filter((x): x is string => !!x))], now);
   return rows.map((r) => ({ id: `wait:${r.kind}:${r.subject}:${r.actor ?? ''}`, kind: r.kind, subject: r.subject, at: new Date(r.at).toISOString(), unread: false, others: 0, link: r.link, person: r.actor ? (who.get(r.actor) ?? null) : null, actions: [], why: null, remindAt: null }));
 }

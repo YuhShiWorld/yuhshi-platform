@@ -50,10 +50,15 @@ export function PushHost({ nav }: { nav: Navigate }) {
       if (!a) return;
       const r = await session.api.get<{ devices: { here: boolean }[] }>('/v1/me/push');
       // On in the browser and here for this sign-in: told again, in case the address changed. Never switched on by itself.
-      if (r.ok && r.data.devices.some((d) => d.here)) void session.api.post('/v1/me/push/devices', { ...a, lang });
+      if (r.ok && r.data.devices.some((d) => d.here)) void session.api.post('/v1/me/push/devices', { ...a, lang, discreet: prefs.discreet === true });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, me, online, lang, saver]);
+  // Neutral alerts follow this device's own choice, also when it was made without a connection.
+  const plain = prefs.discreet;
+  useEffect(() => {
+    if (me && online && plain !== undefined) void session.api.post('/v1/me/push/discreet', { on: plain });
+  }, [session, me, online, plain]);
   useEffect(() => onEveryKeepUp(() => nav.open('settings.keep-ups')), [nav]);
   useEffect(() => onSpaceOf((id) => void import('../screens/Spaces').then((m) => m.openSpace(nav, id))), [nav]);
   // More than people, from the round-up, a notice and the list of every Keep up.
