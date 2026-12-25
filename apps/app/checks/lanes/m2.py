@@ -71,9 +71,29 @@ STATES = [
     ('m2-day-studio', '/yuhshi', True, 'm2-day-studio'),
     ('m2-day-video', '/yuhshi', True, 'm2-day-video'),
     ('m2-day-paused', '/yuhshi', True, 'm2-day-paused'),
+    # Showing your screen in a call (registers/calls.v1.json screenShare): YuhGo's why-first sheet; a screen being shown
+    # in a YuhGo, with its line and Stop; and the same in a G-YuhGo.
+    ('m2-screen-ask', '/discover', True, 'm2-screen-ask'),
+    ('m2-screen-on', '/discover', True, 'm2-screen-on'),
+    ('m2-screen-group', '/discover', True, 'm2-screen-group'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
-LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
+# The browser's picker can't be answered in a check: a drawn screen stands in for the one a person would choose.
+FAKE_SCREEN = """() => { navigator.mediaDevices.getDisplayMedia = async () => { const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+  const x = c.getContext('2d'); const paint = () => { x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#25283A'; x.font = '700 56px sans-serif';
+  x.fillText('Kumasi market prices, week 41', 80, 140); x.font = '400 36px sans-serif'; ['Yams · 12 cedis', 'Plantain · 8 cedis', 'Tomatoes · 6 cedis'].forEach((t, i) => x.fillText(t, 80, 260 + i * 80)); };
+  paint(); setInterval(paint, 500); return c.captureStream(15); }; }"""
+
+
+def _screen_open(page, more):
+    if page.get_by_test_id('call-screen').count() and page.get_by_test_id('call-screen').first.is_visible():
+        page.get_by_test_id('call-screen').first.click()
+    else:
+        page.get_by_test_id(more).click()
+        page.get_by_test_id('call-screen').last.click()
+    page.get_by_test_id('call-screen-sheet').wait_for()
+LIKE = {'m2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -400,6 +420,29 @@ def prepare(page, setup):
         page.get_by_test_id('exchange-xch_3').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
         return
+    if setup == 'm2-screen-group':
+        page.evaluate(FAKE_SCREEN)
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if page.get_by_test_id('create-live-way-menu').count():
+            page.get_by_test_id('create-live-way-menu').first.click()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('group-choose-usr_go1').click()
+        page.get_by_test_id('group-choose-usr_go2').click()
+        page.get_by_test_id('group-call-start').click()
+        page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
+        if page.get_by_test_id('permission-blocked').count():
+            page.get_by_test_id('permission-blocked-close').click()
+        page.wait_for_timeout(1000)
+        _screen_open(page, 'group-more')
+        page.get_by_test_id('call-screen-go').click()
+        page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
+        return
     if setup == 'm2-group-names':
         page.get_by_test_id('tab-create').click()
         page.get_by_test_id('create').wait_for()
@@ -497,6 +540,29 @@ def prepare(page, setup):
         page.get_by_test_id('create-live-add-hours').wait_for()
         page.get_by_test_id('create-live-add-hours').scroll_into_view_if_needed()
         page.wait_for_timeout(400)
+        return
+    if setup in ('m2-screen-ask', 'm2-screen-on'):
+        page.evaluate(FAKE_SCREEN)
+        page.get_by_test_id('tab-create').click()
+        page.get_by_test_id('create').wait_for()
+        page.keyboard.press('4')
+        page.get_by_test_id('create-live').wait_for()
+        page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+        if page.get_by_test_id('create-live-way-menu').count():
+            page.get_by_test_id('create-live-way-menu').first.click()
+            page.get_by_test_id('create-live-way').get_by_role('radio').first.or_(page.get_by_role('radio').first).first.wait_for()
+        page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
+        page.get_by_test_id('create-live-people').click()
+        page.get_by_test_id('create-people').wait_for()
+        page.get_by_test_id('go-call-usr_go1').click()
+        page.get_by_test_id('now-call').wait_for()
+        page.get_by_test_id('call-toggles').wait_for(timeout=8000)
+        page.wait_for_timeout(1500)
+        _screen_open(page, 'now-more')
+        if setup == 'm2-screen-on':
+            page.get_by_test_id('call-screen-go').click()
+            page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
         return
     if setup == 'm2-call-recording':
         page.get_by_test_id('tab-create').click()
@@ -636,6 +702,8 @@ QUICK = """(name) => {
 def check(page, name):
     if name in DAY_SETUPS:
         return page.evaluate(DAY_CHECK, name)
+    if name in SCREEN_SETUPS:
+        return page.evaluate(SCREEN_CHECK, name)
     if name in CONTINUE_SETUPS:
         return page.evaluate(CONTINUE_CHECK, name)
     if name in MUSIC_SETUPS:
@@ -791,6 +859,29 @@ DAY_CHECK = r"""
     const layer = document.querySelectorAll('[data-testid^="text-item-"] img');
     if (!layer.length) problems.push('the hello sticker does not show on the video');
   }
+  return problems;
+}
+"""
+
+
+SCREEN_CHECK = r"""
+(name) => {
+  const problems = [];
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  if (name === 'm2-screen-ask') {
+    const sheet = q('call-screen-sheet');
+    if (!sheet) return ['the why-first sheet did not open'];
+    if (!/notifications/i.test(sheet.innerText)) problems.push('the sheet does not say notifications can be seen');
+    if (!q('call-screen-go')) problems.push('there is no way on to the browser\'s picker');
+    return problems;
+  }
+  const line = q('call-screen-line');
+  if (!line) return ['no line says your screen is being shown'];
+  if (!q('call-screen-stop')) problems.push('there is no Stop beside the line');
+  const self = document.querySelector(name === 'm2-screen-group' ? '[data-testid^="group-tile-"] video' : '[data-testid="now-self"] video');
+  if (self && self.style.objectFit !== 'contain') problems.push('your shown screen is cropped in your own picture');
+  const r = line.getBoundingClientRect();
+  if (r.left < 0 || r.right > innerWidth + 1) problems.push('the screen line runs off the screen');
   return problems;
 }
 """
