@@ -147,7 +147,7 @@ describe('G-YuhGo rooms', () => {
     expect(r.json().message).not.toMatch(/kofi|ana/i);
   });
 
-  it('starts when the first person joins; the host sees who declined, members do not', async () => {
+  it('starts when the first person joins; a decline is never told, not to the host either', async () => {
     const { ama, kofi, ana } = await three();
     await friends(ama, kofi);
     await friends(ama, ana);
@@ -155,8 +155,12 @@ describe('G-YuhGo rooms', () => {
     expect((await act(ana.sessionToken, id, 'decline')).statusCode).toBe(200);
     const j = (await act(kofi.sessionToken, id, 'join')).json().room;
     expect(j).toMatchObject({ yourState: 'in', answeredAt: clock.toISOString(), youAreHost: false });
-    expect(states(j)).toEqual({ 'ama.mensah': 'in', 'kofi.boateng': 'in' });
-    expect(states(await view(ama.sessionToken, id))).toEqual({ 'ama.mensah': 'in', 'kofi.boateng': 'in', 'ana.souza': 'declined' });
+    // It rings on for everyone to its usual end, then reads as no answer.
+    expect(states(j)).toEqual({ 'ama.mensah': 'in', 'kofi.boateng': 'in', 'ana.souza': 'ringing' });
+    expect(states(await view(ama.sessionToken, id))).toEqual(states(j));
+    clock = new Date(clock.getTime() + 31_000);
+    expect(states(await view(ama.sessionToken, id))).toEqual({ 'ama.mensah': 'in', 'kofi.boateng': 'in', 'ana.souza': 'no-answer' });
+    expect(states(await view(kofi.sessionToken, id))).toEqual({ 'ama.mensah': 'in', 'kofi.boateng': 'in' });
     // Only the person rung can join.
     expect((await act(kofi.sessionToken, id, 'join')).statusCode).toBe(409);
   });
@@ -240,14 +244,15 @@ describe('G-YuhGo rooms', () => {
     expect((await start(ama.sessionToken, [kofi.userId, ana.userId])).statusCode).toBe(403);
   });
 
-  it('a person in a room is busy for YuhGo and YuhHop, and room video counts toward Free video', async () => {
+  it('a person in a room is rung by a YuhGo and chooses, is busy for YuhHop, and room video counts toward Free video', async () => {
     const { ama, kofi, ana } = await three();
     await friends(ama, kofi);
     await friends(kofi, ana);
     const id = (await start(ama.sessionToken, [kofi.userId])).json().room.id;
     await act(kofi.sessionToken, id, 'join');
     const ring = await app.inject({ method: 'POST', url: '/v1/go/calls', headers: auth(ana.sessionToken), payload: { to: kofi.userId } });
-    expect(ring.statusCode).toBe(409);
+    expect(ring.statusCode).toBe(200);
+    expect((await act(kofi.sessionToken, id, 'break', { on: false })).statusCode).toBe(200);
     expect((await app.inject({ method: 'POST', url: '/v1/now/queue', headers: auth(kofi.sessionToken), payload: {} })).statusCode).toBe(409);
     clock = new Date(clock.getTime() + 20 * 60_000);
     expect((await view(kofi.sessionToken, id)).videoSecondsLeft).toBe(40 * 60);

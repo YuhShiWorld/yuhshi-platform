@@ -26,6 +26,7 @@ import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
+import { OverCall, useOnCall } from './over';
 import { MediaDot } from '../components/PermissionsHost';
 import { together as TOGETHER } from '@yuhshi/registers/together';
 import { AppTogetherNote } from '../components/AppTogetherNote';
@@ -131,7 +132,7 @@ export function captionTuck(count: number, width: number, height: number, gap: n
   return most;
 }
 
-export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
+export function GroupStage({ room, onDone, nav, camera: withCamera = true }: { room: RoomView; /** Answered with sound only: the camera stays shut until it is turned on. */ camera?: boolean; onDone: (how: RoomEnd) => void; nav?: Navigate }) {
   const { w, session, snap, prefs } = useApp();
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
@@ -144,8 +145,10 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const [view, setView] = useState(room);
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
+  const [camOn, setCamOn] = useState(withCamera);
+  const [wantsCamera, setWantsCamera] = useState(withCamera);
   // Your camera and microphone (rule "permissions"), at the free height: the group server sends each phone only the size it can show.
-  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: NOW.quality.free.height });
+  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: wantsCamera ? 'call' : 'talk', height: NOW.quality.free.height });
   const lens = useCallLens(camLocal);
   const local = lens.local;
   // Showing your screen (calls/screen-share.ts): through the room, in place of your camera's picture; your sound stays.
@@ -170,7 +173,6 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   // A mini app shown to everyone travels the same way, on a topic of its own (session M3's part).
   const [appLink, setAppLink] = useState<CaptionLink | null>(null);
   const apps = useAppTogether(room.id, appLink);
-  const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [onBreak, setOnBreak] = useState(room.youBreak);
   const [layout, setLayout] = useState<'grid' | 'overlay'>('grid');
@@ -368,6 +370,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
     await post('leave');
     finish('left');
   };
+  useOnCall(leaveRoom, !floated);
   const endForAll = async () => {
     await post('end');
     finish('ended');
@@ -470,7 +473,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
         style={[{ borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: talking ? 3 : 1, borderColor: talking ? brand.human : cinema.glassBorder }, style]}
         testID={`group-tile-${p.userId}`}
       >
-        {self && camera !== 'on' ? (
+        {self && camera !== 'on' && camOn ? (
           <SelfCameraOff state={camera} roomy={!small && grid.w >= SELF_ROOMY} onRetry={retryCamera} />
         ) : showVideo ? (
           <VideoTile stream={self ? outgoing : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self && lens.mirror && !screen.sharing} soft={false} whole={self ? screen.sharing : screen.theirs.has(p.userId)} label={!self && screen.theirs.has(p.userId) ? w.t('call.screen.theirs', { name: nameOf(p) }) : label} testID={`group-${p.userId}`} />
@@ -612,7 +615,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
             <View style={{ gap: compact ? space.sm : space.md }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="call-toggles">
                 <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
-                <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
+                <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => { setWantsCamera(true); setCamOn((v) => !v); }} compactIcon testID="call-camera" />
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
                 {/* Captions beside Sound where the row has room; on small screens and large text it joins the tools, whose
                     rows already wrap, so no new row takes room from the pictures. */}
@@ -748,6 +751,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
             <Button fullWidth icon="friends" label={w.t('group.passSend')} disabled={!target} loading={sending} onPress={() => void passHost(true)} testID="group-host-send" />
           </View>
         </AppSheet>
+        <OverCall />
       </KeyboardRoom>
     </Modal>
   );

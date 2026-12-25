@@ -35,6 +35,8 @@ import { useCallMedia } from '../calls/use-media';
 import { MediaDot } from '../components/PermissionsHost';
 import { KeepUpPill } from '../components/KeepUp';
 import { hopCountries, useHopCountry } from '../calls/meet-now';
+import type { Later } from '@yuhshi/registers/calls';
+import { OverCall, useOnCall } from '../calls/over';
 import { HopChoices, languageName, useHopChoices, wantsChoices, type HopCallView, type HopStatus } from '../components/HopChoices';
 import { CallCheck, sendWhenBack, useCallSeconds } from '../calls/CallCheck';
 import { useDropRecording } from '../calls/drop-record';
@@ -73,7 +75,7 @@ export function phrasesFor(languages: readonly string[]): { lang: string; lines:
  * person come to YuhHop in World, which says how it ended (reported, blocked, they left). Read once.
  */
 let handedOver: HopEnd | null = null;
-export type HopEnd = 'next' | 'end' | 'report' | 'block' | 'they-left' | 'declined' | 'no-answer';
+export type HopEnd = 'next' | 'end' | 'report' | 'block' | 'they-left' | 'no-answer' | 'wrote' | 'moved' | `later-${Later}`;
 export function handOverHopEnd(how: HopEnd) {
   handedOver = how;
 }
@@ -405,8 +407,18 @@ export function VideoTile({ stream, src, muted, mirror, soft, label, testID, who
   return <View ref={host as never} accessible accessibilityLabel={label} style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, overflow: 'hidden' }} testID={testID} />;
 }
 
-/** The call: the other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
-export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void }) {
+/**
+ * The call. When both people ring each other at the same moment the two become one, so what is on can become the other
+ * person's call (`onMet`). `camera` false: answered with sound only, and the camera stays shut until it is turned on.
+ */
+export function CallStage({ call, ...rest }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void; camera?: boolean }) {
+  const [met, setMet] = useState<CallView | null>(null);
+  const on = met ?? call;
+  return <Stage key={on.id} call={on} onMet={setMet} {...rest} />;
+}
+
+/** The other picture fills the screen, yours sits small in a corner; tools stay one tap away. */
+function Stage({ call, plus, onDone, onMet, camera: withCamera = true }: { call: CallView; plus: boolean; onDone: (how: HopEnd) => void; onMet: (c: CallView) => void; camera?: boolean }) {
   const { w, session, snap, prefs } = useApp();
   // The call is always on its picture (OnVideo below), so its own words use the dark viewing colours too.
   const cinema = cinemaFor('dark');
@@ -444,8 +456,15 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const other = view.other;
   // Kept in its own direction inside right-to-left words ("اتصال Kofi Boateng ضعيف").
   const name = isolate(other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone')));
+  const [camOn, setCamOn] = useState(withCamera);
+  // Turned on once, the camera is only paused after that, as in every call.
+  const [wantsCamera, setWantsCamera] = useState(withCamera);
+  const toggleCamera = () => {
+    setWantsCamera(true);
+    setCamOn((v) => !v);
+  };
   // Your camera and microphone (rule "permissions"), at the plan's height: HD on Wi-Fi in Plus, 360p otherwise.
-  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height, name });
+  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: wantsCamera ? 'call' : 'talk', height: plus ? NOW.quality.plusAndAbove.height : NOW.quality.free.height, name });
   // What is sent, shown and recorded: the camera with the lens or background chosen (registers/lenses.v1.json).
   const lens = useCallLens(camLocal);
   const local = lens.local;
@@ -465,7 +484,6 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
   const [floated, setFloated] = useState(false);
   const floatSince = useRef(Date.now()).current;
-  const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [onBreak, setOnBreak] = useState(false);
   // A weak connection (registers/calls.v1.json weakConnection): both phones count down to sound only, then both
@@ -531,7 +549,20 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       setSheet('report');
     },
   });
-  const foldTools = (recordTile || lens.can) && width < 600;
+  // A YuhGo can go on on another device (registers/calls.v1.json incoming.move).
+  const canMove = go && both && !ringing;
+  const [moving, setMoving] = useState(false);
+  const move = async () => {
+    setSheet(null);
+    const r = await session.api.post(`/v1/now/calls/${call.id}/move`, { on: !moving });
+    if (r.ok) setMoving(!moving);
+  };
+  useEffect(() => {
+    if (!moving) return;
+    const t = setTimeout(() => setMoving(false), CALLS.incoming.move.offerSeconds * 1000);
+    return () => clearTimeout(t);
+  }, [moving]);
+  const foldTools = (recordTile || lens.can || canMove) && width < 600;
   const recordWords = rec.on ? 'drops.stop' : go ? 'drops.record' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogether';
   useEffect(() => {
     if (since === null && both && !ringing) setSince(Date.now());
@@ -544,6 +575,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   }, [local, micOn, camOn, onBreak, videoOut]);
 
 
+  const line = view.line ?? 0;
   // The connection: through the relay only. The preview has nobody on the other end, so a sample picture stands in.
   useEffect(() => {
     if (PREVIEW || typeof RTCPeerConnection === 'undefined' || !settled || ringing) return;
@@ -565,24 +597,27 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
         await sendMedia(p, localNow.current);
       }
       p.ontrack = () => setRemote(receivedMedia(p));
-      p.onicecandidate = (e) => e.candidate && void session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'candidate', body: e.candidate.toJSON() });
+      p.onicecandidate = (e) => e.candidate && void session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'candidate', body: e.candidate.toJSON(), line });
       if (call.makesOffer) {
         await p.setLocalDescription(await p.createOffer());
-        await session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'offer', body: p.localDescription?.toJSON() });
+        await session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'offer', body: p.localDescription?.toJSON(), line });
       }
       const poll = async () => {
         const r = await session.api.get<{ call: CallView | null; signals?: Signal[] }>('/v1/now/call');
         if (!live) return;
         if (r.ok && (!r.data.call || r.data.call.id !== call.id)) return done.current('they-left');
+        if (r.ok && r.data.call?.movedAway) return done.current('moved');
         if (r.ok && r.data.call) {
           setView(r.data.call);
+          // The other person went on on another device: the connection is made again.
+          if ((r.data.call.line ?? 0) !== line) return;
           for (const s of r.data.signals ?? []) {
             if (s.kind === 'offer') {
               await p.setRemoteDescription(s.body as RTCSessionDescriptionInit);
               answerLines(p);
               await sendMedia(p, localNow.current);
               await p.setLocalDescription(await p.createAnswer());
-              await session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'answer', body: p.localDescription?.toJSON() });
+              await session.api.post(`/v1/now/calls/${call.id}/signal`, { kind: 'answer', body: p.localDescription?.toJSON(), line });
             } else if (s.kind === 'answer') await p.setRemoteDescription(s.body as RTCSessionDescriptionInit);
             else if (p.remoteDescription) await p.addIceCandidate(s.body as RTCIceCandidateInit).catch(() => undefined);
             else waiting.push(s.body as RTCIceCandidateInit);
@@ -601,7 +636,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       setCaptionChannel(null);
       setScreenChannel(null);
     };
-  }, [call.id, call.makesOffer, settled, session, ringing]);
+  }, [call.id, call.makesOffer, settled, session, ringing, line]);
   useEffect(() => {
     if (pc.current) void sendMedia(pc.current, outgoing);
   }, [outgoing]);
@@ -616,9 +651,11 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       const r = await session.api.get<{ call: CallView | null; lastCall?: { id: string; reason: string | null } | null }>('/v1/now/call');
       if (!live) return;
       if (r.ok && r.data.call?.id === call.id) setView(r.data.call);
+      // Both rang each other: the one that is on is theirs.
+      else if (r.ok && r.data.call?.kind === 'go' && !r.data.call.ringing && r.data.call.other?.userId === call.other?.userId) return onMet(r.data.call);
       else if (r.ok) {
         const why = r.data.lastCall?.id === call.id ? r.data.lastCall.reason : null;
-        return done.current(why === 'declined' ? 'declined' : why === 'no-answer' ? 'no-answer' : 'they-left');
+        return done.current(why === 'no-answer' || why === 'wrote' || why?.startsWith('later-') ? (why as HopEnd) : 'they-left');
       } else if (PREVIEW && !pretend) {
         // The preview has no one on the other end: they answer a moment after the ring.
         pretend = setTimeout(() => live && setView((v) => ({ ...v, ringing: false, answeredAt: new Date().toISOString() })), 2500);
@@ -699,6 +736,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
     else setNotSent(r.message ?? w.t('common.somethingWrong'));
   };
 
+  useOnCall(() => leave('end'), !floated);
+
   const corner = Math.round(Math.min(width, height) * 0.28);
   // On small screens your picture shares the middle; it steps aside while something there needs the room.
   const [checkShown, setCheckShown] = useState(false);
@@ -707,7 +746,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // Your picture, small, mirrored like a mirror.
   const selfPicture = (
     <View style={{ width: corner, height: Math.round(corner * 1.33), borderRadius: parts.card.radius, overflow: 'hidden', backgroundColor: cinema.glassStrong, borderWidth: 1, borderColor: cinema.glassBorder }} testID="now-self">
-      {camera !== 'on' ? (
+      {camera !== 'on' && camOn ? (
         <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={retryCamera} />
       ) : camOn && !onBreak && !videoOut ? (
         <VideoTile stream={outgoing} muted mirror={lens.mirror && !screen.sharing} whole={screen.sharing} soft={false} label={w.t(screen.sharing ? 'call.screen.yours' : 'now.yourPicture')} testID="now-local" />
@@ -796,6 +835,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                     <ScreenLine mine={screen.sharing} names={screen.theirs.size ? [name] : []} onStop={screen.stop} />
                     {screenNote ? <PassThroughPill icon="share" label={w.t('call.screen.none')} testID="call-screen-none" /> : null}
                     {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
+                    {moving ? <PassThroughPill icon="synced" label={w.t('call.moveOpen')} onPress={() => void move()} accessibilityLabel={`${w.t('call.moveOpen')}. ${w.t('common.cancel')}`} testID="call-moving" /> : null}
                     {weakSoon !== null ? (
                       <PassThroughPill icon="weak-connection" label={weakSide === 'you' ? w.t('call.weakSoon', { seconds: weakSoon }) : w.t('call.weakSoonThem', { name, seconds: weakSoon })} testID="call-weak-soon" />
                     ) : null}
@@ -833,7 +873,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 {/* Your microphone, your camera and the call's sound: always one tap away, beside your picture. */}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, flexShrink: 1 }} testID="call-toggles">
                   <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" />
-                  <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" />
+                  <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={toggleCamera} compactIcon testID="call-camera" />
                   <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
                 </View>
                 {compact ? null : selfPicture}
@@ -855,6 +895,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                   {callTip.unread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, end: 0 }}><NewSpark testID="now-tip-new" /></View> : null}
                 </View>
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
+                {canMove && !foldTools ? <PassThroughTile icon="synced" label={w.t('call.move')} accessibilityLabel={w.t('call.moveLabel')} onPress={() => void move()} compactIcon testID="call-move" /> : null}
                 {screen.can && !foldTools ? <ScreenTile sharing={screen.sharing} onPress={() => (screen.sharing ? screen.stop() : setSheet('screen'))} /> : null}
                 {recordTile && !foldTools ? (
                   <PassThroughTile
@@ -874,6 +915,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
 
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="now-more-sheet">
           <MenuGroup>
+            {canMove ? <Row icon="synced" title={w.t('call.move')} detail={w.t('call.moveLabel')} onPress={() => void move()} testID="call-move" /> : null}
             {lens.can ? <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" /> : null}
             {recordTile ? <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="now-small" />
@@ -934,6 +976,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
             <Text variant="meta.footnote" tone="secondary">{w.t('now.phrasesHear')}</Text>
           </KeyboardScroll>
         </AppSheet>
+        <OverCall />
       </KeyboardRoom>
     </Modal>
   );

@@ -140,6 +140,7 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
         </Padded>
         <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
         <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
+        <EasierToNotice />
         {p.sounds && onSounds ? <Row icon="sound" title={w.t('tones.title')} detail={w.t('tones.row')} onPress={onSounds} testID="push-tones" /> : null}
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (
@@ -176,6 +177,17 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
         </Padded>
       </Section>
     </>
+  );
+}
+
+/** A call that is easier to notice (registers/calls.v1.json incoming.notice): on this device only, off at the start. */
+function EasierToNotice() {
+  const { w, prefs, setPrefs, platform } = useApp();
+  return (
+    <View role="group" aria-label={w.t('easy.title')}>
+      {platform.kind === 'web' ? <Check label={w.t('easy.say')} hint={w.t('easy.sayHint')} checked={prefs.callSay === true} onChange={(callSay) => setPrefs({ callSay })} testID="easy-say" /> : null}
+      <Check label={w.t('easy.glow')} hint={w.t('easy.glowHint')} checked={prefs.callGlow === true} onChange={(callGlow) => setPrefs({ callGlow })} testID="easy-glow" />
+    </View>
   );
 }
 

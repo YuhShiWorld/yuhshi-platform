@@ -158,6 +158,8 @@ describe('calls', () => {
       const { rang } = await sendRings(ctx);
       await call('POST', `/v1/now/calls/${c.id}/decline`, ama.token);
       await sendRings(ctx);
+      // It rings on for the caller, who stops it.
+      await call('POST', `/v1/now/calls/${c.id}/end`, kofi.token);
       return rang;
     };
     await prefs({});

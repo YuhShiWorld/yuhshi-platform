@@ -10,6 +10,7 @@ import { PlayPrompt, type PromptCue } from '@yuhshi/ui';
 import { onChanged } from '../api';
 import { allComing, CHANGES, forgetComing, here, setComing } from '../coming';
 import { useApp } from '../context';
+import { requestCreate } from '../viewer-bus';
 import { openEvent } from '../event-bus';
 import { openExperience } from '../explore-bus';
 import { openCourse } from '../learn-bus';
@@ -29,6 +30,8 @@ export function openComing(nav: Navigate, url: string): void {
   else if (kind === 'experience') openExperience(nav, id);
   else if (kind === 'course') openCourse(nav, id);
   else if (kind === 'day') nav.open('day.home');
+  // A call you said you'd make: ＋ opens on Live with the YuhGo list.
+  else if (kind === 'call') requestCreate('live', null, 'go');
   else {
     openNote(id);
     nav.open('notifications');

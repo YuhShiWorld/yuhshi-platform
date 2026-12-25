@@ -9,7 +9,7 @@ import { onAllowed, openMedia, type CameraIs } from '../permissions';
 
 export type SelfCamera = 'asking' | CameraIs;
 
-export function useCallMedia(o: { on: boolean; need: 'call' | 'stage'; height: number; name?: string }): { local: MediaStream | null; camera: SelfCamera; /** The first answer is in: the call can connect, with or without a picture. */ settled: boolean; retry: () => void } {
+export function useCallMedia(o: { on: boolean; need: 'call' | 'talk' | 'look' | 'stage'; height: number; name?: string }): { local: MediaStream | null; camera: SelfCamera; /** The first answer is in: the call can connect, with or without a picture. */ settled: boolean; retry: () => void } {
   const { hidden } = useApp();
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [camera, setCamera] = useState<SelfCamera>('asking');

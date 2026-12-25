@@ -78,6 +78,13 @@ export function onRing(ring: (group: string) => Promise<boolean>, over: () => vo
   navigator.serviceWorker.addEventListener('message', hear);
   return () => navigator.serviceWorker.removeEventListener('message', hear);
 }
+/** An alert reached this browser while YuhShi is open: a call that has begun to ring shows at once. */
+export function onCame(f: () => void): () => void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
+  const hear = (e: MessageEvent) => (e.data as { yuhshi?: string } | null)?.yuhshi === 'new' && f();
+  navigator.serviceWorker.addEventListener('message', hear);
+  return () => navigator.serviceWorker.removeEventListener('message', hear);
+}
 export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
   // The screen checks press a phone's alert button here.
   if (preview && typeof window !== 'undefined') (window as { __yuhActed?: typeof acted }).__yuhActed = acted;

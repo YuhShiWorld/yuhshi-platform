@@ -85,7 +85,7 @@ export function fits(d: DeviceFacts): 'full' | 'lite' {
 export const mayOfferInstall = (o: { usefulVisits: number; installed: boolean; able: boolean; teen: boolean; said?: { at: number; times: number } | undefined; now: number }): boolean => o.able && !o.installed && !o.teen && o.usefulVisits >= register.install.usefulVisits && mayAskAgain(o.said, o.now);
 
 // Coming dates that ring without internet.
-export interface Coming { id: string; kind: string; subject: string; /** When it rings. */ at: string; /** When the thing itself starts. */ starts?: string; title: string; open: { event?: string; experience?: string; course?: string; day?: true; note?: string } }
+export interface Coming { id: string; kind: string; subject: string; /** When it rings. */ at: string; /** When the thing itself starts. */ starts?: string; title: string; open: { call?: boolean; event?: string; experience?: string; course?: string; day?: true; note?: string } }
 /** What a device says it keeps, so the same reminder isn't sent to it as well. */
 export const holdKey = (c: Pick<Coming, 'kind' | 'subject' | 'at'>): string => `${c.kind}|${c.subject}|${Math.round(Date.parse(c.at) / 60_000)}`;
 export function holds(kept: unknown, n: { kind: string; subject: string; at: number }): boolean {

@@ -120,7 +120,7 @@ function Explain({ asking, answer }: { asking: Asking | null; answer: (a: Answer
   if (!a) return null;
   const { need, kinds, name } = a;
   const one = NEEDS[need].kinds.length > 1 && kinds.length === 1 ? (kinds[0] === 'camera' ? 'askCamera' : 'askMicrophone') : 'ask';
-  const calls = need === 'call' || need === 'stage';
+  const calls = need === 'call' || need === 'talk' || need === 'stage';
   return (
     <AppSheet open={asking !== null} title={w.t(`perm.${one}.${need}` as WordKey)} onClose={() => answer('no')} testID="permission-ask">
       <View style={{ gap: space.md }}>

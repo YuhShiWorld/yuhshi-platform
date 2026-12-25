@@ -2998,8 +2998,6 @@ export const ar: Pack = {
   "go.answer": "ردّ",
   "go.decline": "رفض",
   "go.cancel": "إلغاء",
-  "go.noAnswer": "لم يردّ {name}.",
-  "go.declined": "لا يستطيع {name} التحدث الآن.",
   "go.busy": "{name} في مكالمة أخرى.",
   "go.ended": "انتهت المكالمة.",
   "go.callWith": "YuhGo مع {name}",

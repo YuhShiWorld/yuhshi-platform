@@ -67,6 +67,10 @@ export async function readChoices(owner: string): Promise<Choices> {
   const all = (await read<Choices>(`choices:${owner}`).catch(() => null)) ?? {};
   return Object.fromEntries(Object.entries(all).filter(([, c]) => c && isTone(c.tone)));
 }
+/** How one person's calls ring (registers/notice.v1.json, point 23), by their ID; on this device alone, like every choice here. */
+export type PersonChoice = Choice & { name: string };
+export const readPeople = async (owner: string): Promise<Record<string, PersonChoice>> => Object.fromEntries(Object.entries((await read<Record<string, PersonChoice>>(`people:${owner}`).catch(() => null)) ?? {}).filter(([, c]) => c && isTone(c.tone)));
+export const keepPeople = (owner: string, p: Record<string, PersonChoice>): Promise<unknown> => write(`people:${owner}`, p);
 export const keepChoices = (owner: string, c: Choices): Promise<unknown> => write(`choices:${owner}`, c);
 
 /** A sound taken away: whatever rang with it rings with the device's own again, never with nothing. */
@@ -74,6 +78,7 @@ export async function removeSound(owner: string, id: string): Promise<Choices> {
   await run('sounds', 'readwrite', (s) => s.delete(id));
   const next = Object.fromEntries(Object.entries(await readChoices(owner)).filter(([, c]) => c?.own !== id)) as Choices;
   await keepChoices(owner, next);
+  await keepPeople(owner, Object.fromEntries(Object.entries(await readPeople(owner)).filter(([, c]) => c.own !== id)));
   return next;
 }
 
@@ -84,5 +89,5 @@ export const noteRang = async (owner: string, r: Rang): Promise<unknown> => writ
 export async function forgetSounds(owner: string): Promise<void> {
   if (!canKeep()) return;
   for (const s of await listSounds(owner)) await run('sounds', 'readwrite', (x) => x.delete(s.id));
-  for (const k of [`choices:${owner}`, `diary:${owner}`]) await run('kept', 'readwrite', (x) => x.delete(k));
+  for (const k of [`choices:${owner}`, `diary:${owner}`, `people:${owner}`]) await run('kept', 'readwrite', (x) => x.delete(k));
 }

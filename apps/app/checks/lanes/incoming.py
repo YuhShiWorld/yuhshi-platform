@@ -1,0 +1,116 @@
+"""Screen checks of a call coming in (registers/calls.v1.json incoming; owner, 2026-12-25): the banner, the full screen, Reply,
+a second call, a call that goes on here, and what is asked before it rings."""
+P = 'incoming-'
+STATES = [(P + n, '/', True, P + n) for n in ('banner', 'more', 'full', 'full-group', 'reply', 'look', 'moving', 'second', 'glow')]
+STATES += [(P + n, '/discover', True, P + n) for n in ('ask', 'ask-group')]
+STATES += [(P + 'person', '/settings/notifications/sounds', True, P + 'person'), (P + 'easy', '/settings/notifications', True, P + 'easy')]
+AMARA = {'userId': 'usr_go2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'BR', 'languages': ['ig', 'en', 'pt']}
+KOFI = {'userId': 'usr_go1', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': 'GH', 'languages': ['en']}
+
+
+def go(cid, other, ringing=True, **more):
+    return {'id': cid, 'kind': 'go', 'ringing': ringing, 'youCalled': False, 'answeredAt': None if ringing else '2026-12-25T10:00:00.000Z', 'startedAt': '2026-12-25T10:00:00.000Z', 'other': other, 'youReady': True,
+            'theyReady': True, 'youBreak': False, 'theyBreak': False, 'videoSecondsLeft': 3600, 'ended': None, 'makesOffer': False, 'about': 'question', 'line': 0, 'movedAway': False, **more}
+
+
+def night():
+    """A country with one time where it is night whenever this runs."""
+    from datetime import datetime, timezone
+    h = datetime.now(timezone.utc).hour + datetime.now(timezone.utc).minute / 60
+    return next(c for c, o in (('FJ', 12), ('JP', 9), ('IN', 5.5), ('GH', 0), ('PE', -5)) if not 5.9 <= (h + o) % 24 < 22.1)
+
+
+def answer(api, method, path, req):
+    setup = getattr(api, 'setup', None) or ''
+    if not setup.startswith(P):
+        return None
+    n = setup[len(P):]
+    answered = getattr(api, 'incoming_answered', None)
+    if path == '/v1/go/ringing':
+        call = invite = moving = None
+        if n in ('banner', 'more', 'full', 'reply', 'look', 'glow'):
+            call = go('cal_i1', AMARA)
+        elif n == 'full-group':
+            invite = {'roomId': 'rom_g1', 'host': AMARA, 'others': 3, 'about': 'talk'}
+        elif n == 'moving':
+            moving = go('cal_i3', AMARA, False)
+        elif n == 'second':
+            call = go('cal_i2', AMARA) if answered else go('cal_i1', KOFI)
+        return 200, {'ok': True, 'call': call, 'invite': invite, 'moving': moving}
+    if path.endswith('/answer'):
+        api.incoming_answered = True
+        return 200, {'ok': True, 'call': go('cal_i1', KOFI, False)}
+    if path == '/v1/now/call' and n == 'second':
+        return 200, {'ok': True, 'call': go('cal_i1', KOFI, False) if answered else None, 'signals': []}
+    if path == '/v1/go/people':
+        return 200, {'ok': True, 'people': [{**KOFI, 'country': night()}, AMARA]}
+    return None
+
+
+def prepare(page, setup):
+    if not setup or not setup.startswith(P):
+        return
+    n = setup[len(P):]
+    tid = page.get_by_test_id
+    if n in ('ask', 'ask-group'):
+        tid('tab-create').click()
+        tid('create').wait_for()
+        page.keyboard.press('4')
+        tid('create-live').wait_for()
+        if tid('create-live-way').get_by_role('radio').count() == 0:
+            tid('create-live-way-menu').click()
+        tid('create-live-way').get_by_role('radio').nth(2 if n == 'ask' else 3).click()
+        tid('create-live-people').click()
+        tid('create-people').wait_for()
+        if n == 'ask':
+            tid('go-call-usr_go1').click()
+            tid('go-ask-night').wait_for()
+            tid('go-about-question').click()
+        else:
+            tid('group-choose-usr_go1').click()
+            tid('go-about-talk').click()
+    elif n == 'person':
+        tid('tones-add-person').click()
+        tid('tones-pick-usr_go2').click()
+        tid('tones-sheet').wait_for()
+    elif n == 'easy':
+        tid('easy-glow').wait_for()
+        tid('easy-glow').click()
+        tid('easy-glow').scroll_into_view_if_needed()
+    elif n == 'moving':
+        tid('go-moving').wait_for(timeout=10000)
+    else:
+        tid('go-incoming').wait_for(timeout=10000)
+        if n in ('more', 'reply'):
+            tid('go-more').click()
+            tid('go-choices').wait_for()
+        if n == 'reply':
+            tid('go-reply').click()
+            tid('go-reply-sheet').wait_for()
+        if n in ('full', 'full-group', 'look'):
+            tid('go-full').click()
+            tid('go-actions').wait_for()
+        if n == 'look':
+            tid('go-look').hover()
+            page.mouse.down()
+            tid('go-myself').wait_for()
+        if n == 'second':
+            tid('go-answer').click()
+            tid('now-call').wait_for(timeout=10000)
+            tid('go-incoming').wait_for(timeout=10000)
+    page.wait_for_timeout(500)
+
+
+def check(page, name):
+    """Answer and Decline are always whole on the screen, and the banner never covers more than it needs."""
+    if not name.startswith(P):
+        return []
+    n = name[len(P):]
+    ids = {'banner': ['go-answer', 'go-decline'], 'more': ['go-answer', 'go-decline'], 'glow': ['go-answer', 'go-decline'], 'second': ['go-answer', 'go-decline'], 'full': ['go-full-answer', 'go-full-decline', 'go-full-reply'], 'full-group': ['go-full-answer', 'go-full-decline', 'go-full-reply'], 'look': ['go-full-answer'], 'moving': ['go-here', 'go-not-here']}.get(n, [])
+    size = page.viewport_size
+    out = []
+    for i in ids:
+        b = page.get_by_test_id(i).bounding_box()
+        if not b or b['x'] < 0 or b['y'] < 0 or b['x'] + b['width'] > size['width'] + 0.5 or b['y'] + b['height'] > size['height'] + 0.5:
+            out.append(f'{name}: {i} is not whole on the screen ({b})')
+    return out
