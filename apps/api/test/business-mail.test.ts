@@ -206,6 +206,16 @@ it('a survey: the decision, the end, and what a person decided about someone’s
   expect((await look())[0]!.text).toContain('You are paid for them');
 });
 
+it('a live key: whoever pays hears of it once, and a test key makes no noise', async () => {
+  await db.query("INSERT INTO dev_accounts (id, user_id, org_id, what, rules_at, month, created_at) VALUES ('dev1', $1, 'org1', 'A site', $2, '2026-12', $2)", [ama, at()]);
+  await db.query("INSERT INTO dev_keys (id, account_id, name, test, hash, last4, made_by, created_at) VALUES ('k1', 'dev1', 'Our website', false, 'h1', 'k7f2', $1, $2), ('k2', 'dev1', 'Trying', true, 'h2', 'aaaa', $1, $2)", [ama, at(1000)]);
+  const [m, ...rest] = await look();
+  expect(rest).toEqual([]);
+  expect(m).toMatchObject({ to: 'boss', subject: 'A live YuhAPI key was made: “Our website”' });
+  expect(m!.text).toContain('k7f2');
+  expect(await look()).toEqual([]);
+});
+
 it('a payment a bank asks back: the buyer and each seller, when it opens and when it ends, and never twice', async () => {
   await db.query("INSERT INTO pay_bundles (id, user_id, status, partner_ref, amount_minor, currency, created_at, environment, client_key) VALUES ('b1', $1, 'paid', 'pi_1', 4000, 'USD', $2, 'test', 'b1')", [ama, at()]);
   await order('o1', ama, { bundle_id: 'b1', seller_id: boss, bank_asked_at: at(1000) });

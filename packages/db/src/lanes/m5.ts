@@ -1060,4 +1060,36 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Open roles and newsroom stories on yuhshi.com (registers/company-pages.v1.json).
+    id: 'm5_023_company_pages',
+    sql: `
+      CREATE TABLE company_pages (
+        id text PRIMARY KEY,
+        kind text NOT NULL CHECK (kind IN ('role', 'story')),
+        slug text,
+        draft jsonb NOT NULL,
+        live jsonb,
+        state text NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'review', 'approved')),
+        writers text[] NOT NULL,
+        sent_by text,
+        shown_at timestamptz,
+        changed_at timestamptz,
+        down_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL,
+        UNIQUE (kind, slug)
+      );
+      CREATE TABLE company_page_steps (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        page_id text NOT NULL,
+        title text NOT NULL,
+        did text NOT NULL CHECK (did IN ('send', 'approve', 'return', 'take-down', 'delete')),
+        note text,
+        by_id text NOT NULL,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX company_page_steps_at ON company_page_steps (at DESC);
+    `,
+  },
 ];
