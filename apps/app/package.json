@@ -63,7 +63,7 @@
     "react-native-svg": "15.16.2",
     "react-native-view-shot": "^6.4.0",
     "react-native-web": "~0.22.0",
-    "react-native-webview": "17.1.0"
+    "react-native-webview": "17.2.0"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
