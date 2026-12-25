@@ -10,6 +10,7 @@ import { m2 } from './m2';
 import { m3 } from './m3';
 import { m4 } from './m4';
 import { m5 } from './m5';
+import { noticeLane } from './notice';
 
 export interface Lane {
   modules: Array<(ctx: AppContext) => FastifyPluginAsync>;
@@ -17,4 +18,4 @@ export interface Lane {
   jobs: Array<{ name: string; every: number; run: (ctx: AppContext) => Promise<unknown> }>;
 }
 
-export const lanes: readonly Lane[] = [m1, m2, m3, m4, m5, m];
+export const lanes: readonly Lane[] = [m1, m2, m3, m4, m5, m, noticeLane];

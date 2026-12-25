@@ -415,7 +415,7 @@ def prepare(page, setup):
         if setup == 'm1-push-more':
             page.get_by_test_id('push-holiday-until').scroll_into_view_if_needed()
         if setup == 'm1-push-sounds':
-            page.get_by_test_id('push-hear-message').scroll_into_view_if_needed()
+            page.get_by_test_id('push-tones').scroll_into_view_if_needed()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-perm'):

@@ -1,5 +1,6 @@
 // Alerts while YuhShi is closed (registers/push.v1.json; build session M1): where they may go, quiet hours and round-up times.
 import register from '../../../registers/push.v1.json';
+import { isCallsQuiet, isMode, notice, type CallsQuiet, type NoticeMode } from './notice';
 import { applyPreset, keepUp, newKeepUp, presetOf, presetsFor, type KeepUpPreset, type KeepUpSetting, type KeepUpTarget } from './keepup';
 
 export const push = register;
@@ -21,13 +22,17 @@ export interface PushPrefs {
   week: 'off' | 'app' | 'letter';
   /** Holiday: no news from Keep ups until then. */
   holidayUntil: string | null;
+  /** Everything, Important only, or Only calls and safety (registers/notice.v1.json modes). */
+  mode: NoticeMode;
+  /** Who may ring in quiet hours. */
+  callsQuiet: CallsQuiet;
 }
 const hour = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 23;
 
 /** What is kept, whatever was sent: anything not valid falls back to how it was, or to the start. */
 export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
   const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
-  const base: PushPrefs = was ?? { quiet: null, names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null };
+  const base: PushPrefs = was ?? { quiet: null, names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet };
   const q = g.quiet as { from?: unknown; to?: unknown } | null | undefined;
   return {
     quiet: q === null ? null : q && hour(q.from) && hour(q.to) && q.from !== q.to ? { from: q.from, to: q.to } : base.quiet,
@@ -38,6 +43,8 @@ export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
     saverRoundUps: typeof g.saverRoundUps === 'boolean' ? g.saverRoundUps : base.saverRoundUps,
     week: (push.week.places as unknown[]).includes(g.week) ? (g.week as PushPrefs['week']) : base.week,
     holidayUntil: g.holidayUntil === null ? null : typeof g.holidayUntil === 'string' && !Number.isNaN(Date.parse(g.holidayUntil)) ? new Date(g.holidayUntil).toISOString() : base.holidayUntil,
+    mode: isMode(g.mode) ? g.mode : base.mode,
+    callsQuiet: isCallsQuiet(g.callsQuiet) ? g.callsQuiet : base.callsQuiet,
   };
 }
 
@@ -81,7 +88,9 @@ export function isPushAddress(url: unknown): url is string {
   }
 }
 
-export type AlertAction = 'join' | 'remind-1h' | 'watch-later' | 'pause';
+/** `answer` and `decline` are only on a ringing call (apps/api/src/modules/ring.ts), never on a notice. */
+export type AlertAction = 'join' | 'remind-1h' | 'watch-later' | 'pause' | 'answer' | 'decline';
+export const RING_ACTIONS: AlertAction[] = ['answer', 'decline'];
 const ACTIONS = push.actions.of as Partial<Record<string, AlertAction[]>>;
 /** The buttons an alert or a notice of this kind can have, in order; the server leaves out those that don't fit it. */
 export const actionsOf = (kind: string): AlertAction[] => ACTIONS[kind] ?? [];
@@ -95,6 +104,7 @@ export function actionSets(): AlertAction[][] {
       const some = all.filter((_, i) => n & (1 << i));
       sets.set(actionSet(some), some);
     }
+  sets.set(actionSet(RING_ACTIONS), RING_ACTIONS);
   return [...sets.values()];
 }
 

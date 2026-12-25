@@ -3,6 +3,7 @@ import { m2En } from './lanes/m2.en';
 import { m3En } from './lanes/m3.en';
 import { m4En } from './lanes/m4.en';
 import { m5En } from './lanes/m5.en';
+import { noticeEn } from './lanes/notice.en';
 
 /**
  * English: the source pack. Every other pack has exactly these keys and the same {placeholders}.
@@ -4085,6 +4086,7 @@ export const en = {
   ...m3En,
   ...m4En,
   ...m5En,
+  ...noticeEn,
 } as const;
 
 export type WordKey = keyof typeof en;

@@ -21,6 +21,8 @@ import { setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
+import { NoticeTop } from '../components/NoticeTop';
+import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
 import { openMoment } from '../passport-bus';
@@ -44,7 +46,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
@@ -56,6 +58,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
   const [more, setMore] = useState<Note | null>(null);
   // A business's answer to a question asked from its ad (YuhAds, Ask the business).
   const [answer, setAnswer] = useState<string | null>(null);
+  // One group of what came while you were away.
+  const [group, setGroup] = useState<NoticeGroup | null>(null);
   const load = useCallback(async () => {
     const r = await session.api.get<{ items: Note[]; unread: number }>('/v1/notifications');
     if (r.ok) {
@@ -99,7 +103,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // A YuhKin, a YuhSpace, a YuhCourse, a shop…: straight to it.
     else if ((n.kind === 'keep-up-thing' || n.kind.startsWith('class-')) && n.link.thing) openThing(n.link.thing);
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
-    else if (n.kind === 'turn') nav.open('world.yuhshi');
+    // A new sign-in or a recovery: where that device can be signed out.
+    else if (n.kind === 'new-sign-in' || n.kind === 'account-recovered') nav.open('settings.security');
+    else if (n.kind === 'turn' || (n.kind as string) === 'turn-asked') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
     // Your Fusion Card: a word waits for your yes, or yours was agreed to.
     else if (n.kind === 'card-asked' || n.kind === 'card-agreed') openMoment(nav, n.subject ?? '');
@@ -119,7 +125,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update' || n.kind === 'market-harmful') nav.open('discover.market-library');
-    else if (n.kind === 'order-moved') openOrder(nav, n.subject);
+    else if (n.kind === 'order-moved' || (n.kind as string) === 'order-check' || (n.kind as string) === 'order-answer') openOrder(nav, n.subject);
     // YuhStore: an app you made was checked, or an app's access changed or was switched off.
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
     else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
@@ -211,6 +217,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             <Button size="sm" variant="ghost" icon="settings" label={w.t('notifications.choose')} onPress={() => nav.open('settings.notifications')} testID="notifications-settings" />
           </View>
         </Padded>
+        <NoticeTop<Note> nav={nav} items={items} at={items} group={group} onGroup={setGroup} go={go} />
         {items === null ? (
           error ? (
             <Padded>
@@ -224,7 +231,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
         ) : items.length === 0 ? (
           <EmptyState kind="first-use" icon="notifications" title={w.t('notifications.noneTitle')} body={w.t('notifications.noneBody')} testID="notifications-none" />
         ) : (
-          items.map((n) => {
+          items.filter((n) => !group || groupOf(n.kind) === group).map((n) => {
             const name = nameOf(n);
             const many = MANY[n.kind];
             // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".
@@ -266,7 +273,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
 }
 
 /** Settings › Notifications: one switch per kind; never popularity, and what never comes is said plainly. */
-export function NotificationSettings() {
+export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
   const { w, session } = useApp();
   const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -288,7 +295,7 @@ export function NotificationSettings() {
   };
   return (
     <Page testID="notification-settings">
-      <PushSettings />
+      <PushSettings {...(nav ? { onSounds: () => nav.open('settings.sounds') } : {})} />
       <Section>
         <Padded>
           <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>

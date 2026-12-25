@@ -11,6 +11,8 @@ import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
+import { InstallHost } from '../components/InstallHost';
+import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
 import { YarnHost } from './YarnPlayer';
@@ -289,7 +291,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'notifications':
       return <Notifications nav={nav} />;
     case 'settings.notifications':
-      return <NotificationSettings />;
+      return <NotificationSettings nav={nav} />;
     case 'settings.feedback':
       return (
         <Page testID="screen-settings.feedback">
@@ -653,6 +655,8 @@ export function Shell() {
   // On Discover's videos the bottom bar lies over the picture and passes through (owner, 2026-12-18).
   const overVideo = !wide && !plainBar && videoStages > 0 && viewerOn;
   // On YuhHome the tiles float over the page, which runs behind and between them (HOME).
+  // Nothing pops up over filming, typing, a playing video or Search (registers/notice.v1.json popUps).
+  useBusy('shell', Boolean(editing) || starting || typing || writing || jumping || (viewerOn && videoStages > 0));
   const floating = !wide && homeOn && !editing && !starting;
   // A call's floating window is drawn over the whole app, so it is told what sits at the foot now: whichever
   // bottom bar shows (none while typing, editing or starting, and never the side rail).
@@ -707,6 +711,8 @@ export function Shell() {
         <CheckoutHost nav={nav} />
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
+        {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
+        <InstallHost />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

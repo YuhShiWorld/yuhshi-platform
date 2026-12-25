@@ -14,6 +14,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { eventStart, isPersonSound, isThing, push as P, startSetting, stoppedThing, thingStart, type AlertSound } from '@yuhshi/registers/push';
 import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
+import { wasUseful } from '../popups';
 import { AppSheet } from './AppSheet';
 import { EventAlerts } from './EventAlerts';
 import { LetterNote } from './LetterNote';
@@ -271,6 +272,7 @@ export function useKeepUpToggle() {
       if (on) {
         set(true);
         void session.queue('keep_up.started', me, { creator }, 'essential');
+        wasUseful('keep-up');
         // The person's own start for new Keep ups, or the starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily.
         void session.queue('keep_up.settings_set', me, { target: 'person', targetId: creator, setting: startSetting(prefs.keepUpStart) }, 'essential');
         // Keep up applies at once, and Alerts opens so the person chooses what to hear (owner, 2026-12-23: "when you
@@ -319,6 +321,7 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
     setOwn(true);
     onChange?.(true);
     void session.queue('keep_up.started', me, { creator: userId }, 'essential');
+    wasUseful('keep-up');
     void session.queue('keep_up.settings_set', me, { target: 'person', targetId: userId, setting: startSetting(prefs.keepUpStart) }, 'essential');
     // Alerts opens over the video too (owner, 2026-12-23).
     openKeepUpSettings({ target: 'person', targetId: userId, name, fresh: true, hide: () => { setOwn(false); onChange?.(false); }, restore: () => { setOwn(true); onChange?.(true); } });

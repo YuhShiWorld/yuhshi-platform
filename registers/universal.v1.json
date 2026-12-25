@@ -452,7 +452,7 @@
   },
   {
    "id": "alerts",
-   "rule": "Alerts while YuhShi is closed (`registers/push.v1.json`): only on a device where the person switched them on, never a pop-up, never on a shared device, ended with the sign-in. An alert says who and what kind of thing, never a message's words, a count or a sum. Every notice goes through `notify()` and follows Notification settings, quiet hours and Keep up settings. People can switch off being found by name in Settings › Safety (`FindMe`). An alert's buttons come only from `actions` in `registers/push.v1.json` and are done only through `/v1/notifications/:id/act`; a Keep up notice says why it came (`why` in `notify()`); sounds come only from `scripts/alert-sounds.py`. Tests `apps/api/test/push.test.ts`; L20 states `m1-push*`, `m1-keep-up-news*`, `m1-find-me`."
+   "rule": "Alerts while YuhShi is closed (`registers/push.v1.json`): only on a device where the person switched them on, asked only in Notifications and Settings and never as a pop-up, never on a shared device, ended with the sign-in. An alert says who and what kind of thing, never a message's words, a count or a sum. Every notice goes through `notify()` and follows Notification settings, quiet hours and Keep up settings. People can switch off being found by name in Settings › Safety (`FindMe`). An alert's buttons come only from `actions` in `registers/push.v1.json` and are done only through `/v1/notifications/:id/act`; a Keep up notice says why it came (`why` in `notify()`); what rings starts with the device's own sound; YuhShi's sounds (`scripts/alert-sounds.py`) are a choice and the spare; a sound of the person's own never leaves the device (owner, 2026-12-25). Tests `apps/api/test/push.test.ts`; L20 states `m1-push*`, `m1-keep-up-news*`, `m1-find-me`."
   },
   {
    "id": "yuhbusiness",
@@ -605,6 +605,10 @@
   {
    "id": "mark-and-faces",
    "rule": "The mark and faces (owner, 2026-12-08; `registers/create.v1.json` `mark.signature.faces`): in a saved or shared-out video the moving mark passes over a middle place where someone's face sits and goes on to its next locked place. Found only on the person's own device by the finder that says where a person is, never who, with nothing kept; where a device can't, and on YuhShi Lite, the usual places stay."
+  },
+  {
+   "id": "notice",
+   "rule": "One controller decides what pops up, rings or asks (owner, 2026-12-25; `registers/notice.v1.json`). A new kind of notice, service or window that opens by itself gets its line there in the same pull request. A window that comes by itself shows only through `usePopUp`; what nothing may cover says so with `useBusy`. Money, safety and YuhSupport say only that something is new outside YuhShi. Coming dates ring on the phone without internet; While you were away is three lines without numbers. No text messages, paid company or paid AI."
   }
  ]
 }

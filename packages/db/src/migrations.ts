@@ -4,6 +4,7 @@ import { m2Migrations } from './lanes/m2';
 import { m3Migrations } from './lanes/m3';
 import { m4Migrations } from './lanes/m4';
 import { m5Migrations } from './lanes/m5';
+import { noticeMigrations } from './lanes/notice';
 
 /**
  * Migrations run in order, once each, recorded in schema_migrations.
@@ -2159,6 +2160,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
       INSERT INTO search_waiting SELECT 'space', id FROM yuh_spaces ON CONFLICT DO NOTHING;
     `,
   },
+  ...noticeMigrations,
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

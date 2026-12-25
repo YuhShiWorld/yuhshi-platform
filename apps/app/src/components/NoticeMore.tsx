@@ -18,7 +18,7 @@ import { openKeepUpSettings } from './KeepUp';
 import { openThingAlerts } from './ThingAlerts';
 import { thingName } from '../things';
 
-const ICONS: Record<AlertAction, IconName> = { join: 'live', 'remind-1h': 'notifications', 'watch-later': 'timer', pause: 'pause' };
+const ICONS: Record<AlertAction, IconName> = { join: 'live', 'remind-1h': 'notifications', 'watch-later': 'timer', pause: 'pause', answer: 'video', decline: 'close' };
 
 export function NoticeMore({ note, name, nav, onOpen, onDone, onClose }: { note: Note; name: string; nav: Navigate; onOpen: () => void; onDone: () => void; onClose: () => void }) {
   const { w, session, lang } = useApp();

@@ -2,6 +2,7 @@
  * Replay and play next (owner, 2026-12-23; rule "auto-next", `registers/video.v1.json` `playback.autoNext`): the hook
  * that follows one video to its end and the two small parts it shows: "Still watching?" and "Next in 5".
  */
+import { wasUseful } from '../popups';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { Button, Text, useCinema } from '@yuhshi/ui';
@@ -62,6 +63,7 @@ export function useAutoNext(f: AutoNextFacts) {
     const p = c.handle?.player;
     if (!p) return;
     plays.current += 1;
+    wasUseful('video-finished');
     const what = afterEnd({ seconds: c.seconds, plays: plays.current, inSet: c.inSet, bits: c.bits, careful: low.current, off: c.off });
     if (what === 'replay') {
       p.currentTime = 0;

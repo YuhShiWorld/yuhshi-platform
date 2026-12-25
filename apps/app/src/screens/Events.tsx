@@ -4,6 +4,7 @@
  * minutes before, and an event room. Upcoming, Going and Hosting; one page per event; a host form. No public numbers:
  * only the host sees how many are going and how many came.
  */
+import { wasUseful } from '../popups';
 import { changes, keepsThing } from '../thing-address';
 import { idPrefixes } from '@yuhshi/contracts';
 import { BeingChanged } from '../components/BeingChanged';
@@ -210,6 +211,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
   };
   const say = (r: { ok: boolean; kind?: string; message?: string | null }) => setProblem(r.ok ? null : r.kind === 'offline' ? w.t('events.offline') : (r.message ?? w.t('common.somethingWrong')));
   const going = async (on: boolean) => {
+    if (on) wasUseful('booked');
     if (!ev) return;
     setBusy('going');
     const r = await session.api.post<{ event: EventView }>(`/v1/events/${ev.id}/going`, { on });

@@ -633,6 +633,26 @@
    "reason": "scale"
   },
   {
+   "id": "tone-repeat",
+   "where": "app: tones/ToneEditor.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "tones-basic",
+   "where": "app: screens/Sounds.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "push-mode",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "push-calls-quiet",
+   "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "translation-reasons",
    "where": "app: components/Translation.tsx reasons below 3 (most serious first)",
    "reason": "scale"

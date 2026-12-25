@@ -735,6 +735,35 @@
    "sharedDevice": "never: alerts stay off on a shared device"
   },
   {
+   "name": "yuh_sounds",
+   "where": "offline-database",
+   "platforms": [
+    "web",
+    "android",
+    "ios",
+    "lite"
+   ],
+   "owner": "notifications",
+   "kind": "your_choice",
+   "purpose": {
+    "en": "Your own alert sounds, what rings for each group, and the last ten that rang. They never leave this device."
+   },
+   "keepsFor": "until you remove them or sign out",
+   "sizeBudget": 83886080,
+   "sizeBudgetLite": 4000000,
+   "clearedWhen": [
+    "clear-my-settings",
+    "sign-out",
+    "sign-out-all-devices",
+    "account-deletion"
+   ],
+   "synced": "device",
+   "hosts": [
+    "app.yuhshi.com"
+   ],
+   "sharedDevice": "cleared at sign-out"
+  },
+  {
    "name": "yuh_yarn_trail",
    "where": "local-storage",
    "platforms": [
@@ -790,9 +819,13 @@
     "app.yuhshi.com"
    ],
    "sharedDevice": "cleared at sign-out"
-  }
+  },
+  {"name": "yuh_coming", "where": "local-storage", "platforms": ["web", "android", "ios", "lite"], "owner": "notifications", "kind": "essential", "purpose": {"en": "The coming dates you said yes to (events, experiences, live classes, reminders), so they show and ring here without internet, and when you were last here. Up to 50 dates, 14 days ahead."}, "keepsFor": "14 days", "sizeBudget": 32768, "sizeBudgetLite": 32768, "clearedWhen": ["expiry", "sign-out", "clear-my-settings", "sign-out-all-devices"], "synced": "device", "hosts": ["app.yuhshi.com"], "sharedDevice": "never kept"}
  ],
  "changes": [
+  {"date": "2026-12-25", "items": ["yuh_coming"], "change": {"en": "Added: your coming dates for the next 14 days, so they ring on this device without internet, and when you were last here, for While you were away. Never kept on a shared phone."}},
+  {"date": "2026-12-25", "items": ["yuh_sounds"], "change": {"en": "Added: your own alert sounds, what rings for each group, and the last ten that rang. On this device only: YuhShi never receives a sound. Cleared when you sign out."}},
+  {"date": "2026-12-25", "items": ["yuh_prefs"], "change": {"en": "Added to your settings on this device: on how many days YuhShi was useful to you, up to when installing it is offered, and when you said Not now. Never sent."}},
   {
    "date": "2026-12-24",
    "items": [

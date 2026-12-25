@@ -1,0 +1,694 @@
+{
+ "version": 1,
+ "source": "claude/patches/build-brief-2026-12-25-notice.md (owner, 2026-12-25: \"Apply this fully according to YuhShi ecosystem and architecture and ensure zero cost\").",
+ "rule": "One controller decides everything that pops up, rings or asks. A service only reports a fact through notify(). One pop-up at a time; nothing over a payment, a password, a ringing call or filming except safety, security and a call. It costs YuhShi nothing: no text messages, no paid company, no paid AI.",
+ "levels": {
+  "urgent": "Calls, safety and security: never held back by the daily limit.",
+  "important": "Something waits for the person.",
+  "calm": "Good to know, whenever they look."
+ },
+ "modes": {
+  "order": [
+   "everything",
+   "important",
+   "calls"
+  ],
+  "start": "everything",
+  "lets": {
+   "everything": [
+    "urgent",
+    "important",
+    "calm"
+   ],
+   "important": [
+    "urgent",
+    "important"
+   ],
+   "calls": [
+    "urgent"
+   ]
+  },
+  "what": "Ready choices above Notification settings and Keep up settings. They hold alerts back on the phone and never change those settings; the list in YuhShi has it all."
+ },
+ "dailyMost": 20,
+ "quietThrough": {
+  "kinds": [
+   "market-harmful",
+   "new-sign-in",
+   "account-recovered"
+  ],
+  "calls": {
+   "choices": [
+    "nobody",
+    "chosen",
+    "everyone"
+   ],
+   "start": "chosen",
+   "what": "Who may ring in quiet hours: nobody, the at most 5 people whose Live comes through, or everyone who keeps up with you both ways."
+  }
+ },
+ "ring": {
+  "keepSeconds": 45,
+  "what": "A YuhGo or G-YuhGo rings on every device where alerts are on, with Answer and Decline, stops everywhere once answered, and leaves one missed call. Never a YuhHop."
+ },
+ "groups": {
+  "calls": {
+   "what": "YuhGo and G-YuhGo",
+   "level": "urgent",
+   "lock": "names",
+   "who": "the person rung",
+   "gone": "answered, declined or ended",
+   "offline": "missed calls wait in the list",
+   "kinds": [
+    "missed-call"
+   ]
+  },
+  "live": {
+   "what": "Someone or something is Live",
+   "level": "important",
+   "lock": "names",
+   "who": "people who chose it in Keep up settings, or are asked on stage",
+   "gone": "read, or the Live ended",
+   "offline": "in the list once back",
+   "kinds": [
+    "pub-live",
+    "pub-guest",
+    "event-live",
+    "explore-live",
+    "class-live",
+    "hop-open"
+   ]
+  },
+  "messages": {
+   "what": "People who write to you or wait for you",
+   "level": "important",
+   "lock": "names",
+   "who": "the person written to",
+   "gone": "read, or answered",
+   "offline": "in the list once back",
+   "kinds": [
+    "chat",
+    "reply",
+    "mention",
+    "turn",
+    "yarn-reaction",
+    "group-ready",
+    "duet-asked",
+    "duet-answered", "card-asked", "card-agreed",
+    "drop-ask",
+    "kin-reply",
+    "space-reply"
+   ]
+  },
+  "keep-ups": {
+   "what": "New from what you keep up with",
+   "level": "calm",
+   "lock": "names",
+   "who": "people who keep up with it, as they chose",
+   "gone": "read",
+   "offline": "the round-up is kept on the device",
+   "kinds": [
+    "keep-up-new",
+    "keep-up-round-up",
+    "keep-up-week",
+    "keep-up-thing"
+   ]
+  },
+  "events": {
+   "what": "Coming dates you said yes to",
+   "level": "important",
+   "lock": "names",
+   "who": "people who go, booked or are in the course",
+   "gone": "read, or over",
+   "offline": "coming dates are kept on the phone and ring without internet",
+   "kinds": [
+    "event-reminder",
+    "event-changed",
+    "event-recording",
+    "explore-reminder",
+    "explore-changed",
+    "class-reminder",
+    "class-changed",
+    "day-reminder",
+    "day-started"
+   ]
+  },
+  "groups": {
+   "what": "Invitations and groups",
+   "level": "calm",
+   "lock": "names",
+   "who": "the person invited, or who asked",
+   "gone": "read, or answered",
+   "offline": "in the list once back",
+   "kinds": [
+    "space-invite",
+    "space-approved",
+    "space-request",
+    "kin-answered",
+    "family-invite",
+    "org-invite",
+    "org-owner",
+    "invite-joined"
+   ]
+  },
+  "orders": {
+   "what": "Orders, plans and money",
+   "level": "important",
+   "lock": "hidden",
+   "who": "the buyer, the seller or the business's owner",
+   "gone": "read, or the order moved on",
+   "offline": "in the list once back",
+   "kinds": [
+    "order-moved",
+    "work-moved",
+    "renews-soon",
+    "ends-soon",
+    "renewed",
+    "renew-failed",
+    "payout-sent",
+    "payout-stopped",
+    "bank-asked",
+    "sale-asked",
+    "ad-money",
+    "partner-share",
+    "dev-near",
+    "dev-out"
+   ]
+  },
+  "support": {
+   "what": "YuhSupport",
+   "level": "important",
+   "lock": "hidden",
+   "who": "the person who wrote",
+   "gone": "read",
+   "offline": "in the list once back",
+   "kinds": [
+    "support",
+    "support-joined"
+   ]
+  },
+  "safety": {
+   "what": "Your account and harmful files",
+   "level": "urgent",
+   "lock": "hidden",
+   "who": "the owner of the account",
+   "gone": "read",
+   "offline": "in the list once back",
+   "kinds": [
+    "market-harmful",
+    "new-sign-in",
+    "account-recovered"
+   ]
+  },
+  "own": {
+   "what": "Your own things on YuhShi",
+   "level": "calm",
+   "lock": "names",
+   "who": "the person whose thing it is",
+   "gone": "read",
+   "offline": "in the list once back",
+   "kinds": [
+    "stamp",
+    "comments-waiting",
+    "spotlight",
+    "translation-improved",
+    "gift-received",
+    "feedback-moved",
+    "market-answered",
+    "market-update",
+    "app-answered",
+    "app-access",
+    "app-off",
+    "work-answered",
+    "shop-answered"
+   ]
+  },
+  "business": {
+   "what": "Your business, apps and partners",
+   "level": "calm",
+   "lock": "names",
+   "who": "the business's team with that role",
+   "gone": "read",
+   "offline": "in the list once back",
+   "kinds": [
+    "ad-answered",
+    "ad-asked",
+    "ad-reply",
+    "ad-lead",
+    "campaign-answered",
+    "campaign-moved",
+    "report-shared",
+    "survey-answered",
+    "survey-moved",
+    "dev-key",
+    "dev-answered",
+    "partner-answered"
+   ]
+  }
+ },
+ "services": {
+  "discover": [
+   "own",
+   "keep-ups",
+   "messages"
+  ],
+  "yuhmarket": [
+   "own",
+   "orders",
+   "safety"
+  ],
+  "yuhstore": [
+   "own",
+   "orders"
+  ],
+  "yuhwork": [
+   "own",
+   "orders"
+  ],
+  "exchanges": [
+   "messages"
+  ],
+  "yuhmeet": [
+   "messages"
+  ],
+  "yuhkin": [
+   "messages",
+   "groups",
+   "keep-ups"
+  ],
+  "missions": "Nothing: a mission is found when someone looks for one.",
+  "yuhspotlight": [
+   "own"
+  ],
+  "world": [
+   "keep-ups"
+  ],
+  "passport": [
+   "own"
+  ],
+  "yuhspace": [
+   "groups",
+   "messages",
+   "keep-ups"
+  ],
+  "yuhlearn": [
+   "events",
+   "live",
+   "keep-ups"
+  ],
+  "world-games": "Nothing: games never call anyone back.",
+  "invites": [
+   "groups"
+  ],
+  "yuhshi-day": [
+   "events"
+  ],
+  "yuhexplore": [
+   "events",
+   "live"
+  ],
+  "yuhevents": [
+   "events",
+   "live"
+  ],
+  "calls": [
+   "calls",
+   "live",
+   "messages"
+  ],
+  "yuhshi-turns": [
+   "messages"
+  ],
+  "keepups": [
+   "keep-ups",
+   "live"
+  ],
+  "assist": "Nothing: YuhAssist answers when asked and never starts by itself.",
+  "yuhsupport": [
+   "support"
+  ],
+  "yuhletter": "Nothing here: YuhLetter comes by email, to those who confirmed it.",
+  "profile": [
+   "own"
+  ],
+  "yuhwallet": [
+   "orders"
+  ],
+  "yuhcart": "Nothing: a cart never reminds anyone (rule 74).",
+  "yuhdev": [
+   "business",
+   "orders"
+  ],
+  "yuhpartners": [
+   "business",
+   "orders"
+  ],
+  "yuhcampaign": [
+   "business"
+  ],
+  "yuhinsights": [
+   "business"
+  ],
+  "yuhsurvey": [
+   "business"
+  ],
+  "yuhads": [
+   "business",
+   "orders"
+  ],
+  "yuhbusiness": [
+   "groups",
+   "orders"
+  ],
+  "yuhpass": [
+   "orders",
+   "groups"
+  ],
+  "account": [
+   "safety"
+  ],
+  "settings": "Nothing: a setting changes only what the person sees at that moment.",
+  "notifications": [
+   "keep-ups"
+  ],
+  "safety": [
+   "safety"
+  ],
+  "help": "Nothing: help waits to be opened.",
+  "yuhblog": [
+   "keep-ups"
+  ],
+  "site": "Nothing: visitors without an account are never told anything.",
+  "yuhshi": [
+   "own"
+  ]
+ },
+ "sounds": {
+  "choices": [
+   "device",
+   "yuhshi",
+   "own",
+   "vibrate",
+   "silent"
+  ],
+  "start": "device",
+  "what": "What rings starts with the device's own sound (owner, 2026-12-25; replaces YuhShi's own sound as the start). YuhShi's eight sounds stay as a choice and as the spare, so it is never silent by mistake.",
+  "never": [
+   "YuhCheck check-ins",
+   "wing reactions",
+   "anything silent today"
+  ],
+  "own": {
+   "pickSeconds": 240,
+   "maxSeconds": 30,
+   "ringMaxSeconds": 45,
+   "minSeconds": 0.3,
+   "most": 20,
+   "mostLite": 6,
+   "sampleRate": 44100,
+   "undo": 50,
+   "alikeFrom": 0.92,
+   "stays": "On this device only: a sound is never sent to YuhShi or to anyone."
+  },
+  "diary": 10,
+  "targetLufs": -16,
+  "presets": [
+   "clear",
+   "soft",
+   "noisy",
+   "night",
+   "speaker",
+   "headphones"
+  ],
+  "repeats": [
+   1,
+   3,
+   0
+  ]
+ },
+ "popUps": {
+  "order": [
+   "safety",
+   "security",
+   "call",
+   "waiting",
+   "doing",
+   "permission",
+   "update",
+   "install",
+   "tip"
+  ],
+  "over": [
+   "safety",
+   "security",
+   "call"
+  ],
+  "againDays": [
+   14,
+   60
+  ],
+  "mostUnasked": 1,
+  "shapes": [
+   "alert",
+   "sheet",
+   "chip",
+   "dot",
+   "full"
+  ],
+  "of": {
+   "call": {
+    "shape": "sheet",
+    "order": "call",
+    "file": "apps/app/src/calls/Incoming.tsx",
+    "who": "the person rung",
+    "often": "while it rings",
+    "asked": false
+   },
+   "invite": {
+    "shape": "sheet",
+    "order": "waiting",
+    "file": "apps/app/src/components/InviteHost.tsx",
+    "who": "someone who joined from an invitation",
+    "often": "once",
+    "asked": false
+   },
+   "drop": {
+    "shape": "sheet",
+    "order": "waiting",
+    "file": "apps/app/src/calls/DropHost.tsx",
+    "who": "people who were in the call",
+    "often": "once, and one reminder",
+    "asked": false
+   },
+   "install": {
+    "shape": "sheet",
+    "order": "install",
+    "file": "apps/app/src/components/InstallHost.tsx",
+    "who": "adults on the web app who came back for a second useful visit",
+    "often": "Not now waits 14 days, then 60, then only from Settings",
+    "asked": false
+   },
+   "permission": {
+    "shape": "sheet",
+    "order": "permission",
+    "file": "apps/app/src/components/PermissionsHost.tsx",
+    "who": "the person who started what needs it",
+    "often": "at most once in 30 days",
+    "asked": true
+   },
+   "leaving": {
+    "shape": "sheet",
+    "order": "doing",
+    "file": "apps/app/src/components/LeavingHost.tsx",
+    "who": "the person who tapped the link",
+    "often": "each time",
+    "asked": true
+   },
+   "checkout": {
+    "shape": "sheet",
+    "order": "doing",
+    "file": "apps/app/src/components/Checkout.tsx",
+    "who": "the person who tapped Buy",
+    "often": "each time",
+    "asked": true
+   },
+   "keep-up": {
+    "shape": "sheet",
+    "order": "doing",
+    "file": "apps/app/src/components/KeepUp.tsx",
+    "who": "the person who tapped Keep up",
+    "often": "each time",
+    "asked": true
+   },
+   "duet": {
+    "shape": "full",
+    "order": "doing",
+    "file": "apps/app/src/components/DuetHost.tsx",
+    "who": "the person who tapped YuhDuet",
+    "often": "each time",
+    "asked": true
+   },
+   "shared-link": {
+    "shape": "sheet",
+    "order": "doing",
+    "file": "apps/app/src/components/SharedLinkHost.tsx",
+    "who": "the person who opened the link",
+    "often": "each time",
+    "asked": true
+   },
+   "yarns": {
+    "shape": "full",
+    "order": "doing",
+    "file": "apps/app/src/screens/YarnPlayer.tsx",
+    "who": "the person who opened a YuhYarn",
+    "often": "each time",
+    "asked": true
+   },
+   "pub": {
+    "shape": "full",
+    "order": "doing",
+    "file": "apps/app/src/calls/PubStage.tsx",
+    "who": "the person who opened a YuhPub",
+    "often": "each time",
+    "asked": true
+   },
+   "photo-editor": {
+    "shape": "full",
+    "order": "doing",
+    "file": "apps/app/src/create/host.tsx",
+    "who": "the person editing",
+    "often": "each time",
+    "asked": true
+   },
+   "video-editor": {
+    "shape": "full",
+    "order": "doing",
+    "file": "apps/app/src/create/video/host.tsx",
+    "who": "the person editing",
+    "often": "each time",
+    "asked": true
+   },
+   "welcome-back": {
+    "shape": "sheet",
+    "order": "waiting",
+    "file": "apps/app/src/components/LeaveHost.tsx",
+    "who": "someone who came back before their account was deleted",
+    "often": "once",
+    "asked": false
+   },
+   "confirm": {
+    "shape": "sheet",
+    "order": "security",
+    "file": "apps/app/src/components/Confirm.tsx",
+    "who": "the person doing something that needs their password, passkey or 2FA",
+    "often": "each time",
+    "asked": true
+   }
+  },
+  "hosts": {
+   "apps/app/src/components/PushHost.tsx": "Shows nothing itself.",
+   "apps/app/src/components/ComingHost.tsx": "One passing line for a coming date, only without internet.",
+   "apps/app/src/components/ChatHost.tsx": "Opens a chat the person asked for.",
+   "apps/app/src/stage.tsx": "The full screen a screen puts up itself.",
+   "apps/app/src/save/save.native.tsx": "Draws a saved picture off screen."
+  },
+  "limited": [
+   "permission",
+   "update",
+   "install",
+   "tip"
+  ],
+  "limitedWhy": "At most one a visit of these. What waits for the person's answer takes its turn but is never dropped."
+ },
+ "install": {
+  "usefulVisits": 2,
+  "never": [
+   "on the first visit",
+   "over a video, a call or while typing",
+   "for a teen account",
+   "where YuhShi is installed already"
+  ],
+  "useful": [
+   "video-finished",
+   "keep-up",
+   "booked",
+   "message-sent",
+   "ordered"
+  ],
+  "lite": {
+   "memoryGb": 2,
+   "slow": [
+    "slow-2g",
+    "2g"
+   ],
+   "downlinkMbps": 0.7,
+   "freeMb": 500,
+   "what": "Any one of these, or Data Saver, and YuhShi Lite is suggested. Worked out on the device and never sent. If the device doesn't tell, YuhShi is suggested."
+  },
+  "sizesMb": {
+   "full": null,
+   "lite": null,
+   "why": "Shown once the phone builds give real sizes; never guessed."
+  }
+ },
+ "cost": {
+  "rule": "No cost to YuhShi, ever (owner, 2026-12-25).",
+  "ways": [
+   "web push with YuhShi's own keys",
+   "Firebase Cloud Messaging",
+   "Apple Push Notification service"
+  ],
+  "never": [
+   "text messages",
+   "paid phone calls",
+   "a paid notification company",
+   "a paid AI model",
+   "paid test phones"
+  ]
+ },
+ "waitsFor": [
+  "Own sounds on a closed phone, the full-screen call ring, live lines, widgets, watch and car: the phone builds",
+  "Android alerts: the owner's Firebase project",
+  "iPhone alerts: the owner's Apple developer account"
+ ],
+ "coming": {
+  "what": "Coming dates kept on the device, so they ring without internet, in the person's own time zone: YuhEvents, YuhExplore, live classes, YuhShi Day and \"Remind me\". Never the calendar. A device that keeps a date isn't sent the same reminder. A date moved or cancelled while the device has no internet is put right when it is back.",
+  "days": 14,
+  "most": 50,
+  "sameWithinMinutes": 15,
+  "lookEveryMinutes": 60,
+  "kinds": [
+   "event-reminder",
+   "explore-reminder",
+   "class-reminder",
+   "day-reminder",
+   "day-started"
+  ],
+  "web": "A browser rings them only while YuhShi is open in some tab.",
+  "android": "Without the exact-alarm permission, which YuhShi doesn't ask for, a sleeping phone may be a few minutes late."
+ },
+ "away": {
+  "what": "While you were away: at most three lines, without numbers, once someone comes back.",
+  "fromHours": 12,
+  "fromNew": 4,
+  "lines": 3
+ },
+ "waiting": {
+  "what": "Waiting on me: one list of what really waits for this person's answer, read from each service itself, never from what was opened.",
+  "kinds": [
+   "drop-ask",
+   "duet-asked",
+   "turn",
+   "turn-asked",
+   "comments-waiting",
+   "spotlight",
+   "space-invite",
+   "space-request",
+   "family-invite",
+   "org-invite",
+   "order-check",
+   "order-answer"
+  ],
+  "most": 100
+ }
+}

@@ -1,0 +1,113 @@
+// NOTICE, the one controller (owner, 2026-12-25; registers/notice.v1.json): which group a notice belongs to, how much it
+// matters, what a locked screen may show, whether it may ring now, and which pop-up comes next. No device and no server
+// in here, so the app, the server and the tests decide the same way.
+import register from '../../../registers/notice.v1.json';
+
+export const notice = register;
+export type NoticeGroup = keyof typeof register.groups;
+export type NoticeLevel = keyof typeof register.levels;
+export type NoticeMode = 'everything' | 'important' | 'calls';
+export type CallsQuiet = 'nobody' | 'chosen' | 'everyone';
+export const NOTICE_GROUPS = Object.keys(register.groups) as NoticeGroup[];
+export const NOTICE_MODES = register.modes.order as NoticeMode[];
+export const CALLS_QUIET = register.quietThrough.calls.choices as CallsQuiet[];
+
+const GROUP_OF = new Map(NOTICE_GROUPS.flatMap((g) => register.groups[g].kinds.map((k) => [k, g] as const)));
+/** Anything new starts quiet and private: a kind nobody has answered for is a calm one of your own things. */
+export const groupOf = (kind: string): NoticeGroup => GROUP_OF.get(kind) ?? 'own';
+export const hasGroup = (kind: string): boolean => GROUP_OF.has(kind);
+export const levelOf = (kind: string): NoticeLevel => register.groups[groupOf(kind)].level as NoticeLevel;
+/** Money, safety and YuhSupport never say more than "Something new in YuhShi" outside YuhShi. */
+export const hiddenOutside = (kind: string): boolean => register.groups[groupOf(kind)].lock === 'hidden';
+export const throughQuiet = (kind: string): boolean => register.quietThrough.kinds.includes(kind);
+
+export const isMode = (x: unknown): x is NoticeMode => (NOTICE_MODES as unknown[]).includes(x);
+export const isCallsQuiet = (x: unknown): x is CallsQuiet => (CALLS_QUIET as unknown[]).includes(x);
+
+/** May this notice be an alert now? The list in YuhShi has it either way. */
+export function mayAlert(kind: string, o: { mode: NoticeMode; quiet: boolean; chosen?: boolean; today: number }): boolean {
+  const level = levelOf(kind);
+  if (!register.modes.lets[o.mode].includes(level)) return false;
+  if (o.quiet && !o.chosen && !throughQuiet(kind)) return false;
+  return level === 'urgent' || o.today < register.dailyMost;
+}
+/** May this person ring now? In quiet hours: nobody, the chosen people, or everyone who keeps up both ways. */
+export const mayRing = (o: { quiet: boolean; calls: CallsQuiet; chosen: boolean }): boolean => !o.quiet || o.calls === 'everyone' || (o.calls === 'chosen' && o.chosen);
+
+// What rings: the device's own sound first, then whatever the person chose for the group (decision A).
+export const YUHSHI_SOUNDS = ['live', 'video', 'event', 'message', 'tine', 'breath', 'bell', 'drum'] as const;
+export type YuhShiSound = (typeof YUHSHI_SOUNDS)[number];
+/** `own` is a sound of the person's own, kept on that device alone: the server only knows that there is one. */
+export type Tone = 'device' | 'vibrate' | 'silent' | 'own' | YuhShiSound;
+export type Tones = Partial<Record<NoticeGroup, Tone>>;
+export const isTone = (x: unknown): x is Tone => typeof x === 'string' && (['device', 'vibrate', 'silent', 'own', ...YUHSHI_SOUNDS] as string[]).includes(x);
+/** What is kept of what a device says it chose; anything else falls away. */
+export function tones(given: unknown): Tones {
+  const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
+  return Object.fromEntries(NOTICE_GROUPS.filter((k) => isTone(g[k]) && g[k] !== 'device').map((k) => [k, g[k] as Tone]));
+}
+export const toneFor = (t: Tones | null | undefined, group: NoticeGroup): Tone => t?.[group] ?? (register.sounds.start as Tone);
+
+// Pop-ups: one at a time, in the register's order.
+export type PopUpId = keyof typeof register.popUps.of;
+type PopUpEntry = { shape: string; order: string; file: string; asked: boolean };
+export const popUp = (id: PopUpId): PopUpEntry => register.popUps.of[id];
+const place = (id: PopUpId) => register.popUps.order.indexOf(popUp(id).order);
+export interface PopUpNow {
+  /** A payment, a password or passkey step, a ringing call, filming, typing, a call or a playing video. */
+  busy: boolean;
+  /** How many offers (permission, update, install, tips) the person did not start have been shown since YuhShi was opened. */
+  unasked: number;
+  showing: PopUpId | null;
+}
+/** Which one shows now. What is showing stays, also while the person types in it, unless safety, security or a call comes. */
+export function nextPopUp(waiting: readonly PopUpId[], now: PopUpNow): PopUpId | null {
+  const over = (id: PopUpId) => register.popUps.over.includes(popUp(id).order);
+  const may = waiting.filter((id) => over(id) || popUp(id).asked || id === now.showing || (!now.busy && ( !register.popUps.limited.includes(popUp(id).order) || now.unasked < register.popUps.mostUnasked)));
+  if (!may.length) return null;
+  const first = [...may].sort((a, b) => place(a) - place(b))[0]!;
+  return now.showing && may.includes(now.showing) && !over(first) ? now.showing : first;
+}
+/** After "Not now": 14 days, then 60, then never by itself again. */
+export function mayAskAgain(said: { at: number; times: number } | undefined, now: number): boolean {
+  if (!said || said.times <= 0) return true;
+  const days = register.popUps.againDays[said.times - 1];
+  return days !== undefined && now - said.at >= days * 86_400_000;
+}
+
+// Install, and which YuhShi fits the device. Worked out on the device; nothing of this is ever sent.
+export interface DeviceFacts { memoryGb?: number; saveData?: boolean; network?: string; downlinkMbps?: number; freeMb?: number }
+export function fits(d: DeviceFacts): 'full' | 'lite' {
+  const L = register.install.lite;
+  const weak = d.saveData === true || (d.memoryGb !== undefined && d.memoryGb <= L.memoryGb) || (d.network !== undefined && L.slow.includes(d.network)) || (d.downlinkMbps !== undefined && d.downlinkMbps > 0 && d.downlinkMbps < L.downlinkMbps) || (d.freeMb !== undefined && d.freeMb < L.freeMb);
+  return weak ? 'lite' : 'full';
+}
+export const mayOfferInstall = (o: { usefulVisits: number; installed: boolean; able: boolean; teen: boolean; said?: { at: number; times: number } | undefined; now: number }): boolean => o.able && !o.installed && !o.teen && o.usefulVisits >= register.install.usefulVisits && mayAskAgain(o.said, o.now);
+
+// Coming dates that ring without internet.
+export interface Coming { id: string; kind: string; subject: string; /** When it rings. */ at: string; /** When the thing itself starts. */ starts?: string; title: string; open: { event?: string; experience?: string; course?: string; day?: true; note?: string } }
+/** What a device says it keeps, so the same reminder isn't sent to it as well. */
+export const holdKey = (c: Pick<Coming, 'kind' | 'subject' | 'at'>): string => `${c.kind}|${c.subject}|${Math.round(Date.parse(c.at) / 60_000)}`;
+export function holds(kept: unknown, n: { kind: string; subject: string; at: number }): boolean {
+  if (!Array.isArray(kept)) return false;
+  return kept.some((k) => {
+    const [kind, subject, minute] = String(k).split('|');
+    return kind === n.kind && subject === n.subject && Math.abs(Number(minute) - n.at / 60_000) <= register.coming.sameWithinMinutes;
+  });
+}
+
+/** While you were away: the groups that have something new since then, what matters most first, with up to two names; never how many. */
+export interface AwayLine { group: NoticeGroup; names: string[]; more: boolean; first: string }
+export function whileAway(items: ReadonlyArray<{ id: string; kind: string; at: string; unread: boolean; name: string | null }>, since: number | undefined, now: number): AwayLine[] {
+  const A = register.away;
+  if (since === undefined || now - since < A.fromHours * 3_600_000) return [];
+  const fresh = items.filter((i) => i.unread && Date.parse(i.at) > since);
+  if (fresh.length < A.fromNew) return [];
+  const order: NoticeLevel[] = ['urgent', 'important', 'calm'];
+  const groups = [...new Set(fresh.map((i) => groupOf(i.kind)))].sort((a, b) => order.indexOf(register.groups[a].level as NoticeLevel) - order.indexOf(register.groups[b].level as NoticeLevel));
+  return groups.slice(0, A.lines).map((group) => {
+    const mine = fresh.filter((i) => groupOf(i.kind) === group);
+    const names = [...new Set(mine.map((i) => i.name).filter((n): n is string => !!n))];
+    return { group, names: names.slice(0, 1), more: names.length > 1, first: mine[0]!.id };
+  });
+}
