@@ -3,7 +3,7 @@
  * allow-same-origin, and the page's own rules from the server). It can only post messages, and only messages from this
  * very frame are heard.
  */
-import { createElement, useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FrameProps } from './MiniAppFrame.types';
 
 export function MiniAppFrame({ url, title, hello, onUse, onReady, onClose, onFail, shared = null }: FrameProps) {
@@ -13,7 +13,9 @@ export function MiniAppFrame({ url, title, hello, onUse, onReady, onClose, onFai
   const now = useRef({ hello, onUse, onReady, onClose });
   now.current = { hello, onUse, onReady, onClose };
   const say = (m: object) => frame.current?.contentWindow?.postMessage({ yuhshi: 1, ...m }, '*');
-  useEffect(() => {
+  // Listening starts in the same moment as the frame: the page says only once that it is there, and on a busy phone a
+  // later effect could miss it.
+  useLayoutEffect(() => {
     const hear = (e: MessageEvent) => {
       if (!frame.current || e.source !== frame.current.contentWindow) return;
       const d = e.data as { yuhshi?: number; here?: number; close?: number; id?: number; use?: string; write?: unknown } | null;
