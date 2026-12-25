@@ -1,6 +1,7 @@
 /**
  * What stands at YuhShi's two addresses (registers/hosting.v1.json web, registers/addresses.v1.json hosts):
- *   app.yuhshi.com  the app's files; /staff the Console; /v1 and /internal the API, so the sign-in cookie stays on one address
+ *   app.yuhshi.com  the app's files; /staff the Console; /v1, /internal and Continue with YuhShi's discovery address the API,
+ *                   so the sign-in cookie stays on one address
  *   yuhshi.com      the public site; status. and partners. go to their page there
  * What each page may use at all comes from registers/permissions.v1.json. Nothing here is kept or logged but failures.
  */
@@ -56,7 +57,7 @@ export function edge(o: EdgeOptions) {
       return void res.end();
     }
     if (o.serve === 'site') return forward(req, res, o.site!, hidden);
-    if (/^\/(v1|internal)\//.test(path)) return forward(req, res, o.api);
+    if (/^\/(v1|internal)\//.test(path) || path === '/.well-known/openid-configuration') return forward(req, res, o.api);
     if (path === '/staff' || path.startsWith('/staff/')) return forward(req, res, o.console!);
     return sendFile(req, res, root, APP_HEADERS);
   };

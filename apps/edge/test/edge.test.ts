@@ -1,7 +1,7 @@
 /** What stands at YuhShi's two addresses: files, the way to the API and the Console, the private door, sizes. */
 import { createServer, request, type Server } from 'node:http';
 import { connect } from 'node:http2';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -60,6 +60,15 @@ describe('app.yuhshi.com', () => {
     expect(h.get('permissions-policy')).toMatch(/camera=\(self\).*geolocation=\(\)/);
     expect(h.get('content-security-policy')).toContain("frame-ancestors 'none'");
     expect(h.get('strict-transport-security')).toContain('includeSubDomains');
+  });
+  it('hands on every address the API answers at, so none opens the app instead', async () => {
+    const src = join(import.meta.dirname, '..', '..', 'api', 'src');
+    const paths = new Set<string>();
+    for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((x) => x.endsWith('.ts')))
+      for (const [, path] of readFileSync(join(src, f), 'utf8').matchAll(/\bapp\.(?:get|post|put|patch|delete|all)(?:<[^(]*>)?\(\s*'(\/[^']+)'/g)) paths.add(path!);
+    expect(paths.size).toBeGreaterThan(300);
+    const at = await start();
+    for (const path of [...paths].filter((x) => x !== '/health' && !/^\/(v1|internal)\//.test(x))) expect(await (await fetch(at + path)).json(), path).toMatchObject({ path });
   });
   it('hands the API and the Console on as they came, and says so when they can’t be reached', async () => {
     const at = await start();
