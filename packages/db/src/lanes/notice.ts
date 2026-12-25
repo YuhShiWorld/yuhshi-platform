@@ -50,7 +50,7 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
     `,
   },
   {
-    id: 'notice_006_kindly',
+    id: 'notice_007_kindly',
     sql: `
       -- People someone doesn't want to be reminded of. Only they see it; the other one is never told.
       CREATE TABLE kind_pauses (
