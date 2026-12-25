@@ -71,6 +71,9 @@ with sync_playwright() as p:
                     data = LOOK
                 elif url.endswith('/internal/v1/emails'):
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'emails-error' else MAILS
+                elif '/internal/v1/blog' in url:
+                    # The Blog tab stands first for this role; only YuhLetter is looked at here.
+                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'}
                 elif url.endswith('/internal/v1/letter'):
                     issue = lambda n, status, **m: {'id': f'let_{n}', 'status': status, 'day': '2027-10-09', 'note': '', 'returned': None, 'approvedAt': None, 'createdAt': '2027-09-08T10:00:00.000Z', 'sent': 0, 'opened': 0, 'unsubscribed': 0, 'posts': [], 'mayApprove': True, **m}
                     data = {'ok': True, 'subscribers': 128, 'waiting': [], 'issues': [issue(1, 'draft'), issue(2, 'review', posts=[{'id': 'bpo_1', 'title': 'Safer calls with people you have just met', 'topics': ['safety']}], note='See you there.')]}
