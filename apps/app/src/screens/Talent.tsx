@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Row, Skeleton, Text } from '@yuhshi/ui';
+import { Banner, Button, Card, EmptyState, Row, Skeleton, Text } from '@yuhshi/ui';
 import { dayWords } from '../ads';
 import type { OrgLine } from '../business';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
-import { editTest, openResults } from '../insights';
-import { editProject, openAnswers, projectState, talentOrg, talentProblem, type TalentHome } from '../talent';
+import { editTest, openResults, type SurveyState } from '../insights';
+import { editProject, openAnswers, talentOrg, talentProblem, type TalentHome } from '../talent';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
@@ -34,11 +34,12 @@ export function Talent({ nav }: { nav: Navigate }) {
     return (
       <Page testID="screen-business.talent">
         <Padded>
-          {none ? <Banner tone="info" icon="services" message={w.t('talent.noBusiness')} action={{ label: 'YuhBusiness', onPress: () => nav.open('business.home') }} testID="talent-none" /> : problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="talent-problem" /> : <Skeleton shape="record" />}
+          {none ? <EmptyState kind="first-use" icon="services" title={w.t('talent.title')} body={w.t('talent.noBusiness')} action={{ label: w.t('biz.make'), onPress: () => nav.open('business.home') }} testID="talent-none" /> : problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="talent-problem" /> : <Skeleton shape="record" />}
         </Padded>
       </Page>
     );
-  const until = (state: string, at: string | null) => (state === 'open' && at ? ` · ${w.t('ins.closes', { day: dayWords(w, at.slice(0, 10)) })}` : '');
+  /** How far it is; an open one says until when. */
+  const now = (state: SurveyState, at: string | null) => (state === 'open' && at ? w.t('ins.closes', { day: dayWords(w, at.slice(0, 10)) }) : w.t(`ins.state.${state}`));
   return (
     <Page testID="screen-business.talent">
       <Padded>
@@ -59,7 +60,7 @@ export function Talent({ nav }: { nav: Navigate }) {
       </Padded>
       {data.projects.length ? (
         <Section title={w.t('talent.yours')}>
-          {data.projects.map((p) => <Row key={p.id} title={isolate(p.title || w.t('ins.untitled'))} detail={`${p.isNew ? `${w.t('talent.newAnswers')} · ` : ''}${projectState(w, p)}${until(p.state, p.closesAt)}`} onPress={() => (p.state === 'open' || p.state === 'closed' ? openAnswers(nav, p.id) : editProject(nav, data.orgId, p.id))} testID={`talent-project-${p.id}`} />)}
+          {data.projects.map((p) => <Row key={p.id} title={isolate(p.title || w.t('ins.untitled'))} detail={`${p.isNew ? `${w.t('talent.newAnswers')} · ` : ''}${now(p.state, p.closesAt)}`} onPress={() => (p.state === 'open' || p.state === 'closed' ? openAnswers(nav, p.id) : editProject(nav, data.orgId, p.id))} testID={`talent-project-${p.id}`} />)}
         </Section>
       ) : null}
       <Padded>
@@ -73,7 +74,7 @@ export function Talent({ nav }: { nav: Navigate }) {
       </Padded>
       {data.tests.length ? (
         <Section title={w.t('tst.yours')}>
-          {data.tests.map((t) => <Row key={t.id} title={isolate(t.title || w.t('ins.untitled'))} detail={`${w.t(`ins.state.${t.state}`)}${until(t.state, t.closesAt)}`} onPress={() => (t.state === 'open' || t.state === 'closed' ? openResults(nav, t.id) : editTest(nav, data.orgId, t.id))} testID={`talent-test-${t.id}`} />)}
+          {data.tests.map((t) => <Row key={t.id} title={isolate(t.title || w.t('ins.untitled'))} detail={now(t.state, t.closesAt)} onPress={() => (t.state === 'open' || t.state === 'closed' ? openResults(nav, t.id) : editTest(nav, data.orgId, t.id))} testID={`talent-test-${t.id}`} />)}
         </Section>
       ) : null}
     </Page>

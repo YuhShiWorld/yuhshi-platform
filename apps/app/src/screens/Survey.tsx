@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { insights as R, answerFor, taskAnswers, type Answer, type Question } from '@yuhshi/registers/insights';
 import { borderWidth, parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import { dayWords, usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -76,6 +76,8 @@ const howMany = (w: ReturnType<typeof useApp>['w'], s: SurveyCard) => [s.tasks ?
 function ToTry({ id, it }: { id: string; it: NonNullable<SurveyPage['try']> }) {
   const { w } = useApp();
   const { colors } = useTheme();
+  const { compact } = useSpacing();
+  const [big, setBig] = useState<string | null>(null);
   return (
     <Card testID="survey-try">
       <View style={{ gap: space.md }}>
@@ -87,12 +89,13 @@ function ToTry({ id, it }: { id: string; it: NonNullable<SurveyPage['try']> }) {
             <Text variant="body.secondary" tone="secondary">{w.t('tst.neverType')}</Text>
           </>
         ) : null}
+        {it.pictures.length && !compact ? <Text variant="body.secondary" tone="secondary">{w.t('tst.tapPicture')}</Text> : null}
         {it.pictures.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
             {it.pictures.map((p, i) => (
-              <View key={p.id} accessible accessibilityRole="image" accessibilityLabel={w.t('work.example', { n: w.number(i + 1), total: w.number(it.pictures.length) })} style={{ flexGrow: 1, flexBasis: parts.talent.picture, maxWidth: p.width > p.height ? undefined : parts.talent.pictureMax, aspectRatio: p.width / p.height, borderRadius: radius.lg, overflow: 'hidden', borderWidth: borderWidth.hairline, borderColor: colors.border.subtle, backgroundColor: colors.background.secondary }}>
+              <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={w.t(big === p.id ? 'tst.smaller' : 'tst.bigger', { n: w.number(i + 1) })} aria-expanded={big === p.id} onPress={() => setBig(big === p.id ? null : p.id)} testID={`survey-picture-${i}-size`} style={{ flexGrow: 1, flexBasis: compact || big === p.id ? '100%' : parts.talent.picture, maxWidth: big === p.id ? undefined : parts.talent.pictureMax, aspectRatio: p.width / p.height, borderRadius: radius.lg, overflow: 'hidden', borderWidth: borderWidth.hairline, borderColor: colors.border.subtle, backgroundColor: colors.background.secondary }}>
                 <PictureImage path={`/v1/surveys/${id}/pictures/${p.id}?w=1280`} testID={`survey-picture-${i}`} />
-              </View>
+              </Pressable>
             ))}
           </View>
         ) : null}

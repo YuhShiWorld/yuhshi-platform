@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, EmptyState, IconButton, Row, Skeleton, Text } from '@yuhshi/ui';
+import { Banner, Button, Card, EmptyState, Row, Skeleton, Text } from '@yuhshi/ui';
 import { dayWords, usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -57,7 +57,7 @@ export function TalentAnswers({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.lg, paddingTop: space.sm }}>
           <View style={{ gap: space.xxs }}>
             <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto', lang: p.lang } as object)}>{isolate(p.title || w.t('ins.untitled'))}</Text>
-            <Text variant="body.primary" testID="answers-state">{[projectState(w, p), p.state === 'open' && p.closesAt ? w.t('ins.closes', { day: dayWords(w, p.closesAt.slice(0, 10)) }) : null].filter(Boolean).join(' · ')}</Text>
+            <Text variant="body.primary" testID="answers-state">{p.state === 'open' && p.closesAt ? w.t('ins.closes', { day: dayWords(w, p.closesAt.slice(0, 10)) }) : projectState(w, p)}</Text>
             <Text variant="body.secondary" tone="secondary">{projectFacts(w, p)}</Text>
           </View>
           {problem ? <Banner tone="warning" icon="failed" message={problem.message} {...(problem.age ? { action: { label: w.t('market.checkAge'), onPress: () => nav.open('settings.age-check') } } : {})} testID="answers-problem" /> : note ? <Banner tone="success" icon="check" message={note} testID="answers-note" /> : null}
@@ -67,10 +67,7 @@ export function TalentAnswers({ nav }: { nav: Navigate }) {
             return (
               <Card key={a.id} testID={`answer-${a.id}`}>
                 <View style={{ gap: space.md }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
-                    <View style={{ flex: 1, minWidth: 0 }}><PersonLine person={a.person} detail={[a.isNew ? w.t('work.new') : null, a.person?.country ? w.country(a.person.country) : null].filter(Boolean).join(' · ')} /></View>
-                    <IconButton icon="report" accessibilityLabel={w.t('talent.reportAnswer', { name })} onPress={() => setReporting(a)} testID={`answer-report-${a.id}`} />
-                  </View>
+                  <PersonLine person={a.person} detail={[a.isNew ? w.t('work.new') : null, a.person?.country ? w.country(a.person.country) : null].filter(Boolean).join(' · ')} />
                   <Text variant="body.primary" {...({ dir: 'auto' } as object)}>{isolate(a.words)}</Text>
                   {a.service ? <Text variant="body.secondary" tone="secondary">{[w.t('talent.with', { service: isolate(a.service) }), a.from ? w.t('talent.from', { price: usd(w, a.from) }) : null].filter(Boolean).join(' · ')}</Text> : null}
                   {a.state === 'sent' ? null : <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t(`talent.you.${a.state as 'asked' | 'no' | 'closed'}`)}</Text>}
@@ -79,6 +76,7 @@ export function TalentAnswers({ nav }: { nav: Navigate }) {
                     {a.jobId ? <Button size="sm" label={w.t('talent.openWork')} accessibilityLabel={`${w.t('talent.openWork')}: ${name}`} onPress={() => openWork(nav, a.jobId!)} testID={`answer-work-${a.id}`} /> : null}
                     {a.serviceId ? <Button size="sm" variant="secondary" label={w.t('talent.seeService')} accessibilityLabel={`${w.t('talent.seeService')}: ${name}`} onPress={() => openService(nav, a.serviceId!)} testID={`answer-service-${a.id}`} /> : null}
                     {a.state === 'sent' ? <Button size="sm" variant="ghost" label={w.t('talent.no')} accessibilityLabel={`${w.t('talent.no')}: ${name}`} onPress={() => setPassing(a)} testID={`answer-no-${a.id}`} /> : null}
+                    <Button size="sm" variant="ghost" icon="report" label={w.t('talent.reportIt')} accessibilityLabel={w.t('talent.reportAnswer', { name })} onPress={() => setReporting(a)} testID={`answer-report-${a.id}`} />
                   </View>
                 </View>
               </Card>

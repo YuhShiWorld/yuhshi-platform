@@ -7,7 +7,7 @@ PROJECTS = '/work/projects'
 DOWN = ins.DOWN
 BIZ = ['', '-empty', '-none', '-error', '-biz', '-new', '-new-foot', '-new-problem', '-declined', '-answers', '-answers-foot', '-answers-none', '-no', '-close', '-test', '-test-try', '-test-foot', '-test-problem', '-results']
 PEOPLE = ['-p', '-p-foot', '-p-empty', '-p-first', '-p-one', '-p-one-foot', '-p-short', '-p-service', '-p-sent', '-p-asked', '-p-back']
-TAKER = ['-t', '-t-one', '-t-one-foot', '-t-ask', '-t-pictures', '-t-tasks', '-t-needs']
+TAKER = ['-t', '-t-one', '-t-one-foot', '-t-ask', '-t-pictures', '-t-bigger', '-t-tasks', '-t-needs']
 STATES = [(C + n, '/profile/business' if n == '-biz' else HOME, True, C + n) for n in BIZ] + [(C + n, PROJECTS, True, C + n) for n in PEOPLE] + [(C + n, ins.SURVEYS, True, C + n) for n in TAKER]
 
 BRIEF = 'We bottle six pepper sauces in Kumasi and need a label for each, in Twi and English.\n\nAt the end we want six files ready for the printer. The names and the recipes are ready; the drawings are not.'
@@ -72,11 +72,11 @@ def said(st, method, path):
     if path.startswith('/v1/surveys/') and method == 'PUT':
         return 422, {'ok': False, 'code': 'invalid', 'field': 'address', 'message': 'Write the whole address of the page. It has to start with https://'}
     if path == '/v1/surveys/mine':
-        return 200, {'ok': True, 'items': [{**ins.take('started'), 'kind': 'test', 'surveyId': 'svy_5', 'title': TEST['title']}] if k in ('-t-ask', '-t-pictures', '-t-tasks', '-t-needs') else []}
+        return 200, {'ok': True, 'items': [{**ins.take('started'), 'kind': 'test', 'surveyId': 'svy_5', 'title': TEST['title']}] if k in ('-t-ask', '-t-pictures', '-t-bigger', '-t-tasks', '-t-needs') else []}
     if path == '/v1/surveys':
         return 200, {'ok': True, 'items': [CARD, ins.card(2)]}
     if path.startswith('/v1/surveys/') and method == 'GET':
-        on = k in ('-t-ask', '-t-pictures', '-t-tasks', '-t-needs')
+        on = k in ('-t-ask', '-t-pictures', '-t-bigger', '-t-tasks', '-t-needs')
         return 200, {'ok': True, 'survey': {**CARD, 'words': True, 'take': {**ins.take('started'), 'kind': 'test', 'surveyId': 'svy_5', 'title': TEST['title']} if on else None, 'cannot': None, **({'ask': TASKS, 'try': {'address': TEST['address'], 'pictures': PICS}} if on else {})}}
     return None
 
@@ -94,10 +94,13 @@ def prepare(page, setup):
         show(page, 'biz-talent')
     elif k in TAKER:
         if k != '-t':
-            on = k in ('-t-ask', '-t-pictures', '-t-tasks', '-t-needs')
+            on = k in ('-t-ask', '-t-pictures', '-t-bigger', '-t-tasks', '-t-needs')
             tap('survey-mine-svy_5' if on else 'survey-see-svy_5')
             tid('survey-try' if on else 'survey-pairs').wait_for()
             show(page, {'-t-one': 'survey-one-purpose', '-t-one-foot': 'survey-start', '-t-ask': 'survey-until', '-t-pictures': 'survey-picture-0'}.get(k, 'ask-0'))
+            if k == '-t-bigger':
+                show(page, 'survey-picture-1')
+                tap('survey-picture-1-size')
             if k == '-t-tasks':
                 tap('ask-0-task-0', 'ask-1-task-2')
             if k == '-t-needs':
