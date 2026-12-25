@@ -4,15 +4,14 @@ import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Button, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 
 export function CopySecret({ label, value, testID }: { label: string; value: string; testID: string }) {
-  const { w, platform } = useApp();
+  const { w } = useApp();
   const [said, setSaid] = useState<string | null>(null);
-  // Phones have no copying in the app yet: there the eye shows it, to be chosen by hand.
-  if (platform.kind !== 'web' || typeof navigator === 'undefined' || !navigator.clipboard) return null;
   return (
     <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
-      <Button size="sm" variant="secondary" label={label} onPress={() => void navigator.clipboard.writeText(value).then(() => setSaid(w.t('continueDev.copied')), () => setSaid(w.t('dev.cantCopy')))} testID={testID} />
+      <Button size="sm" variant="secondary" label={label} onPress={() => void copyText(value).then((ok) => setSaid(w.t(ok ? 'continueDev.copied' : 'dev.cantCopy')))} testID={testID} />
       <View accessibilityLiveRegion="polite">{said ? <Text variant="meta.footnote" tone="secondary" testID={`${testID}-said`}>{said}</Text> : null}</View>
     </View>
   );

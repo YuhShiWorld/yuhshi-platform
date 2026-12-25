@@ -14,6 +14,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { BarLine } from '../components/InsightsParts';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { buy } from '../pay';
 import { useOwnMoney } from '../show-hide';
@@ -197,12 +198,7 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
     onMade(r.data.account);
   };
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(key!);
-      setCopied(w.t('dev.copied'));
-    } catch {
-      setCopied(w.t('dev.cantCopy'));
-    }
+    setCopied(w.t((await copyText(key!)) ? 'dev.copied' : 'dev.cantCopy'));
   };
   const footer = key ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="dev-key-done" /> : <Button fullWidth label={w.t('dev.makeKey')} loading={busy} disabled={name.trim().length < R.keys.nameMin || snap.connection === 'offline'} onPress={() => void make()} testID="dev-key-make" />;
   return (
