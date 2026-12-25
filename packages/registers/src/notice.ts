@@ -112,6 +112,13 @@ export function whileAway(items: ReadonlyArray<{ id: string; kind: string; at: s
   });
 }
 
+/** Very much at once: one line instead, then quiet for a while. `alerts`: other than urgent ones, in the last minutes; `last`: when the line was sent. */
+export function stormNow(alerts: number, last: number | null, now: number): 'no' | 'say' | 'quiet' {
+  const S = register.storm;
+  if (last !== null && now - last < S.calmMinutes * 60_000) return 'quiet';
+  return alerts >= S.from ? 'say' : 'no';
+}
+
 // Fewer like this.
 /** Kinds that may stop alerting and stay in the list: never calls, money, safety, YuhSupport or a change to something planned. */
 export const mayCalm = (kind: string): boolean => hasGroup(kind) && !(register.fewer.neverGroups as string[]).includes(groupOf(kind)) && !(register.fewer.never as string[]).includes(kind);

@@ -75,4 +75,25 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX call_backs_due ON call_backs (at) WHERE told_at IS NULL;
     `,
   },
+  {
+    id: 'notice_007_kindly',
+    sql: `
+      -- People someone doesn't want to be reminded of. Only they see it; the other one is never told.
+      CREATE TABLE kind_pauses (
+        user_id text NOT NULL REFERENCES users (id),
+        person_id text NOT NULL REFERENCES users (id),
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, person_id)
+      );
+      -- Discreet mode: alerts on this device never say that they are YuhShi's.
+      ALTER TABLE push_devices ADD COLUMN discreet boolean NOT NULL DEFAULT false;
+    `,
+  },
+  {
+    id: 'notice_008_storm',
+    sql: `
+      -- When "A lot is new" last went out, so it isn't said twice.
+      ALTER TABLE users ADD COLUMN push_storm_at timestamptz;
+    `,
+  },
 ];

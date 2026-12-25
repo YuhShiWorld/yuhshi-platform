@@ -13,6 +13,7 @@ import { comfortFits, meeting } from '@yuhshi/registers/meeting';
 import { notify } from './notifications';
 import { keepFusion, stampsWhenGood } from './passport';
 import { award } from './points';
+import { awayFor, isAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
@@ -403,6 +404,8 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
     for (const s of waiting) {
       if (s.id === r.id || taken.has(s.id) || s.asker_id === r.asker_id || !s.country || s.country === r.country || !countryOpen(ctx, s.country)) continue;
       if (await blockedEitherWay(ctx.db, r.asker_id, s.asker_id)) continue;
+      // Neither meets again by chance someone they don't want to be reminded of.
+      if ((await isAway(ctx.db, r.asker_id, s.asker_id)) || (await isAway(ctx.db, s.asker_id, r.asker_id))) continue;
       if (await activeLimit(ctx.db, s.asker_id, now)) continue;
       const recent = await ctx.db.query(
         'SELECT 1 FROM exchanges WHERE matched_at > $3 AND ((asker_id = $1 AND partner_id = $2) OR (asker_id = $2 AND partner_id = $1)) LIMIT 1',
@@ -489,6 +492,7 @@ export function exchangesModule(ctx: AppContext) {
         [userId, OPEN, since],
       );
       const out = [];
+      const away = await awayFor(ctx.db, userId);
       // This device now has the other person's turns: their writer sees Received (registers/chat.v1.json signs).
       if (rows.length) await ctx.db.query('UPDATE exchange_turns SET received_at = $3 WHERE exchange_id = ANY($1) AND user_id <> $2 AND received_at IS NULL', [rows.filter((r) => !closed(r)).map((r) => r.id), userId, ctx.now().toISOString()]);
       for (const x of rows) {
@@ -526,6 +530,8 @@ export function exchangesModule(ctx: AppContext) {
         out.push({
           id: x.id,
           status: blocked ? 'unavailable' : x.status,
+          // Someone they don't want to be reminded of: it stays here, without a mark on YuhWorld or a card on YuhHome.
+          ...(otherId && away.has(otherId) ? { away: true } : {}),
           role: x.status === 'asked' && x.asked_to === userId ? 'invited' : role,
           length: x.length,
           matching: x.matching,
@@ -636,7 +642,8 @@ export function exchangesModule(ctx: AppContext) {
     });
 
     // YuhConnect connections: people with a Mutual Yes, for asking them directly.
-    app.get('/v1/friends', async (req, reply) => {
+    // People they don't want to be reminded of are left out; ?all=1 has them, for recovery and for who may not see something.
+    app.get<{ Querystring: { all?: string } }>('/v1/friends', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const rows = await ctx.db.query<{ other_id: string }>(
@@ -645,7 +652,8 @@ export function exchangesModule(ctx: AppContext) {
         [userId],
       );
       const friends = [];
-      for (const r of rows) friends.push(await person(ctx.db, r.other_id));
+      const away = req.query.all ? new Set<string>() : await awayFor(ctx.db, userId);
+      for (const r of rows) if (!away.has(r.other_id)) friends.push(await person(ctx.db, r.other_id));
       return reply.send({ ok: true, friends });
     });
 

@@ -73,7 +73,7 @@ export function FloatingWindow({ onOpen, bottom }: { onOpen: (kind: 'video' | 'y
     if (Platform.OS !== 'web' || !m || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
     try {
-      ms.metadata = new MediaMetadata({ title: m.title || w.t('mini.untitled'), artist: m.by, album: 'YuhShi' });
+      ms.metadata = new MediaMetadata(prefs.discreet ? { title: w.t('discreet.playing') } : { title: m.title || w.t('mini.untitled'), artist: m.by, album: 'YuhShi' });
       const set = (name: MediaSessionAction, fn: (() => void) | null) => {
         try { ms.setActionHandler(name, fn); } catch { /* this browser has no such button */ }
       };
@@ -89,7 +89,7 @@ export function FloatingWindow({ onOpen, bottom }: { onOpen: (kind: 'video' | 'y
       return;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m?.id, m?.index, m?.items.length]);
+  }, [m?.id, m?.index, m?.items.length, prefs.discreet]);
 
   if (!m) return null;
   const shape = floatShape(m.aspect);

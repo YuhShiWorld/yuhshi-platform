@@ -8,6 +8,7 @@ import { now as NOW } from '@yuhshi/registers/now';
 import { can, type SpaceAccess } from '@yuhshi/registers/spaces';
 import { requireSession } from '../auth';
 import { noRoomFor } from '../kept-files';
+import { awayFor } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { clearBetween, notify } from './notifications';
@@ -352,8 +353,9 @@ export function eventsModule(ctx: AppContext) {
         );
       else rows = await ctx.db.query<Ev>(`SELECT ${EV} FROM yuh_events WHERE cancelled_at IS NULL AND space_id IS NULL AND starts_at > $1 AND ($2::text IS NULL OR place = $2) AND ($3::text IS NULL OR host_id = $3) ORDER BY starts_at, id LIMIT 300`, [since, place, req.query.host || null]);
       const out = [];
+      const away = view === 'upcoming' && !req.query.host ? await awayFor(ctx.db, m.id) : new Set<string>();
       for (const ev of rows) {
-        if (!(await maySee(ctx.db, ev, m.id))) continue;
+        if (away.has(ev.host_id) || !(await maySee(ctx.db, ev, m.id))) continue;
         const v = await eventView(ctx, ev, m.id);
         if (v.ended && view !== 'hosting') continue;
         out.push(v);

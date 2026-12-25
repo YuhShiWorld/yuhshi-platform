@@ -7,9 +7,10 @@ import { useEffect, useRef } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Button, useTheme } from '@yuhshi/ui';
+import { notice } from '@yuhshi/registers/notice';
 import { useApp } from '../context';
 
-const NEUTRAL_TITLE = 'New tab';
+const NEUTRAL_TITLE = notice.discreet.tab;
 
 export function NeutralScreen() {
   const { w, setHidden, platform } = useApp();

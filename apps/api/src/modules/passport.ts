@@ -12,6 +12,7 @@ import { invites } from '@yuhshi/registers/invites';
 import { FREE_COVERS, passport as P, saidGood, spectrumOf } from '@yuhshi/registers/passport';
 import { labelsForText } from '@yuhshi/scan';
 import { requireUser } from '../auth';
+import { awayFor } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { notify } from './notifications';
 import { thanked } from './invites';
@@ -107,7 +108,9 @@ export function passportModule(ctx: AppContext) {
       const cover = (await db.query<{ cover: string }>('SELECT cover FROM passport_covers WHERE user_id = $1', [userId]))[0]?.cover ?? FREE_COVERS[0]!;
       const kept = await db.query<Kept>('SELECT * FROM keepsakes WHERE a_id = $1 OR b_id = $1 ORDER BY made_at, id', [userId]);
       const moments = [];
-      for (const k of kept) moments.push(await view(db, k, userId));
+      // A moment with someone they don't want to be reminded of waits until they bring them back.
+      const away = await awayFor(db, userId);
+      for (const k of kept) if (!away.has(k.a_id === userId ? k.b_id : k.a_id)) moments.push(await view(db, k, userId));
       return reply.send({
         ok: true,
         stamps: stamps.map((s) => ({ country: s.country, kind: s.kind, awardedAt: iso(s.awarded_at) })),

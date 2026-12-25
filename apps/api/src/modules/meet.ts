@@ -15,6 +15,7 @@ import { languageCodes } from '@yuhshi/registers';
 import { cleanInterests, INTEREST_IDS, meet, meetOrder } from '@yuhshi/registers/meet';
 import { labelsForText } from '@yuhshi/scan';
 import { requireUser } from '../auth';
+import { notAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { notify } from './notifications';
@@ -83,6 +84,7 @@ export function meetModule(ctx: AppContext) {
           WHERE u.meet_visible AND u.id <> $1 AND u.age_checked_at IS NOT NULL AND u.signup_completed_at IS NOT NULL
             AND u.frozen_at IS NULL AND (u.restricted_until IS NULL OR u.restricted_until < $2)
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))
+            AND ${notAway('$1', 'u.id')}
             AND ($3::text IS NULL OR u.country = $3)
             AND ($4::text IS NULL OR $4 = ANY(u.languages))
             AND ($5::text IS NULL OR $5 = ANY(u.interests))

@@ -63,7 +63,7 @@ const EMPTY: Row<never> = { items: null, problem: false };
 type Person = { userId: string; displayName: string | null; username: string | null; country?: string | null };
 type MeetPerson = Person & { languages: string[]; interests: string[] };
 type EventView = { id: string; title: string; startsAt: string; live: boolean; ended: boolean; cancelled: boolean; youAreGoing: boolean; host: Person | null; place: string | null; cover?: boolean; picture?: boolean };
-type Exchange = { id: string; status: string; next: string | null; partner: Person | null; prompt: string | null; country: string | null; turns?: Array<{ by: string; words: string | null }> };
+type Exchange = { id: string; away?: boolean; status: string; next: string | null; partner: Person | null; prompt: string | null; country: string | null; turns?: Array<{ by: string; words: string | null }> };
 type Finish = { item: Card; s: number };
 type Why = { item: Card; row: 'drops' | 'glints' | 'vista' | 'save' } | null;
 
@@ -145,7 +145,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
       void session.api.get<{ set: { items: Card[] } }>(YARNS_NOW).then((r) => set(setYarns)(r.ok ? yarnPeople(r.data.set.items) : []));
       // YuhLearn: YuhLessons as soon as there are any (none can be posted until YuhLearn opens).
       void session.api.get<{ set: { items: Card[] } }>(`/v1/videos/sets?format=lessons&kind=fresh`).then((r) => set(setLessons)(r.ok ? r.data.set.items : []));
-      void session.api.get<{ exchanges: Exchange[] }>('/v1/exchanges').then((r) => set(setTurn)(r.ok ? (r.data.exchanges.find((x) => x.status === 'active' && x.next && x.partner) ?? null) : null));
+      void session.api.get<{ exchanges: Exchange[] }>('/v1/exchanges').then((r) => set(setTurn)(r.ok ? (r.data.exchanges.find((x) => !x.away && x.status === 'active' && x.next && x.partner) ?? null) : null));
       void Promise.all([session.api.get<{ live: PubLive[] }>('/v1/pub/live'), session.api.get<{ events: EventView[] }>('/v1/events')]).then(([p, e]) => {
         if (!alive) return;
         if (!p.ok && !e.ok) return setLive({ items: null, problem: true });
@@ -156,8 +156,10 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
       void session.api.get<{ items: Card[] }>(`/v1/people/${me.userId}/lists/later`).then((r) => set(setSave)(r.ok ? { items: r.data.items, problem: false } : { items: null, problem: true }));
       const pick = finishCandidate(readPositions(platform.prefs.get('yuh_resume'), Date.now()), Date.now());
       if (pick)
-        void session.api.get<{ set: { items: Card[] } }>(`/v1/videos/sets?kind=one&video=${pick.id}`).then((r) => {
-          const item = r.ok ? r.data.set.items[0] : undefined;
+        void Promise.all([session.api.get<{ set: { items: Card[] } }>(`/v1/videos/sets?kind=one&video=${pick.id}`), session.api.get<{ people: { userId: string }[] }>('/v1/me/kindly')]).then(([r, away]) => {
+          const found = r.ok ? r.data.set.items[0] : undefined;
+          // Never a video of someone they don't want to be reminded of.
+          const item = found && !(away.ok && away.data.people?.some((p) => p.userId === found.creator?.userId)) ? found : undefined;
           set(setFinish)(item ? { item, s: pick.s } : null);
         });
       else setFinish(null);

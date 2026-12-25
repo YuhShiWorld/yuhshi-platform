@@ -145,7 +145,7 @@ describe('Music from partners: Epidemic Sound', () => {
     expect(file.headers['content-type']).toBe('audio/mpeg');
     expect(file.rawPayload.equals(MP3)).toBe(true);
     // A changed or ended link gives nothing.
-    expect((await app.inject({ method: 'GET', url: `${u.pathname}${u.search.replace(/sig=./, 'sig=x')}` })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: `${u.pathname}${u.search.replace(/sig=./, (x) => (x === 'sig=x' ? 'sig=y' : 'sig=x'))}` })).statusCode).toBe(404);
     clock = new Date(clock.getTime() + 61 * 60_000);
     expect((await app.inject({ method: 'GET', url: `${u.pathname}${u.search}` })).statusCode).toBe(404);
     // Told in one batch, with the code only.
