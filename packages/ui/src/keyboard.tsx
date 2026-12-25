@@ -555,8 +555,9 @@ export type FieldRef = { readonly current: unknown };
 
 /** What a text field tells the nearest scrolling area when it is focused or left. */
 export interface FieldReveal {
-  /** `group`: the field's `KeyboardGroup` (the field and its suggestions), kept in view with it. */
-  focus: (field: FieldRef, group?: FieldRef | null) => void;
+  /** `group`: the field's `KeyboardGroup` (the field and its suggestions), kept in view with it. `label`: the words
+   * above the box, kept in view with it where the room allows (the box first when both do not fit). */
+  focus: (field: FieldRef, group?: FieldRef | null, label?: FieldRef | null) => void;
   blur: (field: FieldRef) => void;
 }
 
@@ -644,10 +645,10 @@ export function useFieldReveal(): FieldReveal {
   );
   return useMemo<FieldReveal>(
     () => ({
-      focus: (field, group) => {
+      focus: (field, group, label) => {
         mine.current = field;
         setTyping(field);
-        reveal.focus(field, group);
+        reveal.focus(field, group, label);
       },
       blur: (field) => {
         reveal.blur(field);
@@ -700,7 +701,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => scroll.current as ComponentRef<typeof ScrollView>);
   const y = useRef(0);
-  const field = useRef<{ field: FieldRef; group: FieldRef | null } | null>(null);
+  const field = useRef<{ field: FieldRef; group: FieldRef | null; label: FieldRef | null } | null>(null);
   const top = useKeyboardTop();
   const [room, setRoom] = useState(0);
   const actions = useMemo<Actions>(() => new Set(), []);
@@ -711,7 +712,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   };
   const run = useCallback(async () => {
     const f = field.current;
-    const [area, box, group] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null)]);
+    const [area, box, group, label] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null), f?.label ? measure(f.label.current) : Promise.resolve(null)]);
     if (!area) return;
     // Room at the end for an area that reaches under the keyboard (one that the layout could not make shorter).
     const under = keyboardOverlap(area.y + area.height, top);
@@ -723,7 +724,9 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     const bottom = Math.min(area.y + area.height, v.bottom, soon ?? Infinity);
     // With suggestions, the field and they together (taller than the room: the field at the top, they fill the rest).
     // The group's top, not the box's: the field's label stays in view above it (owner's screenshot, 2026-12-11).
-    const start = group ? Math.min(box.y, group.y) : box.y;
+    // Its own label too, when label and box fit in the room together: never left under a sheet's title (2026-12-25).
+    const top0 = group ? Math.min(box.y, group.y) : box.y;
+    const start = label && label.height > 0 && label.y < top0 && bottom - Math.max(area.y, v.top) >= box.y + box.height - label.y ? label.y : top0;
     const fieldEnd = group ? Math.max(box.y + box.height, group.y + group.height) : box.y + box.height;
     // The button right after it (Add this YuhTopic, Send, Continue) comes up with it.
     const act = await nextAction(actions, box, fieldEnd);
@@ -779,8 +782,8 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
 
   const ctx = useMemo<FieldReveal>(
     () => ({
-      focus: (f, group) => {
-        field.current = { field: f, group: group ?? null };
+      focus: (f, group, label) => {
+        field.current = { field: f, group: group ?? null, label: label ?? null };
         reveal();
       },
       blur: (f) => {

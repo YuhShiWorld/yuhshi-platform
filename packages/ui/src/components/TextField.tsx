@@ -25,6 +25,7 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
   const reveal = useFieldReveal();
   const group = useFieldGroup();
   const box = useRef<ComponentRef<typeof TextInput>>(null);
+  const said = useRef<ComponentRef<typeof View>>(null);
   const t = typography['body.primary'];
   // Centres a 16-point icon on the first line of the hint or error.
   const hintIconTop = Math.max(0, (typography[control.hint].fontSize * typography[control.hint].lineHeight - 16) / 2);
@@ -36,7 +37,7 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
   return (
     // Label, box and hint from the one control definition, so every field in YuhShi looks and spaces the same.
     <View style={{ gap: control.fieldGap }}>
-      <Text variant={control.label} tone="primary">{label}</Text>
+      <View ref={said} testID={rest.testID ? `${rest.testID}-label` : undefined}><Text variant={control.label} tone="primary">{label}</Text></View>
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={describedBy}
@@ -44,7 +45,7 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={colors.text.muted}
         ref={box}
-        onFocus={(e) => { setFocused(true); reveal.focus(box, group); onFocus?.(e); }}
+        onFocus={(e) => { setFocused(true); reveal.focus(box, group, said); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); reveal.blur(box); onBlur?.(e); }}
         // A box for longer words shows a few lines at once, starting at the top, so what is typed is never a sliver.
         {...(rest.multiline ? { numberOfLines: rest.numberOfLines ?? control.multilineLines, textAlignVertical: 'top' as const } : null)}

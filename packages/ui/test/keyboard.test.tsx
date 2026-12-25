@@ -147,6 +147,24 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
   });
 
+  it('brings a field\'s label into view with its box when both fit, so it never sits under a sheet\'s title (2026-12-25)', async () => {
+    rects.sheet = { top: 0, height: 300 };
+    rects['ask-label'] = { top: -6, height: 20 };
+    rects.ask = { top: 20, height: 64 };
+    render(
+      <ThemeProvider preference="light">
+        <KeyboardScroll testID="sheet">
+          <TextField label="Your question" testID="ask" />
+        </KeyboardScroll>
+      </ThemeProvider>,
+    );
+    const sheet = screen.getByTestId('sheet');
+    sheet.scrollTop = 40;
+    act(() => void fireEvent.focus(screen.getByTestId('ask')));
+    // The box alone is in view; its label is not, so the area moves up by the label's overhang and the gap.
+    await waitFor(() => expect(sheet.scrollTop).toBe(40 - 6 - G));
+  });
+
   it('a field that focuses as it appears (a drop-down\'s search box) is brought into view too', async () => {
     // React focuses an autoFocus field before it fills the field's ref, so the area must read the ref when it measures.
     rects.drop = { top: 0, height: 300 };
@@ -615,7 +633,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField, HandleField and the docked Composer, and each keeps itself in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/OnPictureField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group\)[\s\S]*reveal\.blur\(box\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, said)?\)[\s\S]*reveal\.blur\(box\)/);
   });
 
   it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
@@ -630,7 +648,7 @@ describe('rule "keyboard" across the ecosystem', () => {
     expect(k).toMatch(/if \(!moved\.current \|\| keyboardJustPutAway\(\)\)/);
     expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,160}moved\.current = true/);
     // The field's own focus tells the areas first, so the place kept is the one before any move.
-    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group\);/);
+    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
   });
 
