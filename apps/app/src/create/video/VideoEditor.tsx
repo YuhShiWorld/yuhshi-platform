@@ -10,7 +10,9 @@ import { EditorFrame, FiltersPanel, LightPanel } from '../frame';
 import { TextLayer } from '../TextLayer';
 import { TextPanel } from '../TextTools';
 import { readyItems } from '../item-pictures';
-import { readyLens } from '../lens';
+import { backOf } from '@yuhshi/registers/lenses';
+import { Backdrop, readyPick } from '../backdrop';
+import { loadFinder } from '../person';
 import { LensPanel } from '../../components/LensPanel';
 import { SoundCheck } from './SoundCheck';
 import { TrimPanel } from './Trim';
@@ -138,7 +140,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
   const lens = e?.lens ?? null;
   useEffect(() => {
     if (!lens) return;
-    void readyLens(lens).then((ok) => {
+    void readyPick(lens).then((ok) => {
       setLensGone(!ok);
       if (!ok) setH((old) => (old ? changeVideo(old, { ...old.now, lens: null }) : old));
     });
@@ -178,11 +180,37 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     // HDR recordings are shown through YuhShi's own conversion, exactly as they will be saved.
     const hdr = info.hdr ? new engine.current.HdrToSdr() : null;
     let converting = false;
+    // Another background, for the preview: the same painter as the finished video, one frame at a time.
+    const back = new Backdrop(null, true);
+    let asked = false;
+    const showBehind = (ed: VideoEdit, out: number, behind: NonNullable<ReturnType<typeof backOf>>) => {
+      if (!asked) {
+        asked = true;
+        void loadFinder().then((f) => back.arrived(f));
+      }
+      if (converting || !v.videoWidth) return;
+      converting = true;
+      const turn = ed.turn ?? 0;
+      const [w0, h0] = turn % 180 ? [v.videoHeight, v.videoWidth] : [v.videoWidth, v.videoHeight];
+      const k = Math.min(1, PREVIEW_SHORT / Math.min(w0, h0));
+      const f = hdr && typeof VideoFrame !== 'undefined' ? new VideoFrame(v) : null;
+      const note = f ? ((f as VideoFrame & { rotation?: number }).rotation ?? info.rotation) : 0;
+      void (f ? hdr!.convert(f) : Promise.resolve(null))
+        .then((c) => back.paint((c ?? v) as CanvasImageSource, behind, { from: { x: 0, y: 0, w: c ? c.width : v.videoWidth, h: c ? c.height : v.videoHeight }, w: Math.round(w0 * k), h: Math.round(h0 * k), turn: (c ? note + turn : turn) % 360 }))
+        .then(() => p.paint(back.canvas, 0, ed, out))
+        .catch(() => undefined)
+        .finally(() => {
+          f?.close();
+          converting = false;
+        });
+    };
     const show = (whole: VideoEdit, out: number) => {
       // The text layer draws texts, emoji, flags and stickers over the preview, so they can be moved; the made video
       // has them painted in, each only while its own time runs.
       const ed = { ...whole, texts: [] };
       // The person's own turn goes on top of the phone's (the player already turns the phone's).
+      const behind = backOf(ed.lens);
+      if (behind) return showBehind(ed, out, behind);
       if (!hdr) return p.paint(v, ed.turn ?? 0, ed, out);
       if (converting) return;
       let f: VideoFrame;

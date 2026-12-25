@@ -1130,3 +1130,16 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | A blocked or reported person is given the chat | Members | Never offered to them |
 | Strangers find the test address | The owner and staff | One password before anything shows, ten tries a minute, never in search engines; test partners only, never real people |
 | Reasons for leaving point to someone | People who left | Totals for a month only, nothing under 5, never with a name |
+
+## Safety risk assessment (S1): the fifteenth join
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A shop pretends to be a brand, or shares contact details | Buyers | A person reads the name and words first, YuhShi's own name is refused, Report, and words taken down everywhere at once |
+| Partners make false claims or send unasked messages | Everyone | A person approves each partner; they can be paused or ended with a reason; the page people land on is YuhShi's own and says who earns what |
+| Someone earns from their own payments | YuhShi | Own payments never count, and a share waits 30 days |
+| Sites that look like YuhShi | Everyone | In the partner rules; YuhCheck stops look-alike names |
+| A home or family shows to a stranger | People in calls | Background blur in every call, remembered, and on from the first moment; the picture is covered whenever the outline is lost |
+| A finished video shows the real room | Creators | A video whose background could not be changed is not sent on |
+| Face data | Everyone | The model knows only "a person or not", on the device; nothing is kept |
+| The nudity check is dodged with a lens | People in YuhHop | The check looks at the picture as it arrives, with the lens in it |

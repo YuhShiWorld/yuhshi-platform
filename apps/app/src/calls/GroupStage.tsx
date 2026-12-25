@@ -19,6 +19,8 @@ import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, Row, KeyboardS
 import { gift as giftById, type Gift } from '@yuhshi/registers/gifts';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import { useApp } from '../context';
+import { useCallLens } from './call-lens';
+import { LensRow, LensSheet, LensTile } from './CallLenses';
 import { AppSheet } from '../components/AppSheet';
 import { PREVIEW } from '../settings';
 import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../screens/Now';
@@ -65,7 +67,7 @@ export type RoomView = {
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps' | 'lens';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -137,7 +139,9 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
   // Your camera and microphone (rule "permissions"), at the free height: the group server sends each phone only the size it can show.
-  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: NOW.quality.free.height });
+  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: true, need: 'call', height: NOW.quality.free.height });
+  const lens = useCallLens(camLocal);
+  const local = lens.local;
   const localNow = useRef(local);
   localNow.current = local;
   const sender = useRef<ReturnType<typeof roomSender> | null>(null);
@@ -234,7 +238,10 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   const [since, setSince] = useState<number | null>(room.youAreHost ? null : Date.now());
   // Recording for YuhDrop (open build list B8): the host turns it on and off; everyone sees it; each phone records only
   // its own person.
-  const rec = useDropRecording({ api: session.api, kind: 'g-yuhgo', ref: room.id, stream: local, starter: view.youAreHost, active: true });
+  const rec = useDropRecording({ api: session.api, kind: 'g-yuhgo', ref: room.id, stream: lens.forRecording, starter: view.youAreHost, active: true });
+  // A recording is made from the drawn picture, so a background chosen halfway is in it too.
+  const { recording } = lens;
+  useEffect(() => recording(rec.on), [recording, rec.on]);
   const canRecord = view.youAreHost && !rec.stopped && !alone;
   const recPill = rec.on ? <PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /> : null;
   useEffect(() => {
@@ -448,7 +455,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
         {self && camera !== 'on' ? (
           <SelfCameraOff state={camera} roomy={!small && grid.w >= SELF_ROOMY} onRetry={retryCamera} />
         ) : showVideo ? (
-          <VideoTile stream={self ? local : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self} soft={false} label={label} testID={`group-${p.userId}`} />
+          <VideoTile stream={self ? local : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self && lens.mirror} soft={false} label={label} testID={`group-${p.userId}`} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs, paddingBottom: small ? space.xs : space.xl }}>
             <Icon name={p.state === 'ringing' ? 'video' : p.onBreak || (self && onBreak) ? 'pause' : 'camera-off'} color={cinema.inkSoft} />
@@ -519,7 +526,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
     const shown = others.find((p) => speaking.has(p.userId)) ?? others[0] ?? null;
     const talking = others.find((p) => speaking.has(p.userId)) ?? null;
     const say = (p: (typeof others)[number] | null) => (p ? (p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'))) : null);
-    return <CallWindow title={w.t('float.callWith', { name: say(shown) ?? 'G-YuhGo' })} stream={shown ? (streams[shown.userId] ?? null) : local} src={shown ? sampleSrc : undefined} mirror={!shown} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leaveRoom()} onOpen={() => setFloated(false)} since={floatSince} speaking={say(talking)} testID="group-window" />;
+    return <CallWindow title={w.t('float.callWith', { name: say(shown) ?? 'G-YuhGo' })} stream={shown ? (streams[shown.userId] ?? null) : local} src={shown ? sampleSrc : undefined} mirror={!shown && lens.mirror} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leaveRoom()} onOpen={() => setFloated(false)} since={floatSince} speaking={say(talking)} testID="group-window" />;
   }
   return (
     <Modal visible transparent={false} animationType={reduced ? 'none' : 'fade'} onRequestClose={() => void leaveRoom()} statusBarTranslucent>
@@ -584,6 +591,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
                 {fold ? null : <PassThroughTile icon="link" label={w.t('store.call.title')} onPress={() => setSheet('apps')} compactIcon testID="group-apps" />}
+                {fold ? null : <LensTile lens={lens} onPress={() => setSheet('lens')} />}
                 {fold ? null : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="group-small" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('group.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text the two view choices (Layout, Small player) fold into More, so no row is
@@ -678,10 +686,12 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
           </View>
         </AppSheet>
 
+        <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="group-more-sheet">
           {/* A to Z (rule 42). */}
           <View>
             <Row icon="split" title={w.t('group.layout')} detail={w.t('group.layoutLabel', { layout: w.t(layout === 'grid' ? 'group.overlay' : 'group.grid') })} onPress={() => { setSheet(null); setLayout((l) => (l === 'grid' ? 'overlay' : 'grid')); }} testID="group-layout" />
+            <LensRow lens={lens} onPress={() => setSheet('lens')} />
             <Row icon="link" title={w.t('store.call.title')} detail={w.t('store.call.private')} onPress={() => setSheet('apps')} testID="group-apps" />
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}

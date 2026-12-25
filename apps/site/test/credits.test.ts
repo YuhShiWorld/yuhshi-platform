@@ -14,7 +14,7 @@ describe('yuhshi.com/open-source', () => {
     expect(text).toContain('Permission is hereby granted, free of charge');
     expect(text).not.toContain('/home/');
     const { made, servers } = works();
-    expect(made.map((w) => w.name)).toEqual(['Figtree', 'flag-icons', 'emojibase']);
+    expect(made.map((w) => w.name)).toEqual(['Figtree', 'flag-icons', 'emojibase', 'MediaPipe Selfie Segmentation']);
     expect(new Set(servers.map((s) => s.name)).size).toBe(servers.length);
   });
 });

@@ -176,7 +176,7 @@
   },
   {
    "id": "sound-first",
-   "rule": "Every video starts with its sound, in every YuhShi app and site (owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise\"). Where a web browser refuses sound before the person's first tap, click or key of a visit, the video plays muted with 'Tap for sound' and gets its sound back at the first tap or key anywhere (apps/app/src/sound-first.ts). The only exceptions are listed in registers/video.v1.json playback.exceptions. Tests: apps/app/test/sound.test.ts. There is no mute button and no Tap for sound button on the video (owner, 2026-12-18): a blocked start shows the sound-off symbol and the first tap brings the sound."
+   "rule": "Every video starts with its sound, in every YuhShi app and site (owner, 2026-12-10: \"It should start with sound and this should be applicable through out the entire YuhShi ecosystem except otherwise\"). Where a web browser refuses sound before the person's first tap, click or key of a visit, the video plays muted with 'Tap for sound' and gets its sound back at the first tap or key anywhere (apps/app/src/sound-first.ts). The only exceptions are listed in registers/video.v1.json playback.exceptions. Tests: apps/app/test/sound.test.ts. There is no mute button and no Tap for sound button on the video (owner, 2026-12-18): a blocked start shows the sound-off symbol and the first tap brings the sound. One exception (owner, 2026-12-25): while a video is raised above a sheet, Play/Pause stands left of the picture and Sound right of it, only through `RaisedControls`. The full-screen video keeps no sound button."
   },
   {
    "id": "prompts",
@@ -332,7 +332,7 @@
   },
   {
    "id": "on-video-look",
-   "rule": "On-video look (owner, 2026-12-18, NEW UPDATE points 2 to 4): over a playing video every icon and word is plain bold white with no glass or disc (`RailButton`, `Icon bold`, `parts.rail.boldStroke`), its shadow growing over bright pictures (`BrightPicture`, `useOnVideoShadow`, `parts.rail.brightFrom`), the bar's chosen tab included; only Keep up keeps its pill, with bold words. Market, the bell and search sit on the video. There is no mute button on the video: sound is in the controls circle only. The kind label is one size for every kind, a card heading on the line of Market, the bell and search (owner, 2026-12-22) (YuhGlint, YuhYarn, YuhLesson, YuhHop, YuhPub, YuhGo, G-YuhGo; `KindLabel`), smaller only where room is little, with both countries' flags on calls; a tap on it plays more of that kind, a tap on the flags names the countries, and Watch the drop sits in the video's more menu. The ＋ create button is drawn by `CreateMark` (`parts.createButton`): Spirit indigo in the middle, Human teal on the left edge, Pulse coral on the right. Wide videos open their page with the same translation as upright ones."
+   "rule": "On-video look (owner, 2026-12-18, NEW UPDATE points 2 to 4): over a playing video every icon and word is plain bold white with no glass or disc (`RailButton`, `Icon bold`, `parts.rail.boldStroke`), its shadow growing over bright pictures (`BrightPicture`, `useOnVideoShadow`, `parts.rail.brightFrom`), the bar's chosen tab included; only Keep up keeps its pill, with bold words. Market, the bell and search sit on the video. There is no mute button on the video: sound is in the controls circle only. The kind label is one size for every kind, a card heading on the line of Market, the bell and search (owner, 2026-12-22) (YuhGlint, YuhYarn, YuhLesson, YuhHop, YuhPub, YuhGo, G-YuhGo; `KindLabel`), smaller only where room is little, with both countries' flags on calls; a tap on it plays more of that kind, a tap on the flags names the countries, and Watch the drop sits in the video's more menu. The ＋ create button is drawn by `CreateMark` (`parts.createButton`): Spirit indigo in the middle, Human teal on the left edge, Pulse coral on the right. Wide videos open their page with the same translation as upright ones. One exception (owner, 2026-12-25): while a video is raised above a sheet, Play/Pause stands left of the picture and Sound right of it, only through `RaisedControls`. The full-screen video keeps no sound button."
   },
   {
    "id": "yuhstudio",
@@ -488,7 +488,7 @@
   },
   {
    "id": "live-moments",
-   "rule": "Asking the room and watch parties (`registers/live-moments.v1.json`): the host of a YuhPub or YuhEvent asks one thing at a time and nobody has to answer. Answers go to the host alone, who shows one at a time. A poll ends in words from 5 answers, never numbers, for the host too. A watch party plays only videos posted to Everyone, and each person's app asks for the video itself. Tests `apps/api/test/live-moments.test.ts`, `packages/registers/test/live-moments.test.ts`, `apps/app/test/live-moments.test.ts`; L20 states `m4-ask-*`, `m4-party-*`.  YuhAssist hosts a game only when the host asks, only from YuhShi's own facts and pairs, one tap at a time; its answer never leaves the server before the host shows it, and nobody is told who was right."
+   "rule": "Asking the room and watch parties (`registers/live-moments.v1.json`): the host of a YuhPub or YuhEvent asks one thing at a time and nobody has to answer. Answers go to the host alone, who shows one at a time. A poll ends in words from 5 answers, never numbers, for the host too. A watch party plays only videos posted to Everyone, and each person's app asks for the video itself. Tests `apps/api/test/live-moments.test.ts`, `packages/registers/test/live-moments.test.ts`, `apps/app/test/live-moments.test.ts`; L20 states `m4-ask-*`, `m4-party-*`.  YuhAssist hosts a game only when the host asks, only from YuhShi's own facts and pairs, one tap at a time; its answer never leaves the server before the host shows it, and nobody is told who was right. YuhSpace rooms have it too, led by whoever opened the room, without watch parties."
   },
   {
    "id": "yuhcampaign",
@@ -504,7 +504,7 @@
   },
   {
    "id": "turn-wings",
-   "rule": "Wing reactions (`registers/turn-wings.v1.json`): a reaction to a turn in a YuhShi is one of four leaf-wing gestures with its phrase in a language its giver speaks, seen only by the two people. Never a count, points or a notice; the log never says which one. Drawn only by `WingGesture` through `TurnWing`, never with the logo's wings. Tests `apps/api/test/turn-wings.test.ts`, `packages/registers/test/turn-wings.test.ts`, `apps/app/test/turn-wing.test.tsx`; L20 states `m4-wing-*`."
+   "rule": "Wing reactions (`registers/turn-wings.v1.json`): a reaction to a turn in a YuhShi is one of four leaf-wing gestures with its phrase in a language its giver speaks, seen only by the two people. Never a count, points or a notice; the log never says which one. Drawn only by `WingGesture` through `TurnWing`, never with the logo's wings. Tests `apps/api/test/turn-wings.test.ts`, `packages/registers/test/turn-wings.test.ts`, `apps/app/test/turn-wing.test.tsx`; L20 states `m4-wing-*`. Group YuhShi has them too: one from each person on a clue they have guessed, seen only by whoever wrote it."
   },
   {
    "id": "bank-claims",
@@ -516,7 +516,7 @@
   },
   {
    "id": "lenses",
-   "rule": "Lenses (`registers/lenses.v1.json`): a lens is drawn over the picture on the device by `lensShapes` and `drawLens` only. It never looks for or changes a face or body, keeps the middle clear and never flashes. YuhShi's own use only YuhShi's shapes. A culture lens is hidden until two cultural advisors say yes, never the person who added or changed it; one no stops it and any change asks again. The owner is not an advisor by being the owner (Console role `culture`). Never sacred designs, counts, or a paid or ranked lens. Tests `packages/registers/test/lenses.test.ts`, `apps/api/test/lenses.test.ts`, `apps/app/test/lenses.test.ts`; L20 states `m4-lens-*`; `apps/console/checks/m4.py`."
+   "rule": "Lenses (`registers/lenses.v1.json`): a lens is drawn over the picture on the device by `lensShapes` and `drawLens` only. It never looks for or changes a face or body, keeps the middle clear and never flashes. YuhShi's own use only YuhShi's shapes. A culture lens is hidden until two cultural advisors say yes, never the person who added or changed it; one no stops it and any change asks again. The owner is not an advisor by being the owner (Console role `culture`). Never sacred designs, counts, or a paid or ranked lens. Tests `packages/registers/test/lenses.test.ts`, `apps/api/test/lenses.test.ts`, `apps/app/test/lenses.test.ts`; L20 states `m4-lens-*`; `apps/console/checks/m4.py`. What is behind a person changes only through `Backdrop` (`backs` in the register), on the device; until the outline is found, and whenever it is lost, the whole picture is covered. In calls and lives only `useCallLens` gives the picture that is sent, shown and recorded. Tests: apps/app/test/backdrop.test.ts; L20 states m4-call-lens-*."
   },
   {
    "id": "share-direct",
@@ -525,6 +525,14 @@
   {
    "id": "price-pages",
    "rule": "Price pages on yuhshi.com (`/pricing`, `/pricing/personal`, `/pricing/business`, `/pricing/extras`): every price is worked out like the checkout for the country the visitor chooses (`/v1/public/money/:country`, nothing kept), and what a plan adds comes from one list for the app and the site (`planPoints` in `@yuhshi/registers/plan-points`). No plan is singled out and nothing that can't be bought yet is listed. Check `apps/site/checks/m5.py`."
+  },
+  {
+   "id": "shops",
+   "rule": "Shops (registers/shops.v1.json): a shop is made only from each service's own list and cards (`Shop.tsx`); its name and words are shown only after a person approved them, and it never shows a count, a rating or, on yuhshi.com, a price. It is called Shop, never a Yuh name (owner, 2026-12-24). Tests: apps/api/test/shops.test.ts."
+  },
+  {
+   "id": "yuhpartners",
+   "rule": "YuhPartners (registers/yuhpartners.v1.json): a share comes only from a real payment and never changes a price; whoever comes through a link reads it first, can come without it and can end it; a partner never learns who came or what they bought, and how many only from 5; a person approves every partner; never a share for joining, views or Keep ups. Money goes only through `apps/api/src/partner-shares.ts`. Tests: apps/api/test/yuhpartners.test.ts."
   }
  ]
 }

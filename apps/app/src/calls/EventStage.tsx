@@ -14,8 +14,10 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW } from '@yuhshi/registers/now';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
+import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, MenuGroup, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useCallLens } from './call-lens';
+import { LensSheet, LensTile } from './CallLenses';
 import { AppSheet } from '../components/AppSheet';
 import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
 import { besideStage, WatchTogether } from '../components/WatchTogether';
@@ -73,7 +75,9 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [streams, setStreams] = useState<Record<string, MediaStream>>({});
   const [speaking, setSpeaking] = useState<ReadonlySet<string>>(() => new Set());
   // Your camera and microphone (rule "permissions") open only on stage; the audience's are never asked for.
-  const { local, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(room?.youOnStage), need: 'stage', height: NOW.quality.free.height });
+  const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(room?.youOnStage), need: 'stage', height: NOW.quality.free.height });
+  const lens = useCallLens(camLocal);
+  const local = lens.local;
   const localNow = useRef(local);
   localNow.current = local;
   const sender = useRef<ReturnType<typeof roomSender> | null>(null);
@@ -84,7 +88,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block'>(null);
+  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block' | 'lens' | 'more'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -106,8 +110,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [plan, setPlan] = useState<{ startsAt: string; minutes: number } | null>(null);
   const [hostWrap, setHostWrap] = useState<string | null>(null);
   const isHost = Boolean(room?.youAreHost);
-  // Asking the room and watching together (registers/live-moments.v1.json): a YuhEvent's room, not a YuhSpace's.
-  const moments = useLiveMoments('event', eventId, kind === 'event' && Boolean(room));
+  // Asking the room and watching together (registers/live-moments.v1.json): in a YuhEvent and in a YuhSpace room; a watch party only in a YuhEvent.
+  const moments = useLiveMoments(kind === 'room' ? 'space' : 'event', eventId, Boolean(room));
   useEffect(() => {
     if (kind !== 'event' || !isHost) return;
     let live = true;
@@ -267,7 +271,9 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   // Live captions lie over the foot of the stage, like a video's captions, so they never squeeze it. On small
   // screens and at large text a question or a shared video leaves the stage little room: they may rise above it there, so no
   // line is ever cut.
-  const captionsOver = compact && kind === 'event' && !room?.youInvited && Boolean(isHost || moments.view?.ask || moments.view?.party);
+  // On phones Lenses and Small player share one More tile, so the stage's tools never add a row (rule 63).
+  const fold = onStage && lens.can && width < 600;
+  const captionsOver = compact && !room?.youInvited && Boolean(isHost || moments.view?.ask || moments.view?.party);
   const captionsBar = captionsOn && room ? (
     <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: space.xs, alignItems: 'center' }} testID="call-captions-over">
       {/* Over the video's own words a solid ground keeps the caption easy to read. */}
@@ -300,7 +306,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
         {p.isYou && camera !== 'on' ? (
           <SelfCameraOff state={camera} roomy={grid.w >= 150} onRetry={retryCamera} />
         ) : showVideo ? (
-          <VideoTile stream={p.isYou ? local : (streams[p.userId] ?? null)} src={p.isYou ? undefined : sampleSrc} muted={p.isYou || !soundOn} mirror={p.isYou} soft={false} label={label} testID={`event-${p.userId}`} />
+          <VideoTile stream={p.isYou ? local : (streams[p.userId] ?? null)} src={p.isYou ? undefined : sampleSrc} muted={p.isYou || !soundOn} mirror={p.isYou && lens.mirror} soft={false} label={label} testID={`event-${p.userId}`} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="camera-off" color={cinema.inkSoft} />
@@ -322,7 +328,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     // Whoever on stage is speaking shows, with their name; otherwise the first person on stage.
     const talkingP = others.find((p) => speaking.has(p.userId)) ?? null;
     const shownP = talkingP ?? others[0] ?? null;
-    return <CallWindow title={title} stream={shownP ? (streams[shownP.userId] ?? null) : local} src={shownP ? sampleSrc : undefined} mirror={!shownP} soundOn={soundOn} {...(onStage ? { micOn, onMic: () => setMicOn((v) => !v) } : {})} onLeave={() => void leave()} onOpen={() => setFloated(false)} since={floatSince} speaking={talkingP ? nameOf(talkingP) : null} testID="event-window" />;
+    return <CallWindow title={title} stream={shownP ? (streams[shownP.userId] ?? null) : local} src={shownP ? sampleSrc : undefined} mirror={!shownP && lens.mirror} soundOn={soundOn} {...(onStage ? { micOn, onMic: () => setMicOn((v) => !v) } : {})} onLeave={() => void leave()} onOpen={() => setFloated(false)} since={floatSince} speaking={talkingP ? nameOf(talkingP) : null} testID="event-window" />;
   }
 
   return (
@@ -330,7 +336,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="event-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={title}>
         <OnVideo>
           <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-            <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />{isHost && kind === 'event' ? <AskButton m={moments} /> : null}</View>}>
+            <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />{isHost ? <AskButton m={moments} /> : null}</View>}>
               {/* One short line: Live now, with the title (and, for the host, how many are in) where there is room. */}
               <PassThroughPill
                 icon="live"
@@ -395,6 +401,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 {onStage ? <PassThroughTile icon={micOn ? 'audio' : 'mic-off'} label={w.t('call.mic')} accessibilityLabel={w.t(micOn ? 'call.micOff' : 'call.micOn')} onPress={() => setMicOn((v) => !v)} compactIcon testID="call-mic" /> : null}
                 {onStage ? <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" /> : null}
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
+                {onStage && !fold ? <LensTile lens={lens} onPress={() => openSheet('lens', null)} /> : null}
                 {compact ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
               </View>
               <PassThroughTools testID="now-tools">
@@ -402,7 +409,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                   <PassThroughTile icon="friends" label={w.t(room.yourHand ? 'events.handDown' : 'events.handUp')} accessibilityLabel={w.t(room.yourHand ? 'events.handDownLabel' : 'events.handUpLabel')} onPress={() => void post('hand', { up: !room.yourHand }).then(apply)} compactIcon testID="event-hand" />
                 ) : null}
                 {room?.youAreHost ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
-                <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="event-small" />
+                {fold ? <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('lens.call.more')} onPress={() => openSheet('more', null)} compactIcon testID="event-more" /> : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="event-small" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('events.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text Captions joins the tools, so no new row takes room from the stage. */}
                 {compact ? <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" /> : null}
@@ -413,8 +420,15 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           </View>
         </OnVideo>
 
-        {kind === 'event' ? <MomentSheets m={moments} room="event" host={hostName} /> : null}
+        <MomentSheets m={moments} room={kind === 'room' ? 'space' : 'event'} host={hostName} />
         {/* Raised hands, oldest first: the host invites; the person says yes first. */}
+        <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="event-more-sheet">
+          <MenuGroup>
+            <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" />
+            <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="event-small" />
+          </MenuGroup>
+        </AppSheet>
+        <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'hands'} title={w.t('events.hands')} onClose={() => setSheet(null)} testID="event-hands-sheet">
           <View>
             {room?.hands.length ? (

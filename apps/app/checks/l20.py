@@ -115,6 +115,13 @@ CLIP_CHECK = '''(id) => {
 }'''
 
 
+def small_player(page, room='now'):
+    """The call's small player: a tile, or inside More on phones (rule 63)."""
+    if not page.get_by_test_id(f'{room}-small').count():
+        page.get_by_test_id(f'{room}-more').click()
+    page.get_by_test_id(f'{room}-small').click()
+
+
 def open_menu(page, tid=None):
     """Long lists drop down (owner, 2026-12-10): open the drop-down before choosing from it."""
     if tid:
@@ -2381,7 +2388,7 @@ def run():
                     page.get_by_test_id('now-tools').wait_for()
                     page.wait_for_timeout(600)
                     if name == 'float-call':
-                        page.get_by_test_id('now-small').click()
+                        small_player(page)
                         page.get_by_test_id('now-window').wait_for()
                         page.wait_for_timeout(500)
                 if setup == 'pub-replay-open':
@@ -3494,7 +3501,7 @@ def run():
                         page.get_by_test_id('now-window-open').click()
                         page.get_by_test_id('now-tools').wait_for()
                         # The call outlives its screen: in the window, another tab and back, and it is still on.
-                        page.get_by_test_id('now-small').click()
+                        small_player(page)
                         page.get_by_test_id('now-window').wait_for()
                         page.get_by_test_id('tab-profile').click()
                         page.wait_for_timeout(500)
@@ -3506,7 +3513,7 @@ def run():
                         page.get_by_test_id('now-window-open').click()
                         page.get_by_test_id('now-tools').wait_for()
                         # Back in the window for the picture and the checks that follow.
-                        page.get_by_test_id('now-small').click()
+                        small_player(page)
                         page.get_by_test_id('now-window').wait_for()
                         page.wait_for_timeout(400)
                 if setup == 'float-desktop':

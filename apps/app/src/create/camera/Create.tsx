@@ -47,7 +47,7 @@ import { editVideo, videoEditorAvailable } from '../video/host';
 import type { VideoEdit } from '../video/timeline';
 import { libraryUrl, MusicLibrary, trackName, type TrackId } from '../video/Sound';
 import { opensNow } from '../../permissions';
-import { isOwnLens, type LensPick } from '@yuhshi/registers/lenses';
+import { backOf, isOwnLens, type LensPick } from '@yuhshi/registers/lenses';
 import { LensLayer } from '../../components/LensLayer';
 import { LensPanel } from '../../components/LensPanel';
 import { canOpenSettings, freeBytes, openSettings, useCamera } from './device';
@@ -374,6 +374,13 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           sourceSeconds = joined.seconds;
         }
       }
+      // A background is put in by YuhEdit: without it the real one would show, so nothing goes on by itself.
+      const stay = () => {
+        setBusy(false);
+        setSheet(null);
+        setProblem(w.t('lens.back.notIn'));
+      };
+      if (!source && backOf(lens)) return stay();
       if (source) {
         // The editor opens over the camera (above it, never hidden behind it); the sheet steps aside first.
         setSheet(null);
@@ -391,6 +398,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track } : {}), ...(lens ? { lens } : {}), ...keep });
         setBusy(false);
         if (!edited) return;
+        if (edited === 'as-chosen' && backOf(clipIds.length && editSoFar.current ? editSoFar.current.lens : lens)) return stay();
         if (edited !== 'as-chosen') {
           blobs = [edited.blob];
           t = 'video/mp4';
@@ -584,7 +592,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
                   }}
                   onSpeed={() => setSpeed((s) => cycle(SPEEDS as readonly number[], s))}
                   onEnhance={() => setEnhance((e) => !e)}
-                  onLens={Platform.OS === 'web' ? () => setSheet('lens') : undefined}
+                  onLens={videoEditorAvailable() ? () => setSheet('lens') : undefined}
                   onMore={() => setSheet('more')}
                   onLongPress={() => setLabels(true)}
                   onText={() => setSheet('text')}

@@ -32,7 +32,8 @@
     "works": [
       { "name": "Figtree", "for": "YuhShi’s typeface", "by": "The Figtree Project Authors", "licence": "OFL-1.1", "url": "https://github.com/erikdkennedy/figtree" },
       { "name": "flag-icons", "for": "The drawings under YuhShi’s round flags", "by": "Panayiotis Lipiridis", "licence": "MIT", "url": "https://github.com/lipis/flag-icons" },
-      { "name": "emojibase", "for": "Emoji names and search words", "by": "Miles Johnson", "licence": "MIT", "url": "https://emojibase.dev" }
+      { "name": "emojibase", "for": "Emoji names and search words", "by": "Miles Johnson", "licence": "MIT", "url": "https://emojibase.dev" },
+      { "name": "MediaPipe Selfie Segmentation", "for": "Changing what is behind you, on your own device", "by": "Google", "licence": "Apache-2.0", "url": "https://github.com/google-ai-edge/mediapipe" }
     ]
   },
   "dualLicences": "A choice of licences ((A OR B)) passes when any choice is allowed; YuhShi uses that one (for example node-forge under BSD-3-Clause). Combined licences (A AND B) pass only when every part is allowed.",
