@@ -3,7 +3,7 @@ name: Phone apps
 # Makes the real Android and iPhone apps from the code, without any store account (owner, 2026-12-25: "Build everything
 # that can be build here"). Android gives an app file that can be installed on a phone; the iPhone app is built for the
 # simulator, because putting it on a phone needs the Apple developer account. By hand, when something that goes into the
-# builds changes on main, and for any branch named phone-build/….
+# builds changes on main, and for any branch named phone-build/ (a push there that touches these files).
 on:
   workflow_dispatch:
     inputs:
