@@ -778,7 +778,7 @@ class FakeApi:
         if path == '/v1/friends':
             return body(200, {'ok': True, 'friends': [{'userId': 'usr_01JD3Z8K7Q2M4N5P6R7S8T9VA1', 'displayName': 'Ana Souza', 'username': 'ana.souza', 'country': 'BR'}]})
         if path == '/v1/passport':
-            return body(200, {'ok': True, 'stamps': [] if self.picture in ('no-stamps', 'home-new') else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}, {'country': 'BR', 'kind': 'yuhhop', 'awardedAt': '2026-12-16T10:00:00.000Z'}, {'country': 'GH', 'kind': 'yuhgo', 'awardedAt': '2026-12-17T10:00:00.000Z'}]})
+            return body(200, {'ok': True, 'covers': ['plain', 'teal', 'coral', 'amber', 'blue', 'violet'], 'cover': 'plain', 'memories': {}, 'moments': [] if self.picture in ('no-stamps', 'home-new') else [{'id': 'xch_1', 'at': '2026-12-01T10:00:00.000Z', 'hues': [0, 1], 'countries': ['GH', 'ZA'], 'name': 'Thandi Nkosi', 'card': {'possible': True, 'word': None, 'chosenBy': None, 'mine': False, 'both': False}}], 'stamps': [] if self.picture in ('no-stamps', 'home-new') else [{'country': 'BR', 'kind': 'cultural-exchange', 'awardedAt': '2026-11-20T10:00:00.000Z'}, {'country': 'ZA', 'kind': 'cultural-exchange', 'awardedAt': '2026-12-01T10:00:00.000Z'}, {'country': 'BR', 'kind': 'yuhhop', 'awardedAt': '2026-12-16T10:00:00.000Z'}, {'country': 'GH', 'kind': 'yuhgo', 'awardedAt': '2026-12-17T10:00:00.000Z'}]})
         if path == '/v1/me/lock-key':
             return body(200, {'ok': True, 'key': 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA'})
         if path == '/v1/ops':

@@ -1,4 +1,3 @@
-import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -7,7 +6,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, languages, type ExchangeLength } from '@yuhshi/registers';
 import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Bridge, Button, Card, Check, Choice, Composer, DoingNow, IconButton, Row, Skeleton, SyncStatus, Text, TextField, threadHue, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
+import { Avatar, Banner, Bridge, Button, Card, Check, Choice, Composer, DoingNow, FusionArt, IconButton, Row, Skeleton, SyncStatus, Text, TextField, threadHue, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
 import { doingWords, signWords } from '../chat-signs';
 import { useTellTurnDoing, useTurnNow, type TurnSign } from '../turn-signs';
 import { Picker } from '../components/Picker';
@@ -16,7 +15,6 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
-import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
 import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
@@ -25,6 +23,8 @@ import { isolate } from '../text-breaks';
 import { MomentCard } from '../components/MomentCard';
 import { SwapGame, SwapNote, type SwapRound } from '../components/SwapGame';
 import { TurnWing, type Wing } from '../components/TurnWing';
+import { usePassport } from '../passport';
+import { openMoment } from '../passport-bus';
 import type { Navigate } from './Shell';
 
 /**
@@ -489,7 +489,9 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         {x.status === 'active' && !next ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.waiting')}</Text> : null}
         {x.status === 'completed' ? (
           <View style={{ gap: space.md }}>
+            <FusionMoment id={x.id} nav={nav} />
             <Text variant="body.primary">{w.t('yuhshi.done', { country: where })}</Text>
+            <FeedbackBox x={x} nav={nav} />
             <MomentCard x={x} />
             <Text variant="body.secondary" tone="secondary">
               {x.keepInTouch.mutual ? w.t('yuhshi.keepMutual') : x.keepInTouch.mine ? w.t('yuhshi.keepMine') : w.t('yuhshi.keepHint')}
@@ -501,7 +503,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             )}
           </View>
         ) : null}
-        {x.status === 'completed' || (x.status === 'expired' && x.turns.length > 0) ? <FeedbackBox x={x} nav={nav} /> : null}
+        {x.status === 'expired' && x.turns.length > 0 ? <FeedbackBox x={x} nav={nav} /> : null}
         {x.status === 'expired' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.expired')}</Text> : null}
         {x.status === 'ended' || x.status === 'unavailable' ? <Text variant="body.secondary" tone="secondary">{w.t(x.status === 'ended' ? 'yuhshi.ended' : 'yuhshi.unavailable')}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
@@ -674,46 +676,21 @@ function TurnComposer(p: {
   );
 }
 
-/** Stamps grouped by country, in the order each country was first stamped. */
-function byCountry<T extends { country: string }>(stamps: T[]): Array<[string, T[]]> {
-  const m = new Map<string, T[]>();
-  for (const s of stamps) m.set(s.country, [...(m.get(s.country) ?? []), s]);
-  return [...m];
-}
+/** Fusion Moments that have already opened on this device, so one celebrates once. */
+const celebrated = new Set<string>();
 
-/** The World tab: your passport. One stamp per country, never ranked, never shown to others as a count. */
-export function WorldHome({ nav }: { nav: Navigate }) {
-  const { w, session } = useApp();
-  const reminder = <SafeReminder where="notify" onOpen={() => nav.open('settings.security')} />;
-  const { data: stamps, failed, again } = useLoaded(useCallback(() => session.api.get<{ stamps: Array<{ country: string; kind: string; awardedAt: string }> }>('/v1/passport'), [session]), (d) => d.stamps);
-  if (stamps && stamps.length === 0) return <TabHome tab="world" top={reminder} />;
+/** The Fusion Moment of a finished YuhShi (registers/passport.v1.json): both people's colours become one; a tap opens it in YuhPassport. */
+function FusionMoment({ id, nav }: { id: string; nav: Navigate }) {
+  const { w } = useApp();
+  const m = usePassport().data?.moments.find((x) => x.id === id);
+  const [fresh] = useState(() => !celebrated.has(id));
+  useEffect(() => void (m && celebrated.add(id)), [m, id]);
+  if (!m) return null;
   return (
-    <Page testID="passport">
-      {reminder}
-      <Section title={w.t('passport.title')} hint={w.t('passport.hint')}>
-        {failed ? (
-          <Padded><CouldntLoad onRetry={again} testID="passport-problem" /></Padded>
-        ) : stamps === null ? (
-          <View style={{ paddingVertical: space.md }}>
-            <Skeleton shape="list" />
-          </View>
-        ) : (
-          // One row per country: how each stamp was earned (a YuhShi, a YuhHop or a YuhGo call), each with its date.
-          byCountry(stamps).map(([country, list]) => (
-            <Padded key={country}>
-              <View style={{ paddingVertical: space.md, gap: space.xxs }} testID={`stamp-${country}`}>
-                <Text variant="body.primary">{w.country(country)}</Text>
-                {list.map((s) => (
-                  <Text key={s.kind} variant="body.secondary" tone="secondary" testID={`stamp-${country}-${s.kind}`}>
-                    {w.t('passport.stamp', { how: isolate(w.t(`passport.kind.${s.kind}` as WordKey)), date: isolate(w.date(s.awardedAt)) })}
-                  </Text>
-                ))}
-              </View>
-            </Padded>
-          ))
-        )}
-      </Section>
-    </Page>
+    <View style={{ alignItems: 'center', gap: space.sm }} testID={`fusion-${id}`}>
+      <FusionArt id={id} hues={m.hues} size={parts.passportPage.stampBig} fresh={fresh && Date.now() - Date.parse(m.at) < 3_600_000} label={w.t('passport.momentSaid', { name: isolate(m.name ?? w.t('passport.someone')) })} />
+      <Button size="sm" variant="secondary" icon="passport" label={w.t('passport.openMoment')} onPress={() => openMoment(nav, id)} testID={`fusion-open-${id}`} />
+    </View>
   );
 }
 

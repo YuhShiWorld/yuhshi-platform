@@ -1,8 +1,10 @@
-"""M's own screen checks: YuhCheck's page and the notice before an address leaves YuhShi (registers/yuhcheck.v1.json)."""
+"""M's own screen checks: YuhCheck's page, the notice before an address leaves YuhShi, and YuhPassport."""
+from lanes import passport_page
 PAGE = '/settings/yuhcheck'
 P = 'yuhcheck-'
 STATES = [(P + n, PAGE, True, P + n) for n in ('page', 'end', 'waiting', 'one', 'offline', 'error', 'link-checked', 'link-unknown', 'link-blocked', 'link-ours', 'link-wrong', 'file', 'file-harmful', 'file-wait')]
 STATES += [(P + 'leaving' + n, PAGE, True, P + 'leaving' + n) for n in ('', '-looking', '-checked', '-blocked', '-failed', '-page', '-reported')]
+STATES += passport_page.STATES
 ALL = ['links', 'files', 'pictures', 'videos', 'sound', 'words', 'sale', 'check-ins', 'calls', 'age', 'names', 'sellers']
 MINE = [
     {'kind': 'library', 'id': 'lst_1', 'name': 'The night market of Onitsha, the complete illustrated edition.epub', 'state': 'stopped'},
@@ -21,6 +23,8 @@ LONG = 'https://www.traditional-weaving-workshops.example/courses/2027/spring/ke
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if setup.startswith(passport_page.P):
+        return passport_page.answer(setup, method, path, req)
     if not setup.startswith(P):
         return None
     n = setup[len(P):]
@@ -59,6 +63,8 @@ def settled(page, el):
 
 
 def prepare(page, setup):
+    if setup and setup.startswith(passport_page.P):
+        return passport_page.prepare(page, setup)
     if not setup or not setup.startswith(P):
         return
     n = setup[len(P):]
@@ -115,6 +121,8 @@ def prepare(page, setup):
 
 
 def check(page, name):
+    if name.startswith(passport_page.P):
+        return passport_page.check(page, name)
     if not name.startswith(P):
         return []
     n = name[len(P):]

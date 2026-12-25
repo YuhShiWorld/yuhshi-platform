@@ -147,6 +147,18 @@ export const parts = {
   card: { radius: radius.card, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
   /** Hero panels and media on clean screens (the Start card, Passport, video tiles): a step rounder than cards. */
   hero: { radius: radius.xl, padding: space.xl, gap: space.md },
+  /**
+   * YuhPassport (registers/passport.v1.json): the size of a stamp on its page and in its sheet, the Fusion Moment's, the
+   * sky's height, how near a tap must be to a star, and the map's and the sky's own colours in each theme. A place of up
+   * to `ringUpTo` dots gets a ring once it is met, so a small country is seen as well as a large one.
+   */
+  passportPage: {
+    stamp: 104, stampBig: 148, cover: 92, coverChoice: 56, moment: 52, momentBig: 220, sky: 240, starReach: 34, ringUpTo: 4,
+    inks: { light: ['#5141D7', '#147E71', '#C2412F', '#8F6410', '#2F6AD0'], dark: ['#A69AFF', '#20C6B2', '#FF8E7E', '#F5B942', '#7FAEF7'] },
+    map: { light: { dot: '#C9CEE0', lit: ['#5141D7', '#147E71', '#C2412F'] }, dark: { dot: '#474D66', lit: ['#A69AFF', '#20C6B2', '#FF8E7E'] } },
+    night: { light: { ground: '#ECEBFB', dust: '#C4BFEF', line: '#B3ADDE' }, dark: { ground: '#14152B', dust: '#4A4C78', line: '#5C5F92' } },
+    card: { max: 320, aspect: 4 / 5, from: '#1B1640', to: '#0E2B3D', ink: '#FFFFFF', soft: '#CFCBF5', line: '#7FF0DF' },
+  },
   /** The press-in of every tappable part: a slight scale for a tactile feel, never with reduced motion. */
   press: { scale: 0.96, duration: motion.press },
   /**
