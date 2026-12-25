@@ -439,8 +439,9 @@
   ],
   "liveKinds": [
    "live",
-   "rooms"
-  ],
+   "rooms",
+    "live-classes"
+   ],
   "timing": [
    "now",
    "daily",
@@ -470,8 +471,9 @@
    "now": [
     "live",
     "rooms",
-    "glints"
-   ],
+    "glints",
+     "live-classes"
+    ],
    "rest": "daily",
    "dailyAt": "18:00",
    "firstLineSeconds": 6,

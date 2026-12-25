@@ -110,8 +110,9 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [plan, setPlan] = useState<{ startsAt: string; minutes: number } | null>(null);
   const [hostWrap, setHostWrap] = useState<string | null>(null);
   const isHost = Boolean(room?.youAreHost);
-  // Asking the room and watching together (registers/live-moments.v1.json): in a YuhEvent and in a YuhSpace room; a watch party only in a YuhEvent.
-  const moments = useLiveMoments(kind === 'room' ? 'space' : 'event', eventId, Boolean(room));
+  // Asking the room and watching together (registers/live-moments.v1.json): in a YuhEvent, a YuhSpace room, a live class and a YuhExplore session; a watch party only in a YuhEvent.
+  const asks = kind === 'event' ? 'event' : base?.startsWith('/v1/learn/classes/') ? 'class' : base?.startsWith('/v1/explore/') ? 'explore' : 'space';
+  const moments = useLiveMoments(asks, eventId, Boolean(room));
   useEffect(() => {
     if (kind !== 'event' || !isHost) return;
     let live = true;
@@ -420,7 +421,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           </View>
         </OnVideo>
 
-        <MomentSheets m={moments} room={kind === 'room' ? 'space' : 'event'} host={hostName} />
+        <MomentSheets m={moments} room={asks} host={hostName} />
         {/* Raised hands, oldest first: the host invites; the person says yes first. */}
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="event-more-sheet">
           <MenuGroup>

@@ -203,7 +203,8 @@
    "stops": [
     "POST /v1/learn/courses",
     "POST /v1/learn/courses/:id/open",
-    "POST /v1/learn/courses/:id/join"
+    "POST /v1/learn/courses/:id/join",
+    "POST /v1/learn/courses/:id/classes"
    ],
    "kinds": [
     "course"
