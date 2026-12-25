@@ -165,6 +165,7 @@
     "ends-soon",
     "renewed",
     "renew-failed",
+    "gift-pass-back",
     "payout-sent",
     "payout-stopped",
     "bank-asked",
@@ -213,6 +214,7 @@
     "spotlight",
     "translation-improved",
     "gift-received",
+    "gift-pass",
     "feedback-moved",
     "market-answered",
     "market-update",
@@ -235,6 +237,7 @@
     "ad-asked",
     "ad-reply",
     "ad-lead",
+    "ad-second",
     "campaign-answered",
     "campaign-moved",
     "report-shared",
@@ -586,6 +589,7 @@
    }
   },
   "hosts": {
+   "apps/app/src/components/BringHost.tsx": "Opens Bring it to people, which the person asked for.",
    "apps/app/src/components/PushHost.tsx": "Shows nothing itself.",
    "apps/app/src/components/ComingHost.tsx": "One passing line for a coming date, only without internet.",
    "apps/app/src/components/ChatHost.tsx": "Opens a chat the person asked for.",
