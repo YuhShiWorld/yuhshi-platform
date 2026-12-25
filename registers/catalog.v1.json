@@ -399,6 +399,12 @@
    "page": "yuhlive-support"
   },
   {
+   "id": "basic-phones",
+   "label": "Basic phones",
+   "kind": "page",
+   "page": "basic-phones"
+  },
+  {
    "id": "yuhfaq",
    "name": "YuhFAQ",
    "kind": "service",

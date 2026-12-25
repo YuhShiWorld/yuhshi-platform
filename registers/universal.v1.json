@@ -577,6 +577,10 @@
   {
    "id": "kin-answers",
    "rule": "YuhKin answers: answers are one thread under a post, drawn only by `KinTalk.tsx` with the `Thread` parts; a removed post with answers stays as Post removed. Only YuhShi announces, written by one person of the content team and approved by another. Contact and payment details are refused by the server in YuhKin and YuhSpace."
+  },
+  {
+   "id": "basic-phones",
+   "rule": "Basic phones (`registers/basic-phone.v1.json`): one menu (`@yuhshi/registers/basic-phone`) is dialled, texted and read aloud, and its numbers never move. Every page fits 160 letters, or 70 in other scripts. Others may read the phone: never a message's words, a count, or a name unless its owner switched names on. An account opens only with its phone code. Opening help is never written down; a report is a safety case before anything else is asked. Texts only for what was chosen, at most 3 a day, never a reminder; STOP ends everything. Nothing with money, no answering or meeting people."
   }
  ]
 }
