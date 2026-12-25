@@ -33,9 +33,11 @@ const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default:
 const Shop = lazy(() => import('../screens/Shop').then((m) => ({ default: m.Shop })));
 const ShopEdit = lazy(() => import('../screens/ShopEdit').then((m) => ({ default: m.ShopEdit })));
 
+const DevelopersHome = lazy(() => import('../screens/Developers').then((m) => ({ default: m.DevelopersHome })));
 const PartnersHome = lazy(() => import('../screens/Partners').then((m) => ({ default: m.PartnersHome })));
 
 export const m5: LaneScreens = {
+  'dev.home': { title: 'dev.title', show: (nav) => <DevelopersHome nav={nav} /> },
   'partners.home': { title: 'partners.title', show: (nav) => <PartnersHome nav={nav} /> },
   'discover.shop': { title: 'shop.word', show: (nav) => <Shop nav={nav} /> },
   'discover.shop-edit': { title: 'shop.yours', show: (nav) => <ShopEdit nav={nav} /> },

@@ -248,6 +248,22 @@
    ]
   },
   {
+   "id": "yuhdev",
+   "name": "YuhDev",
+   "what": "Opening a developer account, making keys and paying for YuhAPI there. Off: keys people have go on working.",
+   "places": true,
+   "on": false,
+   "needs": "counsel",
+   "screens": [],
+   "stops": [
+    "POST /v1/developers",
+    "POST /v1/developers/:id/keys"
+   ],
+   "kinds": [
+    "dev"
+   ]
+  },
+  {
    "id": "yuhpartners",
    "name": "YuhPartners",
    "what": "Asking to be a partner there. Off: no new requests; partners who are in go on, and shares of real payments are still added.",

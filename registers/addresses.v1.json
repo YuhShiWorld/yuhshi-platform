@@ -322,7 +322,7 @@
   {
    "id": "yuhdev",
    "path": "/developers",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -333,8 +333,8 @@
   },
   {
    "id": "yuhapi",
-   "path": "/api",
-   "status": "planned",
+   "path": "/developers/api",
+   "status": "live",
    "indexable": true
   },
   {

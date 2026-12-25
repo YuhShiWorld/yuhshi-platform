@@ -145,6 +145,26 @@
     }
    }
   },
+  "yuhdev": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhDev: build with YuhShi",
+      "description": "Show events, courses, shops and more from YuhShi on your own site, and translate words. Keys, prices, limits and rules for developers."
+     }
+    }
+   },
+   "yuhapi": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhAPI reference: every address and answer",
+      "description": "Every address of YuhAPI with its filters, its answers and an example: apps, blog, courses, events, languages, lessons, market, places, shops, work."
+     }
+    }
+   },
   "yuhpartners": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],

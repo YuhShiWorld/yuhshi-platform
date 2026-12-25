@@ -21,6 +21,8 @@ const NEEDS_WHY: Did[] = ['decline', 'pause', 'end'];
 const DONE: Record<Did, string> = {
   approve: 'Approved. They get a notice.', decline: 'Declined. They get a notice.', pause: 'Paused. Their link stops, and their shares wait.', resume: 'Started again. Their link works.', end: 'Ended. Shares that were waiting are not paid.',
 };
+/** Inside a sentence only the first letter changes: Yuh names keep theirs. */
+const inside = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const place = (c: string) => new Intl.DisplayNames('en', { type: 'region' }).of(c) ?? c;
 const Name = ({ name }: { name: string }) => <span dir="ltr" className="break">{breakable(`@${name}`)}</span>;
@@ -70,7 +72,7 @@ export function YuhpartnersView({ announce }: { announce: (words: string) => voi
                 {data.steps.map((s, n) => (
                   <li key={n}>
                     {DID[s.did]}
-                    {s.reason ? `: ${REASON[s.reason].toLowerCase()}` : ''}
+                    {s.reason ? `: ${inside(REASON[s.reason])}` : ''}
                     {s.by ? <>, <Name name={s.by} /></> : null}
                     <span className="muted break">{`, ${when(s.at)}, partner ${s.id}`}</span>
                   </li>

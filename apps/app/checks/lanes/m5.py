@@ -20,6 +20,22 @@ ADS = '/profile/business/ads'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
+    # YuhDev (registers/yuhdev.v1.json).
+    ('m5-dev', '/developers', True, 'm5-dev'),
+    ('m5-dev-pro', '/developers', True, 'm5-dev-pro'),
+    ('m5-dev-start', '/developers', True, 'm5-dev-start'),
+    ('m5-dev-start-many', '/developers', True, 'm5-dev-start-many'),
+    ('m5-dev-age', '/developers', True, 'm5-dev-age'),
+    ('m5-dev-first', '/developers', True, 'm5-dev-first'),
+    ('m5-dev-off', '/developers', True, 'm5-dev-off'),
+    ('m5-dev-admin', '/developers', True, 'm5-dev-admin'),
+    ('m5-dev-key', '/developers', True, 'm5-dev-key'),
+    ('m5-dev-key-shown', '/developers', True, 'm5-dev-key-shown'),
+    ('m5-dev-end', '/developers', True, 'm5-dev-end'),
+    ('m5-dev-money', '/developers', True, 'm5-dev-money'),
+    ('m5-dev-money-other', '/developers', True, 'm5-dev-money-other'),
+    ('m5-dev-close', '/developers', True, 'm5-dev-close'),
+    ('m5-dev-offline', '/developers', True, 'm5-dev-offline'),
     # YuhPartners (registers/yuhpartners.v1.json).
     ('m5-partner', '/partners', True, 'm5-partner'),
     ('m5-partner-ways', '/partners', True, 'm5-partner-ways'),
@@ -503,6 +519,25 @@ def shop(st, method, path):
     return None
 
 
+def developers(st):
+    key = lambda n, name, test, last, used: {'id': f'dvk_{n}', 'name': name, 'test': test, 'last4': last, 'usedOn': used, 'madeAt': '2026-12-20T08:00:00.000Z'}
+    a = {'id': 'dev_1', 'name': None, 'role': 'owner', 'what': 'A map of cultural events for my town.', 'tier': 'free', 'proUntil': None, 'used': {'calls': 64210, 'chars': 418300}, 'included': {'calls': 100000, 'chars': 500000}, 'left': {'calls': 0, 'chars': 0}, 'days': [],
+         'keys': [key(1, 'The events page of my website', False, 'x7Qa', '2026-12-24'), key(2, 'Trying things out', True, 'k2_Z', None)], 'off': None, 'prices': {'callsStepMilli': 50000, 'charsStepMilli': 11000, 'proCents': 14900}, 'money': {'leftCents': 0, 'backCents': 0}}
+    if st == 'm5-dev-pro':
+        a = {**a, 'tier': 'pro', 'proUntil': '2027-01-20T10:00:00.000Z', 'used': {'calls': 1402877, 'chars': 507300}, 'included': {'calls': 2000000, 'chars': 500000}, 'left': {'calls': 0, 'chars': 2700}, 'money': {'leftCents': 1978, 'backCents': 1978}}
+    if st == 'm5-dev-first':
+        a = {**a, 'keys': [], 'used': {'calls': 0, 'chars': 0}}
+    if st == 'm5-dev-off':
+        a = {**a, 'off': {'reason': 'resale', 'note': 'Your site sells our lists of events. Please take that page down.'}, 'money': {'leftCents': 1978, 'backCents': 1978}}
+    if st == 'm5-dev-money':
+        a = {**a, 'money': {'leftCents': 1978, 'backCents': 1978}}
+    if st == 'm5-dev-admin':
+        a = {**a, 'name': 'Okafor and Daughters Textile Studio', 'role': 'admin', 'money': None}
+    none = st in ('m5-dev-start', 'm5-dev-start-many', 'm5-dev-age')
+    many = [{'id': 'org_1', 'name': 'Okafor and Daughters Textile Studio'}, {'id': 'org_2', 'name': 'Accra Sounds'}] if st in ('m5-dev-start-many', 'm5-dev-pro') else []
+    return {'ok': True, 'ageChecked': st != 'm5-dev-age', 'accounts': [] if none else [a], 'businesses': many, 'own': not none and st != 'm5-dev-admin'}
+
+
 def partners(st):
     place = lambda programme, state, **more: {'id': f'ptr_{programme}', 'programme': programme, 'state': state, 'reason': None, 'note': None, 'words': 'I teach English online to about 40 adults and write a blog for them.', 'business': None, 'percent': {'affiliate': 25, 'reseller': 20, 'integration': 0}[programme], 'link': None, 'paying': None, **more}
     link = 'https://yuhshi.com/partner/k7fq2m9x'
@@ -521,6 +556,11 @@ def partners(st):
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if path.startswith('/v1/developers'):
+        if st == 'm5-dev-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+        d = developers(st)
+        return 200, {'ok': True, 'key': 'yk_test_' + 'Xh2kPq9vRt4mWz7cLb5nYd8sFg3jKa6eUo1iTx0wQrE', 'account': d['accounts'][0]} if path.endswith('/keys') else d
     if path.startswith('/v1/partners/through'):
         x = {'m5-through-plans': {'name': 'Amara Ngozi Adaeze Okafor-Eze', 'programme': 'affiliate', 'percent': 25, 'until': '2027-03-01T10:00:00.000Z', 'paid': False}, 'm5-through-team': {'name': 'Kwame and Partners Communications Agency', 'programme': 'reseller', 'percent': 20, 'until': None, 'paid': True}}.get(st)
         return 200, {'ok': True, 'through': x}
@@ -838,6 +878,40 @@ def shop_page(page, setup):
     page.wait_for_timeout(400)
 
 
+OTHER = ['Another amount', 'مبلغ آخر']
+
+
+def dev_page(page, setup):
+    at = {'m5-dev-age': 'dev-age', 'm5-dev-offline': 'dev-problem', 'm5-dev-start': 'dev-open', 'm5-dev-start-many': 'dev-who', 'm5-dev-off': 'dev-off'}.get(setup, 'dev-make')
+    page.get_by_test_id(at).first.wait_for()
+    if setup.startswith('m5-dev-key'):
+        page.get_by_test_id('dev-make').click()
+        page.get_by_test_id('dev-key-name').fill('My website')
+        page.keyboard.press('Tab')
+        page.wait_for_timeout(500)
+        if setup == 'm5-dev-key-shown':
+            page.get_by_test_id('dev-key-make').click()
+            page.get_by_test_id('dev-key-shown').wait_for()
+    if setup == 'm5-dev-end':
+        page.get_by_test_id('dev-key-dvk_1').scroll_into_view_if_needed()
+        page.get_by_test_id('dev-key-dvk_1').click()
+        page.get_by_test_id('dev-end-sure').wait_for()
+    if setup.startswith('m5-dev-money'):
+        page.get_by_test_id('dev-add').scroll_into_view_if_needed()
+        page.get_by_test_id('dev-add').click()
+        page.get_by_test_id('dev-money-add').wait_for()
+        if setup == 'm5-dev-money-other':
+            page.get_by_test_id('dev-amount-menu').click()
+            page.wait_for_timeout(600)
+            page.get_by_text(OTHER[1] if page.evaluate("document.documentElement.dir") == 'rtl' else OTHER[0]).last.click()
+            page.get_by_test_id('dev-amount-other').fill('2')
+    if setup == 'm5-dev-close':
+        page.get_by_test_id('dev-close').scroll_into_view_if_needed()
+        page.get_by_test_id('dev-close').click()
+        page.get_by_test_id('dev-closing-sure').wait_for()
+    page.wait_for_timeout(500)
+
+
 def partner_page(page, setup):
     if setup.startswith('m5-through'):
         page.get_by_test_id('came-through').wait_for()
@@ -867,6 +941,8 @@ def partner_page(page, setup):
 
 
 def prepare(page, setup):
+    if setup.startswith('m5-dev'):
+        return dev_page(page, setup)
     if setup.startswith(('m5-partner', 'm5-through')):
         return partner_page(page, setup)
     if setup == 'm4-learn-ads':

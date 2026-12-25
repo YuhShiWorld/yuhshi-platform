@@ -50,6 +50,8 @@ export const idPrefixes = {
   survey: 'svy',
   /** YuhPartners: one person in one programme. */
   partner: 'ptr',
+  devAccount: 'dev',
+  devKey: 'dvk',
   surveyTake: 'svt',
   insightReport: 'irp',
   event: 'evt',
