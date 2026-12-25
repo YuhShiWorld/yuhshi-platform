@@ -206,6 +206,9 @@ async function end(tx: Db, o: ClaimedOrder, now: Date): Promise<Map<string, numb
     // Nothing of it is booked as used any more: every line of the order is undone below, but for what creators earned.
     await tx.query('UPDATE ad_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
     for (const [account, n] of await keepEarned(tx, o.id, now)) kept.set(account, n);
+  } else if (o.kind === 'gift-pass') {
+    // Not used yet: it goes away. Used: the time is the receiver's, who has nothing to do with the payment.
+    await tx.query("UPDATE gift_passes SET state = 'back', ended_at = $2 WHERE order_id = $1 AND state = 'waiting'", [o.id, at]);
   } else if (o.kind === 'gift') {
     await tx.query('UPDATE gift_lots SET left_qty = 0 WHERE order_id = $1', [o.id]);
     // Sent, but still in its safety hold: it doesn't arrive. What has arrived is the receiver's.

@@ -4,7 +4,7 @@
  * then the file is checked like every video before anyone sees it: cleaned on disk, its pictures through the image scan,
  * its sound through the copyright check.
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Db } from '@yuhshi/db';
@@ -87,7 +87,7 @@ async function check(ctx: AppContext, e: Rec, scanner: ImageScanner): Promise<'d
       const key = `event-recordings/${e.host_id}/${e.id}.mp4`;
       await putPath(ctx.files, key, seen.cleanPath, 'video/mp4');
       await checkSound(ctx.db, ctx.now(), e.id, e.host_id, seen.print);
-      await ctx.db.query("UPDATE yuh_events SET recording_status = 'ready', recording_key = $2, recording_seconds = $3, recording_until = $4 WHERE id = $1", [e.id, key, Math.round(seen.info.seconds), new Date(ctx.now().getTime() + R.keptDays * DAY).toISOString()]);
+      await ctx.db.query("UPDATE yuh_events SET recording_status = 'ready', recording_key = $2, recording_seconds = $3, recording_until = $4, recording_bytes = $5 WHERE id = $1", [e.id, key, Math.round(seen.info.seconds), new Date(ctx.now().getTime() + R.keptDays * DAY).toISOString(), (await stat(seen.cleanPath)).size]);
     } else {
       // Escalated: kept only as evidence, as for every video.
       if (d.status === 'escalated') await putPath(ctx.files, `evidence/${e.host_id}/${e.id}`, src, 'application/octet-stream');

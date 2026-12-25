@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { planNames, planPrices } from '@yuhshi/contracts';
+import { planAllowances, planNames, planPrices } from '@yuhshi/contracts';
 import { words } from '@yuhshi/i18n';
 import { billing as B, planPriceCents } from '@yuhshi/registers/billing';
-import { planPoints, type PaidTier } from '@yuhshi/registers/plan-points';
+import { GIGABYTES, planPoints, type PaidTier } from '@yuhshi/registers/plan-points';
 import { points as POINTS } from '@yuhshi/registers/points';
 import { PriceCard, PricePage, type PriceProps } from '../../../../components/PricePage';
 import styles from '../../../../components/pricing.module.css';
@@ -23,7 +23,7 @@ export default function Personal(props: PriceProps) {
         return (
           <>
             <ul className={styles.cards}>
-              <PriceCard name={planNames.pass.free} prices={['Free, for as long as you like']} points={['Exchanges, videos, chat and calls', 'YuhLessons to watch', `Keep ${w.number(POINTS.gifts.receiverShare.free, { style: 'percent' })} of every YuhGift you receive, as YuhPoints to spend`, 'Ads, never chosen by anything about you']} />
+              <PriceCard name={planNames.pass.free} prices={['Free, for as long as you like']} points={['Exchanges, videos, chat and calls', 'YuhLessons to watch', `${w.number(planAllowances.free.storageGb, GIGABYTES)} of storage for your videos and files`, `Keep ${w.number(POINTS.gifts.receiverShare.free, { style: 'percent' })} of every YuhGift you receive, as YuhPoints to spend`, 'Ads, never chosen by anything about you']} />
               {(['plus', 'pro', 'max', 'fam'] as const).map((tier) => (
                 <PriceCard key={tier} name={planNames.pass[tier]} prices={[w.t('plans.aMonth', { price: p.say(cents(tier, 'monthly')) }), w.t('plans.aYear', { price: p.say(cents(tier, 'yearly')) })]} points={planPoints(w, tier, p.hours(tier), B.plans.family.seats)} />
               ))}

@@ -123,6 +123,6 @@ export function priceWords(w: Words, say: Say, c: Pick<MarketCard, 'from' | 'cur
   const p = say(c.from, c.currency);
   return c.monthly && !c.licence ? w.t('market.perMonth', { price: p }) : c.licence ? w.t('market.fromPrice', { price: p }) : p;
 }
-export const problemWords = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('market.offline') : (r.message ?? w.t('common.somethingWrong')));
+export const problemWords = (w: Words, r: { ok: boolean; kind?: string; field?: string | undefined; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('market.offline') : r.field === 'storage' ? w.t('kept.noRoom') : (r.message ?? w.t('common.somethingWrong')));
 /** Services, tickets and the rest live elsewhere: the screen that opens them, or null where it isn't built yet. */
 export const ELSEWHERE: Readonly<Record<string, string | null>> = { YuhWork: 'discover.work', YuhExplore: null, YuhStore: null, YuhLearn: 'home.lessons', YuhEvents: 'world.events' };

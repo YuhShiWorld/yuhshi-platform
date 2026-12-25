@@ -16,7 +16,7 @@ import { withConfirm } from './Confirm';
 import { wayWords } from '../way-words';
 import { sendPartner } from '../partners';
 import { useApp } from '../context';
-import { isolate } from '../text-breaks';
+import { breakable, isolate } from '../text-breaks';
 import { asPrice } from '../price-words';
 import { connectCart, onOpenCart } from '../cart';
 import { isFirstHost, onBuy, pricePath, type Ask, type BuyResult, type Missing, type PayOrder, type Price, type PricedItem, type SeveralPrice } from '../pay';
@@ -204,7 +204,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
   if (order) {
     const said = {
       waiting: { tone: 'info', icon: 'pending', message: w.t(order.asked === false ? 'pay.partnerQuiet' : testPage(order) ? 'pay.testWaiting' : 'pay.waiting') },
-      paid: { tone: 'success', icon: 'check', message: order.items || order.kind === 'ads' || order.kind === 'dev' || order.kind === 'campaign' ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
+      paid: { tone: 'success', icon: 'check', message: order.kind === 'gift-pass' ? w.t('giftPass.paid', { price: shown(order.amountMinor, order.currency) }) : order.items || order.kind === 'ads' || order.kind === 'dev' || order.kind === 'campaign' ? w.t(order.amountMinor ? 'pay.doneSeveral' : 'pay.doneSeveralFree', { price: shown(order.amountMinor, order.currency) }) : order.amountMinor ? w.t('pay.done', { title: isolate(order.title ?? ''), price: shown(order.amountMinor, order.currency) }) : w.t('pay.doneFree', { title: isolate(order.title ?? '') }) },
       failed: { tone: 'warning', icon: 'failed', message: w.t(withWay ? 'pay.declined' : 'pay.failed') },
       expired: { tone: 'warning', icon: 'failed', message: w.t('pay.expired') },
       'needs-attention': { tone: 'info', icon: 'pending', message: w.t('pay.attention') },
@@ -256,6 +256,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
           <Text variant="heading.section" testID="pay-price">
             {shown(price.amountMinor)}
           </Text>
+          {price.option ? <Text variant="body.primary" testID="pay-option">{isolate(breakable(price.option))}</Text> : null}
           {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : price.dollarsOnly ? <Text variant="meta.footnote" tone="secondary" testID="pay-dollars">{w.t('pay.dollars')}</Text> : null}
           <Text variant="body.secondary" tone="secondary" testID="pay-for">
             {price.items ? w.tn('cart.things', price.items.filter((i) => !i.problem).length) : (price.period ?? price.renews) === 'monthly' ? w.t('pay.month') : (price.period ?? price.renews) === 'yearly' ? w.t('pay.year') : w.t('pay.once')}

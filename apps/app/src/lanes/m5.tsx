@@ -6,6 +6,8 @@ const Plans = lazy(() => import('../screens/Plans').then((m) => ({ default: m.Pl
 const YuhCart = lazy(() => import('../components/YuhCart').then((m) => ({ default: m.YuhCart })));
 const Receipts = lazy(() => import('../screens/Receipts').then((m) => ({ default: m.Receipts })));
 
+const KeptFiles = lazy(() => import('../screens/KeptFiles').then((m) => ({ default: m.KeptFiles })));
+const GiftPass = lazy(() => import('../screens/GiftPass').then((m) => ({ default: m.GiftPass })));
 const Paying = lazy(() => import('../screens/Paying').then((m) => ({ default: m.Paying })));
 
 const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ default: m.GettingPaid })));
@@ -62,6 +64,8 @@ export const m5: LaneScreens = {
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },
   'profile.receipts': { title: 'receipts.title', show: (nav) => <Receipts nav={nav} /> },
+  'profile.kept': { title: 'kept.title', show: (nav) => <KeptFiles nav={nav} /> },
+  'profile.gift-pass': { title: 'giftPass.title', show: () => <GiftPass /> },
   'profile.paying': { title: 'paying.title', show: () => <Paying /> },
   'profile.getting-paid': { title: 'payouts.title', show: (nav) => <GettingPaid nav={nav} /> },
   'profile.gifts': { title: 'giftShop.title', show: (nav) => <Gifts nav={nav} /> },
