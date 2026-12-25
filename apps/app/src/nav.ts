@@ -136,9 +136,10 @@ export function placeToReturn(saved: string | null, now: number): NavState | nul
   try {
     const { path, at } = JSON.parse(saved) as { path?: unknown; at?: unknown };
     if (typeof path !== 'string' || typeof at !== 'number' || now - at > CONTINUE.minutes * 60_000 || now < at) return null;
-    const s = screenForPath(path);
+    const bare = path.split('?')[0]!;
+    const s = screenForPath(bare);
     if (!s || !keepsPlace(s.id)) return null;
-    return navForPath(path);
+    return navForPath(bare);
   } catch {
     return null;
   }

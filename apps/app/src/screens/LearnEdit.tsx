@@ -3,6 +3,8 @@
  * cuts), and making or changing a YuhCourse. The video itself, its words, captions and who sees it are changed in Your
  * videos, like every video.
  */
+import { BeingChanged } from '../components/BeingChanged';
+import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -13,7 +15,7 @@ import { Banner, Button, Check, Choice, IconButton, Row, Skeleton, Text, TextFie
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { languageOptions } from '../lists';
-import { chosenLesson, editingCourse, openCourse, type CourseView, type LessonCardView, type LessonView } from '../learn-bus';
+import { chosenLesson, courseChanging, openCourse, type CourseView, type LessonCardView, type LessonView } from '../learn-bus';
 import type { Navigate } from './Shell';
 
 const NONE = '__none';
@@ -146,8 +148,11 @@ export function LessonEdit({ nav }: { nav: Navigate }) {
 }
 
 export function CourseEdit({ nav }: { nav: Navigate }) {
+  return <BeingChanged what={courseChanging} path={(id) => `/v1/learn/courses/${id}`} pick={(d: { course: CourseView }) => d.course}>{(was) => <CourseForm nav={nav} was={was} />}</BeingChanged>;
+}
+
+function CourseForm({ nav, was }: { nav: Navigate; was: CourseView | null }) {
   const { w, session } = useApp();
-  const was = useMemo(() => editingCourse, []);
   const [title, setTitle] = useState(was?.title ?? '');
   const [about, setAbout] = useState(was?.about ?? '');
   const [subject, setSubject] = useState<string | null>(was?.subject ?? null);
@@ -162,15 +167,9 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
   const [chosen, setChosen] = useState<string[]>((was?.lessons ?? []).map((x) => x.id));
   const [preview, setPreview] = useState<string>(was?.previewId ?? NONE);
   const [taster, setTaster] = useState<string>(was?.tasterId ?? NONE);
-  const [mine, setMine] = useState<LessonCardView[] | null>(null);
+  const { data: mine, failed, again } = useLoaded(useCallback(() => session.api.get<{ lessons: LessonCardView[] }>('/v1/learn/lessons?view=teaching'), [session]), (d) => d.lessons.filter((x) => x.status !== 'removed'));
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void session.api.get<{ lessons: LessonCardView[] }>('/v1/learn/lessons?view=teaching').then((r) => {
-      setMine(r.ok ? r.data.lessons.filter((x) => x.status !== 'removed') : []);
-      if (!r.ok) setProblem({ message: r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')) });
-    });
-  }, [session, w]);
   const nameOf = (id: string) => mine?.find((x) => x.id === id)?.title ?? was?.lessons?.find((x) => x.id === id)?.title ?? w.t('learn.untitled');
   const move = (k: number, by: 1 | -1) => {
     const next = [...chosen];
@@ -223,7 +222,7 @@ export function CourseEdit({ nav }: { nav: Navigate }) {
         ))}
         {!chosen.length ? <Row icon="learn" title={w.t('learn.courseEmpty')} testID="course-none-chosen" /> : null}
       </Section>
-      {mine === null ? <Padded><Skeleton shape="list" rows={3} /></Padded> : others.length ? (
+      {failed ? <Padded><CouldntLoad onRetry={again} testID="course-lessons-problem" /></Padded> : mine === null ? <Padded><Skeleton shape="list" rows={3} /></Padded> : others.length ? (
         <Section title={w.t('learn.addLessons')}>
           {others.map((x) => {
             const short = x.seconds < lessonRules.courseLessonMin;

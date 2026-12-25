@@ -85,6 +85,7 @@ export const platform: Platform = {
   passkeysSupported: () => false,
   location: {
     path: phone.path,
+    search: phone.search,
     push: phone.push,
     replace: phone.replace,
     onPop: phone.onPop,

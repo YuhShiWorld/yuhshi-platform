@@ -3,7 +3,8 @@
  * what it may cost, and every check it has to pass. Sizes, lengths and lowest prices are set by the register. Once it was
  * sent, the last step says where it stands and what it brought.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
 import type { WordKey } from '@yuhshi/i18n';
@@ -231,15 +232,9 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture }
   const { w, session } = useApp();
   const { colors } = useTheme();
   const spec = adFormat(ad.format);
-  const [things, setThings] = useState<Thing[] | null>(null);
+  const { data: things, failed: noThings, again: readThings } = useLoaded(useCallback(() => session.api.get<{ things: Thing[] }>(`/v1/ads/things?org=${orgId}`), [orgId, session]), (d) => d.things);
   const [linking, setLinking] = useState(ad.thing?.kind === 'link');
-  useEffect(() => {
-    void session.api.get<{ things: Thing[] }>(`/v1/ads/things?org=${orgId}`).then((r) => setThings(r.ok ? r.data.things : []));
-  }, [orgId, session]);
-  const [videos, setVideos] = useState<Array<{ id: string; title: string; seconds: number }> | null>(null);
-  useEffect(() => {
-    if (spec.video) void session.api.get<{ videos: Array<{ id: string; title: string; seconds: number }> }>(`/v1/ads/videos?org=${orgId}&format=${ad.format}`).then((r) => setVideos(r.ok ? r.data.videos : []));
-  }, [orgId, session, spec.video, ad.format]);
+  const { data: videos, failed: noVideos, again: readVideos } = useLoaded(useMemo(() => (spec.video ? () => session.api.get<{ videos: Array<{ id: string; title: string; seconds: number }> }>(`/v1/ads/videos?org=${orgId}&format=${ad.format}`) : null), [orgId, session, spec.video, ad.format]), (d) => d.videos);
   const mine = things?.filter((t) => spec.things.includes(t.kind)) ?? null;
   const LINK = 'link|';
   const chosen = linking ? LINK : ad.thing?.id ? `${ad.thing.kind}|${ad.thing.id}` : null;
@@ -248,6 +243,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture }
     <View style={{ gap: space.lg }}>
       <TextField label={w.t('ads.f.name')} hint={w.t('ads.f.nameHint')} value={f.name} onChangeText={(name) => set({ name })} maxLength={R.limits.nameMax} {...err('name')} testID="ad-name" />
       {spec.things.length ? <View style={{ gap: space.sm }}>
+        {noThings ? <CouldntLoad onRetry={readThings} testID="ad-things-problem" /> : null}
         <Text variant="label.control" aria-hidden>{w.t(spec.own ? 'ads.f.promote' : 'ads.f.opens')}</Text>
         {mine === null ? <Skeleton shape="list" rows={1} /> : !mine.length && spec.own ? (
           <Text variant="body.primary" testID="ad-nothing">{w.t(`ads.nothing.${ad.format}` as WordKey)}</Text>
@@ -288,7 +284,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture }
       {spec.video ? (
         <View style={{ gap: space.sm }}>
           <Text variant="label.control" aria-hidden>{w.t('ads.f.video')}</Text>
-          {videos === null ? <Skeleton shape="list" rows={1} /> : !videos.length && !ad.video ? <Text variant="body.primary" testID="ad-no-video">{w.t(ad.format === 'glint' ? 'ads.noVideoUpright' : 'ads.noVideoWide', { min: w.number(R.video.minSeconds), max: w.number(R.video.maxSeconds) })}</Text> : (
+          {noVideos ? <CouldntLoad onRetry={readVideos} testID="ad-videos-problem" /> : videos === null ? <Skeleton shape="list" rows={1} /> : !videos.length && !ad.video ? <Text variant="body.primary" testID="ad-no-video">{w.t(ad.format === 'glint' ? 'ads.noVideoUpright' : 'ads.noVideoWide', { min: w.number(R.video.minSeconds), max: w.number(R.video.maxSeconds) })}</Text> : (
             <Choice flush label={w.t('ads.f.video')} layout="menu" value={ad.video?.id ?? (spec.video === 'optional' ? EVERY : null)} first={[EVERY]} onChange={(v) => onChoose({ video: v === EVERY ? null : v })} options={[...(spec.video === 'optional' ? [{ value: EVERY, label: w.t('ads.photoInstead') }] : []), ...videos.map((v) => ({ value: v.id, label: isolate(v.title || w.t('search.video')), hint: w.tn('ads.seconds', v.seconds, { count: w.number(v.seconds) }) }))]} testID="ad-video-choose" />
           )}
           <Text variant="meta.footnote" tone="secondary">{w.t('ads.videoHint', { min: w.number(R.video.minSeconds), max: w.number(R.video.maxSeconds) })}</Text>
@@ -458,12 +454,10 @@ function Asks({ ad }: { ad: AdView }) {
   const { w, session } = useApp();
   const { colors } = useTheme();
   type Ask = { id: string; words: string; lang: string; answer: string | null; askedAt: string };
-  const [asks, setAsks] = useState<Ask[] | null>(null);
+  const { data: asks, failed, again: load } = useLoaded(useCallback(() => session.api.get<{ asks: Ask[] }>(`/v1/ads/${ad.id}/asks`), [session, ad.id]), (d) => d.asks);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const load = useCallback(() => void session.api.get<{ asks: Ask[] }>(`/v1/ads/${ad.id}/asks`).then((r) => setAsks(r.ok ? r.data.asks : [])), [session, ad.id]);
-  useEffect(load, [load]);
   const answer = async (k: Ask) => {
     setBusy(k.id);
     const r = await session.api.post(`/v1/ads/${ad.id}/asks/${k.id}`, { answer: draft[k.id] ?? '' });
@@ -476,8 +470,8 @@ function Asks({ ad }: { ad: AdView }) {
     <Card testID="ad-asks">
       <View style={{ gap: space.sm }}>
         <Text variant="heading.card" accessibilityRole="header">{w.t('ads.asks')}</Text>
-        <Text variant="body.secondary" tone="secondary">{w.t(asks?.length ? 'ads.asksHint' : 'ads.asksNone')}</Text>
-        {asks === null ? <Skeleton shape="list" rows={2} /> : null}
+        {asks ? <Text variant="body.secondary" tone="secondary">{w.t(asks.length ? 'ads.asksHint' : 'ads.asksNone')}</Text> : null}
+        {failed ? <CouldntLoad onRetry={load} testID="ad-asks-no-load" /> : asks === null ? <Skeleton shape="list" rows={2} /> : null}
         {(asks ?? []).map((k, i) => (
           <View key={k.id} style={{ gap: space.xs, paddingTop: space.sm, borderTopWidth: i ? borderWidth.hairline : 0, borderTopColor: colors.border.subtle }} testID={`ad-ask-${k.id}`}>
             <Text variant="body.primary" {...({ dir: 'auto', lang: k.lang } as object)}>{k.words}</Text>

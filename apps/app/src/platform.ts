@@ -40,6 +40,8 @@ export interface Platform {
   /** Address bar (web only): screens get real addresses so links, Back and reload all work. */
   location: {
     path(): string;
+    /** What follows the path ("?id=…"): the one thing an address opens. */
+    search(): string;
     push(path: string): void;
     replace(path: string): void;
     onPop(cb: () => void): () => void;
@@ -152,6 +154,7 @@ export const platform: Platform = {
   passkeysSupported: () => typeof window !== 'undefined' && 'PublicKeyCredential' in window,
   location: {
     path: () => (typeof window === 'undefined' ? '/' : window.location.pathname),
+    search: () => (typeof window === 'undefined' ? '' : window.location.search),
     push: (path) => window.history.pushState(null, '', path),
     replace: (path) => window.history.replaceState(null, '', path),
     onPop(cb) {

@@ -44,11 +44,13 @@ function Loading({ error, onRetry }: { error: boolean; onRetry: () => void }) {
 function useMeetSettings() {
   const { session } = useApp();
   const [settings, setSettings] = useState<MeetSettings | null>(null);
+  const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
-    void session.api.get<MeetSettings>('/v1/me/meet').then((r) => r.ok && setSettings({ visible: r.data.visible, interests: r.data.interests, intro: r.data.intro }));
+    setFailed(false);
+    void session.api.get<MeetSettings>('/v1/me/meet').then((r) => (r.ok ? setSettings({ visible: r.data.visible, interests: r.data.interests, intro: r.data.intro }) : setFailed(true)));
   }, [session]);
   useEffect(load, [load]);
-  return { settings, load };
+  return { settings, load, failed };
 }
 
 /** YuhMeet: your own switch and profile first, then the people who chose to be shown, filtered your way. */
@@ -190,14 +192,14 @@ export function YuhMeet({ nav }: { nav: Navigate }) {
 /** Your YuhMeet profile: shown or not, your interests and a short intro. Off until you choose. */
 export function MeetProfile({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
-  const { settings } = useMeetSettings();
+  const { settings, load, failed } = useMeetSettings();
   const [draft, setDraft] = useState<MeetSettings | null>(null);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (settings && !draft) setDraft(settings);
   }, [settings, draft]);
-  if (!draft) return <Page testID="meet-settings"><Loading error={false} onRetry={() => undefined} /></Page>;
+  if (!draft) return <Page testID="meet-settings"><Loading error={failed} onRetry={load} /></Page>;
   const full = draft.interests.length >= meet.meet.interestsMax;
 
   async function save() {
@@ -272,10 +274,15 @@ export function YuhInterests({ nav }: { nav: Navigate }) {
   const [groups, setGroups] = useState<KinGroup[] | null>(null);
   const [mine, setMine] = useState<{ id: string; interest: string; name: string | null; state: string; reason: string | null }[]>([]);
   const sent = useTaken(() => kinProposed, takeKinProposed);
-  useEffect(() => {
-    void session.api.get<{ groups: KinGroup[] }>('/v1/kin').then((r) => setGroups(r.ok ? r.data.groups : []));
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    void session.api.get<{ groups: KinGroup[] }>('/v1/kin').then((r) => {
+      setFailed(!r.ok);
+      if (r.ok) setGroups(r.data.groups);
+    });
     void session.api.get<{ proposals: typeof mine }>('/v1/kin/proposals/mine').then((r) => r.ok && setMine(r.data.proposals));
   }, [session]);
+  useEffect(load, [load]);
   const joined = new Set((groups ?? []).filter((g) => g.joined).map((g) => g.id));
   const others = (groups ?? []).filter((g) => !g.core);
   return (
@@ -298,6 +305,7 @@ export function YuhInterests({ nav }: { nav: Navigate }) {
           />
         ))}
       </Section>
+      {failed ? <Padded><Banner tone="info" icon="offline" message={w.t('kin.moreNoLoad')} action={{ label: w.t('age.tryAgain'), onPress: load }} testID="kin-more-problem" /></Padded> : null}
       {others.length ? (
         <Section title={w.t('kin.moreTitle')}>
           {others.map((g) => (

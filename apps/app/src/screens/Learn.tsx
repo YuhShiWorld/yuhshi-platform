@@ -3,6 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhCourse. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
+import { CouldntLoad } from '../components/CouldntLoad';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
@@ -362,9 +363,16 @@ function Questions({ l, step, own, onClose }: { l: LessonView; step: number; own
     } else setProblem(r.kind === 'offline' ? w.t('learn.offline') : (r.message ?? w.t('common.somethingWrong')));
     return r.ok;
   }, [w]);
-  useEffect(() => {
-    void session.api.get<{ questions: Question[] }>(`/v1/learn/lessons/${l.id}/questions`).then((r) => { if (!take(r as never)) setList([]); });
+  // Couldn't be read: said so with Try again, never "no questions yet".
+  const [failed, setFailed] = useState(false);
+  const read = useCallback(() => {
+    setFailed(false);
+    void session.api.get<{ questions: Question[] }>(`/v1/learn/lessons/${l.id}/questions`).then((r) => {
+      if (r.ok) take(r);
+      else setFailed(true);
+    });
   }, [session, l.id, take]);
+  useEffect(read, [read]);
   const send = async () => {
     const text = words.trim();
     if (!text || busy) return;
@@ -414,7 +422,7 @@ function Questions({ l, step, own, onClose }: { l: LessonView; step: number; own
       <View style={{ gap: space.xs }}>
         {age ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} testID="questions-age" /> : null}
         {problem && !writes ? <Banner tone="info" icon="offline" message={problem} testID="questions-problem" /> : null}
-        {list === null ? <Skeleton shape="list" rows={3} /> : null}
+        {list === null ? failed ? <CouldntLoad onRetry={read} testID="questions-no-load" /> : <Skeleton shape="list" rows={3} /> : null}
         {list && !list.length ? <Text variant="body.secondary" tone="secondary" testID="questions-none">{w.t(own ? 'learn.noQuestionsOwn' : 'learn.noQuestions')}</Text> : null}
         {(list ?? []).map((q) => {
           const hue = threadHue(q.by.userId);

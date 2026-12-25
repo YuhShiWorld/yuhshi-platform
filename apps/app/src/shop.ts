@@ -1,5 +1,5 @@
 /** Shops in the app (registers/shops.v1.json): whose is open, and what the server says about it. */
-import { addressNow } from './address-now';
+import { keepsThing } from './thing-address';
 import { isId } from '@yuhshi/contracts';
 import { isCode } from '@yuhshi/registers/links';
 import type { ShopDraft, ShopReason } from '@yuhshi/registers/shops';
@@ -11,13 +11,14 @@ export type MyShop = { ageChecked: boolean; shop: { words: ShopDraft; state: 'wa
 
 let whose: string | null = null;
 /** The one opened here, or the one in the web address (Open in YuhShi on yuhshi.com says its code). */
-export function chosenShop(): string | null {
-  if (whose) return whose;
-  const at = addressNow();
-  if (at?.pathname !== '/market/shop') return null;
-  const id = new URLSearchParams(at.search).get('id');
-  return id && (isId(id, 'user') || isCode(id)) ? id : null;
-}
+export const chosenShop = (): string | null => whose;
+keepsThing('discover.shop', {
+  get: () => (whose ? { id: whose } : null),
+  set: (words) => {
+    const id = words.get('id');
+    if (id && (isId(id, 'user') || isCode(id))) whose = id;
+  },
+});
 /** The shop on the screen now: an item opened over it doesn't offer the way to where you already are. */
 let onScreen: string | null = null;
 export const shopOnScreen = () => onScreen;

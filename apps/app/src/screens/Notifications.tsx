@@ -33,7 +33,7 @@ import { openCampaignNews } from '../campaign';
 import { openInsightNews } from '../insights';
 import { openWork } from '../work';
 import { openEvent } from './Events';
-import { openSpace } from './Spaces';
+import { openDiscussion, openSpace } from './Spaces';
 import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
@@ -150,6 +150,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-reply' && n.link.kinId) openKin(nav, n.link.kinId, n.link.postId ?? null);
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
+    // Someone answered your discussion: that discussion, with their answer in it.
+    else if (n.kind === 'space-reply' && n.link.spaceId && n.link.discussionId) openDiscussion(nav, n.link.spaceId, n.link.discussionId);
     else if (n.kind.startsWith('space-') && n.link.spaceId) openSpace(nav, n.link.spaceId, n.kind === 'space-request' ? 'membership' : n.kind === 'space-reply' ? 'discussions' : null);
   };
   // An alert that was tapped: what it was about opens as if tapped here.
@@ -184,7 +186,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingTop: space.md }}>
             <Text variant="body.secondary" tone="secondary" style={{ flexGrow: 1, flexShrink: 1 }} accessibilityLiveRegion="polite" testID="notifications-unread">
-              {unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')}
+              {items === null ? '' : unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')}
             </Text>
             {unread ? (
               <Button

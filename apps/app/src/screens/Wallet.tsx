@@ -2,6 +2,7 @@
  * YuhWallet (MVP2 section 9; owner 2026-12-16; registers/points.v1.json): your YuhPoints, split by whether they can ever
  * be cashed out, the week's "you showed up" progress (no streaks), how to earn, and what changed. Only you see it.
  */
+import { CouldntLoad } from '../components/CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -57,7 +58,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
   if (!data)
     return (
       <Page testID="screen-profile.wallet">
-        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} testID="wallet-problem" /> : <Skeleton shape="record" />}</Padded>
+        <Padded>{problem ? <CouldntLoad onRetry={() => { setProblem(null); void load(); }} message={problem} testID="wallet-problem" /> : <Skeleton shape="record" />}</Padded>
       </Page>
     );
   const n = (x: number) => w.number(x);

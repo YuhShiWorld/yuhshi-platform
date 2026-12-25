@@ -4,7 +4,8 @@
  * own screen; YuhHop (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
  * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
  */
-import { useEffect, useState } from 'react';
+import { useLoaded } from '../components/CouldntLoad';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
@@ -42,10 +43,7 @@ export function World({ nav }: { nav: Navigate }) {
   const reduced = useReducedMotion();
   const largeTitle = useLargeTitle();
   const { list } = useExchanges();
-  const [stamps, setStamps] = useState<Stamp[] | null>(null);
-  useEffect(() => {
-    void session.api.get<{ stamps: Stamp[] }>('/v1/passport').then((r) => setStamps(r.ok ? r.data.stamps : []));
-  }, [session]);
+  const { data: stamps, failed } = useLoaded(useCallback(() => session.api.get<{ stamps: Stamp[] }>('/v1/passport'), [session]), (d) => d.stamps);
 
   const name = snap.me?.displayName;
   const greeting = w.t(`home.greeting.${partOfDay(new Date().getHours())}`, { name: name ?? '' });
@@ -127,7 +125,7 @@ export function World({ nav }: { nav: Navigate }) {
           <Icon name="passport" color={colors.brand.onFill} />
           <Text variant="heading.card" color={colors.brand.onFill}>{w.t('world.passport')}</Text>
         </View>
-        {countries === null ? (
+        {failed ? <Text variant="body.secondary" color={colors.brand.onFill} testID="home-passport-problem">{w.t('home.couldntLoad')}</Text> : countries === null ? (
           <Skeleton shape="text" rows={2} />
         ) : countries.length ? (
           <>

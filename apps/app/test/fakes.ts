@@ -8,12 +8,15 @@ import { now } from '@yuhshi/registers/now';
  * Reaching a call waits for the matching poll, which runs once every `signalPollMs` (1 s), the same as Testing
  * Library's default wait; under a busy test run the poll can land just after it. Wait for up to three polls instead.
  */
+const parted = (p: string): [string, string] => [p.split(/[?#]/)[0]!, /\?[^#]*/.exec(p)?.[0] ?? ''];
 export const CALL_WAIT = { timeout: now.calls.signalPollMs * 3 };
 
 export interface FakeDevice extends Platform {
   prefsMap: Map<string, string>;
   store: MemoryStore;
   pathNow: string;
+  /** "?id=…" after the path. */
+  searchNow: string;
   hash: Record<string, string>;
   query: Record<string, string>;
   opened: string[];
@@ -32,7 +35,8 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
     kind: 'web',
     prefsMap,
     store,
-    pathNow: init.path ?? '/',
+    pathNow: parted(init.path ?? '/')[0],
+    searchNow: parted(init.path ?? '/')[1],
     hash: {},
     query: {},
     opened: [],
@@ -73,8 +77,9 @@ export function fakeDevice(api: FakeApi, init: { path?: string; prefs?: Record<s
     passkeysSupported: () => false,
     location: {
       path: () => d.pathNow,
-      push: (p) => void (d.pathNow = p),
-      replace: (p) => void (d.pathNow = p.split(/[?#]/)[0]!),
+      search: () => d.searchNow,
+      push: (p) => void ([d.pathNow, d.searchNow] = parted(p)),
+      replace: (p) => void ([d.pathNow, d.searchNow] = parted(p)),
       onPop(cb) {
         pops.add(cb);
         return () => pops.delete(cb);
@@ -101,6 +106,8 @@ export interface FakeApi {
   handle(url: string, init?: RequestInit): Promise<Response>;
   calls: Array<{ method: string; path: string; body: unknown }>;
   signedIn: boolean;
+  /** Addresses that fail (the server is there, but answers with an error). */
+  down?: RegExp | null;
   user: { userId: string; username: string | null; displayName: string | null };
   ageChecked: boolean;
   ops: Array<{ opId: string; type: string }>;
@@ -258,6 +265,9 @@ export function fakeApi(): FakeApi {
       const body = init?.body ? (typeof init.body === 'string' ? JSON.parse(init.body) : init.body) : undefined;
       api.calls.push({ method, path: u.pathname + u.search, body });
       const p = u.pathname;
+      if (api.down?.test(p)) return json(500, { ok: false, error: { code: 'server', message: null } });
+      if (method === 'GET' && p === '/v1/me/phrases') return json(200, { ok: true, phrases: [] });
+      if (method === 'GET' && p === '/v1/pub/live') return json(200, { ok: true, live: [] });
       if (p === '/v1/recover/code') {
         if (body.code !== 'ABCD-EFGH') return json(400, { ok: false, code: 'invalid', field: 'code', message: "That code didn't work." });
         api.signedIn = true;

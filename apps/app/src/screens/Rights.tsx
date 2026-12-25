@@ -1,3 +1,4 @@
+import { CouldntLoad } from '../components/CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -32,10 +33,12 @@ export function RegisterMusic() {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [songs, setSongs] = useState<Song[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
     const r = await session.api.get<{ songs: Song[] }>('/v1/rights/songs');
-    setSongs(r.ok ? r.data.songs : []);
+    setFailed(!r.ok);
+    if (r.ok) setSongs(r.data.songs);
   }, [session]);
   useEffect(() => {
     void load();
@@ -107,7 +110,7 @@ export function RegisterMusic() {
       <Section title={w.t('rights.mine')}>
         {songs === null ? (
           <Padded>
-            <Skeleton shape="list" rows={2} />
+            {failed ? <CouldntLoad onRetry={() => void load()} testID="rights-no-load" /> : <Skeleton shape="list" rows={2} />}
           </Padded>
         ) : songs.length ? (
           songs.map((s) => (

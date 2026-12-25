@@ -1,4 +1,5 @@
 /** Offering an experience in YuhExplore, or changing one: what it is, for how many, what to have ready, and its first time. */
+import { BeingChanged } from '../components/BeingChanged';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -9,15 +10,18 @@ import { Banner, Button, Choice, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page } from '../components/Chrome';
 import { momentOf, WhenFields, type When } from '../components/WhenFields';
-import { editingExperience, openExperience, type ExperienceView } from '../explore-bus';
+import { experienceChanging, openExperience, type ExperienceView } from '../explore-bus';
 import { languageOptions, placeOptions } from '../lists';
 import type { Navigate } from './Shell';
 
 const NONE = '__none';
 
 export function ExperienceEdit({ nav }: { nav: Navigate }) {
+  return <BeingChanged what={experienceChanging} path={(id) => `/v1/explore/experiences/${id}`} pick={(d: { experience: ExperienceView }) => d.experience}>{(was) => <ExperienceForm nav={nav} was={was} />}</BeingChanged>;
+}
+
+function ExperienceForm({ nav, was }: { nav: Navigate; was: ExperienceView | null }) {
   const { w, session, snap } = useApp();
-  const [was] = useState(() => editingExperience);
   const [title, setTitle] = useState(was?.title ?? '');
   const [about, setAbout] = useState(was?.about ?? '');
   const [kind, setKind] = useState<string | null>(was?.kind ?? null);

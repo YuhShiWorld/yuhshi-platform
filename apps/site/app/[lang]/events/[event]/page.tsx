@@ -78,7 +78,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
         {e.about ? e.about.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>) : null}
         {e.ended ? null : (
           <div className="row">
-            <a className="button primary" href={`https://app.yuhshi.com${inApp(e)}?id=${e.id}`}>Open in YuhShi</a>
+            <a className="button primary" href={inApp(e)}>Open in YuhShi</a>
             <a className="button secondary" href={`${eventPath(e, lang)}/calendar`} download>Add to calendar</a>
           </div>
         )}

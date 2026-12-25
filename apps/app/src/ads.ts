@@ -1,4 +1,6 @@
 /** YuhAds in the app (registers/ads.v1.json): what the server sends, which ad is open, and its words. */
+import { idPrefixes } from '@yuhshi/contracts';
+import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
 import { visitAllows, visitApart, type AdFormat, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
@@ -49,6 +51,9 @@ export type { HouseCard } from '@yuhshi/registers/ads';
 
 let org: string | null = null;
 let ad: string | null = null;
+const orgPart = [idPrefixes.org, () => org, (id: string) => (org = id)] as const;
+keepsThing('ads.home', severalThings({ org: orgPart }));
+keepsThing('ads.edit', severalThings({ id: ['adv', () => ad, (id) => (ad = id)], org: orgPart }));
 export const adsOrg = () => org;
 export const chosenAd = () => ad;
 export function openAds(nav: Navigate, orgId: string): void {

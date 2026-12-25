@@ -2,6 +2,7 @@
  * YuhStore in the app: what the server sends, which app is open, and its words. What an app can use, its price and
  * whether it runs are always the server's answers (apps/api/src/modules/store.ts).
  */
+import { keepsThing, oneThing } from './thing-address';
 import type { FileCheck } from './components/MarketFileCheck';
 import { Platform } from 'react-native';
 import { idPrefixes } from '@yuhshi/contracts';
@@ -35,9 +36,11 @@ export type MadeApp = {
 };
 export type Developer = { ageChecked: boolean; rulesRead: boolean; name: string | null; paused: string | null; verified: boolean; maySell: boolean };
 
-let app: string | null = fromLink('/market/app', idPrefixes.app);
+let app: string | null = null;
+keepsThing('discover.store-app', oneThing(idPrefixes.app, () => app, (id) => (app = id)));
 let run: { id: string; name: string; trying: boolean; two?: boolean } | null = null;
 let making: string | null = null;
+keepsThing('discover.store-edit', oneThing(idPrefixes.app, () => making, (id) => (making = id)));
 export const chosenApp = () => app;
 export const runningApp = () => run;
 export const chosenMade = () => making;

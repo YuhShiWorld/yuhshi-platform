@@ -1084,4 +1084,11 @@ export const m4En = {
   "notifications.setting.kin-reply": "YuhReplies in YuhKin",
   "notifications.settingHint.kin-reply": "When someone answers your post or YuhReply in a group you're in.",
   "notifications.open.kin-reply": "Opens the post in its group",
+  "day.down": "YuhShi can't answer just now. The countdown still works; try again in a moment.",
+  "kin.moreNoLoad": "Groups that members made couldn't load.",
+  "thing.noLoad": "This couldn't load. Check your connection and try again.",
+  "shared.opening": "Opening…",
+  "shared.gone": "This isn't here any more",
+  "shared.goneBody": "It was removed, its 24 hours are over, or it isn't shared with you.",
+  "thing.gone": "This isn't here any more. Go back to find it again.",
 } as const;

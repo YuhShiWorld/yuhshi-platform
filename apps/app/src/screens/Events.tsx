@@ -4,6 +4,10 @@
  * minutes before, and an event room. Upcoming, Going and Hosting; one page per event; a host form. No public numbers:
  * only the host sees how many are going and how many came.
  */
+import { changes, keepsThing } from '../thing-address';
+import { idPrefixes } from '@yuhshi/contracts';
+import { BeingChanged } from '../components/BeingChanged';
+import { CouldntLoad } from '../components/CouldntLoad';
 import { HeldRoom } from '../calls/held';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform, View } from 'react-native';
@@ -36,17 +40,19 @@ export { chosenEventId, eventWhen, openEvent, type EventView } from '../event-bu
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
-/** An event id in the web address (from a public event page's Open in YuhShi), checked before use. */
-export function eventFromAddress(): string | null {
-  if (typeof window === 'undefined' || !window.location) return null;
-  const id = new URLSearchParams(window.location.search).get('id');
-  return id && /^yev_[0-9A-HJKMNP-TV-Z]{26}$/.test(id) ? id : null;
-}
-let editing: EventView | null = null;
+const eventChanging = changes<EventView>('world.event-new', idPrefixes.yuhEvent);
 // Hosting for a YuhSpace: its events are for its members only.
 let inSpace: string | null = null;
+keepsThing('world.event-new', {
+  get: (): Record<string, string> | null => (eventChanging.id() ? { id: eventChanging.id()! } : inSpace ? { space: inSpace } : null),
+  set: (words) => {
+    const [id, inside] = [words.get('id') ?? '', words.get('space') ?? ''];
+    if (/^yev_[A-Za-z0-9]{1,40}$/.test(id)) eventChanging.chooseId(id);
+    else if (/^spc_[A-Za-z0-9]{1,40}$/.test(inside)) inSpace = inside;
+  },
+});
 export function hostInSpace(nav: Navigate, spaceId: string): void {
-  editing = null;
+  eventChanging.choose(null);
   inSpace = spaceId;
   nav.open('world.event-new');
 }
@@ -72,25 +78,23 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
   const [list, setList] = useState<EventView[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const places = useMemo(() => [{ value: EVERYWHERE, label: w.t('world.everywhere') }, ...placeOptions(w, w.lang)], [w]);
-  useEffect(() => {
+  const load = useCallback(() => {
     setList(null);
     setProblem(null);
     const q = `/v1/events?view=${view}${view === 'upcoming' && where !== EVERYWHERE ? `&place=${where}` : ''}`;
     void session.api.get<{ events: EventView[] }>(q).then((r) => {
       if (r.ok) setList(r.data.events);
-      else {
-        setList([]);
-        setProblem(r.kind === 'offline' ? w.t('events.offline') : (r.message ?? w.t('common.somethingWrong')));
-      }
+      else setProblem(r.kind === 'offline' ? w.t('events.offline') : (r.message ?? w.t('common.somethingWrong')));
     });
   }, [view, where, session, w]);
+  useEffect(load, [load]);
   return (
     <Page testID="screen-world.events">
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.md }}>
           <Text variant="body.secondary" tone="secondary">{w.t('events.intro')}</Text>
           {/* A form's main button keeps its fill (rule 30). */}
-          <Button fullWidth icon="add" label={w.t('events.host')} onPress={() => { editing = null; inSpace = null; nav.open('world.event-new'); }} testID="events-host" />
+          <Button fullWidth icon="add" label={w.t('events.host')} onPress={() => { eventChanging.choose(null); inSpace = null; nav.open('world.event-new'); }} testID="events-host" />
           <Choice
             label={w.t('events.show')}
             value={view}
@@ -107,10 +111,10 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
           {view === 'upcoming' ? (
             <Choice first={[EVERYWHERE]} label={w.t('world.from')} value={where} onChange={setWhere} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="events-where" />
           ) : null}
-          {problem ? <Banner tone="info" icon="offline" message={problem} testID="events-problem" /> : null}
+          {problem ? <CouldntLoad onRetry={load} message={problem} testID="events-problem" /> : null}
         </View>
       </Padded>
-      {list === null ? (
+      {list === null ? problem ? null : (
         <Padded>
           <Skeleton shape="list" rows={3} />
         </Padded>
@@ -142,7 +146,7 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
 export function EventPage({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
   // Chosen in the app, or opened from its public page on yuhshi.com (app.yuhshi.com/world/events/event?id=…).
-  const id = chosenEventId() ?? eventFromAddress();
+  const id = chosenEventId();
   const [ev, setEv] = useState<EventView | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -152,7 +156,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
   const load = useCallback(() => {
-    if (!id) return;
+    if (!id) return setProblem(w.t('thing.gone'));
     void session.api.get<{ event: EventView }>(`/v1/events/${id}`).then((r) => {
       if (r.ok) setEv(r.data.event);
       else setProblem(r.kind === 'offline' ? w.t('events.offline') : (r.message ?? w.t('common.somethingWrong')));
@@ -244,7 +248,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
   if (!ev)
     return (
       <Page testID="screen-world.event">
-        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} testID="event-problem" /> : <Skeleton shape="record" />}</Padded>
+        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} {...(id ? { action: { label: w.t('common.tryAgain'), onPress: () => { setProblem(null); load(); } } } : {})} testID="event-problem" /> : <Skeleton shape="record" />}</Padded>
       </Page>
     );
   const when = eventWhen(w, ev.startsAt);
@@ -270,7 +274,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
               {ev.live || ev.canOpen ? <Button fullWidth icon="live" label={w.t(ev.live ? 'events.backIn' : 'events.open')} loading={busy === 'enter'} onPress={() => void enter()} testID="event-open" /> : <Text variant="body.secondary" tone="secondary" testID="event-opens">{w.t('events.opensAt', { minutes: E.hostOpensMinutesBefore })}</Text>}
               {ev.live ? null : (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                  <Button size="sm" variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { editing = ev; inSpace = ev.spaceId; nav.open('world.event-new'); }} testID="event-change" />
+                  <Button size="sm" variant="secondary" icon="edit" label={w.t('events.change')} onPress={() => { eventChanging.choose(ev); inSpace = ev.spaceId; nav.open('world.event-new'); }} testID="event-change" />
                   <Button size="sm" variant="secondary" icon="close" label={w.t('events.cancel')} onPress={() => setSheet('cancel')} testID="event-cancel" />
                   <Button size="sm" variant="secondary" icon="photo" label={w.t(ev.cover ? 'events.coverChange' : 'events.coverAdd')} loading={busy === 'cover'} onPress={() => void chooseCover()} testID="event-cover-choose" />
                   {ev.cover ? <Button size="sm" variant="secondary" icon="delete" label={w.t('events.coverRemove')} onPress={() => void removeCover()} testID="event-cover-remove" /> : null}
@@ -345,9 +349,12 @@ export function EventPage({ nav }: { nav: Navigate }) {
 
 /** Host an event, or change one: what, when (in your own time), how long, where from, in what language and for whom. */
 export function HostEvent({ nav }: { nav: Navigate }) {
+  return <BeingChanged what={eventChanging} path={(id) => `/v1/events/${id}`} pick={(d: { event: EventView }) => d.event}>{(was) => <EventForm nav={nav} was={was} />}</BeingChanged>;
+}
+
+function EventForm({ nav, was }: { nav: Navigate; was: EventView | null }) {
   const { w, session } = useApp();
-  const was = editing;
-  const spaceId = inSpace;
+  const spaceId = was ? was.spaceId : inSpace;
   const start = was ? new Date(was.startsAt) : null;
   const [title, setTitle] = useState(was?.title ?? '');
   const [about, setAbout] = useState(was?.about ?? '');
@@ -396,7 +403,7 @@ export function HostEvent({ nav }: { nav: Navigate }) {
     const r = was ? await session.api.put<{ event: EventView }>(`/v1/events/${was.id}`, body) : await session.api.post<{ event: EventView }>('/v1/events', body);
     setBusy(false);
     if (r.ok && r.data.event) {
-      editing = null;
+      eventChanging.choose(null);
       inSpace = null;
       chooseEvent(r.data.event.id);
       nav.back();

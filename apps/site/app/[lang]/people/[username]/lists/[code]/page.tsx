@@ -59,7 +59,7 @@ export default async function List({ params }: { params: Promise<{ lang: string;
         <p>The videos in this list are only shown inside {company.name}.</p>
       )}
       <p>
-        <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}`}>
+        <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}/lists/${code}`}>
           Open in {company.name}
         </a>{' '}
         <a href={siteHome(lang)}>Get {company.name}</a>

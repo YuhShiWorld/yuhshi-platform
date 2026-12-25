@@ -1,6 +1,6 @@
 /** What YuhExplore's screens tell each other: which experience is open, the place asked for, and the one being changed. */
-import { addressNow } from './address-now';
-import { isId } from '@yuhshi/contracts';
+import { changes, keepsThing, oneThing } from './thing-address';
+import { idPrefixes } from '@yuhshi/contracts';
 import type { ExploreAudience } from '@yuhshi/registers/explore';
 import type { Teacher } from './learn-bus';
 import type { Navigate } from './screens/Shell';
@@ -17,15 +17,10 @@ export type ExperienceView = {
 let chosen: string | null = null;
 let place: string | null = null;
 /** The experience being changed; null is a new one. */
-export let editingExperience: ExperienceView | null = null;
+export const experienceChanging = changes<ExperienceView>('explore.edit', idPrefixes.experience);
 
-export function chosenExperience(): string | null {
-  if (chosen) return chosen;
-  const at = addressNow();
-  if (!at) return null;
-  const id = new URLSearchParams(at.search).get('id');
-  return id && isId(id, 'experience') ? id : null;
-}
+export const chosenExperience = (): string | null => chosen;
+keepsThing('explore.experience', oneThing(idPrefixes.experience, chosenExperience, (id) => (chosen = id)));
 export function openExperience(nav: Navigate, id: string): void {
   chosen = id;
   nav.open('explore.experience');
@@ -42,6 +37,6 @@ export function placeAsked(): string | null {
   return p;
 }
 export function editExperience(nav: Navigate, x: ExperienceView | null): void {
-  editingExperience = x;
+  experienceChanging.choose(x);
   nav.open('explore.edit');
 }
