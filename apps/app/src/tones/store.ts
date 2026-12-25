@@ -6,8 +6,12 @@
 import { storageItem } from '@yuhshi/registers';
 import { isTone, notice, type NoticeGroup, type Tone } from '@yuhshi/registers/notice';
 import type { ToneEdit } from './edit';
+import { fromKept, keptSize, toKept, type KeptFile } from '../kept-file';
 
 export type OwnSound = { id: string; owner: string; name: string; seconds: number; at: number; edit: ToneEdit; beats: number[]; shape: number[]; /** The chosen file, to edit again; not kept when the space is short. */ file: Blob | null; made: Blob };
+/** As it lies in the browser's database (kept-file.ts). */
+type Stored = Omit<OwnSound, 'file' | 'made'> & { file: KeptFile | Blob | null; made: KeptFile | Blob };
+const whole = (s: Stored): OwnSound => ({ ...s, file: s.file && fromKept(s.file), made: fromKept(s.made) });
 /** For each group: a word, or a sound of your own by its id. */
 export type Choice = { tone: Tone; own?: string };
 export type Choices = Partial<Record<NoticeGroup, Choice>>;
@@ -43,20 +47,21 @@ async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObject
   }
 }
 
-export const listSounds = async (owner: string): Promise<OwnSound[]> => (canKeep() && owner ? (await run<OwnSound[]>('sounds', 'readonly', (s) => s.getAll())).filter((x) => x.owner === owner).sort((a, b) => b.at - a.at) : []);
-const bytes = (s: OwnSound) => s.made.size + (s.file?.size ?? 0);
+export const listSounds = async (owner: string): Promise<OwnSound[]> => (canKeep() && owner ? (await run<Stored[]>('sounds', 'readonly', (s) => s.getAll())).filter((x) => x.owner === owner).map(whole).sort((a, b) => b.at - a.at) : []);
+const bytes = (s: OwnSound | Stored) => keptSize(s.made) + (s.file ? keptSize(s.file) : 0);
 /** Keeps a sound within its space (registers/storage.v1.json); the chosen file goes first. False: no room for it. */
 export async function keepSound(s: OwnSound, lite: boolean): Promise<boolean> {
   const item = storageItem('yuh_sounds')!;
   const most = lite ? item.sizeBudgetLite : item.sizeBudget;
-  const used = (await run<OwnSound[]>('sounds', 'readonly', (x) => x.getAll())).filter((x) => x.id !== s.id).reduce((n, x) => n + bytes(x), 0);
+  const used = (await run<Stored[]>('sounds', 'readonly', (x) => x.getAll())).filter((x) => x.id !== s.id).reduce((n, x) => n + bytes(x), 0);
   if (used + s.made.size > most) return false;
-  await run('sounds', 'readwrite', (x) => x.put(used + bytes(s) > most ? { ...s, file: null } : s));
+  const stored: Stored = { ...s, made: await toKept(s.made), file: s.file && used + bytes(s) <= most ? await toKept(s.file) : null };
+  await run('sounds', 'readwrite', (x) => x.put(stored));
   return true;
 }
 export const getSound = async (owner: string, id: string): Promise<OwnSound | null> => {
-  const s = canKeep() ? await run<OwnSound | undefined>('sounds', 'readonly', (x) => x.get(id)) : undefined;
-  return s?.owner === owner ? s : null;
+  const s = canKeep() ? await run<Stored | undefined>('sounds', 'readonly', (x) => x.get(id)) : undefined;
+  return s?.owner === owner ? whole(s) : null;
 };
 export const mostSounds = (lite: boolean): number => (lite ? notice.sounds.own.mostLite : notice.sounds.own.most);
 

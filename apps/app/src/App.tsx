@@ -85,7 +85,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
     if (RNPlatform.OS === 'web') loadOwnFonts(reads.split(' '), light);
   }, [reads, light]);
   return (
-    <ThemeProvider preference={app.prefs.theme} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} menuPins={menuPins}>
+    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} menuPins={menuPins}>
       <Root ready={ready} />
     </ThemeProvider>
   );

@@ -6,6 +6,7 @@ import { placeByCode, reportReason, safety } from '@yuhshi/registers';
 import { now as NOW } from '@yuhshi/registers/now';
 import { minutesUsed, planCanGoLive, pub as P, type PubAudience } from '@yuhshi/registers/pub';
 import { requireSession } from '../auth';
+import { noRoomFor } from '../kept-files';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { isCountryCode } from '@yuhshi/geo';
@@ -537,6 +538,9 @@ export function pubModule(ctx: AppContext) {
       if (!m) return reply;
       const r = await ownReplay(req.params.id, m);
       if (!r || r.replay_status !== 'ready') return fail(reply, 'notFound', 'There is nothing here.');
+      // Kept for good, it counts as storage (registers/kept-files.v1.json).
+      const full = r.replay_until ? await noRoomFor(ctx, m.id, Number((await db.query<{ n: number | string | null }>('SELECT replay_bytes AS n FROM pub_streams WHERE id = $1', [r.id]))[0]?.n ?? 0)) : null;
+      if (full) return fail(reply, 'conflict', full, { field: 'storage' });
       await db.query('UPDATE pub_streams SET replay_until = NULL WHERE id = $1', [r.id]);
       return reply.send({ ok: true });
     });
@@ -637,7 +641,7 @@ export async function checkPubReplays(ctx: AppContext): Promise<{ checked: numbe
       await ctx.files.put(key, seen.clean, 'video/mp4');
       if (s.replay_key !== key) await ctx.files.remove(s.replay_key!);
       await checkSound(ctx.db, now, s.id, s.host_id, seen.print);
-      await ctx.db.query("UPDATE pub_streams SET replay_status = 'ready', replay_key = $2, replay_seconds = $3, replay_until = $4 WHERE id = $1", [s.id, key, Math.round(seen.info.seconds), new Date(now.getTime() + P.replay.keptDays * DAY).toISOString()]);
+      await ctx.db.query("UPDATE pub_streams SET replay_status = 'ready', replay_key = $2, replay_seconds = $3, replay_until = $4, replay_bytes = $5 WHERE id = $1", [s.id, key, Math.round(seen.info.seconds), new Date(now.getTime() + P.replay.keptDays * DAY).toISOString(), seen.clean.length]);
     }
     checked += 1;
   }

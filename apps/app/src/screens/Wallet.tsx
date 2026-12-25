@@ -162,6 +162,8 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
         <Row icon="rail-gift" title={w.t('giftShop.title')} detail={w.t('giftShop.row')} onPress={() => nav.open('profile.gifts')} testID="wallet-gift-shop" />
         <Row icon="pay-bank" title={w.t('payouts.title')} detail={w.t('payouts.row')} onPress={() => nav.open('profile.getting-paid')} testID="wallet-getting-paid" />
         <Row icon="pay-receipt" title={w.t('receipts.title')} detail={w.t('receipts.row')} onPress={() => nav.open('profile.receipts')} testID="wallet-receipts" />
+        <Row icon="yuh-pass" title={planNames.addon.giftPass} detail={w.t('giftPass.row')} onPress={() => nav.open('profile.gift-pass')} testID="wallet-gift-pass" />
+        <Row icon="storage" title={w.t('kept.title')} detail={w.t('kept.row')} onPress={() => nav.open('profile.kept')} testID="wallet-storage" />
         {planIncludes(data.plan, 'plus') ? <Row icon="live" title={planNames.addon.liveHours} detail={w.t('wallet.hoursRow')} onPress={() => void buy({ kind: 'hours', id: 'liveHours' })} testID="wallet-hours" /> : null}
       </Section>
       <Section title={w.t('wallet.howTitle')}>

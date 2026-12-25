@@ -6,6 +6,7 @@ import { meet } from '@yuhshi/registers/meet';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, roundReach, shapeAt, shapeOf, shapesOf, tapShare, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { raised } from '../ad-limits';
 import { AD, adById, adPicture, cardsOf, whoCode as whoOf, checkAd, countResult, countShow, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
 import { labelsForText } from '@yuhshi/scan';
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
@@ -80,7 +81,7 @@ export function adsModule(ctx: AppContext) {
         video: a.video_id ? { id: a.video_id, title: moving?.title ?? null, seconds: moving?.seconds ?? 0, live: moving?.live ?? false } : null,
         picture: pic && pic.status !== 'refused' && pic.status !== 'escalated' ? pic.id : null, pictureRefused: pic?.status === 'refused',
         missing: missing(a, !!pic && pic.status !== 'refused', cards.map((c, i) => ({ ...c, pictured: !!cardPics[i] && cardPics[i]!.status !== 'refused' }))),
-        campaign: camp ? { id: camp.id, name: camp.name, goal: camp.goal, dailyCents: camp.daily_cents } : null, setId: a.set_id,
+        campaign: camp ? { id: camp.id, name: camp.name, goal: camp.goal, dailyCents: camp.daily_cents } : null, bring: a.bring_id, setId: a.set_id,
         places: a.places, days: a.days, hours: a.hours, cap: a.cap, avoid: a.avoid, button: a.button, fields: a.fields, questions: a.questions, privacyUrl: a.privacy_url,
         cards: cards.map((c, i) => ({ id: c.id, n: c.n, headline: c.headline, thing: c.thing_kind ? { kind: c.thing_kind, id: c.thing_id } : null, link: c.link, picture: cardPics[i] && cardPics[i]!.status !== 'refused' && cardPics[i]!.status !== 'escalated' ? cardPics[i]!.id : null })),
         shapes, test: twin ? { other: twin, isB: !!a.test_of, keep: a.test_keep, won: a.test_won } : null,
@@ -108,7 +109,7 @@ export function adsModule(ctx: AppContext) {
         await db.query('UPDATE ads SET campaign_id = $2, set_id = $3 WHERE id = $1', [o.id, cid, sid]);
       }
       const rows = await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.org_id = $1 AND a.state <> 'gone' ORDER BY a.created_at DESC, a.id DESC`, [m.orgId]);
-      const campaigns = await db.query<{ id: string; name: string; goal: AdGoal; daily_cents: number | null; paused: boolean }>('SELECT id, name, goal, daily_cents, paused FROM ad_campaigns WHERE org_id = $1 ORDER BY created_at DESC, id DESC', [m.orgId]);
+      const campaigns = await db.query<{ id: string; name: string; goal: AdGoal; daily_cents: number | null; paused: boolean; bring_kind: string | null; bring_thing: string | null }>('SELECT id, name, goal, daily_cents, paused, bring_kind, bring_thing FROM ad_campaigns WHERE org_id = $1 ORDER BY created_at DESC, id DESC', [m.orgId]);
       const sets = await db.query<{ id: string; campaign_id: string; name: string }>('SELECT s.id, s.campaign_id, s.name FROM ad_sets s JOIN ad_campaigns c ON c.id = s.campaign_id WHERE c.org_id = $1 ORDER BY s.created_at, s.id', [m.orgId]);
       const t = (await db.query<{ views: string | number; clicks: string | number; milli: string | number; done: string | number }>('SELECT coalesce(sum(d.done), 0) AS done, coalesce(sum(d.views), 0) AS views, coalesce(sum(d.clicks), 0) AS clicks, coalesce(sum(d.milli), 0) AS milli FROM ad_days d JOIN ads a ON a.id = d.ad_id WHERE a.org_id = $1 AND d.day >= $2::date', [m.orgId, from]))[0]!;
       // One person counts once for each ad: codes of two ads can't be compared, on purpose.
@@ -122,7 +123,7 @@ export function adsModule(ctx: AppContext) {
         totals: { spentCents: Math.round(cents), reached: few(reached), clicks: Number(t.clicks), costPerResultCents: results ? Math.round(cents / results) : null },
         money: { leftCents: Math.floor(bal.leftMilli / MILLI), backCents: bal.backCents }, leastDaily: leastDaily(m.band), test: ctx.environment === 'test',
         ads: await Promise.all(rows.map((a) => view(a, m.userId))),
-        campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, goal: c.goal, dailyCents: c.daily_cents, paused: c.paused, sets: sets.filter((x) => x.campaign_id === c.id).map((x) => ({ id: x.id, name: x.name })) })),
+        campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, goal: c.goal, dailyCents: c.daily_cents, paused: c.paused, bring: c.bring_kind ? { kind: c.bring_kind, id: c.bring_thing } : null, sets: sets.filter((x) => x.campaign_id === c.id).map((x) => ({ id: x.id, name: x.name })) })),
       });
     });
 
@@ -333,6 +334,7 @@ export function adsModule(ctx: AppContext) {
       const bid = b.bidCents === undefined ? (payBy === a.pay_by ? a.bid_cents : lowestCents(payBy)) : b.bidCents;
       if (!whole(bid) || bid < lowestCents(payBy) || bid > highestCents(payBy)) return bad(`The price can be $${(lowestCents(payBy) / 100).toFixed(2)} to $${(highestCents(payBy) / 100).toFixed(2)}.`, 'bidCents');
       const daily = b.dailyCents === undefined ? a.daily_cents : b.dailyCents;
+      if (a.bring_id && b.dailyCents !== undefined && daily !== a.daily_cents) return bad('All its formats share one amount. Change it in the ad’s settings.', 'dailyCents');
       if (!whole(daily) || (daily < leastDaily(x.band) && daily !== a.daily_cents) || daily > L.dailyMaxCents) return bad(`An ad can use from $${(leastDaily(x.band) / 100).toFixed(2)} a day.`, 'dailyCents');
       Object.assign(set, { pay_by: payBy, bid_cents: bid, daily_cents: daily });
       const today = dayOf(ctx.now());
@@ -355,6 +357,7 @@ export function adsModule(ctx: AppContext) {
       const x = await forAd(req, reply);
       if (!x) return reply;
       const said = await change(x, req.body ?? {});
+      if (!said && Number(req.body?.dailyCents) > x.ad.daily_cents) await raised(db, x.ad.org_id!, x.userId);
       return said ? fail(reply, 'invalid', said.message, { field: said.field }) : send(reply, x.ad.id, x.userId);
     });
 
@@ -411,12 +414,14 @@ export function adsModule(ctx: AppContext) {
       const now = ctx.now().toISOString();
       await db.query("UPDATE ads SET state = 'checking', reason = NULL, note = NULL, sent_at = $2, updated_at = $2 WHERE id = $1", [a.id, now]);
       await settleAd(ctx, (await adById(db, a.id))!);
+      await raised(db, a.org_id!, x.userId);
       return send(reply, a.id, x.userId);
     });
     app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/ads/:id/pause', async (req, reply) => {
       const x = await forAd(req, reply);
       if (!x) return reply;
       await db.query('UPDATE ads SET paused = $2 WHERE id = $1', [x.ad.id, req.body?.on === true]);
+      if (req.body?.on !== true) await raised(db, x.ad.org_id!, x.userId);
       return send(reply, x.ad.id, x.userId);
     });
     app.delete<{ Params: { id: string } }>('/v1/ads/:id', async (req, reply) => {
@@ -449,6 +454,7 @@ export function adsModule(ctx: AppContext) {
       await db.query('INSERT INTO ad_campaigns (id, org_id, name, goal, daily_cents, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)', [id, m.orgId, name, b.goal, daily, now.toISOString()]);
       const set = newId('adSet', now.getTime());
       await db.query('INSERT INTO ad_sets (id, campaign_id, name, created_at) VALUES ($1, $2, $3, $4)', [set, id, name, now.toISOString()]);
+      if (daily) await raised(db, m.orgId, m.userId);
       return reply.status(201).send({ ok: true, id, set });
     });
     async function campaignFor(req: FastifyRequest, reply: FastifyReply, id: string) {
@@ -468,8 +474,15 @@ export function adsModule(ctx: AppContext) {
       if (b.dailyCents !== undefined) {
         const d = b.dailyCents;
         if (d !== null && (!Number.isInteger(d) || (d as number) < leastDaily(x.band) || (d as number) > L.dailyMaxCents)) return fail(reply, 'invalid', `A campaign can use from $${(leastDaily(x.band) / 100).toFixed(2)} a day.`, { field: 'dailyCents' });
+        // One ad over several formats always has its shared amount, and every format follows it.
+        const was = (await db.query<{ bring_kind: string | null; daily_cents: number | null }>('SELECT bring_kind, daily_cents FROM ad_campaigns WHERE id = $1', [x.campaignId]))[0];
+        const one = was?.bring_kind;
+        if (d === null || (d as number) > (was?.daily_cents ?? 0)) await raised(db, x.orgId, x.userId);
+        if (one && d === null) return fail(reply, 'invalid', 'Choose what all its formats share a day.', { field: 'dailyCents' });
         await db.query('UPDATE ad_campaigns SET daily_cents = $2 WHERE id = $1', [x.campaignId, d]);
+        if (one) await db.query("UPDATE ads SET daily_cents = $2 WHERE bring_id = $1 AND state <> 'gone'", [x.campaignId, d]);
       }
+      if (b.paused === false) await raised(db, x.orgId, x.userId);
       if (typeof b.paused === 'boolean') await db.query('UPDATE ad_campaigns SET paused = $2 WHERE id = $1', [x.campaignId, b.paused]);
       await db.query('UPDATE ad_campaigns SET updated_at = $2 WHERE id = $1', [x.campaignId, ctx.now().toISOString()]);
       return reply.send({ ok: true });
@@ -976,10 +989,11 @@ export function adsModule(ctx: AppContext) {
         }
         items.push({
           id: a.id, business: a.org, maker: a.maker_id ? (who.get(a.maker_id)?.username ?? null) : null, name: a.name, format: a.format, headline: a.headline, words: a.words, video: a.video_id, tag: a.tag, reward: a.reward, lang: a.lang, subject: a.subject, searchWords: a.search_words, link: a.link, thing: thing ? { kind: a.thing_kind, title: thing.title } : null,
-          countries: a.countries, topics: a.topics, checks: a.checks, state: a.state, sentAt: a.sent_at ? new Date(a.sent_at).toISOString() : null, picture: pic && pic.status !== 'escalated' && pic.status !== 'refused' ? pic.id : null, pictureHeld: pic?.status === 'held', reports, canAct: !role,
+          countries: a.countries, topics: a.topics, checks: a.checks, state: a.state, sentAt: a.sent_at ? new Date(a.sent_at).toISOString() : null, picture: pic && pic.status !== 'escalated' && pic.status !== 'refused' ? pic.id : null, pictureHeld: pic?.status === 'held', reports, canAct: !role, together: a.bring_id ? rows.filter((r) => r.bring_id === a.bring_id && r.state === 'team').length : 0,
           cards, button: a.button, fields: a.fields ?? [], questions: (a.questions ?? []).map((q) => q.q), privacyUrl: a.privacy_url,
         });
       }
+      // One ad over several formats: its other formats that wait too can be approved in the same step.
       const steps = await db.query<{ ad_id: string; did: string; reason: string | null; note: string | null; by_id: string | null; at: string | Date }>('SELECT ad_id, did, reason, note, by_id, at FROM ad_decisions ORDER BY id DESC LIMIT 30');
       const by = await people(db, steps.map((s) => s.by_id).filter((x): x is string => !!x), ctx.now());
       return { ok: true, items, running, reasons: REASONS, steps: steps.map((s) => ({ id: s.ad_id, did: s.did, reason: s.reason, note: s.note, by: s.by_id ? (by.get(s.by_id)?.username ?? null) : null, at: new Date(s.at).toISOString() })) };
@@ -1003,7 +1017,7 @@ export function adsModule(ctx: AppContext) {
       const v = (await db.query<{ copies: { main: { key: string; type: string } } }>('SELECT v.copies FROM ads a JOIN video_posts v ON v.id = a.video_id AND v.owner_id = a.maker_id WHERE a.id = $1 AND v.removed_at IS NULL', [req.params.id]))[0];
       return (v ? await serveStored(req, reply, ctx.files, v.copies.main.key, v.copies.main.type) : null) ?? none(reply) ?? reply;
     });
-    app.post<{ Params: { id: string }; Body: { did?: unknown; reason?: unknown; note?: unknown } }>('/internal/v1/ads/:id', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { did?: unknown; reason?: unknown; note?: unknown; /** Every waiting format of the same ad. */ together?: unknown } }>('/internal/v1/ads/:id', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, ROLE);
       if (!staff) return reply;
       const a = await adById(db, req.params.id);
@@ -1014,18 +1028,27 @@ export function adsModule(ctx: AppContext) {
       if (did !== 'approve' && did !== 'decline') return fail(reply, 'invalid', 'Choose what to do.');
       if (did === 'decline' && !REASONS.includes(reason as string)) return fail(reply, 'invalid', 'Choose the reason.', { field: 'reason' });
       const now = ctx.now();
-      if (did === 'approve') {
-        // The rules a machine is sure of are not a person's to waive.
-        const { checks } = await checkAd(ctx, a);
-        if (checks.some((c) => c.state === 'fix')) return fail(reply, 'conflict', 'A check says this has to change first. Decline it with the reason.');
-        const pic = await adPicture(db, a.id);
-        if (pic?.status === 'checking') return fail(reply, 'conflict', 'Its picture is still being checked. Try again in a minute.');
-        await db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE (live_id = $1 OR live_id IN (SELECT id FROM ad_cards WHERE ad_id = $1)) AND kind = 'ad' AND status = 'held'", [a.id, now.toISOString()]);
-        await db.query("UPDATE ads SET state = 'running', checks = $2, reason = NULL, note = NULL, decided_at = $3, link_at = $3 WHERE id = $1", [a.id, JSON.stringify(checks.map((c) => ({ id: c.id, state: 'ok' }))), now.toISOString()]);
-      } else await db.query("UPDATE ads SET state = 'declined', reason = $2, note = $3, decided_at = $4 WHERE id = $1", [a.id, reason, note || null, now.toISOString()]);
-      await db.query('INSERT INTO ad_decisions (ad_id, did, reason, note, by_id, at) VALUES ($1, $2, $3, $4, $5, $6)', [a.id, did === 'decline' && a.state === 'running' ? 'stop' : did, did === 'decline' ? reason : null, note || null, staff, now.toISOString()]);
+      // The same words, photo and thing in several formats are read once; every format still passes its own checks.
+      const same = req.body?.together === true && a.bring_id ? (await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.bring_id = $1 AND a.id <> $2 AND a.state = 'team' ORDER BY a.created_at`, [a.bring_id, a.id])) : [];
+      const said = await decide(a);
+      if (said) return fail(reply, 'conflict', said);
+      let not = 0;
+      for (const x of same) if (await decide(x)) not += 1;
       if (a.maker_id) await notify(db, { userId: a.maker_id, kind: 'ad-answered', subject: `ad:${a.id}:${now.getTime()}`, now });
-      return reply.send(await desk(staff));
+      return reply.send({ ...(await desk(staff)), notDone: not });
+      async function decide(a: Ad): Promise<string | null> {
+        if (did === 'approve') {
+          // The rules a machine is sure of are not a person's to waive.
+          const { checks } = await checkAd(ctx, a);
+          if (checks.some((c) => c.state === 'fix')) return 'A check says this has to change first. Decline it with the reason.';
+          const pic = await adPicture(db, a.id);
+          if (pic?.status === 'checking') return 'Its picture is still being checked. Try again in a minute.';
+          await db.query("UPDATE profile_photos SET status = 'shown', checked_at = $2 WHERE (live_id = $1 OR live_id IN (SELECT id FROM ad_cards WHERE ad_id = $1)) AND kind = 'ad' AND status = 'held'", [a.id, now.toISOString()]);
+          await db.query("UPDATE ads SET state = 'running', checks = $2, reason = NULL, note = NULL, decided_at = $3, link_at = $3 WHERE id = $1", [a.id, JSON.stringify(checks.map((c) => ({ id: c.id, state: 'ok' }))), now.toISOString()]);
+        } else await db.query("UPDATE ads SET state = 'declined', reason = $2, note = $3, decided_at = $4 WHERE id = $1", [a.id, reason, note || null, now.toISOString()]);
+        await db.query('INSERT INTO ad_decisions (ad_id, did, reason, note, by_id, at) VALUES ($1, $2, $3, $4, $5, $6)', [a.id, did === 'decline' && a.state === 'running' ? 'stop' : did, did === 'decline' ? reason : null, note || null, staff, now.toISOString()]);
+        return null;
+      }
     });
   };
 }

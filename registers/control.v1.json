@@ -1,0 +1,32 @@
+{
+ "id": "control",
+ "version": 1,
+ "decided": "Master Blueprint 36 (Intelligence Center) and L9 (Lean Free: a monthly Free-cost budget per country; the safety net shrinks only the cloud AI allowance, never a feature). About US$0.06 for each Free member a month is the planning estimate of 2026-11-27. Built by session M5 (owner, 2026-12-25: \"Go\"). YuhControl is an internal name: members and developers never see it.",
+ "rule": "Totals for staff with the role control, and the owner. Never a name, a username or what one person did. A country with fewer than `few` people is only shown together with others like it. Costs are worked out from what was really used and one price for each thing; staff write in the real price from the bill, with a note. What can't be put on one country is shown apart, never spread by guessing.",
+ "role": "control",
+ "few": 5,
+ "things": [
+  { "id": "video", "name": "Videos, pictures and sound sent", "unit": "GB", "per": 1000000000, "usd": 0.08, "from": "Google Cloud CDN's list price is US$0.02 to US$0.20 a GB, depending on the country (read 2026-12-02); the middle until the first bill." },
+  { "id": "kept", "name": "Files kept", "unit": "GB for a month", "per": 1000000000, "usd": 0.023, "from": "An estimate for standard cloud storage until the first bill." },
+  { "id": "translate", "name": "Cloud translation", "unit": "million characters", "per": 1000000, "usd": 20, "from": "Google Cloud Translation's list price (2026-12-08)." },
+  { "id": "texts", "name": "Text messages", "unit": "text", "per": 1, "usd": 0.05, "from": "An estimate until the first bill; it differs much by country." },
+  { "id": "emails", "name": "Emails", "unit": "1,000 emails", "per": 1000, "usd": 0.1, "from": "An estimate until the first bill." },
+  { "id": "age", "name": "Age checks", "unit": "check", "per": 1, "usd": 0.1, "from": "An estimate until a partner is signed." }
+ ],
+ "notCounted": ["servers that run whatever is used", "calls between two phones", "staff", "taxes", "payment partners' fees"],
+ "budget": {
+  "usdPerPerson": 0.06,
+  "atLeastUsd": 20,
+  "nearFrom": 0.8,
+  "what": "For each Free member who used YuhShi this month, and never less than atLeastUsd for a country, so a few people can't tip a small one over."
+ },
+ "net": {
+  "steps": [
+   { "from": 1, "charactersADay": 5000 },
+   { "from": 1.5, "charactersADay": 1000 }
+  ],
+  "what": "Over its budget, a country's Free members get fewer new cloud translations a day until the month ends. What was translated before still shows, captions in calls are still translated on the phone, and nothing else changes.",
+  "never": ["/v1/support", "/v1/reports", "/v1/safety", "/internal"]
+ },
+ "limits": { "usdMax": 1000, "billUsdMax": 10000000, "note": 300, "noteMin": 5, "monthsBack": 24 }
+}

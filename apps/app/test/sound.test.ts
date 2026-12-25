@@ -22,7 +22,7 @@ const all = files(src).map((f) => [relative(src, f).split(sep).join('/'), readFi
 /** Players nobody hears or that must stay silent (registers/video.v1.json playback.exceptions). */
 // Hidden players nobody hears (registers/video.v1.json playback.exceptions): the next videos loading ahead, the scrub
 // picture and the frames drawn for YuhStudio's suggested thumbnails.
-const EXCEPTIONS = [/^create\//, /^video-length\.ts$/, /^video-ahead\.tsx$/, /^thumbnail-frames\.ts$/, /* Quick hide: silent while covered, and the sound comes back on Continue */ /^media-door\.ts$/];
+const EXCEPTIONS = [/^create\//, /^video-length\.ts$/, /^video-ahead\.tsx$/, /^thumbnail-frames\.ts$/, /^save\/faces\.ts$/, /* Quick hide: silent while covered, and the sound comes back on Continue */ /^media-door\.ts$/];
 
 describe('rule "sound-first"', () => {
   it('is in the universal register, and the video register starts everything with sound', () => {

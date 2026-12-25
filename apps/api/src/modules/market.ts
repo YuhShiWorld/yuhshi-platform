@@ -29,6 +29,7 @@ import { audioClip, videoClip, type Clip } from '../market/previews';
 import { readLang, sayIn } from '../market/words';
 import { inspect, sizeProblem } from '../pictures';
 import { featureOnFor } from '../switches';
+import { noRoomFor } from '../kept-files';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { audioFileType, intake, sampleFrames, takeAudioFile, type VideoType } from '../video';
@@ -677,6 +678,9 @@ export function marketModule(ctx: AppContext) {
       if (!Buffer.isBuffer(req.body) || !req.body.length || req.body.length > F.pieceBytes) return fail(reply, 'invalid', 'Send the file again from the app.', { field: 'data' });
       const sent = Number((await ctx.db.query<{ total: string | number }>('SELECT coalesce(sum(bytes), 0) AS total FROM market_pieces WHERE owner_id = $1 AND set_id = $2 AND n <> $3', [x.m.id, set, n]))[0]!.total);
       if (n >= Math.ceil(F.maxBytes / F.pieceBytes) || sent + req.body.length > F.maxBytes) return fail(reply, 'invalid', `This file is too large. A file can be up to ${F.maxBytes / MB} MB.`, { field: 'data' });
+      // The files of an item count as the seller's storage (registers/kept-files.v1.json).
+      const full = await noRoomFor(ctx, x.m.id, sent + req.body.length);
+      if (full) return fail(reply, 'conflict', full, { field: 'storage' });
       const key = `market-pieces/${x.m.id}/${set}/${n}`;
       await ctx.files.put(key, new Uint8Array(req.body), 'application/octet-stream');
       await ctx.db.query('INSERT INTO market_pieces (owner_id, set_id, n, storage_key, bytes, created_at) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (owner_id, set_id, n) DO UPDATE SET bytes = EXCLUDED.bytes, created_at = EXCLUDED.created_at', [x.m.id, set, n, key, req.body.length, ctx.now().toISOString()]);

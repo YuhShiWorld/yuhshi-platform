@@ -80,7 +80,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
     return findMatches(list, query, { name: (c) => c.name, code: (c) => c.code }).slice(0, 8);
   }, [query, w]);
   const server = useFound(query);
-  const others = server.people.length + server.videos.length + server.apps.length > 0;
+  const others = server.people.length + server.videos.length + server.apps.length + server.things.length > 0;
   // "Nothing found" only once the server has answered too.
   const nothing = !found.length && !others && (server.state === 'ready' || server.state === 'idle' || server.state === 'offline' || server.state === 'slow');
   useEffect(() => setActive(0), [query]);

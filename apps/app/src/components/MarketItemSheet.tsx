@@ -4,6 +4,7 @@
  * The server draws the marks and decides who gets which copy. Buying is the one checkout (`pay.ts`); what is sold once can
  * wait in YuhCart, a monthly pack is bought on its own. YuhSave keeps it in the same lists as videos (rule 34).
  */
+import { BringButton } from './BringHost';
 import { KeepUpThing } from './ThingAlerts';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -167,6 +168,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             <Button size="sm" variant="secondary" icon="rail-save" label={w.t(saved ? 'market.saved' : 'market.save')} selected={saved} onPress={() => void save()} testID="market-save" />
             {item.mine ? null : <KeepUpThing target="shop" id={item.seller.userId} name={sellerName(w, item.seller)} named />}
             {nav ? <ShopButton userId={item.seller.userId} nav={nav} onOpen={onClose} /> : null}
+            {item.mine && nav ? <BringButton kind="listing" id={item.id} title={item.title} onBefore={onClose} /> : null}
           </View>
           {item.has || item.mine ? !nav ? null : (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />

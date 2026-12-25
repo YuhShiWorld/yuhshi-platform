@@ -5,6 +5,7 @@ import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { keepUpsOnly, people, type Post } from './posts';
 import { linkable } from './links';
+import { findThings, thingWords, THING_KINDS } from '../search-things';
 
 /**
  * Search for people and videos (claude/build-split-m1-m5.md, M1 list 3). The one search rule decides what matches and in
@@ -36,15 +37,16 @@ export function searchTerms(texts: readonly (string | null | undefined)[]): stri
 /** Reads the words that changed since last time. Before each search, so a new name is found at once, and every minute. */
 export async function readWaiting(db: Db, most: number): Promise<number> {
   return db.transaction(async (tx) => {
-    const list = await tx.query<{ kind: 'person' | 'video'; id: string }>('DELETE FROM search_waiting WHERE (kind, id) IN (SELECT kind, id FROM search_waiting LIMIT $1 FOR UPDATE SKIP LOCKED) RETURNING kind, id', [most]);
+    const list = await tx.query<{ kind: string; id: string }>('DELETE FROM search_waiting WHERE (kind, id) IN (SELECT kind, id FROM search_waiting LIMIT $1 FOR UPDATE SKIP LOCKED) RETURNING kind, id', [most]);
     if (!list.length) return 0;
     const ids = (k: string) => list.filter((x) => x.kind === k).map((x) => x.id);
     const texts = new Map<string, { kind: string; texts: (string | null)[] }>();
     for (const u of await tx.query<{ id: string; display_name: string | null; script: string | null; name: string | null }>("SELECT u.id, u.display_name, u.display_name_script AS script, n.name FROM users u LEFT JOIN usernames n ON n.owner_id = u.id AND n.status = 'current' WHERE u.id = ANY($1)", [ids('person')])) texts.set(u.id, { kind: 'person', texts: [u.display_name, u.script, u.name] });
     for (const v of await tx.query<{ id: string; title: string | null; topic: string | null; hashtags: string[] | null }>("SELECT id, title, topic, hashtags FROM video_posts WHERE id = ANY($1) AND status = 'posted' AND format <> 'yarns'", [ids('video')])) texts.set(v.id, { kind: 'video', texts: [v.title, v.topic, ...(v.hashtags ?? [])] });
     for (const t of await tx.query<{ video_id: string; title: string | null }>('SELECT video_id, title FROM video_translations WHERE video_id = ANY($1)', [ids('video')])) texts.get(t.video_id)?.texts.push(t.title);
-    for (const k of ['person', 'video']) await tx.query('DELETE FROM search_terms WHERE kind = $1 AND id = ANY($2)', [k, ids(k)]);
-    const rows = [...texts].flatMap(([id, x]) => searchTerms(x.texts).map((term) => ({ kind: x.kind, id, term })));
+    for (const k of THING_KINDS) for (const t of await thingWords(tx as unknown as Db, k, ids(k))) texts.set(`${k}:${t.id}`, { kind: k, texts: t.texts });
+    for (const k of ['person', 'video', ...THING_KINDS]) await tx.query('DELETE FROM search_terms WHERE kind = $1 AND id = ANY($2)', [k, ids(k)]);
+    const rows = [...texts].flatMap(([id, x]) => searchTerms(x.texts).map((term) => ({ kind: x.kind, id: id.includes(':') ? id.slice(id.indexOf(':') + 1) : id, term })));
     if (rows.length) await tx.query('INSERT INTO search_terms (kind, id, term) SELECT * FROM unnest($1::text[], $2::text[], $3::text[]) ON CONFLICT DO NOTHING', [rows.map((r) => r.kind), rows.map((r) => r.id), rows.map((r) => r.term)]);
     return list.length;
   });
@@ -86,7 +88,7 @@ export function searchModule(ctx: AppContext) {
       if (!me) return reply;
       const typed = typeof req.body?.words === 'string' ? req.body.words.trim().slice(0, 80) : '';
       const q = wordsOf(typed).join(' ').slice(0, TERM);
-      if (q.length < SEARCH_WORDS_FROM) return reply.send({ ok: true, people: [], videos: [], more: { people: false, videos: false } });
+      if (q.length < SEARCH_WORDS_FROM) return reply.send({ ok: true, people: [], videos: [], things: [], more: { people: false, videos: false, things: [] } });
       if (tooMany(me, ctx.now().getTime())) return fail(reply, 'rateLimited', 'That is a lot of searches in a short time. Wait a moment, then try again.', { retryAfter: 60 });
       await readWaiting(db, 200);
       const start = `${q}%`;
@@ -135,11 +137,13 @@ export function searchModule(ctx: AppContext) {
       for (const t of await db.query<{ video_id: string; title: string | null }>('SELECT video_id, title FROM video_translations WHERE video_id = ANY($1)', [mayWatch.map((v) => v.id)])) if (t.title) other.set(t.video_id, [...(other.get(t.video_id) ?? []), t.title]);
       const videos = findMatches(mayWatch, q, { name: (v) => v.title ?? '', also: (v) => [...(other.get(v.id) ?? []), v.topic, ...(v.hashtags ?? [])] });
       const makers = await people(db, [...new Set(videos.slice(0, SHOWN).map((v) => v.owner_id))], ctx.now());
+      const rest = await findThings(ctx, me, q, SHOWN, READ);
       return reply.send({
         ok: true,
+        things: rest.things,
         people: persons.slice(0, SHOWN).map((p) => ({ userId: p.userId, username: p.username, displayName: p.displayName, nameScript: p.nameScript, country: p.country, keepingUp: keep.get(p.userId) === true })),
         videos: videos.slice(0, SHOWN).map((v) => ({ id: v.id, format: v.format, title: v.title, topic: v.topic ?? null, hashtags: v.hashtags ?? [], seconds: Math.round(Number(v.seconds)), wide: v.width > v.height, country: v.country, by: makers.get(v.owner_id)?.displayName ?? makers.get(v.owner_id)?.username ?? null })),
-        more: { people: persons.length > SHOWN, videos: videos.length > SHOWN },
+        more: { people: persons.length > SHOWN, videos: videos.length > SHOWN, things: rest.more },
       });
     });
   };

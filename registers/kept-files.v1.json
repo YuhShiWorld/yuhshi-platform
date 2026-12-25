@@ -1,0 +1,20 @@
+{
+ "id": "kept-files",
+ "version": 1,
+ "decided": "Prices and allowances: owner, 2026-12-08 (\"I agree to all proposed prices\"; YuhAddon Storage US$1.99 a month for 100 GB, planAllowances.storageGb in @yuhshi/contracts). What counts and what happens when it is full: session M5, 2026-12-25 (the owner said Go on YuhAddon Storage).",
+ "rule": "How much of what someone makes YuhShi keeps for them. Only big files that stay count, each once, at the size of its best copy. Nothing is ever deleted because storage is full or ended: only new big files wait until there is room. Reaching the end never stops anyone from watching, talking, sending a message or using a safety tool.",
+ "counts": [
+  { "id": "videos", "what": "Your own YuhGlints, YuhSagas and YuhLessons, whoever may see them" },
+  { "id": "market", "what": "The files of your YuhMarket items" },
+  { "id": "recordings", "what": "YuhPub replays and YuhEvent recordings you chose to keep" }
+ ],
+ "never": ["photos", "YuhYarns", "messages and what is sent in them", "YuhComments", "YuhShi turns", "calls and YuhDrops", "drafts on your device", "smaller copies and stills YuhShi makes itself", "what you bought or saved from others"],
+ "plans": "planAllowances.storageGb. A seat in a business has what YuhPass Max has. YuhPass Fam's is one storage for the whole family.",
+ "gigabyte": 1000000000,
+ "addon": {
+  "sizesGb": [100, 200, 500, 1000],
+  "what": "Several run at the same time and add up. Paid for a month; it renews only when its owner switched that on. When a month ends, everything stays and new big files wait."
+ },
+ "nearShare": 0.9,
+ "largest": 20
+}

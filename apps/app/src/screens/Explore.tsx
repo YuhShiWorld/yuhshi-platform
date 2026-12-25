@@ -15,6 +15,7 @@ import { explore as X } from '@yuhshi/registers/explore';
 import { pickedOk } from '@yuhshi/registers/media';
 import { iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Check, Choice, EmptyState, Flag, Icon, Row, Skeleton, Text, threadHue, useTheme } from '@yuhshi/ui';
+import { BringButton } from '../components/BringHost';
 import { HeldRoom } from '../calls/held';
 import { ShopButton } from '../components/ShopButton';
 import { useApp } from '../context';
@@ -328,6 +329,7 @@ export function ExperiencePage({ nav }: { nav: Navigate }) {
             <Button size="sm" variant="secondary" icon="edit" label={w.t('explore.edit')} onPress={() => editExperience(nav, x)} testID="experience-edit" />
             <Button size="sm" variant="secondary" icon="photo" label={w.t(x.cover ? 'events.coverChange' : 'events.coverAdd')} loading={busy === 'cover'} onPress={() => void chooseCover()} testID="experience-cover-choose" />
             {x.cover ? <Button size="sm" variant="secondary" icon="delete" label={w.t('events.coverRemove')} onPress={() => void act('uncover', () => session.api.del(`/v1/explore/experiences/${x.id}/cover`))} testID="experience-cover-remove" /> : null}
+            <BringButton kind="experience" id={x.id} title={x.title} />
           </View>
         ) : null}
       </Padded>

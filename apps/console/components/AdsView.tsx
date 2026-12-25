@@ -13,10 +13,11 @@ import { breakable } from './CasesView';
 type Check = { id: string; state: 'ok' | 'fix' | 'team'; why?: string; said?: string };
 type Item = {
   id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
-  countries: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean;
+  countries: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean; /** One ad over several formats: how many of them wait here, this one included. */ together?: number;
   cards: Array<{ id: string; headline: string; link: string | null; thing: { kind: string; title: string } | null; picture: string | null; pictureHeld: boolean }>; button: string | null; fields: string[]; questions: string[]; privacyUrl: string | null;
 };
-type Loaded = { items: Item[]; running: number; reasons: string[]; steps: Array<{ id: string; did: 'approve' | 'decline' | 'stop'; reason: string | null; note: string | null; by: string | null; at: string }> };
+type Areas = { days: number; areas: Array<{ place: string; could: number; shown: number }> };
+type Loaded = { /** Formats a check still held back when all were approved at once. */ notDone?: number; items: Item[]; running: number; reasons: string[]; steps: Array<{ id: string; did: 'approve' | 'decline' | 'stop'; reason: string | null; note: string | null; by: string | null; at: string }> };
 const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Promoted event', lesson: 'Promoted YuhLesson or YuhCourse', window: 'Country window', search: 'Search ad', break: 'Between YuhHop matches', glint: 'Sponsored YuhGlint', mission: 'Sponsored mission', vista: 'Promoted wide video', app: 'Promoted app', service: 'Promoted service', experience: 'Promoted experience', post: 'Promoted post', today: 'Phrase of the day sponsor', letter: 'YuhLetter sponsor',
   photo: 'Photo ad', video: 'Video ad', carousel: 'Carousel', collection: 'Collection', slideshow: 'Slideshow', boost: 'Boosted YuhGlint', shop: 'Shop ad', lead: 'Form ad', message: 'Conversation ad', yarn: 'Between YuhYarns', instream: 'In a long video' };
 const FIELD: Record<string, string> = { name: 'name', email: 'email', phone: 'phone number', city: 'city', country: 'country', company: 'company', job: 'job title' };
@@ -24,6 +25,7 @@ const BUTTON: Record<string, string> = { learnMore: 'Learn more', shopNow: 'Shop
 const CHECK: Record<string, string> = { words: 'Kind Words', label: 'Says “Ad”', sizes: 'Sizes and lengths', scams: 'Scams', landing: 'What it opens', claims: 'Claims', countries: 'Country rules', audience: 'Audience' };
 const WHY: Record<string, string> = { first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
 const REASON: Record<string, string> = { misleading: 'Not clear or not true', scam: 'Looks like a scam', landing: 'The page isn’t what the ad says, or isn’t safe', picture: 'The picture can’t be used', subject: 'A subject YuhShi doesn’t allow', country: 'Not allowed in a country it chose', words: 'Breaks Kind Words', brand: 'A name or logo that isn’t theirs' };
+const PLACE: Record<string, string> = { market: 'YuhMarket', country: 'Country pages', events: 'YuhEvents', learn: 'YuhLearn', search: 'Search', hop: 'YuhHop', sets: 'YuhVids', missions: 'YuhMissions', watch: 'YuhVista', end: 'End of a set', home: 'YuhHome', store: 'YuhStore', work: 'YuhWork', explore: 'YuhExplore', kin: 'YuhKin', space: 'YuhSpace', today: 'Phrase of the day', letter: 'YuhLetter', yarns: 'Between YuhYarns', instream: 'Inside long videos' };
 const DID = { approve: 'Approved', decline: 'Declined', stop: 'Stopped' } as const;
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const place = (c: string) => new Intl.DisplayNames('en', { type: 'region' }).of(c) ?? c;
@@ -62,6 +64,7 @@ export function AdsView({ announce }: { announce: (words: string) => void }) {
         <>
           <p className="muted">{data.running === 1 ? '1 ad is running.' : `${data.running} ads are running.`}</p>
           {data.items.length ? data.items.map((i) => <AdCard key={i.id} item={i} reasons={data.reasons} onChange={setData} announce={announce} />) : <p className="message good">Nothing needs you.</p>}
+          <AreasPart />
           {data.steps.length ? (
             <details>
               <summary>What happened</summary>
@@ -84,6 +87,36 @@ export function AdsView({ announce }: { announce: (words: string) => void }) {
   );
 }
 
+/** How full each area is: two totals for each area and day, with nothing about a person (registers/ads.v1.json areas). */
+function AreasPart() {
+  const [d, setD] = useState<Areas | null>(null);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    setError('');
+    const r = await call<Areas>('GET', '/internal/v1/ads/areas');
+    if (r.ok) setD(r);
+    else setError(r.message);
+  }, []);
+  return (
+    <details onToggle={(e) => { if (e.currentTarget.open && !d) void load(); }}>
+      <summary>How full each area is</summary>
+      {error ? <p className="error" role="alert">{error}</p> : !d ? <p role="status" className="muted">Loading</p> : (
+        <>
+          <p className="muted">{`On average over the last ${d.days} full days, all businesses together. These are totals only: YuhShi keeps nothing here about who was looking.`}</p>
+            <ul>
+              {[...d.areas].sort((a, b) => (PLACE[a.place] ?? a.place).localeCompare(PLACE[b.place] ?? b.place)).map((a) => (
+                <li key={a.place}>
+                  <strong>{PLACE[a.place] ?? a.place}</strong>
+                  {a.could ? `: room for ${a.could.toLocaleString('en-GB')} ${a.could === 1 ? 'ad' : 'ads'} a day, ${a.shown.toLocaleString('en-GB')} shown (${Math.round((a.shown / a.could) * 100)}%)` : ': nothing counted yet'}
+                </li>
+              ))}
+            </ul>
+        </>
+      )}
+    </details>
+  );
+}
+
 function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons: string[]; onChange: (d: Loaded) => void; announce: (words: string) => void }) {
   const uid = useId();
   const [reason, setReason] = useState('');
@@ -92,15 +125,18 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const running = i.state === 'running';
+  const several = !running && (i.together ?? 0) > 1 ? i.together! : 0;
+  const [all, setAll] = useState(true);
+  const both = several > 0 && all;
   const act = async (did: 'approve' | 'decline') => {
     if (did === 'decline' && !reason) return setProblem('Choose the reason. The business reads it.');
     setBusy(true);
     setProblem('');
-    const r = await call<Loaded>('POST', `/internal/v1/ads/${encodeURIComponent(i.id)}`, { did, ...(did === 'decline' ? { reason, note: note.trim() } : {}) });
+    const r = await call<Loaded>('POST', `/internal/v1/ads/${encodeURIComponent(i.id)}`, { did, ...(did === 'decline' ? { reason, note: note.trim() } : {}), ...(both ? { together: true } : {}) });
     setBusy(false);
     if (!r.ok) return setProblem(r.message);
     onChange(r);
-    announce(did === 'approve' ? 'Approved. It can show now.' : 'Declined. The business gets a notice.');
+    announce(r.notDone ? `Approved, except ${r.notDone === 1 ? '1 format a check holds back. It is' : `${r.notDone} formats a check holds back. They are`} still in the list.` : both ? (did === 'approve' ? `All ${several} formats approved. They can show now.` : `All ${several} formats declined. The business gets one notice.`) : did === 'approve' ? 'Approved. It can show now.' : 'Declined. The business gets a notice.');
   };
   const unsure = i.checks.filter((c) => c.state === 'team');
   return (
@@ -197,11 +233,17 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
               </div>
             </>
           ) : null}
+          {several ? (
+            <label className="check">
+              <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} />
+              <span>{`Decide for all ${several} formats of this ad that wait here. They have the same maker and open the same thing.`}</span>
+            </label>
+          ) : null}
           <div className="row">
             {declining ? (
               <>
                 <button type="button" className="button primary" disabled={busy} onClick={() => void act('decline')}>
-                  {running ? 'Stop the ad' : 'Decline'}
+                  {running ? 'Stop the ad' : both ? `Decline all ${several}` : 'Decline'}
                 </button>
                 <button type="button" className="button secondary" disabled={busy} onClick={() => { setDeclining(false); setProblem(''); }}>
                   Cancel
@@ -210,7 +252,7 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
             ) : (
               <>
                 <button type="button" className="button primary" disabled={busy} onClick={() => void act('approve')}>
-                  {running ? 'Keep it running' : 'Approve'}
+                  {running ? 'Keep it running' : both ? `Approve all ${several}` : 'Approve'}
                 </button>
                 <button type="button" className="button secondary" disabled={busy} onClick={() => setDeclining(true)}>
                   {running ? 'Stop it' : 'Decline'}

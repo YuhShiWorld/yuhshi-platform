@@ -61,7 +61,7 @@ const over = (x: Experience, s: Session, now: Date) => isOver({ ...s, minutes: x
 const isLive = (x: Experience, s: Session, now: Date) => isOn({ ...s, minutes: x.minutes }, now);
 
 /** The host; anyone for public; people who keep up both ways for Keep ups only; never across a block. */
-async function maySee(db: Db, x: Experience, userId: string): Promise<boolean> {
+export async function maySee(db: Db, x: Experience, userId: string): Promise<boolean> {
   if (x.host_id === userId) return true;
   if (await blockedEitherWay(db, x.host_id, userId)) return false;
   // Someone with a place still sees it, whatever the host changed since.

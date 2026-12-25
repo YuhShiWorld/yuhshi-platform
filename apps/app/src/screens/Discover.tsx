@@ -48,6 +48,7 @@ import { openOutside } from '../outside';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
 import { AdSlot } from '../components/AdSlot';
+import { bringToPeople } from '../bring';
 import { EarnFromAds, InstreamBreak } from '../components/AdKinds';
 import { ads as ADS, adSpots } from '@yuhshi/registers/ads';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
@@ -3461,7 +3462,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         const sent = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=part`, part, chosen.type);
         if (!sent.ok) {
           setBusy(false);
-          return setProblem(sent.kind === 'offline' ? w.t('video.needsConnection') : (sent.message ?? w.t('common.somethingWrong')));
+          return setProblem(sent.kind === 'offline' ? w.t('video.needsConnection') : sent.field === 'storage' ? w.t('kept.noRoom') : (sent.message ?? w.t('common.somethingWrong')));
         }
         ids.push(sent.data.id);
       }
@@ -3476,7 +3477,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     }
     if (!up.ok) {
       setBusy(false);
-      return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : (up.message ?? w.t('common.somethingWrong')));
+      return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : up.field === 'storage' ? w.t('kept.noRoom') : (up.message ?? w.t('common.somethingWrong')));
     }
     // Parts of the sound match a registered song: fixed in the editor first, then sent again and checked again.
     const marks = blocking(up.data.sound ?? []);
@@ -4008,6 +4009,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
         {live && !v.card && v.seconds >= ADS.places.instream.minSeconds ? <EarnFromAds id={v.id} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
+        {live && !v.card && visibility === 'everyone' ? <Row action icon="yuh-ads" title={w.t('bring.button')} onPress={() => { setSheet(null); bringToPeople({ kind: 'video', id: v.id, title: v.title ?? '' }); }} testID={`mine-bring-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>

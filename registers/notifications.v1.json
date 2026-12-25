@@ -265,6 +265,16 @@
    "what": "Someone who keeps up with you too asked you to join their YuhPass Fam"
   },
   {
+   "id": "gift-pass",
+   "default": true,
+   "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"
+  },
+  {
+   "id": "gift-pass-back",
+   "default": true,
+   "what": "A Gift Pass you gave wasn't used, so your money is on its way back"
+  },
+  {
    "id": "org-invite",
    "default": true,
    "what": "Someone who keeps up with you too asked you to join their business on YuhShi"
@@ -298,6 +308,11 @@
    "id": "ad-lead",
    "default": true,
    "what": "Someone sent the form of one of your business's ads"
+  },
+  {
+   "id": "ad-second",
+   "default": true,
+   "what": "A bigger daily amount for your business's ads waits for a second person, or was answered"
   },
   {
    "id": "campaign-answered",
