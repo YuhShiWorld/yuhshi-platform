@@ -593,6 +593,7 @@
   "hosts": {
    "apps/app/src/components/BringHost.tsx": "Opens Bring it to people, which the person asked for.",
    "apps/app/src/components/PushHost.tsx": "Shows nothing itself.",
+   "apps/app/src/components/Discreet.tsx": "Covers YuhShi with Quick hide's plain screen after it was left, only where the person switched discreet mode on; never during a call, a video or a payment.",
    "apps/app/src/components/ComingHost.tsx": "One passing line for a coming date, only without internet.",
    "apps/app/src/components/ChatHost.tsx": "Opens a chat the person asked for.",
    "apps/app/src/stage.tsx": "The full screen a screen puts up itself.",
