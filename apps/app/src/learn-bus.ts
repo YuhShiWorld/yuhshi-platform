@@ -34,6 +34,12 @@ const fromAddress = (kind: 'video' | 'course'): string | null => {
   const id = new URLSearchParams(window.location.search).get('id');
   return id && isId(id, kind) ? id : null;
 };
+/** The code in a teacher's own link (yuhshi.com/courses/…?by=code), when this course was opened by one. */
+export const cameBy = (): string | null => {
+  if (typeof window === 'undefined' || !window.location) return null;
+  const by = new URLSearchParams(window.location.search).get('by');
+  return by && /^[a-z0-9]{4,20}$/i.test(by) ? by : null;
+};
 let lesson: string | null = null;
 let course: string | null = null;
 export const chosenLesson = () => lesson ?? fromAddress('video');

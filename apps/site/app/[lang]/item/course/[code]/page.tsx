@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { company, ORIGIN } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { About, Closed, Facts, LearnCard, Outcomes, PAGE, TeacherLine, teacherName } from '../../../../../components/Learn';
+import { OpenCourse } from '../../../../../components/OpenCourse';
 import s from '../../../../../components/learn.module.css';
 import { PublicPage } from '../../../../../components/PublicPage';
 import { courseItem, duration, inApp, jsonLd } from '../../../../../lib/learn';
@@ -34,7 +35,7 @@ export default async function CoursePublicPage({ params }: Props) {
           <Facts x={c} lang={lang} />
           <TeacherLine x={c} lang={lang} />
         </div>
-        <div className={s.group}><a className="button primary" href={inApp('course', c.id)}>Open in YuhShi</a>
+        <div className={s.group}><OpenCourse href={inApp('course', c.id)} />
           <p className="blog-meta">{c.paid ? 'This YuhCourse is paid. YuhShi shows the price where you live before you buy anything.' : 'Joining is free with a YuhShi account.'}</p>
         </div>
         <About text={c.about} />

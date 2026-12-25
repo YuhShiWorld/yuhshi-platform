@@ -14,11 +14,12 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { KeepUpPill } from '../components/KeepUp';
 import { Clue, Guess, answerWords, dealt, emptyDraft, type Draft } from '../components/SwapGame';
+import { WingPick, WingShown, type Wing } from '../components/TurnWing';
 import { TurnPhoto } from '../components/TurnMedia';
 import type { Navigate } from './Shell';
 
 type Person = { userId: string; displayName: string | null; username: string | null; country: string; isYou: boolean; ready: boolean };
-type ClueView = { of: string; words: string | null; photo: { id: string; status: 'shown' | 'checking' | 'refused' } | null; choices: string[] | null; guess: string | null; answer: string | null; guesses: { by: string; guess: string }[] };
+type ClueView = { of: string; words: string | null; photo: { id: string; status: 'shown' | 'checking' | 'refused' } | null; choices: string[] | null; guess: string | null; answer: string | null; guesses: { by: string; guess: string }[]; /** Yours on their clue; on your own, what each of them gave you. */ wing: Wing | null; wings: { by: string; wing: Wing }[] };
 type Group = { id: string; game: string; status: 'clues' | 'guesses' | 'done' | 'ended'; dueAt: string; people: Person[]; clues: ClueView[] };
 type Groups = { waitingSince: string | null; groups: Group[] };
 type ReasonId = (typeof safety.reasons)[number]['id'];
@@ -170,6 +171,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
                     {c.answer ? <Text variant="body.primary">{w.t('game.was', { answer: answerWords(w, game, c.answer) })}</Text> : null}
                     {c.guess ? <Text variant="body.secondary" tone="secondary">{`${w.t('game.youGuessed', { guess: answerWords(w, game, c.guess) })}${right ? ` · ${w.t('game.thatsIt')}` : ''}`}</Text> : null}
                     {c.guesses.map((x) => <Text key={x.by} variant="body.secondary" tone="secondary">{w.t('game.theyGuessed', { name: nameOf(by(x.by)), guess: answerWords(w, game, x.guess) })}</Text>)}
+                    <WingPick id={c.of} wing={c.wing} who={name} can={g.status === 'guesses' || g.status === 'done'} onGive={(next) => act(`wing-${c.of}`, () => session.api.post(`${base}/wing`, { of: c.of, ...(next ?? { kind: null }) }))} />
                   </View>
                 )}
               </View>
@@ -183,6 +185,7 @@ function Round({ g, busy, act, tell }: { g: Group; busy: string | null; act: (wh
               {body(mine, true)}
               {mine.answer ? <Text variant="body.primary">{w.t('game.yours', { answer: answerWords(w, game, mine.answer) })}</Text> : null}
               {mine.guesses.map((x) => <Text key={x.by} variant="body.secondary" tone="secondary">{w.t('game.theyGuessed', { name: nameOf(by(x.by)), guess: answerWords(w, game, x.guess) })}</Text>)}
+              {mine.wings.map((x) => <WingShown key={x.by} id={x.by} wing={x.wing} who={nameOf(by(x.by))} hue={threadHue(x.by)} named />)}
               {g.status === 'done' && !mine.guesses.length ? <Text variant="body.secondary" tone="secondary">{w.t('round.nobody')}</Text> : null}
             </View>
           </Card>

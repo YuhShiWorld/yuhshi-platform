@@ -7,10 +7,15 @@ export const lenses = register;
 export const LENS_COLOURS = { indigo: '#5141D7', violet: '#7860E8', teal: '#20C6B2', horizon: '#F5B942', pulse: '#FF705E' };
 const L = LENS_COLOURS;
 export type OwnLens = 'confetti' | 'evening-lights' | 'fusion-light' | 'hello' | 'leaf-wings' | 'orbit' | 'planet' | 'sparks';
-export type LensWay = 'corners' | 'drift' | 'foot' | 'sides' | 'top';
+export type LensWay = 'behind' | 'corners' | 'drift' | 'foot' | 'sides' | 'top';
 export type CultureLens = { id: string; name: string; origin: string; meaning: string; artist: string; places: string[]; way: LensWay; aspect: number };
 /** What an edit keeps: one of YuhShi's own, or a culture lens that was approved when it was chosen. */
-export type LensPick = { id: OwnLens; words?: string[] } | { id: string; way: LensWay; aspect: number };
+export type LensPick = ({ id: OwnLens | 'none'; words?: string[] } | { id: string; way: LensWay; aspect: number }) & {
+  /** What is behind the person (backs). With "none" as the lens, only that changes. */
+  back?: Back;
+};
+export type OwnBack = 'hills' | 'leaves' | 'night' | 'soft-light' | 'waves';
+export type Back = OwnBack | 'soft' | 'strong';
 
 export type Shape =
   /** A light that fades to nothing at `r`. */
@@ -27,6 +32,9 @@ const SPARK = 'M0-10L2.6-2.6L10 0L2.6 2.6L0 10L-2.6 2.6L-10 0L-2.6-2.6Z';
 /** YuhShi's leaf-wing (the avatar's), never the logo's wings. */
 const LEAF = 'M0 10C-9 9-14 3-13-6C-6-5 0 1 0 10Z';
 const PAPER = 'M-5-3H5V3H-5Z';
+const INK = '#17192A';
+/** YuhShi's lightest violet, for the quiet scenes. */
+const PALE = '#EFECFF';
 const COLOURS = [L.violet, L.horizon, L.pulse, L.teal, '#FFFFFF'];
 const TAU = Math.PI * 2;
 /** The same scattered numbers every time, so a preview and the finished video match. */
@@ -148,6 +156,8 @@ export function layArt(way: LensWay, aspect: number, w: number, h: number, t: nu
     const n = Math.max(1, Math.ceil(length / each));
     return Array.from({ length: n }, (_, i) => ({ at: ((i + 0.5) * length) / n, size: length / n }));
   };
+  // Behind the person: nothing goes in front (backOf).
+  if (way === 'behind') return [];
   if (way === 'top') return row(w, h * 0.16 * aspect).map((c) => art(c.at, c.size / aspect / 2, c.size, c.size / aspect));
   if (way === 'foot') return row(w, h * 0.24 * aspect).map((c) => art(c.at, h - c.size / aspect / 2, c.size, c.size / aspect));
   if (way === 'sides') return row(h, (u * 0.13) / aspect).flatMap((c) => [art((c.size * aspect) / 2, c.at, c.size * aspect, c.size), art(w - (c.size * aspect) / 2, c.at, c.size * aspect, c.size, true)]);
@@ -167,7 +177,46 @@ export const isOwnLens = (id: unknown): id is OwnLens => (register.own as string
 export const isLensWay = (v: unknown): v is LensWay => (register.culture.ways as string[]).includes(v as string);
 /** Everything a lens draws on a picture of this size at this moment, back to front. */
 export function lensShapes(lens: LensPick | null | undefined, w: number, h: number, t: number): Shape[] {
-  if (!lens) return [];
+  if (!lens || lens.id === 'none') return [];
   if (isOwnLens(lens.id)) return DRAW[lens.id](w, h, t, 'words' in lens && lens.words ? lens.words : []);
   return 'way' in lens ? layArt(lens.way, lens.aspect, w, h, t) : [];
+}
+
+export const isOwnBack = (id: unknown): id is OwnBack => (register.backs.own as string[]).includes(id as string);
+/** What a pick puts behind the person: a blur, one of YuhShi's scenes, a culture lens's own picture, or nothing. */
+export function backOf(lens: LensPick | null | undefined): Back | { art: string; aspect: number } | null {
+  if (!lens) return null;
+  if ('way' in lens && lens.way === 'behind') return { art: lens.id, aspect: lens.aspect };
+  return lens.back ?? null;
+}
+const isBehind = (lens: LensPick | null) => Boolean(lens && 'way' in lens && lens.way === 'behind');
+/** The pick with another background; null when nothing is left of it. */
+export function withBack(lens: LensPick | null, back: Back | null): LensPick | null {
+  const { back: _was, ...front } = lens && !isBehind(lens) ? lens : ({ id: 'none' } as LensPick);
+  if (back) return { ...front, back } as LensPick;
+  return front.id === 'none' ? null : (front as LensPick);
+}
+/** The pick with another lens in front, keeping the background; a culture lens that goes behind takes its place. */
+export function withLens(lens: LensPick | null, front: LensPick | null): LensPick | null {
+  const back = lens?.back;
+  if (isBehind(front) || !back) return front;
+  return { ...(front ?? { id: 'none' }), back } as LensPick;
+}
+
+/** One of YuhShi's scenes: its sky from top to foot, and what stands on it. Still, so the person is what moves. */
+export function backShapes(id: OwnBack, w: number, h: number): { from: string; to: string; shapes: Shape[] } {
+  const u = Math.min(w, h);
+  const glow = (x: number, y: number, r: number, c: string, a: number): Shape => ({ k: 'glow', x: x * w, y: y * h, r: r * u, colour: c, a });
+  const hill = (top: number, rise: number, at: number, c: string, a: number): Shape => ({ k: 'path', d: `M0 ${h}V${h * top}C${w * at} ${h * (top - rise)} ${w * (at + 0.3)} ${h * (top + rise)} ${w} ${h * (top - rise * 0.4)}V${h}Z`, x: 0, y: 0, s: 1, turn: 0, colour: c, a });
+  if (id === 'hills') return { from: L.violet, to: L.horizon, shapes: [glow(0.74, 0.34, 0.5, '#FFFFFF', 0.55), { k: 'dot', x: 0.74 * w, y: 0.34 * h, r: u * 0.075, colour: '#FFFFFF', a: 0.9 }, hill(0.56, 0.1, 0.2, L.pulse, 0.6), hill(0.68, 0.08, 0.4, L.violet, 0.75), hill(0.82, 0.06, 0.15, L.indigo, 0.95)] };
+  if (id === 'waves') return { from: PALE, to: L.teal, shapes: [glow(0.25, 0.2, 0.6, '#FFFFFF', 0.8), hill(0.5, 0.06, 0.25, L.teal, 0.3), hill(0.6, 0.07, 0.45, L.teal, 0.5), hill(0.72, 0.06, 0.2, L.violet, 0.45), hill(0.84, 0.05, 0.5, L.indigo, 0.7)] };
+  if (id === 'soft-light') return { from: '#FFFFFF', to: PALE, shapes: [glow(0.1, 0.15, 0.7, L.violet, 0.22), glow(0.95, 0.35, 0.7, L.teal, 0.2), glow(0.3, 1, 0.8, L.horizon, 0.2)] };
+  if (id === 'leaves') {
+    const across = Math.max(3, Math.round(w / (u * 0.28)));
+    const down = Math.max(3, Math.round(h / (u * 0.28)));
+    return { from: PALE, to: '#FFFFFF', shapes: Array.from({ length: across * down }, (_, i): Shape => ({ k: 'path', d: LEAF, x: ((i % across) + 0.2 + pick(i, 1) * 0.6) * (w / across), y: (Math.floor(i / across) + 0.2 + pick(i, 2) * 0.6) * (h / down), s: u * (0.004 + pick(i, 3) * 0.005), turn: pick(i, 4) * 360, colour: i % 3 === 0 ? L.violet : L.teal, a: 0.25 + pick(i, 5) * 0.3 })) };
+  }
+  const star = (i: number): Shape => ({ k: 'dot', x: pick(i, 1) * w, y: pick(i, 2) * h * 0.92, r: u * (0.0018 + pick(i, 3) * 0.003), colour: i % 5 ? '#FFFFFF' : L.horizon, a: 0.35 + pick(i, 4) * 0.55 });
+  const spark = ([x, y]: readonly [number, number], i: number): Shape => ({ k: 'path', d: SPARK, x: x * w, y: y * h, s: u * (0.0016 + pick(i, 6) * 0.0016), turn: 0, colour: '#FFFFFF', a: 0.9 });
+  return { from: INK, to: L.indigo, shapes: [glow(0.2, 0.75, 0.9, L.violet, 0.5), glow(0.85, 0.15, 0.6, L.teal, 0.28), ...Array.from({ length: 46 }, (_, i) => star(i)), ...([[0.14, 0.18], [0.86, 0.4], [0.68, 0.1], [0.3, 0.08], [0.92, 0.72]] as const).map(spark)] };
 }

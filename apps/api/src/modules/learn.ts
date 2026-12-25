@@ -89,6 +89,14 @@ export async function coursePrice(db: Db, courseId: string, buyerId: string): Pr
   if (!c || c.status !== 'open' || !c.price_cents || !(await maySeeCourse(db, buyerId, c))) return null;
   return (await enrolled(db, c.id, buyerId)) ? 'has' : { cents: c.price_cents, teacherId: c.teacher_id, title: c.title };
 }
+/** Whether this person came by the teacher's own link lately (registers/learn.v1.json course.paid.ownLink). */
+export const byOwnLink = async (db: Db, courseId: string, buyerId: string, now: Date): Promise<boolean> =>
+  (await db.query('SELECT 1 FROM learn_link_opens WHERE course_id = $1 AND user_id = $2 AND at > $3', [courseId, buyerId, new Date(now.getTime() - C.paid.ownLink.days * 86_400_000).toISOString()])).length > 0;
+/** The teacher's own link: the course's address with their code, made the first time it is asked for. */
+async function ownLink(db: Db, c: { id: string }, link: string): Promise<string> {
+  await db.query('INSERT INTO learn_course_links (course_id, code) VALUES ($1, $2) ON CONFLICT DO NOTHING', [c.id, newCode((k) => new Uint8Array(randomBytes(k)))]);
+  return `${link}?by=${(await db.query<{ code: string }>('SELECT code FROM learn_course_links WHERE course_id = $1', [c.id]))[0]!.code}`;
+}
 
 async function ratingOf(db: Db, kind: 'lesson' | 'course', id: string, userId: string) {
   const rows = await db.query<{ user_id: string; stars: number; words: string | null }>('SELECT user_id, stars, words FROM learn_ratings WHERE kind = $1 AND target_id = $2', [kind, id]);
@@ -531,7 +539,7 @@ export function learnModule(ctx: AppContext) {
         audience: c.audience,
         // The teacher's own price; everyone else sees what they would pay where they live.
         priceCents: own || !c.price_cents ? c.price_cents : await priceHere(db, userId, c.price_cents),
-        link: shareLink('course', { code: c.code, title: c.title }),
+        link: own && c.price_cents ? await ownLink(db, c, shareLink('course', { code: c.code, title: c.title })) : shareLink('course', { code: c.code, title: c.title }),
         teacher: t ? { userId: t.userId, username: t.username, displayName: t.displayName, country: t.country } : null,
         youTeach: own,
         status: own ? c.status : c.status === 'open' ? 'open' : 'closed',
@@ -752,6 +760,17 @@ export function learnModule(ctx: AppContext) {
       if (!c) return reply;
       if ((await db.query('SELECT 1 FROM learn_enrolments WHERE course_id = $1 AND paid LIMIT 1', [c.id])).length) return fail(reply, 'conflict', 'People have bought this YuhCourse, so it can’t be deleted. Close it instead: they keep it and nobody new joins.');
       await db.query('UPDATE learn_courses SET deleted_at = $2 WHERE id = $1', [c.id, ctx.now().toISOString()]);
+      return reply.send({ ok: true });
+    });
+
+    /** Opened by the teacher's own link: kept for its days, and never told to the teacher. A wrong code changes nothing. */
+    app.post<{ Params: { id: string }; Body: { by?: unknown } }>('/v1/learn/courses/:id/came', async (req, reply) => {
+      const userId = await user(req, reply);
+      if (!userId) return reply;
+      await db.query(
+        'INSERT INTO learn_link_opens (course_id, user_id, at) SELECT l.course_id, $2, $4 FROM learn_course_links l JOIN learn_courses c ON c.id = l.course_id WHERE l.course_id = $1 AND l.code = $3 AND c.teacher_id <> $2 AND c.deleted_at IS NULL ON CONFLICT (course_id, user_id) DO UPDATE SET at = EXCLUDED.at',
+        [req.params.id, userId, String(req.body?.by ?? ''), ctx.now().toISOString()],
+      );
       return reply.send({ ok: true });
     });
 

@@ -27,7 +27,7 @@ describe('lenses', () => {
     expect(create.editor.tools).toContain('lens');
     expect(create.editor.video.tools).toContain('lens');
   });
-  it('never looks for a face: nothing that draws a lens uses a model or reads the picture', () => {
+  it('never looks for a face: nothing that draws a lens in front of a person uses a model or reads the picture', () => {
     const files = ['src/create/lens.ts', 'src/components/LensLayer.tsx', 'src/components/LensPanel.tsx', 'src/components/LensSvg.tsx', '../../packages/registers/src/lenses.ts'];
     for (const f of files) expect(read(f), f).not.toMatch(/onnx|FaceDetector|mediapipe|getImageData|landmarks?\(/i);
     expect(readdirSync(join(__dirname, '../src/components')).filter((f) => f.startsWith('Lens')).sort()).toEqual(['LensLayer.tsx', 'LensPanel.tsx', 'LensSvg.tsx']);

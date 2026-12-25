@@ -24,6 +24,7 @@
   "active",
   "completed"
  ],
+ "group": "In a Group YuhShi each person may answer each of the others' clues the same way, once they have guessed it or the round is done. Only the person who wrote the clue sees it, never the rest of the group.",
  "phrases": {
   "en": {
    "thanks": [

@@ -1,11 +1,11 @@
 /** Lenses (registers/lenses.v1.json): the middle stays clear, nothing flashes, and every way of laying a culture lens fits. */
 import { describe, expect, it } from 'vitest';
-import { helloWords, isOwnLens, lenses, lensShapes, type LensPick, type LensWay, type OwnLens, type Shape } from '../src/lenses';
+import { backOf, backShapes, helloWords, isOwnBack, isOwnLens, lenses, lensShapes, type LensPick, type LensWay, type OwnLens, type OwnBack, type Shape, withBack, withLens } from '../src/lenses';
 
 const SIZES = [[360, 640], [720, 1560], [640, 360], [1280, 720], [500, 500], [1200, 400]] as const;
 const TIMES = Array.from({ length: 80 }, (_, i) => i * 0.73);
 const own = lenses.own.map((id): LensPick => (id === 'hello' ? { id, words: helloWords(['yo', 'pt', 'fr']) } : { id: id as OwnLens }));
-const culture = (lenses.culture.ways as LensWay[]).flatMap((way) => [0.25, 0.5, 1, 2, 4].map((aspect): LensPick => ({ id: 'len_1', way, aspect })));
+const culture = (lenses.culture.ways as LensWay[]).filter((x) => x !== 'behind').flatMap((way) => [0.25, 0.5, 1, 2, 4].map((aspect): LensPick => ({ id: 'len_1', way, aspect })));
 
 /** How far inside the clear oval a shape reaches: under 1 means it touches it. */
 function reach(s: Shape, w: number, h: number): number {
@@ -46,5 +46,30 @@ describe('lenses', () => {
     expect(lensShapes(null, 360, 640, 0)).toEqual([]);
     expect(lensShapes({ id: 'gone' } as never, 360, 640, 0)).toEqual([]);
     expect(isOwnLens('constructor')).toBe(false);
+  });
+  it('keeps the lens and the background apart, and a culture picture that goes behind takes the background’s place', () => {
+    const weave: LensPick = { id: 'lns_1', way: 'behind', aspect: 1 };
+    const both = withBack({ id: 'orbit' }, 'strong');
+    expect(both).toEqual({ id: 'orbit', back: 'strong' });
+    expect(backOf(both)).toBe('strong');
+    expect(withLens(both, null)).toEqual({ id: 'none', back: 'strong' });
+    expect(withLens(both, { id: 'sparks' })).toEqual({ id: 'sparks', back: 'strong' });
+    expect(withBack(both, null)).toEqual({ id: 'orbit' });
+    expect(withBack({ id: 'none', back: 'soft' }, null)).toBeNull();
+    expect(withLens(both, weave)).toEqual(weave);
+    expect(backOf(weave)).toEqual({ art: 'lns_1', aspect: 1 });
+    expect(withBack(weave, 'hills')).toEqual({ id: 'none', back: 'hills' });
+    // Nothing of either goes in front of the person.
+    for (const l of [weave, { id: 'none', back: 'soft' } as LensPick]) expect(lensShapes(l, 720, 1280, 1)).toEqual([]);
+  });
+  it('fills every shape of picture with each scene, the same every time', () => {
+    for (const id of lenses.backs.own as OwnBack[]) for (const [w, h] of SIZES) {
+      const a = backShapes(id, w, h);
+      expect(a).toEqual(backShapes(id, w, h));
+      expect(a.from).toMatch(/^#[0-9A-F]{6}$/);
+      expect(a.shapes.length).toBeGreaterThan(0);
+      expect(JSON.stringify(a)).not.toMatch(/null/);
+    }
+    expect(isOwnBack('constructor')).toBe(false);
   });
 });
