@@ -880,7 +880,7 @@ SCREEN_CHECK = r"""
   if (name === 'm2-screen-ask') {
     const sheet = q('call-screen-sheet');
     if (!sheet) return ['the why-first sheet did not open'];
-    if (!/notifications/i.test(sheet.innerText)) problems.push('the sheet does not say notifications can be seen');
+    if (!/notifications|الإشعارات/i.test(sheet.innerText)) problems.push('the sheet does not say notifications can be seen');
     if (!q('call-screen-go')) problems.push('there is no way on to the browser\'s picker');
     return problems;
   }
