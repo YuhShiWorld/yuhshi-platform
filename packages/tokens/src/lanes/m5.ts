@@ -21,4 +21,6 @@ export const m5Parts = {
    * a table from `tableFrom`; a point of a survey's 1 to 5.
    */
   insights: { chart: 160, barMax: 24, barRadius: 4, barGap: 2, back: 0.4, track: 10, twoFrom: 640, tableFrom: 560, point: 48 },
+  /** Talent and testing: a picture of what people try, side by side until it is tapped, then as wide as the card; and as small ones while it is written. */
+  talent: { picture: 130, pictureMax: 260, thumb: 120 },
 } as const;

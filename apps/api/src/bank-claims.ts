@@ -209,8 +209,13 @@ async function end(tx: Db, o: ClaimedOrder, now: Date): Promise<Map<string, numb
   } else if (o.kind === 'gift-pass') {
     // Not used yet: it goes away. Used: the time is the receiver's, who has nothing to do with the payment.
     await tx.query("UPDATE gift_passes SET state = 'back', ended_at = $2 WHERE order_id = $1 AND state = 'waiting'", [o.id, at]);
+  } else if (o.kind === 'certificate') {
+    // Its page says nothing from now on; what they finished stays, and a new one can be made.
+    await tx.query("UPDATE certificates SET state = 'ended' WHERE order_id = $1", [o.id]);
   } else if (o.kind === 'gift') {
     await tx.query('UPDATE gift_lots SET left_qty = 0 WHERE order_id = $1', [o.id]);
+    // A part in a Gift Circle that isn't given yet: its place is open again.
+    await tx.query("UPDATE gift_circle_parts SET state = 'back' WHERE lot_id = $1 AND state = 'in'", [o.id]);
     // Sent, but still in its safety hold: it doesn't arrive. What has arrived is the receiver's.
     const held = await tx.query<{ id: string }>("UPDATE gifts_given SET status = 'returned', decided_at = $2 WHERE lot_id = $1 AND released_at IS NULL AND status IN ('given', 'held') RETURNING id", [o.id, at]);
     await tx.query("UPDATE gift_reviews SET status = 'returned', decided_at = $2 WHERE given_id = ANY($1) AND status = 'open'", [held.map((g) => g.id), at]);

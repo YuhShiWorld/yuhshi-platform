@@ -32,7 +32,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
   if (!u) return [];
   const until = new Date(now.getTime() + N.coming.days * DAY).toISOString();
   const from = now.toISOString();
-  const [settings, events, sessions, classes, days, asked] = await Promise.all([
+  const [settings, events, sessions, classes, days, asked, backs] = await Promise.all([
     db.query<{ target_kind: string; target_id: string; setting: KeepUpSetting }>("SELECT target_kind, target_id, setting FROM keep_up_settings WHERE user_id = $1 AND target_kind IN ('event', 'course')", [userId]),
     db.query<{ id: string; host_id: string; starts_at: string | Date }>(`SELECT e.id, e.host_id, e.starts_at FROM yuh_event_people p JOIN yuh_events e ON e.id = p.event_id WHERE p.user_id = $1 AND p.going_at IS NOT NULL AND p.removed_at IS NULL AND e.cancelled_at IS NULL AND e.started_at IS NULL AND e.ended_at IS NULL AND e.starts_at > $2 AND e.starts_at <= $3 AND e.host_id <> $1 AND ${NOT_BLOCKED('e.host_id')}`, [userId, from, until]),
     db.query<{ id: string; experience_id: string; host_id: string; starts_at: string | Date }>(`SELECT s.id, s.experience_id, x.host_id, s.starts_at FROM explore_people p JOIN explore_sessions s ON s.id = p.session_id JOIN explore_experiences x ON x.id = s.experience_id WHERE p.user_id = $1 AND p.booked_at IS NOT NULL AND p.removed_at IS NULL AND s.cancelled_at IS NULL AND s.started_at IS NULL AND s.starts_at > $2 AND s.starts_at <= $3 AND x.host_id <> $1 AND ${NOT_BLOCKED('x.host_id')}`, [userId, from, until]),
@@ -40,6 +40,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     db.query<{ year: number; time_zone: string; remind: boolean; reminded_at: unknown; started_at: unknown; adult: boolean }>('SELECT p.year, p.time_zone, p.remind, p.reminded_at, p.started_at, u.age_checked_at IS NOT NULL AS adult FROM day_people p JOIN users u ON u.id = p.user_id WHERE p.user_id = $1 AND p.year >= $2', [userId, now.getUTCFullYear()]),
     // "Remind me in 1 hour". A Live may be over by then, so only YuhShi itself can say it.
     db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; remind_at: string | Date }>("SELECT id, kind, subject, actor_id, link, remind_at FROM notifications WHERE user_id = $1 AND remind_at > $2 AND kind NOT LIKE '%-live'", [userId, from]),
+    db.query<{ call_id: string; with_id: string; at: string | Date }>(`SELECT call_id, with_id, at FROM call_backs WHERE user_id = $1 AND told_at IS NULL AND at > $2 AND ${NOT_BLOCKED('with_id')}`, [userId, from]),
   ]);
   const chosen = (kind: string, id: string) => settings.find((s) => s.target_kind === kind && s.target_id === id)?.setting;
   const rings = (s: KeepUpSetting, what: string) => deliveryFor(s, what, { now, quietHours: false, teen: false }) === 'now';
@@ -66,11 +67,12 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     if (d.remind && !d.reminded_at) due.push({ kind: 'day-reminder', subject: String(d.year), at: momentIn(eve, D.before.reminder.hour, d.time_zone).getTime(), starts: dayTimes(d.year, d.time_zone).startsAt.getTime(), host: null, link: {}, open: { day: true } });
     if (d.adult && !d.started_at && now < dayTimes(d.year, d.time_zone).endsAt) due.push({ kind: 'day-started', subject: String(d.year), at: momentIn(date, D.started.hour, d.time_zone).getTime(), starts: dayTimes(d.year, d.time_zone).startsAt.getTime(), host: null, link: {}, open: { day: true } });
   }
+  for (const c of backs) due.push({ kind: 'call-back', subject: c.call_id, at: ms(c.at), host: c.with_id, link: {}, open: { call: true } });
   for (const n of asked) due.push({ kind: n.kind as NotificationKind, subject: n.subject, at: ms(n.remind_at), host: n.actor_id, link: n.link, open: { note: n.id } });
 
   const prefs = pushPrefs(u.push_prefs);
   const ahead = due
-    .filter((d) => d.at > now.getTime() && d.at <= now.getTime() + N.coming.days * DAY && wants(u.notify, d.kind) && mayAlert(d.kind, { mode: prefs.mode, quiet: isQuiet(prefs, clockIn(u.push_zone, new Date(d.at)).hour), today: 0 }))
+    .filter((d) => d.at > now.getTime() && d.at <= now.getTime() + N.coming.days * DAY && wants(u.notify, d.kind) && !prefs.calm.includes(d.kind) && mayAlert(d.kind, { mode: prefs.mode, quiet: isQuiet(prefs, clockIn(u.push_zone, new Date(d.at))), today: 0 }))
     .sort((a, b) => a.at - b.at)
     .slice(0, N.coming.most);
   const who = await people(db, [...new Set(ahead.map((d) => d.host).filter((x): x is string => !!x))], now);
@@ -93,8 +95,19 @@ const OPEN = `
   UNION ALL SELECT 'space-invite', a.space_id, a.by_id, jsonb_build_object('spaceId', a.space_id), a.at FROM yuh_space_asks a JOIN yuh_spaces s ON s.id = a.space_id AND s.deleted_at IS NULL WHERE a.user_id = $1 AND a.kind = 'invite' AND a.answered_at IS NULL
   UNION ALL SELECT 'space-request', a.space_id, a.user_id, jsonb_build_object('spaceId', a.space_id), a.at FROM yuh_space_asks a JOIN yuh_spaces s ON s.id = a.space_id AND s.deleted_at IS NULL JOIN yuh_space_members m ON m.space_id = s.id AND m.user_id = $1 AND m.role IN ('founder', 'owner', 'administrator', 'moderator') WHERE a.kind = 'request' AND a.answered_at IS NULL
   UNION ALL SELECT 'family-invite', 'family:' || owner_id, owner_id, '{}', at FROM pay_family WHERE member_id = $1 AND state = 'invited'
+  UNION ALL SELECT 'gift-pass', 'gift-pass:' || order_id, giver_id, '{}', at FROM gift_passes WHERE receiver_id = $1 AND state = 'waiting' AND open_until > $2
   UNION ALL SELECT 'org-invite', 'org:' || p.org_id, o.user_id, '{}', p.at FROM org_people p JOIN org_people o ON o.org_id = p.org_id AND o.role = 'owner' AND o.state = 'in' WHERE p.user_id = $1 AND p.state = 'invited'
-  UNION ALL SELECT CASE WHEN mine THEN 'order-check' ELSE 'order-answer' END, id, NULL, '{}', updated FROM (SELECT o.id, o.buyer_id = $1 AS mine, (SELECT max(at) FROM market_order_steps s WHERE s.order_id = o.id) AS updated FROM market_orders o WHERE (o.buyer_id = $1 AND o.step = 'delivered') OR (o.seller_id = $1 AND o.problem_at IS NOT NULL AND o.seller_answer IS NULL AND o.decision IS NULL AND o.money = 'held')) q`;
+  UNION ALL SELECT CASE WHEN mine THEN 'order-check' ELSE 'order-answer' END, id, NULL, '{}', updated FROM (SELECT o.id, o.buyer_id = $1 AS mine, (SELECT max(at) FROM market_order_steps s WHERE s.order_id = o.id) AS updated FROM market_orders o WHERE (o.buyer_id = $1 AND o.step = 'delivered' AND o.kind <> 'work') OR (o.seller_id = $1 AND o.problem_at IS NOT NULL AND o.seller_answer IS NULL AND o.decision IS NULL AND o.money = 'held')) q
+  UNION ALL SELECT 'group-answer', r.id, NULL, '{}', coalesce((SELECT max(c.clue_at) FROM group_people c WHERE c.group_id = r.id AND c.user_id <> $1), r.created_at) FROM group_rounds r JOIN group_people m ON m.group_id = r.id AND m.user_id = $1 AND m.left_at IS NULL WHERE r.due_at > $2 AND (
+    (r.status = 'clues' AND m.clue_at IS NULL) OR (r.status = 'guesses' AND EXISTS (SELECT 1 FROM group_people c WHERE c.group_id = r.id AND c.user_id <> $1 AND c.left_at IS NULL AND c.clue_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM group_guesses g WHERE g.group_id = r.id AND g.of_id = c.user_id AND g.by_id = $1) AND ${NOT_BLOCKED('c.user_id')})))
+  UNION ALL SELECT 'card-asked', k.id, k.word_by, '{}', coalesce((SELECT max(n.at) FROM notifications n WHERE n.user_id = $1 AND n.kind = 'card-asked' AND n.subject = k.id), k.made_at) FROM keepsakes k WHERE k.word IS NOT NULL AND k.word_by <> $1 AND ((k.a_id = $1 AND NOT k.a_yes) OR (k.b_id = $1 AND NOT k.b_yes))
+  UNION ALL SELECT 'renew-fix', kind || ':' || item_id, NULL, '{}', coalesce(tried_at, told_at, ends_at) FROM pay_renewals WHERE user_id = $1 AND problem IS NOT NULL AND ends_at > $2
+  UNION ALL SELECT 'survey-finish', id, NULL, '{}', started_at FROM survey_takes WHERE user_id = $1 AND state = 'started' AND until > $2
+  UNION ALL SELECT 'survey-open', id, NULL, '{}', decided_at FROM surveys WHERE maker_id = $1 AND state = 'ready'
+  UNION ALL SELECT 'work-asked', id, buyer_id, '{}', moved_at FROM work_jobs WHERE seller_id = $1 AND state = 'asked'
+  UNION ALL SELECT 'work-quoted', id, seller_id, '{}', moved_at FROM work_jobs WHERE buyer_id = $1 AND state = 'quoted' AND quote_until > $2
+  UNION ALL SELECT CASE WHEN j.seller_id = $1 THEN 'work-stop' WHEN o.step = 'delivered' THEN 'work-check' ELSE 'work-date' END, j.id, CASE WHEN j.seller_id = $1 THEN j.buyer_id ELSE j.seller_id END, '{}', max(j.moved_at) FROM work_stages s JOIN work_jobs j ON j.id = s.job_id JOIN market_orders o ON o.id = s.order_id
+    WHERE (j.buyer_id = $1 AND (o.step = 'delivered' AND o.problem_at IS NULL OR o.step IN ('accepted', 'in-progress') AND s.new_due_at IS NOT NULL)) OR (j.seller_id = $1 AND o.step IN ('accepted', 'in-progress') AND s.cancel_asked IS NOT NULL) GROUP BY 1, 2, 3`;
 
 export async function waitingOn(db: Db, userId: string, now: Date) {
   const rows = await db.query<{ kind: string; subject: string; actor: string | null; link: Link; at: string | Date }>(`SELECT q.* FROM (${OPEN}) q WHERE q.at IS NOT NULL AND (q.actor IS NULL OR ${NOT_BLOCKED('q.actor')}) ORDER BY q.at DESC, q.kind, q.subject LIMIT ${N.waiting.most}`, [userId, now.toISOString(), exchanges.turns.order.map((o) => o[0])]);

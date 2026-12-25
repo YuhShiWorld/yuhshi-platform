@@ -3,11 +3,13 @@
  * quiet hours and round-ups follow someone who travels; keeps this device's address for alerts right; and opens what a
  * tapped alert was about.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeepUpPreset } from '@yuhshi/registers/keepup';
 import { useApp } from '../context';
-import { setUnread } from '../dots';
+import { heardNotices } from '../dots';
 import type { NoticeGroup } from '@yuhshi/registers/notice';
+import { UndoLine, type Undoing } from './UndoLine';
+import { testCame } from '../alert-health';
 import { ComingHost, openComing } from './ComingHost';
 import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
 import { answerCall, declinePath } from '../calls/answer';
@@ -29,6 +31,11 @@ import type { Navigate } from '../screens/Shell';
 export function PushHost({ nav }: { nav: Navigate }) {
   const { w, session, snap, lang, prefs, setPrefs } = useApp();
   const me = snap.status === 'signed-in' ? (snap.me?.userId ?? null) : null;
+  const [undoing, setUndoing] = useState<Undoing | null>(null);
+  const undo = async (id: string) => {
+    const r = await session.api.post<{ said: string }>(`/v1/notifications/${encodeURIComponent(id)}/undo`, { lang });
+    setUndoing({ id, said: r.ok ? r.data.said : r.kind === 'offline' ? w.t('notifications.needsConnection') : (r.message ?? w.t('common.somethingWrong')), seconds: 0 });
+  };
   const saver = prefs.videoQuality === 'data-saver';
   const start = useRef(prefs.keepUpStart);
   start.current = prefs.keepUpStart;
@@ -90,14 +97,17 @@ export function PushHost({ nav }: { nav: Navigate }) {
         openNote(t.id, t.url.includes('more=1'));
         nav.open('notifications');
       },
-      (id, action) => id.startsWith('ring:') ? void session.api.post(declinePath(id.slice(5))) : void session.api.post(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
-        if (r.ok) return;
+      (id, action) => id.startsWith('ring:') ? void session.api.post(declinePath(id.slice(5))) : void session.api.post<{ said: string; undo?: number }>(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
+        if (r.ok) return setUndoing({ id, said: r.data.said, seconds: r.data.undo ?? 0 });
         // Not done: the notice opens with the same buttons, and says why when tapped there.
         openNote(id, true);
         nav.open('notifications');
       }),
-      () => void session.api.get<{ unread: number }>('/v1/notifications').then((r) => r.ok && setUnread(r.data.unread)),
+      (arrived) => {
+        if (arrived === 'test') testCame();
+        void session.api.get<{ unread: number; gone?: string[] }>('/v1/notifications').then((r) => r.ok && heardNotices(r.data));
+      },
     );
   }, [me, nav, session, lang]);
-  return me ? <ComingHost me={me} /> : null;
+  return me ? <><ComingHost me={me} />{undoing ? <UndoLine now={undoing} onUndo={() => void undo(undoing.id)} onOver={() => setUndoing(null)} /> : null}</> : null;
 }

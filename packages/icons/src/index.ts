@@ -30,6 +30,8 @@ export type IconName =
   | 'hue'
   | 'map'
   | 'video'
+  | 'call'
+  | 'call-end'
   | 'audio'
   | 'text'
   | 'photo'
@@ -551,6 +553,16 @@ export const icons: Record<IconName, IconEntry> = {
   "video": {
     "group": "modes",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Video\"><title>Video</title><path d=\"M5.5 6.5h7.5a2.5 2.5 0 0 1 2.5 2.5v6a2.5 2.5 0 0 1-2.5 2.5H5.5A2.5 2.5 0 0 1 3 15V9a2.5 2.5 0 0 1 2.5-2.5z\"/><path d=\"M15.5 10.5l5-3v9l-5-3\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "call": {
+    "group": "modes",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Call\"><title>Call</title><path d=\"M6.2 3.75h2.55a1.5 1.5 0 0 1 1.45 1.1l.75 2.75a1.5 1.5 0 0 1-.4 1.45L9.2 10.4a11.6 11.6 0 0 0 4.4 4.4l1.35-1.35a1.5 1.5 0 0 1 1.45-.4l2.75.75a1.5 1.5 0 0 1 1.1 1.45v2.55a2.2 2.2 0 0 1-2.2 2.2C10.5 20 4 13.5 4 5.95a2.2 2.2 0 0 1 2.2-2.2z\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "call-end": {
+    "group": "modes",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Call end\"><title>Call end</title><path d=\"M3.3 12.4c4.8-4.7 12.6-4.7 17.4 0a1.6 1.6 0 0 1 .1 2.2l-1.45 1.7a1.5 1.5 0 0 1-1.85.3l-2.2-1.25a1.5 1.5 0 0 1-.75-1.3V12.4a9.8 9.8 0 0 0-5.1 0v1.65a1.5 1.5 0 0 1-.75 1.3L6.5 16.6a1.5 1.5 0 0 1-1.85-.3L3.2 14.6a1.6 1.6 0 0 1 .1-2.2z\"/></svg>",
     "mirrorInRtl": false
   },
   "audio": {

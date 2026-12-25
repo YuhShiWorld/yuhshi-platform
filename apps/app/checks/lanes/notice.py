@@ -10,7 +10,11 @@ P = 'notice-'
 STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file')]
 STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('mode', 'quiet')]
 STATES += [(P + 'install' + n, '/settings', True, P + 'install' + n) for n in ('', '-little', '-iphone', '-steps', '-none', '-here')]
-STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-coming', '-offline')]
+STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-waiting-end', '-coming', '-offline')]
+STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('week', 'week-day', 'week-busy', 'calm')]
+STATES += [(P + n, '/notifications', True, P + n) for n in ('fewer', 'fewer-done', 'undo-line')]
+STATES += [(P + 'health' + n, '/settings/notifications', True, P + 'health' + n) for n in ('', '-held', '-wait', '-came', '-seen', '-unseen', '-blocked', '-samsung', '-iphone', '-off', '-offline')]
+STATES += [(P + 'stopped', '/notifications', True, P + 'stopped')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -30,6 +34,11 @@ def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
     if not setup.startswith(P):
         return None
+    if path.endswith('/act'):
+        ar = 'ar' in (req.post_data or '').split('lang')[-1][:8]
+        return 200, {'ok': True, 'undo': 10, 'said': ('مقاطع YuhGlints الجديدة: مرة في اليوم من الآن' if ar else 'New YuhGlints: once a day from now on') if 'fewer' in (req.post_data or '') else ('حُفظ في المشاهدة لاحقًا' if ar else 'Saved to Watch later')}
+    if path == '/v1/notifications' and setup in (P + 'fewer', P + 'fewer-done', P + 'undo-line'):
+        return 200, {'ok': True, 'unread': 1, 'items': [{'id': 'ntf_f1', 'kind': 'keep-up-new', 'subject': 'usr_n2', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': {}, 'person': {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, 'actions': ['watch-later', 'pause', 'remind-1h'], 'why': {'because': 'choice', 'what': 'glints'}, 'fewer': True, 'remindAt': None}]}
     if setup.startswith(P + 'top'):
         who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
         kofi, long = who('3', 'Kofi Boateng', 'kofi.b'), who('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')
@@ -38,17 +47,24 @@ def answer(api, method, path, req):
         if path == '/v1/notifications':
             return 200, {'ok': True, 'unread': 6, 'items': [note(1, 'chat', 1, kofi, link={'chatWith': 'usr_n3'}), note(2, 'reply', 2, long, link={'videoId': 'vid_V1', 'commentId': 'c'}), note(3, 'new-sign-in', 3), note(4, 'event-changed', 5, long, link={'eventId': 'evt_1'}), note(5, 'stamp', 6, link={'country': 'ZA'}), note(6, 'order-moved', 7), note(7, 'mention', 40, kofi, False, {'videoId': 'vid_V1', 'commentId': 'c'})]}
         if path == '/v1/me/waiting':
-            return 200, {'ok': True, 'items': [note(20 + i, k, i * 9 + 1, p, False) for i, (k, p) in enumerate([('turn', kofi), ('space-request', long), ('duet-asked', kofi), ('order-check', None), ('comments-waiting', None), ('org-invite', long)])]}
+            return 200, {'ok': True, 'items': [note(20 + i, k, i * 9 + 1, p, False) for i, (k, p) in enumerate([('turn', kofi), ('space-request', long), ('duet-asked', kofi), ('order-check', None), ('comments-waiting', None), ('org-invite', long), ('group-answer', None), ('renew-fix', None), ('survey-finish', None), ('survey-open', None), ('work-asked', long), ('work-quoted', kofi), ('work-check', long), ('work-date', kofi), ('work-stop', long)])]}
         if path == '/v1/me/coming':
             ar = 'lang=ar' in req.url
             say = lambda en, a: a if ar else en
             date = lambda i, kind, h, title, o: {'id': f'{kind}|x{i}|{i}', 'kind': kind, 'subject': f'x{i}', 'at': ago(-h), 'starts': ago(-h - 1), 'title': title, 'open': o}
             return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})]}
+    if path == '/v1/me/push/health':
+        if setup.endswith('-offline'):
+            return 503, {'ok': False}
+        held = setup.endswith('-held')
+        return 200, {'ok': True, 'here': True, 'reachedAt': '2026-12-25T09:00:00.000Z', 'quiet': held, 'quietUntil': '2026-12-26T06:00:00.000Z' if held else None, 'mode': 'calls' if held else 'important', 'full': held}
+    if path == '/v1/me/push/test':
+        return 200, {'ok': True}
     if path == '/v1/me/push/tones':
         return 200, {'ok': True, 'tones': {}}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
-        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}],
-                     'prefs': {'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen'}}
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped')) else [],
+                     'prefs': {'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
     return None
 
 
@@ -57,7 +73,59 @@ def prepare(page, setup):
         return
     n = setup[len(P):]
     tid = page.get_by_test_id
-    if n in ('mode', 'quiet'):
+    if n.startswith('week') or n == 'calm':
+        tid('push-quiet-days').wait_for()
+        if n in ('week', 'week-day'):
+            tid('push-quiet-days').click()
+            tid('quiet-day-monday').wait_for()
+        if n == 'week-day':
+            tid('quiet-day-friday').click()
+            tid('quiet-day-from-menu').wait_for()
+            tid('quiet-day-to-menu').scroll_into_view_if_needed()
+        if n == 'week-busy':
+            tid('push-busy-sunday').scroll_into_view_if_needed()
+        if n == 'calm':
+            tid('calm-off-reply').wait_for()
+            tid('calm-off-reply').scroll_into_view_if_needed()
+    elif n.startswith('fewer'):
+        tid('note-more-ntf_f1').click()
+        tid('notice-fewer').wait_for()
+        if n == 'fewer-done':
+            tid('notice-fewer').click()
+            tid('notice-undo').wait_for()
+    elif n == 'undo-line':
+        tid('note-ntf_f1').wait_for()
+        page.wait_for_function('!!window.__yuhActed')
+        page.evaluate("window.__yuhActed('ntf_f1', 'watch-later')")
+        tid('undo-line-undo').wait_for()
+    elif n.startswith('health') or n == 'stopped':
+        state = 'blocked' if n in ('health-blocked', 'health-samsung', 'health-iphone') else 'off' if n in ('health-off', 'stopped') else 'on'
+        way = {'health-samsung': ('samsung', 'android'), 'health-iphone': ('ios', 'ios')}.get(n, ('edge', 'windows'))
+        page.add_init_script(f"window.__yuhPush = '{state}'; window.__yuhFix = {{ blocked: '{way[0]}', notSeen: '{way[1]}' }}; window.__yuhSaving = {'true' if n == 'health-held' else 'false'};")
+        if state == 'off':
+            page.add_init_script("localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), alerts: { on: true }, pushAsked: true }))")
+        page.reload()
+        if n == 'stopped':
+            tid('alerts-stopped').wait_for()
+        else:
+            test = n in ('health-wait', 'health-came', 'health-seen', 'health-unseen')
+            tid('push-health').wait_for()
+            if n == 'health-offline':
+                page.context.set_offline(True)
+            tid('push-test' if test else 'push-health').click()
+            tid('alert-health').first.wait_for()
+            if test and n != 'health-wait':
+                tid('health-test-waiting').wait_for()
+                page.wait_for_function('!!window.__yuhArrived')
+                page.evaluate("window.__yuhArrived('test')")
+                tid('health-yes').wait_for()
+                if n != 'health-came':
+                    tid('health-yes' if n == 'health-seen' else 'health-no').click()
+            if n == 'health-unseen':
+                tid('fix-notSeen-windows').scroll_into_view_if_needed()
+            if n == 'health-held':
+                tid('health-saving').wait_for()
+    elif n in ('mode', 'quiet'):
         page.add_init_script("window.__yuhPush = 'on'")
         page.reload()
         tid('push-on').wait_for()
@@ -72,9 +140,12 @@ def prepare(page, setup):
         tid('open-waiting').wait_for()
         if n == 'top-group':
             tid('away-messages').click()
-        if n in ('top-waiting', 'top-coming'):
-            tid('open-' + n[4:]).click()
-            tid(n[4:] + '-sheet').first.wait_for()
+        if n in ('top-waiting', 'top-waiting-end', 'top-coming'):
+            which = n.split('-')[1]
+            tid('open-' + which).click()
+            tid(which + '-sheet').first.wait_for()
+        if n == 'top-waiting-end':
+            tid('waiting-work-stop').scroll_into_view_if_needed()
         if n == 'top-offline':
             page.context.set_offline(True)
             page.wait_for_timeout(600)
@@ -118,7 +189,7 @@ def check(page, name):
     out = []
     if name == P + 'made' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says that the sound was saved')
-    if name.startswith(P + 'top') and name[-1] != 'g':
+    if name.startswith(P + 'top') and '-coming' not in name and '-waiting' not in name:
         rows = page.locator('[data-testid^=away-]').count() - 1
         if rows != 3:
             out.append(f'While you were away has {rows} lines, not 3')

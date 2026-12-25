@@ -110,12 +110,14 @@
           ]
         }
       ],
+      "./plugins/background-modes.js",
       "./plugins/install-location.js",
       [
         "expo-notifications",
         {
           "icon": "./assets/brand/yuhshi-android-notification-mono.png",
           "color": "#5141D7",
+          "enableBackgroundRemoteNotifications": true,
           "sounds": [
             "./src/sounds/yuhshi_live.wav",
             "./src/sounds/yuhshi_video.wav",

@@ -81,7 +81,7 @@ export async function textBasicPhones(ctx: AppContext): Promise<{ phrases: numbe
 
   const until = new Date(now.getTime() - R.texts.waitMinutes * MINUTE);
   for (const l of await ctx.db.query<Linked>("SELECT * FROM basic_phones WHERE (wants ? 'messages' OR wants ? 'events') AND looked_at < $1", [iso(until)])) {
-    if (isQuiet({ quiet: R.texts.quiet }, clockIn(zoneOf(l.country), now).hour)) continue;
+    if (isQuiet({ quiet: R.texts.quiet }, clockIn(zoneOf(l.country), now))) continue;
     const some = await waiting(ctx, l, { kinds: (['messages', 'events'] as const).filter((x) => l.wants.includes(x)).flatMap((x) => R.wants[x]), since: new Date(l.looked_at), until });
     if (!(await ctx.db.query('UPDATE basic_phones SET looked_at = $2 WHERE user_id = $1 AND looked_at = $3 RETURNING 1', [l.user_id, iso(until), iso(l.looked_at)])).length || !some.length) continue;
     const e164 = await unseal(ctx.vault, l.phone_sealed);
@@ -93,7 +93,7 @@ export async function textBasicPhones(ctx: AppContext): Promise<{ phrases: numbe
   for (const r of await ctx.db.query<{ case_id: string; number: string; phone_hash: string; phone_sealed: string; lang: string }>("SELECT r.case_id, r.number, r.phone_hash, r.phone_sealed, r.lang FROM basic_reports r JOIN cases c ON c.id = r.case_id WHERE r.phone_sealed IS NOT NULL AND c.decided_at IS NOT NULL")) {
     const e164 = await unseal(ctx.vault, r.phone_sealed);
     const n = e164 ? await numberOf(ctx, e164) : null;
-    if (n && isQuiet({ quiet: R.texts.quiet }, clockIn(zoneOf(n.country), now).hour)) continue;
+    if (n && isQuiet({ quiet: R.texts.quiet }, clockIn(zoneOf(n.country), now))) continue;
     await ctx.db.query('UPDATE basic_reports SET phone_sealed = NULL WHERE case_id = $1', [r.case_id]);
     if (n && (await sendText(ctx, n, sayer(r.lang).t('text.looked', { number: r.number }), 'text'))) out.looked++;
   }

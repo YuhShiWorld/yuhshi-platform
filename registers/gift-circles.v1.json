@@ -1,0 +1,29 @@
+{
+ "id": "gift-circles",
+ "version": 1,
+ "decided": "Giving: YuhShi Gifting Framework, one-of-a-kind improvements (owner, 2026-12-01, Master Blueprint L25): Gift Circles, thank-you notes back and the private album of thanks. How they work: session M5, 2026-12-25 (the owner said Go). Notes are written: voice notes left YuhShi on 2026-12-18.",
+ "rule": "Several people each give a part of one bigger gift. Each pays only their part, and nobody ever sees who gave how much, how much is in or what is missing in numbers: only words. The person it is for hears of it when it is given. If it isn't full when its time is over, everyone gets everything back. Every rule of YuhGifts holds for each part.",
+ "circle": {
+  "fromUsd": 5,
+  "partUsdMin": 0.5,
+  "parts": [4, 5, 10, 20],
+  "putSteps": [1, 2, 3, 4, 5, 10],
+  "peopleMax": 20,
+  "openPerPerson": 5,
+  "days": [3, 7, 14, 30],
+  "reasons": ["birthday", "course", "live", "made", "step", "thanks"],
+  "asks": "Only people who keep up with the starter both ways are asked, once, with no reminder. A no is told to nobody.",
+  "alone": "Nobody gives all of it: a circle has at least two givers.",
+  "goes": "As soon as every part is in."
+ },
+ "progress": [
+  { "id": "none", "below": 0.0001 },
+  { "id": "some", "below": 0.5 },
+  { "id": "half", "below": 0.75 },
+  { "id": "most", "below": 1 },
+  { "id": "full", "below": 2 }
+ ],
+ "thanks": { "wordsMax": 300, "what": "One written note back for each gift, read by everyone who gave it, in their own language." },
+ "album": { "page": 60, "what": "Private: the gifts someone received by country, and the thanks they were given. No amounts, no totals. Anything can be taken out of it; the gift itself stays." },
+ "never": ["a goal with an amount", "countdowns", "reminders to give", "a list of who gave how much", "rankings", "telling the receiver before it is given", "words that ask for gifts in a thank-you"]
+}

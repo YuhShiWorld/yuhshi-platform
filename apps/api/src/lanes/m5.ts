@@ -25,8 +25,11 @@ import { campaignsModule } from '../modules/campaigns';
 import { sweepCampaigns } from '../campaigns';
 import { insightsModule } from '../modules/insights';
 import { surveysModule } from '../modules/surveys';
+import { talentModule } from '../modules/talent';
 import { sweepInsights } from '../insights';
 import { sweepSurveys } from '../surveys';
+import { sweepSurveyPictures } from '../survey-pictures';
+import { sweepTalent } from '../talent';
 import { yuhpartnersModule } from '../modules/yuhpartners';
 import { sweepShares } from '../partner-shares';
 import { yuhdevModule } from '../modules/yuhdev';
@@ -38,10 +41,13 @@ import { sweepGiftPasses } from '../gift-pass';
 import { controlModule } from '../modules/control';
 import { sweepControl } from '../control';
 import { flushMeter } from '../meter';
+import { giftCirclesModule } from '../modules/gift-circles';
+import { certificatesModule } from '../modules/certificates';
+import { sweepCircles } from '../gift-circles';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule],
   jobs: [
     // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
     { name: 'meter', every: 60_000, run: flushMeter },
@@ -64,6 +70,8 @@ export const m5: Lane = {
     { name: 'pay-claims', every: 60 * 60_000, run: sweepClaims },
     // YuhGifts paid with money reach their receivers when the safety hold is over.
     { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
+    // Gift Circles: full ones go, the ones whose time is over give everything back.
+    { name: 'gift-circles', every: 5 * 60_000, run: sweepCircles },
     // Gift Passes nobody used in time: the money goes back.
     { name: 'gift-passes', every: 60 * 60_000, run: sweepGiftPasses },
     // Tickets of events that happened, and the money back for those that didn't.
@@ -80,6 +88,10 @@ export const m5: Lane = {
     { name: 'campaigns', every: 5 * 60_000, run: sweepCampaigns },
     // YuhSurvey: answers paid after their days, surveys that are full or over, money back for empty places.
     { name: 'surveys', every: 5 * 60_000, run: sweepSurveys },
+    // Pictures of a user test that are still waiting for their check.
+    { name: 'survey-pictures', every: 5 * 60_000, run: sweepSurveyPictures },
+    // Finding talent: projects whose days are over, and answers kept long enough.
+    { name: 'talent', every: 10 * 60_000, run: sweepTalent },
     // YuhInsights: today's trends; visits older than what is shown go.
     { name: 'insights', every: 60 * 60_000, run: sweepInsights },
     // YuhCarts nobody changed for 90 days, cleared without a notice.

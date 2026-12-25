@@ -17,7 +17,7 @@ import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
-import { setUnread } from '../dots';
+import { heardNotices, onUnread, setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
@@ -25,6 +25,7 @@ import { NoticeTop } from '../components/NoticeTop';
 import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
+import { openAlbum, openCircle } from '../gift-circles';
 import { openMoment } from '../passport-bus';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
@@ -36,6 +37,7 @@ import { openOrder } from '../market';
 import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
 import { openInsightNews } from '../insights';
+import { openProjectNews } from '../talent';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openDiscussion, openSpace } from './Spaces';
@@ -43,10 +45,12 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+
+const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
@@ -60,17 +64,26 @@ export function Notifications({ nav }: { nav: Navigate }) {
   const [answer, setAnswer] = useState<string | null>(null);
   // One group of what came while you were away.
   const [group, setGroup] = useState<NoticeGroup | null>(null);
+  const known = useRef<number | null>(null);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ items: Note[]; unread: number }>('/v1/notifications');
+    const r = await session.api.get<{ items: Note[]; unread: number; gone?: string[] }>('/v1/notifications');
     if (r.ok) {
       setItems(r.data.items);
-      setUnread(r.data.unread);
+      known.current = r.data.unread;
+      heardNotices(r.data);
       setError(false);
     } else setError(true);
   }, [session]);
   useEffect(() => {
     void load();
   }, [load, snap.outbox.waiting]);
+
+  // Opened on another device while this list is on the screen: it follows.
+  useEffect(() => onUnread((n) => {
+    if (known.current === null || known.current === n) return;
+    known.current = n;
+    void load();
+  }), [load]);
 
   const read = async (n: Note) => {
     if (n.unread) {
@@ -126,6 +139,10 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update' || n.kind === 'market-harmful') nav.open('discover.market-library');
     else if (n.kind === 'order-moved' || (n.kind as string) === 'order-check' || (n.kind as string) === 'order-answer') openOrder(nav, n.subject);
+    else if ((n.kind as string) === 'survey-open') openInsightNews(nav, 'survey', n.subject);
+    // Waiting on me: what only needs its place.
+    else if (PLACES[n.kind as string]) nav.open(PLACES[n.kind as string]!);
+    else if (['work-asked', 'work-quoted', 'work-check', 'work-date', 'work-stop'].includes(n.kind)) openWork(nav, n.subject);
     // YuhStore: an app you made was checked, or an app's access changed or was switched off.
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
     else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
@@ -139,6 +156,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     // A YuhPass someone gave you, or yours that wasn't used.
+    else if (n.kind === 'circle-gift') openAlbum(nav);
+    else if (n.kind === 'gift-thanks') openAlbum(nav, 'thanks');
+    else if (n.link.circleId) openCircle(nav, n.link.circleId);
     else if (n.kind === 'gift-pass' || n.kind === 'gift-pass-back') nav.open('profile.gift-pass');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
     else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
@@ -151,12 +171,13 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // A second person for a big daily amount: YuhAds of that business, where the question stands.
     else if (n.kind === 'ad-second') (n.subject.split(':')[1] ? openAds(nav, n.subject.split(':')[1]!) : nav.open('ads.home'));
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
-    // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
-    else if (n.kind === 'missed-call') requestCreate('live', null, 'go');
+    // A missed YuhGo, or one you said you'd call back: ＋ opens on Live with the YuhGo list, where Call is one tap away.
+    else if (n.kind === 'missed-call' || n.kind === 'call-back') requestCreate('live', null, 'go');
     // A YuhPub: opens over everything; an ended one says so.
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
     // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
     else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
+    else if (n.kind === 'project-moved') openProjectNews(nav, n.subject);
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
@@ -212,6 +233,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
                 label={w.t('notifications.markAll')}
                 onPress={async () => {
                   setItems((list) => list?.map((x) => ({ ...x, unread: false })) ?? null);
+                  known.current = 0;
                   setUnread(0);
                   await session.api.post('/v1/notifications/read', { all: true });
                 }}
@@ -281,8 +303,16 @@ export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
   const { w, session } = useApp();
   const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Kinds that stay in YuhShi without an alert (Fewer like this): it stands here, and one tap takes it back.
+  const [calm, setCalm] = useState<string[]>([]);
+  const alertAgain = async (k: string) => {
+    const r = await session.api.post<{ prefs: { calm?: string[] } }>('/v1/me/push/prefs', { calm: calm.filter((x) => x !== k) });
+    if (r.ok) setCalm(r.data.prefs.calm ?? []);
+    setNote(r.ok ? w.t('edits.saved') : (r.message ?? w.t('notifications.needsConnection')));
+  };
   const load = useCallback(() => {
     setNote(null);
+    void session.api.get<{ prefs: { calm?: string[] } }>('/v1/me/push').then((r) => r.ok && setCalm(r.data.prefs?.calm ?? []));
     void session.api.get<{ settings: Record<string, boolean> }>('/v1/me/notification-settings').then((r) => (r.ok ? setSettings(r.data.settings) : setNote(w.t('notifications.needsConnection'))));
   }, [session, w]);
   useEffect(load, [load]);
@@ -308,7 +338,10 @@ export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
           note ? <Padded><CouldntLoad onRetry={load} message={note} testID="notification-settings-problem" /></Padded> : <Skeleton shape="list" />
         ) : (
           N.kinds.map((k) => (
-            <Check key={k.id} label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />
+            <View key={k.id}>
+              <Check label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />
+              {calm.includes(k.id) && (settings[k.id] ?? k.default) ? <Row title={w.t('notice.calm')} trailing={<Button size="sm" variant="secondary" label={w.t('notice.calmOff')} accessibilityLabel={w.t('notice.calmOffFor', { what: w.t(`notifications.setting.${k.id}` as WordKey) })} onPress={() => void alertAgain(k.id)} testID={`calm-off-${k.id}`} />} testID={`calm-${k.id}`} /> : null}
+            </View>
           ))
         )}
         <Padded>

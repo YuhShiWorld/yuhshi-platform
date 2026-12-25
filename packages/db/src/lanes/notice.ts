@@ -27,4 +27,52 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE push_devices ADD COLUMN keeps jsonb NOT NULL DEFAULT '[]';
     `,
   },
+  {
+    id: 'notice_003_everywhere',
+    sql: `
+      -- Whether the phones were told that a notice was opened somewhere, so its alert goes from their screens.
+      ALTER TABLE notifications ADD COLUMN closed boolean NOT NULL DEFAULT false;
+      CREATE INDEX notifications_to_close ON notifications (read_at) WHERE alerted_at IS NOT NULL AND NOT closed;
+    `,
+  },
+  {
+    id: 'notice_004_undo',
+    sql: `
+      -- What the last button on this notice did, so Undo can put it back for a few seconds.
+      ALTER TABLE notifications ADD COLUMN undo jsonb;
+    `,
+  },
+  {
+    id: 'notice_005_health',
+    sql: `
+      -- When this device's own alert service last took an alert from YuhShi, for "Do alerts reach this device?".
+      ALTER TABLE push_devices ADD COLUMN reached_at timestamptz;
+    `,
+  },
+  {
+    id: 'notice_006_incoming',
+    sql: `
+      -- Why someone calls: one of the register's words, never free text, gone when the call ends.
+      ALTER TABLE now_calls ADD COLUMN about text;
+      ALTER TABLE go_rooms ADD COLUMN about text;
+      -- Declined: it stops for the person rung, and rings on for the caller to its usual end.
+      ALTER TABLE now_calls ADD COLUMN declined_at timestamptz;
+      -- Moving a call to another device: which sign-in holds it, until when it is offered, and which connection is meant.
+      ALTER TABLE now_calls ADD COLUMN a_session text;
+      ALTER TABLE now_calls ADD COLUMN b_session text;
+      ALTER TABLE now_calls ADD COLUMN a_move_until timestamptz;
+      ALTER TABLE now_calls ADD COLUMN b_move_until timestamptz;
+      ALTER TABLE now_calls ADD COLUMN line integer NOT NULL DEFAULT 0;
+      ALTER TABLE now_signals ADD COLUMN line integer NOT NULL DEFAULT 0;
+      -- "I'll call you back": told once at that time, then gone after a day.
+      CREATE TABLE call_backs (
+        call_id text        PRIMARY KEY,
+        user_id text        NOT NULL REFERENCES users (id),
+        with_id text        NOT NULL REFERENCES users (id),
+        at      timestamptz NOT NULL,
+        told_at timestamptz
+      );
+      CREATE INDEX call_backs_due ON call_backs (at) WHERE told_at IS NULL;
+    `,
+  },
 ];

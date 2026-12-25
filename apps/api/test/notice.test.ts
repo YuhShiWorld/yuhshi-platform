@@ -1,9 +1,10 @@
 /** NOTICE on the server (registers/notice.v1.json): calls that ring on closed devices, sign-ins, sounds, limits and the locked screen. */
-import { createDecipheriv, createECDH, createHmac } from 'node:crypto';
+import { createDecipheriv, createECDH, createHmac, generateKeyPairSync } from 'node:crypto';
 import { newKeepUp } from '@yuhshi/registers/keepup';
 import { notify } from '../src/modules/notifications';
 import { notice, type Coming } from '@yuhshi/registers/notice';
-import { sendAlerts } from '../src/modules/push';
+import { closeElsewhere, sendAlerts } from '../src/modules/push';
+import { apns, fcm } from '../src/push/phones';
 import { comingFor } from '../src/modules/coming';
 import { sweepEventReminders } from '../src/modules/events';
 import { dayDate, momentIn } from '@yuhshi/registers/yuhshi-day';
@@ -157,6 +158,8 @@ describe('calls', () => {
       const { rang } = await sendRings(ctx);
       await call('POST', `/v1/now/calls/${c.id}/decline`, ama.token);
       await sendRings(ctx);
+      // It rings on for the caller, who stops it.
+      await call('POST', `/v1/now/calls/${c.id}/end`, kofi.token);
       return rang;
     };
     await prefs({});
@@ -305,6 +308,7 @@ describe('coming dates', () => {
     await off("UPDATE users SET notify = '{\"event-reminder\": false}'", "UPDATE users SET notify = '{}'");
     await off(`UPDATE users SET push_prefs = '{"quiet": {"from": 10, "to": 12}}', push_zone = 'UTC'`, "UPDATE users SET push_prefs = '{}'");
     await off(`UPDATE users SET push_prefs = '{"mode": "calls"}'`, "UPDATE users SET push_prefs = '{}'");
+    await off(`UPDATE users SET push_prefs = '{"busy": {"days": ["tuesday"], "from": 8, "to": 16}}'`, "UPDATE users SET push_prefs = '{}'");
     await off('UPDATE sessions SET shared = true', 'UPDATE sessions SET shared = false');
     await block(kofi, ama);
     expect(await one()).toBe(0);
@@ -366,6 +370,11 @@ describe('Waiting on me', () => {
     expect((await waits(ama)).map((x) => [x.kind, x.person?.displayName])).toEqual([['family-invite', 'Kofi'], ['space-request', 'Kofi'], ['space-invite', 'Kofi'], ['turn', 'Kofi']]);
     // Not Kofi's turn yet; after Ama's it is, and only then.
     expect(await waits(kofi)).toEqual([]);
+    // A word on your Fusion Card waits for the other's yes.
+    await db.query("INSERT INTO keepsakes (id, a_id, b_id, made_at, word, word_by, a_yes) VALUES ('exc_1', $1, $2, $3, 'Akwaaba', $1, true)", [ama.id, kofi.id, at(0)]);
+    expect((await waits(kofi)).map((x) => x.kind)).toEqual(['card-asked']);
+    await db.query('UPDATE keepsakes SET b_yes = true');
+    expect(await waits(kofi)).toEqual([]);
     await db.query("INSERT INTO exchange_turns (exchange_id, user_id, step, words, created_at, delete_after) VALUES ('exc_1', $1, 'share', 'Akwaaba', $2, $3)", [ama.id, at(5), at(9999)]);
     expect((await waits(kofi)).map((x) => x.kind)).toEqual(['turn']);
     await db.query("UPDATE yuh_space_asks SET answered_at = now()");
@@ -374,10 +383,111 @@ describe('Waiting on me', () => {
     expect(await waits(ama)).toEqual([]);
     expect((await call('GET', '/v1/me/waiting')).statusCode).toBe(401);
   });
+  it('knows a Group YuhShi, a renewal, a survey and YuhWork, each for whoever has to answer', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const kinds = async (w: Who) => (await waits(w)).map((x) => x.kind);
+    // Group YuhShi: a clue to write, then someone else's clue to guess.
+    await db.query("INSERT INTO group_rounds (id, game, status, created_at, due_at) VALUES ('grp_1', 'word', 'clues', $1, $2)", [at(0), at(600)]);
+    await db.query("INSERT INTO group_people (group_id, user_id, country, clue_at) VALUES ('grp_1', $1, 'GH', NULL), ('grp_1', $2, 'KE', $3)", [ama.id, kofi.id, at(0)]);
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([['group-answer'], []]);
+    await db.query("UPDATE group_rounds SET status = 'guesses'");
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([['group-answer'], []]);
+    await db.query("INSERT INTO group_guesses (group_id, of_id, by_id, guess, at) VALUES ('grp_1', $1, $2, 'x', $3)", [kofi.id, ama.id, at(0)]);
+    expect(await kinds(ama)).toEqual([]);
+    // A renewal that didn't work, until its day.
+    await db.query("INSERT INTO pay_renewals (user_id, kind, item_id, title, period, ends_at, problem) VALUES ($1, 'plan', 'plus', 'YuhPass Plus', 'monthly', $2, 'declined')", [ama.id, at(500)]);
+    expect(await kinds(ama)).toEqual(['renew-fix']);
+    await db.query('UPDATE pay_renewals SET problem = NULL');
+    // A survey begun, and one that only waits to be opened.
+    await db.query("INSERT INTO surveys (id, maker_id, brand, lang, minutes, hour_cents, people, open_days, state, decided_at, created_at, updated_at) VALUES ('srv_1', $1, 'Kente', 'en', 5, 900, 10, 7, 'ready', $2, $2, $2)", [kofi.id, at(0)]);
+    await db.query("INSERT INTO survey_takes (id, survey_id, user_id, started_at, until) VALUES ('stk_1', 'srv_1', $1, $2, $3)", [ama.id, at(0), at(60)]);
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([['survey-finish'], ['survey-open']]);
+    await db.query('DELETE FROM survey_takes');
+    await db.query("UPDATE surveys SET state = 'open'");
+    // YuhWork: a quote to give, a quote to answer, work to check, a date to agree, a stop to answer.
+    await db.query("INSERT INTO work_services (id, owner_id, code, category, created_at, updated_at) VALUES ('wsv_1', $1, 'abc', 'design', $2, $2)", [kofi.id, at(0)]);
+    await db.query("INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, moved_at, created_at) VALUES ('wjb_1', 'wsv_1', $1, $2, 'Logo', 'design', 'A logo', $3, $3)", [ama.id, kofi.id, at(0)]);
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([[], ['work-asked']]);
+    await db.query("UPDATE work_jobs SET state = 'quoted', quote_until = $1", [at(100)]);
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([['work-quoted'], []]);
+    await db.query("UPDATE work_jobs SET state = 'agreed', quote_until = NULL");
+    await db.query("INSERT INTO market_orders (id, number, kind, subject_id, buyer_id, seller_id, title, way, amount, currency, seller_gets, payment_ref, step, created_at, updated_at) VALUES ('ord_1', 'Y1', 'work', 'wjb_1', $1, $2, 'Logo', 'message', 1000, 'USD', 900, 'p1', 'delivered', $3, $3)", [ama.id, kofi.id, at(0)]);
+    await db.query("INSERT INTO work_stages (id, job_id, n, title, amount, days, revisions, order_id) VALUES ('wst_1', 'wjb_1', 1, 'Draft', 1000, 5, 1, 'ord_1')");
+    // Once, in YuhWork, and not a second time as an order.
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([['work-check'], []]);
+    await db.query("UPDATE market_orders SET step = 'in-progress'");
+    await db.query('UPDATE work_stages SET new_due_at = $1', [at(900)]);
+    expect([await kinds(ama), await kinds(kofi)]).toEqual([['work-date'], []]);
+    await db.query("UPDATE work_stages SET new_due_at = NULL, cancel_asked = 'No time'");
+    expect((await waits(kofi)).map((x) => [x.kind, x.person?.displayName])).toEqual([['work-stop', 'Ama']]);
+    expect(await kinds(ama)).toEqual([]);
+  });
   it('answers every service on the register without a mistake', async () => {
     const ama = await person('ama', 'Ama');
     expect(await waits(ama)).toEqual([]);
     const src = readFileSync(join(__dirname, '../src/modules/coming.ts'), 'utf8');
     for (const k of notice.waiting.kinds) expect(src).toContain(`'${k}'`);
+  });
+});
+
+describe('opened on one device, gone from the others', () => {
+  const PHONE = "INSERT INTO push_devices (id, user_id, session_id, kind, address, lang, at) SELECT $1, user_id, id, $2, $1, 'en', now() FROM sessions WHERE user_id = $3 LIMIT 1";
+  it('tells every other device which, a browser with its next alert, and never wakes it only for this', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const b = browser('one');
+    await on(ama, b);
+    await tell(ama, kofi, 'turn');
+    await sendAlerts(ctx);
+    const first = reads(b)[0]!;
+    const gone = async () => ((await call('GET', '/v1/notifications', ama.token)).json() as { gone: string[] }).gone;
+    // Still new: nothing to take away but the line for several Lives, which nobody has.
+    expect(await gone()).toEqual(['live']);
+    expect(await closeElsewhere(ctx)).toEqual({ closed: 0 });
+    later(1);
+    await call('POST', '/v1/notifications/read', ama.token, { subject: 'turn-1' });
+    expect(await gone()).toContain(first.id);
+    expect(await closeElsewhere(ctx)).toEqual({ closed: 1 });
+    expect(await closeElsewhere(ctx)).toEqual({ closed: 0 });
+    expect(calls.filter((c) => c.url === b.address)).toHaveLength(1);
+    later(1);
+    await tell(ama, kofi, 'reply');
+    await sendAlerts(ctx);
+    expect((reads(b)[1] as unknown as { gone: string[] }).gone).toContain(first.id);
+    // Forgotten after two days: the alert is long gone by itself.
+    later(3 * 1440);
+    expect(await gone()).toEqual(['live']);
+  });
+  it('never takes away what came back with Remind me', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await on(ama, browser('one'));
+    await tell(ama, kofi, 'missed-call');
+    await sendAlerts(ctx);
+    later(1);
+    await call('POST', '/v1/notifications/read', ama.token, { all: true });
+    await closeElsewhere(ctx);
+    await db.query("UPDATE notifications SET read_at = NULL, at = $1, push = 'wait'", [clock.toISOString()]);
+    later(1);
+    await sendAlerts(ctx);
+    expect((await db.query<{ closed: boolean }>('SELECT closed FROM notifications'))[0]!.closed).toBe(false);
+    expect(((await call('GET', '/v1/notifications', ama.token)).json() as { gone: string[] }).gone).toEqual(['live']);
+  });
+  it('wakes phones without a sound or a word, an iPhone at most every 20 minutes', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    const http: string[] = [];
+    const send = fcm({ client_email: 'a@b', private_key: privateKey, project_id: 'yuh' }, async (url, i) => (url.includes('token') ? 0 : http.push(i.body), { status: 200, json: async () => ({ access_token: 't', expires_in: 3600 }) }), () => clock);
+    await send('phone', { id: 'gone', title: '', tag: 'gone', url: '/', lang: 'en', live: false, gone: ['ntf_1'] });
+    const m = (JSON.parse(http[0]!) as { message: { data: Record<string, string>; notification?: unknown } }).message;
+    expect(m.data).toEqual({ body: JSON.stringify({ gone: ['ntf_1'] }) });
+    const ec = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    const apple: { h: Record<string, string>; b: string }[] = [];
+    await apns({ keyId: 'k', teamId: 't', key: ec.privateKey }, () => clock, async (_x, h, b) => (apple.push({ h, b }), { status: 200 }))('phone', { id: 'gone', title: '', tag: 'gone', url: '/', lang: 'en', live: false, gone: ['ntf_1'] });
+    expect(apple[0]!.h).toMatchObject({ 'apns-push-type': 'background', 'apns-priority': '5' });
+    expect(JSON.parse(apple[0]!.b)).toEqual({ aps: { 'content-available': 1 }, gone: ['ntf_1'] });
+    // Without the phones' keys nothing is sent and nothing fails.
+    await db.query(PHONE, ['ios-1', 'ios', ama.id]);
+    await tell(ama, kofi, 'turn');
+    await db.query('UPDATE notifications SET alerted_at = at, read_at = $1', [at(1)]);
+    expect(await closeElsewhere(ctx)).toEqual({ closed: 1 });
   });
 });

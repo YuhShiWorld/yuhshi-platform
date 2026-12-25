@@ -2,7 +2,7 @@
  * Settings › Notifications, first part (registers/push.v1.json; build session M1): alerts on this device, quiet hours,
  * names in alerts, the hour of the Keep up round-up and a holiday from Keep up news. What cannot work here says why.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { CALLS_QUIET, NOTICE_MODES, type CallsQuiet, type NoticeMode } from '@yuhshi/registers/notice';
 import { push as P, type PushPrefs } from '@yuhshi/registers/push';
@@ -13,7 +13,9 @@ import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
-import { useOnce } from '../use-once';
+import { onAllowedChange } from '../alert-health';
+import { AlertHealth } from './AlertHealth';
+import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { setRingPrefs } from '../tones/ring-prefs';
 import { readChoices } from '../tones/store';
 import { tellTones } from '../tones/tell';
@@ -28,7 +30,7 @@ type View_ = { key: string; shared: boolean; prefs: PushPrefs; devices: { id: st
 
 /** What is switched on, and switching it, shared by Settings and the card in Notifications. */
 export function usePush() {
-  const { session, lang, w, snap } = useApp();
+  const { session, lang, w, snap, prefs, setPrefs } = useApp();
   const me = snap.me?.userId ?? '';
   const [state, setState] = useState<PushState | null>(null);
   const [data, setData] = useState<View_ | null>(null);
@@ -41,7 +43,17 @@ export function usePush() {
     else setProblem(w.t('notifications.needsConnection'));
   }, [session, w]);
   useEffect(() => void load(), [load]);
+  // Allowed or blocked in the browser or the phone meanwhile: only that is looked at, so a choice being made here stays.
+  const known = useRef(state);
+  known.current = state;
+  useEffect(() => onAllowedChange(() => void pushState().then((s) => known.current !== null && s !== known.current && void load())), [load]);
   const here = data?.devices.find((d) => d.here) ?? null;
+  // Alerts are on here: known on this device, so it can say so once if the phone or browser takes them away.
+  const works = state === 'on' && !!here;
+  useEffect(() => {
+    if (works && (!prefs.alerts?.on || prefs.alerts.told)) setPrefs({ alerts: { ...prefs.alerts, on: true, told: false } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [works]);
   const send = async (path: string, body: object) => {
     const r = await session.api.post<View_>(path, body);
     if (r.ok) {
@@ -78,6 +90,7 @@ export function usePush() {
       // YuhShi forgets the address first, so nothing more is sent even if the browser keeps it.
       if (await send('/v1/me/push/devices/remove', {})) {
         await pushOff().catch(() => undefined);
+        setPrefs({ alerts: { ...prefs.alerts, on: false } });
         setState('off');
       }
       setBusy(false);
@@ -86,25 +99,19 @@ export function usePush() {
 }
 
 export function PushSettings({ onSounds }: { onSounds?: () => void }) {
-  const { w, session } = useApp();
-  const once = useOnce();
+  const { w } = useApp();
   const push = usePush();
-  const [tested, setTested] = useState<string | null>(null);
+  const { hours } = useHours();
+  const [health, setHealth] = useState<'look' | 'test' | null>(null);
   const { state, data } = push;
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const mode = p.mode ?? 'everything';
   const set = (x: object) => void push.send('/v1/me/push/prefs', x);
-  const time = (h: number) => new Intl.DateTimeFormat(w.lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h)));
-  const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: time(h) }));
   const holiday = p.holidayUntil && Date.parse(p.holidayUntil) > Date.now() ? p.holidayUntil : null;
   const others = data.devices.filter((d) => !d.here);
   const words: WordKey = data.shared ? 'push.shared' : state === 'on' ? 'push.on' : state === 'off' ? 'push.off' : (`push.${state}` as WordKey);
   const can = !data.shared && (state === 'on' || state === 'off');
-  const test = () => once('test', async () => {
-    const r = await session.api.post('/v1/me/push/test', {});
-    setTested(r.ok ? w.t('push.testSent') : (r.message ?? w.t('push.failed')));
-  });
   return (
     <>
       <Section title={w.t('push.title')}>
@@ -115,7 +122,7 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {state === 'on' ? (
                   <>
-                    <Button size="sm" variant="secondary" label={w.t('push.test')} onPress={() => void test()} testID="push-test" />
+                    <Button size="sm" variant="secondary" label={w.t('push.test')} onPress={() => setHealth('test')} testID="push-test" />
                     <Button size="sm" variant="ghost" label={w.t('push.turnOff')} loading={push.busy} onPress={() => void push.turnOff()} testID="push-turn-off" />
                   </>
                 ) : (
@@ -123,9 +130,11 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
                 )}
               </View>
             ) : null}
-            {push.problem ?? tested ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="push-note">{push.problem ?? tested}</Text> : null}
+            {push.problem ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="push-note">{push.problem}</Text> : null}
           </View>
         </Padded>
+        {data.shared || state === 'unsupported' ? null : <Row icon="notifications" title={w.t('health.title')} detail={w.t('health.row')} onPress={() => setHealth('look')} testID="push-health" />}
+        {health ? <AlertHealth push={push} testNow={health === 'test'} onClose={() => setHealth(null)} /> : null}
         {others.length ? <Padded><Text variant="label.control" tone="secondary">{w.t('push.others')}</Text></Padded> : null}
         {others.map((d) => {
           const name = d.name ?? w.t('push.device');
@@ -140,19 +149,18 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
         </Padded>
         <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
         <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
+        <EasierToNotice />
         {p.sounds && onSounds ? <Row icon="sound" title={w.t('tones.title')} detail={w.t('tones.row')} onPress={onSounds} testID="push-tones" /> : null}
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (
           <Padded>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.md }}>
-              {(['from', 'to'] as const).map((k) => (
-                <View key={k} style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xs }}>
-                  <Text variant="label.control" aria-hidden>{w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')}</Text>
-                  <Choice flush order={{ fixed: 'scale' }} label={w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')} options={hours.filter((h) => h.value !== String(p.quiet![k === 'from' ? 'to' : 'from']))} value={String(p.quiet![k])} onChange={(h) => set({ quiet: { ...p.quiet!, [k]: Number(h) } })} testID={`push-quiet-${k}`} />
-                </View>
-              ))}
-            </View>
-            <View style={{ gap: space.xs, paddingBottom: space.md }}>
+            <FromTo value={p.quiet} onChange={(quiet) => set({ quiet })} testID="push-quiet" />
+          </Padded>
+        ) : null}
+        <QuietWeek prefs={p} set={set} />
+        {p.quiet || p.busy ? (
+          <Padded>
+            <View style={{ gap: space.xs, paddingVertical: space.md }}>
               <Text variant="label.control" aria-hidden>{w.t('notice.callsQuiet')}</Text>
               <Choice flush layout="list" order={{ fixed: 'scale' }} label={w.t('notice.callsQuiet')} options={CALLS_QUIET.map((c) => ({ value: c, label: w.t(`notice.callsQuiet.${c}`) }))} value={p.callsQuiet ?? 'chosen'} onChange={(c: CallsQuiet) => set({ callsQuiet: c })} testID="push-calls-quiet" />
             </View>
@@ -181,11 +189,47 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   );
 }
 
+/** A call that is easier to notice (registers/calls.v1.json incoming.notice): on this device only, off at the start. */
+function EasierToNotice() {
+  const { w, prefs, setPrefs, platform } = useApp();
+  return (
+    <View role="group" aria-label={w.t('easy.title')}>
+      {platform.kind === 'web' ? <Check label={w.t('easy.say')} hint={w.t('easy.sayHint')} checked={prefs.callSay === true} onChange={(callSay) => setPrefs({ callSay })} testID="easy-say" /> : null}
+      <Check label={w.t('easy.glow')} hint={w.t('easy.glowHint')} checked={prefs.callGlow === true} onChange={(callGlow) => setPrefs({ callGlow })} testID="easy-glow" />
+    </View>
+  );
+}
+
 /** Once, at the top of Notifications, where it makes sense: never a pop-up, and Not now is the end of it on this device. */
 export function PushCard({ children }: { /** What may stand here when this card doesn't: one card at a time. */ children?: ReactNode }) {
   const { w, prefs, setPrefs } = useApp();
+  if (prefs.alerts?.on && !prefs.alerts.told) return <Stopped instead={children} />;
   if (prefs.pushAsked) return <>{children}</>;
   return <Ask instead={children} onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
+}
+/** Alerts were on here and the person didn't switch them off, but they are gone: said once, where the notices are. */
+function Stopped({ instead }: { instead: ReactNode }) {
+  const { w, prefs, setPrefs } = useApp();
+  const push = usePush();
+  const [see, setSee] = useState(false);
+  const told = () => setPrefs({ alerts: { ...prefs.alerts, on: true, told: true } });
+  const gone = push.data && !push.data.shared && (push.state === 'off' || push.state === 'blocked');
+  if (!gone && !see) return <>{instead}</>;
+  return (
+    <Padded>
+      {gone ? (
+        <View style={{ gap: space.sm, paddingVertical: space.md }} testID="alerts-stopped">
+          <Text variant="body.primary" style={{ fontWeight: '700' }}>{w.t('health.stopped')}</Text>
+          <Text variant="body.secondary" tone="secondary">{w.t('health.stoppedWhy')}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Button size="sm" label={w.t('health.see')} onPress={() => setSee(true)} testID="alerts-stopped-see" />
+            <Button size="sm" variant="ghost" label={w.t('health.leave')} onPress={told} testID="alerts-stopped-leave" />
+          </View>
+        </View>
+      ) : null}
+      {see ? <AlertHealth push={push} onClose={() => { setSee(false); if (push.state !== 'on') told(); }} /> : null}
+    </Padded>
+  );
 }
 function Ask({ onDone, words, instead }: { instead: ReactNode; onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
   const push = usePush();

@@ -269,6 +269,10 @@
   ],
   "iosBackground": [
    {
+    "name": "remote-notification",
+    "why": "An alert opened on another device goes from this phone too"
+   },
+   {
     "name": "audio",
     "why": "Sound that goes on while the screen is off"
    }

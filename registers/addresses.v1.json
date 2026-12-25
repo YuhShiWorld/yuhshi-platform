@@ -2,7 +2,7 @@
  "version": 1,
  "source": "YuhReach section 2 (addresses); Framework V1 address map",
  "host": "yuhshi.com",
- "languagePrefix": "English at the root, every other language in a folder (/fr/pricing, /pt-br/help); never an automatic jump to another language, a bar offers the reader's. Profiles, saved lists, videos, lives, invitations and partner links never have a folder (Address Framework, owner 2026-12-09).",
+ "languagePrefix": "English at the root, every other language in a folder (/fr/pricing, /pt-br/help); never an automatic jump to another language, a bar offers the reader's. Profiles, saved lists, videos, lives, invitations, partner links and certificates never have a folder (Address Framework, owner 2026-12-09).",
  "siteLanguages": [
   "en"
  ],
@@ -172,7 +172,7 @@
   {
    "id": "certificates",
    "path": "/certificates",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {

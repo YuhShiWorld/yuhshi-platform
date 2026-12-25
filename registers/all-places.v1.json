@@ -114,6 +114,10 @@
      "art": "book"
     },
     {
+     "screen": "profile.certificates",
+     "art": "graduation"
+    },
+    {
      "screen": "discover.market",
      "art": "gift"
     },

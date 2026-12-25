@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { company, ORIGIN, siteHome } from '@yuhshi/registers';
 import { ItemFrame } from '../../../../components/ItemFrame';
-import { publicFetch, type PublicPerson } from '../../../../lib/addresses';
+import { away, publicFetch, type PublicPerson } from '../../../../lib/addresses';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,11 +32,12 @@ export default async function Person({ params }: { params: Promise<{ lang: strin
   return (
     <ItemFrame lang={lang} title={name}>
       <p>@{username}</p>
-      <p>
-        <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}`}>
+      {away(r) ? <p className="notice" role="status">This person’s page can’t be read right now. Try again in a moment.</p> : null}
+      <p className="ways">
+        <a className="button primary" href={`https://app.${new URL(ORIGIN).host}/@${username}`}>
           Open in {company.name}
-        </a>{' '}
-        <a href={siteHome(lang)}>Get {company.name}</a>
+        </a>
+        <a className="secondary" href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>
   );

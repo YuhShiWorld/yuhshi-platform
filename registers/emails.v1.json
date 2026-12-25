@@ -358,7 +358,7 @@
    "sender": "notifications",
    "what": "Finished a YuhCourse",
    "when": "at-once",
-   "opens": "/home/lessons",
+   "opens": "/profile/certificates",
    "by": "finder"
   },
   {

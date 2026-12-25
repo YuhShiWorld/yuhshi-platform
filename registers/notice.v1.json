@@ -60,7 +60,8 @@
    "gone": "answered, declined or ended",
    "offline": "missed calls wait in the list",
    "kinds": [
-    "missed-call"
+    "missed-call",
+    "call-back"
    ]
   },
   "live": {
@@ -94,7 +95,7 @@
     "yarn-reaction",
     "group-ready",
     "duet-asked",
-    "duet-answered", "card-asked", "card-agreed",
+    "duet-answered",
     "drop-ask",
     "kin-reply",
     "space-reply"
@@ -148,7 +149,8 @@
     "family-invite",
     "org-invite",
     "org-owner",
-    "invite-joined"
+    "invite-joined",
+    "card-asked"
    ]
   },
   "orders": {
@@ -215,6 +217,11 @@
     "translation-improved",
     "gift-received",
     "gift-pass",
+    "circle-ask",
+    "circle-gift",
+    "circle-given",
+    "circle-ended",
+    "gift-thanks",
     "feedback-moved",
     "market-answered",
     "market-update",
@@ -222,7 +229,8 @@
     "app-access",
     "app-off",
     "work-answered",
-    "shop-answered"
+    "shop-answered",
+    "card-agreed"
    ]
   },
   "business": {
@@ -240,6 +248,7 @@
     "ad-second",
     "campaign-answered",
     "campaign-moved",
+    "project-moved",
     "report-shared",
     "survey-answered",
     "survey-moved",
@@ -456,11 +465,12 @@
    "sheet",
    "chip",
    "dot",
-   "full"
+   "full",
+   "banner"
   ],
   "of": {
    "call": {
-    "shape": "sheet",
+    "shape": "banner",
     "order": "call",
     "file": "apps/app/src/calls/Incoming.tsx",
     "who": "the person rung",
@@ -656,7 +666,7 @@
   "iPhone alerts: the owner's Apple developer account"
  ],
  "coming": {
-  "what": "Coming dates kept on the device, so they ring without internet, in the person's own time zone: YuhEvents, YuhExplore, live classes, YuhShi Day and \"Remind me\". Never the calendar. A device that keeps a date isn't sent the same reminder. A date moved or cancelled while the device has no internet is put right when it is back.",
+  "what": "Coming dates kept on the device, so they ring without internet, in the person's own time zone: YuhEvents, YuhExplore, live classes, YuhShi Day, a call you said you would make and \"Remind me\". Never the calendar. A device that keeps a date isn't sent the same reminder. A date moved or cancelled while the device has no internet is put right when it is back.",
   "days": 14,
   "most": 50,
   "sameWithinMinutes": 15,
@@ -666,7 +676,8 @@
    "explore-reminder",
    "class-reminder",
    "day-reminder",
-   "day-started"
+   "day-started",
+   "call-back"
   ],
   "web": "A browser rings them only while YuhShi is open in some tab.",
   "android": "Without the exact-alarm permission, which YuhShi doesn't ask for, a sleeping phone may be a few minutes late."
@@ -689,10 +700,152 @@
    "space-invite",
    "space-request",
    "family-invite",
+   "gift-pass",
    "org-invite",
    "order-check",
-   "order-answer"
+   "order-answer",
+   "group-answer",
+   "renew-fix",
+   "survey-finish",
+   "survey-open",
+   "work-asked",
+   "work-quoted",
+   "work-check",
+   "work-date",
+   "work-stop",
+   "card-asked"
   ],
   "most": 100
+ },
+ "everywhere": {
+  "what": "Opened on one device, gone from the others: open tabs within a minute, phones at once by an alert nobody sees or hears, a closed browser with the next alert or when YuhShi opens there. A browser is never woken only for this, because it would show a notice of its own.",
+  "forDays": 2,
+  "most": 20,
+  "applePauseMinutes": 20
+ },
+ "fewer": {
+  "what": "Fewer like this, beside Why did I get this?. For a Keep up, an event or anything else kept up with, that kind comes one step less often: right away, then in the round-up, then once a week, then not at all. Any other kind stays in YuhShi and stops alerting. YuhShi says what changed, it can be undone, and it stands in Settings.",
+  "neverGroups": [
+   "calls",
+   "orders",
+   "safety",
+   "support"
+  ],
+  "never": [
+   "event-changed",
+   "explore-changed",
+   "class-changed",
+   "drop-ask"
+  ]
+ },
+ "undo": {
+  "what": "Undo after a button on an alert or under More, and after Fewer like this. Everything goes back as it was, unless it was changed again since.",
+  "seconds": 10,
+  "graceSeconds": 20
+ },
+ "week": {
+  "what": "Quiet hours can differ by day, and class or work has quiet hours of its own. A night belongs to the day it begins. The device's own focus mode always counts too, by itself.",
+  "classOrWork": {
+   "days": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+   ],
+   "from": 8,
+   "to": 16
+  }
+ },
+ "health": {
+  "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",
+  "testWaitSeconds": 15,
+  "pictures": [
+   "address",
+   "menu",
+   "list",
+   "switch",
+   "switch-off"
+  ],
+  "blocked": {
+   "chrome": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "edge": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "firefox": [
+    "menu",
+    "list",
+    "switch"
+   ],
+   "safari": [
+    "menu",
+    "list",
+    "switch"
+   ],
+   "android-chrome": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "samsung": [
+    "menu",
+    "menu",
+    "switch"
+   ],
+   "android-firefox": [
+    "address",
+    "list",
+    "switch"
+   ],
+   "ios": [
+    "list",
+    "list",
+    "switch"
+   ],
+   "android-app": [
+    "list",
+    "list",
+    "switch"
+   ],
+   "other": [
+    "address",
+    "list",
+    "switch"
+   ]
+  },
+  "notSeen": {
+   "windows": [
+    "list",
+    "switch",
+    "switch-off"
+   ],
+   "mac": [
+    "list",
+    "switch",
+    "switch-off"
+   ],
+   "android": [
+    "list",
+    "switch",
+    "list"
+   ],
+   "ios": [
+    "list",
+    "switch",
+    "switch-off"
+   ],
+   "computer": [
+    "list",
+    "switch",
+    "switch-off"
+   ]
+  },
+  "lost": "Alerts that were on here and no longer are: signing out ends them, and some phones and browsers take them away from apps that weren't opened for a while. YuhShi says so once, at the top of Notifications, never as a pop-up, and never when the person switched them off."
  }
 }

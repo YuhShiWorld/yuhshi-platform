@@ -1,3 +1,5 @@
+// First: the phone may start YuhShi only for this.
+import './src/alert-task';
 import { registerRootComponent } from 'expo';
 import { App } from './src/App';
 

@@ -28,6 +28,8 @@ import { LivePlace } from '../../components/LivePlace';
 import { ImportantLive } from '../../components/ImportantLive';
 import { GROUP_MAX_CHOSEN, roomEndWords, type RoomView } from '../../calls/GroupStage';
 import { holdGroup } from '../../calls/held';
+import { CALL_ABOUT, nightIn, type CallAbout, type Later } from '@yuhshi/registers/calls';
+import { openChat } from '../../chat';
 import { watchPub, type PubMe } from '../../calls/pub';
 import { buy } from '../../pay';
 import { pub as PUB } from '@yuhshi/registers/pub';
@@ -505,7 +507,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
             if (wasGo) {
               const name = hopCall.call.other?.displayName ?? w.t('video.someone');
               return setCallNote(
-                how === 'declined' ? w.t('go.declined', { name }) : how === 'no-answer' ? w.t('go.noAnswer', { name }) : how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
+                how === 'no-answer' ? w.t('go.noAnswerNow', { name }) : how === 'wrote' ? w.t('go.wroteSaid', { name }) : how === 'moved' ? w.t('go.movedAway') : how.startsWith('later-') ? w.t(`go.laterSaid.${how.slice(6) as Later}`, { name }) : how === 'report' ? w.t(reportedKey()) : how === 'block' ? w.t('now.blocked') : how === 'they-left' ? w.t('go.ended') : null,
               );
             }
             if (how === 'next') return;
@@ -832,6 +834,11 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
         onRoom={(room) => {
           setSheet(null);
           setGroupRoom(room);
+        }}
+        onWrite={(userId) => {
+          setSheet(null);
+          onClose();
+          openChat({ with: userId });
         }}
       />
     </>
@@ -1601,18 +1608,23 @@ function CountrySheet({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void; onRoom: (room: RoomView) => void }) {
+function PeopleSheet({ open, way, onClose, onCall, onRoom, onWrite }: { /** YuhChat instead of a call. */ onWrite: (userId: string) => void; open: boolean; way: 'go' | 'group'; onClose: () => void; onCall: (call: HopCallView) => void; onRoom: (room: RoomView) => void }) {
   const { w, session } = useApp();
   const [people, setPeople] = useState<KeptPerson[] | null>(null);
   const [calling, setCalling] = useState<string | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [noPeople, setNoPeople] = useState(false);
+  // Before it rings: the time there when it is night, and why, only if they want to say it (registers/calls.v1.json incoming).
+  const [asking, setAsking] = useState<KeptPerson | null>(null);
+  const [about, setAbout] = useState<CallAbout | null>(null);
   const read = useCallback(() => {
     if (!open) return;
     setPeople(null);
     setNote(null);
     setChosen([]);
+    setAsking(null);
+    setAbout(null);
     setNoPeople(false);
     // YuhGo and G-YuhGo ring only people who keep up with you too (registers/calls.v1.json).
     void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => (r.ok ? setPeople(r.data.people) : setNoPeople(true)));
@@ -1623,7 +1635,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
   const ring = async (p: KeptPerson) => {
     setCalling(p.userId);
     setNote(null);
-    const r = await session.api.post<{ call: HopCallView }>('/v1/go/calls', { to: p.userId });
+    const r = await session.api.post<{ call: HopCallView }>('/v1/go/calls', { to: p.userId, ...(about ? { about } : {}) });
     setCalling(null);
     // Only a call that really came back opens; anything else says it couldn't start, never a blank screen.
     if (r.ok && r.data.call) return onCall(r.data.call);
@@ -1634,7 +1646,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
   const ringGroup = async () => {
     setCalling('group');
     setNote(null);
-    const r = await session.api.post<{ room: RoomView }>('/v1/go/rooms', { people: chosen });
+    const r = await session.api.post<{ room: RoomView }>('/v1/go/rooms', { people: chosen, ...(about ? { about } : {}) });
     setCalling(null);
     if (r.ok && r.data.room) return onRoom(r.data.room);
     if (r.ok) return setNote(w.t('now.failed'));
@@ -1643,6 +1655,41 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
   const toggle = (id: string, on: boolean) => setChosen((c) => (on ? (c.length < GROUP_MAX_CHOSEN && !c.includes(id) ? [...c, id] : c) : c.filter((x) => x !== id)));
   const nameOf = (p: KeptPerson | undefined) => p?.displayName ?? (p?.username ? `@${p.username}` : w.t('video.someone'));
   const full = chosen.length >= GROUP_MAX_CHOSEN;
+  const why = (
+    <View style={{ gap: space.sm }}>
+      <Text variant="label.control" aria-hidden>{w.t('go.why')}</Text>
+      <View role="group" aria-label={w.t('go.why')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {CALL_ABOUT.map((a) => <Button key={a} size="sm" variant="secondary" selected={about === a} label={w.t(`ring.about.${a}`)} onPress={() => setAbout(about === a ? null : a)} testID={`go-about-${a}`} />)}
+      </View>
+    </View>
+  );
+  if (asking) {
+    const name = nameOf(asking);
+    const night = nightIn(asking.country, new Date());
+    return (
+      <AppSheet open={open} title={w.t('go.askTitle', { name })} onClose={onClose} testID="go-ask">
+        <View style={{ gap: space.lg }}>
+          {note ? <Banner tone="info" icon="video" message={note} testID="create-people-note" /> : null}
+          {night && asking.country ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} testID="go-ask-night">
+              <Flag code={asking.country} size={iconSize.md} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="label.control">{w.t('go.askNight', { time: new Intl.DateTimeFormat(w.lang, { timeStyle: 'short', timeZone: night }).format(new Date()), country: w.country(asking.country) })}</Text>
+                <Text variant="body.secondary" tone="secondary">{w.t('go.askNightLine')}</Text>
+              </View>
+            </View>
+          ) : null}
+          {why}
+          <View style={{ gap: space.sm }}>
+            <Button fullWidth icon="call" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name })} loading={calling === asking.userId} disabled={calling !== null} onPress={() => void ring(asking)} testID="go-call-now" />
+            <Button fullWidth variant="secondary" icon="yuh-chat" label={w.t('go.write')} onPress={() => { onClose(); onWrite(asking.userId); }} testID="go-write" />
+            <Button fullWidth variant="ghost" label={w.t('go.backToPeople')} onPress={() => { setAsking(null); setNote(null); }} testID="go-ask-back" />
+          </View>
+          <Text variant="meta.footnote" tone="secondary">{w.t('create.live.callsSafety')}</Text>
+        </View>
+      </AppSheet>
+    );
+  }
   return (
     <AppSheet open={open} title={w.t(way === 'go' ? 'create.live.choosePerson' : 'create.live.choosePeople')} onClose={onClose} testID="create-people">
       <View style={{ gap: space.md }}>
@@ -1657,7 +1704,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
                   icon="video"
                   title={nameOf(p)}
                   detail={p.country ? w.country(p.country) : undefined}
-                  trailing={<Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => void ring(p)} testID={`go-call-${p.userId}`} />}
+                  trailing={<Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => { setNote(null); setAsking(p); }} testID={`go-call-${p.userId}`} />}
                   testID={`create-person-${p.userId}`}
                 />
               ) : (
@@ -1676,6 +1723,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
         ) : (
           <Text variant="body.secondary" tone="secondary" testID="create-people-nobody">{w.t('create.live.nobodyMutual')}</Text>
         )}
+        {way === 'group' && chosen.length ? why : null}
         {way === 'group' && people?.length ? (
           // A form's main button keeps its fill (rule 30).
           <Button

@@ -33,7 +33,7 @@ export async function inRoom(db: Db, userId: string, now: Date): Promise<{ roomI
   await stopRoomRinging(db, now);
   const r = await db.query<{ room_id: string; state: 'ringing' | 'in' }>(
     `SELECT p.room_id, p.state FROM go_room_people p JOIN go_rooms r ON r.id = p.room_id
-     WHERE p.user_id = $1 AND p.state IN ('ringing', 'in') AND r.ended_at IS NULL ORDER BY p.invited_at DESC LIMIT 1`,
+     WHERE p.user_id = $1 AND p.state IN ('ringing', 'in') AND r.ended_at IS NULL ORDER BY (p.state = 'in') DESC, p.invited_at LIMIT 1`,
     [userId],
   );
   return r[0] ? { roomId: r[0].room_id, state: r[0].state } : null;
@@ -53,11 +53,12 @@ export async function roomVideoToday(db: Db, userId: string, now: Date): Promise
 export async function roomInvite(ctx: AppContext, userId: string) {
   const at = await inRoom(ctx.db, userId, ctx.now());
   if (!at || at.state !== 'ringing') return null;
-  const r = (await ctx.db.query<{ host_id: string; n: number | string }>(
-    `SELECT r.host_id, (SELECT count(*) FROM go_room_people p WHERE p.room_id = r.id AND p.state IN ('ringing', 'in') AND p.user_id <> $2) AS n FROM go_rooms r WHERE r.id = $1`,
+  const r = (await ctx.db.query<{ host_id: string; about: string | null; n: number | string }>(
+    `SELECT r.host_id, r.about, (SELECT count(*) FROM go_room_people p WHERE p.room_id = r.id AND p.state IN ('ringing', 'in', 'declined') AND p.user_id <> $2) AS n FROM go_rooms r WHERE r.id = $1`,
     [at.roomId, userId],
   ))[0];
   if (!r) return null;
   const host = (await people(ctx.db, [r.host_id], ctx.now())).get(r.host_id);
-  return { roomId: at.roomId, host: host ? { userId: host.userId, username: host.username, displayName: host.displayName, country: host.country } : null, others: Number(r.n) - 1 };
+  const languages = (await ctx.db.query<{ languages: string[] }>('SELECT languages FROM users WHERE id = $1', [r.host_id]))[0]?.languages ?? [];
+  return { roomId: at.roomId, host: host ? { userId: host.userId, username: host.username, displayName: host.displayName, country: host.country, languages } : null, others: Number(r.n) - 1, about: r.about };
 }

@@ -13,17 +13,23 @@ const buttons = (list) => {
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
+const close = async (ids) => {
+  for (const n of await self.registration.getNotifications()) if (n.data && ids.includes(n.data.id)) n.close();
+};
+
 self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     let a = null;
     try { a = e.data.json(); } catch { return; }
     const pages = await shown();
-    pages.forEach((p) => p.postMessage({ yuhshi: 'new' }));
+    pages.forEach((p) => p.postMessage({ yuhshi: 'new', id: a.id }));
+    // Opened on another device since: their alerts go from this screen too.
+    if (a.gone) await close(a.gone);
     if (a.ring === 'off') pages.forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
     const heard = a.silent ? false : await rung(pages, a.group);
-    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
     // It stopped ringing: said for a moment, then gone. A missed call takes this place and stays.
     if (a.ring === 'off') {
       await new Promise((go) => setTimeout(go, 4000));
@@ -42,10 +48,11 @@ const rung = (pages, group) => group && pages.length ? Promise.race([
   new Promise((done) => setTimeout(() => done(false), 700)),
 ]) : Promise.resolve(false);
 
+/** A button, or Undo for the last one. What was said, and for how long it can be undone. */
 const act = async (id, action, lang) => {
   try {
-    const r = await fetch(`/v1/notifications/${encodeURIComponent(id)}/act`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: JSON.stringify({ action, lang }) });
-    return r.ok ? (await r.json()).said : null;
+    const r = await fetch(`/v1/notifications/${encodeURIComponent(id)}/${action === 'undo' ? 'undo' : 'act'}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: JSON.stringify({ action, lang }) });
+    return r.ok ? await r.json() : null;
   } catch {
     return null;
   }
@@ -53,7 +60,9 @@ const act = async (id, action, lang) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const { id, lang, tag, dir, ring } = e.notification.data || {};
+  const { lang, tag, dir, ring, of } = e.notification.data || {};
+  // Undo belongs to the notice whose button was tapped.
+  const id = e.action === 'undo' && of ? of : (e.notification.data || {}).id;
   let { url } = e.notification.data || {};
   e.waitUntil((async () => {
     let more = '';
@@ -69,11 +78,12 @@ self.addEventListener('notificationclick', (e) => {
     }
     // A button that needs no screen: done here with this device's own sign-in, and a quiet line says what was done.
     if (e.action && e.action !== 'join' && e.action !== 'answer') {
-      const said = await act(id, e.action, lang);
-      if (said) {
+      const did = await act(id, e.action, lang);
+      if (did) {
+        const undo = did.undo && e.notification.data.undo && ((self.Notification && self.Notification.maxActions) || 0) > 0;
         (await shown()).forEach((p) => p.postMessage({ yuhshi: 'new' }));
-        await self.registration.showNotification(said, { tag, lang, dir, silent: true, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', data: { url: '/notifications', id: 'done' } });
-        await new Promise((go) => setTimeout(go, 4000));
+        await self.registration.showNotification(did.said, { tag, lang, dir, silent: true, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(undo ? { actions: [{ action: 'undo', title: e.notification.data.undo }] } : {}), data: { url: '/notifications', id: 'done', of: id, lang, tag, dir } });
+        await new Promise((go) => setTimeout(go, undo ? did.undo * 1000 : 4000));
         for (const n of await self.registration.getNotifications({ tag })) if (n.data && n.data.id === 'done') n.close();
         return;
       }

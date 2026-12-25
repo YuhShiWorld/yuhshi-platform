@@ -4,6 +4,7 @@ import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { PublicPage } from '../../../../components/PublicPage';
 import { eventLine, hostName, priceLine } from '../../../../components/Events';
 import { LocalTime } from '../../../../components/LocalTime';
+import { away } from '../../../../lib/addresses';
 import { eventIdFrom, eventOne, eventPath, inApp, slugOf } from '../../../../lib/events';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
       </PublicPage>
     );
   }
-  if (r && r.status !== 200) notFound();
+  if (r && r.status !== 200 && !away(r)) notFound();
   const e = r?.data?.event;
   if (!e) {
     return (

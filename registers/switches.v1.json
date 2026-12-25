@@ -144,7 +144,9 @@
    "places": true,
    "on": true,
    "screens": [
-    "profile.gifts"
+    "profile.gifts",
+    "profile.gift-circles",
+    "profile.gift-circle"
    ],
    "stops": [
     {
@@ -154,7 +156,9 @@
       "is": "thanks"
      }
     },
-    "POST /v1/gifts/waits"
+    "POST /v1/gifts/waits",
+    "POST /v1/gift-circles",
+    "POST /v1/gift-circles/:id/put"
    ],
    "kinds": [
     "gift"
@@ -204,21 +208,24 @@
   {
    "id": "yuhlearn",
    "name": "YuhLearn",
-   "what": "Making, joining and buying YuhCourses. Off: people keep the YuhCourses they have.",
+   "what": "Making, joining and buying YuhCourses, and certificates. Off: people keep the YuhCourses and certificates they have.",
    "places": true,
    "on": true,
    "screens": [
     "learn.course",
-    "learn.course-edit"
+    "learn.course-edit",
+    "profile.certificates"
    ],
    "stops": [
     "POST /v1/learn/courses",
     "POST /v1/learn/courses/:id/open",
     "POST /v1/learn/courses/:id/join",
-    "POST /v1/learn/courses/:id/classes"
+    "POST /v1/learn/courses/:id/classes",
+    "POST /v1/certificates"
    ],
    "kinds": [
-    "course"
+    "course",
+    "certificate"
    ]
   },
   {
@@ -342,12 +349,13 @@
   {
    "id": "yuhsurvey",
    "name": "YuhSurvey",
-   "what": "Making surveys, paying for them and answering them there. Off: nobody new starts; everyone who answered is paid.",
+   "what": "Making surveys and user tests, paying for them and answering them there. Off: nobody new starts; everyone who answered is paid.",
    "places": true,
    "on": false,
    "screens": [
     "survey.home",
-    "insights.edit"
+    "insights.edit",
+    "business.test"
    ],
    "stops": [
     "POST /v1/surveys",
@@ -454,6 +462,9 @@
    "screens": [
     "discover.work",
     "discover.work-service",
+    "discover.projects",
+    "discover.project",
+    "business.project",
     "discover.work-ask",
     "discover.work-offers",
     "discover.work-edit"
@@ -461,7 +472,11 @@
    "stops": [
     "POST /v1/work/offers",
     "POST /v1/work/offers/:id/send",
-    "POST /v1/work/services/:id/ask"
+    "POST /v1/work/services/:id/ask",
+    "POST /v1/talent/projects",
+    "POST /v1/talent/projects/:id/send",
+    "POST /v1/talent/projects/:id/answer",
+    "POST /v1/talent/answers/:id/ask"
    ],
    "kinds": []
   }

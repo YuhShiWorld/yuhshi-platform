@@ -53,7 +53,7 @@ export default async function DevelopersPage({ params }: Props) {
           <li className="blog-card" data-part="card"><h3>{ecosystemNames.dev.free}</h3><p>{n(freeCalls)} calls and {n(freeChars)} translated characters each month, up to {R.limits.perMinute.free} calls a minute.</p></li>
           <li className="blog-card" data-part="card"><h3>Beyond that</h3><p>{usd(P.perThousandCalls)} for {n(R.money.callsStep)} calls, and {usd(P.perMillionTranslationChars)} for a million characters. You add money first; nothing is ever charged after.</p></li>
           <li className="blog-card" data-part="card"><h3>{ecosystemNames.dev.pro}</h3><p>{usd(P.pro.monthly)} a month for {n(P.pro.apiCalls)} calls, up to {R.limits.perMinute.pro} a minute. It renews only if you switch that on.</p></li>
-          <li className="blog-card" data-part="card"><h3>{ecosystemNames.dev.enterprise}</h3><p>For more than that. <a href={href('contact', lang)}>Write to us</a>.</p></li>
+          <li className="blog-card" data-part="card"><h3>{ecosystemNames.dev.enterprise}</h3><p>For more than that. <a href={href('yuhsupport', lang)}>Write to us</a>.</p></li>
         </ul>
         <p>Calls and {ecosystemNames.dev.pro} cost less in countries where prices are lower; YuhDev shows yours. Translation costs the same everywhere. Money you don’t use can go back within {R.money.backDays} days.</p>
         <h2>The rules</h2>

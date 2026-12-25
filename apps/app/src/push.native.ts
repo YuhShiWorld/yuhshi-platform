@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import type { Coming } from '@yuhshi/registers/notice';
+import { closeAlerts, GONE_TASK } from './alert-task.native';
 import { comingUrl } from './coming';
 import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
 
@@ -15,7 +16,12 @@ export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p2
 export type Tapped = { id: string; url: string };
 
 // Someone looking at YuhShi sees it there: nothing rings on top.
-Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldPlaySound: false, shouldSetBadge: false, shouldShowBanner: false, shouldShowList: false }) });
+// A test is always shown: that is what it is for.
+const idOf = (n: Notifications.Notification): string | undefined => ({ ...((n.request.trigger as { payload?: Record<string, unknown> } | null)?.payload ?? {}), ...(n.request.content.data ?? {}) } as { id?: string }).id;
+Notifications.setNotificationHandler({ handleNotification: async (n) => {
+  const show = idOf(n) === 'test';
+  return { shouldPlaySound: show, shouldSetBadge: false, shouldShowBanner: show, shouldShowList: show };
+} });
 let off = false;
 
 export async function pushState(): Promise<PushState> {
@@ -37,6 +43,8 @@ async function address(): Promise<PushAddress | null> {
  * phones keep each set of buttons ready. A button opens YuhShi, which does it at once: a closed app can't be sure to.
  */
 export async function preparePush(say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {
+  // A phone whose build can't work in the background still puts alerts away when YuhShi opens.
+  await Notifications.registerTaskAsync(GONE_TASK).catch(() => undefined);
   if (Platform.OS === 'android') {
     for (const s of ALERT_SOUNDS) await Notifications.setNotificationChannelAsync(`yuhshi-${s}`, { name: say(`push.sound.${s}` as WordKey), importance: Notifications.AndroidImportance.DEFAULT, sound: `yuhshi_${s}.wav` });
     // The phone's own sound first (NOTICE, decision A), and only vibration.
@@ -64,8 +72,10 @@ export async function pushNow(): Promise<PushAddress | null> {
   return (await Notifications.getPermissionsAsync()).granted ? address() : null;
 }
 /** On phones the system plays the sound of the channel that was chosen; nothing is asked of the app. */
+/** A phone's own alert says so itself. */
+export const onCame = (_f: () => void): (() => void) => () => undefined;
 export const onRing = (_ring: (group: string) => Promise<boolean>, _over: () => void): (() => void) => () => undefined;
-export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
+export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: (id?: string) => void): () => void {
   const read = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;
     const q = r.notification.request;
@@ -78,7 +88,7 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
   // The alert that opened YuhShi, and those tapped while it is open.
   void Notifications.getLastNotificationResponseAsync().then(read);
   const a = Notifications.addNotificationResponseReceivedListener(read);
-  const b = Notifications.addNotificationReceivedListener(arrived);
+  const b = Notifications.addNotificationReceivedListener((n) => arrived(idOf(n)));
   return () => {
     a.remove();
     b.remove();
@@ -111,3 +121,4 @@ export async function keepComing(list: readonly Coming[], sound: 'device' | 'vib
 /** The phone rings them itself. */
 export const showComing = async (_c: Coming, _silent: boolean): Promise<void> => undefined;
 export const RINGS_CLOSED = true;
+export { closeAlerts };

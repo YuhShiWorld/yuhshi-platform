@@ -1,0 +1,21 @@
+{
+ "id": "talent",
+ "version": 1,
+ "decided": "Master Blueprint 24 (6 YuhShi Business: recruitment and talent projects, remote user testing), 27 (talent discovery, remote testing) and 31 (opportunities clearly labelled; no misleading earning claims); owner's \"Go\" of 2026-12-25 for the five open pieces, session M5. It costs nothing to post: YuhShi earns its YuhWork share once work is paid. Nothing here changes a price.",
+ "rule": "A business says what it needs done and what it has set aside for it. A person at YuhShi checks it, and it opens under Projects in YuhWork. People who already offer a checked service there answer with that service and a few words. The business reads the answers and asks the people it likes for a quote: from there it is ordinary YuhWork, with its stages, held money, review and appeals. Only people who answer are seen; nobody is searched for, ranked or suggested.",
+ "project": { "titleMin": 5, "titleMax": 80, "briefMin": 30, "briefMax": 2500, "people": { "min": 1, "max": 20 }, "maxLanguages": 5, "openDays": [7, 14, 30], "openStart": 14, "openPerBusiness": 10 },
+ "budget": "For one person, in US dollars: the least and most a YuhWork quote can be. It is what the business has in mind; the quote decides.",
+ "answer": { "wordsMin": 20, "wordsMax": 1000, "openAtOnce": 10, "most": 100, "who": "Age-checked adults whose service on YuhWork was checked and shows. Never the business's own team, nor across a block." },
+ "states": {
+  "sent": "The business can read it",
+  "asked": "The business asked for a quote: it goes on in YuhWork",
+  "no": "The business went on with someone else",
+  "closed": "The project ended before the business answered",
+  "withdrawn": "The person took it back"
+ },
+ "order": ["your own kinds of work", "your languages", "newest"],
+ "keptDays": 90,
+ "keptWhy": "90 days after a project ends its answers are deleted. Work that came from it stays in YuhWork.",
+ "reasons": ["misleading", "notAllowed", "unclear", "words", "pay", "personal", "employment"],
+ "never": ["jobs with an employer: only pieces of work with a price", "choosing people by age, gender, country, looks, family or belief", "asking for a CV, a photo, papers or anything about someone's private life", "unpaid tests, samples or trial work", "a number of how many answered, for anyone but the business", "lists of people a business can buy or search", "contact details, outside links or payments outside YuhShi"]
+}

@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from './context';
 import type { Tab } from './nav';
+import { closeAlerts } from './push';
 
 type Waiting = { status: string; role: string; next: string | null };
 
@@ -31,6 +32,15 @@ export function setUnread(n: number): void {
   asked = true;
   unreadListeners.forEach((l) => l(n));
 }
+/** The list as just read: how many are new, and which alerts were opened on another device and go from this screen. */
+export function heardNotices(d: { unread: number; gone?: string[] }): void {
+  setUnread(d.unread);
+  if (d.gone?.length) void closeAlerts(d.gone).catch(() => undefined);
+}
+export const onUnread = (l: (n: number) => void) => {
+  unreadListeners.add(l);
+  return () => void unreadListeners.delete(l);
+};
 export function useUnread(): number {
   const { session, snap } = useApp();
   const [n, setN] = useState(unreadNow);
@@ -40,7 +50,7 @@ export function useUnread(): number {
   }, []);
   useEffect(() => {
     if (snap.status !== 'signed-in') return;
-    const check = () => void session.api.get<{ unread: number }>('/v1/notifications').then((r) => r.ok && setUnread(r.data.unread));
+    const check = () => void session.api.get<{ unread: number; gone?: string[] }>('/v1/notifications').then((r) => r.ok && heardNotices(r.data));
     check();
     if (snap.connection === 'offline') return;
     const t = setInterval(check, 60_000);

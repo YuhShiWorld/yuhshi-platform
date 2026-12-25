@@ -64,7 +64,7 @@ export function insightsModule(ctx: AppContext) {
       const mine = (id: string) => who.get(id)?.includes(userId) ?? false;
       const list = [
         ...reports.filter((r) => role === 'owner' || mine(r.id)).map((r) => ({ id: r.id, kind: 'report' as const, name: r.name, at: iso(r.updated_at), state: null, sharedWith: role === 'owner' ? (who.get(r.id) ?? []) : null })),
-        ...surveys.filter((s) => role !== 'member' || (mine(s.id) && ['open', 'closed'].includes(s.state))).map((s) => ({ id: s.id, kind: 'survey' as const, name: s.title, at: iso(s.closed_at ?? s.opened_at ?? s.updated_at), state: s.state, sharedWith: role === 'member' ? null : (who.get(s.id) ?? []) })),
+        ...surveys.filter((s) => role !== 'member' || (mine(s.id) && ['open', 'closed'].includes(s.state))).map((s) => ({ id: s.id, kind: s.kind, name: s.title, at: iso(s.closed_at ?? s.opened_at ?? s.updated_at), state: s.state, sharedWith: role === 'member' ? null : (who.get(s.id) ?? []) })),
       ].sort((a, b) => (a.at < b.at ? 1 : -1));
       const team = role === 'member' ? [] : (await orgPeople(db, org.id)).filter((o) => o.state === 'in' && o.user_id !== userId && o.role !== 'owner');
       const names = await people(db, team.map((t) => t.user_id), ctx.now());
@@ -189,7 +189,7 @@ export function insightsModule(ctx: AppContext) {
       const x = await inOrg(req, reply, s?.org_id ?? '', 'member');
       if (!x || !s) return reply;
       if ((x.role === 'member' && !(await mayOpen(s.id, x.userId))) || !['open', 'closed'].includes(s.state)) return none(reply) ?? reply;
-      return reply.send({ ok: true, survey: { id: s.id, title: s.title, lang: s.lang, state: s.state, people: s.people, questions: s.questions, closesAt: s.closes_at ? iso(s.closes_at) : null, manage: x.role !== 'member', sharedWith: x.role === 'member' ? null : ((await shared([s.id])).get(s.id) ?? []), orgId: s.org_id }, results: await resultsOf(db, s, req.query.country) });
+      return reply.send({ ok: true, survey: { id: s.id, kind: s.kind, title: s.title, lang: s.lang, state: s.state, people: s.people, questions: s.questions, closesAt: s.closes_at ? iso(s.closes_at) : null, manage: x.role !== 'member', sharedWith: x.role === 'member' ? null : ((await shared([s.id])).get(s.id) ?? []), orgId: s.org_id }, results: await resultsOf(db, s, req.query.country) });
     });
   };
 }

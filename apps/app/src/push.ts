@@ -78,11 +78,20 @@ export function onRing(ring: (group: string) => Promise<boolean>, over: () => vo
   navigator.serviceWorker.addEventListener('message', hear);
   return () => navigator.serviceWorker.removeEventListener('message', hear);
 }
-export function onAlerts(tapped: (t: Tapped) => void, _acted: (id: string, action: string) => void, arrived: () => void): () => void {
+/** An alert reached this browser while YuhShi is open: a call that has begun to ring shows at once. */
+export function onCame(f: () => void): () => void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
+  const hear = (e: MessageEvent) => (e.data as { yuhshi?: string } | null)?.yuhshi === 'new' && f();
+  navigator.serviceWorker.addEventListener('message', hear);
+  return () => navigator.serviceWorker.removeEventListener('message', hear);
+}
+export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: (id?: string) => void): () => void {
+  // The screen checks press a phone's alert button here.
+  if (preview && typeof window !== 'undefined') Object.assign(window, { __yuhActed: acted, __yuhArrived: arrived });
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {
     const d = e.data as { yuhshi?: string; id?: string; url?: string } | null;
-    if (d?.yuhshi === 'new') arrived();
+    if (d?.yuhshi === 'new') arrived(d.id);
     if (d?.yuhshi === 'open' && d.id && d.url) tapped({ id: d.id, url: d.url });
   };
   navigator.serviceWorker.addEventListener('message', hear);
@@ -97,3 +106,8 @@ export async function showComing(c: Coming, silent: boolean): Promise<void> {
   await (await registration())?.showNotification(c.title, { tag: c.id, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
 }
 export const RINGS_CLOSED = false;
+/** Opened on another device: their alerts go from this one's screen. */
+export async function closeAlerts(ids: readonly string[]): Promise<void> {
+  if (preview || !able() || !ids.length) return;
+  for (const n of (await (await registration())?.getNotifications()) ?? []) if (ids.includes(String((n.data as { id?: string } | null)?.id))) n.close();
+}

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 const code = readFileSync(join(__dirname, '..', 'public', 'alerts.js'), 'utf8');
 type Page = { visibilityState: string; focused: boolean; postMessage: ReturnType<typeof vi.fn>; focus: ReturnType<typeof vi.fn> };
 const page = (focused: boolean): Page => ({ visibilityState: focused ? 'visible' : 'hidden', focused, postMessage: vi.fn(), focus: vi.fn() });
-function worker(pages: Page[], userAgent = 'Mozilla/5.0 Chrome/140 Safari/537.36', answer: () => Promise<unknown> = async () => ({ ok: false }), maxActions = 2) {
+function worker(pages: Page[], userAgent = 'Mozilla/5.0 Chrome/140 Safari/537.36', answer: (url: string) => Promise<unknown> = async () => ({ ok: false }), maxActions = 2) {
   const fetch = vi.fn(answer);
   const on: Record<string, (e: unknown) => void> = {};
   const self = {
@@ -34,7 +34,7 @@ describe('alerts', () => {
     const w = worker([away]);
     await w.push(alert);
     expect(w.self.registration.showNotification).toHaveBeenCalledWith(alert.title, expect.objectContaining({ tag: 'chat:1', icon: '/alerts/icon-192.png', dir: 'ltr' }));
-    expect(away.postMessage).toHaveBeenCalledWith({ yuhshi: 'new' });
+    expect(away.postMessage).toHaveBeenCalledWith({ yuhshi: 'new', id: 'evt_1' });
   });
   it('stays quiet over YuhShi itself, except for a test and in Safari, which must show each one', async () => {
     const w = worker([page(true)]);
@@ -65,6 +65,16 @@ describe('alerts', () => {
     const none = worker([], undefined, undefined, 0);
     await none.push({ ...alert, actions });
     expect(none.self.registration.showNotification.mock.calls[0]![1]).not.toHaveProperty('actions');
+  });
+  it('offers Undo where the browser shows buttons, and Undo goes to the notice it was for', async () => {
+    const w = worker([], undefined, async (url: string) => ({ ok: true, json: async () => (url.endsWith('/undo') ? { said: 'Put back as it was' } : { said: 'Saved to Watch later', undo: 10 }) }));
+    await w.tap({ ...alert, undo: 'Undo' }, 'watch-later');
+    const [title, o] = w.self.registration.showNotification.mock.calls[0] as [string, { actions: unknown; data: object }];
+    expect([title, o.actions]).toEqual(['Saved to Watch later', [{ action: 'undo', title: 'Undo' }]]);
+    await w.tap(o.data as never, 'undo');
+    expect(w.fetch).toHaveBeenLastCalledWith('/v1/notifications/evt_1/undo', expect.objectContaining({ method: 'POST' }));
+    expect(w.self.registration.showNotification.mock.calls[1]![0]).toBe('Put back as it was');
+    expect(w.self.registration.showNotification.mock.calls[1]![1]).not.toHaveProperty('actions');
   });
   it('does what a button says without opening YuhShi, then says so quietly for a moment', async () => {
     const w = worker([], undefined, async () => ({ ok: true, json: async () => ({ said: 'Saved to Watch later' }) }));

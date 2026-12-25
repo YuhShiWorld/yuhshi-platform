@@ -8,10 +8,14 @@ import { nextStep, type Said } from '@yuhshi/registers/permissions';
 import { askSystem, canOpenMedia, canShowScreen, keepAsks, keepSafe, keptSafe, openScreen, openStream, systemSays, type Kind } from './media-door';
 
 /** What the camera or microphone is for: the words people read follow it. */
-export type Need = 'call' | 'stage' | 'film' | 'photo' | 'name' | 'voice' | 'keep';
+export type Need = 'call' | 'talk' | 'look' | 'stage' | 'film' | 'photo' | 'name' | 'voice' | 'keep';
 export const NEEDS: Record<Need, { kinds: Kind[]; sound: boolean }> = {
   // Calls, YuhPub and stages can go on with sound only.
   call: { kinds: ['camera', 'microphone'], sound: true },
+  // A call answered with sound only: the camera is never opened until the person turns it on.
+  talk: { kinds: ['microphone'], sound: true },
+  // Your own picture before you answer, while you hold: never sent.
+  look: { kinds: ['camera'], sound: false },
   stage: { kinds: ['camera', 'microphone'], sound: true },
   film: { kinds: ['camera', 'microphone'], sound: false },
   photo: { kinds: ['camera'], sound: false },
@@ -93,9 +97,9 @@ const refused = (e: unknown) => ['NotAllowedError', 'SecurityError'].includes((e
 const stop = (s: MediaStream) => s.getTracks().forEach((t) => t.stop());
 
 /** Opens the camera and microphone. A camera that is blocked, missing or not wanted never takes the sound away. */
-export async function openMedia(need: 'call' | 'stage' | 'film', o: { video: MediaTrackConstraints; again?: boolean; name?: string }): Promise<Opened> {
+export async function openMedia(need: 'call' | 'talk' | 'look' | 'stage' | 'film', o: { video: MediaTrackConstraints; again?: boolean; name?: string }): Promise<Opened> {
   if (!canOpenMedia()) return { stream: null, camera: 'none' };
-  const before = await systemSays('camera');
+  const before = need === 'talk' ? null : await systemSays('camera');
   const may = await mayUse(need, { again: Boolean(o.again), ...(o.name ? { name: o.name } : {}) });
   const without: CameraIs = before === 'blocked' ? 'off' : 'quiet';
   const soundOnly = async (camera: CameraIs): Promise<Opened> => {
