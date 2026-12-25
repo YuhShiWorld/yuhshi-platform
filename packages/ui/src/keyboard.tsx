@@ -268,6 +268,8 @@ function watchKeyboard() {
       touchedAt = Date.now();
     };
     window.addEventListener('pointerdown', touched, true);
+    window.addEventListener('pointerdown', pressed, true);
+    for (const up of ['pointerup', 'pointercancel', 'dragend', 'blur']) window.addEventListener(up, (e) => (up !== 'blur' || e.target === window) && released(), true);
     window.addEventListener('pointerdown', touchUnderKeyboard, true);
     // One more signal for a page inside another app's window (NEW UPDATE, 2026-12-23): where the app makes its own
     // window shorter for the keyboard but not this page, the page's size never changes, yet the window's does
@@ -590,6 +592,19 @@ const RevealContext = createContext<FieldReveal>(pageReveal);
 // The field being typed in now, anywhere (null while none is). A field left for another one in the same moment hands
 // over without a gap, so bottom bars do not flash back between two fields.
 let typingField: FieldRef | null = null;
+// A finger or a mouse button is down on the page (web), and what waits until it is up.
+let pressing = false;
+let afterPress: (() => void) | null = null;
+function pressed() {
+  pressing = true;
+}
+function released() {
+  pressing = false;
+  const run = afterPress;
+  afterPress = null;
+  // After the click itself, which comes right behind the release.
+  if (run) requestAnimationFrame(run);
+}
 const typingListeners = new Set<() => void>();
 function setTyping(next: FieldRef | null) {
   if (next === typingField) return;
@@ -653,7 +668,11 @@ export function useFieldReveal(): FieldReveal {
         reveal.blur(field);
         // Wait a frame: when focus moves straight to another field, that field takes over first.
         const leave = () => {
-          if (typingField === field) setTyping(null);
+          if (typingField !== field) return;
+          // Pressing a button takes the focus from the field at once. The room closes only once the finger or the mouse is
+          // up: closing it earlier moved the button away under the press, and the press was lost (M1, 2026-12-25).
+          if (pressing) afterPress = leave;
+          else setTyping(null);
         };
         if (typeof requestAnimationFrame === 'undefined') leave();
         else requestAnimationFrame(leave);
