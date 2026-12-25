@@ -2059,6 +2059,16 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX check_files_user ON check_files (user_id, at);
     `,
   },
+  {
+    id: 'm_002_status',
+    sql: `
+      -- yuhshi.com/status (registers/status.v1.json): what YuhShi's clock sees each minute, and what a person wrote. Nothing about people.
+      CREATE TABLE status_now (part text PRIMARY KEY, state text NOT NULL, since timestamptz NOT NULL, fails int NOT NULL DEFAULT 0, passes int NOT NULL DEFAULT 0, seen_at timestamptz NOT NULL);
+      CREATE TABLE status_past (part text NOT NULL, from_at timestamptz NOT NULL, to_at timestamptz NOT NULL, PRIMARY KEY (part, from_at));
+      CREATE TABLE status_notes (id text PRIMARY KEY, parts text[] NOT NULL, state text NOT NULL, words jsonb NOT NULL, opened_at timestamptz NOT NULL, ended_at timestamptz, by_id text NOT NULL REFERENCES users(id));
+      CREATE INDEX status_notes_open ON status_notes (ended_at, opened_at);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

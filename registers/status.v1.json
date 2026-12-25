@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "source": "YuhShi Address Framework section 2 (status.yuhshi.com, owner 2026-12-09: \"Approve\") and Placeholder and Footer Framework (Developers: status); built by M, 2026-12-25",
+  "rule": "yuhshi.com/status says whether YuhShi works, in plain words, for everyone and without signing in. YuhShi's own clock looks at what it can look at every minute; a person at YuhShi writes a note for the rest and for everything that needs an explanation. Never a number of people, never a promise of when it is fixed, never who or what caused it. When YuhShi's server doesn't answer, the page says so itself.",
+  "parts": [
+    { "id": "app", "name": "YuhShi app and signing in", "looks": "database" },
+    { "id": "media", "name": "Videos and pictures", "looks": "files" },
+    { "id": "calls", "name": "Calls and lives", "looks": "rooms" },
+    { "id": "paying", "name": "Paying", "looks": null },
+    { "id": "emails", "name": "Emails and codes", "looks": null }
+  ],
+  "states": { "works": "Works", "slow": "Slow", "trouble": "Not working", "planned": "Planned work", "not-open": "Not open yet" },
+  "order": ["trouble", "slow", "planned", "works", "not-open"],
+  "looks": { "everySeconds": 60, "badAfter": 3, "goodAfter": 2, "keptFromMinutes": 5, "staleAfterMinutes": 5 },
+  "notes": { "wordsMin": 10, "wordsMax": 500, "states": ["slow", "trouble", "planned"], "role": "connections" },
+  "history": { "days": 90, "shown": 20 },
+  "hosts": { "status.yuhshi.com": "/en/status", "partners.yuhshi.com": "/en/partners" }
+}

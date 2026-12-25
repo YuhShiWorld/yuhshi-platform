@@ -154,6 +154,7 @@ export const plans: Record<string, Plan> = {
   shop_file_checks: none('What the virus check said about a stored file; the line goes when the file does.'),
   work_files: shared('owner_id', { files: ['storage_key'], why: 'What was handed over stays with the work; the rest is deleted.' }), work_looks: none('Which piece of work staff looked at.', ['staff_id']),
   fx_rates: none('Exchange rates.'), pay_looks: none('What staff did about a payment that needed a person.', ['by_id']),
+  status_now: none('Whether YuhShi works; nothing about people.'), status_past: none('When a part of YuhShi did not work.'), status_notes: none('What YuhShi wrote on its status page.', ['by_id']),
   pay_claims: money('user_id', 'opened_at'), pay_claim_looks: none('What staff did about a payment a bank asked back.', ['by_id']),
 };
 

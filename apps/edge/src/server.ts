@@ -1,12 +1,13 @@
 /**
  * What stands at YuhShi's two addresses (registers/hosting.v1.json web, registers/addresses.v1.json hosts):
  *   app.yuhshi.com  the app's files; /staff the Console; /v1 and /internal the API, so the sign-in cookie stays on one address
- *   yuhshi.com      the public site
+ *   yuhshi.com      the public site; status. and partners. go to their page there
  * What each page may use at all comes from registers/permissions.v1.json. Nothing here is kept or logged but failures.
  */
 import { createServer, type OutgoingHttpHeaders } from 'node:http';
 import { createServer as createServer2 } from 'node:http2';
 import { resolve } from 'node:path';
+import status from '../../../registers/status.v1.json';
 import { pagePolicy } from '@yuhshi/registers/permissions';
 import { forward, type Req, type Res } from './forward';
 import { sendFile } from './files';
@@ -47,6 +48,13 @@ export function edge(o: EdgeOptions) {
     }
     if (!(await passes(req, res, o.password ?? null))) return;
     const hidden: OutgoingHttpHeaders = o.password ? { 'x-robots-tag': 'noindex, nofollow' } : {};
+    // Short addresses of one page (status.yuhshi.com, partners.yuhshi.com) go to it on yuhshi.com, on staging too.
+    const host = String(req.headers.host ?? req.headers[':authority'] ?? '').split(':')[0]!;
+    const page = Object.entries(status.hosts).find(([h]) => h.split('.')[0] === host.split('.')[0])?.[1];
+    if (o.serve === 'site' && page && host.endsWith('yuhshi.com')) {
+      res.writeHead(308, { location: `https://${host.split('.').slice(1).join('.')}${page}`, 'cache-control': 'public, max-age=3600' });
+      return void res.end();
+    }
     if (o.serve === 'site') return forward(req, res, o.site!, hidden);
     if (/^\/(v1|internal)\//.test(path)) return forward(req, res, o.api);
     if (path === '/staff' || path.startsWith('/staff/')) return forward(req, res, o.console!);

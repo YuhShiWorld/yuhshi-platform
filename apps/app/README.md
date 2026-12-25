@@ -1143,3 +1143,5 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | A finished video shows the real room | Creators | A video whose background could not be changed is not sent on |
 | Face data | Everyone | The model knows only "a person or not", on the device; nothing is kept |
 | The nudity check is dodged with a lens | People in YuhHop | The check looks at the picture as it arrives, with the lens in it |
+| A status note promises too much or blames someone | Everyone | Plain words only: no time promised, no cause or name; lines people have read are never changed |
+| A place's page takes a side about its status | People there | Every place has the same page from the shared list; no word says whether it is a country or a territory |

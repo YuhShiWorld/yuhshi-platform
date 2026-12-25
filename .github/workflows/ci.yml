@@ -249,6 +249,7 @@ jobs:
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m5.py /tmp/l20-site/m5
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m3.py /tmp/l20-site/m3
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/shops.py /tmp/l20-site/shops
+          L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m.py /tmp/l20-site/m
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/partners.py /tmp/l20-site/partners
       - name: Pictures of what failed
         if: failure()

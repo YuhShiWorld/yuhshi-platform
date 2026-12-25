@@ -132,6 +132,19 @@
     }
    }
   },
+  "status": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Does YuhShi work right now?",
+     "description": "See whether YuhShi, its videos, calls, payments and emails work right now, what we are working on, and what happened lately."
+    }
+   }
+  },
   "yuhcheck": {
    "index": true,
    "structuredData": [

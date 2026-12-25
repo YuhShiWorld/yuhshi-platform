@@ -152,7 +152,7 @@ done
 # The names of the web addresses. Google first asks who owns yuhshi.com (README.md, step 4); until then this says so and
 # the addresses Google gives work for the app itself, only not for sign-in, which belongs to yuhshi.com.
 named=yes
-for pair in "yuhshi-app app.${sub}yuhshi.com" "yuhshi-site ${sub}yuhshi.com" "yuhshi-api api.${sub}yuhshi.com"; do
+for pair in "yuhshi-app app.${sub}yuhshi.com" "yuhshi-site ${sub}yuhshi.com" "yuhshi-site status.${sub}yuhshi.com" "yuhshi-site partners.${sub}yuhshi.com" "yuhshi-api api.${sub}yuhshi.com"; do
   set -- $pair
   gc beta run domain-mappings describe --domain "$2" --region "$region" >/dev/null 2>&1 || gc beta run domain-mappings create --service "$1" --domain "$2" --region "$region" >/dev/null 2>&1 || { named=no; continue; }
   while read -r line; do [ -n "$line" ] && records+=("$2 $line"); done < <(gc beta run domain-mappings describe --domain "$2" --region "$region" --format=json | python3 -c "import json,sys; [print(r['type'], r['rrdata']) for r in json.load(sys.stdin).get('status',{}).get('resourceRecords',[])]")

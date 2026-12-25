@@ -12,6 +12,7 @@
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
   "yuhcheck": "home",
+  "status": "home",
   "countries": "home",
   "open-source": "home",
   "yuhletter": "home",
@@ -58,6 +59,9 @@
   },
   "countries": {
    "en": "Countries and territories"
+  },
+  "status": {
+   "en": "Does YuhShi work?"
   },
   "yuhcheck": {
    "en": "YuhCheck"

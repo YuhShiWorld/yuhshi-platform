@@ -1,0 +1,12 @@
+/* yuhshi.com/status. The state is always said in words; its colour only helps. */
+.parts { list-style: none; margin: 0; padding: 0; }
+.parts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--yh-space-xxs) var(--yh-space-lg); padding-block: var(--yh-space-md); border-block-end: 1px solid var(--yh-border-subtle); color: var(--yh-text-primary); }
+.state { font-weight: 600; }
+.state[data-state='works'] { color: var(--yh-state-success-text); }
+.state[data-state='trouble'] { color: var(--yh-state-error-text); }
+.state[data-state='slow'], .state[data-state='planned'] { color: var(--yh-state-warning-text); }
+.state[data-state='not-open'] { color: var(--yh-text-secondary); font-weight: 400; }
+.notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-page-stack-gap); }
+.note { padding: var(--yh-card-padding-fluid); border-radius: var(--yh-card-radius); background: var(--yh-background-card); box-shadow: var(--yh-elevation-card); border: var(--yh-card-border) solid var(--yh-border-subtle); overflow-wrap: anywhere; }
+.note h3, .note p { margin: 0; }
+.note p + p { margin-block-start: var(--yh-space-sm); }

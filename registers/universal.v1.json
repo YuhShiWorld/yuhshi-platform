@@ -533,6 +533,14 @@
   {
    "id": "yuhpartners",
    "rule": "YuhPartners (registers/yuhpartners.v1.json): a share comes only from a real payment and never changes a price; whoever comes through a link reads it first, can come without it and can end it; a partner never learns who came or what they bought, and how many only from 5; a person approves every partner; never a share for joining, views or Keep ups. Money goes only through `apps/api/src/partner-shares.ts`. Tests: apps/api/test/yuhpartners.test.ts."
+  },
+  {
+   "id": "status-page",
+   "rule": "Status page (registers/status.v1.json): yuhshi.com/status (and status.yuhshi.com) says whether YuhShi works. The clock looks at the database, the files and the room server each minute (`lookAtStatus`): not working after 3 looks in a row, working again after 2. A person writes the notes in the Console (Status page); a line people have read is never changed. Never a number of people, a promised time, or who or what caused it. A new service people depend on gets its part in the register. Tests: apps/api/test/status.test.ts."
+  },
+  {
+   "id": "country-pages",
+   "rule": "Country pages and public trails: yuhshi.com/countries has one page for each of the 248, all made the same way from `registers/places.v1.json` (`apps/site/lib/places.ts`), without ranks or numbers. An address is the English name in plain letters and never changes. Every public page below Home has Back and its whole trail (`inside` on `PublicPage` for one thing inside a page), and every wrong address shows `NotFoundPage`. Tests: apps/site/test/places.test.ts."
   }
  ]
 }

@@ -346,7 +346,7 @@
   {
    "id": "status",
    "path": "/status",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {

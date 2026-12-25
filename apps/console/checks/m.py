@@ -1,4 +1,5 @@
-"""Console screen checks of M's own tabs: YuhCheck, the safety team's desk (registers/yuhcheck.v1.json).
+"""Console screen checks of M's own tabs: YuhCheck, the safety team's desk (registers/yuhcheck.v1.json), and the status
+page's notes (registers/status.v1.json).
 
     (cd apps/console && npx next start -p 3199 &)
     CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m.py [out-dir]
@@ -32,11 +33,14 @@ def desk(state):
     }
 
 
+STATUS = {'at': AT, 'parts': [{'id': 'app', 'state': 'works', 'since': None}, {'id': 'media', 'state': 'trouble', 'since': AT}, {'id': 'calls', 'state': 'not-open', 'since': None}, {'id': 'paying', 'state': 'slow', 'since': AT}, {'id': 'emails', 'state': 'works', 'since': None}],
+          'notes': [{'id': 'n1', 'parts': ['paying', 'emails'], 'state': 'slow', 'opened': AT, 'ended': None, 'words': [{'at': AT, 'words': 'Paying by card takes longer than usual. Nobody is charged twice.'}, {'at': AT, 'words': 'It is getting better. Receipts by email still come late.'}]}], 'past': []}
+
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('full', 'new', 'error', 'stop'):
+        for state in ('full', 'new', 'error', 'stop', 'status', 'status-wrong'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -45,7 +49,9 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections']}
+                elif '/internal/v1/status' in url:
+                    data = {'ok': False, 'code': 'invalid', 'message': 'Choose what it is about.', 'field': 'parts'} if request.method == 'POST' else {'ok': True, 'status': STATUS}
                 elif '/internal/v1/yuhcheck' in url:
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else desk(state)
                 else:
@@ -54,8 +60,14 @@ with sync_playwright() as p:
 
             page.route('**/internal/v1/**', handle)
             page.goto(BASE)
-            page.get_by_role('tab', name='YuhCheck').click()
-            page.get_by_role('alert').first.wait_for() if state == 'error' else page.get_by_text('Blocked and trusted sites').wait_for()
+            page.get_by_role('tab', name='Status page' if state.startswith('status') else 'YuhCheck').click()
+            if state.startswith('status'):
+                page.get_by_text('Write a note').wait_for()
+                if state == 'status-wrong':
+                    page.get_by_role('button', name='Show it to everyone').click()
+                    page.get_by_text('Choose what it is about.').wait_for()
+            else:
+                page.get_by_role('alert').first.wait_for() if state == 'error' else page.get_by_text('Blocked and trusted sites').wait_for()
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
             if state == 'stop':  # a block without a reason
