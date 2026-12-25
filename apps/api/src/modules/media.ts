@@ -18,6 +18,8 @@ export async function expireMedia(ctx: AppContext): Promise<{ removed: number; b
   const due = await ctx.db.query<{ id: string; exchange_id: string; storage_key: string; bytes: string | number }>(
     `SELECT id, exchange_id, storage_key, bytes FROM media_items
      WHERE deleted_at IS NULL AND exchange_id IS NOT NULL AND status <> 'escalated' AND stored_at < $1 AND NOT (saved_by @> participants)
+       -- What is in a Time Capsule stays until 90 days after it opened.
+       AND NOT EXISTS (SELECT 1 FROM exchanges x WHERE x.id = exchange_id AND x.capsule AND (x.status IN ('active', 'sealed') OR x.completed_at >= $1))
      ORDER BY stored_at LIMIT 500`,
     [cutoff],
   );

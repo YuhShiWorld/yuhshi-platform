@@ -230,7 +230,8 @@
     "app-off",
     "work-answered",
     "shop-answered",
-    "card-agreed"
+    "card-agreed",
+    "capsule-open"
    ]
   },
   "business": {

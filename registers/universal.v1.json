@@ -633,6 +633,10 @@
   {
    "id": "talent",
    "rule": "Projects and user tests (`registers/talent.v1.json`): a project is a piece of paid work, never a job with an employer; a person reads each one first, and it never chooses people by age, gender, country, looks or belief. Only the business learns who answered or how many. From Ask for a quote on it is ordinary YuhWork. A user test is a YuhSurvey with something to try; its page opens only through `openOutside`; nothing records the person."
+  },
+  {
+   "id": "time-capsule",
+   "rule": "Time capsules and two ways to meet (`registers/exchanges.v1.json`): a time capsule is a YuhShi with a YuhConnect connection where each person puts in one share; until the day it opens, a year after both are in, the server gives nobody the other's share, only that it is in (`closed()` in `exchanges.ts`), and nothing in it is deleted. Either can take it back, and the other is not told who did. Shared curiosity pairs two people who asked about the same YuhTopic. Sunrise and sunset goes by the countries' clocks alone (`@yuhshi/registers/sky`), never by where someone is."
   }
  ]
 }

@@ -3,6 +3,7 @@ import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { countryPack, exchanges, languageCodes } from '@yuhshi/registers';
+import { sunriseMeetsSunset } from '@yuhshi/registers/sky';
 import { topicName } from '@yuhshi/registers/topics';
 import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
@@ -44,6 +45,11 @@ const PROMPTS = new Set(exchanges.prompts.items.map((p) => p.id));
 const CARDS = new Set(exchanges.cards);
 const ORDER = exchanges.turns.order as Array<[string, string]>;
 const OPEN = ['matching', 'asked', 'active'];
+/** Time Capsule: one share each, closed for a year (registers/exchanges.v1.json capsule). */
+const CAPSULE = exchanges.capsule;
+const orderOf = (x: { capsule: boolean }) => (x.capsule ? (CAPSULE.turns as Array<[string, string]>) : ORDER);
+/** Still closed: nobody but its writer reads, sees or hears a share. */
+const closed = (x: { capsule: boolean; status: string }) => x.capsule && x.status !== 'completed';
 
 interface Row {
   id: string;
@@ -63,6 +69,8 @@ interface Row {
   topic: string | null;
   camera_off: boolean;
   first_meeting: boolean;
+  capsule: boolean;
+  opens_at: string | Date | null;
 }
 
 export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'turn.reacted', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
@@ -130,6 +138,9 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     const topic = payload.topic == null ? null : topicName(String(payload.topic));
     if (topic !== null && !topic) return { refused: refused(opId, 'invalid', 'Choose a YuhTopic from the list, or add your own.') };
     const cameraOff = payload.cameraOff === true;
+    const capsule = payload.capsule === true;
+    if (capsule && matching !== 'passport-friends') return { refused: refused(opId, 'invalid', 'A Time Capsule is for someone you keep in touch with.') };
+    if (matching === 'shared-curiosity' && !topic) return { refused: refused(opId, 'invalid', 'Choose a YuhTopic first, so you can meet someone who likes it too.') };
     const country = await countryOf(tx, userId);
     if (!country) return { refused: { opId, state: 'needs-attention', code: 'countryNeeded', message: 'Choose the country you live in first, in Language and country.' } };
     if (!countryOpen(ctx, country)) return { refused: refused(opId, 'notOpenYet', 'YuhShis open in your country soon. We will tell you when.') };
@@ -151,10 +162,10 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     }
     const due = new Date(now.getTime() + (askedTo ? M.offerHours : M.matchingHours) * HOUR);
     await tx.query(
-      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at, wanted_country, topic, camera_off) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString(), askedTo ? null : wanted, topic, cameraOff],
+      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at, wanted_country, topic, camera_off, capsule) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString(), askedTo ? null : wanted, topic, cameraOff, capsule],
     );
-    return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}), ...(wanted && !askedTo ? { country: wanted } : {}), ...(topic ? { topic } : {}), ...(cameraOff ? { cameraOff } : {}) } };
+    return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}), ...(wanted && !askedTo ? { country: wanted } : {}), ...(topic ? { topic } : {}), ...(cameraOff ? { cameraOff } : {}), ...(capsule ? { capsule } : {}) } };
   }
 
   if ((type === 'consent.given' || type === 'consent.withdrawn') && payload.about === 'save') {
@@ -218,7 +229,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
   if (!mine) return { refused: unavailable(opId) };
 
   if (type === 'exchange.left') {
-    if (!OPEN.includes(x.status)) return { payload: {} };
+    if (!OPEN.includes(x.status) && x.status !== 'sealed') return { payload: {} };
     await tx.query("UPDATE exchanges SET status = 'ended', ended_at = $2, ended_by = $3 WHERE id = $1", [x.id, now.toISOString(), userId]);
     return { payload: {} };
   }
@@ -235,7 +246,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
   if (type === 'exchange.accepted') {
     if (x.status !== 'asked' || x.asked_to !== userId) return { refused: unavailable(opId) };
     if (!countryOpen(ctx, await countryOf(tx, userId))) return { refused: refused(opId, 'notOpenYet', 'YuhShis open in your country soon. We will tell you when.') };
-    await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1", [x.id, userId, now.toISOString(), new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
+    await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1", [x.id, userId, now.toISOString(), new Date(now.getTime() + (x.capsule ? CAPSULE.fillDays * DAY : M.turnHours * HOUR)).toISOString()]);
     await markFirstMeeting(tx as unknown as Db, x.id, x.asker_id, userId);
     return { payload: {} };
   }
@@ -244,7 +255,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (x.status !== 'active') return { refused: refused(opId, 'conflict', x.status === 'completed' ? 'This YuhShi is finished.' : "This YuhShi isn't going any more.") };
     const step = String(payload.step ?? '');
     const role = x.asker_id === userId ? 'asker' : 'partner';
-    const at = ORDER.findIndex(([r, s]) => r === role && s === step);
+    const at = orderOf(x).findIndex(([r, s]) => r === role && s === step);
     if (at < 0) return { refused: refused(opId, 'invalid', 'This step is not known.') };
     const words = typeof payload.words === 'string' ? payload.words.trim() : '';
     const card = typeof payload.card === 'string' && CARDS.has(payload.card) ? payload.card : null;
@@ -267,6 +278,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (video && payload.signed !== true && (await videoIn(tx as unknown as Db, x, userId)) !== 'open') {
       return { refused: refused(opId, 'conflict', 'Video opens here once you have both said yes to it. Your words, photos and sound files can go now.') };
     }
+    if (x.capsule && payload.game) return { refused: refused(opId, 'invalid', 'Games are for a YuhShi that goes on now.') };
     // A turn taken as a Swap Game (registers/swap-games.v1.json): its clue or guess, kept beside the turn.
     const game = await planSwapGame(tx, { exchangeId: x.id, length: x.length, userId, otherId: role === 'asker' ? x.partner_id : x.asker_id, step, game: payload.game, words, photo, voice, video, now });
     if ('refused' in game) return { refused: refused(opId, 'invalid', game.refused) };
@@ -276,7 +288,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     const has = (r: string, s: string) => done.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
     if (has(role, step)) return { payload: { step } };
     // Each step waits for the one it answers: a try needs the other person's share.
-    const needs = step === 'try' ? [role === 'asker' ? 'partner' : 'asker', 'share'] : role === 'partner' ? ['asker', 'share'] : null;
+    const needs = x.capsule ? null : step === 'try' ? [role === 'asker' ? 'partner' : 'asker', 'share'] : role === 'partner' ? ['asker', 'share'] : null;
     if (needs && !has(needs[0]!, needs[1]!)) return { refused: refused(opId, 'conflict', 'Wait for their share first. We will tell you when it arrives.') };
     await tx.query('INSERT INTO exchange_turns (exchange_id, user_id, step, words, card, created_at, delete_after, photo_id, media_id, save_ok, video_id, signed) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)', [
       x.id,
@@ -297,8 +309,8 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     // The other person hears about the new turn (their notification settings decide).
     const them = role === 'asker' ? x.partner_id : x.asker_id;
     if (them) await notify(tx, { userId: them, kind: 'turn', subject: x.id, actorId: userId, link: { exchangeId: x.id }, now });
-    if (done.length + 1 >= ORDER.length) await complete(ctx, tx, x, now);
-    else await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
+    if (done.length + 1 >= orderOf(x).length) await (x.capsule ? seal(tx, x, now) : complete(ctx, tx, x, now));
+    else if (!x.capsule) await tx.query('UPDATE exchanges SET due_at = $2 WHERE id = $1', [x.id, new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
     return { payload: { step } };
   }
   return { refused: refused(opId, 'invalid', 'This kind of change is not known.') };
@@ -348,6 +360,30 @@ async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
   await keepFusion(tx as unknown as Db, x, now);
 }
 
+/** Both shares are in: the Time Capsule is closed for both until the same day a year later. */
+async function seal(tx: Tx, x: Row, now: Date) {
+  const opens = new Date(now);
+  opens.setUTCFullYear(opens.getUTCFullYear() + CAPSULE.years);
+  await tx.query("UPDATE exchanges SET status = 'sealed', opens_at = $2, due_at = $2 WHERE id = $1", [x.id, opens.toISOString()]);
+  await tx.query('UPDATE exchange_turns SET delete_after = $2 WHERE exchange_id = $1', [x.id, new Date(opens.getTime() + CAPSULE.keepDaysAfterOpening * DAY).toISOString()]);
+}
+
+/** Opens every Time Capsule whose day has come (hourly). One between two people who blocked each other since just ends. */
+export async function openCapsules(ctx: AppContext): Promise<number> {
+  const now = ctx.now();
+  let opened = 0;
+  for (const x of await ctx.db.query<Row>("SELECT * FROM exchanges WHERE status = 'sealed' AND opens_at <= $1 ORDER BY opens_at LIMIT 200", [now.toISOString()])) {
+    await ctx.db.transaction(async (tx) => {
+      if (!(await tx.query("SELECT 1 FROM exchanges WHERE id = $1 AND status = 'sealed' FOR UPDATE", [x.id])).length) return;
+      if (await blockedEitherWay(tx, x.asker_id, x.partner_id!)) return void (await tx.query("UPDATE exchanges SET status = 'ended', ended_at = $2 WHERE id = $1", [x.id, now.toISOString()]));
+      await complete(ctx, tx, x, now);
+      for (const [to, from] of [[x.asker_id, x.partner_id!], [x.partner_id!, x.asker_id]] as const) await notify(tx, { userId: to, kind: 'capsule-open', subject: x.id, actorId: from, link: { exchangeId: x.id }, now });
+      opened++;
+    });
+  }
+  return opened;
+}
+
 /**
  * Pairs waiting requests, oldest first (every minute). Never blocked people, the same person twice in repeatDays, the
  * same country, or anyone under a limit; Explore the unknown prefers a country the asker has no stamp for yet.
@@ -383,6 +419,10 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
       if ((r.wanted_country && s.country !== r.wanted_country) || (s.wanted_country && r.country !== s.wanted_country)) continue;
       // Shared language: whoever asked for it needs a language both people show.
       if ((r.matching === 'shared-language' || s.matching === 'shared-language') && !r.languages.some((l) => s.languages.includes(l))) continue;
+      // Shared curiosity: whoever asked for it meets someone who asked about the same YuhTopic.
+      if ((r.matching === 'shared-curiosity' || s.matching === 'shared-curiosity') && (!r.topic || r.topic.toLowerCase() !== s.topic?.toLowerCase())) continue;
+      // Sunrise and sunset: whoever asked for it meets someone about half a day away, by country alone.
+      if ((r.matching === 'sunrise-sunset' || s.matching === 'sunrise-sunset') && !sunriseMeetsSunset(r.country, s.country, now)) continue;
       // Private comfort choices, both ways: the same gender, and subjects someone would rather skip.
       if (!comfortFits(await wantsOf(ctx, r.asker_id, r.prompt), await wantsOf(ctx, s.asker_id, s.prompt))) continue;
       eligible.push(s);
@@ -404,6 +444,7 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
 
 /** Ends requests and exchanges past their time without blame, and removes turn words after 90 days (hourly). */
 export async function expireExchanges(ctx: AppContext): Promise<{ ended: number; wordsRemoved: number }> {
+  await openCapsules(ctx);
   const now = ctx.now().toISOString();
   const ended = await ctx.db.query<{ id: string }>("UPDATE exchanges SET status = 'expired', ended_at = $1 WHERE status = ANY($2) AND due_at <= $1 RETURNING id", [now, OPEN]);
   for (const e of ended) {
@@ -418,7 +459,7 @@ export async function expireExchanges(ctx: AppContext): Promise<{ ended: number;
   // Exchange photos (used in a turn or not) go after 90 days too, unless both people keep the exchange (G9).
   const photosDue = await ctx.db.query<{ id: string; user_id: string; file_key: string | null; sizes: string | null }>(
     `SELECT p.id, p.user_id, p.file_key, p.sizes FROM profile_photos p JOIN exchanges x ON x.id = p.exchange_id
-      WHERE p.kind = 'exchange' AND p.status <> 'escalated' AND p.created_at <= $1 AND NOT (x.kept_by @> ARRAY[x.asker_id, x.partner_id])`,
+      WHERE p.kind = 'exchange' AND p.status <> 'escalated' AND p.created_at <= $1 AND (NOT x.capsule OR x.status = 'ended' OR x.status = 'expired' OR x.completed_at <= $1) AND NOT (x.kept_by @> ARRAY[x.asker_id, x.partner_id])`,
     [new Date(ctx.now().getTime() - exchanges.retention.turnDays * DAY).toISOString()],
   );
   for (const ph of photosDue) await removePhoto(ctx, ph);
@@ -444,12 +485,12 @@ export function exchangesModule(ctx: AppContext) {
       const since = new Date(ctx.now().getTime() - 30 * DAY).toISOString();
       const rows = await ctx.db.query<Row>(
         `SELECT * FROM exchanges WHERE (asker_id = $1 OR partner_id = $1 OR (asked_to = $1 AND status = 'asked'))
-           AND status <> 'paired' AND (status = ANY($2) OR coalesce(completed_at, ended_at, created_at) > $3) ORDER BY created_at DESC LIMIT 50`,
+           AND status <> 'paired' AND (status = ANY($2) OR status = 'sealed' OR coalesce(completed_at, ended_at, created_at) > $3) ORDER BY created_at DESC LIMIT 50`,
         [userId, OPEN, since],
       );
       const out = [];
       // This device now has the other person's turns: their writer sees Received (registers/chat.v1.json signs).
-      if (rows.length) await ctx.db.query('UPDATE exchange_turns SET received_at = $3 WHERE exchange_id = ANY($1) AND user_id <> $2 AND received_at IS NULL', [rows.map((r) => r.id), userId, ctx.now().toISOString()]);
+      if (rows.length) await ctx.db.query('UPDATE exchange_turns SET received_at = $3 WHERE exchange_id = ANY($1) AND user_id <> $2 AND received_at IS NULL', [rows.filter((r) => !closed(r)).map((r) => r.id), userId, ctx.now().toISOString()]);
       for (const x of rows) {
         const role = x.asker_id === userId ? 'asker' : 'partner';
         const otherId = role === 'asker' ? (x.partner_id ?? x.asked_to) : x.asker_id;
@@ -469,11 +510,13 @@ export function exchangesModule(ctx: AppContext) {
         const video = blocked || x.status !== 'active' ? 'open' : await videoIn(ctx.db, x, userId);
         const covered = !known && (await comfort(ctx.db, userId)).cover;
         const has = (r: string, s: string) => turns.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
-        const mineDone = ORDER.filter(([r]) => r === role).every(([r, s]) => has(r, s));
+        const mineDone = orderOf(x).filter(([r]) => r === role).every(([r, s]) => has(r, s));
         const next =
           x.status !== 'active' || mineDone
             ? null
-            : role === 'asker'
+            : x.capsule
+              ? 'share'
+              : role === 'asker'
               ? !has('asker', 'share') ? 'share' : has('partner', 'share') ? 'try' : null
               : has('asker', 'share') ? (!has('partner', 'try') ? 'try' : 'share') : null;
         const reportedHere = otherId ? await turnsReported(ctx.db, x.id, userId) : false;
@@ -490,11 +533,13 @@ export function exchangesModule(ctx: AppContext) {
           country: x.wanted_country ?? null,
           topic: x.topic ?? null,
           cameraOff: x.camera_off === true,
+          // A Time Capsule: when it opens, and whether the other person's share is in. Never what it is.
+          capsule: x.capsule ? { opensAt: iso(x.opens_at), theirsIn: turns.some((t) => t.user_id !== userId) } : null,
           createdAt: iso(x.created_at),
           dueAt: iso(x.due_at),
           completedAt: iso(x.completed_at),
           partner: otherId && !blocked && x.status !== 'matching' ? await person(ctx.db, otherId) : null,
-          turns: turns.map((t) => ({
+          turns: turns.filter((t) => !closed(x) || t.user_id === userId).map((t) => ({
             by: t.user_id === userId ? 'me' : 'them',
             step: t.step,
             // Exchange-turn rules (owner, 2026-12-09): your own turn's edit time while unopened, whether it can still be
@@ -542,6 +587,7 @@ export function exchangesModule(ctx: AppContext) {
       if (!userId) return reply;
       const x = await exchangeFor(ctx.db, req.params.id);
       if (!x || (x.asker_id !== userId && x.partner_id !== userId)) return fail(reply, 'notFound', 'This YuhShi isn’t available.');
+      if (closed(x)) return reply.send({ ok: true });
       const now = ctx.now().toISOString();
       await ctx.db.query('UPDATE exchange_turns SET opened_at = $3 WHERE exchange_id = $1 AND user_id <> $2 AND opened_at IS NULL', [x.id, userId, now]);
       await ctx.db.query("UPDATE notifications SET read_at = $3 WHERE user_id = $1 AND kind = 'turn' AND subject = $2 AND read_at IS NULL", [userId, x.id, now]);
@@ -631,8 +677,8 @@ export function exchangesModule(ctx: AppContext) {
         "SELECT user_id, status, file_key, sizes FROM profile_photos WHERE id = $1 AND exchange_id = $2 AND kind = 'exchange'",
         [req.params.photoId, x.id],
       ))[0];
-      // The other person sees it only once shown; its owner also while it is checked.
-      if (!row?.file_key || !(row.status === 'shown' || (row.user_id === userId && row.status === 'checking'))) return missing();
+      // The other person sees it only once shown; its owner also while it is checked. Nothing of theirs in a closed Time Capsule.
+      if (!row?.file_key || (closed(x) && row.user_id !== userId) || !(row.status === 'shown' || (row.user_id === userId && row.status === 'checking'))) return missing();
       const wanted = Number(req.query.w);
       const file = await ctx.files.get(sizeKey(row.file_key, sizeFor(widths(row), Number.isFinite(wanted) && wanted > 0 ? wanted : undefined)));
       if (!file) return missing();
@@ -646,8 +692,8 @@ export function exchangesModule(ctx: AppContext) {
       const missing = () => fail(reply, 'notFound', 'There is nothing here.');
       const x = await participant(userId, req.params.id, false);
       if (!x) return missing();
-      const m = (await ctx.db.query<{ storage_key: string }>("SELECT storage_key FROM media_items WHERE id = $1 AND exchange_id = $2 AND kind = 'audio' AND deleted_at IS NULL", [req.params.mediaId, x.id]))[0];
-      const file = m ? await ctx.files.get(m.storage_key) : null;
+      const m = (await ctx.db.query<{ storage_key: string; owner_id: string }>("SELECT storage_key, owner_id FROM media_items WHERE id = $1 AND exchange_id = $2 AND kind = 'audio' AND deleted_at IS NULL", [req.params.mediaId, x.id]))[0];
+      const file = m && !(closed(x) && m.owner_id !== userId) ? await ctx.files.get(m.storage_key) : null;
       if (!file) return missing();
       return reply.header('content-type', file.contentType).header('cache-control', 'private, no-store').send(Buffer.from(file.bytes));
     });
@@ -714,7 +760,7 @@ export function exchangesModule(ctx: AppContext) {
         [req.params.mediaId, x.id],
       ))[0];
       // The other person sees it only once shown; its owner also while it is checked.
-      if (!m || !(m.status === 'shown' || (m.owner_id === userId && m.status === 'checking'))) return missing();
+      if (!m || (closed(x) && m.owner_id !== userId) || !(m.status === 'shown' || (m.owner_id === userId && m.status === 'checking'))) return missing();
       const file = await ctx.files.get(m.storage_key);
       if (!file) return missing();
       return sendVideo(req, reply, file);

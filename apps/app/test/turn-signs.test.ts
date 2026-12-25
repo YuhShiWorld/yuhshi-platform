@@ -25,7 +25,7 @@ describe('message signs in YuhTurns', () => {
     expect(screen).toMatch(/onPress=\{\(\) => \{ p\.tell\('photo'\); begin\(mediaStart\); \}\}/);
     expect(screen).toMatch(/<MediaButton [^>]*onDoing=\{p\.tell\}/);
     expect(screen).not.toMatch(/tell\('video'\)/);
-    expect(screen).toMatch(/onSend=\{\(\) => \{ tell\(null\); void send\(next\); \}\}/);
+    expect(screen).toMatch(/onSend: \(\) => \{ tell\(null\); if \(next\) void send\(next\); \}/);
     expect(signs).toMatch(/\{ doing: what \}/);
   });
   it('asks and tells nothing offline or behind another app', () => {

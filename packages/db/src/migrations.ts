@@ -2160,6 +2160,15 @@ export const migrations: Array<{ id: string; sql: string }> = [
       INSERT INTO search_waiting SELECT 'space', id FROM yuh_spaces ON CONFLICT DO NOTHING;
     `,
   },
+  {
+    id: 'm_007_time_capsule',
+    sql: `
+      -- Time Capsule (registers/exchanges.v1.json capsule): a YuhShi with a friend that opens a year later.
+      ALTER TABLE exchanges ADD COLUMN capsule boolean NOT NULL DEFAULT false;
+      ALTER TABLE exchanges ADD COLUMN opens_at timestamptz;
+      CREATE INDEX exchanges_sealed ON exchanges (opens_at) WHERE status = 'sealed';
+    `,
+  },
   ...noticeMigrations,
 ];
 
