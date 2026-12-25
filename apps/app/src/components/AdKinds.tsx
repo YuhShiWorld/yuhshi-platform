@@ -15,8 +15,9 @@ import { useApp } from '../context';
 import { openListing, type MarketCard } from '../market';
 import type { Navigate } from '../screens/Shell';
 import { openOutside } from '../outside';
-import { breakable, isolate } from '../text-breaks';
+import { isolate } from '../text-breaks';
 import { requestWatch } from '../viewer-bus';
+import { AdBy } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { useAd, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { AppSheet } from './AppSheet';
@@ -44,7 +45,7 @@ function Words({ ad }: { ad: ShownAd }) {
     <View style={{ gap: space.xxs }}>
       {ad.headline ? <Text variant="body.primary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{ad.headline}</Text> : null}
       {ad.words ? <Text variant="body.secondary" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
-      <Text variant="meta.footnote" tone="secondary">{[isolate(ad.by), ad.host ? isolate(breakable(ad.host)) : null].filter(Boolean).join(' · ')}</Text>
+      <AdBy by={ad.by} host={ad.host} />
     </View>
   );
 }
@@ -122,7 +123,7 @@ export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: Non
               {c.picture ? <PictureImage path={`${c.picture}?w=720`} /> : null}
             </View>
             <Text variant="body.primary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{c.headline}</Text>
-            <Text variant="meta.footnote" tone="secondary">{isolate(c.host ? breakable(c.host) : ad.by)}</Text>
+            <AdBy by={ad.by} host={c.host} />
           </Pressable>
         ))}
       </ScrollView>
@@ -230,7 +231,7 @@ export function BoostAd({ ad, nav, open }: { ad: ShownAd; nav: Navigate; open: (
       <View style={{ gap: space.xxs }}>
         <Text variant="meta.footnote" tone="secondary" style={{ fontWeight: '700' }}>{w.t('ads.boosted')}</Text>
         {v.title ? <Text variant="body.primary" style={{ fontWeight: '700' }} numberOfLines={2} {...dirOf(ad.lang)}>{v.title}</Text> : null}
-        <Text variant="meta.footnote" tone="secondary">{isolate(ad.by)}</Text>
+        <AdBy by={ad.by} />
       </View>
     </Pressable>
   );
