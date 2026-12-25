@@ -1233,4 +1233,63 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX gift_passes_waiting ON gift_passes (open_until) WHERE state = 'waiting';
     `,
   },
+  {
+    // The staff page with growth, costs and safety (registers/control.v1.json): totals a day by country, never who.
+    id: 'm5_026_control',
+    sql: `
+      -- The last day someone used YuhShi; earlier days are not kept.
+      ALTER TABLE users ADD COLUMN active_on date;
+      CREATE TABLE control_days (
+        day     date   NOT NULL,
+        -- Empty: it can't be put on one country.
+        country text   NOT NULL DEFAULT '',
+        who     text   NOT NULL CHECK (who IN ('free', 'paid', 'shared')),
+        thing   text   NOT NULL,
+        amount  bigint NOT NULL,
+        PRIMARY KEY (day, country, who, thing)
+      );
+      -- The price of one unit, and what a Free member may cost, as staff set them; the newest counts from its day on.
+      CREATE TABLE control_prices (
+        id    bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        thing text        NOT NULL,
+        usd   numeric     NOT NULL CHECK (usd >= 0),
+        note  text        NOT NULL,
+        by_id text        NOT NULL REFERENCES users (id),
+        at    timestamptz NOT NULL
+      );
+      CREATE TABLE control_budgets (
+        id    bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        place text        NOT NULL,
+        usd   numeric     NOT NULL CHECK (usd >= 0),
+        note  text        NOT NULL,
+        by_id text        NOT NULL REFERENCES users (id),
+        at    timestamptz NOT NULL
+      );
+      -- What the bills really said.
+      CREATE TABLE control_bills (
+        id         text        PRIMARY KEY,
+        month      date        NOT NULL,
+        name       text        NOT NULL,
+        usd_minor  bigint      NOT NULL CHECK (usd_minor > 0),
+        by_id      text        NOT NULL REFERENCES users (id),
+        at         timestamptz NOT NULL,
+        removed_at timestamptz,
+        removed_by text        REFERENCES users (id)
+      );
+      -- Countries over their budget this month.
+      CREATE TABLE control_nets (
+        country text        PRIMARY KEY,
+        month   date        NOT NULL,
+        step    integer     NOT NULL,
+        since   timestamptz NOT NULL
+      );
+      -- Only while a country is over its budget: how much someone had translated that day. Gone the next day.
+      CREATE TABLE control_use (
+        user_id    text    NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        day        date    NOT NULL,
+        characters integer NOT NULL,
+        PRIMARY KEY (user_id, day)
+      );
+    `,
+  },
 ];

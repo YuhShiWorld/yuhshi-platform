@@ -34,11 +34,17 @@ import { shopsModule } from '../modules/shops';
 import { companyPagesModule } from '../modules/company-pages';
 import { extrasModule } from '../modules/extras';
 import { sweepGiftPasses } from '../gift-pass';
+import { controlModule } from '../modules/control';
+import { sweepControl } from '../control';
+import { flushMeter } from '../meter';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule],
   jobs: [
+    // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
+    { name: 'meter', every: 60_000, run: flushMeter },
+    { name: 'control', every: 60 * 60_000, run: sweepControl },
     // YuhDev: money that was used is booked as used.
     { name: 'yuhdev', every: 60 * 60_000, run: sweepDev },
     // YuhPartners: a month's shares, once each payment is old enough; nothing to do on most hours.

@@ -10,6 +10,7 @@ import { launchBarMissing } from '@yuhshi/registers/launch-bar';
 import { EVERYWHERE, isOn, stoppedBy, switchedFeature, switches, type Need, type SwitchedFeature } from '@yuhshi/registers/switches';
 import { hashToken, requestToken } from './auth';
 import { countVisits } from './insights';
+import { meter } from './meter';
 import { fail, type AppContext } from './server';
 
 export async function switchesOf(db: Db, feature: string): Promise<Map<string, boolean>> {
@@ -69,6 +70,8 @@ export const closedWords = (name: string) => `${name} isn’t open in your count
 export function guardSwitches(ctx: AppContext, app: FastifyInstance): void {
   // Session M5's other hook on every route: who opened what a business offers (YuhInsights).
   countVisits(ctx, app);
+  // What each request really uses, by country, for the staff page (registers/control.v1.json).
+  meter(ctx, app);
   app.addHook('preHandler', async (req, reply) => {
     const asked = stoppedBy(req.method, req.routeOptions.url ?? '', req.body);
     if (!asked.length) return;
