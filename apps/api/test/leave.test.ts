@@ -191,6 +191,18 @@ describe('deleting for good', () => {
     // The address is free: it makes a new account, with nothing in it.
     expect((await signIn(w.ama.email)).id).not.toBe(w.ama.id);
   });
+  it('in a YuhKin, a post someone else answered stays as removed, with their answer; the rest goes', async () => {
+    const { ama, kofi } = await world();
+    const at = clock.toISOString();
+    await db.query("INSERT INTO kin_groups (id, interest, core, created_at, approved_at) VALUES ('kin_music', 'music', true, $1, $1) ON CONFLICT DO NOTHING", [at]);
+    for (const id of ['kpo_a', 'kpo_b']) await db.query("INSERT INTO kin_posts (id, group_id, author_id, body, created_at) VALUES ($1, 'kin_music', $2, 'Hello', $3)", [id, ama.id, at]);
+    for (const [id, on, by, to] of [['krp_1', 'kpo_a', ama.id, null], ['krp_2', 'kpo_a', kofi.id, 'krp_1'], ['krp_3', 'kpo_b', ama.id, null]]) await db.query("INSERT INTO kin_replies (id, post_id, author_id, to_id, body, created_at) VALUES ($1, $2, $3, $4, 'Yes', $5)", [id, on, by, to, at]);
+    await leaveNow(ama);
+    later(30);
+    expect((await sweepLeaving(ctx)).deleted).toBe(1);
+    expect(await rows('SELECT id, body, deleted_at IS NOT NULL AS gone FROM kin_posts')).toEqual([{ id: 'kpo_a', body: '', gone: true }]);
+    expect(await rows('SELECT id, to_id FROM kin_replies')).toEqual([{ id: 'krp_2', to_id: null }]);
+  });
   it('keeps payment records with a sealed name for ten full years, then deletes them', async () => {
     const { ama, kofi } = await world();
     await db.query("INSERT INTO gifts_given (id, send_id, gift_id, giver_id, recipient_id, place, place_id, paid_with, from_spending, from_cashable, received, status, created_at) VALUES ($1, 's1', 'rose', $2, $3, 'pub', 'p1', 'points', 10, 0, 5, 'given', $4)", ['gift_1', ama.id, kofi.id, at()]);

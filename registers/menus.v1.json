@@ -453,7 +453,7 @@
   },
   {
    "id": "kin-item-reason",
-   "where": "app: screens/Kin.tsx",
+   "where": "app: components/KinTalk.tsx",
    "reason": "scale"
   },
   {
