@@ -109,6 +109,15 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<{ field?: string | undefined; message: string } | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const copySecret = async () => {
+    try {
+      await navigator.clipboard.writeText(secret!);
+      setCopied(w.t('store.secretCopied'));
+    } catch {
+      setCopied(w.t('store.secretCantCopy'));
+    }
+  };
   const [busy, setBusy] = useState<string | null>(null);
   const set = (more: Partial<Form>) => setF((x) => ({ ...x, ...more }));
   const fill = useCallback((x: MadeApp) => {
@@ -177,7 +186,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
       if (!r.ok) return setProblem({ field: r.field && SHOWN.includes(r.field) && r.field !== 'data' ? r.field : r.field === 'data' ? field : r.field, message: storeProblem(w, r)! });
       setProblem(null);
       setMade(r.data.app);
-      if (r.data.secret) setSecret(r.data.secret);
+      if (r.data.secret) { setSecret(r.data.secret); setCopied(null); }
       if (said) setNote(said);
     });
   const picture = (as: 'icon' | 'picture') =>
@@ -278,12 +287,18 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                   {a ? (
                     <View style={{ gap: space.sm }}>
                       {head('store.secret', w.t('store.secretHint'))}
-                      <Text variant="body.secondary" selectable testID="store-edit-app-id">{`${w.t('store.appId')}: ${isolate(a.id)}`}</Text>
+                      {/* The ID alone on its line: chosen by hand, nothing invisible comes with it. */}
+                      <View>
+                        <Text variant="body.secondary" tone="secondary">{w.t('store.appId')}</Text>
+                        <Text variant="body.primary" selectable style={{ writingDirection: 'ltr' }} testID="store-edit-app-id">{a.id}</Text>
+                      </View>
                       {secret ? (
                         <Card testID="store-edit-secret">
-                          <View style={{ gap: space.xs }}>
-                            <Text variant="label.control">{w.t('store.secretOnce')}</Text>
-                            <Text variant="body.primary" selectable {...({ dir: 'ltr' } as object)}>{secret.replace(/(.{6})/g, '$1\u200b')}</Text>
+                          <View style={{ gap: space.sm }}>
+                            {/* A field, so the whole secret can be chosen and copied as it is on every device. */}
+                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} testID="store-edit-secret-shown" />
+                            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('store.secretCopy')} onPress={() => void copySecret()} testID="store-edit-secret-copy" /></View>
+                            <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="store-edit-secret-copied">{copied}</Text> : null}</View>
                           </View>
                         </Card>
                       ) : null}
