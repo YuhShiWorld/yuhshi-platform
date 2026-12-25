@@ -1,13 +1,14 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { newId } from '@yuhshi/contracts';
+import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { reportReason, safety } from '@yuhshi/registers';
 import { coreKinId, kin as K, kinEventTopics, kinInterests } from '@yuhshi/registers/kin';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
+import { KIN_NO_CONTACT, kinFeed } from './kin-talk';
 import { notify } from './notifications';
-import { people } from './posts';
+import { offPlatformWords } from './posts';
 import { blockedWith, cleanText } from './spaces';
 
 /**
@@ -94,22 +95,12 @@ export function kinModule(ctx: AppContext) {
     });
 
     // The worldwide feed: anyone signed in reads; members post. Newest first; blocked people never appear.
-    app.get<{ Params: { id: string } }>('/v1/kin/:id/posts', async (req, reply) => {
+    app.get<{ Params: { id: string }; Querystring: { post?: string } }>('/v1/kin/:id/posts', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const g = await openKinGroup(ctx.db, req.params.id, ctx.now());
       if (!g) return fail(reply, 'notFound', 'This group is not available.');
-      const rows = await ctx.db.query<{ id: string; author_id: string; body: string; created_at: string | Date }>('SELECT id, author_id, body, created_at FROM kin_posts WHERE group_id = $1 AND deleted_at IS NULL AND hidden_at IS NULL ORDER BY created_at DESC, id DESC LIMIT $2', [g.id, K.posts.page]);
-      const blocked = await blockedWith(ctx.db, m.id);
-      const list = rows.filter((r) => !blocked.has(r.author_id));
-      const found = await people(ctx.db, [...new Set(list.map((r) => r.author_id))], ctx.now());
-      return reply.send({
-        ok: true,
-        posts: list.map((r) => {
-          const p = found.get(r.author_id);
-          return { id: r.id, author: { userId: r.author_id, username: p?.username ?? null, displayName: p?.displayName ?? null, country: p?.country ?? null }, body: r.body, at: iso(r.created_at), yours: r.author_id === m.id };
-        }),
-      });
+      return reply.send({ ok: true, ...(await kinFeed(ctx, m.id, g.id, isId(req.query.post, 'kinPost') ? req.query.post : null)) });
     });
     app.post<{ Params: { id: string }; Body: { body?: unknown } }>('/v1/kin/:id/posts', async (req, reply) => {
       const m = await who(req, reply);
@@ -119,6 +110,7 @@ export function kinModule(ctx: AppContext) {
       if (!(await joinedSet(m.id)).has(g.id)) return fail(reply, 'forbidden', 'Join the group first.');
       const body = cleanText(req.body?.body, K.posts.max);
       if (!body || body.length > K.posts.max) return fail(reply, 'invalid', `Write up to ${K.posts.max} characters.`, { field: 'body' });
+      if (offPlatformWords(body)) return fail(reply, 'invalid', KIN_NO_CONTACT, { field: 'body' });
       const id = newId('kinPost');
       await ctx.db.query('INSERT INTO kin_posts (id, group_id, author_id, body, created_at) VALUES ($1, $2, $3, $4, $5)', [id, g.id, m.id, body, ctx.now().toISOString()]);
       return reply.send({ ok: true, id });
@@ -128,6 +120,7 @@ export function kinModule(ctx: AppContext) {
       if (!m) return reply;
       const done = await ctx.db.query('UPDATE kin_posts SET deleted_at = $3 WHERE id = $1 AND group_id = $2 AND author_id = $4 AND deleted_at IS NULL RETURNING id', [req.params.pid, req.params.id, ctx.now().toISOString(), m.id]);
       if (!done.length) return fail(reply, 'notFound', 'You can delete only your own posts.');
+      await ctx.db.query('DELETE FROM shop_translations WHERE text_id = $1', [req.params.pid]);
       return reply.send({ ok: true });
     });
     app.post<{ Params: { id: string; pid: string }; Body: { reason?: unknown; note?: unknown } }>('/v1/kin/:id/posts/:pid/report', async (req, reply) => {

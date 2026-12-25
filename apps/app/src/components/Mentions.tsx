@@ -88,7 +88,7 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
   const { colors } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
   // `plain`: a hidden copy that only measures the words (Read more): no links, no test ids.
-  const parts = plain ? [{ text }] : mentionParts(text, links ?? {});
+  const parts = plain ? [{ text: text.replace(/@[a-z0-9._]{2,30}/gi, (h) => handleText(h.slice(1))) }] : mentionParts(text, links ?? {});
   return (
     <>
       <Text variant={variant} {...(color ? { color } : {})} {...(tone ? { tone } : {})} {...(lines ? { numberOfLines: lines } : {})} testID={testID}>
@@ -105,7 +105,8 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
               style={{ fontWeight: '600' }}
               testID={`mention-${p.username}`}
             >
-              {p.text}
+              {/* A long handle breaks only after a full stop or an underscore, never inside a name (rule 13). */}
+              {handleText(p.text.slice(1))}
             </Text>
           ) : (
             // Web addresses in the words open in the browser (owner, 2026-12-18: link pasting), in YuhShi indigo; times in

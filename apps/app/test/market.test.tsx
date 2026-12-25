@@ -33,7 +33,7 @@ async function open(path: string, answers: Record<string, unknown>) {
   render(<App platform={device} />);
   return { api, device };
 }
-const slow = { timeout: 5000 };
+const slow = {};
 
 describe('YuhMarket', () => {
   it('shows items with Free or a price, who made them and where from, and never a count or a rating', async () => {

@@ -95,7 +95,7 @@ const YuhMeet = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.Yu
 const MeetProfile = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.MeetProfile })));
 const YuhWallet = lazy(() => import('./Wallet').then((m) => ({ default: m.YuhWallet })));
 const YuhInterests = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhInterests })));
-const KinGroupPage = lazy(() => import('./Kin').then((m) => ({ default: m.KinGroupPage })));
+const YuhKin = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhKin })));
 const KinPropose = lazy(() => import('./Kin').then((m) => ({ default: m.KinPropose })));
 const YuhMissions = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhMissions })));
 const YuhSpotlight = lazy(() => import('./DiscoverMore').then((m) => ({ default: m.YuhSpotlight })));
@@ -262,7 +262,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'discover.interests':
       return <YuhInterests nav={nav} />;
     case 'discover.kin':
-      return <KinGroupPage nav={nav} />;
+      return <YuhKin nav={nav} />;
     case 'discover.kin-propose':
       return <KinPropose nav={nav} />;
     case 'discover.missions':
@@ -686,7 +686,9 @@ export function Shell() {
               setNotFound(false);
               requestWatch({ kind: 'country', country: c });
             }}
-            onGo={(id) => {
+            onGo={(to) => {
+              // YuhKin is a list of groups first: its own screen is one group (rule "all-of-yuhshi").
+              const id = to === 'discover.kin' ? 'discover.interests' : to;
               setJumping(false);
               setNotFound(false);
               const s = screen(id);

@@ -138,6 +138,11 @@
    "what": "YuhShi approved or declined a YuhKin group you proposed"
   },
   {
+   "id": "kin-reply",
+   "default": true,
+   "what": "Someone answered your post or reply in a YuhKin"
+  },
+  {
    "id": "gift-received",
    "default": true,
    "what": "Someone sent you a YuhGift (never its value to anyone but you)"
@@ -517,7 +522,8 @@
     "live",
     "rooms",
     "glints",
-     "live-classes"
+     "live-classes",
+    "replies"
     ],
    "rest": "daily",
    "dailyAt": "18:00",

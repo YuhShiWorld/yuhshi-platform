@@ -560,11 +560,23 @@
   },
   {
    "id": "partner-music",
-   "rule": "Music from partners (`registers/music.v1.json`): Add sound offers YuhShi's own tracks, Epidemic Sound through YuhShi's server and Pixabay tracks picked by staff. A partner's key never leaves the server, and a track's credit is kept with the video."
+   "rule": "Music from partners (`registers/music.v1.json`): Add sound offers YuhShi's own tracks, Epidemic Sound and Pixabay. Partner music is searched, heard and taken only through YuhShi's server, with a partner code for each person and nothing else about them. Only tracks a partner allows are shown. Explicit tracks are shown only to people who passed the age check. Pixabay tracks are picked in the Console by one person and approved by a second. The track's name and \"Music from {partner}\" stay with the video, and music is never posted to other platforms."
   },
   {
    "id": "culture-days",
    "rule": "Culture days (`registers/culture-days.v1.json`): dates come only from `scripts/culture-days.py`, never by hand, and a day that follows the moon says it can move. Days belong to places: never ask, guess or keep which days a person keeps. A disputed day stays out, with its reason, until people from there word it. Shown only through `CultureDays` and `CultureDaysAround`."
+  },
+  {
+   "id": "show-screen",
+   "rule": "Showing your screen (`registers/calls.v1.json` screenShare): only in a YuhGo, a G-YuhGo and on stage in YuhEvents and YuhSpace rooms, never in a YuhHop or a YuhPub. It is opened only through `showScreen()` in `apps/app/src/permissions.ts`, after the call says what the others will see. It takes the camera's place through `useScreenShare`; your sound stays and the computer's sound is never shared. Everyone sees whose screen it is (`ScreenLine`), Quick hide stops it, and it is never in a YuhDrop or a replay."
+  },
+  {
+   "id": "day-studio",
+   "rule": "YuhShi Day in YuhStudio (`create/day-studio.ts`): while it is YuhShi Day where the person is, and never while staff pause its studio part, YuhEdit's text tools offer the Day frame and the Day stickers (the badge with the official emblem, the globe and the Day's hellos with their flags). They are drawn by `drawDayFrame` and `dayStickerSvg` only, the same in the editor, the saved picture and the saved video. Never the passport stamp."
+  },
+  {
+   "id": "kin-answers",
+   "rule": "YuhKin answers: answers are one thread under a post, drawn only by `KinTalk.tsx` with the `Thread` parts; a removed post with answers stays as Post removed. Only YuhShi announces, written by one person of the content team and approved by another. Contact and payment details are refused by the server in YuhKin and YuhSpace."
   }
  ]
 }

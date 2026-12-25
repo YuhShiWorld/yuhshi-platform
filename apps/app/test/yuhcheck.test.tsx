@@ -8,7 +8,7 @@ import { openOutside, remember, remembered, REMEMBER_DAYS } from '../src/outside
 import { fakeApi, fakeDevice } from './fakes';
 
 const DAY = 86_400_000;
-const slow = { timeout: 8000 };
+const slow = {};
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

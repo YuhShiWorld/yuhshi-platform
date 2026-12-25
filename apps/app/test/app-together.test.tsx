@@ -13,7 +13,7 @@ import { useAppTogether, type AppLink } from '../src/together';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(cleanup);
-const slow = { timeout: 8000 };
+const slow = {};
 const install = { allowed: [], toAsk: [], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, fromFamily: false, shared: false, team: null };
 const app = (has: boolean) => ({ id: 'app_1', name: 'PhraseQuest', line: 'A phrase game', kind: 'mini-app', category: 'learning', uses: ['languages'], together: 'everyone', running: true, offReason: null, price: null, stars: null, reviews: null, has, mine: false, icon: null, lite: true, install: has ? install : null });
 

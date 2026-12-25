@@ -9,7 +9,7 @@ import type { YourApp } from '../src/store';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(cleanup);
-const slow = { timeout: 6000 };
+const slow = {};
 
 const dev = { id: 'usr_d', name: 'Ada Labs', verified: true };
 const install = (over: object = {}) => ({ allowed: [], toAsk: [], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, fromFamily: false, shared: false, team: null, ...over });

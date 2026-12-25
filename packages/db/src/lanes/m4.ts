@@ -501,4 +501,39 @@ export const m4Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX learn_class_people_user ON learn_class_people (user_id);
     `,
   },
+  {
+    // Replies to YuhKin posts, one level deep, and what YuhShi announces in a group (registers/kin.v1.json).
+    id: 'm4_018_kin_replies',
+    sql: `
+      CREATE TABLE kin_replies (
+        id text PRIMARY KEY,
+        post_id text NOT NULL REFERENCES kin_posts (id) ON DELETE CASCADE,
+        author_id text NOT NULL REFERENCES users (id),
+        -- The reply it answers, when it answers one rather than the post.
+        to_id text REFERENCES kin_replies (id) ON DELETE SET NULL,
+        body text NOT NULL,
+        created_at timestamptz NOT NULL,
+        hidden_at timestamptz,
+        hidden_by text REFERENCES users (id)
+      );
+      CREATE INDEX kin_replies_post ON kin_replies (post_id, created_at);
+      CREATE INDEX kin_replies_author ON kin_replies (author_id);
+      CREATE INDEX kin_replies_at ON kin_replies (created_at);
+      CREATE TABLE kin_announcements (
+        id text PRIMARY KEY,
+        group_id text NOT NULL REFERENCES kin_groups (id),
+        body text NOT NULL,
+        days integer NOT NULL,
+        made_by text NOT NULL REFERENCES users (id),
+        made_at timestamptz NOT NULL,
+        decided_by text REFERENCES users (id),
+        decided_at timestamptz,
+        approved boolean,
+        -- Shown from its approval until then; ended early by moving it forward.
+        until_at timestamptz,
+        CHECK (decided_by IS NULL OR decided_by <> made_by)
+      );
+      CREATE INDEX kin_announcements_open ON kin_announcements (group_id, until_at);
+    `,
+  },
 ];
