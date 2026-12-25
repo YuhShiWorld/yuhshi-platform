@@ -9,7 +9,8 @@ import { View } from 'react-native';
 import { checkDisplayName, checkRealName, checkUsername } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, HandleField, Logo, Text, TextField, type HandleStatus } from '@yuhshi/ui';
+import { HiddenDetails, Banner, Button, Check, HandleField, Logo, Text, TextField, type HandleStatus } from '@yuhshi/ui';
+import { CopyCodes } from '../components/CopySecret';
 import { useApp } from '../context';
 import { Padded, Page, TopBar } from '../components/Chrome';
 import { LanguageCountry } from './LanguageCountry';
@@ -322,24 +323,8 @@ export function SignUp() {
           <Text variant="body.primary">{w.t('codes.intro')}</Text>
           {codes ? (
             <View style={{ gap: space.md }} testID="signup-codes">
-              <Text variant="label.control">{w.t('codes.recovery')}</Text>
-              <Text variant="data.value" selectable>{codes.recoveryCode}</Text>
-              <Text variant="label.control">{w.t('codes.backup')}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-                {codes.backupCodes.map((c) => (
-                  <Text key={c} variant="data.value" selectable style={{ minWidth: 120 }}>
-                    {c}
-                  </Text>
-                ))}
-              </View>
-              {platform.kind === 'web' && typeof navigator !== 'undefined' && navigator.clipboard ? (
-                <Button
-                  variant="secondary"
-                  label={w.t('codes.copy')}
-                  onPress={() => void navigator.clipboard.writeText([`YuhShi recovery code: ${codes.recoveryCode}`, 'Backup codes:', ...codes.backupCodes].join('\n')).catch(() => undefined)}
-                  testID="codes-copy"
-                />
-              ) : null}
+              <HiddenDetails what={w.t('codes.title')} groups={[{ label: w.t('codes.recovery'), values: [codes.recoveryCode], testID: 'codes-recovery' }, { label: w.t('codes.backup'), values: codes.backupCodes, testID: 'codes-backup' }]} testID="codes-hidden" />
+              <CopyCodes recoveryCode={codes.recoveryCode} backupCodes={codes.backupCodes} />
             </View>
           ) : null}
           <Check label={w.t('codes.saved')} checked={saved} onChange={setSaved} testID="codes-saved" />

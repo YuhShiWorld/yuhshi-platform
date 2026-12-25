@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Row, Text, TextField } from '@yuhshi/ui';
+import { HiddenDetails, Banner, Button, Row, Text, TextField } from '@yuhshi/ui';
+import { CopySecret } from '../components/CopySecret';
 import type { ApiResult } from '../api';
 import { useApp } from '../context';
 import { Padded, Section } from '../components/Chrome';
@@ -121,10 +122,8 @@ export function TwoStep({ onChanged }: { onChanged?: () => void }) {
                 <QrCode value={setup.uri} label={w.t('twoStep.qrLabel')} />
               </View>
               <Text variant="body.secondary" tone="secondary">{w.t('twoStep.typeKey')}</Text>
-              {/* Letters and numbers for the app: always read left to right, in every language. */}
-              <Text variant="body.primary" selectable style={{ writingDirection: 'ltr', textAlign: 'left' }} testID="two-step-secret">
-                {groupKey(setup.secret)}
-              </Text>
+              <HiddenDetails what={w.t('twoStep.section')} variant="body.primary" groups={[{ values: [groupKey(setup.secret)], testID: 'two-step-secret' }]} testID="two-step-hidden" />
+              <CopySecret label={w.t('continueDev.copy')} value={setup.secret} testID="two-step-copy" />
               <TextField
                 label={w.t('twoStep.codeLabel')}
                 hint={w.t('twoStep.setupHint')}

@@ -501,7 +501,8 @@ export function Page({ children, testID, footer, onScrollY }: { children: ReactN
  * A titled group of rows: the title on the page, the rows in one card (Hybrid Premium Layout V1, owner 2026-12-08).
  * The card hides its last row's divider so its own edge is the only line.
  */
-export function Section({ title, hint, children, flat = false }: { title?: string; hint?: string; children: ReactNode; flat?: boolean }) {
+/** `action`: one small button beside the title, such as the eye over a list of the person's own money. */
+export function Section({ title, hint, action, children, flat = false }: { title?: string; hint?: string; action?: ReactNode; children: ReactNode; flat?: boolean }) {
   const { colors } = useTheme();
   const { edge, compact } = useSpacing();
   // `flat`: the children are cards already (a list of YuhShis), so they sit straight on the canvas, never a card
@@ -523,7 +524,14 @@ export function Section({ title, hint, children, flat = false }: { title?: strin
     <View style={{ gap: space.sm }}>
       {title ? (
         <View style={{ paddingHorizontal: edge, gap: space.xxs }}>
-          <Text variant="heading.card" accessibilityRole="header">{title}</Text>
+          {action ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Text variant="heading.card" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+              {action}
+            </View>
+          ) : (
+            <Text variant="heading.card" accessibilityRole="header">{title}</Text>
+          )}
           {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
         </View>
       ) : null}

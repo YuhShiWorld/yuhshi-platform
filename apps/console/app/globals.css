@@ -2,6 +2,9 @@
    Logical properties only, so right-to-left works; rem sizes, so 200% text reflows. */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
+/* No square flash from the phone's browser on a tap (owner, 2026-12-25, rule "show-hide"); what is pressed dims instead. */
+html { -webkit-tap-highlight-color: transparent; }
+:is(a, button, summary, label, select, [role='tab'], [role='button']):active:not(:disabled) { opacity: 0.7; }
 body {
   margin: 0;
   font-family: var(--font-figtree), var(--yh-font-primary);

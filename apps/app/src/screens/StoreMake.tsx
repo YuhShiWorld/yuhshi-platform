@@ -296,7 +296,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                         <Card testID="store-edit-secret">
                           <View style={{ gap: space.sm }}>
                             {/* A field, so the whole secret can be chosen and copied as it is on every device. */}
-                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} testID="store-edit-secret-shown" />
+                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="store-edit-secret-shown" />
                             <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('store.secretCopy')} onPress={() => void copySecret()} testID="store-edit-secret-copy" /></View>
                             <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="store-edit-secret-copied">{copied}</Text> : null}</View>
                           </View>

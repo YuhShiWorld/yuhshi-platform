@@ -621,6 +621,10 @@
   {
    "id": "control",
    "rule": "The staff page with growth, costs and safety (`registers/control.v1.json`; only staff see it, and its internal name is never written in a public register): what YuhShi uses is counted only by `meter.ts`, as totals a day by country, never who; countries with fewer than 5 people only together. Over its budget a country's Free members get fewer new cloud translations and lose nothing else; safety and YuhSupport are never limited. A new thing that costs money for each use is a line in `things`."
+  },
+  {
+   "id": "show-hide",
+   "rule": "Show and hide (owner, 2026-12-25: \"this eye hide feature should apply to all sensitive data and everything that is applicable and not only for passwords\", \"Apply at all areas you recommend\"): every password, code, key and private detail starts hidden behind the one eye of `ShowHide.tsx` in `@yuhshi/ui` (`secureTextEntry`, `secret` on `TextField`, `HiddenDetails`), with the same dots whatever its length, and hides again on another screen, on Quick hide and when YuhShi leaves the screen. Copy works while hidden. The person's own money starts shown and its eye (`useOwnMoney`) is remembered on the device; an amount someone is about to pay, send or receive always shows where they agree to it. The whole email address and phone number come only after \"Confirm it's you\". No eye on sign-in codes, on the last digits of a card or account, or on anything about safety. On the web no browser draws its own square on a tap; what is pressed answers in YuhShi's own way."
   }
  ]
 }

@@ -217,7 +217,7 @@ export async function findAccount(ctx: AppContext, identifier: unknown): Promise
   return back ? { user: back, via: 'username' } : null;
 }
 
-/** The phone number of an account, unsealed only to send it a code. */
+/** The phone number of an account, unsealed only to send it a code or to show it to its owner. */
 export async function accountPhone(ctx: AppContext, u: UserRow): Promise<string | null> {
   return u.phone_sealed && u.phone_confirmed_at ? unseal(ctx.vault, u.phone_sealed) : null;
 }
@@ -649,6 +649,15 @@ export function securityModule(ctx: AppContext) {
           current: r.id === session.sessionId,
         })),
       });
+    });
+
+    /** The whole email address and phone number, for the eye in Security: only just after "Confirm it's you", so a phone left open doesn't give them away. */
+    app.get('/v1/me/security/contacts', async (req, reply) => {
+      const session = await requireSession(ctx.db, ctx.now(), req, reply);
+      if (!session) return reply;
+      if (!(await requireConfirmed(ctx.db, ctx.now(), session.sessionId, reply))) return reply;
+      const u = (await userRow(ctx.db, session.userId))!;
+      return reply.header('cache-control', 'no-store').send({ ok: true, email: u.email_confirmed_at ? u.email : null, phone: await accountPhone(ctx, u) });
     });
 
     app.get('/v1/me/money-ready', async (req, reply) => {

@@ -14,6 +14,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
 import { asPrice } from '../price-words';
+import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
@@ -32,6 +33,7 @@ const NEEDS: Record<Need, 'settings.age-check' | 'profile.names' | 'settings.sec
 
 export function GettingPaid({ nav }: { nav: Navigate }) {
   const { w, session, platform } = useApp();
+  const own = useOwnMoney();
   const [data, setData] = useState<Data | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
   };
 
   const { payee, ready, quote } = data;
-  const from = ([['payouts.ofSales', ready.salesMinor], ['payouts.ofGifts', ready.giftsMinor ?? 0], ['payouts.ofPoints', ready.pointsMinor]] as const).flatMap(([k, n]) => (n ? [w.t(k, { price: shown(n) })] : []));
+  const from = ([['payouts.ofSales', ready.salesMinor], ['payouts.ofGifts', ready.giftsMinor ?? 0], ['payouts.ofPoints', ready.pointsMinor]] as const).flatMap(([k, n]) => (n ? [w.t(k, { price: own.say(shown(n)) })] : []));
   const page = data.setUp === 'page';
   const steps = data.open && !data.needs.length && (page || data.identityHere);
   const known = data.identity === 'passed';
@@ -133,16 +135,21 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="payouts-problem" /> : done ? <Banner tone="success" icon="check" message={done} testID="payouts-done" /> : null}
           <Card testID="payouts-ready">
             <View style={{ gap: space.sm }}>
-              <Text variant="body.secondary" tone="secondary">{w.t('payouts.ready')}</Text>
-              <Text variant="heading.section" testID="payouts-amount">{shown(ready.usdMinor)}</Text>
-              {ready.currency !== 'USD' && ready.usdMinor ? <Text variant="body.secondary" tone="secondary" testID="payouts-local">{w.t('payouts.about', { price: shown(ready.localMinor, ready.currency) })}</Text> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <View style={{ flex: 1, minWidth: 0, gap: space.sm }}>
+                  <Text variant="body.secondary" tone="secondary">{w.t('payouts.ready')}</Text>
+                  <Text variant="heading.section" {...own.aloud} testID="payouts-amount">{own.say(shown(ready.usdMinor))}</Text>
+                </View>
+                {own.eye(w.t('payouts.ready'), 'payouts-eye')}
+              </View>
+              {!own.hidden && ready.currency !== 'USD' && ready.usdMinor ? <Text variant="body.secondary" tone="secondary" testID="payouts-local">{w.t('payouts.about', { price: shown(ready.localMinor, ready.currency) })}</Text> : null}
               {from.length > 1 ? <Text variant="meta.footnote" tone="secondary" testID="payouts-of">{from.join(' · ')}</Text> : null}
-              {data.bankLooksMinor ? <Text variant="body.secondary" testID="payouts-bank">{w.t('payouts.bankLooks', { price: shown(data.bankLooksMinor) })}</Text> : null}
+              {data.bankLooksMinor ? <Text variant="body.secondary" testID="payouts-bank">{w.t('payouts.bankLooks', { price: own.say(shown(data.bankLooksMinor)) })}</Text> : null}
               {wait ? <Text variant="body.secondary" accessibilityLiveRegion="polite" testID="payouts-wait">{wait}</Text> : null}
               {quote && !wait ? (
                 <Button
                   fullWidth
-                  label={w.t('payouts.send', { price: shown(quote.sendMinor, quote.sendCurrency) })}
+                  label={own.hidden ? w.t('payouts.sendFirst') : w.t('payouts.send', { price: shown(quote.sendMinor, quote.sendCurrency) })}
                   onPress={() => {
                     key.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12).padEnd(8, '0')}`;
                     setDone(null);
@@ -193,7 +200,7 @@ export function GettingPaid({ nav }: { nav: Navigate }) {
             <Row
               key={p.id}
               icon={p.status === 'sent' ? 'check' : p.status === 'looking' || p.status === 'sending' ? 'on-its-way' : 'failed'}
-              title={shown(p.sendMinor, p.sendCurrency)}
+              title={own.say(shown(p.sendMinor, p.sendCurrency))}
               detail={[w.t(`payouts.status.${p.status}`), placed(p), w.date(p.at)].join(' · ')}
               testID={`payouts-sent-${p.id}`}
             />
@@ -336,6 +343,7 @@ function Where({ open, name, has, busy, onRemove, onClose, onSaved }: { open: bo
                 {...(chosen.kind === 'mobile' ? { keyboardType: 'phone-pad' as const } : { autoCapitalize: 'characters' as const })}
                 autoComplete="off"
                 autoCorrect={false}
+                secret="typed"
                 maxLength={40}
                 testID="payouts-account"
               />

@@ -183,6 +183,8 @@ export const parts = {
   toolBar: { item: 64, icon: 24, gap: space.xxs, radius: radius.md },
   chip: { radius: radius.full, paddingBlock: space.xxs, paddingInline: space.sm, gap: space.xs, label: 'label.control' },
   /** List rows and choices. */
+  /** Show and hide (owner, 2026-12-25): the eye's touch area, and how many dots stand in for a hidden detail, whatever its length. */
+  showHide: { touch: touchTarget.comfortable, dots: 6 },
   row: { minHeight: touchTarget.comfortable, paddingBlock: space.md, paddingInline: space.lg, gap: space.md },
   /** Tabs and navigation items. */
   tab: { minHeight: touchTarget.comfortable, paddingInline: space.lg, indicator: 3, label: 'label.navigation' },
