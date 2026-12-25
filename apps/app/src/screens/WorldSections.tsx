@@ -14,6 +14,7 @@ import { Choice, Flag, Row, Skeleton, Text, MenuGroup } from '@yuhshi/ui';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
 import { KeepUpThing } from '../components/ThingAlerts';
+import { CultureDays, CultureDaysAround } from '../components/CultureDays';
 import { FromYuhBlog } from '../components/FromYuhShi';
 import { toSentenceCase } from '@yuhshi/registers';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -98,6 +99,7 @@ export function CountryPage({ nav }: { nav: Navigate }) {
           </View>
         </Padded>
       </Section>
+      <CultureDays place={p.code} nav={nav} />
       <Section title={w.t('atlas.explore')}>
         <MenuGroup>
         <Row icon="play" title={w.t('atlas.everyday')} detail={w.t('atlas.everydayHint')} onPress={() => play(null)} testID="country-everyday" />
@@ -168,6 +170,7 @@ export function YuhRoots({ nav }: { nav: Navigate }) {
   return (
     <Page testID="roots">
       <Areas nav={nav} areas={world.roots.areas} testID="roots" intro="roots.intro" kind="roots" />
+      <CultureDaysAround nav={nav} />
     </Page>
   );
 }

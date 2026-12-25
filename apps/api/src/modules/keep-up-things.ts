@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { placeByCode } from '@yuhshi/registers';
+import { cultureDayNews } from '@yuhshi/registers/culture-days';
 import { deliveryFor, type KeepUpSetting, type KeepUpTiming } from '@yuhshi/registers/keepup';
 import { kinEventTopics } from '@yuhshi/registers/kin';
 import { byBeingIn, clockIn, isQuiet, isStopped, push, saves, THINGS, thingStart, type PushPrefs, type ThingTarget } from '@yuhshi/registers/push';
@@ -82,6 +83,8 @@ async function happenings(db: Db, from: string, to: string, only: Pick<Kept, 'ta
   }
   if (some('place') || some('blog-topic')) {
     const [places, topics] = [ids('place'), ids('blog-topic')];
+    // A culture day there, a few days ahead (registers/culture-days.v1.json); the same for everyone, so nothing is looked up.
+    if (some('place')) add('place', cultureDayNews(new Date(from), new Date(to)).filter((n) => !places || places.includes(n.place)).map((n) => ({ id: n.place, kind: 'culture-days', ref: n.id, by: null, at: n.at })));
     for (const p of await db.query<{ id: string; countries: string[]; topics: string[]; at: string | Date }>("SELECT id, countries, COALESCE(live_topics, '{}') AS topics, COALESCE(publish_at, published_at) AS at FROM blog_posts WHERE status <> 'unpublished' AND live_title IS NOT NULL AND COALESCE(publish_at, published_at) > $1 AND COALESCE(publish_at, published_at) <= $2", [from, to])) {
       add('place', p.countries.filter((c) => !places || places.includes(c)).map((id) => ({ id, kind: 'blog-posts', ref: p.id, by: null, at: p.at })));
       add('blog-topic', p.topics.filter((t) => !topics || topics.includes(t)).map((id) => ({ id, kind: 'posts', ref: p.id, by: null, at: p.at })));

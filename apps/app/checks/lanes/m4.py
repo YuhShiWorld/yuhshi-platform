@@ -41,7 +41,8 @@ STATES = [
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
     ('m4-course-public', LEARN, True, 'm4-course-public'),
-] + [(f'm4-class-{x}', LEARN, True, f'm4-class-{x}') for x in ('next', 'coming', 'sheet', 'first', 'live', 'mine', 'mine-sheet', 'plan', 'cancel')] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
+] + [(f'm4-class-{x}', LEARN, True, f'm4-class-{x}') for x in ('next', 'coming', 'sheet', 'first', 'live', 'mine', 'mine-sheet', 'plan', 'cancel')] + [(f'm4-days-{x}', '/world/roots' if x.startswith('around') else '/world/countries', True, f'm4-days-{x}') for x in ('place', 'all', 'sheet', 'moves', 'around', 'around-sheet')
+] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', {'card-world': '/world'}.get(x, DAY), True, f'm4-day-{x}') for x in ('card-world', 'far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
@@ -899,6 +900,8 @@ def prepare(page, setup):
         page.route('**/v1/videos/*/file*', lambda r: r.fulfill(status=200, content_type='video/webm', body=short))
     if setup.startswith('m4-day-'):
         page.clock.set_fixed_time(DAY_AT.get(setup[len('m4-day-'):], '2027-10-09T09:38:00Z'))
+    if setup.startswith('m4-days-'):
+        page.clock.set_fixed_time('2027-03-04T09:38:00Z')
     if setup == 'm4-duet-camera-off':
         page.add_init_script("window.__yuhPermissions = { camera: 'blocked', microphone: 'blocked', keep: 'granted', said: 'yes' };")
     if setup in ('m4-invite-from', 'm4-invite-told'):
@@ -907,6 +910,29 @@ def prepare(page, setup):
     tid = page.get_by_test_id
     if setup.startswith('m4-day-'):
         day(page, tid, setup[len('m4-day-'):])
+        return page.wait_for_timeout(300)
+    if setup.startswith('m4-days-'):
+        # Ghana two days before its Independence Day, India with a long list, a day the moon can move, and the world's next ones.
+        x = setup[len('m4-days-'):]
+        if x.startswith('around'):
+            tid('around-day-eid-fitr').wait_for()
+            if x == 'around-sheet':
+                tid('around-day-eid-fitr').click()
+                tid('culture-day-places').wait_for()
+            else:
+                tid('around-day-eid-fitr').scroll_into_view_if_needed()
+        else:
+            tid('countries-query').fill('India' if x == 'all' else 'Ghana')
+            tid('country-IN' if x == 'all' else 'country-GH').click()
+            tid('country-name').wait_for()
+            if x == 'all':
+                tid('culture-days-more').click()
+                tid('culture-day-diwali').scroll_into_view_if_needed()
+            elif x == 'place':
+                tid('culture-day-farmers').scroll_into_view_if_needed()
+            else:
+                tid('culture-day-independence-gh' if x == 'sheet' else 'culture-day-eid-fitr').click()
+                tid('culture-day-about').wait_for()
         return page.wait_for_timeout(300)
     if setup.startswith('m4-invite-'):
         invites(page, tid, setup[len('m4-invite-'):])

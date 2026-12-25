@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { company, ORIGIN, siteFolder, siteHome } from '@yuhshi/registers';
 import { flagSvg, loadFlags } from '@yuhshi/icons/src/flags/index';
+import { CultureDays } from '../../../../components/CultureDays';
 import { PlaceTime } from '../../../../components/PlaceTime';
 import { PublicPage } from '../../../../components/PublicPage';
 import styles from '../../../../components/places.module.css';
@@ -85,6 +86,7 @@ export default async function PlacePage({ params }: Params) {
           </ul>
         </>
       ) : null}
+      <CultureDays place={p.code} zone={p.timeZones[0]} lang={lang} />
       {shared.length ? (
         <>
           <h2>Shared from there</h2>

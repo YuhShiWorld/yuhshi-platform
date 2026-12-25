@@ -53,6 +53,7 @@
     "./find": "./src/find.ts",
     "./engagement": "./src/engagement.ts",
     "./meet": "./src/meet.ts",
+    "./culture-days": "./src/culture-days.ts",
     "./world": "./src/world.ts",
     "./calls": "./src/calls.ts",
     "./events": "./src/events.ts",
