@@ -143,6 +143,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
+    else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');

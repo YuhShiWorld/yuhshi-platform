@@ -11,7 +11,7 @@ export type ShopKind = 'market' | 'app' | 'work';
 export type Maker = { username: string | null; displayName: string | null; country: string | null } | null;
 export type ShopCard = { code: string; title: string; line: string | null; category: string; group: string | null; free: boolean | null; picture: string | null; icon: string | null; by: Maker; path: string };
 export type Thing = ShopCard & {
-  id: string; about: string; languages: string[]; pictures: string[]; files?: { count: number; types: string[] }; sample?: string | null; clip?: boolean; offline?: boolean | 'yes' | 'partly' | 'no'; lite?: boolean;
+  id: string; /** Its maker's shop, when that is on yuhshi.com too. */ shop?: string | null; about: string; languages: string[]; pictures: string[]; files?: { count: number; types: string[] }; sample?: string | null; clip?: boolean; offline?: boolean | 'yes' | 'partly' | 'no'; lite?: boolean;
   appKind?: string; uses?: string[]; days?: number | null;
 };
 export const shopList = (kind: ShopKind, group?: string, category?: string) => {

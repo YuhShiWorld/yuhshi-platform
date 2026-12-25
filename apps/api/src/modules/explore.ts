@@ -272,7 +272,7 @@ export function exploreModule(ctx: AppContext) {
     }
 
     // What you can book (soonest first; one kind, place or language), what you booked, or what you host.
-    app.get<{ Querystring: { view?: string; kind?: string; place?: string; language?: string } }>('/v1/explore/experiences', async (req, reply) => {
+    app.get<{ Querystring: { view?: string; kind?: string; place?: string; language?: string; host?: string } }>('/v1/explore/experiences', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const now = ctx.now();
@@ -284,8 +284,8 @@ export function exploreModule(ctx: AppContext) {
       else
         rows = await ctx.db.query<Experience>(
           `SELECT x.* FROM explore_experiences x JOIN (SELECT experience_id, min(starts_at) AS first FROM explore_sessions WHERE cancelled_at IS NULL AND ended_at IS NULL AND started_at IS NULL AND starts_at > $1 GROUP BY experience_id) n ON n.experience_id = x.id
-           WHERE x.closed_at IS NULL AND x.host_id <> $2 AND ($3::text IS NULL OR x.kind = $3) AND ($4::text IS NULL OR x.place = $4) AND ($5::text IS NULL OR x.language = $5) ORDER BY n.first, x.id LIMIT 300`,
-          [now.toISOString(), m.id, req.query.kind || null, req.query.place || null, req.query.language || null],
+           WHERE x.closed_at IS NULL AND ($6::text IS NULL AND x.host_id <> $2 OR x.host_id = $6) AND ($3::text IS NULL OR x.kind = $3) AND ($4::text IS NULL OR x.place = $4) AND ($5::text IS NULL OR x.language = $5) ORDER BY n.first, x.id LIMIT 300`,
+          [now.toISOString(), m.id, req.query.kind || null, req.query.place || null, req.query.language || null, req.query.host || null],
         );
       const out = [];
       for (const x of rows) {

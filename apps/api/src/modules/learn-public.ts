@@ -4,6 +4,7 @@ import { learn as L, shownAverage, stepsFor, type Chapter, type Step } from '@yu
 import { isCode, itemPath } from '@yuhshi/registers/links';
 import { fail, type AppContext } from '../server';
 import type { Course } from './learn';
+import { ownedBy, shopAsked } from '../shops';
 import { people, type Post } from './posts';
 
 /**
@@ -94,8 +95,8 @@ export function learnPublicModule(ctx: AppContext) {
       const rows = await db.query<Post>(`SELECT v.* FROM video_posts v LEFT JOIN learn_lessons l ON l.video_id = v.id WHERE ${SHOWN} AND v.searchable AND v.code IS NOT NULL AND ($1::text IS NULL OR coalesce(l.subject, $2) = $1) ORDER BY v.posted_at DESC, v.id LIMIT ${P.listMax}`, [subjectOf(req.query.subject), L.defaultSubject]);
       return cached(reply).send({ ok: true, lessons: await Promise.all(rows.map(lessonCard)) });
     });
-    app.get<{ Querystring: { subject?: string } }>('/v1/public/learn/courses', async (req, reply) => {
-      const rows = await db.query<Course>(`SELECT * FROM learn_courses WHERE status = 'open' AND audience = 'everyone' AND searchable AND deleted_at IS NULL AND ($1::text IS NULL OR subject = $1) ORDER BY opened_at DESC, id LIMIT ${P.listMax}`, [subjectOf(req.query.subject)]);
+    app.get<{ Querystring: { subject?: string; shop?: string } }>('/v1/public/learn/courses', async (req, reply) => {
+      const rows = await db.query<Course>(`SELECT * FROM learn_courses WHERE status = 'open' AND audience = 'everyone' AND searchable AND deleted_at IS NULL AND ($1::text IS NULL OR subject = $1) AND ${ownedBy('teacher_id', 2)} ORDER BY opened_at DESC, id LIMIT ${P.listMax}`, [subjectOf(req.query.subject), shopAsked(req.query.shop)]);
       return cached(reply).send({ ok: true, courses: await Promise.all(rows.map(async (c) => courseCard(c, await lessonsIn(c.id)))) });
     });
 
