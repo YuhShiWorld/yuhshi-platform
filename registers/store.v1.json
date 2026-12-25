@@ -62,5 +62,5 @@
   "topic": "yuh-app", "lookSeconds": 5,
   "check": "A person at YuhShi tries it as two people before it is approved"
  },
- "waitsFor": ["the payment accounts (test mode until then)", "YuhDev's own site for developers (session M)"]
+ "waitsFor": ["the payment accounts (test mode until then)"]
 }

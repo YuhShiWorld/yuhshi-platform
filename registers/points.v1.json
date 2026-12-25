@@ -111,16 +111,14 @@
       "points": 30,
       "per": "lesson",
       "what": "Complete a YuhLesson to 100%",
-      "active": false,
-      "waitsFor": "YuhLessons"
+      "active": true
     },
     {
       "id": "course-finish",
       "points": 100,
       "per": "course",
       "what": "Finish a YuhCourse",
-      "active": false,
-      "waitsFor": "YuhCourses"
+      "active": true
     },
     {
       "id": "connect-accepted",

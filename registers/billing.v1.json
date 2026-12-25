@@ -119,5 +119,5 @@
  "testMode": "Until the owner's payment accounts exist every payment runs in the partner's test mode and no money moves. Live payments also need the country open and money allowed there (registers/countries.v1.json).",
  "waitsFor": [
   "The owner's payment accounts (Stripe, dLocal, Flutterwave, Razorpay), pasted and switched on per country on the Connections page: everything for charging, own currencies, notices and refunds is built and starts with them. dLocal's sandbox shows whether a payer's document number is needed in some countries",
-  "Download your data and Delete account, when they are built: cartData() and clearCart() in apps/api/src/modules/cart.ts are ready for them", "Support cases, when they are built: staff see a cart only inside one the person opened, and every look is logged", "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
+  "A tax partner for digital sales tax (registers/coverage.v1.json companyWide.tax): until it is chosen no country's money can be opened"]
 }

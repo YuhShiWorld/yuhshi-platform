@@ -581,6 +581,10 @@
   {
    "id": "basic-phones",
    "rule": "Basic phones (`registers/basic-phone.v1.json`): one menu (`@yuhshi/registers/basic-phone`) is dialled, texted and read aloud, and its numbers never move. Every page fits 160 letters, or 70 in other scripts. Others may read the phone: never a message's words, a count, or a name unless its owner switched names on. An account opens only with its phone code. Opening help is never written down; a report is a safety case before anything else is asked. Texts only for what was chosen, at most 3 a day, never a reminder; STOP ends everything. Nothing with money, no answering or meeting people."
+  },
+  {
+   "id": "every-door",
+   "rule": "Every door: every address opens its page cold. What is open is in the address through `keepsThing()`; a form that changes something goes through `BeingChanged`, so a refresh comes back to the same thing. A list that couldn't be loaded says so with Try again (`CouldntLoad`) and is never shown as empty. A shared address opens in the app through `SharedLinkHost`, and `/v1/shared` says the same for something private as for something missing."
   }
  ]
 }
