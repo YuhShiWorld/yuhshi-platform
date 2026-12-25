@@ -475,6 +475,16 @@
    "by": "finder"
   },
   {
+   "id": "gift-pass",
+   "area": "business",
+   "send": "must",
+   "sender": "no-reply",
+   "what": "Someone who keeps up with you too gave you a YuhPass, never what it cost",
+   "when": "at-once",
+   "opens": "/profile/gift-pass",
+   "by": "finder"
+  },
+  {
    "id": "app-moved",
    "area": "business",
    "send": "must",

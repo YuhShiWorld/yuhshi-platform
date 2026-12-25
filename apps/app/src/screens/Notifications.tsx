@@ -129,6 +129,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'bank-asked') nav.open('profile.receipts');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
+    // A YuhPass someone gave you, or yours that wasn't used.
+    else if (n.kind === 'gift-pass' || n.kind === 'gift-pass-back') nav.open('profile.gift-pass');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
     else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
     // YuhAds: an answer opens that ad, the money opens the home of the business's ads.

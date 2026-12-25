@@ -38,7 +38,7 @@ export default function Pricing(props: PriceProps) {
               <PriceCard name="YuhOrg" prices={[`From ${p.say(seatPriceCents('team', 'monthly', p.band))} a month for each person`]} points={['For teams, schools, companies and organisations', 'A seat for each person, one payment for all', 'Everyone keeps their own account']}>
                 <a href={p.to('yuhorg')}>See YuhOrg plans</a>
               </PriceCard>
-              <PriceCard name="YuhAddon" prices={[`From ${p.say(listPriceCents(Math.min(planPrices.addon.liveHours.price, planPrices.addon.eventExtras), p.band))}, once`]} points={['Extras for when you need a little more', 'Bought one at a time', 'They never renew']}>
+              <PriceCard name="YuhAddon" prices={[`From ${p.say(listPriceCents(Math.min(planPrices.addon.liveHours.price, planPrices.addon.eventExtras, planPrices.addon.storage.monthly), p.band))}`]} points={['Extras for when you need a little more', 'Bought one at a time', 'Nothing renews unless you switch it on']}>
                 <a href={p.to('yuhaddon')}>See the extras</a>
               </PriceCard>
             </ul>

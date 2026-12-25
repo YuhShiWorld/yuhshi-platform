@@ -22,6 +22,7 @@ export function PubReplays() {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<Replay | null>(null);
   const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const load = useCallback(async () => {
     const r = await session.api.get<{ replays: Replay[] }>('/v1/pub/replays');
     if (!r.ok) return setFailed(true);
@@ -67,6 +68,7 @@ export function PubReplays() {
               detail={detail(x)}
               onPress={() => {
                 setAsking(false);
+                setNote(null);
                 setOpen(x);
               }}
               testID={`pub-replay-${x.id}`}
@@ -89,7 +91,8 @@ export function PubReplays() {
                 testID="pub-replay-sound"
               />
             ) : null}
-            {open.status === 'ready' && open.until ? <Button fullWidth variant="secondary" icon="check" label={w.t('replays.keep')} onPress={async () => { await session.api.post(`/v1/pub/replays/${open.id}/keep`); setOpen(null); void load(); }} testID="pub-replay-keep" /> : null}
+            {note ? <Banner tone="warning" icon="storage" message={note} testID="pub-replay-note" /> : null}
+            {open.status === 'ready' && open.until ? <Button fullWidth variant="secondary" icon="check" label={w.t('replays.keep')} onPress={async () => { const r = await session.api.post(`/v1/pub/replays/${open.id}/keep`); if (!r.ok) return setNote(r.kind === 'offline' ? w.t('video.needsConnection') : r.field === 'storage' ? w.t('kept.noRoom') : (r.message ?? w.t('common.somethingWrong'))); setOpen(null); void load(); }} testID="pub-replay-keep" /> : null}
             {asking ? (
               <View style={{ gap: space.sm }} testID="pub-replay-ask">
                 <Text variant="body.primary">{w.t('replays.deleteSure')}</Text>

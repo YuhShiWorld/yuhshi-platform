@@ -104,7 +104,7 @@ export const plans: Record<string, Plan> = {
   pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),
   pay_ways: del('user_id'), pay_renewals: del('user_id'), pay_payees: del('user_id'), pay_payee_tries: del('user_id', { notGiven: 'Only how often payout details were tried today.' }),
   pay_payouts: money('user_id', 'created_at'), pay_payout_looks: none('What staff did about a payout that needed a person.', ['by_id']), pay_identity: del('user_id'),
-  gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
+  gift_passes: money(['giver_id', 'receiver_id'], 'at'), gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
   // YuhPartners (M5): without its row nothing more is counted for a partner; what was already added is a payment record.

@@ -15,6 +15,7 @@ import { randomBytes } from 'node:crypto';
 import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, mentionsIn, orderThreads, video, videoFormat, type CaptionProblem, type Captions, type CommentOrder as CommentOrderName, type VideoFormatId } from '@yuhshi/registers/video';
 import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
+import { noRoomFor } from '../kept-files';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, pictureTint, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
@@ -398,6 +399,8 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (!main) return no('invalid', 'This video’s file is missing. Send it again from the app.');
     // A matching section of a registered song still open: fixed in the editor first (registers/rights.v1.json).
     if (blocking(await soundSections(tx, main.id)).length) return no('invalid', 'Parts of this video’s sound match a registered song. Mute, replace or cut them in the editor first.');
+    const full = format === 'yarns' ? null : await noRoomFor({ db: tx as unknown as Db, now: ctx.now }, userId, Number(main.bytes));
+    if (full) return no('conflict', full);
     const small = payload.small === undefined || payload.small === null ? null : await upload(payload.small, 'small');
     if (payload.small && (!small || Math.abs(small.seconds - main.seconds) > 1)) return no('invalid', 'The smaller copy of this video doesn’t match. Send it again from the app.');
     const length = lengthProblem(format as VideoFormatId, main.seconds);
@@ -820,6 +823,9 @@ export function postsModule(ctx: AppContext) {
       const f = videoFormat(format);
       if (!Buffer.isBuffer(req.body) || !req.body.length) return fail(reply, 'invalid', 'Record or choose a video first.', { field: 'data' });
       if (req.body.length > f.uploadMaxBytes) return fail(reply, 'invalid', `This video is too large. ${f.name} can be up to ${Math.round(f.uploadMaxBytes / 1048576)} MB; the app makes it smaller.`, { field: 'data' });
+      // Your storage (registers/kept-files.v1.json): the best copy counts once; YuhYarns never do.
+      const full = format === 'yarns' || copy === 'small' ? null : await noRoomFor(ctx, userId, req.body.length);
+      if (full) return fail(reply, 'conflict', full, { field: 'storage' });
       const raw = new Uint8Array(req.body);
       const type = videoType(raw);
       const unreadable = "This video couldn't be read. Record it again in the app, or choose an MP4 or WebM video.";
@@ -866,7 +872,7 @@ export function postsModule(ctx: AppContext) {
     };
     const SET_ID = /^[a-z0-9-]{8,64}$/;
     app.addContentTypeParser('application/x-yuhshi-piece', { parseAs: 'buffer', bodyLimit: PIECES.pieceBytes + 1024 }, (_req, body, done) => done(null, body));
-    app.post<{ Querystring: { format?: string; set?: string; n?: string }; Body: Buffer }>('/v1/videos/uploads/pieces', { bodyLimit: PIECES.pieceBytes + 1024 }, async (req, reply) => {
+    app.post<{ Querystring: { format?: string; set?: string; n?: string; total?: string }; Body: Buffer }>('/v1/videos/uploads/pieces', { bodyLimit: PIECES.pieceBytes + 1024 }, async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const format = String(req.query.format ?? '');
@@ -882,6 +888,10 @@ export function postsModule(ctx: AppContext) {
       if (!Buffer.isBuffer(req.body) || !req.body.length || req.body.length > PIECES.pieceBytes) return fail(reply, 'invalid', 'Send the video again from the app.', { field: 'data' });
       const sent = Number((await ctx.db.query<{ total: string | number }>('SELECT coalesce(sum(bytes), 0) AS total FROM video_upload_pieces WHERE owner_id = $1 AND set_id = $2 AND n <> $3', [userId, set, n]))[0]?.total ?? 0);
       if (sent + req.body.length > f.uploadMaxBytes) return fail(reply, 'invalid', `This video is too large. ${f.name} can be up to ${Math.round(f.uploadMaxBytes / 1048576)} MB.`, { field: 'data' });
+      // The app says how big the whole video is, so a full storage is said before the first piece, not after the last.
+      const whole = Math.max(sent + req.body.length, Math.min(Number(req.query.total) || 0, f.uploadMaxBytes));
+      const full = format === 'yarns' ? null : await noRoomFor(ctx, userId, whole);
+      if (full) return fail(reply, 'conflict', full, { field: 'storage' });
       const key = `pieces/${userId}/${set}/${n}`;
       await ctx.files.put(key, new Uint8Array(req.body), 'application/octet-stream');
       await ctx.db.query(

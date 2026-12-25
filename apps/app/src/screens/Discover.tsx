@@ -3461,7 +3461,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
         const sent = await session.api.upload<{ id: string }>(`/v1/videos/uploads?format=${format}&copy=part`, part, chosen.type);
         if (!sent.ok) {
           setBusy(false);
-          return setProblem(sent.kind === 'offline' ? w.t('video.needsConnection') : (sent.message ?? w.t('common.somethingWrong')));
+          return setProblem(sent.kind === 'offline' ? w.t('video.needsConnection') : sent.field === 'storage' ? w.t('kept.noRoom') : (sent.message ?? w.t('common.somethingWrong')));
         }
         ids.push(sent.data.id);
       }
@@ -3476,7 +3476,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     }
     if (!up.ok) {
       setBusy(false);
-      return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : (up.message ?? w.t('common.somethingWrong')));
+      return setProblem(up.kind === 'offline' ? w.t('video.needsConnection') : up.field === 'storage' ? w.t('kept.noRoom') : (up.message ?? w.t('common.somethingWrong')));
     }
     // Parts of the sound match a registered song: fixed in the editor first, then sent again and checked again.
     const marks = blocking(up.data.sound ?? []);
