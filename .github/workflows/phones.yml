@@ -17,6 +17,7 @@ on:
       - apps/app/package.json
       - apps/app/plugins/**
       - apps/app/modules/**
+      - pnpm-lock.yaml
       - apps/app/assets/**
       - .github/workflows/phones.yml
 
