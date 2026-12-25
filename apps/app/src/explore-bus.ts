@@ -1,4 +1,5 @@
 /** What YuhExplore's screens tell each other: which experience is open, the place asked for, and the one being changed. */
+import { addressNow } from './address-now';
 import { isId } from '@yuhshi/contracts';
 import type { ExploreAudience } from '@yuhshi/registers/explore';
 import type { Teacher } from './learn-bus';
@@ -20,8 +21,9 @@ export let editingExperience: ExperienceView | null = null;
 
 export function chosenExperience(): string | null {
   if (chosen) return chosen;
-  if (typeof window === 'undefined' || !window.location) return null;
-  const id = new URLSearchParams(window.location.search).get('id');
+  const at = addressNow();
+  if (!at) return null;
+  const id = new URLSearchParams(at.search).get('id');
   return id && isId(id, 'experience') ? id : null;
 }
 export function openExperience(nav: Navigate, id: string): void {

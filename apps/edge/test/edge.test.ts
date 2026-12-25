@@ -92,6 +92,16 @@ describe('app.yuhshi.com', () => {
     expect(JSON.parse(body).bytes).toBe(40 * 1024 * 1024);
   }, 30_000);
 });
+it('proves to phones that the address belongs to the app, once the store accounts are known, and never answers with the app itself', async () => {
+  const bare = await start();
+  for (const f of ['apple-app-site-association', 'assetlinks.json', 'other']) expect((await fetch(`${bare}/.well-known/${f}`)).status, f).toBe(404);
+  const at = await start({ links: { appleTeam: 'AB12CD34EF', androidCerts: ['14:6D:E9'] } });
+  const ios = await (await fetch(`${at}/.well-known/apple-app-site-association`)).json();
+  expect(ios.applinks.details[0].appIDs).toEqual(['AB12CD34EF.com.yuhshi.app']);
+  expect(JSON.stringify(ios)).toContain('"/settings/*"');
+  expect(JSON.stringify(ios)).not.toContain('/continue');
+  expect((await (await fetch(`${at}/.well-known/assetlinks.json`)).json())[0].target).toMatchObject({ package_name: 'com.yuhshi.app', sha256_cert_fingerprints: ['14:6D:E9'] });
+});
 it('yuhshi.com is the public site alone', async () => {
   const at = await start({ serve: 'site' });
   for (const p of ['/pricing', '/v1/me']) expect(await (await fetch(at + p)).text()).toBe(`next ${p}`);

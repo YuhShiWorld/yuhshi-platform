@@ -1,4 +1,5 @@
 /** Shops in the app (registers/shops.v1.json): whose is open, and what the server says about it. */
+import { addressNow } from './address-now';
 import { isId } from '@yuhshi/contracts';
 import { isCode } from '@yuhshi/registers/links';
 import type { ShopDraft, ShopReason } from '@yuhshi/registers/shops';
@@ -12,8 +13,9 @@ let whose: string | null = null;
 /** The one opened here, or the one in the web address (Open in YuhShi on yuhshi.com says its code). */
 export function chosenShop(): string | null {
   if (whose) return whose;
-  if (typeof window === 'undefined' || window.location?.pathname !== '/market/shop') return null;
-  const id = new URLSearchParams(window.location.search).get('id');
+  const at = addressNow();
+  if (at?.pathname !== '/market/shop') return null;
+  const id = new URLSearchParams(at.search).get('id');
   return id && (isId(id, 'user') || isCode(id)) ? id : null;
 }
 /** The shop on the screen now: an item opened over it doesn't offer the way to where you already are. */

@@ -2,6 +2,7 @@
  * What YuhLearn's screens tell each other: which YuhLesson or YuhCourse is open (one at a time, like an event), and
  * where someone is in a lesson, kept on the phone until YuhShi has it, so learning goes on with no connection.
  */
+import { addressNow } from './address-now';
 import { isId } from '@yuhshi/contracts';
 import { addWatched, type Chapter, type Step, type Watched } from '@yuhshi/registers/learn';
 import type { Navigate } from './screens/Shell';
@@ -30,14 +31,16 @@ export type CourseView = {
 };
 
 const fromAddress = (kind: 'video' | 'course'): string | null => {
-  if (typeof window === 'undefined' || !window.location) return null;
-  const id = new URLSearchParams(window.location.search).get('id');
+  const at = addressNow();
+  if (!at) return null;
+  const id = new URLSearchParams(at.search).get('id');
   return id && isId(id, kind) ? id : null;
 };
 /** The code in a teacher's own link (yuhshi.com/courses/…?by=code), when this course was opened by one. */
 export const cameBy = (): string | null => {
-  if (typeof window === 'undefined' || !window.location) return null;
-  const by = new URLSearchParams(window.location.search).get('by');
+  const at = addressNow();
+  if (!at) return null;
+  const by = new URLSearchParams(at.search).get('by');
   return by && /^[a-z0-9]{4,20}$/i.test(by) ? by : null;
 };
 let lesson: string | null = null;

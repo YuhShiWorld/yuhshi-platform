@@ -765,6 +765,10 @@
   "appLinks": {
    "ios": "/.well-known/apple-app-site-association",
    "android": "/.well-known/assetlinks.json",
+   "host": "app.yuhshi.com: the app's own screens open in the app when it is installed; yuhshi.com's pages stay pages, with Open in YuhShi",
+   "appleTeam": "",
+   "androidCerts": [],
+   "waitsFor": "appleTeam: the Team ID from the owner's Apple developer account. androidCerts: the app's SHA-256 from Google Play (Setup, App signing). Both are public. Until then links open in the browser.",
    "fallback": "the web page with Get YuhShi; QR codes use the same addresses"
   },
   "tracking": "none: no third-party scripts and no cookie banner; utm and similar tags counted as totals only, then removed from the address",

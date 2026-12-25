@@ -2,7 +2,7 @@
  * What the app needs from the device, phone and Lite version (Android, iOS). Same shape as platform.ts.
  * yuh_session and nothing else secret lives in the secure store; yuhshi.db is SQLite (storage register, L15).
  */
-import { I18nManager } from 'react-native';
+import { I18nManager, Linking } from 'react-native';
 import { reloadAppAsync } from 'expo';
 import * as SecureStore from 'expo-secure-store';
 import * as SQLite from 'expo-sqlite';
@@ -13,6 +13,7 @@ import * as Crypto from 'expo-crypto';
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { SqliteStore } from '@yuhshi/sync';
+import { phone } from './address-now.native';
 import type { Platform } from './platform';
 
 export type { Platform, PrefName } from './platform';
@@ -83,13 +84,14 @@ export const platform: Platform = {
   },
   passkeysSupported: () => false,
   location: {
-    path: () => '/',
-    push: () => {},
-    replace: () => {},
-    onPop: () => () => {},
-    takeHash: () => ({}),
-    takeQuery: () => null,
-    open: () => {},
+    path: phone.path,
+    push: phone.push,
+    replace: phone.replace,
+    onPop: phone.onPop,
+    takeHash: phone.takeHash,
+    takeQuery: phone.takeQuery,
+    // YuhShi's own public pages (YuhBlog, Help) open in the phone's browser.
+    open: (url) => void Linking.openURL(url).catch(() => undefined),
   },
   noindex: () => {},
   setTitle: () => {},
