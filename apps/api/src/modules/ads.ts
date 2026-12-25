@@ -967,9 +967,17 @@ export function adsModule(ctx: AppContext) {
         const reports = await db.query<{ reason: string; note: string | null }>("SELECT reason, note FROM reports WHERE subject_kind = 'ad' AND subject_id = $1 AND created_at > $2 ORDER BY created_at DESC LIMIT 20", [a.id, new Date(a.decided_at ?? a.created_at).toISOString()]);
         const pic = await adPicture(db, a.id);
         const role = a.org_id ? await roleIn(db, a.org_id, staffId) : null;
+        // Every card, the form's questions and its privacy page are read by the person who approves it.
+        const cards = [];
+        for (const c of await cardsOf(db, a.id)) {
+          const cp = await adPicture(db, a.id, { card: c.id });
+          const t = c.thing_kind && c.thing_kind !== 'link' && c.thing_id ? await thingOf(db, c.thing_kind, c.thing_id, ctx.now()) : null;
+          cards.push({ id: c.id, headline: c.headline, link: c.link, thing: t ? { kind: c.thing_kind, title: t.title } : null, picture: cp && cp.status !== 'escalated' && cp.status !== 'refused' ? cp.id : null, pictureHeld: cp?.status === 'held' });
+        }
         items.push({
           id: a.id, business: a.org, maker: a.maker_id ? (who.get(a.maker_id)?.username ?? null) : null, name: a.name, format: a.format, headline: a.headline, words: a.words, video: a.video_id, tag: a.tag, reward: a.reward, lang: a.lang, subject: a.subject, searchWords: a.search_words, link: a.link, thing: thing ? { kind: a.thing_kind, title: thing.title } : null,
           countries: a.countries, topics: a.topics, checks: a.checks, state: a.state, sentAt: a.sent_at ? new Date(a.sent_at).toISOString() : null, picture: pic && pic.status !== 'escalated' && pic.status !== 'refused' ? pic.id : null, pictureHeld: pic?.status === 'held', reports, canAct: !role,
+          cards, button: a.button, fields: a.fields ?? [], questions: a.questions ?? [], privacyUrl: a.privacy_url,
         });
       }
       const steps = await db.query<{ ad_id: string; did: string; reason: string | null; note: string | null; by_id: string | null; at: string | Date }>('SELECT ad_id, did, reason, note, by_id, at FROM ad_decisions ORDER BY id DESC LIMIT 30');
@@ -983,6 +991,11 @@ export function adsModule(ctx: AppContext) {
     app.get<{ Params: { id: string } }>('/internal/v1/ads/:id/picture', async (req, reply) => {
       if (!(await requireStaffRole(ctx, req, reply, ROLE))) return reply;
       const p = await adPicture(db, req.params.id);
+      return (p && p.status !== 'escalated' ? await sendPicture(ctx, reply, p, 720) : null) ?? none(reply) ?? reply;
+    });
+    app.get<{ Params: { id: string; card: string } }>('/internal/v1/ads/:id/cards/:card/picture', async (req, reply) => {
+      if (!(await requireStaffRole(ctx, req, reply, ROLE))) return reply;
+      const p = await adPicture(db, req.params.id, { card: req.params.card });
       return (p && p.status !== 'escalated' ? await sendPicture(ctx, reply, p, 720) : null) ?? none(reply) ?? reply;
     });
     app.get<{ Params: { id: string } }>('/internal/v1/ads/:id/video', async (req, reply) => {

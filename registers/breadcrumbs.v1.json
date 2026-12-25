@@ -13,6 +13,7 @@
   "yuhfaq": "yuhsupport",
   "yuhletter": "home",
   "yuhevents": "home",
+  "yuhads": "home",
   "yuhlessons": "home",
   "courses": "home",
   "yuhmarket": "home",
@@ -53,6 +54,9 @@
   },
   "yuhevents": {
    "en": "YuhEvents"
+  },
+  "yuhads": {
+   "en": "YuhAds library"
   },
   "yuhlessons": {
    "en": "YuhLessons"

@@ -71,10 +71,14 @@ export function openAds(nav: Navigate, orgId: string): void {
   org = orgId;
   nav.open('ads.home');
 }
+let set: { id: string; goal: AdGoal } | null = null;
+/** The ad set a new ad goes into, when it was opened from a campaign. */
+export const chosenSet = () => set;
 /** A null business is looked up from the ad (opened from a notice). */
-export function openAd(nav: Navigate, orgId: string | null, id: string | null): void {
+export function openAd(nav: Navigate, orgId: string | null, id: string | null, into: { id: string; goal: AdGoal } | null = null): void {
   org = orgId;
   ad = id;
+  set = into;
   nav.open('ads.edit');
 }
 export const keepAd = (id: string): void => void (ad = id);

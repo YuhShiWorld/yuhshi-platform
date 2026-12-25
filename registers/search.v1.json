@@ -132,6 +132,18 @@
     }
    }
   },
+  "yuhads": {
+   "index": true,
+   "structuredData": [
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhAds library: every ad on YuhShi",
+     "description": "Every ad running on YuhShi now or in the last 90 days: which business runs it, since when and where. Ads are never chosen by anything about a person."
+    }
+   }
+  },
   "yuhevents": {
    "index": true,
    "structuredData": [

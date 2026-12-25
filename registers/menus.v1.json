@@ -49,6 +49,21 @@
  ],
  "fixed": [
   {
+   "id": "ad-cap",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-days",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ad-hours",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "ad-amounts",
    "where": "app: screens/Ads.tsx",
    "reason": "amounts"

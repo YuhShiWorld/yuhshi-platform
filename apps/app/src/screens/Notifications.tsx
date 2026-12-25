@@ -133,6 +133,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhAds: an answer opens that ad, the money opens the home of the business's ads.
     else if (n.kind === 'ad-answered' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-asked' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-lead' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
     else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');

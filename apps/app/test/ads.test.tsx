@@ -63,7 +63,7 @@ describe('an ad in its place', () => {
 describe('making an ad', () => {
   it('asks where first, then offers only the formats that fit there, and makes the ad once', async () => {
     const home = { orgId: 'org_1', name: 'Okafor Textiles', totals: { spentCents: 0, reached: null, clicks: 0, costPerResultCents: null }, money: { leftCents: 0, backCents: 0 }, leastDaily: 500, test: true, ads: [] };
-    const { asked } = start('/profile/business/ads', { 'GET /v1/orgs': { orgs: [{ id: 'org_1', name: 'Okafor Textiles', role: 'owner', asked: false, owner: { userId: 'usr_1' } }] }, 'GET /v1/ads': home, 'GET /v1/ads/things': { things: [] }, 'POST /v1/ads': { ad: VIEW } });
+    const { asked } = start('/profile/business/ads', { 'GET /v1/orgs': { orgs: [{ id: 'org_1', name: 'Okafor Textiles', role: 'owner', asked: false, owner: { userId: 'usr_1' } }] }, 'GET /v1/ads': home, 'GET /v1/ads/things': { things: [] }, 'POST /v1/ads': { ad: VIEW }, 'PUT /v1/ads/adv_1': { ad: { ...VIEW, places: ['country'] } } });
     fireEvent.click(await screen.findByTestId('ads-create'));
     expect(await screen.findByTestId('ad-place')).toBeTruthy();
     fireEvent.click(screen.getByTestId('ad-place-country'));
@@ -74,6 +74,8 @@ describe('making an ad', () => {
     fireEvent.click(screen.getByTestId('ad-next'));
     expect(await screen.findByTestId('ad-headline')).toBeTruthy();
     expect(asked.filter((a) => a.path === '/v1/ads' && a.method === 'POST')).toHaveLength(1);
+    // One place chosen: the ad shows only there (automatic places is the first choice).
+    expect(asked.find((a) => a.path === '/v1/ads/adv_1' && a.method === 'PUT')?.body).toEqual({ places: ['country'] });
   });
 });
 

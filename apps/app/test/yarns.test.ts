@@ -93,7 +93,7 @@ describe('the YuhYarn player (owner, 2026-12-23; rule "yarn-player")', () => {
     const player = src('screens', 'YarnPlayer.tsx');
     expect(player).toContain('return watchPub(live[next.userId]!);');
     expect(src('screens', 'Discover.tsx')).toContain('if (p.live) watchPub(p.live);');
-    expect(player).toContain('const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture;');
+    expect(player).toContain('const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture || adBreak;');
     expect(video.yarns.gestures.holdMs).toBe(220);
   });
 
