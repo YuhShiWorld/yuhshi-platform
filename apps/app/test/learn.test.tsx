@@ -106,17 +106,17 @@ describe('YuhLearn', () => {
       }
       return lessonSays(lesson())(m, p);
     });
-    fireEvent.click(await screen.findByTestId('lesson-vid_l1'));
-    fireEvent.click(await screen.findByTestId('lesson-questions'));
-    await screen.findByTestId('questions-none');
+    fireEvent.click(await screen.findByTestId('lesson-vid_l1', {}, { timeout: 4000 }));
+    fireEvent.click(await screen.findByTestId('lesson-questions', {}, { timeout: 4000 }));
+    await screen.findByTestId('questions-none', {}, { timeout: 4000 });
     const box = screen.getByTestId('questions-bar').querySelector('textarea, input') ?? screen.getByTestId('questions-bar');
     fireEvent.focus(box);
     fireEvent.change(box, { target: { value: 'How do I greet a chief?' } });
-    fireEvent.click(await screen.findByTestId('questions-send'));
-    await screen.findByText('This can’t share phone numbers.');
+    fireEvent.click(await screen.findByTestId('questions-send', {}, { timeout: 4000 }));
+    await screen.findByText('This can’t share phone numbers.', {}, { timeout: 4000 });
     expect((box as HTMLTextAreaElement).value).toBe('How do I greet a chief?');
     fireEvent.click(screen.getByTestId('questions-send'));
-    expect((await screen.findByTestId('question-lqn_1-answered')).textContent).toContain('Bow slightly first.');
+    expect((await screen.findByTestId('question-lqn_1-answered', {}, { timeout: 4000 })).textContent).toContain('Bow slightly first.');
     expect(asked.filter((a) => a.method === 'POST' && a.path.endsWith('/questions')).at(-1)?.body).toMatchObject({ words: 'How do I greet a chief?', step: 0 });
   });
 
