@@ -72,6 +72,8 @@ export async function pushNow(): Promise<PushAddress | null> {
   return (await Notifications.getPermissionsAsync()).granted ? address() : null;
 }
 /** On phones the system plays the sound of the channel that was chosen; nothing is asked of the app. */
+/** A phone's own alert says so itself. */
+export const onCame = (_f: () => void): (() => void) => () => undefined;
 export const onRing = (_ring: (group: string) => Promise<boolean>, _over: () => void): (() => void) => () => undefined;
 export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: (id?: string) => void): () => void {
   const read = (r: Notifications.NotificationResponse | null) => {

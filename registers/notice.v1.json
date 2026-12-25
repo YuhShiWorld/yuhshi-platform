@@ -60,7 +60,8 @@
    "gone": "answered, declined or ended",
    "offline": "missed calls wait in the list",
    "kinds": [
-    "missed-call"
+    "missed-call",
+    "call-back"
    ]
   },
   "live": {
@@ -458,11 +459,12 @@
    "sheet",
    "chip",
    "dot",
-   "full"
+   "full",
+   "banner"
   ],
   "of": {
    "call": {
-    "shape": "sheet",
+    "shape": "banner",
     "order": "call",
     "file": "apps/app/src/calls/Incoming.tsx",
     "who": "the person rung",
@@ -658,7 +660,7 @@
   "iPhone alerts: the owner's Apple developer account"
  ],
  "coming": {
-  "what": "Coming dates kept on the device, so they ring without internet, in the person's own time zone: YuhEvents, YuhExplore, live classes, YuhShi Day and \"Remind me\". Never the calendar. A device that keeps a date isn't sent the same reminder. A date moved or cancelled while the device has no internet is put right when it is back.",
+  "what": "Coming dates kept on the device, so they ring without internet, in the person's own time zone: YuhEvents, YuhExplore, live classes, YuhShi Day, a call you said you would make and \"Remind me\". Never the calendar. A device that keeps a date isn't sent the same reminder. A date moved or cancelled while the device has no internet is put right when it is back.",
   "days": 14,
   "most": 50,
   "sameWithinMinutes": 15,
@@ -668,7 +670,8 @@
    "explore-reminder",
    "class-reminder",
    "day-reminder",
-   "day-started"
+   "day-started",
+   "call-back"
   ],
   "web": "A browser rings them only while YuhShi is open in some tab.",
   "android": "Without the exact-alarm permission, which YuhShi doesn't ask for, a sleeping phone may be a few minutes late."

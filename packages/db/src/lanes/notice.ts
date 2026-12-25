@@ -49,4 +49,30 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE push_devices ADD COLUMN reached_at timestamptz;
     `,
   },
+  {
+    id: 'notice_006_incoming',
+    sql: `
+      -- Why someone calls: one of the register's words, never free text, gone when the call ends.
+      ALTER TABLE now_calls ADD COLUMN about text;
+      ALTER TABLE go_rooms ADD COLUMN about text;
+      -- Declined: it stops for the person rung, and rings on for the caller to its usual end.
+      ALTER TABLE now_calls ADD COLUMN declined_at timestamptz;
+      -- Moving a call to another device: which sign-in holds it, until when it is offered, and which connection is meant.
+      ALTER TABLE now_calls ADD COLUMN a_session text;
+      ALTER TABLE now_calls ADD COLUMN b_session text;
+      ALTER TABLE now_calls ADD COLUMN a_move_until timestamptz;
+      ALTER TABLE now_calls ADD COLUMN b_move_until timestamptz;
+      ALTER TABLE now_calls ADD COLUMN line integer NOT NULL DEFAULT 0;
+      ALTER TABLE now_signals ADD COLUMN line integer NOT NULL DEFAULT 0;
+      -- "I'll call you back": told once at that time, then gone after a day.
+      CREATE TABLE call_backs (
+        call_id text        PRIMARY KEY,
+        user_id text        NOT NULL REFERENCES users (id),
+        with_id text        NOT NULL REFERENCES users (id),
+        at      timestamptz NOT NULL,
+        told_at timestamptz
+      );
+      CREATE INDEX call_backs_due ON call_backs (at) WHERE told_at IS NULL;
+    `,
+  },
 ];

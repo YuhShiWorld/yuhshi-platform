@@ -1,64 +1,99 @@
 /**
- * A YuhGo or G-YuhGo coming in (owner 2026-12-08 and 2026-12-16, MVP2; registers/calls.v1.json). While the app is open,
- * signed in and online, it asks every few seconds whether someone who keeps up with you (both ways) is ringing; only
- * they can. The person answers or declines in one sheet; Answer opens the call. A call you started yourself is shown
- * where you started it.
+ * A YuhGo or G-YuhGo coming in (owner 2026-12-08, 2026-12-16 and 2026-12-25; registers/calls.v1.json incoming). While
+ * the app is open, signed in and online, it asks every few seconds who rings; only people who keep up with you (both
+ * ways) can. It comes as a banner over the page in use, also while another call is on, and opens to the full screen.
+ * The app holds every answered call here, so it goes on over any screen. A call you started yourself is shown where
+ * you started it.
  */
 import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
 import { isRoom, useAnswer } from './answer';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
-import { calls as CALLS } from '@yuhshi/registers/calls';
-import { space } from '@yuhshi/tokens';
-import { Button, Flag, Text } from '@yuhshi/ui';
+import { AccessibilityInfo, Platform, View } from 'react-native';
+import { calls as CALLS, laterNow, weakToAnswer, type CallAbout, type Later } from '@yuhshi/registers/calls';
+import { promptMs, space } from '@yuhshi/tokens';
+import { Button, MenuGroup, Row, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { sendChat } from '../chat-store';
 import { startSafety } from './keep-safety';
 import { AppSheet } from '../components/AppSheet';
-import type { HopCallView } from '../components/HopChoices';
+import { languageName, type HopCallView } from '../components/HopChoices';
 import type { RoomView } from './GroupStage';
 import type { Navigate } from '../screens/Shell';
 import { useBusy, usePopUp } from '../popups';
+import { buzzPattern } from '../haptics';
+import { onCame } from '../push';
 import { ringFor, stopTone } from '../tones/play';
 import { soundsOn } from '../tones/ring-prefs';
+import { BannerFrame, Glow, IncomingBanner, type Coming } from './IncomingParts';
+import { showOver, useCallOn } from './over';
+import { OverPage } from './over-page';
 // The call screen loads only when a call is answered, never with the app's first screen.
 const CallStage = lazy(() => import('../screens/Now').then((m) => ({ default: m.CallStage })));
 const GroupStage = lazy(() => import('./GroupStage').then((m) => ({ default: m.GroupStage })));
 const EventStage = lazy(() => import('./EventStage').then((m) => ({ default: m.EventStage })));
+const IncomingFull = lazy(() => import('./IncomingFull').then((m) => ({ default: m.IncomingFull })));
 
+declare module '../settings' {
+  interface Prefs {
+    /** Easier to notice (device only): the caller's name said by the device, and a slow light round the screen. */
+    callSay?: boolean;
+    callGlow?: boolean;
+  }
+}
 /** A group call ringing for you: who is calling and how many others are in it. */
-type Invite = { roomId: string; host: { userId: string; username: string | null; displayName: string | null; country: string | null } | null; others: number };
+type Invite = { roomId: string; host: { userId: string; username: string | null; displayName: string | null; country: string | null; languages?: string[] } | null; others: number; about?: CallAbout | null };
+type Rings = { call: HopCallView | null; invite?: Invite | null; moving?: HopCallView | null };
 
 const visible = () => Platform.OS !== 'web' || typeof document === 'undefined' || document.visibilityState !== 'hidden';
+const zone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
+const line = () => (globalThis.navigator as { connection?: { effectiveType?: string; saveData?: boolean } } | undefined)?.connection;
+const canSay = () => Platform.OS === 'web' && typeof speechSynthesis !== 'undefined';
 
 export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
-  const { w, session, snap, platform } = useApp();
+  const { w, session, snap, platform, prefs } = useApp();
   const [ringing, setRinging] = useState<HopCallView | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
-  const [call, setCall] = useState<HopCallView | null>(null);
-  const [busy, setBusy] = useState<'answer' | 'decline' | null>(null);
+  const [moving, setMoving] = useState<HopCallView | null>(null);
+  const [call, setCall] = useState<{ view: HopCallView; camera: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [full, setFull] = useState(false);
+  const [quiet, setQuiet] = useState<string | null>(null);
+  const [notHere, setNotHere] = useState<string | null>(null);
+  const [reply, setReply] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [weak, setWeak] = useState(false);
+  const trips = useRef<number[]>([]);
+  // Already answered, declined or let go here: an answer from the server that is still on its way brings none back.
+  const done = useRef(new Set<string>());
   const hop = useHeldHop();
   const heldRoom = useHeldRoom();
   // Every G-YuhGo on now, answered here or started in ＋, is held by the app (rule 63).
   const room = useHeldGroup();
-  const inCall = useRef(false);
-  inCall.current = call !== null || room !== null;
+  const on = useCallOn();
 
   useEffect(() => {
     if (snap.status !== 'signed-in' || snap.connection === 'offline') return;
     let live = true;
     const check = async () => {
-      if (inCall.current || !visible()) return;
-      const r = await session.api.get<{ call: HopCallView | null; invite?: Invite | null }>('/v1/now/call');
+      if (!visible()) return;
+      const from = Date.now();
+      const r = await session.api.get<Rings>('/v1/go/ringing');
       if (!live || !r.ok) return;
-      const c = r.data.call;
-      setRinging(c && c.kind === 'go' && c.ringing && !c.youCalled ? c : null);
-      setInvite(c ? null : (r.data.invite ?? null));
+      const c = r.data.call && !done.current.has(r.data.call.id) ? r.data.call : null;
+      const i = !c && r.data.invite && !done.current.has(r.data.invite.roomId) ? r.data.invite : null;
+      trips.current = c || i ? [...trips.current, Date.now() - from].slice(-4) : [];
+      setWeak((was) => (c || i ? was || weakToAnswer({ type: line()?.effectiveType, trips: trips.current }) : false));
+      setRinging(c);
+      setInvite(i);
+      setMoving(r.data.moving ?? null);
     };
     void check();
     const t = setInterval(() => void check(), CALLS.yuhgo.incomingCheckMs);
+    const off = onCame(() => void check());
     return () => {
       live = false;
       clearInterval(t);
+      off();
     };
   }, [session, snap.status, snap.connection]);
 
@@ -67,17 +102,41 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     if (snap.status === 'signed-in' && snap.connection !== 'offline') void startSafety(session);
   }, [session, snap.status, snap.connection]);
 
+  const tell = useCallback((words: string) => {
+    setSaid(words);
+    AccessibilityInfo.announceForAccessibility(words);
+  }, []);
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(null), promptMs * 2);
+    return () => clearTimeout(t);
+  }, [said]);
+
+  const last = useRef(on);
+  last.current = on;
+  const answerNow = useCallback(async (id: string, camera: boolean) => {
+    setBusy(true);
+    done.current.add(id);
+    // One call at a time: the one that is on is left first, as the button says.
+    if (last.current) await last.current.end();
+    const r = await session.api.post<{ call?: HopCallView; room?: RoomView }>(isRoom(id) ? `/v1/go/rooms/${id}/join` : `/v1/now/calls/${id}/answer`);
+    setBusy(false);
+    setFull(false);
+    setRinging(null);
+    setInvite(null);
+    if (r.ok && r.data.call) setCall({ view: r.data.call, camera });
+    else if (r.ok && r.data.room) holdGroup({ room: r.data.room, onDone: () => undefined, camera });
+    else {
+      // Answered on another device, over, or no connection: said, never a blank screen.
+      if (!r.ok && r.kind === 'offline') done.current.delete(id);
+      tell(w.t(!r.ok && r.status === 409 ? 'ring.over' : 'ring.failed'));
+    }
+  }, [session, tell, w]);
+
   // Answer was pressed on the alert: answered at once, without asking again here.
   const byAlert = useCallback((id: string) => {
-    if (inCall.current) return;
-    void session.api.post<{ call?: HopCallView; room?: RoomView }>(isRoom(id) ? `/v1/go/rooms/${id}/join` : `/v1/now/calls/${id}/answer`).then((r) => {
-      if (!r.ok) return;
-      setRinging(null);
-      setInvite(null);
-      if (r.data.call) setCall(r.data.call);
-      if (r.data.room) holdGroup({ room: r.data.room, onDone: () => undefined });
-    });
-  }, [session]);
+    if (last.current === null) void answerNow(id, true);
+  }, [answerNow]);
   useAnswer(byAlert);
   const signedIn = snap.status === 'signed-in';
   useEffect(() => {
@@ -86,54 +145,128 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     if (id && /^[a-z]+_[A-Za-z0-9]+$/.test(id)) byAlert(id);
   }, [signedIn, platform, byAlert]);
 
-  const rings = (ringing !== null || invite !== null) && call === null && room === null;
-  const mine = usePopUp('call', rings);
-  useBusy('call', call !== null || room !== null || hop !== null || heldRoom !== null);
-  // It rings with what the person chose for calls, until it is answered, declined or over.
-  const me = snap.me?.userId ?? '';
-  useEffect(() => {
-    if (!rings) return;
-    void ringFor(me, 'calls', { onScreen: true, sounds: soundsOn() });
-    return stopTone;
-  }, [rings, me]);
-
-  const answer = async (yes: boolean) => {
-    if (invite) return answerRoom(yes);
-    if (!ringing) return;
-    setBusy(yes ? 'answer' : 'decline');
-    const r = await session.api.post<{ call?: HopCallView }>(`/v1/now/calls/${ringing.id}/${yes ? 'answer' : 'decline'}`);
-    setBusy(null);
-    setRinging(null);
-    if (yes && r.ok && r.data.call) setCall(r.data.call);
-  };
-
-  const answerRoom = async (yes: boolean) => {
-    if (!invite) return;
-    setBusy(yes ? 'answer' : 'decline');
-    const r = await session.api.post<{ room?: RoomView }>(`/v1/go/rooms/${invite.roomId}/${yes ? 'join' : 'decline'}`);
-    setBusy(null);
-    setInvite(null);
-    if (yes && r.ok && r.data.room) holdGroup({ room: r.data.room, onDone: () => undefined });
-  };
-
+  const id = ringing?.id ?? invite?.roomId ?? null;
   const other = invite ? invite.host : ringing?.other;
   const name = other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone'));
+  const rings = id !== null;
+  const goesOn = !rings && on === null && moving !== null && moving.id !== notHere ? moving : null;
+  const mine = usePopUp('call', rings || goesOn !== null);
+  useBusy('call', call !== null || room !== null || hop !== null || heldRoom !== null);
+  const isQuiet = quiet === id;
+  // It rings with what the person chose for calls, or for this person, until it is answered, declined or over.
+  const me = snap.me?.userId ?? '';
+  const from = other?.userId ?? null;
+  const inCall = on !== null;
+  useEffect(() => {
+    // In a call, the ring would be heard by the other person: the banner and a short buzz say it.
+    if (!rings || isQuiet) return;
+    if (inCall) return buzzPattern([200]);
+    void ringFor(me, 'calls', { onScreen: true, sounds: soundsOn(), from });
+    return stopTone;
+  }, [rings, me, from, isQuiet, inCall]);
+  // Easier to notice: this device's own voice says who it is.
+  const says = rings && !isQuiet && !inCall && prefs.callSay === true;
+  useEffect(() => {
+    if (!says || !canSay()) return;
+    const u = new SpeechSynthesisUtterance(w.t('ring.said', { name }));
+    u.lang = w.lang;
+    speechSynthesis.speak(u);
+    return () => speechSynthesis.cancel();
+  }, [says, name, w]);
+  // The call that was open is over, or another one rings now.
+  useEffect(() => {
+    setFull(false);
+    setReply(false);
+  }, [id]);
+
+  const decline = async (how: { later?: Later; words?: string } = {}) => {
+    if (!id) return;
+    setBusy(true);
+    done.current.add(id);
+    const r = await session.api.post(isRoom(id) ? `/v1/go/rooms/${id}/decline` : `/v1/now/calls/${id}/decline`, how.later ? { later: how.later, zone: zone() } : how.words ? { wrote: true } : {});
+    setBusy(false);
+    if (how.words && other) sendChat(session, other.userId, { words: how.words });
+    if (how.words) tell(w.t('ring.wrote', { name }));
+    else if (how.later) tell(w.t(r.ok ? 'ring.reminded' : 'ring.failed', { name }));
+    setReply(false);
+    setFull(false);
+    setRinging(null);
+    setInvite(null);
+  };
+  const take = async (c: HopCallView) => {
+    setBusy(true);
+    const r = await session.api.post<{ call: HopCallView }>(`/v1/now/calls/${c.id}/take`);
+    setBusy(false);
+    setMoving(null);
+    if (r.ok && r.data.call) setCall({ view: r.data.call, camera: true });
+    else tell(w.t('ring.failed'));
+  };
+
+  const coming: Coming | null = id ? {
+    id, group: invite !== null, name, userId: from, username: other?.username ?? null, country: other?.country ?? null,
+    languages: (other?.languages ?? []).slice(0, 3).map((l) => languageName(l, w.lang)).join(w.lang === 'ar' ? '، ' : ', '),
+    line: invite ? w.tn('group.incomingLine', invite.others) : null,
+    about: (invite ? invite.about : ringing?.about) ?? null, weak, quiet: isQuiet, ends: inCall,
+  } : null;
+  const doing = { onAnswer: (camera: boolean) => void (id && answerNow(id, camera)), onDecline: () => void decline(), onReply: () => setReply(true), onQuiet: () => setQuiet(id), busy };
+  const movingName = goesOn?.other?.displayName ?? w.t('video.someone');
+  const over = mine && coming && !full && !reply ? (
+    <IncomingBanner key={coming.id} c={coming} d={doing} inCall={on?.slot === true} onFull={() => setFull(true)} />
+  ) : mine && goesOn ? (
+    <BannerFrame inCall={false} label={w.t('ring.moving', { name: movingName })} testID="go-moving" foot={(
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <Button size="sm" icon="call" label={w.t('ring.here')} loading={busy} onPress={() => void take(goesOn)} testID="go-here" />
+        <Button size="sm" variant="secondary" label={w.t('ring.notHere')} onPress={() => setNotHere(goesOn.id)} testID="go-not-here" />
+      </View>
+    )}>
+      <View style={{ gap: space.xxs }}>
+        <Text variant="heading.card">{w.t('ring.moving', { name: movingName })}</Text>
+        <Text variant="body.secondary" tone="secondary">{w.t('ring.movingLine')}</Text>
+      </View>
+    </BannerFrame>
+  ) : said ? (
+    <BannerFrame inCall={on?.slot === true} label={said} testID="go-said"><Text variant="body.primary" align="center">{said}</Text></BannerFrame>
+  ) : null;
+  // A stage that covers the app draws it inside its own window.
+  const slot = on?.slot === true;
+  useEffect(() => {
+    showOver(slot ? over : null);
+  });
+  useEffect(() => () => showOver(null), []);
+
   return (
     <>
-      <AppSheet open={mine} title={w.t(invite ? 'group.incoming' : 'go.incoming', { name })} onClose={() => void answer(false)} testID="go-incoming">
+      {slot || !over ? null : (
+        <OverPage>
+          {mine && coming && prefs.callGlow && !isQuiet ? <Glow /> : null}
+          {over}
+        </OverPage>
+      )}
+      {mine && coming && full && !reply ? (
+        <Suspense fallback={null}>
+          <IncomingFull c={coming} d={doing} glow={prefs.callGlow === true && !isQuiet} onSmall={() => setFull(false)} />
+        </Suspense>
+      ) : null}
+      <AppSheet open={mine && coming !== null && reply} title={w.t('ring.replyTitle', { name })} onClose={() => setReply(false)} testID="go-reply-sheet">
         <View style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            {other?.country ? <Flag code={other.country} size={24} /> : null}
-            <Text variant="body.secondary" tone="secondary" style={{ flexShrink: 1 }}>{invite ? w.tn('group.incomingLine', invite.others) : w.t('go.incomingLine')}</Text>
-          </View>
-          {/* A form's main button keeps its fill (rule 30): Answer filled, Decline beside it. */}
-          <Button fullWidth icon="video" label={w.t('go.answer')} loading={busy === 'answer'} disabled={busy !== null} onPress={() => void answer(true)} testID="go-answer" />
-          <Button fullWidth variant="secondary" icon="close" label={w.t('go.decline')} loading={busy === 'decline'} disabled={busy !== null} onPress={() => void answer(false)} testID="go-decline" />
+          <Text variant="body.secondary" tone="secondary">{w.t('ring.replyLine')}</Text>
+          {invite ? null : (
+            <View style={{ gap: space.sm }}>
+              <Text variant="label.control">{w.t('ring.back')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                {laterNow(zone(), new Date()).map((l) => <Button key={l} size="sm" variant="secondary" icon="timer" label={w.t(`ring.later.${l}`)} disabled={busy} onPress={() => void decline({ later: l })} testID={`go-later-${l}`} />)}
+              </View>
+            </View>
+          )}
+          <Text variant="label.control">{w.t('ring.write')}</Text>
+          <MenuGroup>
+            {(['cant', 'soon'] as const).map((l) => <Row key={l} icon="send" title={w.t(`ring.line.${l}`)} action onPress={() => void decline({ words: w.t(`ring.line.${l}`) })} testID={`go-line-${l}`} />)}
+          </MenuGroup>
         </View>
       </AppSheet>
       {call ? (
         <Suspense fallback={null}>
-          <CallStage call={call} plus={false} onDone={() => setCall(null)} />
+          <CallStage key={call.view.id} call={call.view} camera={call.camera} plus={false} onDone={(how) => { setCall(null); if (how === 'moved') tell(w.t('go.movedAway')); }} />
         </Suspense>
       ) : null}
       {/* The YuhEvent or YuhSpace room on now, held here the same way. */}
@@ -150,7 +283,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
       ) : null}
       {room ? (
         <Suspense fallback={null}>
-          <GroupStage key={room.room.id} room={room.room} onDone={endHeldGroup} {...(nav ? { nav } : {})} />
+          <GroupStage key={room.room.id} room={room.room} onDone={endHeldGroup} {...(room.camera === false ? { camera: false } : {})} {...(nav ? { nav } : {})} />
         </Suspense>
       ) : null}
     </>

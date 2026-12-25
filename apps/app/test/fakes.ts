@@ -150,6 +150,9 @@ export interface FakeApi {
   goPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
   /** YuhGo: the call the server returns for GET /v1/now/call (one coming in, or yours once answered). */
   callNow: Record<string, unknown> | null;
+  /** A second YuhGo ringing while another call is on, and one of yours waiting to go on here. */
+  ringing: Record<string, unknown> | null;
+  moving: Record<string, unknown> | null;
   /** YuhGo: how the last call ended, when there is none now. */
   lastCall: Record<string, unknown> | null;
   /** YuhGo: the server says ok but sends no call (a broken answer the app must survive). */
@@ -217,6 +220,8 @@ export function fakeApi(): FakeApi {
     nowGenderOpen: false,
     goPeople: [],
     callNow: null,
+    ringing: null,
+    moving: null,
     lastCall: null,
     goNoCall: false,
     room: null,
@@ -662,8 +667,16 @@ export function fakeApi(): FakeApi {
         if (['leave', 'end', 'report', 'block'].includes(action)) api.room = null;
         return json(200, { ok: true, room: api.room });
       }
+      if (p === '/v1/go/ringing' && method === 'GET') {
+        const c = api.ringing ?? (api.callNow?.ringing && !api.callNow.youCalled ? api.callNow : null);
+        return json(200, { ok: true, call: c, invite: c ? null : api.roomInvite, moving: api.moving });
+      }
       if (p === '/v1/now/call' && method === 'GET') return json(200, { ok: true, call: api.callNow, signals: [], lastCall: api.lastCall, invite: api.callNow ? null : api.roomInvite });
       if (p.startsWith('/v1/now/calls/') && p.endsWith('/answer') && method === 'POST') {
+        if (api.ringing) {
+          api.callNow = api.ringing;
+          api.ringing = null;
+        }
         const answered = api.callNow ? { ...api.callNow, ringing: false, answeredAt: new Date().toISOString() } : null;
         api.callNow = answered;
         return json(200, { ok: true, call: answered });

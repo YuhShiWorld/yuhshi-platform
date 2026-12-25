@@ -32,7 +32,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
   if (!u) return [];
   const until = new Date(now.getTime() + N.coming.days * DAY).toISOString();
   const from = now.toISOString();
-  const [settings, events, sessions, classes, days, asked] = await Promise.all([
+  const [settings, events, sessions, classes, days, asked, backs] = await Promise.all([
     db.query<{ target_kind: string; target_id: string; setting: KeepUpSetting }>("SELECT target_kind, target_id, setting FROM keep_up_settings WHERE user_id = $1 AND target_kind IN ('event', 'course')", [userId]),
     db.query<{ id: string; host_id: string; starts_at: string | Date }>(`SELECT e.id, e.host_id, e.starts_at FROM yuh_event_people p JOIN yuh_events e ON e.id = p.event_id WHERE p.user_id = $1 AND p.going_at IS NOT NULL AND p.removed_at IS NULL AND e.cancelled_at IS NULL AND e.started_at IS NULL AND e.ended_at IS NULL AND e.starts_at > $2 AND e.starts_at <= $3 AND e.host_id <> $1 AND ${NOT_BLOCKED('e.host_id')}`, [userId, from, until]),
     db.query<{ id: string; experience_id: string; host_id: string; starts_at: string | Date }>(`SELECT s.id, s.experience_id, x.host_id, s.starts_at FROM explore_people p JOIN explore_sessions s ON s.id = p.session_id JOIN explore_experiences x ON x.id = s.experience_id WHERE p.user_id = $1 AND p.booked_at IS NOT NULL AND p.removed_at IS NULL AND s.cancelled_at IS NULL AND s.started_at IS NULL AND s.starts_at > $2 AND s.starts_at <= $3 AND x.host_id <> $1 AND ${NOT_BLOCKED('x.host_id')}`, [userId, from, until]),
@@ -40,6 +40,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     db.query<{ year: number; time_zone: string; remind: boolean; reminded_at: unknown; started_at: unknown; adult: boolean }>('SELECT p.year, p.time_zone, p.remind, p.reminded_at, p.started_at, u.age_checked_at IS NOT NULL AS adult FROM day_people p JOIN users u ON u.id = p.user_id WHERE p.user_id = $1 AND p.year >= $2', [userId, now.getUTCFullYear()]),
     // "Remind me in 1 hour". A Live may be over by then, so only YuhShi itself can say it.
     db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; remind_at: string | Date }>("SELECT id, kind, subject, actor_id, link, remind_at FROM notifications WHERE user_id = $1 AND remind_at > $2 AND kind NOT LIKE '%-live'", [userId, from]),
+    db.query<{ call_id: string; with_id: string; at: string | Date }>(`SELECT call_id, with_id, at FROM call_backs WHERE user_id = $1 AND told_at IS NULL AND at > $2 AND ${NOT_BLOCKED('with_id')}`, [userId, from]),
   ]);
   const chosen = (kind: string, id: string) => settings.find((s) => s.target_kind === kind && s.target_id === id)?.setting;
   const rings = (s: KeepUpSetting, what: string) => deliveryFor(s, what, { now, quietHours: false, teen: false }) === 'now';
@@ -66,6 +67,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     if (d.remind && !d.reminded_at) due.push({ kind: 'day-reminder', subject: String(d.year), at: momentIn(eve, D.before.reminder.hour, d.time_zone).getTime(), starts: dayTimes(d.year, d.time_zone).startsAt.getTime(), host: null, link: {}, open: { day: true } });
     if (d.adult && !d.started_at && now < dayTimes(d.year, d.time_zone).endsAt) due.push({ kind: 'day-started', subject: String(d.year), at: momentIn(date, D.started.hour, d.time_zone).getTime(), starts: dayTimes(d.year, d.time_zone).startsAt.getTime(), host: null, link: {}, open: { day: true } });
   }
+  for (const c of backs) due.push({ kind: 'call-back', subject: c.call_id, at: ms(c.at), host: c.with_id, link: {}, open: { call: true } });
   for (const n of asked) due.push({ kind: n.kind as NotificationKind, subject: n.subject, at: ms(n.remind_at), host: n.actor_id, link: n.link, open: { note: n.id } });
 
   const prefs = pushPrefs(u.push_prefs);

@@ -44,7 +44,7 @@ def click_once_drawn(self, **how):
 
 
 Locator.click = click_once_drawn
-LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m'), importlib.import_module('lanes.notice')]  # the build sessions' own checks, then M's
+LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importlib.import_module('lanes.m'), importlib.import_module('lanes.incoming'), importlib.import_module('lanes.notice')]  # the build sessions' own checks, then M's
 
 
 def stays_for_fonts(page):
@@ -617,6 +617,12 @@ class FakeApi:
             if path.endswith('/pass'):
                 return body(503, {'ok': False, 'code': 'unavailable', 'message': 'YuhEvents are not open yet.'})
             return body(200, {'ok': True, 'event': e, 'room': room})
+        if path == '/v1/go/ringing':
+            # Who rings now (registers/calls.v1.json incoming).
+            st = self.setup or ''
+            kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH', 'languages': ['en']}
+            rung = {'id': 'cal_go1', 'kind': 'go', 'ringing': True, 'youCalled': False, 'answeredAt': None, 'startedAt': '2026-12-16T10:00:00.000Z', 'other': kofi, 'youReady': True, 'theyReady': True, 'youBreak': False, 'theyBreak': False, 'videoSecondsLeft': 3600, 'ended': None, 'makesOffer': False, 'about': None, 'line': 0, 'movedAway': False}
+            return body(200, {'ok': True, 'call': rung if st == 'go-incoming' else None, 'invite': {'roomId': 'rom_g1', 'host': kofi, 'others': 3, 'about': None} if st == 'group-incoming' else None, 'moving': None})
         if (path == '/v1/go/rooms' or path.startswith('/v1/go/rooms/')) or (path == '/v1/now/call' and (self.setup or '').startswith('group-')):
             # G-YuhGo (registers/calls.v1.json gyuhgo): one room; who is in it depends on the state being checked.
             st = self.setup or ''
@@ -2481,6 +2487,7 @@ def run():
                         page.get_by_test_id('create-people-nobody').wait_for()
                     elif setup != 'go-people':
                         page.get_by_test_id('go-call-usr_go1').click()
+                        page.get_by_test_id('go-call-now').click()
                         page.get_by_test_id('now-call').wait_for()
                         if setup == 'go-ringing':
                             page.get_by_test_id('go-ringing').wait_for()

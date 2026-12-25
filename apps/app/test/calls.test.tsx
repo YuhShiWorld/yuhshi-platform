@@ -131,6 +131,7 @@ describe('YuhGo', () => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     expect(plain((await screen.findByTestId('go-ringing')).textContent)).toContain('Calling Kofi Boateng');
     // Kofi answers.
     api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
@@ -151,6 +152,7 @@ describe('YuhGo', () => {
       a.goNoCall = true;
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     expect((await screen.findByTestId('create-people-note')).textContent).toBe('Something went wrong. Try again.');
     expect(screen.queryByTestId('now-call')).toBeNull();
   });
@@ -160,6 +162,7 @@ describe('YuhGo', () => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     await screen.findByTestId('go-ringing');
     api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, wrapUntil: new Date(Date.now() + 5 * 60_000 + 20_000).toISOString(), ended: null, makesOffer: true };
     // A clock a little ahead on the other side still reads 5, never 6.
@@ -167,15 +170,16 @@ describe('YuhGo', () => {
     expect(screen.getByTestId('now-call')).toBeTruthy();
   });
 
-  it('tells the caller when the other person declines', async () => {
+  it('says the same to the caller whether it was declined or not heard', async () => {
     const api = await openGo((a) => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     await screen.findByTestId('go-ringing');
     api.callNow = null;
-    api.lastCall = { id: 'nwc_go1', ended: true, kind: 'go', reason: 'declined', endedBy: 'them' };
-    expect((await screen.findByTestId('create-live-call-note')).textContent).toContain("Kofi Boateng can't talk right now.");
+    api.lastCall = { id: 'nwc_go1', ended: true, kind: 'go', reason: 'no-answer', endedBy: null };
+    expect((await screen.findByTestId('create-live-call-note')).textContent).toContain('No answer from Kofi Boateng right now.');
   });
 
   // A weak connection (registers/calls.v1.json weakConnection; open build list B6, 2026-12-17).
@@ -186,6 +190,7 @@ describe('YuhGo', () => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     await screen.findByTestId('go-ringing');
     api.callNow = answered({ theyWeakFrom: new Date(Date.now() + 2000).toISOString(), youWeakFrom: null });
     expect(plain((await screen.findByTestId('call-weak-soon')).textContent)).toMatch(/^Kofi Boateng's connection is weak\. Sound only in [12] s$/);
@@ -201,6 +206,7 @@ describe('YuhGo', () => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     await screen.findByTestId('go-ringing');
     api.callNow = answered({ theyWeakFrom: new Date(Date.now() + 4000).toISOString(), youWeakFrom: null });
     const keep = await screen.findByTestId('call-keep-video');
@@ -218,6 +224,7 @@ describe('YuhGo', () => {
       a.goPeople = [kofi];
     });
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
+    fireEvent.click(await screen.findByTestId('go-call-now'));
     await screen.findByTestId('go-ringing');
     api.callNow = answered({ youWeakFrom: new Date(Date.now() - 1000).toISOString(), theyWeakFrom: null });
     expect((await screen.findByTestId('call-weak-on')).textContent).toBe('Sound only: your connection is weak');
@@ -228,13 +235,14 @@ describe('YuhGo', () => {
     expect(api.calls.find((c) => c.path === '/v1/now/calls/nwc_go1/connection')?.body).toEqual({ weak: false });
   });
 
-  it('a call coming in can be answered or declined in one sheet', async () => {
+  it('a call coming in shows as a banner with Answer and Decline', async () => {
     const api = fakeApi();
     api.signedIn = true;
     api.callNow = { id: 'nwc_go2', kind: 'go', ringing: true, youCalled: false, answeredAt: null, startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: null, ended: null, makesOffer: false };
     render(<App platform={fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
     const sheet = await screen.findByTestId('go-incoming');
-    expect(sheet.textContent).toContain('Kofi Boateng is calling');
+    expect(sheet.getAttribute('aria-label')).toBe('Kofi Boateng is calling');
+    expect(sheet.textContent).toContain('Decline');
     fireEvent.click(screen.getByTestId('go-answer'));
     expect(plain((await screen.findByTestId('now-call', undefined, CALL_WAIT)).getAttribute('aria-label'))).toBe('YuhGo with Kofi Boateng');
   });
@@ -347,7 +355,7 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     api.roomInvite = { roomId: 'rom_9', host: kofi, others: 3 };
     render(<App platform={fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
     const sheet = await screen.findByTestId('go-incoming');
-    expect(sheet.textContent).toContain('Kofi Boateng is calling you to a group call');
+    expect(sheet.getAttribute('aria-label')).toBe('Kofi Boateng is calling you to a group call');
     expect(sheet.textContent).toContain('with 3 other people');
     fireEvent.click(screen.getByTestId('go-answer'));
     expect(await screen.findByTestId('group-call')).toBeTruthy();

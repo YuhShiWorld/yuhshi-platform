@@ -8,7 +8,7 @@ import { notice, type NoticeGroup, type Tone, type YuhShiSound } from '@yuhshi/r
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { SOUND_FILES, stopSound } from '../alert-sounds';
 import { buzzPattern } from '../haptics';
-import { getSound, noteRang, readChoices, type Choice } from './store';
+import { getSound, noteRang, readChoices, readPeople, type Choice } from './store';
 
 let player: AudioPlayer | null = null;
 let url: string | null = null;
@@ -73,9 +73,10 @@ const spare = (t: Tone): YuhShiSound => (['device', 'own', 'vibrate', 'silent'].
  * A notice of this group has come while YuhShi is open. True when it was heard (or was meant to be silent), so the
  * alert itself stays quiet; false leaves the sound to the device. `onScreen`: a call shown here, with no alert.
  */
-export async function ringFor(owner: string, group: NoticeGroup, o: { onScreen?: boolean; sounds: boolean }): Promise<boolean> {
+export async function ringFor(owner: string, group: NoticeGroup, o: { onScreen?: boolean; sounds: boolean; /** Who calls: their own sound, where one was chosen. */ from?: string | null }): Promise<boolean> {
   if (!o.sounds) return true;
-  const c: Choice = (await readChoices(owner))[group] ?? { tone: 'device' };
+  const theirs = o.from ? (await readPeople(owner))[o.from] : undefined;
+  const c: Choice = theirs ? { tone: theirs.tone, ...(theirs.own ? { own: theirs.own } : {}) } : ((await readChoices(owner))[group] ?? { tone: 'device' });
   const note = () => void noteRang(owner, { group, ...c, at: Date.now() }).catch(() => undefined);
   if (c.tone === 'silent') return true;
   const call = group === 'calls';

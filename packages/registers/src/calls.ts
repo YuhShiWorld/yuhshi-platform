@@ -1,6 +1,8 @@
 // YuhCheck and YuhGo (MVP2 6.6, owner 2026-12-16; registers/calls.v1.json): the check-in pill during live
 // conversations and the rules of a private two-person call.
 import callsRegister from '../../../registers/calls.v1.json';
+import { places } from './index';
+import { momentIn } from './yuhshi-day';
 
 export const calls = callsRegister;
 
@@ -144,3 +146,48 @@ export function videoSecondsLeft(o: { paid: boolean; usedSecondsToday: number })
   if (o.paid) return null;
   return Math.max(0, callsRegister.yuhgo.freeVideoMinutesPerDay * 60 - o.usedSecondsToday);
 }
+
+// How a call comes in (owner, 2026-12-25; registers/calls.v1.json incoming).
+const IN = callsRegister.incoming;
+export type CallAbout = 'talk' | 'question' | 'important';
+export const CALL_ABOUT = IN.about.choices as CallAbout[];
+/** Why someone calls: one of the register's words, or nothing. */
+export const aboutOf = (x: unknown): CallAbout | null => ((CALL_ABOUT as unknown[]).includes(x) ? (x as CallAbout) : null);
+export type Later = '10m' | '1h' | 'tonight' | 'tomorrow';
+export const isLater = (x: unknown): x is Later => (IN.later.choices as unknown[]).includes(x);
+const dayAndHour = (zone: string, now: Date): { date: string; hour: number; minute: number } => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(now).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour), minute: Number(p.minute) };
+};
+const zoneOr = (zone: string | null): string => {
+  try {
+    if (zone) return new Intl.DateTimeFormat('en', { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    // A zone nobody knows: the time everywhere.
+  }
+  return 'UTC';
+};
+/** When to call back, on the person's own clock: tonight until 18:00, after that tomorrow. */
+export function laterNow(zone: string | null, now: Date): Later[] {
+  return (IN.later.choices as Later[]).filter((l) => (l === 'tonight' ? dayAndHour(zoneOr(zone), now).hour < IN.later.tonightUntilHour : l !== 'tomorrow' || dayAndHour(zoneOr(zone), now).hour >= IN.later.tonightUntilHour));
+}
+export function callBackAt(later: Later, now: Date, zone: string | null): Date {
+  if (later === '10m') return new Date(now.getTime() + 10 * 60_000);
+  if (later === '1h') return new Date(now.getTime() + 60 * 60_000);
+  const z = zoneOr(zone);
+  const { date } = dayAndHour(z, now);
+  const at = momentIn(date, later === 'tonight' ? IN.later.tonightHour : IN.later.tomorrowHour, z);
+  // Tomorrow's hour, or tonight asked for once it has gone by.
+  return later === 'tomorrow' || at <= now ? momentIn(new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10), later === 'tonight' ? IN.later.tonightHour : IN.later.tomorrowHour, z) : at;
+}
+/** The zone of a country where it is night now; null by day, and wherever a country has more than one time. */
+export function nightIn(country: string | null | undefined, now: Date): string | null {
+  const zones = places.find((p) => p.code === country)?.timeZones ?? [];
+  if (!zones.length) return null;
+  const times = zones.map((z) => dayAndHour(z, now));
+  if (new Set(times.map((t) => `${t.date} ${t.hour}:${t.minute}`)).size !== 1) return null;
+  const { hour } = times[0]!;
+  return hour >= IN.night.from || hour < IN.night.to ? zones[0]! : null;
+}
+/** A weak line while it rings: what the browser says of it, or two slow answers in a row. */
+export const weakToAnswer = (d: { type?: string | undefined; saver?: boolean | undefined; trips: readonly number[] }): boolean => (d.type !== undefined && IN.weak.types.includes(d.type)) || (d.trips.length >= IN.weak.looks && d.trips.slice(-IN.weak.looks).every((t) => t > IN.weak.roundTripOverMs));

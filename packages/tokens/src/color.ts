@@ -237,6 +237,9 @@ export const textSafe = {
   },
 } as const;
 
+/** Answer and Decline on a call coming in (owner, 2026-12-25): always with their word and icon, plain white on both. */
+export const callColors = { answer: textSafe.light.success, decline: textSafe.light.error, ink: '#FFFFFF' } as const;
+
 /**
  * White words on colour (owner, 2026-12-09: "text stays white on coloured background"; then "medium shades, plain
  * white", agreed). Each brand colour keeps its bright official hex for dots, rings, icons, borders and illustrations
