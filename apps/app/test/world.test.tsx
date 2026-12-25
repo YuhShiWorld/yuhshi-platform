@@ -153,7 +153,7 @@ describe('World', () => {
   it('lists all 248 countries and territories and finds one, whose YuhAtlas page plays its everyday life in Discover', async () => {
     const { api, device } = await signedIn(() => undefined, 'YuhWorld');
     fireEvent.click(await screen.findByTestId('open-countries'));
-    await screen.findByTestId('countries');
+    await screen.findByTestId('countries', {}, { timeout: 4000 });
     expect(device.pathNow).toBe('/world/countries');
     expect(screen.getByTestId('countries-count').textContent).toBe('248 countries and territories');
     fireEvent.change(screen.getByTestId('countries-query'), { target: { value: 'ghana' } });

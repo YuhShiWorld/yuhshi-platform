@@ -9,11 +9,12 @@ const api = process.env.YUHSHI_API_ORIGIN;
 if (!api) throw new Error('YUHSHI_API_ORIGIN is needed: where the API answers');
 const apps = join(import.meta.dirname, '..', '..');
 const inside = 3001;
-// The name Next.js calls itself in its own pages' addresses. Started as 127.0.0.1 it took its own pages for another
-// server's, and every English page of yuhshi.com, which has no language in its address, answered with an error.
-const here = 'localhost';
+// No -H: Next.js then calls itself localhost in its own pages' addresses. Started as 127.0.0.1 it took its own pages for
+// another server's, and every English page of yuhshi.com, which has no language in its address, answered with an error.
+// It is asked by its number, never by that name: in a container the name can mean ::1 to one of the two and 127.0.0.1 to
+// the other, and they never meet. Only PORT is open to the outside.
 const dir = join(apps, serve === 'site' ? 'site' : 'console');
-const next = spawn(process.execPath, [join(dir, 'node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-p', String(inside), '-H', here], { cwd: dir, stdio: 'inherit', env: { ...process.env, PORT: String(inside) } });
+const next = spawn(process.execPath, [join(dir, 'node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-p', String(inside)], { cwd: dir, stdio: 'inherit', env: { ...process.env, PORT: String(inside) } });
 // Without it half the address is gone: stop, and the host starts a whole one.
 next.on('exit', (code) => process.exit(code || 1));
 for (const s of ['SIGTERM', 'SIGINT'] as const)
@@ -22,7 +23,7 @@ for (const s of ['SIGTERM', 'SIGINT'] as const)
     next.kill(s);
     process.exit(0);
   });
-const local = `http://${here}:${inside}`;
+const local = `http://127.0.0.1:${inside}`;
 const server = edge({ serve, api, console: local, site: local, files: join(apps, 'app', 'dist'), password: process.env.YUHSHI_PRIVATE_PASSWORD || null, links: addresses.items.appLinks, h2c: process.env.YUHSHI_H2C === '1' });
 // Asked for only once the Next.js server answers, so nobody meets a half-open door.
 for (let i = 0; i < 120; i++) {
