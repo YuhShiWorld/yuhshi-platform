@@ -117,11 +117,11 @@ export async function sweepShares(ctx: Pick<AppContext, 'db' | 'now'>): Promise<
 /** A bank took the payment back: its shares end. What was sent to a partner stays theirs, and YuhShi bears it (`kept`). */
 export async function undoShares(tx: Db, orderId: string, kept: Map<string, number>): Promise<void> {
   await tx.query("UPDATE partner_shares SET state = 'dropped' WHERE order_id = $1 AND state = 'waiting'", [orderId]);
-  for (const r of await tx.query<{ user_id: string; n: number | string }>("SELECT user_id, sum(amount_minor) AS n FROM pay_seller_credits WHERE order_id = $1 AND part <> '' AND status IN ('paying', 'paid') GROUP BY user_id", [orderId])) {
+  for (const r of await tx.query<{ user_id: string; n: number | string }>("SELECT user_id, sum(amount_minor) AS n FROM pay_seller_credits WHERE order_id = $1 AND (part = 'partner' OR part LIKE 'ads-%') AND status IN ('paying', 'paid') GROUP BY user_id", [orderId])) {
     const account = accountName('user', 'ready', r.user_id);
     kept.set(account, (kept.get(account) ?? 0) + Number(r.n));
   }
-  await tx.query("UPDATE pay_seller_credits SET status = 'back' WHERE order_id = $1 AND part <> '' AND status IN ('ready', 'asked-back')", [orderId]);
+  await tx.query("UPDATE pay_seller_credits SET status = 'back' WHERE order_id = $1 AND (part = 'partner' OR part LIKE 'ads-%') AND status IN ('ready', 'asked-back')", [orderId]);
 }
 
 /** Their first payment for this has happened, or a link still waits for it: what the customer is told, and can end. */

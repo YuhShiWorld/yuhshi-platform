@@ -1,11 +1,12 @@
 /** YuhAds like Facebook's, YuhShi's own way (owner, 2026-12-25: "Approved", "All Ads formats from day 1"; registers/ads.v1.json): campaigns, every kind and place, schedules, tests, lead forms, conversations, saved ads, the Ads Library and in-stream ads. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
-import { newId } from '@yuhshi/contracts';
+import { accountName, newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { encodePng } from '@yuhshi/scan';
 import { creditCreators, decideTests, sweepAds } from '../src/ads';
+import { keepClaim } from '../src/bank-claims';
 import { ads as R, adFormat, adPlaces, betterOf, evenSplit, formatsAt, formatsForGoal, instreamBreaks, paysFor, placesOf, roundReach, scheduleAllows, shapeAt, yarnAdDue, adGoals, isAdFormat } from '@yuhshi/registers/ads';
 import type { PageResponse } from '../src/safe-fetch';
 import { buildServer, type AppContext } from '../src/server';
@@ -16,7 +17,7 @@ let mail: TestEmailProvider;
 let pay: TestPaymentsProvider;
 let clock: Date;
 let pages: Record<string, string>;
-const ctx = () => ({ db, now: () => clock, providers: { payments: pay, email: mail }, environment: 'test', siteOrigin: 'https://yuhshi.com', pageFetch: fetchPage, files: { remove: async () => undefined } }) as unknown as AppContext;
+const ctx = () => ({ db, now: () => clock, providers: { payments: pay, email: mail }, environment: 'test', siteOrigin: 'https://yuhshi.com', pageFetch: fetchPage, files: { remove: async () => undefined }, vault: { get: async () => null } }) as unknown as AppContext;
 const fetchPage = async (url: string): Promise<PageResponse> => {
   const html = pages[url];
   if (html === undefined) throw new Error('no page');
@@ -443,6 +444,26 @@ describe('YuhYarns and in-stream ads', () => {
     expect(await creditCreators(ctx())).toBe(1);
     expect((await db.query<{ amount_minor: number; status: string }>('SELECT amount_minor, status FROM pay_seller_credits WHERE user_id = $1', [creator.userId]))[0]).toMatchObject({ amount_minor: 3, status: 'ready' });
     expect(Number((await db.query<{ milli: string }>('SELECT milli FROM ad_earnings WHERE creator_id = $1', [creator.userId]))[0]!.milli)).toBe(300);
+    expect(await creditCreators(ctx())).toBe(0);
+    // The next month adds to what was left of a cent, also when the first part has already gone to them.
+    await db.query("UPDATE pay_seller_credits SET status = 'paid' WHERE user_id = $1", [creator.userId]);
+    await db.query('UPDATE ad_earnings SET milli = milli + 1800 WHERE creator_id = $1', [creator.userId]);
+    clock = new Date('2027-02-01T08:00:00.000Z');
+    expect(await creditCreators(ctx())).toBe(1);
+    const credits = () => db.query<{ n: number; status: string }>('SELECT amount_minor AS n, status FROM pay_seller_credits WHERE user_id = $1 ORDER BY at', [creator.userId]);
+    expect(await credits()).toEqual([{ n: 3, status: 'paid' }, { n: 2, status: 'ready' }]);
+    // A bank takes the business's payment back: the ads were shown, so everything the creator earned stays theirs.
+    await db.query('INSERT INTO ad_earnings (creator_id, order_id, month, milli) SELECT $1, order_id, $2::date, 4000 FROM ad_earnings WHERE creator_id = $1 LIMIT 1 ON CONFLICT (creator_id, order_id, month) DO UPDATE SET milli = ad_earnings.milli + 4000', [creator.userId, '2027-02-01']);
+    if (!(await db.query('SELECT 1 FROM ad_earnings')).length) await db.query("INSERT INTO ad_earnings (creator_id, order_id, month, milli) SELECT $1, order_id, '2027-02-01', 4000 FROM ad_money LIMIT 1", [creator.userId]);
+    const ref = (await db.query<{ r: string }>('SELECT o.partner_ref AS r FROM pay_orders o JOIN pay_seller_credits c ON c.order_id = o.id LIMIT 1'))[0]!.r;
+    clock = new Date('2027-02-03T08:00:00.000Z');
+    await keepClaim(ctx(), { ref: 'test:claim', paymentRef: ref, amount: null, state: 'answer', reason: 'fraud', asking: true, answerBy: null });
+    expect((await credits()).map((c) => c.status)).toEqual(['paid', 'asked-back']);
+    await keepClaim(ctx(), { ref: 'test:claim', paymentRef: ref, amount: null, state: 'lost', reason: 'fraud', asking: false, answerBy: null });
+    await sweepAds(ctx());
+    expect(await credits()).toEqual([{ n: 3, status: 'paid' }, { n: 2, status: 'ready' }, { n: 4, status: 'ready' }]);
+    expect(await db.query('SELECT 1 FROM ad_earnings')).toEqual([]);
+    expect((await db.query<{ account: string; n: string }>('SELECT account, sum(amount_minor) AS n FROM pay_ledger GROUP BY account HAVING sum(amount_minor) <> 0 ORDER BY account')).map((r) => [r.account, Number(r.n)])).toEqual([[accountName('user', 'ready', creator.userId), -9], [accountName('yuhshi', 'card-losses'), 9]]);
   });
 });
 
