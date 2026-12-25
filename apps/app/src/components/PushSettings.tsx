@@ -2,7 +2,7 @@
  * Settings › Notifications, first part (registers/push.v1.json; build session M1): alerts on this device, quiet hours,
  * names in alerts, the hour of the Keep up round-up and a holiday from Keep up news. What cannot work here says why.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { CALLS_QUIET, NOTICE_MODES, type CallsQuiet, type NoticeMode } from '@yuhshi/registers/notice';
 import { push as P, type PushPrefs } from '@yuhshi/registers/push';
@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
+import { onAllowedChange } from '../alert-health';
 import { AlertHealth } from './AlertHealth';
 import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { setRingPrefs } from '../tones/ring-prefs';
@@ -42,6 +43,10 @@ export function usePush() {
     else setProblem(w.t('notifications.needsConnection'));
   }, [session, w]);
   useEffect(() => void load(), [load]);
+  // Allowed or blocked in the browser or the phone meanwhile: only that is looked at, so a choice being made here stays.
+  const known = useRef(state);
+  known.current = state;
+  useEffect(() => onAllowedChange(() => void pushState().then((s) => known.current !== null && s !== known.current && void load())), [load]);
   const here = data?.devices.find((d) => d.here) ?? null;
   // Alerts are on here: known on this device, so it can say so once if the phone or browser takes them away.
   const works = state === 'on' && !!here;

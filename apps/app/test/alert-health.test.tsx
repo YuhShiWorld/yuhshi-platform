@@ -72,6 +72,17 @@ describe('Do alerts reach this device?', () => {
     await screen.findByTestId(/^fix-blocked-/);
     expect(screen.queryByTestId('health-send')).toBeNull();
   });
+  it('notices that alerts were blocked or allowed beside the address, without a reload', async () => {
+    open('/settings/notifications');
+    fireEvent.click(await screen.findByTestId('push-health'));
+    await screen.findByTestId('health-reach');
+    state = 'blocked';
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await screen.findByTestId(/^fix-blocked-/);
+    state = 'on';
+    act(() => void window.dispatchEvent(new Event('focus')));
+    await screen.findByTestId('health-send');
+  });
   it('has words for every step', () => {
     const words = en as Record<string, string>;
     for (const kind of ['blocked', 'notSeen'] as const) for (const [way, p] of Object.entries(N.health[kind])) p.forEach((_, i) => expect(words[`health.${kind}.${way}.${i + 1}`], `${way} ${i + 1}`).toBeTruthy());

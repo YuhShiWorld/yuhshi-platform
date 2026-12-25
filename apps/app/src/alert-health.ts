@@ -17,5 +17,25 @@ export function fixHere(): { blocked: BlockedWay; notSeen: NotSeenWay } {
   if (fixed) return fixed;
   return typeof navigator === 'undefined' ? { blocked: 'other', notSeen: 'computer' } : fixFor(navigator.userAgent, navigator.maxTouchPoints);
 }
+/** Allowed or blocked somewhere else: in the box beside the address the page stays in view, so coming back isn't enough. */
+export function onAllowedChange(tell: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  let over = false;
+  let status: PermissionStatus | null = null;
+  void navigator.permissions?.query?.({ name: 'notifications' }).then((s) => {
+    if (over) return;
+    status = s;
+    s.addEventListener?.('change', tell);
+  }).catch(() => undefined);
+  // Browsers that don't tell: the page gets the focus back when that box closes.
+  window.addEventListener('focus', tell);
+  document.addEventListener('visibilitychange', tell);
+  return () => {
+    over = true;
+    status?.removeEventListener?.('change', tell);
+    window.removeEventListener('focus', tell);
+    document.removeEventListener('visibilitychange', tell);
+  };
+}
 /** A browser doesn't say whether the device saves battery. */
 export const savesBattery = async (): Promise<boolean> => (globalThis as { __yuhSaving?: boolean }).__yuhSaving === true;

@@ -4,12 +4,12 @@
  * picture of where to look, drawn by YuhShi and never a copy of anyone's screen.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { fixPictures, notice as N, type FixPicture } from '@yuhshi/registers/notice';
 import { borderWidth, iconSize, radius, space } from '@yuhshi/tokens';
 import { Button, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
-import { fixHere, onTestCame, savesBattery } from '../alert-health';
+import { fixHere, onAllowedChange, onTestCame, savesBattery } from '../alert-health';
 import { useApp } from '../context';
 import { canOpenSettings, openSettings } from '../media-door';
 import { useOnce } from '../use-once';
@@ -106,17 +106,8 @@ export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeo
     if (r.ok) setFacts(r.data);
   }, [session, w]);
   useEffect(() => void load(), [load, state]);
-  // Back from the settings: everything is looked at again by itself.
-  const redo = useRef(again);
-  redo.current = again;
-  useEffect(() => {
-    const s = AppState.addEventListener('change', (x) => {
-      if (x !== 'active') return;
-      redo.current();
-      void load();
-    });
-    return () => s.remove();
-  }, [load]);
+  // Back from the settings: usePush looks again by itself; what else can have changed is looked at here.
+  useEffect(() => onAllowedChange(() => void load()), [load]);
   useEffect(() => {
     const off = onTestCame(() => {
       clearTimeout(waiting.current);
