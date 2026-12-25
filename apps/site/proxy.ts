@@ -15,6 +15,9 @@ export async function proxy(request: NextRequest) {
     const r = await publicFetch(`/v1/public/blog/posts/${post[1]}`);
     if (r?.status === 410) return gone();
   }
+  // So do an open role and a newsroom story that were taken down (registers/company-pages.v1.json).
+  const page = /^(?:\/[a-z]{2,3}(?:-[a-z]{2,4})?)?\/(careers|newsroom)\/([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(url.pathname);
+  if (page && (await publicFetch(`/v1/public/${page[1]}/${page[2]}`))?.status === 410) return gone();
   const step = stepFor(url.pathname, url.search, preferredLanguage(request.headers.get('accept-language')));
   if (!step) return NextResponse.next();
   if ('redirect' in step) return NextResponse.redirect(new URL(step.redirect, url), step.status);

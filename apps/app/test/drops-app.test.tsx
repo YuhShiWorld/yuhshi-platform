@@ -74,7 +74,7 @@ describe('recording on this phone', () => {
 
   it('records MP4 where the browser can, otherwise WebM, and nothing where it cannot', () => {
     expect(recordTypes((t) => t.startsWith('video/webm'))).toEqual({ clear: 'video/webm;codecs=vp9,opus', cover: 'video/webm;codecs=vp9' });
-    expect(recordTypes((t) => t.startsWith('video/mp4'))!.clear).toBe('video/mp4;codecs=avc1,mp4a');
+    expect(recordTypes((t) => t.startsWith('video/mp4'))!.clear).toBe('video/mp4;codecs=avc1.640028,mp4a.40.2');
     expect(recordTypes(() => false)).toBeNull();
   });
 

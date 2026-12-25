@@ -1,0 +1,21 @@
+/* About, careers, newsroom and the safety centre, on top of learn.module.css's one column. */
+.page { max-width: 48rem; }
+/* The one column already sets the space between parts. */
+.page > section { margin-block: 0; }
+.page > section:not(:first-of-type) { margin-block-start: var(--yh-space-md); }
+.page a:not(:global(.button)) { color: var(--yh-text-link); }
+.big { font-size: var(--yh-type-heading-section-size); line-height: 1.4; font-weight: 600; text-wrap: balance; }
+.pair { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.pair > li { min-width: 0; align-content: start; }
+.facts { display: grid; gap: var(--yh-space-xs) var(--yh-space-xl); margin: 0; }
+.steps { display: grid; gap: var(--yh-space-sm); }
+.numbers { list-style: none; padding: 0; margin-block: 0 var(--yh-space-lg); display: grid; gap: var(--yh-space-md); }
+.numbers a { display: inline-flex; align-items: center; min-height: var(--yh-control-height); font-weight: 600; }
+.numbers p { margin: 0; }
+.logos { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.logos > li { min-width: 0; display: grid; gap: var(--yh-space-sm); align-content: start; }
+/* Each logo stands on the background it is made for, whatever the reader's theme. */
+.stage { display: grid; place-items: center; min-height: 9rem; padding: var(--yh-space-xl); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); }
+.stage img { max-width: 100%; height: auto; }
+.links { display: flex; flex-wrap: wrap; gap: 0 var(--yh-space-lg); }
+.links a { display: inline-flex; align-items: center; min-height: var(--yh-control-height); }

@@ -192,13 +192,15 @@
    "id": "screen",
    "icon": "share",
    "ask": "optional",
-   "for": "Showing your screen in a call or lesson",
-   "when": "Every time, by the phone or browser",
+   "for": "Showing your screen in a YuhGo, a G-YuhGo, or on stage in YuhEvents and YuhSpace rooms (registers/calls.v1.json screenShare)",
+   "when": "Every time, by the browser, after YuhShi says what the others will see",
    "without": "Describe it or send a picture",
    "android": [],
    "ios": {},
-   "web": [],
-   "waitsFor": "screen sharing itself, which is not built yet"
+   "web": [
+    "display-capture"
+   ],
+   "waitsFor": "the phone builds: showing a screen from the iPhone and Android apps (ReplayKit, MediaProjection)"
   },
   {
    "id": "location",
@@ -299,6 +301,7 @@
   "app": [
    "camera",
    "microphone",
+   "display-capture",
    "picture-in-picture",
    "publickey-credentials-get",
    "publickey-credentials-create"

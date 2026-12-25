@@ -2,7 +2,8 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { words as wordsIn } from '@yuhshi/i18n';
-import { assistAnswers, support as S, teamFor } from '@yuhshi/registers/support';
+import { isCountryCode } from '@yuhshi/geo';
+import { aboutKey, aboutOf, assistAnswers, mayBackUp, routeOf, support as S, teamFor } from '@yuhshi/registers/support';
 import { wordVerdict } from '../blocked-words';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
@@ -18,8 +19,8 @@ export const SUPPORT_ROLE = 'support';
 export type Purpose = 'helper' | 'specialist' | 'senior';
 export type EventKind = (typeof S.changes.kinds)[number] | (typeof S.changes.staffOnly)[number];
 type Q = Pick<Db, 'query'>;
-type Helper = { staff_id: string; name: string | null; langs: string[]; teams: string[]; lead: boolean; max_chats: number; status: string; seen_at: string | Date | null; free_since: string | Date | null; rest_until: string | Date | null; misses: number };
-export type LiveCase = { id: string; user_id: string | null; topic: string; lang: string; urgent: boolean; state: string; team: string | null; taken_by: string | null; live: boolean; with_ids: string[]; avoid: string[]; merged_into: string | null };
+type Helper = { staff_id: string; name: string | null; langs: string[]; teams: string[]; lead: boolean; max_chats: number; status: string; seen_at: string | Date | null; free_since: string | Date | null; rest_until: string | Date | null; misses: number; services: string[]; places: string[] };
+export type LiveCase = { id: string; user_id: string | null; topic: string; lang: string; urgent: boolean; state: string; team: string | null; taken_by: string | null; live: boolean; with_ids: string[]; avoid: string[]; merged_into: string | null; service: string | null; area: string | null; fast: boolean; item: { title: string; number: string | null; state: string } | null; details: Record<string, string> };
 type Want = { case_id: string; purpose: Purpose; team: string; since: string | Date; front: boolean; only_to: string | null; from_staff: string | null; prefer: string | null; skipped: string[]; skipped_at: string | Date | null; offered_to: string | null; offered_at: string | Date | null };
 
 const DAY = 86_400_000;
@@ -45,7 +46,7 @@ export async function want(db: Q, now: Date, c: LiveCase, purpose: Purpose, o: {
   await db.query(
     `INSERT INTO support_wants (case_id, purpose, team, since, front, only_to, from_staff, prefer, skipped, skipped_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $4)
      ON CONFLICT (case_id, purpose) DO UPDATE SET team = EXCLUDED.team, front = support_wants.front OR EXCLUDED.front, only_to = EXCLUDED.only_to, from_staff = EXCLUDED.from_staff, skipped = EXCLUDED.skipped, offered_to = NULL, offered_at = NULL`,
-    [c.id, purpose, o.team ?? c.team ?? teamFor(c.topic, c.urgent), now.toISOString(), o.front ?? false, o.onlyTo ?? null, o.from ?? null, before, o.skip ?? []]);
+    [c.id, purpose, o.team ?? (c.urgent && purpose === 'helper' ? 'safety' : c.team) ?? teamFor(c.topic, c.urgent), now.toISOString(), o.front ?? false, o.onlyTo ?? null, o.from ?? null, before, o.skip ?? []]);
 }
 export const unwant = (db: Q, caseId: string) => db.query('DELETE FROM support_wants WHERE case_id = $1', [caseId]);
 
@@ -144,8 +145,8 @@ export async function assignSupport(ctx: AppContext): Promise<{ offered: number 
     // Out of time (L36): a senior helper, by itself, once for each wait.
     for (const c of await tx.query<LiveCase>(
       `SELECT c.* FROM support_cases c WHERE c.state = 'open' AND c.merged_into IS NULL AND c.raised_at IS NULL
-         AND (SELECT min(m.at) FROM support_messages m WHERE m.case_id = c.id AND m.staff_id IS NULL AND m.at > COALESCE((SELECT max(s.at) FROM support_messages s WHERE s.case_id = c.id AND s.staff_id IS NOT NULL), '-infinity')) < CASE WHEN c.urgent THEN $1::timestamptz ELSE $2::timestamptz END`,
-      [ago(now, A.levels.dangerHours * 3_600_000), ago(now, A.levels.hours * 3_600_000)])) {
+         AND (SELECT min(m.at) FROM support_messages m WHERE m.case_id = c.id AND m.staff_id IS NULL AND m.at > COALESCE((SELECT max(s.at) FROM support_messages s WHERE s.case_id = c.id AND s.staff_id IS NOT NULL), '-infinity')) < CASE WHEN c.urgent THEN $1::timestamptz WHEN c.fast THEN $3::timestamptz ELSE $2::timestamptz END`,
+      [ago(now, A.levels.dangerHours * 3_600_000), ago(now, A.levels.hours * 3_600_000), ago(now, S.routing.fast.hours * 3_600_000)])) {
       await tx.query('UPDATE support_cases SET raised_at = $2 WHERE id = $1', [c.id, at]);
       await want(tx, now, c, 'senior', { front: true });
     }
@@ -155,7 +156,7 @@ export async function assignSupport(ctx: AppContext): Promise<{ offered: number 
     const helpers = await tx.query<Helper>("SELECT * FROM support_helpers WHERE status <> 'away'");
     const wants = await tx.query<Want & LiveCase & { last: string | null }>(
       `SELECT c.*, w.*, (SELECT kind FROM support_events e WHERE e.case_id = c.id AND e.kind <> ALL($1) ORDER BY e.at DESC, e.id DESC LIMIT 1) AS last
-         FROM support_wants w JOIN support_cases c ON c.id = w.case_id WHERE c.merged_into IS NULL ORDER BY c.urgent DESC, w.front DESC, w.since, w.case_id`, [S.changes.staffOnly]);
+         FROM support_wants w JOIN support_cases c ON c.id = w.case_id WHERE c.merged_into IS NULL ORDER BY c.urgent DESC, w.front DESC, c.fast DESC, w.since, w.case_id`, [S.changes.staffOnly]);
     // What each helper has: their chats, the ones they joined and the one ringing now. One about danger is all they have.
     const load = new Map(helpers.map((h) => [h.staff_id, 0]));
     const add = (id: string | null, urgent: boolean) => id && load.has(id) && load.set(id, load.get(id)! + (urgent ? A.maxChats : 1));
@@ -166,6 +167,14 @@ export async function assignSupport(ctx: AppContext): Promise<{ offered: number 
     if (people.length && helpers.length)
       for (const r of await tx.query<{ a: string; b: string }>("SELECT blocker_id AS a, blocked_id AS b FROM blocks WHERE blocker_id = ANY($1) OR blocked_id = ANY($1) UNION SELECT reporter_id, target_id FROM reports WHERE target_id IS NOT NULL AND (reporter_id = ANY($1) OR target_id = ANY($1))", [people]))
         for (const [x, y] of [[r.a, r.b], [r.b, r.a]] as const) apart.set(x, (apart.get(x) ?? new Set()).add(y));
+    // Where leads send an area (support_routes); its backup helps when the team can't (routing.backup).
+    const routes = new Map((await tx.query<{ service: string; area: string; team: string; backup: string | null }>('SELECT service, area, team, backup FROM support_routes')).map((r) => [`${r.service}/${r.area}`, r]));
+    const backupOf = (w: Want & LiveCase) => {
+      if (w.purpose !== 'helper' || w.from_staff || w.only_to || w.urgent || !mayBackUp(w.team)) return null;
+      const about = aboutOf(`${w.service}/${w.area}`);
+      const r = about && routeOf(about, false, routes.get(aboutKey(about)));
+      return r?.team === w.team ? r.backup : ((S.routing.backup.teams as Record<string, string>)[w.team] ?? null);
+    };
     let offered = 0;
     let ahead = false;
     for (const w of wants) {
@@ -175,13 +184,19 @@ export async function assignSupport(ctx: AppContext): Promise<{ offered: number 
       let fit = helpers.filter((h) => may(h) && (w.only_to === h.staff_id || inTeam(h, w.team)));
       // Nobody waits in danger because one team isn't here.
       if (!fit.length && (w.urgent || w.team === 'safety') && w.purpose === 'helper') fit = helpers.filter(may);
+      // The backup team: when nobody of the team is here, or none of them has had room for a while.
+      const own = new Set(fit.map((h) => h.staff_id));
+      const backup = backupOf(w);
+      if (backup && (!fit.some((h) => h.status === 'here') || ms(w.since) <= now.getTime() - S.routing.backup.afterMinutes * 60_000)) fit = helpers.filter((h) => may(h) && (own.has(h.staff_id) || h.teams.includes(backup)));
       const here = fit.filter((h) => h.status === 'here');
       // Everyone here has let it go: they are asked again after a while rather than never.
       let skipped = w.skipped;
       if (here.length && here.every((h) => skipped.includes(h.staff_id)) && ms(w.skipped_at) <= now.getTime() - A.againAfterSeconds * 1000) skipped = [];
       const free = here.filter((h) => !skipped.includes(h.staff_id) && ms(h.rest_until) <= now.getTime() && load.get(h.staff_id)! < (w.urgent ? A.maxChats : h.max_chats));
+      // Who knows the service and the country comes after the language (routing.pick). Neither moves the person in the queue.
+      const knows = (h: Helper) => (w.service && h.services.includes(w.service) ? 2 : 0) + (w.details.country && h.places.includes(w.details.country) ? 1 : 0);
       const best = free.sort((a, b) =>
-        Number(b.staff_id === w.prefer) - Number(a.staff_id === w.prefer) || Number(b.langs.includes(w.lang)) - Number(a.langs.includes(w.lang)) || load.get(a.staff_id)! - load.get(b.staff_id)! || ms(a.free_since) - ms(b.free_since) || a.staff_id.localeCompare(b.staff_id))[0];
+        Number(b.staff_id === w.prefer) - Number(a.staff_id === w.prefer) || Number(own.has(b.staff_id)) - Number(own.has(a.staff_id)) || Number(b.langs.includes(w.lang)) - Number(a.langs.includes(w.lang)) || knows(b) - knows(a) || load.get(a.staff_id)! - load.get(b.staff_id)! || ms(a.free_since) - ms(b.free_since) || a.staff_id.localeCompare(b.staff_id))[0];
       // What the person is told while they wait for their first or next helper; a transfer keeps its own line.
       const tells = w.purpose === 'helper' && !w.from_staff;
       if (best) {
@@ -272,7 +287,7 @@ export function supportLiveModule(ctx: AppContext) {
       const rings = await db.query<Want & LiveCase & { number: string }>('SELECT c.*, w.* FROM support_wants w JOIN support_cases c ON c.id = w.case_id WHERE w.offered_to = $1 ORDER BY w.offered_at', [staff]);
       const offers = [];
       for (const w of rings) offers.push({
-        id: w.case_id, purpose: w.purpose, team: w.team, topic: w.topic, lang: w.lang, urgent: w.urgent, signedIn: w.user_id !== null, from: await helperName(db, w.from_staff),
+        id: w.case_id, purpose: w.purpose, team: w.team, topic: w.topic, service: w.service, area: w.area, item: w.item, country: w.details.country ?? null, fast: w.fast, lang: w.lang, urgent: w.urgent, signedIn: w.user_id !== null, from: await helperName(db, w.from_staff),
         speaks: h.langs.includes(w.lang), again: w.prefer === staff, waited: Math.max(0, Math.round((now.getTime() - ms(w.since)) / 60_000)), left: Math.max(0, A.acceptSeconds - Math.floor((now.getTime() - ms(w.offered_at)) / 1000)),
         note: w.from_staff ? ((await db.query<{ words: string }>('SELECT words FROM support_notes WHERE case_id = $1 AND staff_id = $2 ORDER BY at DESC, id DESC LIMIT 1', [w.case_id, w.from_staff]))[0]?.words ?? null) : null,
         assist: assistReads(await words(w.case_id), w.lang), tried: await triedOf(db, w.case_id),
@@ -281,22 +296,22 @@ export function supportLiveModule(ctx: AppContext) {
       const others = await db.query<Helper & { load: number }>("SELECT h.*, (SELECT count(*)::int FROM support_cases c WHERE c.live AND c.state <> 'closed' AND (c.taken_by = h.staff_id OR h.staff_id = ANY(c.with_ids))) AS load FROM support_helpers h ORDER BY lower(h.name) NULLS LAST, h.staff_id");
       const lead = h.lead
         ? {
-            waiting: (await db.query<Want & LiveCase & { number: string }>('SELECT c.*, w.* FROM support_wants w JOIN support_cases c ON c.id = w.case_id ORDER BY c.urgent DESC, w.front DESC, w.since LIMIT 100')).map((w) => {
+            waiting: (await db.query<Want & LiveCase & { number: string }>('SELECT c.*, w.* FROM support_wants w JOIN support_cases c ON c.id = w.case_id ORDER BY c.urgent DESC, w.front DESC, c.fast DESC, w.since LIMIT 100')).map((w) => {
               const waited = Math.max(0, Math.round((now.getTime() - ms(w.since)) / 60_000));
-              return { id: w.case_id, number: w.number, topic: w.topic, team: w.team, lang: w.lang, purpose: w.purpose, urgent: w.urgent, waited, close: waited >= (w.urgent ? A.levels.dangerHours : A.levels.hours) * 60 * A.levels.remindShare };
+              return { id: w.case_id, number: w.number, topic: w.topic, service: w.service, area: w.area, team: w.team, lang: w.lang, purpose: w.purpose, urgent: w.urgent, fast: w.fast, waited, close: waited >= (w.urgent ? A.levels.dangerHours : w.fast ? S.routing.fast.hours : A.levels.hours) * 60 * A.levels.remindShare };
             }),
-            faults: await db.query<{ topic: string; n: number }>('SELECT topic, count(*)::int AS n FROM support_cases WHERE created_at > $1 GROUP BY topic HAVING count(*) >= $2 ORDER BY n DESC', [ago(now, A.faults.withinMinutes * 60_000), A.faults.casesFrom]),
+            faults: await db.query<{ topic: string; n: number }>("SELECT COALESCE(service || '/' || area, topic) AS topic, count(*)::int AS n FROM support_cases WHERE created_at > $1 GROUP BY 1 HAVING count(*) >= $2 ORDER BY n DESC", [ago(now, A.faults.withinMinutes * 60_000), A.faults.casesFrom]),
           }
         : null;
       return reply.send({
-        ok: true, me: { name: h.name, langs: h.langs, teams: h.teams, lead: h.lead, max: h.max_chats, status: h.status, resting: ms(h.rest_until) > now.getTime() }, offers,
-        chats: chats.map((c) => ({ id: c.id, number: c.number, topic: c.topic, urgent: c.urgent, unread: c.unread, mine: c.taken_by === staff })),
+        ok: true, me: { name: h.name, langs: h.langs, teams: h.teams, services: h.services, places: h.places, lead: h.lead, max: h.max_chats, status: h.status, resting: ms(h.rest_until) > now.getTime() }, offers,
+        chats: chats.map((c) => ({ id: c.id, number: c.number, topic: c.topic, service: c.service, area: c.area, urgent: c.urgent, unread: c.unread, mine: c.taken_by === staff })),
         helpers: others.map((o) => ({ id: o.staff_id, you: o.staff_id === staff, name: o.name, status: o.status, load: o.load, max: o.max_chats, langs: o.langs, teams: o.teams, lead: o.lead })),
         known: (await db.query<{ topic: string }>('SELECT topic FROM support_known ORDER BY topic')).map((k) => k.topic), lead,
       });
     });
     // Here, Finishing, On a break or Away; and my name, languages and how many chats at once.
-    app.post<{ Body: { status?: unknown; name?: unknown; langs?: unknown; max?: unknown } }>('/internal/v1/support/me', async (req, reply) => {
+    app.post<{ Body: { status?: unknown; name?: unknown; langs?: unknown; max?: unknown; services?: unknown; places?: unknown } }>('/internal/v1/support/me', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, SUPPORT_ROLE);
       if (!staff) return reply;
       const h = await me(staff);
@@ -307,11 +322,13 @@ export function supportLiveModule(ctx: AppContext) {
         if (!name) return fail(reply, 'invalid', `Use a first name or a work name: letters only, up to ${S.changes.name.maxChars}.`, { field: 'name' });
       }
       const langs = Array.isArray(b.langs) ? [...new Set(b.langs.filter((l): l is string => typeof l === 'string' && /^[a-z]{2,3}$/.test(l)))].slice(0, 20) : h.langs;
+      const services = Array.isArray(b.services) ? S.routing.services.map((s) => s.id).filter((s) => (b.services as unknown[]).includes(s)) : h.services;
+      const places = Array.isArray(b.places) ? [...new Set(b.places.filter((p): p is string => typeof p === 'string' && isCountryCode(p)))].slice(0, 20) : h.places;
       const max = Number.isInteger(b.max) && (b.max as number) >= 1 && (b.max as number) <= A.maxChats ? (b.max as number) : h.max_chats;
       const status = A.statuses.includes(b.status as string) ? (b.status as string) : h.status;
       if (status !== 'away' && !name) return fail(reply, 'invalid', 'Choose the name people see before you go live.', { field: 'name' });
       const now = ctx.now().toISOString();
-      await db.query("UPDATE support_helpers SET name = $2, langs = $3, max_chats = $4, status = $5, seen_at = CASE WHEN $5 = 'away' THEN seen_at ELSE $6::timestamptz END, free_since = CASE WHEN $5 = 'here' THEN COALESCE(free_since, $6::timestamptz) ELSE NULL END, misses = CASE WHEN status <> $5 THEN 0 ELSE misses END, rest_until = CASE WHEN $5 = 'here' AND status = 'break' THEN NULL ELSE rest_until END WHERE staff_id = $1", [staff, name, langs, max, status, now]);
+      await db.query("UPDATE support_helpers SET name = $2, langs = $3, services = $7, places = $8, max_chats = $4, status = $5, seen_at = CASE WHEN $5 = 'away' THEN seen_at ELSE $6::timestamptz END, free_since = CASE WHEN $5 = 'here' THEN COALESCE(free_since, $6::timestamptz) ELSE NULL END, misses = CASE WHEN status <> $5 THEN 0 ELSE misses END, rest_until = CASE WHEN $5 = 'here' AND status = 'break' THEN NULL ELSE rest_until END WHERE staff_id = $1", [staff, name, langs, max, status, now, services, places]);
       if (status === 'away' && h.status !== 'away') await db.transaction(async (tx) => { await lock(tx); await letGo(tx, ctx.now(), { staff_id: staff, name }, 'left'); });
       await assignSupport(ctx);
       return reply.send({ ok: true, status });
@@ -335,7 +352,7 @@ export function supportLiveModule(ctx: AppContext) {
       const staff = await requireStaffRole(ctx, req, reply, SUPPORT_ROLE);
       if (!staff) return reply;
       if (!(await me(staff)).lead) return fail(reply, 'forbidden', 'Only a lead can show this line.');
-      if (typeof req.body?.topic !== 'string' || !S.topics.includes(req.body.topic)) return fail(reply, 'invalid', 'Choose the topic.', { field: 'topic' });
+      if (typeof req.body?.topic !== 'string' || !(S.topics.includes(req.body.topic) || aboutOf(req.body.topic))) return fail(reply, 'invalid', 'Choose the topic.', { field: 'topic' });
       if (req.body.on === true) await db.query('INSERT INTO support_known (topic, staff_id, at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [req.body.topic, staff, ctx.now().toISOString()]);
       else await db.query('DELETE FROM support_known WHERE topic = $1', [req.body.topic]);
       return reply.send({ ok: true });

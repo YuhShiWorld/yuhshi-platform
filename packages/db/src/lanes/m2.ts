@@ -274,7 +274,7 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
       CREATE FUNCTION continue_tell() RETURNS trigger AS $$
       BEGIN
         IF OLD.ended_at IS NULL THEN
-          INSERT INTO continue_logouts (id, client_id, sub, next_at, created_at) VALUES ('cvl_' || md5(random()::text || clock_timestamp()::text), OLD.client_id, OLD.sub, now(), now());
+          INSERT INTO continue_logouts (id, client_id, sub, next_at, created_at) VALUES ('cvl_' || md5(random()::text || clock_timestamp()::text), OLD.client_id, OLD.sub, 'epoch', now());
         END IF;
         RETURN OLD;
       END $$ LANGUAGE plpgsql;
@@ -292,6 +292,58 @@ export const m2Migrations: Array<{ id: string; sql: string }> = [
         staff_id    text        NOT NULL,
         what        text        NOT NULL,
         at          timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    // Music from partners (registers/music.v1.json): tracks handed out, the partner's download links while they last,
+    // what to tell the partner (a code per person, never an id), the track each posted video carries, and Pixabay tracks
+    // staff picked.
+    id: 'm2_009_music',
+    sql: `
+      CREATE TABLE music_seen (
+        key        text        PRIMARY KEY,
+        source     text        NOT NULL,
+        title      text        NOT NULL,
+        artists    jsonb       NOT NULL DEFAULT '[]',
+        seconds    integer     NOT NULL,
+        mood       text,
+        cover      text,
+        explicit   boolean     NOT NULL DEFAULT false,
+        at         timestamptz NOT NULL
+      );
+      CREATE TABLE music_links (
+        key        text        PRIMARY KEY,
+        url        text        NOT NULL,
+        expires_at timestamptz NOT NULL
+      );
+      CREATE TABLE music_events (
+        id         text        PRIMARY KEY,
+        customer   text        NOT NULL,
+        track_id   text        NOT NULL,
+        kind       text        NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE TABLE music_uses (
+        video_id   text        PRIMARY KEY,
+        track_key  text        NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX music_uses_track ON music_uses (track_key);
+      CREATE TABLE music_picked (
+        key         text        PRIMARY KEY,
+        title       text        NOT NULL,
+        artists     jsonb       NOT NULL DEFAULT '[]',
+        seconds     integer     NOT NULL,
+        mood        text,
+        page_url    text        NOT NULL,
+        file_key    text        NOT NULL,
+        state       text        NOT NULL,
+        added_by    text        NOT NULL,
+        approved_by text,
+        down_why    text,
+        created_at  timestamptz NOT NULL,
+        decided_at  timestamptz
       );
     `,
   },

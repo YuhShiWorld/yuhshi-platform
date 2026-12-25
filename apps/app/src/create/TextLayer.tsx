@@ -13,11 +13,12 @@
  * a change is one step in the editor's history, taken when the finger lets go.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Platform, Text as RNText, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Image, PanResponder, Platform, Text as RNText, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { brand, cinemaDark, iconSize, parts, space } from '@yuhshi/tokens';
 import { Flag, Icon, OnPictureField, useInputKind, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { StickerArt } from '../components/StickerArt';
+import { dayStickerBox, dayStickerUri, dayStickerWords, isDaySticker, readyDayStickers } from './day-studio';
 import type { TextItem } from './edits';
 import { binOf, SIZE_MAX, SIZE_MIN, clamp, inBin, itemWords, paintOf, pinch, showsAt, snapTo, turnTo, twoFingers } from './text-layer';
 
@@ -232,7 +233,7 @@ function Item({
   const step = 0.02;
   const words = itemWords(item) || w.t('editor.emptyText');
   const name =
-    kind === 'flag' ? w.t('editor.itemFlag', { country: w.country(item.code ?? '') }) : kind === 'sticker' ? w.t('editor.itemSticker') : kind === 'emoji' ? w.t('editor.itemEmoji', { emoji: item.text }) : w.t('editor.itemText', { text: words });
+    kind === 'flag' ? w.t('editor.itemFlag', { country: w.country(item.code ?? '') }) : kind === 'sticker' && isDaySticker(item.code) ? dayStickerWords(item.code, (k, p) => w.t(k, p)) : kind === 'sticker' ? w.t('editor.itemSticker') : kind === 'emoji' ? w.t('editor.itemEmoji', { emoji: item.text }) : w.t('editor.itemText', { text: words });
   const actions = [
     { name: 'activate', label: kind === 'text' ? w.t('editor.typeHere') : w.t('editor.choose') },
     { name: 'moveUp', label: w.t('editor.moveUp') },
@@ -274,6 +275,8 @@ function Item({
   const content =
     kind === 'flag' ? (
       <Flag code={item.code ?? ''} size={px} />
+    ) : kind === 'sticker' && isDaySticker(item.code) ? (
+      <DayStickerPicture code={item.code} size={px} />
     ) : kind === 'sticker' ? (
       <StickerArt id={item.code ?? ''} size={px} color={colors.text.primary} still={reduced} />
     ) : typing ? (
@@ -326,4 +329,19 @@ function Item({
       </View>
     </View>
   );
+}
+
+/** A YuhShi Day sticker on the picture, at its own width, drawn from the same art the saved picture uses. */
+function DayStickerPicture({ code, size }: { code: string; size: number }) {
+  const [uri, setUri] = useState<string | null>(() => dayStickerUri(code));
+  useEffect(() => {
+    if (uri) return;
+    let live = true;
+    void readyDayStickers().then(() => live && setUri(dayStickerUri(code)));
+    return () => {
+      live = false;
+    };
+  }, [code, uri]);
+  const box = dayStickerBox(code, size);
+  return uri ? <Image source={{ uri }} style={{ width: box.w, height: box.h }} resizeMode="contain" accessibilityIgnoresInvertColors /> : <View style={{ width: box.w, height: box.h }} />;
 }

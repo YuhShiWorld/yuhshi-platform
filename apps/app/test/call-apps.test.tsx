@@ -62,7 +62,7 @@ describe('mini apps over a call', () => {
     again(true);
     await screen.findByTestId('store-app-app_1', {}, slow);
     expect(screen.queryByTestId('store-frame')).toBeNull();
-  }, 15000);
+  });
 
   it('asks first when an app wants something new, everything off, and a closed question opens nothing', async () => {
     const { asked } = await open({ 'GET /v1/store/mine': { items: [mine({}, { toAsk: ['languages'] })] }, 'POST /v1/store/apps/app_1/allow': { install }, 'GET /v1/store/apps/app_1': { app: mine() }, 'POST /v1/store/apps/app_1/opened': {} });
@@ -72,7 +72,7 @@ describe('mini apps over a call', () => {
     fireEvent.click(screen.getByTestId('store-uses-later'));
     await screen.findByTestId('store-frame', {}, slow);
     expect(asked).toContain('POST /v1/store/apps/app_1/allow');
-  }, 15000);
+  });
 
   it('says what to do with no apps, and why when YuhStore can’t be reached', async () => {
     await open({ 'GET /v1/store/mine': { items: [mine({ kind: 'connected-app' })] } });
@@ -81,5 +81,5 @@ describe('mini apps over a call', () => {
     await open({ 'GET /v1/store/mine': { status: 503, code: 'unavailable', message: 'YuhStore can’t be reached right now.' } });
     expect((await screen.findByTestId('call-apps-problem', {}, slow)).textContent).toContain('can’t be reached');
     expect(screen.queryByTestId('call-apps-none')).toBeNull();
-  }, 15000);
+  });
 });

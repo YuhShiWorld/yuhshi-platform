@@ -59,6 +59,8 @@ export interface Edit {
   lens?: LensPick | null;
   texts: TextItem[];
   blurs: BlurArea[];
+  /** YuhShi Day's frame of that year (create/day-studio.ts), offered only while it is the Day; left out means none. */
+  dayFrame?: number | null;
 }
 
 export function startEdit(use: Use): Edit {

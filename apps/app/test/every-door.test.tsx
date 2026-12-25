@@ -36,19 +36,19 @@ describe('the open thing is in the address', () => {
 
   it('opening one, and then the next, keeps the address and the place to come back to in step', async () => {
     const { device } = start('/home/lessons', () => null);
-    await screen.findByTestId('learn-view', {}, { timeout: 5000 });
+    await screen.findByTestId('learn-view');
     chooseFromAddress('learn.lesson', '?id=vid_l1');
     expect(device.pathNow).toBe('/home/lessons');
     cleanup();
     const { device: again } = start(addressOf('learn.lesson'), () => null);
-    await waitFor(() => expect(JSON.parse(again.prefsMap.get('yuh_last_place') ?? '{}').path).toMatch(/\?id=vid_l1$/), { timeout: 5000 });
+    await waitFor(() => expect(JSON.parse(again.prefsMap.get('yuh_last_place') ?? '{}').path).toMatch(/\?id=vid_l1$/));
     expect(again.searchNow).toBe('?id=vid_l1');
   });
 
   it('coming back within half an hour opens the same thing again', async () => {
     const path = addressOf('learn.lesson').replace(/id=.*/, 'id=vid_back');
     const { device } = start('/', () => null, { yuh_last_place: JSON.stringify({ path, at: Date.now() - 60_000 }) });
-    await waitFor(() => expect(device.pathNow + device.searchNow).toBe(path), { timeout: 5000 });
+    await waitFor(() => expect(device.pathNow + device.searchNow).toBe(path));
   });
 });
 
@@ -62,7 +62,7 @@ describe('a failure is said, never shown as an empty list', () => {
   for (const [path, which, problem, none] of doors) {
     it(`${path}: Try again brings it back`, async () => {
       const { api } = start(path, () => null, {}, which);
-      const said = await screen.findByTestId(problem, {}, { timeout: 5000 });
+      const said = await screen.findByTestId(problem);
       expect(screen.queryByTestId(none)).toBeNull();
       api.down = null;
       await act(async () => void fireEvent.click(said.querySelector('[role=button],button')!));
@@ -81,16 +81,16 @@ describe('shared addresses open in the app', () => {
   });
   it('someone shared opens over YuhHome, never "not found"', async () => {
     const { device } = start('/@kofi.boateng', () => null);
-    expect(await screen.findByTestId('person-sheet', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId('person-sheet')).toBeTruthy();
     expect(screen.queryByTestId('not-found')).toBeNull();
     await waitFor(() => expect(device.pathNow).toBe('/home'));
   });
   it('one that is gone says so, and one that could not be reached offers Try again', async () => {
     start('/glint/abcd2345', () => null);
-    expect(await screen.findByTestId('shared-gone', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId('shared-gone')).toBeTruthy();
     cleanup();
     start('/yarn/abcd2345', () => null, {}, /^\/v1\/shared/);
-    expect(await screen.findByTestId('shared-failed', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId('shared-failed')).toBeTruthy();
   });
 });
 
@@ -99,11 +99,11 @@ describe('a form that changes something', () => {
     const course = { id: 'crs_9', title: 'Twi in a week', about: null, subject: 'languages', level: 'any', language: 'en', outcomes: [], audience: 'everyone', priceCents: null, lessons: [], previewId: null, youTeach: true, status: 'draft' };
     chooseFromAddress('learn.course-edit', '?id=crs_9');
     start('/home/lessons/course/details?id=crs_9', (m, p) => (m === 'GET' && p === '/v1/learn/courses/crs_9' ? [200, { course }] : null));
-    const title = await screen.findByTestId('course-title-field', {}, { timeout: 5000 });
+    const title = await screen.findByTestId('course-title-field');
     expect((title.matches('input,textarea') ? title : title.querySelector('input,textarea')!) as HTMLInputElement).toHaveProperty('value', 'Twi in a week');
     cleanup();
     start('/home/lessons/course/details?id=crs_9', () => null, {}, /^\/v1\/learn\/courses\/crs_9/);
-    expect(await screen.findByTestId('being-changed-problem', {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByTestId('being-changed-problem')).toBeTruthy();
     expect(screen.queryByTestId('course-save')).toBeNull();
   });
 });

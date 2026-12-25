@@ -23,11 +23,9 @@ describe('rule "yuhfeedback" (B26, LOCKED)', () => {
     expect(feedback.privacy).toMatchObject({ sold: false, ads: false, analyticsText: false, anonymous: true, delete: true, download: true });
   });
 
-  it('"Something’s not working" goes to YuhSupport with a topic it knows', () => {
-    for (const [service, topic] of Object.entries(feedback.notWorking.topics)) {
-      expect(SERVICES).toContain(service);
-      expect(support.topics).toContain(topic);
-    }
+  it('"Something’s not working" goes to YuhSupport with the service it came from', () => {
+    const known = new Set(support.routing.services.flatMap((s) => [s.id, ...s.screens]));
+    for (const s of feedback.services) expect(known, s.id).toContain(s.id);
   });
 
   it('asks "Rate this" gently: never in calls, videos, money or sign-in, the first 7 days, quiet hours, twice a week or twice a feature', () => {

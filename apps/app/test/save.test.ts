@@ -61,7 +61,7 @@ describe('the Sequential Signature keeps a long @username whole (owner\'s saved 
     expect(S.maxBlockShare + 2 * S.insetOfWidth).toBeLessThanOrEqual(1);
     const { readFileSync } = await import('node:fs');
     const paint = readFileSync(`${__dirname}/../src/create/video/paint.ts`, 'utf8');
-    expect(paint).toContain('width: Math.max(lw + liteRoom, nameWidth)');
+    expect(paint).toContain('width: Math.max(lw + liteRoom, nameWidth, paidWidth)');
   });
 });
 

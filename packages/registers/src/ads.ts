@@ -7,14 +7,24 @@ export const ads = register;
 
 export type AdPlace = keyof typeof register.places;
 export type AdFormat = keyof typeof register.formats;
-export type AdThing = 'listing' | 'event' | 'lesson' | 'course' | 'experience' | 'app' | 'service' | 'link';
-/** What is paid for: 1,000 views, a tap, or a sponsored mission someone finished. */
-export type AdPay = 'views' | 'clicks' | 'done';
+export type AdThing = 'listing' | 'event' | 'lesson' | 'course' | 'experience' | 'app' | 'service' | 'link' | /** A boosted post: one of the maker's own posted videos. */ 'video' | /** Their Shop, with its YuhMarket items. */ 'shop' | /** A lead form. */ 'form' | /** A conversation with the business. */ 'talk';
+/** What is paid for: 1,000 views, a tap, a sponsored mission someone finished, a lead form sent, or a conversation started. */
+export type AdPay = 'views' | 'clicks' | 'done' | 'leads' | 'messages';
+export type AdGoal = 'awareness' | 'traffic' | 'engagement' | 'leads' | 'installs' | 'sales';
+export const adGoals = ['awareness', 'traffic', 'engagement', 'leads', 'installs', 'sales'] as const satisfies readonly AdGoal[];
+export const isAdGoal = (g: unknown): g is AdGoal => typeof g === 'string' && (adGoals as readonly string[]).includes(g);
+/** A result paid for once, not a view or a tap. */
+export const perResult = (p: AdPay): boolean => p === 'done' || p === 'leads' || p === 'messages';
 export type AdCheck = (typeof register.checks)[number];
 export const adPlaces = Object.keys(register.places) as AdPlace[];
 export const isAdPlace = (p: unknown): p is AdPlace => typeof p === 'string' && Object.hasOwn(register.places, p);
 export const isAdFormat = (f: unknown): f is AdFormat => typeof f === 'string' && Object.hasOwn(register.formats, f);
-type FormatRules = { shape: string; things: string[]; own?: boolean; headline?: number; text?: number; searchWords?: number; seconds?: number; /** A moving picture: one of the maker's own posted videos. */ video?: 'needed' | 'optional'; /** A sponsored mission's own YuhTopic, and its reward in words. */ tag?: number; reward?: number; pay?: 'done' };
+type FormatRules = {
+  shape: string; things: string[]; own?: boolean; headline?: number; text?: number; searchWords?: number; seconds?: number; /** A moving picture: one of the maker's own posted videos. */ video?: 'needed' | 'optional'; /** A sponsored mission's own YuhTopic, and its reward in words. */ tag?: number; reward?: number; pay?: 'done';
+  /** Every shape one photo is made into. */ shapes?: string[]; /** A video of any shape. */ anyShape?: boolean; /** Has a button (Learn more, Shop now…). */ button?: boolean;
+  /** A carousel's cards. */ cards?: { min: number; max: number; headline: number }; /** A collection's items and its full-screen page. */ items?: { min: number; max: number; kinds: string[] }; page?: boolean;
+  /** A slideshow's photos. */ photos?: { min: number; max: number; secondsEach: number }; boosted?: boolean; shopItems?: number; form?: boolean; pays?: AdPay[]; skipAfter?: number;
+};
 export const adFormat = (f: AdFormat): FormatRules => register.formats[f] as FormatRules;
 export const formatsAt = (p: AdPlace): AdFormat[] => register.places[p].formats as AdFormat[];
 /** The places an ad of this kind shows in. A search ad shows in YuhMarket's search and in Search. */
@@ -26,10 +36,27 @@ export const shapeOf = (f: AdFormat): number => {
 };
 
 /** The lowest price where prices are full, in US cents: for 1,000 views, or for one tap. */
-export const lowestCents = (pay: AdPay): number => (pay === 'done' ? ecosystemPrices.campaign.sponsoredMission.perCompletion : pay === 'views' ? ecosystemPrices.ads.cpmFloor : ecosystemPrices.ads.cpcFloor);
+export const lowestCents = (pay: AdPay): number => (pay === 'done' ? ecosystemPrices.campaign.sponsoredMission.perCompletion : pay === 'views' ? ecosystemPrices.ads.cpmFloor : pay === 'leads' ? ecosystemPrices.ads.cplFloor : pay === 'messages' ? ecosystemPrices.ads.cpmsgFloor : ecosystemPrices.ads.cpcFloor);
 /** What a business needs in YuhAds to start a sponsored mission. */
 export const missionFrom = ecosystemPrices.campaign.sponsoredMission.minimum;
 export const highestCents = (pay: AdPay): number => lowestCents(pay) * (pay === 'done' ? 1 : register.limits.bidMaxTimes);
+/** What a kind of ad can be paid by, for a campaign's goal: the goal's first, then what the kind allows. */
+export function paysFor(f: AdFormat, goal?: AdGoal | null): AdPay[] {
+  const own = adFormat(f).pay ? [adFormat(f).pay!] : (adFormat(f).pays ?? (['views', 'clicks'] as AdPay[]));
+  const g = goal ? (register.goals[goal].pays as AdPay[]) : own;
+  const both = g.filter((p) => own.includes(p));
+  return both.length ? both : own;
+}
+/** The kinds of ad a goal offers first; every other kind follows. */
+export const formatsForGoal = (goal: AdGoal): AdFormat[] => (register.goals[goal].formats as string[]).filter(isAdFormat);
+/** The shapes a kind of ad needs pictures in. */
+export const shapesOf = (f: AdFormat): string[] => adFormat(f).shapes ?? [adFormat(f).shape];
+/** Which shape a place shows a picture in, of the shapes the kind has. */
+export function shapeAt(f: AdFormat, place: AdPlace): string {
+  const s = shapesOf(f);
+  const want = place === 'yarns' || place === 'sets' ? '9:16' : place === 'watch' || place === 'country' || place === 'instream' || place === 'letter' ? '16:9' : place === 'market' || place === 'home' ? '4:5' : '1:1';
+  return s.includes(want) ? want : s[0]!;
+}
 /** The least a day, at the price level of the advertiser's country. */
 export const leastDaily = (band: PriceBand): number => (band === 'A' ? ecosystemPrices.ads.minDaily : bandPriceUsd(ecosystemPrices.ads.minDaily, band).minor);
 
@@ -112,3 +139,55 @@ export function houseFor(place: AdPlace, turn: number): HouseCard | null {
   const cards = register.house.cards.filter((c) => c !== place);
   return cards[Math.abs(turn) % cards.length] ?? null;
 }
+
+/**
+ * A/B test (registers/ads.v1.json abTest): of two versions, the one fewer people saw today shows, so each gets half.
+ * Once both have `minViews`, the better is the one with more results per view; null until then or when they are even.
+ */
+export function evenSplit<T extends { id: string; testOf: string | null; viewsToday: number }>(rows: readonly T[]): T[] {
+  const group = (r: T) => r.testOf ?? r.id;
+  const best = new Map<string, T>();
+  for (const r of rows) {
+    const g = group(r);
+    const was = best.get(g);
+    if (!was || r.viewsToday < was.viewsToday || (r.viewsToday === was.viewsToday && r.id < was.id)) best.set(g, r);
+  }
+  const keep = new Set(best.values());
+  return rows.filter((r) => keep.has(r));
+}
+export function betterOf(a: { id: string; views: number; results: number }, b: { id: string; views: number; results: number }): string | null {
+  if (a.views < register.abTest.minViews || b.views < register.abTest.minViews) return null;
+  const ra = a.results / a.views;
+  const rb = b.results / b.views;
+  return ra === rb ? null : ra > rb ? a.id : b.id;
+}
+
+/** In-stream breaks (registers/ads.v1.json places.instream): when, in seconds, ads come in a video of this length. */
+export function instreamBreaks(seconds: number, chosen?: number | null): number[] {
+  const P = register.places.instream;
+  if (!(seconds >= P.minSeconds)) return [];
+  const edge = 30;
+  const first = chosen && chosen > edge && chosen < seconds - edge ? chosen : Math.round(seconds * P.firstAt);
+  const out = [first];
+  for (let t = first + P.everySeconds; t < seconds - edge; t += P.everySeconds) out.push(t);
+  return out;
+}
+/** Between YuhYarns: an ad may come after this many people since the last one (never twice in a row). */
+export const yarnAdDue = (peopleSinceAd: number): boolean => peopleSinceAd >= register.places.yarns.betweenPeople;
+
+/** Whether an ad set's days and hours (the device's own clock: 0 is Sunday) allow it now. */
+export function scheduleAllows(days: readonly number[], hours: readonly number[], weekday: number | null, hour: number | null): boolean {
+  if (days.length && (weekday === null || !days.includes(weekday))) return false;
+  if (hours.length === 2) {
+    if (hour === null) return false;
+    const [from, to] = hours as [number, number];
+    return from <= to ? hour >= from && hour < to : hour >= from || hour < to;
+  }
+  return true;
+}
+
+/** The reach said before an ad runs: rounded down to thousands, or null for fewer than 1,000. */
+export const roundReach = (n: number): number | null => (n < register.estimate.round ? null : Math.floor(n / register.estimate.round) * register.estimate.round);
+
+/** A creator's part of what an in-stream ad in their video earned, in thousandths of a cent. */
+export const creatorPart = (milli: number): number => Math.floor(milli * register.instream.creatorShare);

@@ -17,10 +17,10 @@ describe('missed YuhGo calls', () => {
     api.notes = [{ id: 'evt_1', kind: 'missed-call', subject: 'nwc_go1', at: '2026-12-17T08:00:00.000Z', unread: true, others: 0, link: {}, person: kofi }];
     render(<App platform={fakeDevice(api, { path: '/notifications', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
     // The notifications screen loads on demand: it can take a few seconds while every package's tests run at once (CI).
-    const row = await screen.findByTestId('note-evt_1', {}, { timeout: 8000 });
+    const row = await screen.findByTestId('note-evt_1');
     expect(row.textContent).toContain('Kofi Boateng called you on YuhGo');
     fireEvent.click(row);
-    expect(await screen.findByTestId('go-call-usr_x1', {}, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByTestId('go-call-usr_x1')).toBeTruthy();
   });
 });
 
@@ -34,7 +34,7 @@ describe('passport stamps from calls', () => {
       { country: 'BR', kind: 'yuhhop', awardedAt: '2026-12-17T10:00:00.000Z' },
     ];
     render(<App platform={fakeDevice(api, { path: '/world/passport', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
-    const br = await screen.findByTestId('stamp-BR', {}, { timeout: 8000 });
+    const br = await screen.findByTestId('stamp-BR');
     expect(screen.getByTestId('stamp-BR-cultural-exchange').textContent).toMatch(/^\u2068Cultural exchange\u2069 · /);
     expect(screen.getByTestId('stamp-BR-yuhhop').textContent).toMatch(/^\u2068YuhHop\u2069 · /);
     expect(screen.getByTestId('stamp-GH-yuhgo').textContent).toMatch(/^\u2068YuhGo\u2069 · /);

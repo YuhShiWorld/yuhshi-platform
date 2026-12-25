@@ -21,6 +21,7 @@ import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from '../screens/Shell';
+import { LinkWords } from './MarketLink';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
 const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));
@@ -379,7 +380,7 @@ function ListSettings({ list, userId, place, onMove, onClose, onChanged, onThing
         ) : null}
         {list.visibility === 'public' && inside?.link ? (
           <View style={{ gap: space.xs }}>
-            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link">{/* Breaks only after a slash, never inside a word (rule 13). */ inside.link.replace(/^https:\/\//, '').replace(/\//g, '/\u200b')}</Text>
+            <Text variant="meta.footnote" tone="secondary" selectable testID="list-settings-link"><LinkWords link={inside.link} /></Text>
             <Button
               size="sm"
               variant="secondary"

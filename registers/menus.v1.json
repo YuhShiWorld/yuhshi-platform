@@ -49,6 +49,21 @@
  ],
  "fixed": [
   {
+   "id": "ad-cap",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-days",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ad-hours",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "ad-amounts",
    "where": "app: screens/Ads.tsx",
    "reason": "amounts"
@@ -838,6 +853,12 @@
    "where": "app: screens/Continue.tsx",
    "reason": "pairs",
    "note": "Hide my email, then Share my email: the private choice comes first, as the default."
+  },
+  {
+   "id": "support-item",
+   "where": "app: components/SupportAbout.tsx",
+   "reason": "dates",
+   "note": "Your own orders, payments and events, the newest first, then None of these (YuhSupport, 2026-12-25)"
   }
  ],
  "notMenus": [

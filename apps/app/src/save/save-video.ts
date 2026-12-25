@@ -15,6 +15,8 @@ export interface SaveVideoRequest {
   codes?: string[];
   /** The kind of video, for its end screen (registers/create.v1.json mark.endCard.kinds). */
   kind?: EndKind;
+  /** A video made for a business (rule 92): its "Paid partnership with {business}" words, drawn into the file. */
+  paid?: string;
   rtl: boolean;
   /** The saver's own profile picture for the Creator Label: photo or YuhShi avatar address, else initials. */
   pictureUri?: string | null;
@@ -46,7 +48,7 @@ export async function saveVideo(req: SaveVideoRequest): Promise<SaveVideoResult>
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const out = await renderVideo(read, startVideoEdit(read.info.seconds), {
       lite: req.lite,
-      mark: { username: req.username, ...(req.codes ? { codes: req.codes } : {}), ...(req.kind ? { kind: req.kind } : {}), lite: req.lite, rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
+      mark: { username: req.username, ...(req.codes ? { codes: req.codes } : {}), ...(req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}), lite: req.lite, rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
       ...(req.onProgress ? { onProgress: req.onProgress } : {}),
       ...(req.signal ? { signal: req.signal } : {}),
     });

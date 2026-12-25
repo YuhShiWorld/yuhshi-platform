@@ -82,6 +82,12 @@ export const businessFinders: Partial<Record<EmailId, Find>> = {
     (await db.query<{ id: string | number; user_id: string; title: string; did: string; state: string; reason: string | null }>(
       "SELECT d.id, t.user_id, s.title, d.did, t.state, d.reason FROM survey_decisions d JOIN survey_takes t ON t.id = d.take_id JOIN surveys s ON s.id = t.survey_id WHERE d.at > $1 AND d.at <= $2", [a, b])).map((r) => ({ key: String(r.id), user: r.user_id, said: { vars: { title: r.title }, facts: [now(`post.now.answers.${r.did === 'pay' ? 'paid' : r.state === 'final' ? 'final' : 'refused'}`), ...why(r.reason && `sur.refuse.${r.reason}`)] } })),
 
+  // Whoever pays hears of every live key, their own too: if it wasn't them, someone else is in the account.
+  'dev-key': async (db, a, b) =>
+    (await db.query<{ id: string; user_id: string; name: string; last4: string; created_at: At }>(
+      `SELECT k.id, COALESCE(o.owner_id, d.user_id) AS user_id, k.name, k.last4, k.created_at FROM dev_keys k JOIN dev_accounts d ON d.id = k.account_id LEFT JOIN orgs o ON o.id = d.org_id
+        WHERE NOT k.test AND k.created_at > $1 AND k.created_at <= $2`, [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: { vars: { name: r.name }, facts: [['post.fact.keyEnds', r.last4], ['post.fact.when', `dt:${iso(r.created_at)}`]] } })),
+
   'bank-asked': async (db, a, b) =>
     (await claims(db, a, b)).filter((c) => c.user_id).map((c) => ({ key: c.key, user: c.user_id!, said: { vars: { title: c.orders[0]!.title }, facts: [...(c.minor !== null && c.currency ? [['post.fact.amount', `p:${c.currency}:${c.minor}`] as [string, string]] : []), ['post.fact.order', c.orders[0]!.id], now(`post.now.bank.${c.what === 'lost' && c.part ? 'part' : c.what}`)] } })),
   'sale-asked': async (db, a, b) =>

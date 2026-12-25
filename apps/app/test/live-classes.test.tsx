@@ -29,14 +29,14 @@ async function openTheCourse(c: Record<string, unknown>, classes: () => Record<s
     return plain(m, p, b);
   };
   render(<App platform={fakeDevice(api, { path: '/home/lessons', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
-  fireEvent.click(await screen.findByTestId('learn-view-courses', {}, { timeout: 5000 }));
+  fireEvent.click(await screen.findByTestId('learn-view-courses'));
   await screen.findByTestId('course-crs_1');
   await new Promise((r) => setTimeout(r, 400));
   return calls;
 }
 const open = async () => {
   fireEvent.click(await screen.findByTestId('course-crs_1'));
-  await screen.findByTestId('course-title', {}, { timeout: 4000 });
+  await screen.findByTestId('course-title');
 };
 
 describe('live classes', () => {

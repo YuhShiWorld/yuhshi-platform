@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { ORIGIN, siteLanguages, sitemapEntries, siteFolder } from '@yuhshi/registers';
 import { blogList } from '../lib/blog';
 import { eventList, eventPath } from '../lib/events';
+import { roleList, storyList } from '../lib/company';
 import { courseList, lessonList } from '../lib/learn';
 import { sellerShops } from '../lib/seller';
 import { shopList } from '../lib/shop';
@@ -33,7 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const shop = shops.flatMap((r) => r?.data?.items ?? []).map((x) => ({ url: `${ORIGIN}${x.path}`, alternates: { languages: langs(x.path) } }));
   // Shops: only the ones their owner put there (registers/shops.v1.json onSite).
   const sellers = ((await sellerShops())?.data?.shops ?? []).map((x) => ({ url: `${ORIGIN}${x.path}`, alternates: { languages: langs(x.path) } }));
+  // Open roles and newsroom stories: written in English only, so each has one address.
+  const company = [...((await roleList())?.data?.items ?? []).map((x) => ({ path: `/careers/${x.slug}`, x })), ...((await storyList())?.data?.items ?? []).map((x) => ({ path: `/newsroom/${x.slug}`, x }))].map(({ path, x }) => ({ url: `${ORIGIN}${path}`, lastModified: x.changedAt ?? x.shownAt }));
   // A page for each of the 248 countries and territories.
   const places = PLACES.map((p) => ({ url: `${ORIGIN}${placePath(p.code)}`, alternates: { languages: langs(placePath(p.code)) } }));
-  return [...pages, ...places, ...(posts.length ? blog : []), ...events, ...learn, ...shop, ...sellers];
+  return [...pages, ...places, ...(posts.length ? blog : []), ...events, ...learn, ...shop, ...sellers, ...company];
 }

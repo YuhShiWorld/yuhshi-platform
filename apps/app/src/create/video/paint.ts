@@ -7,6 +7,7 @@ import { editColour } from '../color';
 import { withEnhance } from './enhance';
 import { drawFinish, drawText } from '../render';
 import { drawLens } from '../lens';
+import { drawDayFrame } from '../day-studio';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
 import { signaturePose } from './signature';
 import type { VideoEdit } from './timeline';
@@ -63,6 +64,12 @@ export interface MarkDraw {
   kind?: EndKind;
   /** YuhShi Lite's end screen: everything fades in together and nothing moves, so it adds almost nothing to the file. */
   lite?: boolean;
+  /**
+   * A video made for a business (rule 92, `paidBy` on the item): its "Paid partnership with {business}" words, already
+   * in the saver's language. They ride with the moving mark for the whole video, under the @username, and close the end
+   * screen, so the file says it is paid wherever it goes and nobody can save or share it out without them.
+   */
+  paid?: string;
 }
 
 /** Every kind of video that can be saved or shared out, each with its own end screen. */
@@ -288,7 +295,7 @@ export class FramePainter {
   }
 
   /** Draws a frame of the original (a VideoFrame or a playing video) with the edit; `t` is its time in the result. */
-  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'lens' | 'texts'> & { enhance?: VideoEdit['enhance']; flip?: boolean }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
+  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'lens' | 'texts'> & { enhance?: VideoEdit['enhance']; flip?: boolean; dayFrame?: number | null }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
     const gl = this.gl;
     this.turn(rotation, edit.flip === true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -317,6 +324,7 @@ export class FramePainter {
     }
     drawFinish(ctx, w, h, overlay, edit.light.vignette);
     drawLens(ctx, edit.lens, w, h, t);
+    if (edit.dayFrame) drawDayFrame(ctx, w, h, edit.dayFrame);
     // Each item shows only while its own time runs (B11: "choose when the text shows during the video").
     for (const x of edit.texts) if (showsAt(x, t)) drawText(ctx, x, w, h);
     if (this.captions) this.drawCaptions(t + this.captions.offset, mark?.username ?? null);
@@ -485,6 +493,7 @@ export class FramePainter {
     const pair = two?.how === 'bridge' && images.flags ? two.codes.map((c) => images.flags![c]) : null;
     const flagsRow = pair && pair.every(Boolean) ? (pair as HTMLImageElement[]) : null;
     const lines = [mark.username ? `@${mark.username}` : null, flagsRow ? ' ' : null].filter((l): l is string => !!l);
+    const paid = mark.paid?.trim() || null;
     const lw = logoWidth(w, h);
     const lh = lw / (images.dark.naturalWidth / images.dark.naturalHeight || 3.79);
     let size = Math.max(12, Math.round(lh * 0.42));
@@ -500,10 +509,23 @@ export class FramePainter {
       ctx.font = font(size);
       nameWidth = ctx.measureText(`@${mark.username}`).width;
     }
+    // The paid words (rule 92) are a step smaller and bold, as wide as the block allows, never cut and never under 10.
+    const paidFont = (px: number) => canvasFont(700, px);
+    let paidSize = Math.max(10, Math.round(size * create.mark.paid.ofName));
+    let paidWidth = 0;
+    if (paid) {
+      ctx.font = paidFont(paidSize);
+      paidWidth = ctx.measureText(paid).width;
+      if (paidWidth > room) {
+        paidSize = Math.max(10, Math.floor((paidSize * room) / paidWidth));
+        ctx.font = paidFont(paidSize);
+        paidWidth = ctx.measureText(paid).width;
+      }
+    }
     // On YuhShi Lite the Lite tag rides with the logo, and the two are centred together (owner approved, 2026-12-23).
     const G = create.mark.endCard.lite.word.markGrow;
     const liteRoom = mark.lite ? this.liteTagRoom(lh, G) : 0;
-    const block = { width: Math.max(lw + liteRoom, nameWidth), height: lh + lines.length * size * 1.3 };
+    const block = { width: Math.max(lw + liteRoom, nameWidth, paidWidth), height: lh + lines.length * size * 1.3 + (paid ? paidSize * 1.4 : 0) };
     const pose = signaturePose(t, { width: w, height: h, block, seconds: mark.seconds ?? 0 });
     const top = pose.y - block.height / 2;
     // The logo and name colours follow the picture under the logo, read about once a second; a margin on either side
@@ -580,6 +602,15 @@ export class FramePainter {
         ctx.arc(x, y, Math.max(1.2, fh * 0.08), 0, Math.PI * 2);
         ctx.fill();
       });
+    }
+    if (paid) {
+      ctx.font = paidFont(paidSize);
+      ctx.textAlign = 'center';
+      ctx.direction = mark.rtl ? 'rtl' : 'ltr';
+      ctx.fillStyle = theme.text.primary;
+      ctx.shadowColor = theme.background.main;
+      ctx.shadowBlur = Math.round(paidSize * 0.5);
+      ctx.fillText(paid, pose.x, top + lh + lines.length * size * 1.3 + paidSize * 1.15);
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -708,6 +739,29 @@ export class FramePainter {
         ctx.textBaseline = 'middle';
         ctx.fillStyle = themes.dark.text.primary;
         ctx.fillText(line, w / 2, under + S.kindGap + size / 2 + (mark.reduced ? 0 : (1 - p) * size * 0.4), w * 0.88);
+        ctx.restore();
+      }
+      rowTop = under + S.kindGap + size + S.gapName * 0.75;
+    }
+    // A paid video (rule 92) closes with its "Paid partnership with {business}" too, bold, under the kind line, with
+    // the kind line's timing, never cut.
+    const paid = mark.paid?.trim();
+    if (paid) {
+      let size = Math.max(12, S.name * create.mark.paid.endOfName);
+      ctx.font = canvasFont(700, size);
+      const wide = ctx.measureText(paid).width;
+      if (wide > w * 0.88) size = Math.max(10, Math.floor((size * w * 0.88) / wide));
+      const under = line ? rowTop - S.gapName * 0.75 : mark.username ? rowTop - S.gapName : top;
+      const p = mark.reduced ? Math.min(1, t / 0.5) : closingEase((t - 2.25) / 0.4);
+      if (p > 0) {
+        ctx.save();
+        ctx.globalAlpha = p;
+        ctx.font = canvasFont(700, size);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.direction = mark.rtl ? 'rtl' : 'ltr';
+        ctx.fillStyle = themes.dark.text.primary;
+        ctx.fillText(paid, w / 2, under + S.kindGap + size / 2 + (mark.reduced ? 0 : (1 - p) * size * 0.4));
         ctx.restore();
       }
       rowTop = under + S.kindGap + size + S.gapName * 0.75;

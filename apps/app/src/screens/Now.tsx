@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW, type Gender, type GenderPreference } from '@yuhshi/registers/now';
-import { cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, type IconName, OnVideo, PassThroughBar, PassThroughPill, PassThroughScrims, PassThroughTile, PassThroughTools, RailButton, Row, Skeleton, NewSpark, Text, useReducedMotion, useSpacing, useTheme, KeyboardScroll, KeyboardRoom, MenuGroup, moveCss } from '@yuhshi/ui';
 import { AdSlot } from '../components/AdSlot';
 import { useApp } from '../context';
@@ -24,6 +24,8 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { channelLink, useLiveCaptions } from '../calls/live-captions';
+import { screenAllowed, useScreenShare } from '../calls/screen-share';
+import { ScreenLine, ScreenSheet, ScreenTile } from '../calls/ScreenShare';
 import { CallCaptions } from '../calls/CallCaptions';
 import { canOpenSettings, openSettings } from '../create/camera/device';
 import { useCallLens } from '../calls/call-lens';
@@ -344,7 +346,7 @@ export function BetweenAd({ nav, onDone }: { nav: Pick<Navigate, 'open'>; onDone
 }
 
 /** A video element placed inside a View (the web build draws Views as elements). */
-export function VideoTile({ stream, src, muted, mirror, soft, label, testID }: { stream?: MediaStream | null; src?: string; muted: boolean; mirror?: boolean; soft: boolean; label: string; testID: string }) {
+export function VideoTile({ stream, src, muted, mirror, soft, label, testID, whole }: { stream?: MediaStream | null; src?: string; muted: boolean; mirror?: boolean; soft: boolean; label: string; testID: string; /** A shown screen: whole, never cropped. */ whole?: boolean }) {
   const host = useRef<unknown>(null);
   const el = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
@@ -366,6 +368,10 @@ export function VideoTile({ stream, src, muted, mirror, soft, label, testID }: {
       el.current = null;
     };
   }, [src, testID]);  // eslint-disable-line react-hooks/exhaustive-deps
+  // A shown screen is seen whole (nothing cut off its edges); a face fills the picture.
+  useEffect(() => {
+    if (el.current) el.current.style.objectFit = whole ? 'contain' : 'cover';
+  }, [whole]);
   // Sound on or off for you (the call's Sound button): the same element, so the picture never blinks.
   const firstMute = useRef(true);
   useEffect(() => {
@@ -411,7 +417,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const [view, setView] = useState(call);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more' | 'lens'>(null);
+  const [sheet, setSheet] = useState<null | 'report' | 'phrases' | 'more' | 'lens' | 'screen'>(null);
   // Wrap up chosen with no connection: kept and sent when it comes back, while the call is still on.
   const [wrapWaiting, setWrapWaiting] = useState(false);
   const onCall = useRef(true);
@@ -428,6 +434,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   const pc = useRef<RTCPeerConnection | null>(null);
   // Live captions (registers/calls.v1.json liveCaptions): words only, straight between the two phones.
   const [captionChannel, setCaptionChannel] = useState<RTCDataChannel | null>(null);
+  const [screenChannel, setScreenChannel] = useState<RTCDataChannel | null>(null);
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   // The latest onDone, read through a ref: a redraw of the screen around the call (＋) never restarts the connection
   // or the waiting for an answer.
@@ -442,11 +449,17 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
   // What is sent, shown and recorded: the camera with the lens or background chosen (registers/lenses.v1.json).
   const lens = useCallLens(camLocal);
   const local = lens.local;
-  const localNow = useRef(local);
-  localNow.current = local;
+
   // YuhGo (registers/calls.v1.json): rings until answered, no softened start, no Next; the same call otherwise.
   const go = (call.kind ?? 'hop') === 'go';
   const ringing = Boolean(view.ringing);
+  // Showing your screen (YuhGo only, never a YuhHop): it takes the camera's place in what is sent; your sound stays.
+  const screenLink = useMemo(() => channelLink(screenChannel, call.other?.userId ?? 'them'), [screenChannel, call.other?.userId]);
+  const screen = useScreenShare({ local, link: screenLink, allowed: go && screenAllowed('yuhgo') && !ringing });
+  const [screenNote, setScreenNote] = useState(false);
+  const outgoing = screen.sending;
+  const localNow = useRef(outgoing);
+  localNow.current = outgoing;
   // Always one tap away (MVP2 10.3): your microphone, your camera and the call's sound, plus a short break.
   const [micOn, setMicOn] = useState(true);
   // In the floating player (owner, 2026-12-23): the call keeps going here while only its picture shows in the window.
@@ -544,6 +557,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current = p;
       // Made on both phones before the offer, with the same number, so no second offer is needed.
       setCaptionChannel(p.createDataChannel('yuh-captions', { negotiated: true, id: 7 }));
+      // Whether a screen is shown (calls/screen-share.ts), on its own line beside the captions.
+      setScreenChannel(p.createDataChannel('yuh-screen', { negotiated: true, id: 8 }));
       // One line each way for sound and picture, so the camera can be turned on, or shut by Quick hide, in the call.
       if (call.makesOffer) {
         offerLines(p);
@@ -584,11 +599,12 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       pc.current?.close();
       pc.current = null;
       setCaptionChannel(null);
+      setScreenChannel(null);
     };
   }, [call.id, call.makesOffer, settled, session, ringing]);
   useEffect(() => {
-    if (pc.current) void sendMedia(pc.current, local);
-  }, [local]);
+    if (pc.current) void sendMedia(pc.current, outgoing);
+  }, [outgoing]);
 
   // Ringing (YuhGo): wait for the answer; a decline or no answer comes back as how the last call ended.
   useEffect(() => {
@@ -694,7 +710,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
       {camera !== 'on' ? (
         <SelfCameraOff state={camera} roomy={corner >= SELF_ROOMY} onRetry={retryCamera} />
       ) : camOn && !onBreak && !videoOut ? (
-        <VideoTile stream={local} muted mirror={lens.mirror} soft={false} label={w.t('now.yourPicture')} testID="now-local" />
+        <VideoTile stream={outgoing} muted mirror={lens.mirror && !screen.sharing} whole={screen.sharing} soft={false} label={w.t(screen.sharing ? 'call.screen.yours' : 'now.yourPicture')} testID="now-local" />
       ) : (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible accessibilityLabel={w.t('call.cameraOn')} testID="now-local-off">
           <Icon name="camera-off" color={cinema.inkSoft} />
@@ -733,7 +749,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
             and the menus sit straight on it, white on dark glass in both themes, with soft scrims top and bottom. */}
         <OnVideo>
           {remote || sampleSrc ? (
-            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing || unsafe} label={w.t('now.theirPicture', { name })} testID="now-remote" />
+            <VideoTile stream={remote} src={sampleSrc} muted={!soundOn} soft={!both || ringing || unsafe} whole={screen.theirs.size > 0} label={screen.theirs.size ? w.t('call.screen.theirs', { name }) : w.t('now.theirPicture', { name })} testID="now-remote" />
           ) : (
             <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: edge }} testID="now-connecting">
               <Text variant="body.primary" color={cinema.ink}>{w.t('now.connecting')}</Text>
@@ -777,6 +793,8 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                 ) : (
                   // The middle of the screen: notes about the call, then YuhCheck, never over the tools above or below.
                   <View style={{ gap: space.sm, alignItems: 'center' }} pointerEvents="box-none">
+                    <ScreenLine mine={screen.sharing} names={screen.theirs.size ? [name] : []} onStop={screen.stop} />
+                    {screenNote ? <PassThroughPill icon="share" label={w.t('call.screen.none')} testID="call-screen-none" /> : null}
                     {view.theyBreak ? <PassThroughPill icon="pause" label={w.t('call.theyBreak', { name })} testID="call-they-break" /> : null}
                     {weakSoon !== null ? (
                       <PassThroughPill icon="weak-connection" label={weakSide === 'you' ? w.t('call.weakSoon', { seconds: weakSoon }) : w.t('call.weakSoonThem', { name, seconds: weakSoon })} testID="call-weak-soon" />
@@ -837,6 +855,7 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
                   {callTip.unread ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, end: 0 }}><NewSpark testID="now-tip-new" /></View> : null}
                 </View>
                 <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />
+                {screen.can && !foldTools ? <ScreenTile sharing={screen.sharing} onPress={() => (screen.sharing ? screen.stop() : setSheet('screen'))} /> : null}
                 {recordTile && !foldTools ? (
                   <PassThroughTile
                     icon="live"
@@ -858,8 +877,18 @@ export function CallStage({ call, plus, onDone }: { call: CallView; plus: boolea
             {lens.can ? <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" /> : null}
             {recordTile ? <Row icon="live" title={w.t(recordWords, { name })} detail={w.t(rec.on ? 'drops.recordingLabel' : go ? 'drops.recordLabel' : rec.state?.youWant ? 'drops.waitingForThem' : 'drops.recordTogetherLabel', { name })} onPress={() => { setSheet(null); void rec.toggle(!(rec.on || rec.state?.youWant)); }} testID="call-record" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="now-small" />
+            {screen.can ? <Row icon="share" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
           </MenuGroup>
         </AppSheet>
+        <ScreenSheet
+          open={sheet === 'screen'}
+          who={name}
+          onClose={() => setSheet(null)}
+          onGo={() => void screen.start().then((ok) => {
+            setScreenNote(!ok);
+            if (!ok) setTimeout(() => setScreenNote(false), promptMs);
+          })}
+        />
 
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet

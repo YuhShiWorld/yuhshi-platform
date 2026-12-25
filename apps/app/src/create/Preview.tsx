@@ -5,6 +5,7 @@ import { useTheme } from '@yuhshi/ui';
 import { ratio, type Edit } from './edits';
 import { changedBack } from './backdrop';
 import { loadImage, renderEdit, toJpegBase64 } from './render';
+import { readyDayFrame } from './day-studio';
 
 /** The editor's live picture on the web, redrawn from the edit; export() gives the finished JPEG. */
 export interface PreviewHandle {
@@ -18,12 +19,17 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
   const img = useRef<HTMLImageElement | null>(null);
   const [shown, setShown] = useState<string | null>(null);
   const [plain, setPlain] = useState<string | null>(null);
+  // The Day frame's globe is drawn once it has loaded, so the preview redraws when it arrives.
+  const [frameReady, setFrameReady] = useState(0);
+  useEffect(() => {
+    if (edit.dayFrame) void readyDayFrame(edit.dayFrame).then(() => setFrameReady((n) => n + 1));
+  }, [edit.dayFrame]);
   useEffect(() => {
     let live = true;
     void loadImage(uri).then((i) => {
       if (!live) return;
       img.current = i;
-      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', lens: null, texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
+      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', lens: null, dayFrame: null, texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
     });
     return () => {
       live = false;
@@ -41,9 +47,10 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
       live = false;
       clearTimeout(t);
     };
-  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.lens, edit.blurs, plain]);
+  }, [edit.aspect, edit.zoom, edit.panX, edit.panY, edit.rotate, edit.flip, edit.straighten, edit.light, edit.filter, edit.strength, edit.lens, edit.blurs, edit.dayFrame, frameReady, plain]);
   useImperativeHandle(ref, () => ({
     async export(maxSide: number) {
+      if (edit.dayFrame) await readyDayFrame(edit.dayFrame);
       const i = await changedBack(img.current ?? (await loadImage(uri)), edit.lens);
       if (!i) throw new Error('background');
       return toJpegBase64(renderEdit(i, edit, maxSide));

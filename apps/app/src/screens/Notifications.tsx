@@ -12,6 +12,7 @@ import type { AlertAction } from '@yuhshi/registers/push';
 import { borderWidth, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, IconButton, NewSpark, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { openAd } from '../ads';
+import { AdTalk } from '../components/AdKinds';
 import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -132,6 +133,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhAds: an answer opens that ad, the money opens the home of the business's ads.
     else if (n.kind === 'ad-answered' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-asked' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-lead' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
     else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
@@ -303,24 +305,13 @@ export function NotificationSettings() {
   );
 }
 
-/** What a business answered to a question asked from its ad; the business never saw who asked. */
+/** The conversation with a business that answered from its ad; the business never saw who asked. */
 function AskAnswer({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { w, session } = useApp();
-  const [got, setGot] = useState<{ words: string; answer: string | null; by: string } | null>(null);
-  useEffect(() => {
-    setGot(null);
-    if (id) void session.api.get<{ ask: { words: string; answer: string | null; by: string } }>(`/v1/ads/asks/${id}`).then((r) => r.ok && setGot(r.data.ask));
-  }, [id, session]);
+  const { w } = useApp();
+  const [by, setBy] = useState<string | null>(null);
   return (
-    <AppSheet open={id !== null} title={got ? w.t('ads.reply', { business: got.by }) : w.t('ads.asks')} onClose={onClose} testID="ad-reply-sheet">
-      {got ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{got.words}</Text>
-          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="ad-reply-words">{got.answer ?? w.t('ads.replyWaiting')}</Text>
-        </View>
-      ) : (
-        <Skeleton shape="list" rows={2} />
-      )}
+    <AppSheet open={id !== null} title={by ? w.t('ads.reply', { business: by }) : w.t('ads.asks')} onClose={onClose} closesWithKeyboard={false} testID="ad-reply-sheet">
+      {id ? <AdTalk id={id} onOpen={setBy} /> : null}
     </AppSheet>
   );
 }

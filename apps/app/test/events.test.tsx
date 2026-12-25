@@ -103,7 +103,7 @@ describe('YuhEvents', () => {
     fireEvent.click(screen.getByTestId('event-hand'));
     await waitFor(() => expect(screen.getByTestId('event-listening').textContent).toContain('Your hand is up'));
     api.eventRoom = { ...api.eventRoom!, youInvited: true };
-    fireEvent.click(await screen.findByTestId('event-invited-yes', {}, { timeout: 4000 }));
+    fireEvent.click(await screen.findByTestId('event-invited-yes'));
     await waitFor(() => expect(screen.getByTestId('call-mic')).toBeTruthy());
     expect(api.eventActions.at(-1)).toMatchObject({ path: '/v1/events/yev_1/stage/answer', body: { yes: true } });
   });

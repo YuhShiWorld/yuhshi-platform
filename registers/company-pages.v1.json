@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "what": "What YuhShi says about itself on yuhshi.com: about (/about), open roles (/careers and /careers/{role}), the newsroom (/newsroom and /newsroom/{story}) and the safety centre (/safety).",
+  "decided": "YuhShi Address Framework (owner, 2026-12-09: \"Approve\"); Placeholder and Footer Framework, Company and Safety and trust; YuhBlog brief, 29: press releases stay at /newsroom.",
+  "rule": "Nothing is made up: a role or a story shows only once a person with the Blog role wrote it and a second person approved it. With none, the page says so. Contact addresses come from contacts.v1.json and show only when the mailbox is in use.",
+  "role": "blog",
+  "kinds": ["role", "story"],
+  "limits": { "titleMin": 3, "titleMax": 80, "teamMax": 40, "placeMax": 80, "payMin": 3, "payMax": 120, "wordsMax": 30000, "noteMax": 500, "listMax": 200, "stepsShown": 30 },
+  "hours": ["full", "part", "contract"],
+  "roles": {
+    "pay": "Every role says what it pays before anyone applies.",
+    "closes": "A role with a last day leaves the list when that day has ended everywhere in the world. Its page then says it is closed and leaves search.",
+    "never": ["asking for money, card details or a password", "an interview or an offer from an address that isn't CruxOmni Group's"]
+  },
+  "stories": { "showAt": "A story can wait for its time. Before it nothing about it is public, not even that it exists.", "changed": "A changed story is approved again and shows the day it was updated.", "post": "A story and a YuhBlog post can link to each other." },
+  "steps": { "approve": "a second person: never anyone who wrote it or sent it", "take-down": "anyone with the Blog role, at once; it answers 410 and comes back only when approved again" },
+  "logos": ["yuhshi-logo-light", "yuhshi-logo-dark", "yuhshi-emblem-light", "yuhshi-emblem-dark"],
+  "cacheSeconds": 60
+}

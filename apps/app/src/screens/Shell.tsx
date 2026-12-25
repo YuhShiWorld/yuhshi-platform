@@ -5,6 +5,7 @@
 import { openShared, sharedLink } from '../shared-link';
 import { SharedLinkHost } from '../components/SharedLinkHost';
 import { addressOf, addressToPutRight, chooseFromAddress, onThings } from '../thing-address';
+import { serviceFor as supportServiceFor } from '@yuhshi/registers/support';
 import { writeToSupport } from '../support';
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
@@ -687,8 +688,8 @@ export function Shell() {
           screen={here}
           onHelp={(words) => {
             setFeedbackOpen(null);
-            const topic = (FB.notWorking.topics as Record<string, string>)[feedbackService];
-            writeToSupport(nav, { ...(topic ? { topic } : {}), ...(words ? { words } : {}) });
+            const service = supportServiceFor(feedbackService);
+            writeToSupport(nav, { ...(service ? { service, area: 'broken' } : {}), ...(words ? { words } : {}) });
           }}
           onReport={() => {
             setFeedbackOpen(null);

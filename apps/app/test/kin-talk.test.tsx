@@ -19,12 +19,12 @@ const lin = { userId: 'usr_lin', username: 'lin.wei', displayName: 'Lin Wei', co
 describe('finding YuhKin', () => {
   it('its place in Search, and its address with no group chosen, show the groups', async () => {
     await at('/discover/interests/kin', () => undefined);
-    expect(await screen.findByTestId('interest-music', {}, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByTestId('interest-music')).toBeTruthy();
     cleanup();
     await at('/home', () => undefined);
-    fireEvent.click((await screen.findAllByTestId('home-search', {}, { timeout: 8000 }))[0]!);
+    fireEvent.click((await screen.findAllByTestId('home-search'))[0]!);
     fireEvent.click(await screen.findByTestId('place-discover.kin'));
-    expect(await screen.findByTestId('interest-music', {}, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByTestId('interest-music')).toBeTruthy();
   });
 });
 
@@ -96,7 +96,7 @@ describe('a YuhKin group', () => {
       a.kinPosts = { kin_music: [{ id: 'kpo_1', author: kofi, body: 'Newer', at: '2026-12-16T09:20:00.000Z', yours: false }, { id: 'kpo_2', author: kofi, body: 'Older', at: '2026-12-16T09:00:00.000Z', yours: false }] };
       a.kinReplies = { kpo_2: [{ id: 'krp_1', author: lin, replyTo: null, body: 'Highlife', at: '2026-12-16T09:30:00.000Z', yours: false }] };
     });
-    const row = await screen.findByText(/Lin Wei and 1 other answered you in YuhKin/, {}, { timeout: 8000 });
+    const row = await screen.findByText(/Lin Wei and 1 other answered you in YuhKin/);
     fireEvent.click(row);
     await screen.findByTestId('kin-reply-krp_1');
     expect(screen.getByText('Someone answered you here')).toBeTruthy();

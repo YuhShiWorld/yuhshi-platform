@@ -25,13 +25,14 @@ import type { Navigate } from '../screens/Shell';
 import { breakable, isolate } from '../text-breaks';
 import { requestCreate, requestWatch } from '../viewer-bus';
 import { AdVideo } from './AdVideo';
+import { AdTalk, BoostAd, CarouselAd, CollectionAd, LeadSheet, PhotoAd, ShopAd, SlideshowAd, VideoAd } from './AdKinds';
 import { AppSheet } from './AppSheet';
 import { LearnCard, LessonCard, stillPath } from './LessonCard';
 import { MarketCardView } from './ListingCard';
 import { PictureImage, StillImage } from './Still';
 
 const A = parts.ads;
-type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null };
+type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null; /** In-stream: the long video it comes in. */ video?: string | null; /** An ad already here (saved ads): shown as it is, nothing asked. */ given?: ShownAd | null };
 
 /** The small dark "Ad" mark. Never in another word, colour or size. */
 export function AdMark() {
@@ -49,7 +50,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
   const [ad, setAd] = useState<ShownAd | null>(null);
   const [house, setHouse] = useState<HouseCard | null>(null);
   const [none, setNone] = useState(false);
-  const { place, country = null, topic = null, query = null, space: spaceId = null } = ask;
+  const { place, country = null, topic = null, query = null, space: spaceId = null, video = null, given = null } = ask;
   const quiet = lite || platform.reducedData?.() === true || snap.connection === 'offline';
   // A slot that already showed an ad may ask again (what is open changed); the visit's limit is for new places.
   const mine = useRef(false);
@@ -60,7 +61,8 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
     setAd(null);
     setHouse(null);
     setNone(false);
-    const key = JSON.stringify([place, country, topic, query, spaceId, w.lang]);
+    if (given) return setAd(given);
+    const key = JSON.stringify([place, country, topic, query, spaceId, video, w.lang]);
     const kept = quiet ? null : keptAd(key, who.current);
     if (kept) {
       mine.current = true;
@@ -69,7 +71,9 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
     // One ad in any few minutes of use, across every place (registers/ads.v1.json visit).
     if (quiet || (place === 'search' && !query) || (!mine.current && !adAllowedNow(place))) return setNone(true);
     const t = setTimeout(() => {
-      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, ...(spaceId ? { space: spaceId } : {}) }).then((r) => {
+      // The hour and the day by this device's own clock, for ads that run only then; nothing else about the person.
+      const now = new Date();
+      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, hour: now.getHours(), weekday: now.getDay(), ...(spaceId ? { space: spaceId } : {}), ...(video ? { video } : {}) }).then((r) => {
         if (!live) return;
         const got = r.ok ? (r.data.ad ?? null) : null;
         if (got) {
@@ -86,7 +90,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
       live = false;
       clearTimeout(t);
     };
-  }, [session, place, country, topic, query, quiet, w.lang, spaceId]);
+  }, [session, place, country, topic, query, quiet, w.lang, spaceId, video, given]);
   const hide = useCallback(() => {
     if (ad) dropAd(ad.id);
     setAd(null);
@@ -121,6 +125,23 @@ export function useSeen(ad: ShownAd | null): RefObject<ComponentRef<typeof View>
   return ref;
 }
 
+const OPENS = { listing: openListing, event: openEvent, lesson: openLesson, course: openCourse, experience: openExperience, app: openApp, service: openService };
+/** Opens one card of a carousel: its page or its thing, counted as the ad's tap. */
+export function useOpenCard(nav: Navigate) {
+  const { session } = useApp();
+  return (ad: ShownAd, card: NonNullable<ShownAd['cards']>[number]) => {
+    const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
+    if (card.thing.kind && card.thing.id && card.thing.kind in OPENS) return OPENS[card.thing.kind as keyof typeof OPENS](nav, card.thing.id);
+    if (card.host) {
+      // Like every address that leaves YuhShi: the site and what YuhCheck says first.
+      void told.then(async () => {
+        const r = await session.api.get<{ cards: Array<{ id: string; link: string | null }> }>(`/v1/ads/shows/${ad.show}/cards`);
+        const link = r.ok ? r.data.cards.find((c) => c.id === card.id)?.link : null;
+        if (link) openOutside(link);
+      });
+    }
+  };
+}
 export function useOpenAd(nav: Navigate) {
   const { session } = useApp();
   return (ad: ShownAd) => {
@@ -129,14 +150,15 @@ export function useOpenAd(nav: Navigate) {
     if (kind === 'link') {
       // Like every address that leaves YuhShi: the site and what YuhCheck says first.
       void told.then((r) => { if (r.ok && r.data.link) openOutside(r.data.link); });
-    } else if (kind && id) ({ listing: openListing, event: openEvent, lesson: openLesson, course: openCourse, experience: openExperience, app: openApp, service: openService })[kind](nav, id);
+    } else if (kind && id && kind in OPENS) OPENS[kind as keyof typeof OPENS](nav, id);
   };
 }
 
 /** Why someone sees an ad, in the words of what was used: the place, the country, the language, the topic. */
-export function WhySheet({ ad, place, country, open, onClose, onHide }: { ad: ShownAd; place: AdPlace; country: string | null; open: boolean; onClose: () => void; onHide: () => void }) {
+export function WhySheet({ ad, place, country, open, onClose, onHide, nav }: { ad: ShownAd; place: AdPlace; country: string | null; open: boolean; onClose: () => void; onHide: () => void; nav?: Navigate }) {
   const { w, session, country: mine } = useApp();
   const [reporting, setReporting] = useState(false);
+  const [saved, setSaved] = useState(ad.saved === true);
   const [done, setDone] = useState(false);
   type Reason = (typeof safety.reasons)[number]['id'];
   const where = place === 'country' && country ? country : mine;
@@ -161,10 +183,15 @@ export function WhySheet({ ad, place, country, open, onClose, onHide }: { ad: Sh
       ) : (
         <View style={{ gap: space.sm }}>
           <Text variant="body.primary" testID="ad-why-words">
-            {[w.t(ad.why.search ? 'ads.because.search' : (`ads.because.${place}` as WordKey)), ad.why.country && where ? w.t('ads.because.inCountry', { country: w.country(where) }) : null, ad.why.language ? w.t('ads.because.language') : null].filter(Boolean).join(' ')}
+            {[w.t(ad.why.search ? 'ads.because.search' : (`ads.because.${place}` as WordKey)), ad.why.country && where ? w.t('ads.because.inCountry', { country: w.country(where) }) : null, ad.why.language ? w.t('ads.because.language') : null, ad.why.hour ? w.t('ads.because.hour') : null].filter(Boolean).join(' ')}
           </Text>
           <Text variant="body.secondary" tone="secondary">{w.t('ads.paidBy', { business: isolate(ad.by) })} {w.t('ads.noTracking')}</Text>
           <View>
+            <Row icon={saved ? 'check' : 'rail-save'} action title={w.t(saved ? 'ads.unsaveAd' : 'ads.saveAd')} onPress={() => {
+              void session.api.post(`/v1/ads/${ad.id}/save`, { on: !saved });
+              setSaved((x) => !x);
+            }} testID="ad-save" />
+            {nav ? <Row icon="text-card" action title={w.t('ads.mine')} onPress={() => { onClose(); nav.open('ads.mine'); }} testID="ad-mine" /> : null}
             <Row icon="hide" action title={w.t('ads.hide')} onPress={() => {
               void session.api.post(`/v1/ads/${ad.id}/hide`, {});
               onClose();
@@ -312,8 +339,10 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
   const { w } = useApp();
   const { ad, none, hide, house } = useAd(ask);
   const [asking, setAsking] = useState(false);
+  const [leading, setLeading] = useState(false);
   const ref = useSeen(ad);
   const openAd = useOpenAd(nav);
+  const openCardOf = useOpenCard(nav);
   const [why, setWhy] = useState(false);
   useEffect(() => {
     if (ad) onAd?.(true);
@@ -337,18 +366,27 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
   const own = ad.headline === undefined;
   const listing = own && ad.thing.kind === 'listing';
   const open = () => openAd(ad);
-  const inside = ad.tag ? <MissionCard ad={ad} nav={nav} onOpen={open} /> : ad.video ? <View style={{ gap: space.sm }}><WindowVideo ad={ad} /><AdWords ad={ad} picture={null} video={null} wide bare onPress={open} /></View> : own ? <ThingCard ad={ad} nav={nav} width={listing ? width : undefined} open={open} /> : <AdWords ad={ad} picture={`/v1/ads/${ad.id}/picture?w=${ad.format === 'window' ? 720 : 360}`} wide={ad.format === 'window'} onPress={open} />;
+  const openCard = (c: NonNullable<ShownAd['cards']>[number]) => openCardOf(ad, c);
+  // Facebook's kinds, drawn YuhShi's way (AdKinds); the older kinds as before.
+  const button = ad.format === 'lead' ? () => setLeading(true) : ad.format === 'message' ? () => setAsking(true) : open;
+  const kinds: Partial<Record<string, ReactNode>> = {
+    photo: <PhotoAd ad={ad} open={open} onButton={button} />, lead: <PhotoAd ad={ad} open={button} onButton={button} />, message: <PhotoAd ad={ad} open={button} onButton={button} />,
+    video: ad.video ? <VideoAd ad={ad} open={open} /> : null, carousel: <CarouselAd ad={ad} openCard={openCard} />, collection: <CollectionAd ad={ad} nav={nav} open={open} />,
+    slideshow: <SlideshowAd ad={ad} open={open} />, boost: <BoostAd ad={ad} nav={nav} open={open} />, shop: <ShopAd ad={ad} nav={nav} open={open} />,
+  };
+  const inside = ad.format in kinds ? kinds[ad.format] : ad.tag ? <MissionCard ad={ad} nav={nav} onOpen={open} /> : ad.video ? <View style={{ gap: space.sm }}><WindowVideo ad={ad} /><AdWords ad={ad} picture={null} video={null} wide bare onPress={open} /></View> : own ? <ThingCard ad={ad} nav={nav} width={listing ? width : undefined} open={open} /> : <AdWords ad={ad} picture={`/v1/ads/${ad.id}/picture?w=${ad.format === 'window' ? 720 : 360}`} wide={ad.format === 'window'} onPress={open} />;
   return (
     <View ref={ref} collapsable={false} style={listing ? { flexDirection: 'row', ...(width ? { width } : { flexGrow: 1 }) } : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
       <MarkButton over={listing || (ad.format === 'window' && !ad.video)} onPress={() => setWhy(true)} />
       {inside}
       {/* Ask the business: the words reach it, never who asked; its answer comes back as a notice. */}
-      {ad.format !== 'mission' && ad.format !== 'break' && !listing ? (
+      {ad.format !== 'mission' && ad.format !== 'break' && ad.format !== 'message' && ad.format !== 'lead' && !listing ? (
         <Button size="sm" variant="secondary" icon="reply" label={w.t('ads.ask')} onPress={() => setAsking(true)} testID="ad-ask" />
       ) : null}
       {footer}
-      <WhySheet ad={ad} place={ask.place} country={ask.country ?? null} open={why} onClose={() => setWhy(false)} onHide={hide} />
+      <WhySheet ad={ad} place={ask.place} country={ask.country ?? null} open={why} onClose={() => setWhy(false)} onHide={hide} nav={nav} />
       <AskSheet ad={ad} open={asking} onClose={() => setAsking(false)} />
+      {ad.form ? <LeadSheet ad={ad} open={leading} onClose={() => setLeading(false)} /> : null}
     </View>
   );
 }
@@ -357,33 +395,33 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
 export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; onClose: () => void }) {
   const { w, session } = useApp();
   const [words, setWords] = useState('');
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const close = () => {
     onClose();
-    setSent(false);
+    setSent(null);
     setProblem(null);
   };
   const send = async () => {
     setBusy(true);
-    const r = await session.api.post(`/v1/ads/shows/${ad.show}/ask`, { words, lang: w.lang });
+    const r = await session.api.post<{ id: string }>(`/v1/ads/shows/${ad.show}/ask`, { words, lang: w.lang });
     setBusy(false);
     if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
     setWords('');
-    setSent(true);
+    setSent(r.data.id);
   };
   return (
-    <AppSheet open={open} title={w.t('ads.askTitle', { business: isolate(ad.by) })} onClose={close} closesWithKeyboard={false} testID="ad-ask-sheet">
+    <AppSheet open={open} title={w.t('ads.ask')} onClose={close} closesWithKeyboard={false} testID="ad-ask-sheet">
       {sent ? (
         <View style={{ gap: space.md }}>
-          <Text variant="body.primary" testID="ad-asked">{w.t('ads.asked', { business: isolate(ad.by) })}</Text>
-          <Button fullWidth label={w.t('common.close')} onPress={close} testID="ad-ask-close" />
+          <Text variant="body.secondary" tone="secondary" testID="ad-asked">{w.t('ads.asked', { business: isolate(ad.by) })}</Text>
+          <AdTalk id={sent} />
         </View>
       ) : (
         <View style={{ gap: space.md }}>
-          <Text variant="body.secondary" tone="secondary">{w.t('ads.askHint')}</Text>
-          <TextField label={w.t('ads.askLabel')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
+          {/* The hint goes with the field, so nothing above it is scrolled under the title when the keyboard takes the room. */}
+          <TextField label={w.t('ads.askLabel')} hint={w.t('ads.askHint')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
           <Button fullWidth label={w.t('ads.askSend')} disabled={[...words.trim()].length < 2} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
         </View>
       )}
@@ -406,4 +444,9 @@ function HouseSlot({ card, nav, place, frame }: { card: HouseCard; nav: Navigate
       <Text variant="body.secondary" tone="secondary">{w.t(`ads.houseBody.${card}` as WordKey)}</Text>
     </Pressable>
   );
+}
+
+/** A saved ad, shown again just as it was (Ads and you). */
+export function AdSlotFor({ ad, nav }: { ad: ShownAd; nav: Navigate }) {
+  return <AdSlot nav={nav} place={'saved' as AdPlace} given={ad} />;
 }

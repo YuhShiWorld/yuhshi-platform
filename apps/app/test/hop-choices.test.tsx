@@ -90,7 +90,7 @@ describe('YuhHop from ＋', () => {
     await screen.findByTestId('now-call', undefined, CALL_WAIT);
     expect(screen.queryByTestId('now-keep-up')).toBeNull();
     fireEvent.click(screen.getByTestId('now-ready'));
-    fireEvent.click(await screen.findByTestId('now-keep-up', {}, { timeout: 3000 }));
+    fireEvent.click(await screen.findByTestId('now-keep-up'));
     expect(screen.getByTestId('now-keep-up').textContent).toContain('Keeping up');
     await waitFor(() => expect(api.ops.some((o) => o.type === 'keep_up.started' && (o as { payload?: { creator?: string } }).payload?.creator === 'usr_x1')).toBe(true));
   });

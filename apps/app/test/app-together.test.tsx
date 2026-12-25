@@ -13,7 +13,7 @@ import { useAppTogether, type AppLink } from '../src/together';
 import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(cleanup);
-const slow = { timeout: 8000 };
+const slow = {};
 const install = { allowed: [], toAsk: [], openedAt: '2026-12-22T10:00:00.000Z', ended: false, endsAt: null, trialUntil: null, mayUse: true, paidUntil: null, orderId: null, fromFamily: false, shared: false, team: null };
 const app = (has: boolean) => ({ id: 'app_1', name: 'PhraseQuest', line: 'A phrase game', kind: 'mini-app', category: 'learning', uses: ['languages'], together: 'everyone', running: true, offReason: null, price: null, stars: null, reviews: null, has, mine: false, icon: null, lite: true, install: has ? install : null });
 
@@ -108,7 +108,7 @@ describe('a mini app shown to everyone', () => {
     expect(kofi.asked.some((k) => k.endsWith('/use') || k.endsWith('/opened'))).toBe(false);
     // Nothing either app hears, or that travels, names a person.
     expect(JSON.stringify([mine.heard, his.heard, c.sent])).not.toMatch(/usr_|Ama|Kofi/);
-  }, 40000);
+  });
 
   it('Not now hides the line for this person only, keeps it in Mini apps, and tells nobody', async () => {
     const c = call();
@@ -120,7 +120,7 @@ describe('a mini app shown to everyone', () => {
     expect(c.sent).toEqual([]);
     fireEvent.click(kofi.own.getByTestId('mini-apps'));
     expect((await one('call-apps-shown')).textContent).toContain('PhraseQuest');
-  }, 20000);
+  });
 
   it('stopped for everyone closes every copy, and says so in one line', async () => {
     const c = call();
@@ -135,5 +135,5 @@ describe('a mini app shown to everyone', () => {
     c.linkOf('usr_ama').send(JSON.stringify({ v: 1, id: '', k: 'look' }));
     await waitFor(() => expect(frames()).toHaveLength(0), slow);
     await waitFor(() => expect(document.body.textContent).toContain('is no longer shown'), slow);
-  }, 20000);
+  });
 });
