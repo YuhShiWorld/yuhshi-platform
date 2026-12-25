@@ -397,7 +397,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
               },
             }
           : {};
-        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track.kind === 'library' ? track.id : track.track } : {}), ...(lens ? { lens } : {}), ...keep });
+        const edited = await editVideo(source, { ...(speed !== 1 ? { speed } : {}), ...(track ? { sound: track.kind === 'library' ? track.id : track.track } : {}), ...(lens ? { lens } : {}), ...(enhance ? { enhance: true } : {}), ...keep });
         setBusy(false);
         if (!edited) return;
         if (edited === 'as-chosen' && backOf(clipIds.length && editSoFar.current ? editSoFar.current.lens : lens)) return stay();
