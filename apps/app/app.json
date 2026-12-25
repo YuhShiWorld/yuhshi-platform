@@ -129,7 +129,7 @@
         }
       ],
       "./plugins/app-links.js",
-      "./plugins/android-newest.js"
+      "./plugins/newest-native.js"
     ],
     "icon": "./assets/brand/yuhshi-ios-icon-light-1024.png"
   }

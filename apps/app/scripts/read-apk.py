@@ -14,7 +14,14 @@ aapt = sorted(glob.glob(f'{sdk}/build-tools/*/aapt2'))[-1]
 badging = subprocess.run([aapt, 'dump', 'badging', apk], capture_output=True, text=True, check=True).stdout
 asked = sorted(set(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'", badging)))
 blocked = json.load(open(os.path.join(root, 'app.json')))['expo']['android']['blockedPermissions']
-bad = [p for p in asked if p in blocked]
+# Android adds reading by itself to an app that may write; that is not asked for, and it ends where the writing ends.
+implied = set(re.findall(r"uses-implied-permission: name='([^']+)'", badging))
+lines = dict(re.findall(r"uses-permission(?:-sdk-\d+)?: name='([^']+)'(.*)", badging))
+until9 = lambda p: "maxSdkVersion='28'" in lines.get(p, '')
+bad = [p for p in asked if p in blocked and not (p in implied and until9(p))]
+WRITE = 'android.permission.WRITE_EXTERNAL_STORAGE'
+if WRITE in asked and not until9(WRITE):
+    bad.append(f'{WRITE} on Android 10 and newer')
 print('\n'.join(asked))
 print(f'{os.path.getsize(apk) / 1e6:.1f} MB', re.search(r"package: name='([^']+)'.*?versionName='([^']+)'", badging).groups())
 if bad:
