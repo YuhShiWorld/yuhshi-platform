@@ -5,20 +5,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { insights as R, answerFor, type Answer, type Question } from '@yuhshi/registers/insights';
+import { insights as R, answerFor, taskAnswers, type Answer, type Question } from '@yuhshi/registers/insights';
 import { borderWidth, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { dayWords, usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
+import { PictureImage } from '../components/Still';
 import { useApp } from '../context';
 import { answeredSurvey, insightsProblem, openSurvey, type SurveyCard, type SurveyPage, type SurveyTake } from '../insights';
 import { languageLabel } from '../lists';
-import { isolate } from '../text-breaks';
+import { openOutside } from '../outside';
+import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
 
 const T = R.taking;
+/** What a user test says in words of its own. */
+const TEST_WHY: ReadonlyArray<NonNullable<SurveyPage['cannot']>> = ['closed', 'full', 'own', 'country', 'language'];
 
 export function SurveyHome({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
@@ -46,10 +50,10 @@ export function SurveyHome({ nav }: { nav: Navigate }) {
                 <View style={{ gap: space.xs }}>
                   <Text variant="body.secondary" tone="secondary">{isolate(s.business)}</Text>
                   <Text variant="heading.card" accessibilityRole="header" {...({ dir: 'auto', lang: s.lang } as object)}>{isolate(s.title)}</Text>
-                  <Text variant="body.primary" testID="survey-facts">{[w.t('sur.youGet', { price: usd(w, s.payCents) }), w.tn('ins.minutesN', s.minutes, { count: w.number(s.minutes) }), w.tn('sur.questionsN', s.questions, { count: w.number(s.questions) })].join(' · ')}</Text>
+                  <Text variant="body.primary" testID="survey-facts">{[w.t('sur.youGet', { price: usd(w, s.payCents) }), w.tn('ins.minutesN', s.minutes, { count: w.number(s.minutes) }), howMany(w, s)].join(' · ')}</Text>
                   <Text variant="body.secondary" tone="secondary">{w.t('ins.closes', { day: dayWords(w, s.closesAt.slice(0, 10)) })}</Text>
                 </View>
-                <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('sur.see')} accessibilityLabel={`${w.t('sur.see')}: ${s.title}`} onPress={() => openSurvey(nav, s.id)} testID={`survey-see-${s.id}`} /></View>
+                <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t(s.kind === 'test' ? 'tst.see' : 'sur.see')} accessibilityLabel={`${w.t(s.kind === 'test' ? 'tst.see' : 'sur.see')}: ${s.title}`} onPress={() => openSurvey(nav, s.id)} testID={`survey-see-${s.id}`} /></View>
               </View>
             </Card>
           ))}
@@ -62,6 +66,38 @@ export function SurveyHome({ nav }: { nav: Navigate }) {
         </Section>
       ) : null}
     </Page>
+  );
+}
+
+/** "2 tasks, 3 questions". */
+const howMany = (w: ReturnType<typeof useApp>['w'], s: SurveyCard) => [s.tasks ? w.tn('tst.tasksN', s.tasks, { count: w.number(s.tasks) }) : null, s.questions ? w.tn('sur.questionsN', s.questions, { count: w.number(s.questions) }) : null].filter(Boolean).join(', ');
+
+/** What a user test tries: a page that opens outside YuhShi through YuhCheck, and pictures. */
+function ToTry({ id, it }: { id: string; it: NonNullable<SurveyPage['try']> }) {
+  const { w } = useApp();
+  const { colors } = useTheme();
+  return (
+    <Card testID="survey-try">
+      <View style={{ gap: space.md }}>
+        <Text variant="heading.card" accessibilityRole="header">{w.t('tst.try')}</Text>
+        {it.address ? (
+          <>
+            <Text variant="body.primary">{w.t('tst.pageHow')}</Text>
+            <View style={{ alignItems: 'flex-start' }}><Button icon="link" label={w.t('tst.openPage')} onPress={() => openOutside(it.address!, 'person')} testID="survey-open-page" /></View>
+            <Text variant="body.secondary" tone="secondary">{w.t('tst.neverType')}</Text>
+          </>
+        ) : null}
+        {it.pictures.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+            {it.pictures.map((p, i) => (
+              <View key={p.id} accessible accessibilityRole="image" accessibilityLabel={w.t('work.example', { n: w.number(i + 1), total: w.number(it.pictures.length) })} style={{ flexGrow: 1, flexBasis: parts.talent.picture, maxWidth: p.width > p.height ? undefined : parts.talent.pictureMax, aspectRatio: p.width / p.height, borderRadius: radius.lg, overflow: 'hidden', borderWidth: borderWidth.hairline, borderColor: colors.border.subtle, backgroundColor: colors.background.secondary }}>
+                <PictureImage path={`/v1/surveys/${id}/pictures/${p.id}?w=1280`} testID={`survey-picture-${i}`} />
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </Card>
   );
 }
 
@@ -81,7 +117,7 @@ function Pairs({ all }: { all: ReadonlyArray<readonly [string, string]> }) {
 }
 
 /** One question to answer. */
-function Ask({ question: q, n, of, lang, value, error, onChange }: { question: Question; n: number; of: number; lang: string; value: Answer; error: string | null; onChange: (a: Answer) => void }) {
+function Ask({ question: q, n, of, steps, lang, value, error, onChange }: { question: Question; n: number; of: number; /** Tasks among them: they are steps, not questions. */ steps: boolean; lang: string; value: Answer; error: string | null; onChange: (a: Answer) => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const own = { dir: 'auto', lang } as object;
@@ -90,12 +126,13 @@ function Ask({ question: q, n, of, lang, value, error, onChange }: { question: Q
     <Card testID={`ask-${n}`}>
       <View style={{ gap: space.md }}>
         <View style={{ gap: space.xxs }}>
-          <Text variant="meta.footnote" tone="secondary">{`${w.t('sur.questionOf', { n: w.number(n + 1), of: w.number(of) })}${q.skip ? ` · ${w.t('sur.optional')}` : ''}`}</Text>
+          <Text variant="meta.footnote" tone="secondary">{`${w.t(steps ? 'tst.stepOf' : 'sur.questionOf', { n: w.number(n + 1), of: w.number(of) })}${q.skip ? ` · ${w.t('sur.optional')}` : ''}`}</Text>
           <Text variant="heading.card" accessibilityRole="header" {...own}>{isolate(q.ask)}</Text>
         </View>
         {error ? <Banner tone="warning" icon="failed" message={error} testID={`ask-${n}-problem`} /> : null}
         {/* The asker's own order: it is often from less to more. */}
-        {q.kind === 'one' ? <Choice flush label={q.ask} layout="full" order={{ fixed: 'scale' }} value={typeof value === 'number' ? String(value) : null} onChange={(v) => onChange(Number(v))} options={q.options.map((o, i) => ({ value: String(i), label: isolate(o) }))} testID={`ask-${n}-one`} />
+        {q.kind === 'task' ? <Choice flush label={w.t('tst.managed')} layout="full" order={{ fixed: 'scale' }} value={typeof value === 'number' ? String(value) : null} onChange={(v) => onChange(Number(v))} options={taskAnswers.map((a, i) => ({ value: String(i), label: w.t(`tst.a.${a}`) }))} testID={`ask-${n}-task`} />
+          : q.kind === 'one' ? <Choice flush label={q.ask} layout="full" order={{ fixed: 'scale' }} value={typeof value === 'number' ? String(value) : null} onChange={(v) => onChange(Number(v))} options={q.options.map((o, i) => ({ value: String(i), label: isolate(o) }))} testID={`ask-${n}-one`} />
           : q.kind === 'several' ? <View><Text variant="meta.footnote" tone="secondary">{w.t('sur.several')}</Text>{q.options.map((o, i) => <Check key={i} flush label={isolate(o)} checked={Array.isArray(value) && value.includes(i)} onChange={(on) => onChange([...(Array.isArray(value) ? value.filter((x) => x !== i) : []), ...(on ? [i] : [])])} testID={`ask-${n}-several-${i}`} />)}</View>
           : q.kind === 'scale' ? (
             <View style={{ gap: space.sm }}>
@@ -165,7 +202,7 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
   };
   const send = async () => {
     const miss = s.ask!.findIndex((q, i) => answerFor(q, answers[i]) === undefined);
-    if (miss >= 0) return setProblem({ field: `q${miss}`, message: w.t('sur.needs', { n: w.number(miss + 1) }) });
+    if (miss >= 0) return setProblem({ field: `q${miss}`, message: w.t(s.tasks ? 'tst.needs' : 'sur.needs', { n: w.number(miss + 1) }) });
     setBusy('send');
     const r = await session.api.post(`/v1/surveys/takes/${t!.id}/send`, { answers });
     setBusy(null);
@@ -205,7 +242,8 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
           {asking ? (
             <>
               <Text variant="body.secondary" tone="secondary" testID="survey-until">{w.t('sur.until', { time: w.date(t.until, { hour: 'numeric', minute: '2-digit' }) })}</Text>
-              {s.ask!.map((q, i) => <Ask key={i} question={q} n={i} of={s.ask!.length} lang={s.lang} value={answers[i] ?? null} error={problem?.field === `q${i}` ? problem.message : null} onChange={(a) => put(i, a)} />)}
+              {s.try && (s.try.address || s.try.pictures.length) ? <ToTry id={s.id} it={s.try} /> : null}
+              {s.ask!.map((q, i) => <Ask steps={s.tasks > 0} key={i} question={q} n={i} of={s.ask!.length} lang={s.lang} value={answers[i] ?? null} error={problem?.field === `q${i}` ? problem.message : null} onChange={(a) => put(i, a)} />)}
               <Text variant="body.secondary" tone="secondary" aria-live="polite">{w.t('sur.progress', { n: w.number(done), of: w.number(s.ask!.length) })}</Text>
               {problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="survey-one-problem" /> : null}
               <View style={{ gap: space.sm }}>
@@ -230,13 +268,14 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
               <Text variant="body.primary" {...({ dir: 'auto', lang: s.lang } as object)} testID="survey-one-purpose">{isolate(s.purpose)}</Text>
               <Pairs all={[
                 [w.t('sur.f.who'), isolate(s.business)],
-                [w.t('sur.f.time'), `${w.tn('ins.minutesN', s.minutes, { count: w.number(s.minutes) })}, ${w.tn('sur.questionsN', s.questions, { count: w.number(s.questions) })}, ${languageLabel(s.lang, w.lang)}`],
+                ...(s.kind === 'test' ? [[w.t('tst.try'), [s.site ? w.t('tst.pageOn', { site: isolate(breakable(s.site)) }) : null, s.pictures ? w.tn('tst.picturesN', s.pictures, { count: w.number(s.pictures) }) : null].filter(Boolean).join('\n')] as const] : []),
+                [w.t('sur.f.time'), `${w.tn('ins.minutesN', s.minutes, { count: w.number(s.minutes) })}, ${howMany(w, s)}, ${languageLabel(s.lang, w.lang)}`],
                 [w.t('sur.f.pay'), w.t('sur.payHow', { price: usd(w, s.payCents), n: w.number(T.looksDays) })],
                 [w.t('sur.f.kept'), w.t(s.words ? 'sur.keptWords' : 'sur.kept', { n: w.number(R.results.keptDays) })],
                 [w.t('sur.f.stop'), w.t('sur.stopHow')],
               ]} />
               {s.cannot ? (
-                <Banner tone="info" icon="text" message={w.t(`sur.cannot.${s.cannot}` as WordKey, { n: w.number(s.cannot === 'new' ? T.newMemberDays : T.perDay), lang: languageLabel(s.lang, w.lang) })} {...(s.cannot === 'age' ? { action: { label: w.t('market.checkAge'), onPress: () => nav.open('settings.age-check') } } : {})} testID="survey-cannot" />
+                <Banner tone="info" icon="text" message={w.t(`${s.kind === 'test' && TEST_WHY.includes(s.cannot) ? 'tst' : 'sur'}.cannot.${s.cannot}` as WordKey, { n: w.number(s.cannot === 'new' ? T.newMemberDays : T.perDay), lang: languageLabel(s.lang, w.lang) })} {...(s.cannot === 'age' ? { action: { label: w.t('market.checkAge'), onPress: () => nav.open('settings.age-check') } } : {})} testID="survey-cannot" />
               ) : (
                 <View style={{ gap: space.sm }}>
                   <Check flush label={w.t('sur.agree')} checked={agree} onChange={(v) => { setAgree(v); setProblem(null); }} {...(problem?.field === 'agree' ? { error: problem.message } : {})} testID="survey-agree" />
@@ -251,7 +290,7 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
       {asking ? null : (
         <Section>
           {t?.kept && t.state !== 'started' ? <Row danger action icon="delete" title={w.t('sur.delete')} detail={w.t(t.state === 'paid' ? 'sur.deletePaid' : 'sur.deleteNotPaid')} onPress={() => setSheet('delete')} testID="survey-forget" /> : null}
-          <Row danger action icon="report" title={w.t('sur.report')} onPress={() => setSheet('report')} testID="survey-report" />
+          <Row danger action icon="report" title={w.t(s.kind === 'test' ? 'tst.report' : 'sur.report')} onPress={() => setSheet('report')} testID="survey-report" />
         </Section>
       )}
       <AppSheet open={sheet === 'stop' || sheet === 'delete'} title={w.t(sheet === 'delete' ? 'sur.delete' : 'sur.stop')} onClose={() => setSheet(null)} testID="survey-gone-sheet">
@@ -264,7 +303,7 @@ export function SurveyOne({ nav }: { nav: Navigate }) {
       <AppSheet open={sheet === 'appeal'} title={w.t('sur.appeal')} onClose={() => setSheet(null)} testID="survey-appeal-sheet" footer={<Button fullWidth label={w.t('sur.appealSend')} loading={busy === 'appeal'} disabled={why.trim().length < T.appealMin} onPress={() => void appeal()} testID="survey-appeal-send" />}>
         <TextField label={w.t('sur.appealWhy')} hint={w.t('sur.appealHint')} value={why} onChangeText={setWhy} multiline counter maxLength={T.appealMax} {...(problem?.field === 'words' ? { error: problem.message } : {})} testID="survey-appeal-words" />
       </AppSheet>
-      <ReportSheet open={sheet === 'report'} title={w.t('sur.report')} onClose={() => setSheet(null)} onSend={(reason) => {
+      <ReportSheet open={sheet === 'report'} title={w.t(s.kind === 'test' ? 'tst.report' : 'sur.report')} onClose={() => setSheet(null)} onSend={(reason) => {
         setSheet(null);
         void session.api.post(`/v1/surveys/${s.id}/report`, { reason }).then((r) => (r.ok ? setNote(w.t('sur.reported')) : setProblem({ message: insightsProblem(w, r)! })));
       }} />

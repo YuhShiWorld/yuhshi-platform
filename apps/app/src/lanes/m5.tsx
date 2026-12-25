@@ -35,6 +35,11 @@ const InsightsReport = lazy(() => import('../screens/InsightsReport').then((m) =
 const InsightsResults = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsResults })));
 const InsightsTrends = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsTrends })));
 const SurveyEdit = lazy(() => import('../screens/SurveyEdit').then((m) => ({ default: m.SurveyEdit })));
+const Talent = lazy(() => import('../screens/Talent').then((m) => ({ default: m.Talent })));
+const TalentEdit = lazy(() => import('../screens/TalentEdit').then((m) => ({ default: m.TalentEdit })));
+const TalentAnswers = lazy(() => import('../screens/TalentAnswers').then((m) => ({ default: m.TalentAnswers })));
+const Projects = lazy(() => import('../screens/Projects').then((m) => ({ default: m.Projects })));
+const ProjectOne = lazy(() => import('../screens/Projects').then((m) => ({ default: m.ProjectOne })));
 const SurveyHome = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyHome })));
 const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyOne })));
 
@@ -64,8 +69,14 @@ export const m5: LaneScreens = {
   'insights.edit': { title: 'ins.aSurvey', show: (nav) => <SurveyEdit nav={nav} /> },
   'insights.trends': { title: 'ins.trendsTitle', show: (nav) => <InsightsTrends nav={nav} /> },
   'survey.home': { title: 'sur.title', show: (nav) => <SurveyHome nav={nav} /> },
-  'survey.one': { title: 'ins.aSurvey', show: (nav) => <SurveyOne nav={nav} /> },
+  'survey.one': { title: 'sur.title', show: (nav) => <SurveyOne nav={nav} /> },
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },
+  'business.talent': { title: 'talent.title', show: (nav) => <Talent nav={nav} /> },
+  'business.project': { title: 'talent.one', show: (nav) => <TalentEdit nav={nav} /> },
+  'business.answers': { title: 'talent.answers', show: (nav) => <TalentAnswers nav={nav} /> },
+  'business.test': { title: 'tst.one', show: (nav) => <SurveyEdit nav={nav} kind="test" /> },
+  'discover.projects': { title: 'talent.projects', show: (nav) => <Projects nav={nav} /> },
+  'discover.project': { title: 'talent.one', show: (nav) => <ProjectOne nav={nav} /> },
   'business.team': { title: 'biz.team', show: (nav) => <BusinessTeam nav={nav} /> },
   'profile.cart': { title: 'cart.title', show: (nav) => <YuhCart nav={nav} /> },
   'profile.receipts': { title: 'receipts.title', show: (nav) => <Receipts nav={nav} /> },

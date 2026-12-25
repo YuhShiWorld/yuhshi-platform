@@ -24,8 +24,11 @@ import { campaignsModule } from '../modules/campaigns';
 import { sweepCampaigns } from '../campaigns';
 import { insightsModule } from '../modules/insights';
 import { surveysModule } from '../modules/surveys';
+import { talentModule } from '../modules/talent';
 import { sweepInsights } from '../insights';
 import { sweepSurveys } from '../surveys';
+import { sweepSurveyPictures } from '../survey-pictures';
+import { sweepTalent } from '../talent';
 import { yuhpartnersModule } from '../modules/yuhpartners';
 import { sweepShares } from '../partner-shares';
 import { yuhdevModule } from '../modules/yuhdev';
@@ -43,7 +46,7 @@ import { sweepCircles } from '../gift-circles';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule],
   jobs: [
     // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
     { name: 'meter', every: 60_000, run: flushMeter },
@@ -84,6 +87,10 @@ export const m5: Lane = {
     { name: 'campaigns', every: 5 * 60_000, run: sweepCampaigns },
     // YuhSurvey: answers paid after their days, surveys that are full or over, money back for empty places.
     { name: 'surveys', every: 5 * 60_000, run: sweepSurveys },
+    // Pictures of a user test that are still waiting for their check.
+    { name: 'survey-pictures', every: 5 * 60_000, run: sweepSurveyPictures },
+    // Finding talent: projects whose days are over, and answers kept long enough.
+    { name: 'talent', every: 10 * 60_000, run: sweepTalent },
     // YuhInsights: today's trends; visits older than what is shown go.
     { name: 'insights', every: 60 * 60_000, run: sweepInsights },
     // YuhCarts nobody changed for 90 days, cleared without a notice.

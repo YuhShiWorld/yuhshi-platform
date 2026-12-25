@@ -346,12 +346,13 @@
   {
    "id": "yuhsurvey",
    "name": "YuhSurvey",
-   "what": "Making surveys, paying for them and answering them there. Off: nobody new starts; everyone who answered is paid.",
+   "what": "Making surveys and user tests, paying for them and answering them there. Off: nobody new starts; everyone who answered is paid.",
    "places": true,
    "on": false,
    "screens": [
     "survey.home",
-    "insights.edit"
+    "insights.edit",
+    "business.test"
    ],
    "stops": [
     "POST /v1/surveys",
@@ -458,6 +459,9 @@
    "screens": [
     "discover.work",
     "discover.work-service",
+    "discover.projects",
+    "discover.project",
+    "business.project",
     "discover.work-ask",
     "discover.work-offers",
     "discover.work-edit"
@@ -465,7 +469,11 @@
    "stops": [
     "POST /v1/work/offers",
     "POST /v1/work/offers/:id/send",
-    "POST /v1/work/services/:id/ask"
+    "POST /v1/work/services/:id/ask",
+    "POST /v1/talent/projects",
+    "POST /v1/talent/projects/:id/send",
+    "POST /v1/talent/projects/:id/answer",
+    "POST /v1/talent/answers/:id/ask"
    ],
    "kinds": []
   }

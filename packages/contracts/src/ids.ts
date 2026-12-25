@@ -64,6 +64,9 @@ export const idPrefixes = {
   /** An open role or a newsroom story on yuhshi.com (registers/company-pages.v1.json). */
   companyPage: 'cpg',
   surveyTake: 'svt',
+  /** Finding talent: a business's project, and one person's answer to it. */
+  talentProject: 'tpr',
+  talentAnswer: 'tan',
   insightReport: 'irp',
   event: 'evt',
   operation: 'op',

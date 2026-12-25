@@ -84,6 +84,7 @@
     "./ads": "./src/ads.ts",
     "./campaign": "./src/campaign.ts",
     "./insights": "./src/insights.ts",
+    "./talent": "./src/talent.ts",
     "./yuhdev": "./src/yuhdev.ts",
     "./yuhpartners": "./src/yuhpartners.ts",
     "./shops": "./src/shops.ts",

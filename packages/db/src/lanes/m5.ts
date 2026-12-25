@@ -1383,4 +1383,80 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX certificates_once ON certificates (user_id, kind, item) WHERE state <> 'ended';
     `,
   },
+  {
+    // Finding talent (registers/talent.v1.json) and user tests, which are surveys with something to try.
+    id: 'm5_029_talent_and_tests',
+    sql: `
+      CREATE TABLE talent_projects (
+        id          text        PRIMARY KEY,
+        org_id      text        REFERENCES orgs (id) ON DELETE SET NULL,
+        maker_id    text        REFERENCES users (id),
+        brand       text        NOT NULL,
+        title       text        NOT NULL DEFAULT '',
+        brief       text        NOT NULL DEFAULT '',
+        lang        text        NOT NULL,
+        category    text        NOT NULL,
+        languages   text[]      NOT NULL DEFAULT '{}',
+        people      integer     NOT NULL,
+        budget      integer     NOT NULL,
+        wanted_days integer,
+        open_days   integer     NOT NULL,
+        state       text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'team', 'declined', 'open', 'closed', 'gone')),
+        reason      text,
+        note        text,
+        sent_at     timestamptz,
+        decided_at  timestamptz,
+        opened_at   timestamptz,
+        closes_at   timestamptz,
+        closed_at   timestamptz,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX talent_projects_org ON talent_projects (org_id, created_at);
+      CREATE INDEX talent_projects_open ON talent_projects (opened_at) WHERE state = 'open';
+      CREATE INDEX talent_projects_team ON talent_projects (sent_at) WHERE state = 'team';
+      CREATE INDEX talent_projects_maker ON talent_projects (maker_id);
+      -- One person's answer to a project, with the YuhWork service it stands for. Deleted some time after the project ends.
+      CREATE TABLE talent_answers (
+        id          text        PRIMARY KEY,
+        project_id  text        NOT NULL REFERENCES talent_projects (id),
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        service_id  text        NOT NULL REFERENCES work_services (id) ON DELETE CASCADE,
+        words       text        NOT NULL,
+        state       text        NOT NULL DEFAULT 'sent' CHECK (state IN ('sent', 'asked', 'no', 'closed', 'withdrawn')),
+        job_id      text        REFERENCES work_jobs (id) ON DELETE SET NULL,
+        is_new      boolean     NOT NULL DEFAULT true,
+        created_at  timestamptz NOT NULL,
+        moved_at    timestamptz NOT NULL,
+        UNIQUE (project_id, user_id)
+      );
+      CREATE INDEX talent_answers_user ON talent_answers (user_id, moved_at);
+      CREATE INDEX talent_answers_service ON talent_answers (service_id);
+      CREATE TABLE talent_decisions (
+        id         bigserial   PRIMARY KEY,
+        project_id text        NOT NULL,
+        did        text        NOT NULL CHECK (did IN ('approve', 'decline', 'stop')),
+        reason     text,
+        note       text,
+        by_id      text        REFERENCES users (id),
+        at         timestamptz NOT NULL
+      );
+      ALTER TABLE surveys ADD COLUMN kind text NOT NULL DEFAULT 'survey' CHECK (kind IN ('survey', 'test'));
+      ALTER TABLE surveys ADD COLUMN address text;
+      ALTER TABLE surveys ADD COLUMN pictures text[] NOT NULL DEFAULT '{}';
+      CREATE TABLE survey_pictures (
+        id          text        PRIMARY KEY,
+        survey_id   text        NOT NULL REFERENCES surveys (id),
+        status      text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason      text,
+        storage_key text        NOT NULL,
+        sizes       text        NOT NULL,
+        width       integer     NOT NULL,
+        height      integer     NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX survey_pictures_survey ON survey_pictures (survey_id);
+      CREATE INDEX survey_pictures_checking ON survey_pictures (created_at) WHERE status = 'checking';
+    `,
+  },
 ];

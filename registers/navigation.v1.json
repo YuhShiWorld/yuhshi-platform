@@ -2584,6 +2584,120 @@
    "path": "/profile/ads"
   },
   {
+   "id": "business.talent",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "Talent and testing"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent"
+  },
+  {
+   "id": "business.project",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.talent",
+   "title": {
+    "en": "Project"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent/project"
+  },
+  {
+   "id": "business.answers",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.talent",
+   "title": {
+    "en": "Answers"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent/answers"
+  },
+  {
+   "id": "business.test",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.talent",
+   "title": {
+    "en": "User test"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent/test"
+  },
+  {
+   "id": "discover.projects",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Projects"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/projects"
+  },
+  {
+   "id": "discover.project",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.projects",
+   "title": {
+    "en": "Project"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/projects/project"
+  },
+  {
    "id": "insights.home",
    "kind": "screen",
    "tab": "profile",

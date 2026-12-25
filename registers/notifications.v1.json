@@ -348,6 +348,11 @@
    "what": "Someone in your business shared a report or a survey's results with you"
   },
   {
+   "id": "project-moved",
+   "default": true,
+   "what": "A project of your business was checked, answered or ended; or a project you answered moved on; never how many"
+  },
+  {
    "id": "survey-answered",
    "default": true,
    "what": "A survey of your business was checked, or is finished"
