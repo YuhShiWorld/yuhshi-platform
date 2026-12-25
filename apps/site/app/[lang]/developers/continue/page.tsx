@@ -50,7 +50,7 @@ export default async function Developers({ params }: { params: Promise<{ lang: s
     <PublicPage pageId="developers-continue" lang={lang} title="Continue with YuhShi for developers" className={`facts ${css.guide}`}>
       <p>Let people sign up or sign in to your app or site with their YuhShi account. It is free, it uses standard OpenID Connect, and people share only what they choose.</p>
       <p className={css.links}>
-        <a className="button" href="https://app.yuhshi.com/developers/continue">Make your app</a>
+        <a className="button primary" href="https://app.yuhshi.com/developers/continue">Make your app</a>
         <a href={href('developers-button', lang)}>Get the button</a>
       </p>
 

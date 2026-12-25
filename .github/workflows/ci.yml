@@ -260,6 +260,8 @@ jobs:
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/m2.py /tmp/l20-site/m2
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/partners.py /tmp/l20-site/partners
           L20_CI=1 L20_BROWSER=${{ matrix.browser }} python3 apps/site/checks/company.py /tmp/l20-site/company
+          DOORS_ENGINE=${{ matrix.browser }} CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/doors.py
+          if [ "${{ matrix.browser }}" = chromium ]; then python3 apps/site/checks/doors.py; fi
       - name: Pictures of what failed
         if: failure()
         uses: actions/upload-artifact@v7

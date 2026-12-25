@@ -4,7 +4,7 @@ import { isCode } from '@yuhshi/registers/links';
 import { linkDays } from '@yuhshi/registers/yuhpartners';
 import { ItemFrame } from '../../../../components/ItemFrame';
 import page from '../../../../components/learn.module.css';
-import { publicFetch } from '../../../../lib/addresses';
+import { away, publicFetch } from '../../../../lib/addresses';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
@@ -23,7 +23,7 @@ export default async function PartnerPage({ params }: Props) {
     return (
       <ItemFrame lang={lang} title="Come and see YuhShi">
         <div className={page.page}>
-          <p>This partner link isn’t in use any more. You can still join YuhShi, and nothing changes for you.</p>
+          {isCode(code) && away(r) ? <p className="notice" role="status">This link can’t be read right now. Try again in a moment, or join without it.</p> : <p>This partner link isn’t in use any more. You can still join YuhShi, and nothing changes for you.</p>}
           <div className={page.group}><a className="button primary" href={app}>Open YuhShi</a></div>
         </div>
       </ItemFrame>
@@ -41,7 +41,7 @@ export default async function PartnerPage({ params }: Props) {
           <a className="button primary" href={`${app}?partner=${code}`}>Join through this link</a>
           <a className="button secondary" href={app}>Join without it</a>
         </div>
-        <p className="blog-meta">YuhShi is for adults and free to join. Something wrong with this link? <a href={`${siteFolder(lang)}/contact`}>Tell us</a></p>
+        <p className="blog-meta">YuhShi is for adults and free to join. Something wrong with this link? <a href={`${siteFolder(lang)}/support`}>Tell us</a></p>
       </div>
     </ItemFrame>
   );
