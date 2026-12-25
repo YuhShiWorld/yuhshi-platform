@@ -57,6 +57,7 @@ import { requestCreate } from '../viewer-bus';
 import { watchPub } from '../calls/pub';
 import type { EndKind } from '../create/video/paint';
 import type { WordKey } from '@yuhshi/i18n';
+import { isolate } from '../text-breaks';
 import { CaptionLanguageChoice, CaptionLines } from './captions';
 import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, type Item } from './Discover';
 import { AskAnswers, AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, replyGuess, SentNote, useYarnReplies, WhoSheet, type YarnAsk } from '../components/YarnReplies';
@@ -545,7 +546,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       return say(w.t('save.cardFailedShort'), { said: w.t('save.cardFailed'), icon: 'rail-save' });
     }
     if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
-    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], kind: 'yarns' as EndKind, rtl, lite, onProgress, signal }));
+    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], kind: 'yarns' as EndKind, ...(item.paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(item.paidBy) }) } : {}), rtl, lite, onProgress, signal }));
     if (r === null || r === 'saved') return;
     say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
@@ -1075,7 +1076,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           <Text variant="meta.footnote" tone="secondary">{w.t('yarnReply.likePrivate', { name: first })}</Text>
         </BottomSheet>
       ) : null}
-      {item.card ? null : <ShareOutSheet id={item.id} kind={'yarns' as EndKind} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mine} open={sheet === 'share'} onClose={() => setSheet(null)} />}
+      {item.card ? null : <ShareOutSheet id={item.id} kind={'yarns' as EndKind} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mine} open={sheet === 'share'} onClose={() => setSheet(null)} paidBy={item.paidBy ?? null} />}
       <SaveToSheet videoId={item.id} open={sheet === 'save'} onClose={() => setSheet(null)} onPhone={() => void save()} phoneOff={!item.saveable && !mine} onHolding={() => undefined} testID="yarn-save-to" />
       {sheet === 'captions' ? (
         <BottomSheet title={w.t('captions.short')} onClose={() => setSheet(null)} testID="yarn-sheet-captions">
