@@ -10,6 +10,7 @@ import { playbackGainDb } from '@yuhshi/loudness';
 import { requireUser } from '../auth';
 import { priceHere, sellLearning } from '../learn-sales';
 import { serveStored } from '../large-files';
+import { cancelClasses } from './live-classes';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
@@ -52,14 +53,14 @@ async function lessonOf(db: Db, v: Post, now: Date): Promise<Lesson> {
   return (await db.query<Lesson>('SELECT * FROM learn_lessons WHERE video_id = $1', [v.id]))[0]!;
 }
 
-async function courseOf(db: Db, id: string): Promise<Course | null> {
+export async function courseOf(db: Db, id: string): Promise<Course | null> {
   if (!isId(id, 'course')) return null;
   return (await db.query<Course>('SELECT * FROM learn_courses WHERE id = $1 AND deleted_at IS NULL', [id]))[0] ?? null;
 }
-const enrolled = async (db: Db, courseId: string, userId: string) => (await db.query<{ finished_at: string | Date | null; paid: boolean; order_id: string | null }>('SELECT finished_at, paid, order_id FROM learn_enrolments WHERE course_id = $1 AND user_id = $2', [courseId, userId]))[0] ?? null;
+export const enrolled = async (db: Db, courseId: string, userId: string) => (await db.query<{ finished_at: string | Date | null; paid: boolean; order_id: string | null }>('SELECT finished_at, paid, order_id FROM learn_enrolments WHERE course_id = $1 AND user_id = $2', [courseId, userId]))[0] ?? null;
 
 /** Who may open a course's page: its teacher; people who have it, always; others while it is open and meant for them. */
-async function maySeeCourse(db: Db, userId: string, c: Course): Promise<boolean> {
+export async function maySeeCourse(db: Db, userId: string, c: Course): Promise<boolean> {
   if (c.teacher_id === userId) return true;
   if (await enrolled(db, c.id, userId)) return true;
   // The audience and block rules are the videos' own.
@@ -759,6 +760,8 @@ export function learnModule(ctx: AppContext) {
       const c = await teaching(req.params.id, userId, reply);
       if (!c) return reply;
       if ((await db.query('SELECT 1 FROM learn_enrolments WHERE course_id = $1 AND paid LIMIT 1', [c.id])).length) return fail(reply, 'conflict', 'People have bought this YuhCourse, so it can’t be deleted. Close it instead: they keep it and nobody new joins.');
+      // Its live classes still to come go too, and the people in it are told.
+      await cancelClasses(ctx, c.id);
       await db.query('UPDATE learn_courses SET deleted_at = $2 WHERE id = $1', [c.id, ctx.now().toISOString()]);
       return reply.send({ ok: true });
     });

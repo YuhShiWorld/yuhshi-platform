@@ -63,6 +63,21 @@
    "what": "The host opened the room of an experience you booked"
   },
   {
+   "id": "class-reminder",
+   "default": true,
+   "what": "A live class of a YuhCourse you are in is coming up (a day before and 10 minutes before), as set in Keep up settings for the course"
+  },
+  {
+   "id": "class-live",
+   "default": true,
+   "what": "The teacher opened the room of a live class"
+  },
+  {
+   "id": "class-changed",
+   "default": true,
+   "what": "The teacher moved or cancelled a live class"
+  },
+  {
    "id": "invite-joined",
    "default": true,
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
@@ -464,8 +479,9 @@
   ],
   "liveKinds": [
    "live",
-   "rooms"
-  ],
+   "rooms",
+    "live-classes"
+   ],
   "timing": [
    "now",
    "daily",
@@ -495,8 +511,9 @@
    "now": [
     "live",
     "rooms",
-    "glints"
-   ],
+    "glints",
+     "live-classes"
+    ],
    "rest": "daily",
    "dailyAt": "18:00",
    "firstLineSeconds": 6,

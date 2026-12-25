@@ -5,9 +5,9 @@
  "rule": "A company gets only what the person switched on, one item at a time, a sign-in ID that is different for every company, a forwarding address on relay.yuhshi.com unless the person shares their real email, and \"Verified adult: yes or no\", never a birth date or ID. Nothing on YuhStore's never-reachable list can be asked for. Until a person at YuhShi has checked a company and a second person approved it, its app signs in only its own test accounts. Disconnecting or deleting the account ends everything at once and tells the company.",
  "button": { "words": "Continue with YuhShi", "shapes": ["full", "round"], "themes": ["light", "dark"], "rules": "Only the official button from yuhshi.com/developers/button, with the official emblem; never redrawn, renamed, recoloured, mirrored or made to look like YuhShi itself. In the reader's language." },
  "addresses": {
-  "guides": "/developers",
+  "guides": "/developers/continue",
   "button": "/developers/button",
-  "manage": "app:/developers",
+  "manage": "app:/developers/continue",
   "allow": "app:/continue",
   "relay": "relay.yuhshi.com",
   "relayWhat": "Email only: forwarding addresses that hide people's real email from companies. Its own signing keys and sending, never shared with mail.yuhshi.com or news.yuhshi.com."

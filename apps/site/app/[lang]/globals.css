@@ -180,6 +180,6 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 /* A long name in a title stays whole on a 360 px phone at 200% text. */
 @media (max-width: 200px) { main h1 { font-size: var(--yh-type-heading-section-size); } }
 /* The page in the reader's own language, offered and never forced (Address Framework). Over the foot, so nothing jumps. */
-.language-bar { position: fixed; inset-inline: var(--yh-space-4, 16px); inset-block-end: calc(var(--yh-space-4, 16px) + env(safe-area-inset-bottom)); margin-inline: auto; max-width: max-content; display: flex; align-items: center; gap: 8px; padding-inline: 16px 4px; border: 1px solid var(--yh-border-default); border-radius: 999px; background: var(--yh-background-card); z-index: 5; }
+.language-bar { position: fixed; inset-inline: var(--yh-page-edge-fluid); inset-block-end: calc(var(--yh-space-lg) + env(safe-area-inset-bottom)); margin-inline: auto; max-width: max-content; display: flex; align-items: center; gap: var(--yh-notice-gap); padding-inline: var(--yh-notice-padding-inline-fluid) 0; border: 1px solid var(--yh-border-default); border-radius: var(--yh-notice-radius); background: var(--yh-background-card); z-index: 5; }
 .language-bar a { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .language-bar button { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--yh-text-secondary); font: inherit; cursor: pointer; }

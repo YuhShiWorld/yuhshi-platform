@@ -110,8 +110,9 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [plan, setPlan] = useState<{ startsAt: string; minutes: number } | null>(null);
   const [hostWrap, setHostWrap] = useState<string | null>(null);
   const isHost = Boolean(room?.youAreHost);
-  // Asking the room and watching together (registers/live-moments.v1.json): in a YuhEvent and in a YuhSpace room; a watch party only in a YuhEvent.
-  const moments = useLiveMoments(kind === 'room' ? 'space' : 'event', eventId, Boolean(room));
+  // Asking the room and watching together (registers/live-moments.v1.json): in a YuhEvent, a YuhSpace room, a live class and a YuhExplore session; a watch party only in a YuhEvent.
+  const asks = kind === 'event' ? 'event' : base?.startsWith('/v1/learn/classes/') ? 'class' : base?.startsWith('/v1/explore/') ? 'explore' : 'space';
+  const moments = useLiveMoments(asks, eventId, Boolean(room));
   useEffect(() => {
     if (kind !== 'event' || !isHost) return;
     let live = true;
@@ -313,7 +314,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           </View>
         )}
         {p.isYou && local ? <MediaDot /> : null}
-        <View style={{ position: 'absolute', bottom: space.xs, start: space.xs, end: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
+        {/* While live captions show over the foot of the stage, the names sit at the top instead, as in a G-YuhGo, so a caption never covers one. */}
+        <View style={{ position: 'absolute', ...(captionsOn ? { top: space.xs, end: space.lg } : { bottom: space.xs, end: space.xs }), start: space.xs, flexDirection: 'row', alignItems: 'center', gap: space.xxs }} pointerEvents="none">
           {p.country ? <Flag code={p.country} size={iconSize.sm} /> : null}
           <Text variant="meta.footnote" color={cinema.ink} numberOfLines={1} style={{ flexShrink: 1, fontWeight: '600' }}>{p.isYou ? w.t('group.you') : nameOf(p)}</Text>
           {p.isHost && grid.w >= 120 ? <Text variant="meta.footnote" color={cinema.inkSoft} numberOfLines={1}>{`· ${w.t('group.host')}`}</Text> : null}
@@ -341,7 +343,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
               <PassThroughPill
                 icon="live"
                 label={room?.recording ? (compact ? w.t('recordings.recording') : `${w.t('events.liveNow')} · ${w.t('recordings.recording')}`) : w.t('events.liveNow')}
-                detail={room?.inRoom !== null && room?.inRoom !== undefined ? `${title} · ${w.tn('events.inRoom', room.inRoom)}` : title}
+                detail={room?.inRoom !== null && room?.inRoom !== undefined ? `${title} · ${w.tn(kind === 'room' ? 'learn.class.inRoom' : 'events.inRoom', room.inRoom)}` : title}
                 testID="event-who"
               />
             </PassThroughBar>
@@ -420,7 +422,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           </View>
         </OnVideo>
 
-        <MomentSheets m={moments} room={kind === 'room' ? 'space' : 'event'} host={hostName} />
+        <MomentSheets m={moments} room={asks} host={hostName} />
         {/* Raised hands, oldest first: the host invites; the person says yes first. */}
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="event-more-sheet">
           <MenuGroup>

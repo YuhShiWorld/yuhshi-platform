@@ -13,7 +13,7 @@ describe('Continue with YuhShi register', () => {
     expect(continueRules.button.words).toBe('Continue with YuhShi');
     expect(continueRules.price.free).toBe(true);
     expect(continueRules.addresses.relay).toBe('relay.yuhshi.com');
-    expect(continueRules.addresses.guides).toBe('/developers');
+    expect(continueRules.addresses.guides).toBe('/developers/continue');
     expect(limits.codeSeconds).toBeLessThanOrEqual(60);
   });
 });

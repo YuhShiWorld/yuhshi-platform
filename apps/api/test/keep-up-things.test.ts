@@ -72,7 +72,7 @@ describe('the ready choices', () => {
     for (const t of THINGS) {
       expect(thingKinds(t).length, t).toBeGreaterThan(0);
       const start = thingStart(t);
-      expect(thingPreset(t, start), t).toBe(t === 'space' ? 'essentials' : 'daily');
+      expect(thingPreset(t, start), t).toBe(t === 'space' || t === 'course' ? 'essentials' : 'daily');
       for (const p of push.things.of[t].presets.filter((x) => x !== 'choice')) expect(thingPreset(t, applyThing(t, p as never, start)), `${t} ${p}`).toBe(p);
       // A choice made for many at once leaves alone what it means nothing for.
       expect(applyThing(t, 'videos', start)).toEqual(start);

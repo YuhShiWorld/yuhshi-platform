@@ -81,7 +81,7 @@ export const plans: Record<string, Plan> = {
   yuh_space_replies: del('author_id', { others: ['hidden_by'] }), yuh_space_posts: del('author_id', { others: ['hidden_by'] }), yuh_space_messages: del('author_id', { others: ['hidden_by'] }), yuh_space_library: del('added_by'), yuh_space_rooms: shared('opened_by'), yuh_space_room_people: del('user_id'),
 
   // Learning, exploring, market
-  learn_courses: special('teacher_id', 'Closed; stays only for people who have it.', {}), learn_course_lessons: none('Goes with its YuhCourse.'), learn_course_links: none('Goes with its YuhCourse.'), learn_link_opens: del('user_id'), learn_enrolments: del('user_id'), learn_lessons: none('Goes with its video.'), learn_progress: del('user_id'), learn_questions: del('user_id'), learn_ratings: del('user_id', { others: ['target_id'] }),
+  learn_courses: special('teacher_id', 'Closed; stays only for people who have it.', {}), learn_course_lessons: none('Goes with its YuhCourse.'), learn_course_links: none('Goes with its YuhCourse.'), learn_link_opens: del('user_id'), learn_enrolments: del('user_id'), learn_classes: none('Goes with its YuhCourse.'), learn_class_people: del('user_id'), learn_lessons: none('Goes with its video.'), learn_progress: del('user_id'), learn_questions: del('user_id'), learn_ratings: del('user_id', { others: ['target_id'] }),
   explore_experiences: special('host_id', 'Closed and unnamed where someone took part; otherwise deleted.'), explore_sessions: none('Goes with its YuhExplore.'), explore_people: del('user_id'),
   // Inviting friends: the invitations go with their maker; who joined from one goes when either of them leaves.
   invites: del('user_id'), invite_joins: del(['user_id', 'inviter_id']),

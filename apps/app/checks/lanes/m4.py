@@ -41,7 +41,7 @@ STATES = [
     ('m4-course-mine', LEARN, True, 'm4-course-mine'),
     ('m4-course-details', LEARN, True, 'm4-course-details'),
     ('m4-course-public', LEARN, True, 'm4-course-public'),
-] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
+] + [(f'm4-class-{x}', LEARN, True, f'm4-class-{x}') for x in ('next', 'coming', 'sheet', 'first', 'live', 'mine', 'mine-sheet', 'plan', 'cancel')] + [(f'm4-explore-{x}', EXPLORE_EDIT if x in ('offer', 'offer-paid') else EXPLORE, True, f'm4-explore-{x}') for x in (
     'home', 'empty', 'error', 'filter', 'booked', 'hosting', 'page', 'page-lower', 'booked-page', 'place', 'move', 'join', 'paid', 'paid-place', 'paid-late', 'cancelled', 'hosted', 'hosted-sheet', 'time', 'cancel', 'report', 'offer', 'offer-paid')] + [(f'm4-day-{x}', {'card-world': '/world'}.get(x, DAY), True, f'm4-day-{x}') for x in ('card-world', 'far', 'soon', 'soon-reminding', 'on', 'on-lower', 'on-stamped', 'paused', 'offline', 'stamp', 'recap', 'recap-empty')]
 STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', 'covers', 'age', 'note', 'error')]
 
@@ -105,6 +105,14 @@ def course(paid=False, mine=False, joined=False):
             'outcomes': ['Greet an elder with respect', 'Count and bargain at the market', 'Say thank you in three ways'], 'audience': 'everyone', 'priceCents': 1200 if paid else None, 'link': 'https://yuhshi.com/courses/everyday-twi-k7fq2m9x',
             'teacher': KOFI, 'youTeach': mine, 'status': 'refused' if mine and paid else 'draft' if mine else 'open', 'reason': 'The sound is very quiet in “Numbers at the market”.' if mine else None, 'previewId': 'vid_l1' if paid else None, 'lessonCount': 4, 'seconds': 2860,
             'still': 'vid_l1', 'joined': joined, 'bought': paid and joined, 'orderId': 'ord_1' if paid and joined else None, 'finished': False, 'share': 0.25 if joined else 0, 'rating': 4.8, 'learners': None, 'lessons': ls, 'ratings': {'average': 4.8, 'yours': None}, 'next': 'vid_l1'}
+
+
+def live_classes(st):
+    """A YuhCourse's live classes: the next one, one that is on, one that was cancelled, with a long title among them."""
+    def one(i, title, day, **more):
+        return {'id': f'lcl_{i}', 'title': title, 'about': 'Bring three prices from a market near you, and we bargain together.', 'minutes': 60, 'startsAt': f'2027-01-{day:02d}T18:00:00.000Z', 'live': False, 'canOpen': False, 'cancelled': False, 'removed': False, **more}
+    mine = st in ('m4-class-mine', 'm4-class-mine-sheet', 'm4-class-plan', 'm4-class-cancel')
+    return [one(1, 'Bargaining at the market', 9, live=st == 'm4-class-live', canOpen=mine and st == 'm4-class-mine'), one(2, 'Greeting elders, neighbours and people you meet for the first time', 16), one(3, 'Songs for the evening', 23, cancelled=True)]
 
 
 def whole(mine=False):
@@ -779,7 +787,14 @@ def answer(api, method, path, req):
             return 200, {'ok': True, 'lessons': lessons(mine) if st.startswith('m4-') and st != 'm4-learn-empty' else []}
         if path == '/v1/learn/courses':
             return 200, {'ok': True, 'courses': [course(st in PAID, mine, st in ('m4-learn-started', 'm4-course-bought'))] if st.startswith('m4-') and st != 'm4-learn-empty' else []}
+        if path == '/v1/learn/classes':
+            return 200, {'ok': True, 'classes': [{**live_classes(st)[0], 'course': {'id': 'crs_1', 'title': 'Everyday Twi for visitors'}, 'youTeach': False, 'teacher': KOFI}] if st == 'm4-class-next' else []}
+        if path.startswith('/v1/learn/courses/') and path.endswith('/classes'):
+            return 200, {'ok': True, 'classes': live_classes(st) if st.startswith('m4-class-') else [], 'inCourse': st != 'm4-class-first', 'reminds': True}
         if path.startswith('/v1/learn/courses/'):
+            if st.startswith('m4-class-'):
+                teach = st in ('m4-class-mine', 'm4-class-mine-sheet', 'm4-class-plan', 'm4-class-cancel')
+                return 200, {'ok': True, 'course': {**course(False, teach, not teach and st != 'm4-class-first'), 'status': 'open', 'reason': None}}
             return 200, {'ok': True, 'course': course(st in (*PAID, 'm4-course-mine'), mine, st == 'm4-course-bought')}
         if path == '/v1/learn/ratings':
             return 200, {'ok': True, 'average': 4.7, 'yours': {'stars': 4, 'words': None}, 'canRate': True, 'reviews': [{'userId': 'usr_a', 'name': 'Ana Souza', 'username': 'ana.souza', 'stars': 5, 'words': 'Clear and kind. I greeted my neighbour the same day.', 'at': '2026-12-18T10:00:00.000Z', 'editedAt': None, 'isYou': False}]}
@@ -952,6 +967,24 @@ def prepare(page, setup):
         lesson_page()
         tid('lesson-controls').click()
         page.wait_for_timeout(400)
+    elif setup == 'm4-class-next':
+        tid('learn-view-started').click()
+        tid('next-class-lcl_1').wait_for()
+    elif setup.startswith('m4-class-'):
+        tid('learn-view-courses').click()
+        tid('course-crs_1').click()
+        tid('class-lcl_1').wait_for()
+        if setup in ('m4-class-sheet', 'm4-class-first', 'm4-class-mine-sheet', 'm4-class-cancel'):
+            tid('class-lcl_1').click()
+            tid('class-when').wait_for()
+            if setup == 'm4-class-cancel':
+                tid('class-cancel').click()
+                tid('class-cancel-yes').wait_for()
+        elif setup == 'm4-class-plan':
+            tid('class-plan').click()
+            tid('class-field-title').wait_for()
+        else:
+            tid('class-lcl_1').scroll_into_view_if_needed()
     elif setup in ('m4-lesson-questions', 'm4-lesson-asking'):
         lesson_page()
         tid('lesson-questions').click()

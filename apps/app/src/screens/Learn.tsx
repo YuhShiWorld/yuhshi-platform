@@ -23,6 +23,7 @@ import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, usePrice }
 import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { ShopButton } from '../components/ShopButton';
+import { LiveClasses, NextClasses } from '../components/LiveClasses';
 import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
@@ -149,6 +150,7 @@ export function LearnHome({ nav }: { nav: Navigate }) {
         {browsing && !loading && !empty ? <AdSlot nav={nav} place="learn" topic={filters.subject === ANY ? null : filters.subject} /> : null}
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
+      {browsing ? null : <NextClasses nav={nav} teaching={view === 'teaching'} />}
       {empty && !problem ? (
         <EmptyState
           kind="first-use"
@@ -647,8 +649,11 @@ export function CoursePage({ nav }: { nav: Navigate }) {
         {c.status === 'open' || c.joined ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{c.joined ? <ThingAlertsButton target="course" id={c.id} name={c.title} /> : null}<Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(c.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="course-link" /></View> : null}
         {c.youTeach && c.priceCents && c.status === 'open' ? <Text variant="meta.footnote" tone="secondary" testID="course-own-link">{w.t('learn.ownLink', { share: w.number(creatorShares.market.learnOwnLink, { style: 'percent' }), usual: w.number(creatorShares.market.learnThroughYuhshi, { style: 'percent' }), days: w.number(L.course.paid.ownLink.days) })}</Text> : null}
       </Padded>
+      {/* In the course, its live classes come first; to everyone else they are one more thing it has. */}
+      {c.joined || c.youTeach ? <LiveClasses course={c} /> : null}
       <Outcomes list={c.outcomes} />
       {c.about ? <Padded><Text variant="body.primary" {...AUTO} testID="course-about">{c.about}</Text></Padded> : null}
+      {c.joined || c.youTeach ? null : <LiveClasses course={c} />}
       <Padded>
         <Text variant="heading.card" accessibilityRole="header">{w.t('learn.view.lessons')}</Text>
         {lessons.length ? <View>{lessons.map((x) => <LessonCard key={x.id} id={x.id} lesson={{ ...x, teacher: null }} nav={nav} preview={x.preview && Boolean(c.priceCents) && !inIt} locked={!x.open} />)}</View> : <Text variant="body.secondary" tone="secondary" testID="course-empty">{w.t('learn.courseEmpty')}</Text>}

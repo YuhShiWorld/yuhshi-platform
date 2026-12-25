@@ -94,7 +94,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
       nav.open('keep-up-news');
     }
     // A YuhKin, a YuhSpace, a YuhCourse, a shop…: straight to it.
-    else if (n.kind === 'keep-up-thing' && n.link.thing) openThing(n.link.thing);
+    else if ((n.kind === 'keep-up-thing' || n.kind.startsWith('class-')) && n.link.thing) openThing(n.link.thing);
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
     else if (n.kind === 'turn') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');

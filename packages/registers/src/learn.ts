@@ -103,3 +103,16 @@ export function secondsFrom(clock: string): number | null {
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
 }
 export const clockOf = (s: number): string => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/** Whether a live class may start at this time: at least half an hour ahead and at most 90 days. */
+export function classTimeAllowed(startsAt: Date, now: Date): boolean {
+  const t = startsAt.getTime();
+  return t >= now.getTime() + learnRegister.classes.aheadMinutes * 60_000 && t <= now.getTime() + learnRegister.classes.aheadDays * 86_400_000;
+}
+/** The same day and hour on this device's own clock, week after week, as far ahead as a class may be planned. */
+export function everyWeek(first: string, weeks: number, now: Date): string[] {
+  const d = new Date(first);
+  return Array.from({ length: Math.min(Math.max(1, weeks), learnRegister.classes.weeksMax) }, (_, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * k, d.getHours(), d.getMinutes()))
+    .filter((x, k) => k === 0 || x.getTime() <= now.getTime() + learnRegister.classes.aheadDays * 86_400_000)
+    .map((x) => x.toISOString());
+}
