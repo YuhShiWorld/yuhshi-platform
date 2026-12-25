@@ -30,6 +30,7 @@ import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
 import { cameBy, chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
+import { openCertificates } from '../certificates';
 import { openOrder } from '../market';
 import { creatorShares } from '@yuhshi/contracts';
 import { buy } from '../pay';
@@ -152,6 +153,7 @@ export function LearnHome({ nav }: { nav: Navigate }) {
         {browsing && !loading && !empty ? <AdSlot nav={nav} place="learn" topic={filters.subject === ANY ? null : filters.subject} /> : null}
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
+      {view === 'started' ? <Padded><Row icon="learn" title={w.t('cert.title')} detail={w.t('cert.row')} onPress={() => openCertificates(nav)} testID="learn-certificates" /></Padded> : null}
       {browsing ? null : <NextClasses nav={nav} teaching={view === 'teaching'} />}
       {empty && !problem ? (
         <EmptyState
@@ -620,6 +622,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           c.joined ? (
             <>
               {c.finished ? <Banner tone="success" icon="check" message={w.t('learn.courseFinished')} action={{ label: w.t('learn.rate'), onPress: () => setSheet('ratings') }} testID="course-finished" /> : null}
+              {c.finished ? <Button fullWidth variant="secondary" icon="learn" label={w.t('cert.fromCourse')} onPress={() => openCertificates(nav, c.id)} testID="course-certificate" /> : null}
               {first ? <Button fullWidth icon="play" label={w.t(first)} onPress={() => openLesson(nav, c.next!)} testID="course-go" /> : null}
             </>
           ) : c.priceCents ? (

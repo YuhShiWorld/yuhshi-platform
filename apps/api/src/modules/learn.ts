@@ -31,7 +31,7 @@ import { blockedEitherWay } from './safety';
  * A paid YuhCourse's lessons are "Only me" videos, so the ordinary video routes refuse them to everyone; only this
  * module opens them, to people who have the course. Learners' progress is theirs alone; the teacher sees totals from 5.
  */
-type Lesson = { video_id: string; subject: string; level: string; outcomes: string[]; chapters: Chapter[]; steps: Step[]; updated_at: string | Date };
+type Lesson = { video_id: string; subject: string; teaches: string | null; level: string; outcomes: string[]; chapters: Chapter[]; steps: Step[]; updated_at: string | Date };
 type Progress = { user_id: string; lesson_id: string; at: number; watched: Watched; finished_steps: number[]; finished_at: string | Date | null; updated_at: string | Date };
 export type Course = {
   id: string; code: string; teacher_id: string; title: string; about: string | null; subject: string; level: string; language: string | null; outcomes: string[];
@@ -127,6 +127,7 @@ async function cardsOf(ctx: AppContext, userId: string, rows: Post[]) {
       seconds: Number(v.seconds),
       steps: l.steps.length,
       subject: l.subject,
+      teaches: l.teaches,
       level: l.level,
       aspect: v.width / v.height,
       still: Boolean(v.copies.thumb ?? v.copies.still),
@@ -302,11 +303,17 @@ export function learnModule(ctx: AppContext) {
       if (!v || v.owner_id !== userId || v.format !== 'lessons' || v.status === 'deleted') return fail(reply, 'notFound', 'This YuhLesson isn’t available.');
       const b = req.body ?? {};
       const l = await lessonOf(db, v, ctx.now());
-      const next = { subject: l.subject, level: l.level, outcomes: l.outcomes, chapters: l.chapters, steps: l.steps };
+      const next = { subject: l.subject, teaches: l.teaches, level: l.level, outcomes: l.outcomes, chapters: l.chapters, steps: l.steps };
       if (b.subject !== undefined) {
         if (!L.subjects.includes(String(b.subject))) return fail(reply, 'invalid', 'Choose a subject from the list.', { field: 'subject' });
         next.subject = String(b.subject);
       }
+      // The language a lesson teaches, so hours of one language can be counted (registers/certificates.v1.json).
+      if (b.teaches !== undefined) {
+        if (b.teaches !== null && !languageCodes.includes(String(b.teaches))) return fail(reply, 'invalid', 'Choose a language from the list.', { field: 'teaches' });
+        next.teaches = b.teaches === null ? null : String(b.teaches);
+      }
+      if (next.subject !== 'languages') next.teaches = null;
       if (b.level !== undefined) {
         if (!L.levels.includes(String(b.level))) return fail(reply, 'invalid', 'Choose who this is for.', { field: 'level' });
         next.level = String(b.level);
@@ -332,7 +339,7 @@ export function learnModule(ctx: AppContext) {
         if (offPlatform(steps.map((s) => s.title ?? '').join('\n'))) return fail(reply, 'invalid', NO_CONTACT, { field: 'steps' });
         next.steps = steps;
       }
-      await db.query('UPDATE learn_lessons SET subject = $2, level = $3, outcomes = $4, chapters = $5, steps = $6, updated_at = $7 WHERE video_id = $1', [v.id, next.subject, next.level, JSON.stringify(next.outcomes), JSON.stringify(next.chapters), JSON.stringify(next.steps), ctx.now().toISOString()]);
+      await db.query('UPDATE learn_lessons SET subject = $2, level = $3, outcomes = $4, chapters = $5, steps = $6, updated_at = $7, teaches = $8 WHERE video_id = $1', [v.id, next.subject, next.level, JSON.stringify(next.outcomes), JSON.stringify(next.chapters), JSON.stringify(next.steps), ctx.now().toISOString(), next.teaches]);
       if (typeof b.searchable === 'boolean') {
         await setSearchable(db, 'video_posts', v.id, b.searchable);
         Object.assign(v, { searchable: b.searchable });

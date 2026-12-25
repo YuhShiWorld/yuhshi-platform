@@ -25,6 +25,7 @@ import { NoticeTop } from '../components/NoticeTop';
 import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
+import { openAlbum, openCircle } from '../gift-circles';
 import { openMoment } from '../passport-bus';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
@@ -36,6 +37,7 @@ import { openOrder } from '../market';
 import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
 import { openInsightNews } from '../insights';
+import { openProjectNews } from '../talent';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openDiscussion, openSpace } from './Spaces';
@@ -43,10 +45,10 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -154,6 +156,9 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
     // A YuhPass someone gave you, or yours that wasn't used.
+    else if (n.kind === 'circle-gift') openAlbum(nav);
+    else if (n.kind === 'gift-thanks') openAlbum(nav, 'thanks');
+    else if (n.link.circleId) openCircle(nav, n.link.circleId);
     else if (n.kind === 'gift-pass' || n.kind === 'gift-pass-back') nav.open('profile.gift-pass');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
     else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
@@ -166,12 +171,13 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // A second person for a big daily amount: YuhAds of that business, where the question stands.
     else if (n.kind === 'ad-second') (n.subject.split(':')[1] ? openAds(nav, n.subject.split(':')[1]!) : nav.open('ads.home'));
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
-    // A missed YuhGo: ＋ opens on Live with the YuhGo list, where Call is one tap away.
-    else if (n.kind === 'missed-call') requestCreate('live', null, 'go');
+    // A missed YuhGo, or one you said you'd call back: ＋ opens on Live with the YuhGo list, where Call is one tap away.
+    else if (n.kind === 'missed-call' || n.kind === 'call-back') requestCreate('live', null, 'go');
     // A YuhPub: opens over everything; an ended one says so.
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
     // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
     else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
+    else if (n.kind === 'project-moved') openProjectNews(nav, n.subject);
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');

@@ -64,6 +64,9 @@ export const idPrefixes = {
   /** An open role or a newsroom story on yuhshi.com (registers/company-pages.v1.json). */
   companyPage: 'cpg',
   surveyTake: 'svt',
+  /** Finding talent: a business's project, and one person's answer to it. */
+  talentProject: 'tpr',
+  talentAnswer: 'tan',
   insightReport: 'irp',
   event: 'evt',
   operation: 'op',
@@ -119,6 +122,8 @@ export const idPrefixes = {
   giftSend: 'gsd',
   /** A held gift waiting for a person's review. */
   giftReview: 'grv',
+  /** A certificate of a finished YuhCourse or a language milestone. */
+  certificate: 'crt',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
   /** A request to get back into an account. */

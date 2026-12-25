@@ -7,6 +7,7 @@ import { PAGE } from '../../../../components/Learn';
 import page from '../../../../components/learn.module.css';
 import { Mail } from '../../../../components/Mail';
 import { PublicPage } from '../../../../components/PublicPage';
+import { away } from '../../../../lib/addresses';
 import { dateOf } from '../../../../lib/blog';
 import { mailbox, storyOne, storyPath, WORD } from '../../../../lib/company';
 
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StoryPage({ params }: Props) {
   const { lang, story } = await params;
   const r = await load(story);
-  if (r && r.status !== 200) notFound();
+  if (r && r.status !== 200 && !away(r)) notFound();
   const x = r?.data?.item;
   if (!x) return <PublicPage pageId="press" className={PAGE} lang={lang} title="Newsroom"><p className="notice" role="status">This story can’t be shown right now. Try again in a moment.</p></PublicPage>;
   const days = dateOf(x.shownAt, lang);

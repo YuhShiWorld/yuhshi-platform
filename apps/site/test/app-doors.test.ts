@@ -35,3 +35,23 @@ describe('doors from yuhshi.com into the app', () => {
     expect(found).toBeGreaterThan(8);
   });
 });
+
+describe('doors inside yuhshi.com', () => {
+  it('no page is linked by name before it is open', () => {
+    const root = join(import.meta.dirname, '..');
+    const live = new Set(addresses.pages.filter((p) => p.status === 'live').map((p) => p.id));
+    for (const f of ['app', 'components', 'lib'].flatMap((d) => files(join(root, d)))) {
+      // A page that isn't open yet may point to itself.
+      const own = /generateMetadata[\s\S]*metadataFor\('([\w-]+)'/.exec(readFileSync(f, 'utf8'))?.[1];
+      for (const m of readFileSync(f, 'utf8').matchAll(/\bhref\('([\w-]+)'/g)) if (m[1] !== own) expect(live.has(m[1]!), `${f} links ${m[1]}`).toBe(true);
+    }
+  });
+});
+
+describe('ways on from a page', () => {
+  it('a link drawn as a button has the look of one', () => {
+    const root = join(import.meta.dirname, '..');
+    // "button" on its own has no look on yuhshi.com: it is always "button primary", or "primary" or "secondary".
+    for (const f of ['app', 'components'].flatMap((d) => files(join(root, d)))) expect(readFileSync(f, 'utf8').includes('className="button"'), f).toBe(false);
+  });
+});

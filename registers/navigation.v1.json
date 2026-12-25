@@ -2337,6 +2337,82 @@
    "path": "/profile/storage"
   },
   {
+   "id": "profile.certificates",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Certificates"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cached",
+   "status": "live",
+   "path": "/profile/certificates"
+  },
+  {
+   "id": "profile.gift-circles",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.gifts",
+   "title": {
+    "en": "Gift Circles"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts/circles"
+  },
+  {
+   "id": "profile.gift-circle",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.gift-circles",
+   "title": {
+    "en": "Gift Circle"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts/circle"
+  },
+  {
+   "id": "profile.gift-album",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.gifts",
+   "title": {
+    "en": "Album of thanks"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gifts/album"
+  },
+  {
    "id": "profile.gift-pass",
    "kind": "screen",
    "tab": "profile",
@@ -2525,6 +2601,120 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/ads"
+  },
+  {
+   "id": "business.talent",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.home",
+   "title": {
+    "en": "Talent and testing"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent"
+  },
+  {
+   "id": "business.project",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.talent",
+   "title": {
+    "en": "Project"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent/project"
+  },
+  {
+   "id": "business.answers",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.talent",
+   "title": {
+    "en": "Answers"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent/answers"
+  },
+  {
+   "id": "business.test",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "business.talent",
+   "title": {
+    "en": "User test"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/business/talent/test"
+  },
+  {
+   "id": "discover.projects",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.work",
+   "title": {
+    "en": "Projects"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/projects"
+  },
+  {
+   "id": "discover.project",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.projects",
+   "title": {
+    "en": "Project"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/work/projects/project"
   },
   {
    "id": "insights.home",

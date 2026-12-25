@@ -7,6 +7,7 @@
  * - Gender choices appear only where gender-based matching is switched on (counsel clears each country); elsewhere
  *   only the language. Both people's choices must match; choices are never shown publicly or searchable.
  */
+import type { CallAbout } from '@yuhshi/registers/calls';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -41,6 +42,12 @@ export type HopCallView = {
   videoSecondsLeft?: number | null;
   /** Wrap Up in 5 Minutes (YuhCheck): when the countdown ends; nothing ends with it. */
   wrapUntil?: string | null;
+  /** Why the caller calls (registers/calls.v1.json incoming.about). */
+  about?: CallAbout | null;
+  /** Which connection: a new one once the call moved to another device. */
+  line?: number;
+  /** The call went on on another device of this person. */
+  movedAway?: boolean;
 };
 export type HopStatus = {
   open: boolean;

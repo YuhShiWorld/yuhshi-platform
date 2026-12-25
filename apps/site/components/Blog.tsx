@@ -80,7 +80,7 @@ export function BlogWords({ words, lang }: { words: string; lang: string }) {
           case 'picture':
             return <img key={k} src={`/api/blog/pictures/${b.id}?w=800`} alt={b.alt} loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', borderRadius: 'var(--yh-card-radius)' }} />;
           case 'video':
-            return <p key={k}><a className="button" href={`${siteFolder(lang)}/glint/${b.code}`}>Watch on YuhShi</a></p>;
+            return <p key={k}><a className="button primary" href={`${siteFolder(lang)}/glint/${b.code}`}>Watch on YuhShi</a></p>;
         }
       })}
     </div>

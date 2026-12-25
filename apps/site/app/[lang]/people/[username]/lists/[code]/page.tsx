@@ -55,14 +55,16 @@ export default async function List({ params }: { params: Promise<{ lang: string;
             </li>
           ))}
         </ol>
-      ) : (
+      ) : d ? (
         <p>The videos in this list are only shown inside {company.name}.</p>
+      ) : (
+        <p className="notice" role="status">This list can’t be reached right now. Try again in a moment.</p>
       )}
-      <p>
-        <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}/lists/${code}`}>
+      <p className="ways">
+        <a className="button primary" href={`https://app.${new URL(ORIGIN).host}/@${username}/lists/${code}`}>
           Open in {company.name}
-        </a>{' '}
-        <a href={siteHome(lang)}>Get {company.name}</a>
+        </a>
+        <a className="secondary" href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>
   );

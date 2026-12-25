@@ -4,6 +4,7 @@ import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { BlogFrame } from '../../../../components/Blog';
 import { PostBody } from '../../../../components/BlogPost';
+import { away } from '../../../../lib/addresses';
 import { blogPost, SLUG } from '../../../../lib/blog';
 
 export const dynamic = 'force-dynamic';
@@ -33,7 +34,7 @@ export default async function Post({ params }: { params: Promise<{ lang: string;
   const { lang, post } = await params;
   if (!SLUG.test(post)) notFound();
   const r = await load(post, lang);
-  if (r && r.status !== 200) notFound();
+  if (r && r.status !== 200 && !away(r)) notFound();
   const d = r?.data;
   if (!d) {
     return (

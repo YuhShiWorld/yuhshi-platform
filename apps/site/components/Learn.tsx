@@ -8,7 +8,7 @@ import { PublicPage } from './PublicPage';
 /** The app's words for registers/learn.v1.json subjects and levels. */
 const SUBJECTS: Record<string, string> = { art: 'Art', business: 'Business', computers: 'Computers and phones', cooking: 'Cooking', crafts: 'Crafts', culture: 'Culture', history: 'History', languages: 'Languages', maths: 'Maths', music: 'Music', science: 'Science', sport: 'Sport', writing: 'Writing' };
 const LEVELS: Record<string, string> = { any: 'For everyone', beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
-const languageName = (code: string | null, lang: string) => {
+export const languageName = (code: string | null, lang: string) => {
   try {
     return code ? new Intl.DisplayNames([lang], { type: 'language' }).of(code) : null;
   } catch {

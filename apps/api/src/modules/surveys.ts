@@ -3,13 +3,17 @@ import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { languageCodes, reportReason } from '@yuhshi/registers';
-import { answerFor, answerSigns, insights as R, isQuestionKind, minutesFor, payPerHour, surveyFlags, type Answer, type Question } from '@yuhshi/registers/insights';
+import { answerFor, answerSigns, insights as R, isQuestionKind, minutesFor, payPerHour, surveyFlags, type Answer, type Question, type SurveyKind } from '@yuhshi/registers/insights';
+import { siteOf, webAddress } from '@yuhshi/registers/yuhcheck';
+import { sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { looksAfter } from '../campaigns';
+import { checkLink } from '../check-links';
 import { orgById } from '../orgs';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
-import { closeSurvey, costOf, newTakeId, payTake, placesLeft, surveyById, takeById, tellMaker, tellTaker, type Survey, type Take } from '../surveys';
+import { addSurveyPicture, surveyPictures } from '../survey-pictures';
+import { closeSurvey, costOf, dropSurveyPicture, newTakeId, payTake, placesLeft, surveyById, takeById, tellMaker, tellTaker, type Survey, type Take } from '../surveys';
 import { featureOnFor } from '../switches';
 import { offPlatform, people } from './posts';
 import { blockedWith, cleanText } from './spaces';
@@ -22,7 +26,10 @@ const ROLE = 'content';
 const DAY = 86_400_000;
 const S = R.survey;
 const T = R.taking;
-const FULL = 'Every place in this survey is taken.';
+const X = R.test;
+const FULL = 'Every place in this is taken.';
+/** How a task went, for staff. */
+const TASK = ['Yes, easily', 'Yes, with some trouble', 'No'];
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 const CLEAR = 'can’t ask for or share phone numbers, addresses, other apps, links or payment details.';
 type Member = { id: string; country: string | null; languages: string[]; age_checked_at: string | Date | null; created_at: string | Date };
@@ -45,14 +52,15 @@ export function surveysModule(ctx: AppContext) {
       const s = await surveyById(db, (req.params as { id: string }).id);
       return s?.org_id && (await looksAfter(db, s.org_id, m.id)) ? { m, s } : none(reply);
     }
-    const missing = (s: Survey) => [s.title.length < S.titleMin && 'title', s.purpose.length < S.purposeMin && 'purpose', !s.questions.length && 'questions', s.questions.some((q) => !q.ask || ((q.kind === 'one' || q.kind === 'several') && q.options.length < S.optionsMin)) && 'questions'].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
+    const missing = (s: Survey) => [s.title.length < S.titleMin && 'title', s.purpose.length < S.purposeMin && 'purpose', s.kind === 'test' && !s.address && !s.pictures.length && 'try', !s.questions.some((q) => s.kind === 'survey' || q.kind === 'task') && 'questions', s.questions.some((q) => !q.ask || ((q.kind === 'one' || q.kind === 'several') && q.options.length < S.optionsMin)) && 'questions'].filter((x, i, a): x is string => !!x && a.indexOf(x) === i);
     async function brandView(s: Survey) {
       const c = costOf(s, await nonProfit(s.org_id));
-      return { id: s.id, orgId: s.org_id, title: s.title, purpose: s.purpose, lang: s.lang, countries: s.countries, questions: s.questions, minutes: s.minutes, hourCents: s.hour_cents, people: s.people, openDays: s.open_days, registered: s.registered, state: s.state, reason: s.reason, note: s.note, payCents: c.pay, feeCents: c.fee, totalCents: (c.pay + c.fee) * s.people, lowFee: await nonProfit(s.org_id), missing: missing(s), closesAt: iso(s.closes_at) };
+      const pictures = await surveyPictures(db, s);
+      return { id: s.id, kind: s.kind, address: s.address, pictures: pictures.map((p) => ({ id: p.id, status: p.status, width: p.width, height: p.height })), orgId: s.org_id, title: s.title, purpose: s.purpose, lang: s.lang, countries: s.countries, questions: s.questions, minutes: s.minutes, hourCents: s.hour_cents, people: s.people, openDays: s.open_days, registered: s.registered, state: s.state, reason: s.reason, note: s.note, payCents: c.pay, feeCents: c.fee, totalCents: (c.pay + c.fee) * s.people, lowFee: await nonProfit(s.org_id), missing: missing(s), closesAt: iso(s.closes_at) };
     }
     const sendSurvey = async (reply: FastifyReply, id: string) => reply.send({ ok: true, survey: await brandView((await surveyById(db, id))!) });
 
-    function read(b: Record<string, unknown>): { set: Record<string, unknown> } | { field: string; message: string } {
+    function read(b: Record<string, unknown>, kind: SurveyKind): { set: Record<string, unknown> } | { field: string; message: string } {
       const set: Record<string, unknown> = {};
       const no = (field: string, message: string) => ({ field, message });
       const whole = (v: unknown, min: number, max: number): v is number => Number.isInteger(v) && Number(v) >= min && Number(v) <= max;
@@ -66,6 +74,13 @@ export function surveysModule(ctx: AppContext) {
         if (t === null) return no(key, `Keep it under ${max} characters.`);
         if (key !== 'registered' && offPlatform(t)) return no(key, `A survey ${CLEAR}`);
         set[key] = key === 'title' ? t.replace(/\s+/g, ' ') : t;
+      }
+      if (kind === 'test' && b.address !== undefined) {
+        const typed = typeof b.address === 'string' ? b.address.trim() : '';
+        const url = typed ? webAddress(typed) : null;
+        // Nothing in it that says who someone is, and nothing sent unprotected.
+        if (typed && (!url || url.length > X.addressMax || !url.startsWith('https://') || new URL(url).username)) return no('address', 'Write the whole address of the page. It has to start with https://');
+        set.address = url;
       }
       if (b.lang !== undefined) {
         if (!(languageCodes as readonly unknown[]).includes(b.lang)) return no('lang', 'Choose the language the questions are written in.');
@@ -82,10 +97,11 @@ export function surveysModule(ctx: AppContext) {
           const ask = words(q?.ask, S.askMax);
           const chosen = q?.kind === 'one' || q?.kind === 'several';
           const options = chosen && Array.isArray(q.options) ? q.options.map((o) => words(o, S.optionMax)?.replace(/\s+/g, ' ') ?? null) : [];
-          if (ask === null || !isQuestionKind(q?.kind) || options.includes(null) || options.length > S.optionsMax) return no('questions', `Look at question ${i + 1} again: it is too long, or has too many answers.`);
+          if (ask === null || !isQuestionKind(q?.kind, kind) || options.includes(null) || options.length > S.optionsMax) return no('questions', `Look at question ${i + 1} again: it is too long, or has too many answers.`);
           const kept = options.filter((o): o is string => !!o);
           if (new Set(kept.map((o) => o.toLowerCase())).size !== kept.length) return no('questions', `Question ${i + 1} has the same answer twice.`);
           if (offPlatform([ask, ...kept].join('\n'))) return no('questions', `Question ${i + 1} ${CLEAR}`);
+          if (q.kind === 'task' && out.filter((o) => o.kind === 'task').length >= X.tasksMax) return no('questions', `A user test can have up to ${X.tasksMax} tasks.`);
           out.push({ ask, kind: q.kind, options: kept, skip: q.skip === true });
         }
         set.questions = out;
@@ -122,15 +138,16 @@ export function surveysModule(ctx: AppContext) {
       if (!m) return reply;
       const org = typeof req.body?.org === 'string' && (await looksAfter(db, req.body.org, m.id)) ? await orgById(db, req.body.org) : null;
       if (!org) return none(reply) ?? reply;
-      const r = read(req.body);
+      const kind: SurveyKind = req.body.kind === 'test' ? 'test' : 'survey';
+      const r = read(req.body, kind);
       if ('message' in r) return fail(reply, 'invalid', r.message, { field: r.field });
       if (Number((await db.query<{ n: string }>("SELECT count(*) AS n FROM surveys WHERE org_id = $1 AND state NOT IN ('closed', 'gone')", [org.id]))[0]!.n) >= S.openPerBusiness) return fail(reply, 'conflict', `A business can have ${S.openPerBusiness} surveys at once.`);
       const now = ctx.now();
-      const x = { title: '', purpose: '', lang: 'en', countries: [], questions: [], minutes: 1, hour_cents: payPerHour.recommended, people: 100, open_days: 14, registered: '', ...r.set } as unknown as Survey;
+      const x = { kind, address: null, title: '', purpose: '', lang: 'en', countries: [], questions: [], minutes: 1, hour_cents: payPerHour.recommended, people: 100, open_days: 14, registered: '', ...r.set } as unknown as Survey;
       const f = await fits({ ...x, org_id: org.id });
       if ('message' in f) return fail(reply, 'invalid', f.message, { field: f.field });
       const id = newId('survey', now.getTime());
-      await db.query('INSERT INTO surveys (id, org_id, maker_id, brand, title, purpose, lang, countries, questions, minutes, hour_cents, people, open_days, registered, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)', [id, org.id, m.id, org.name, x.title, x.purpose, x.lang, x.countries, JSON.stringify(x.questions), f.minutes, x.hour_cents, x.people, x.open_days, x.registered, now.toISOString()]);
+      await db.query('INSERT INTO surveys (id, org_id, maker_id, brand, title, purpose, lang, countries, questions, minutes, hour_cents, people, open_days, registered, created_at, updated_at, kind, address) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16, $17)', [id, org.id, m.id, org.name, x.title, x.purpose, x.lang, x.countries, JSON.stringify(x.questions), f.minutes, x.hour_cents, x.people, x.open_days, x.registered, now.toISOString(), kind, x.address]);
       reply.code(201);
       return sendSurvey(reply, id);
     });
@@ -142,7 +159,7 @@ export function surveysModule(ctx: AppContext) {
       const x = await forSurvey(req, reply);
       if (!x) return reply;
       if (x.s.state === 'open' || x.s.state === 'closed') return fail(reply, 'conflict', 'A survey can’t change once it is open, so everyone answers the same questions.');
-      const r = read(req.body ?? {});
+      const r = read(req.body ?? {}, x.s.kind);
       if ('message' in r) return fail(reply, 'invalid', r.message, { field: r.field });
       const f = await fits({ ...x.s, ...(r.set as Partial<Survey>) });
       if ('message' in f) return fail(reply, 'invalid', f.message, { field: f.field });
@@ -155,7 +172,7 @@ export function surveysModule(ctx: AppContext) {
     app.delete('/v1/surveys/:id', async (req, reply) => {
       const x = await forSurvey(req, reply);
       if (!x) return reply;
-      if (!(await db.query("UPDATE surveys SET state = 'gone', title = '', purpose = '', questions = '[]', registered = '' WHERE id = $1 AND state IN ('draft', 'team', 'declined', 'ready') RETURNING id", [x.s.id])).length) return fail(reply, 'conflict', 'A survey people have paid places in can be closed, not deleted.');
+      if (!(await db.query("UPDATE surveys SET state = 'gone', title = '', purpose = '', questions = '[]', registered = '', address = NULL WHERE id = $1 AND state IN ('draft', 'team', 'declined', 'ready') RETURNING id", [x.s.id])).length) return fail(reply, 'conflict', 'A survey people have paid places in can be closed, not deleted.');
       return reply.send({ ok: true });
     });
     app.post('/v1/surveys/:id/send', async (req, reply) => {
@@ -163,10 +180,51 @@ export function surveysModule(ctx: AppContext) {
       if (!x) return reply;
       if (x.s.state !== 'draft' && x.s.state !== 'declined') return fail(reply, 'conflict', 'This has moved on. Look again.');
       const m = missing(x.s)[0];
-      if (m) return fail(reply, 'invalid', { title: `Give it a title of ${S.titleMin} characters or more.`, purpose: `Say what the survey is for, in ${S.purposeMin} characters or more. People read it before they start.`, questions: 'Every question needs its words, and at least two answers to choose from.' }[m]!, { field: m });
+      if (m) return fail(reply, 'invalid', { try: 'Add the page or the pictures people try.', title: `Give it a title of ${S.titleMin} characters or more.`, purpose: `Say what the survey is for, in ${S.purposeMin} characters or more. People read it before they start.`, questions: x.s.kind === 'test' && !x.s.questions.some((q) => q.kind === 'task') ? 'Add at least one task: something people do.' : 'Every question needs its words, and at least two answers to choose from.' }[m]!, { field: m });
+      if (x.s.address && (await checkLink(ctx, x.s.address)).result === 'blocked') return fail(reply, 'invalid', 'YuhCheck found that this address can harm people, so it can’t be used.', { field: 'address' });
       await db.query("UPDATE surveys SET state = 'team', reason = NULL, note = NULL, sent_at = $2, updated_at = $2 WHERE id = $1", [x.s.id, ctx.now().toISOString()]);
       return sendSurvey(reply, x.s.id);
     });
+    // ---- Pictures of what a user test tries ----
+    const again = (id: string) => db.query("UPDATE surveys SET state = CASE WHEN state = 'team' THEN 'team' ELSE 'draft' END, pay_cents = NULL, fee_cents = NULL, updated_at = $2 WHERE id = $1", [id, ctx.now().toISOString()]);
+    app.post<{ Params: { id: string }; Body: { data?: unknown } }>('/v1/surveys/:id/pictures', { bodyLimit: 640 * 1024 }, async (req, reply) => {
+      const x = await forSurvey(req, reply);
+      if (!x) return reply;
+      if (x.s.kind !== 'test' || x.s.state === 'open' || x.s.state === 'closed') return fail(reply, 'conflict', 'This can’t change any more.');
+      if (x.s.pictures.length >= X.picturesMax) return fail(reply, 'invalid', `You can add up to ${X.picturesMax} pictures.`, { field: 'pictures' });
+      const got = await addSurveyPicture(ctx, x.s.id, x.m.id, req.body?.data);
+      if ('message' in got) return fail(reply, 'invalid', got.message, { field: 'pictures' });
+      await db.query('UPDATE surveys SET pictures = array_append(pictures, $2) WHERE id = $1', [x.s.id, got.id]);
+      await again(x.s.id);
+      return sendSurvey(reply, x.s.id);
+    });
+    app.delete<{ Params: { id: string; pid: string } }>('/v1/surveys/:id/pictures/:pid', async (req, reply) => {
+      const x = await forSurvey(req, reply);
+      if (!x) return reply;
+      if (x.s.state === 'open' || x.s.state === 'closed') return fail(reply, 'conflict', 'This can’t change any more.');
+      const p = (await surveyPictures(db, x.s)).find((y) => y.id === req.params.pid);
+      if (p) {
+        await db.query('UPDATE surveys SET pictures = array_remove(pictures, $2) WHERE id = $1', [x.s.id, p.id]);
+        await dropSurveyPicture(ctx, p);
+        await again(x.s.id);
+      }
+      return sendSurvey(reply, x.s.id);
+    });
+    const sendPicture = async (reply: FastifyReply, s: Survey | null, pid: string, w: unknown, own: boolean) => {
+      const p = s && (await surveyPictures(db, s)).find((y) => y.id === pid && (own || y.status === 'shown'));
+      const file = p ? await ctx.files.get(`${p.storage_key}${sizeFor(p.sizes.split(',').map(Number), Number(w) || 640)}.webp`) : null;
+      return file ? reply.header('content-type', 'image/webp').header('cache-control', 'private, max-age=3600').send(Buffer.from(file.bytes)) : fail(reply, 'notFound', 'There is nothing here.');
+    };
+    /** Its team, and people who started the test. */
+    app.get<{ Params: { id: string; pid: string }; Querystring: { w?: string } }>('/v1/surveys/:id/pictures/:pid', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const s = await surveyById(db, req.params.id);
+      const own = s?.org_id ? await looksAfter(db, s.org_id, m.id) : false;
+      const trying = s && !own && (await db.query("SELECT 1 FROM survey_takes WHERE survey_id = $1 AND user_id = $2 AND state = 'started'", [s.id, m.id])).length > 0;
+      return sendPicture(reply, own || trying ? s : null, req.params.pid, req.query.w, own);
+    });
+
     app.post('/v1/surveys/:id/close', async (req, reply) => {
       const x = await forSurvey(req, reply);
       if (!x) return reply;
@@ -201,7 +259,7 @@ export function surveysModule(ctx: AppContext) {
       const day = await db.query<{ state: string }>("SELECT state FROM survey_takes WHERE user_id = $1 AND (state = 'started' OR started_at > $2)", [m.id, new Date(ctx.now().getTime() - DAY).toISOString()]);
       return day.length >= T.perDay || day.some((d) => d.state === 'started') ? 'busy' : null;
     }
-    const card = (s: Survey) => ({ id: s.id, business: s.brand, title: s.title, purpose: s.purpose, lang: s.lang, minutes: s.minutes, payCents: s.pay_cents!, questions: s.questions.length, closesAt: iso(s.closes_at) });
+    const card = (s: Survey) => ({ id: s.id, kind: s.kind, site: s.address ? siteOf(s.address) : null, pictures: s.pictures.length, business: s.brand, title: s.title, purpose: s.purpose, lang: s.lang, minutes: s.minutes, payCents: s.pay_cents!, questions: s.questions.filter((q) => q.kind !== 'task').length, tasks: s.questions.filter((q) => q.kind === 'task').length, closesAt: iso(s.closes_at) });
 
     app.get('/v1/surveys', async (req, reply) => {
       const m = await who(req, reply);
@@ -212,7 +270,7 @@ export function surveysModule(ctx: AppContext) {
       for (const s of rows) if (!['closed', 'full', 'own', 'country', 'language'].includes((await cannot(s, m, await placesLeft(db, s), blocked)) ?? '')) items.push(card(s));
       return reply.send({ ok: true, items: items.slice(0, 60) });
     });
-    const takeView = (t: Take, s: Survey) => ({ id: t.id, surveyId: s.id, title: s.title, business: s.brand, state: t.state, payCents: s.pay_cents!, sentAt: iso(t.sent_at), until: iso(t.until), paysBy: t.sent_at ? new Date(new Date(t.sent_at).getTime() + T.looksDays * DAY).toISOString() : null, reason: t.reason, appealBy: t.state === 'refused' && t.decided_at ? new Date(new Date(t.decided_at).getTime() + T.appealDays * DAY).toISOString() : null, kept: t.answers !== null });
+    const takeView = (t: Take, s: Survey) => ({ id: t.id, kind: s.kind, surveyId: s.id, title: s.title, business: s.brand, state: t.state, payCents: s.pay_cents!, sentAt: iso(t.sent_at), until: iso(t.until), paysBy: t.sent_at ? new Date(new Date(t.sent_at).getTime() + T.looksDays * DAY).toISOString() : null, reason: t.reason, appealBy: t.state === 'refused' && t.decided_at ? new Date(new Date(t.decided_at).getTime() + T.appealDays * DAY).toISOString() : null, kept: t.answers !== null });
     app.get('/v1/surveys/mine', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
@@ -228,7 +286,7 @@ export function surveysModule(ctx: AppContext) {
       if (!s || !['open', 'closed'].includes(s.state)) return none(reply) ?? reply;
       const t = (await db.query<Take>('SELECT * FROM survey_takes WHERE survey_id = $1 AND user_id = $2', [s.id, m.id]))[0];
       // The questions show once someone has started; what is asked about is in the purpose.
-      return reply.send({ ok: true, survey: { ...card(s), words: s.questions.some((q) => q.kind === 'words'), take: t ? takeView(t, s) : null, cannot: t ? null : await cannot(s, m, await placesLeft(db, s), await blockedWith(db, m.id)), ...(t?.state === 'started' ? { ask: s.questions } : {}) } });
+      return reply.send({ ok: true, survey: { ...card(s), words: s.questions.some((q) => q.kind === 'words'), take: t ? takeView(t, s) : null, cannot: t ? null : await cannot(s, m, await placesLeft(db, s), await blockedWith(db, m.id)), ...(t?.state === 'started' ? { ask: s.questions, try: { address: s.address, pictures: (await surveyPictures(db, s)).filter((p) => p.status === 'shown').map((p) => ({ id: p.id, width: p.width, height: p.height })) } } : {}) } });
     });
     app.post<{ Params: { id: string }; Body: { agree?: unknown } }>('/v1/surveys/:id/start', async (req, reply) => {
       const m = await who(req, reply);
@@ -316,14 +374,14 @@ export function surveysModule(ctx: AppContext) {
         const org = (await db.query<{ kind: string; country: string | null; low: boolean }>('SELECT kind, country, nonprofit_at IS NOT NULL AS low FROM orgs WHERE id = $1', [s.org_id]))[0]!;
         const c = costOf(s, org.low);
         items.push({
-          id: s.id, at: iso(s.updated_at), state: s.state, business: s.brand, businessKind: org.kind, businessCountry: org.country, lowFee: org.low, registered: s.registered, maker: s.maker_id ? (makers.get(s.maker_id)?.username ?? null) : null, title: s.title, purpose: s.purpose, lang: s.lang, countries: s.countries, questions: s.questions, minutes: s.minutes, payCents: c.pay, hourCents: s.hour_cents, people: s.people, sentAt: iso(s.sent_at),
-          flags: surveyFlags([s.title, s.purpose, ...s.questions.flatMap((q) => [q.ask, ...q.options])].join('\n')), reports: await db.query<{ reason: string; note: string | null }>("SELECT reason, note FROM reports WHERE subject_kind = 'survey' AND subject_id = $1 AND created_at > $2 ORDER BY created_at DESC LIMIT 20", [s.id, iso(s.decided_at) ?? iso(s.created_at)]), canAct: !(await db.query('SELECT 1 FROM org_people WHERE org_id = $1 AND user_id = $2', [s.org_id, staffId])).length,
+          id: s.id, kind: s.kind, address: s.address, pictures: (await surveyPictures(db, s)).filter((p) => p.status !== 'escalated' && p.status !== 'refused').map((p) => ({ id: p.id, status: p.status, width: p.width, height: p.height })), at: iso(s.updated_at), state: s.state, business: s.brand, businessKind: org.kind, businessCountry: org.country, lowFee: org.low, registered: s.registered, maker: s.maker_id ? (makers.get(s.maker_id)?.username ?? null) : null, title: s.title, purpose: s.purpose, lang: s.lang, countries: s.countries, questions: s.questions, minutes: s.minutes, payCents: c.pay, hourCents: s.hour_cents, people: s.people, sentAt: iso(s.sent_at),
+          flags: surveyFlags([s.title, s.purpose, ...s.questions.flatMap((q) => [q.ask, ...q.options])].join('\n'), s.kind), reports: await db.query<{ reason: string; note: string | null }>("SELECT reason, note FROM reports WHERE subject_kind = 'survey' AND subject_id = $1 AND created_at > $2 ORDER BY created_at DESC LIMIT 20", [s.id, iso(s.decided_at) ?? iso(s.created_at)]), canAct: !(await db.query('SELECT 1 FROM org_people WHERE org_id = $1 AND user_id = $2', [s.org_id, staffId])).length,
         });
       }
       // Whose answers they are is never shown here either.
       const looks = await db.query<Take & { title: string; brand: string; questions: Question[]; org_id: string | null; minutes: number; pay_cents: number }>("SELECT t.*, s.title, s.brand, s.questions, s.org_id, s.minutes, s.pay_cents FROM survey_takes t JOIN surveys s ON s.id = t.survey_id WHERE t.state IN ('look', 'appealed') ORDER BY (t.state = 'appealed') DESC, t.sent_at LIMIT 100");
       const answers = [];
-      for (const t of looks) answers.push({ id: t.id, title: t.title, business: t.brand, state: t.state, signs: t.signs, seconds: Math.round((new Date(t.sent_at!).getTime() - new Date(t.started_at).getTime()) / 1000), minutes: t.minutes, payCents: t.pay_cents, reason: t.reason, appeal: t.appeal, answers: t.questions.map((q, i) => ({ ask: q.ask, said: ((a) => (a === null || a === undefined ? null : Array.isArray(a) ? a.map((n) => q.options[n]).join(', ') : typeof a === 'number' ? (q.kind === 'scale' ? `${a} of ${S.scale}` : q.options[a]!) : a))(t.answers?.[i] ?? null) })), canAct: t.user_id !== staffId && !(t.state === 'appealed' && t.by_id === staffId) && !(t.org_id && (await db.query('SELECT 1 FROM org_people WHERE org_id = $1 AND user_id = $2', [t.org_id, staffId])).length) });
+      for (const t of looks) answers.push({ id: t.id, title: t.title, business: t.brand, state: t.state, signs: t.signs, seconds: Math.round((new Date(t.sent_at!).getTime() - new Date(t.started_at).getTime()) / 1000), minutes: t.minutes, payCents: t.pay_cents, reason: t.reason, appeal: t.appeal, answers: t.questions.map((q, i) => ({ ask: q.ask, said: ((a) => (a === null || a === undefined ? null : Array.isArray(a) ? a.map((n) => q.options[n]).join(', ') : typeof a === 'number' ? (q.kind === 'task' ? TASK[a]! : q.kind === 'scale' ? `${a} of ${S.scale}` : q.options[a]!) : a))(t.answers?.[i] ?? null) })), canAct: t.user_id !== staffId && !(t.state === 'appealed' && t.by_id === staffId) && !(t.org_id && (await db.query('SELECT 1 FROM org_people WHERE org_id = $1 AND user_id = $2', [t.org_id, staffId])).length) });
       const steps = await db.query<{ survey_id: string; did: string; reason: string | null; note: string | null; by_id: string | null; at: string | Date }>('SELECT * FROM survey_decisions ORDER BY id DESC LIMIT 30');
       const by = await people(db, steps.map((s) => s.by_id).filter((x): x is string => !!x), ctx.now());
       return { ok: true, items, answers, reasons: R.reasons, refuse: R.refuse, steps: steps.map((s) => ({ id: s.survey_id, did: s.did, reason: s.reason, note: s.note, by: s.by_id ? (by.get(s.by_id)?.username ?? null) : null, at: iso(s.at) })) };
@@ -333,6 +391,10 @@ export function surveysModule(ctx: AppContext) {
     app.get('/internal/v1/surveys', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, ROLE);
       return staff ? reply.header('cache-control', 'no-store').send(await desk(staff)) : reply;
+    });
+    app.get<{ Params: { id: string; pid: string }; Querystring: { w?: string } }>('/internal/v1/surveys/:id/pictures/:pid', async (req, reply) => {
+      const staff = await requireStaffRole(ctx, req, reply, ROLE);
+      return staff ? sendPicture(reply, await surveyById(db, req.params.id), req.params.pid, req.query.w, true) : reply;
     });
     app.post<{ Params: { id: string }; Body: { did?: unknown; reason?: unknown; note?: unknown; at?: unknown; lowFee?: unknown } }>('/internal/v1/surveys/:id', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, ROLE);
@@ -346,9 +408,13 @@ export function surveysModule(ctx: AppContext) {
       if (did === 'decline' && !R.reasons.includes(reason as string)) return fail(reply, 'invalid', 'Choose the reason.', { field: 'reason' });
       // Only what was read is approved: the business may have changed it since.
       if (req.body.at !== iso(s.updated_at)) return fail(reply, 'conflict', 'The business changed this survey. Load the page again and read it once more.');
+      // A picture still waiting for its check, or for a person, can't go to anyone yet.
+      if (did === 'approve' && s.state === 'team' && (await surveyPictures(db, s)).some((p) => p.status === 'checking')) return fail(reply, 'conflict', 'A picture is still being checked. Try again in a few minutes.');
       const now = ctx.now();
       const at = now.toISOString();
       await db.transaction(async (tx) => {
+        // A person looked at the pictures with the rest of it.
+        if (did === 'approve') await tx.query("UPDATE survey_pictures SET status = 'shown' WHERE survey_id = $1 AND status = 'held'", [s.id]);
         if (did === 'approve' && s.state === 'team') {
           if (req.body.lowFee !== undefined) await tx.query('UPDATE orgs SET nonprofit_at = $2 WHERE id = $1', [s.org_id, req.body.lowFee === true ? at : null]);
           const low = (await tx.query('SELECT 1 FROM orgs WHERE id = $1 AND nonprofit_at IS NOT NULL', [s.org_id])).length > 0;

@@ -8,10 +8,12 @@
 import { accountName, bandPriceUsd, money, newId, type LedgerLine, type PriceBand } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { placeByCode } from '@yuhshi/registers';
+import { circleSale } from '@yuhshi/registers/gift-circles';
 import { gift as giftById, giving as G, type Gift } from '@yuhshi/registers/gifts';
 import { giftMinimumPaymentUsd, giftOffer, giftPaymentMethodFor } from '@yuhshi/registers/partners';
 import { giftChoiceAllowed, giftSale, receiverPoints } from '@yuhshi/registers/points';
 import { CantGive, onPaid, onPrice, post, type NotSold } from './entitlements';
+import { circlePaid, circlePrice } from './gift-circles';
 import { decideBuy, type BuyDecision, type BuyRefusal } from './giving-rules';
 import { givingSettings } from './modules/giving';
 import { activeLimit } from './modules/safety';
@@ -79,6 +81,7 @@ const WORDS: Record<BuyRefusal, string> = {
 };
 
 onPrice('gift', async (ctx, id, buyerId) => {
+  if (circleSale(id)) return circlePrice(ctx, id, buyerId);
   const sale = giftSale(id);
   const g = sale && forSale(sale.gift);
   const gone: NotSold = { refuse: 'No longer available.', why: 'gone' };
@@ -101,9 +104,11 @@ export const waitOver = (readyAt: string | Date | null, now: Date): boolean => !
 
 onPaid('gift', async ({ ctx, tx, order }) => {
   const d = order.details as { gift: string; n: number; each: number };
+  const part = circleSale(order.id);
   // Two payments at once can't pass a limit together. A pause started after paying doesn't take away what was paid for.
   const may = await mayBuy(ctx, tx, order.userId, order.amountMinor);
   if (!may.ok && ['daily-limit', 'new-account-limit', 'unused-limit', 'monthly-limit'].includes(may.reason)) throw new CantGive(WORDS[may.reason]);
+  if (part) return circlePaid(ctx, tx, order);
   const back = new Date(order.paidAt.getTime() + G.rules.refundUnusedDays * DAY);
   await tx.query('INSERT INTO gift_lots (order_id, user_id, gift_id, qty, left_qty, each_minor, at, back_until) VALUES ($1, $2, $3, $4, $4, $5, $6, $7)', [order.orderId, order.userId, d.gift, d.n, d.each, order.paidAt.toISOString(), back.toISOString()]);
   await tx.query('DELETE FROM gift_waits WHERE user_id = $1 AND item_id = $2', [order.userId, order.id]);
@@ -115,13 +120,18 @@ onPaid('gift', async ({ ctx, tx, order }) => {
 
 /** The next bought one of a gift to send: the oldest first. */
 export const nextLot = async (db: Db, userId: string, giftId: string): Promise<{ order_id: string; each_minor: number } | null> =>
-  (await db.query<{ order_id: string; each_minor: number }>('SELECT order_id, each_minor FROM gift_lots WHERE user_id = $1 AND gift_id = $2 AND left_qty > 0 AND NOT EXISTS (SELECT 1 FROM pay_orders o WHERE o.id = order_id AND o.bank_asked_at IS NOT NULL) ORDER BY at, order_id LIMIT 1', [userId, giftId]))[0] ?? null;
+  (await db.query<{ order_id: string; each_minor: number }>('SELECT order_id, each_minor FROM gift_lots WHERE user_id = $1 AND gift_id = $2 AND left_qty > 0 AND circle_id IS NULL AND NOT EXISTS (SELECT 1 FROM pay_orders o WHERE o.id = order_id AND o.bank_asked_at IS NOT NULL) ORDER BY at, order_id LIMIT 1', [userId, giftId]))[0] ?? null;
 
 /** Takes one from what they bought. False when it was sent or given back a moment before. */
 export const takeOne = async (tx: Db, lotId: string): Promise<boolean> => (await tx.query('UPDATE gift_lots SET left_qty = left_qty - 1 WHERE order_id = $1 AND left_qty > 0 RETURNING order_id', [lotId])).length > 0;
-/** Puts one back with its giver, who has the full time again to send it or ask for the money. */
-export const putBack = (tx: Db, lotId: string, now: Date) =>
-  tx.query('UPDATE gift_lots SET left_qty = left_qty + 1, back_until = greatest(back_until, $2) WHERE order_id = $1', [lotId, new Date(now.getTime() + G.rules.refundUnusedDays * DAY).toISOString()]);
+/**
+ * Puts one back with its giver, who has the full time again to send it or ask for the money. A part of a Gift Circle isn't
+ * a gift of its own: its money goes back by itself (gift-circles.ts).
+ */
+export const putBack = async (tx: Db, lotId: string, now: Date): Promise<void> => {
+  await tx.query('UPDATE gift_lots SET left_qty = CASE WHEN circle_id IS NULL THEN left_qty + 1 ELSE qty END, back_until = greatest(back_until, $2) WHERE order_id = $1', [lotId, new Date(now.getTime() + G.rules.refundUnusedDays * DAY).toISOString()]);
+  await tx.query("UPDATE gift_circle_parts SET state = 'back' WHERE lot_id = $1", [lotId]);
+};
 
 /** How a gift paid with money reaches this person: cash only on a plan and in a country where that is open. */
 export async function arrivesAs(ctx: AppContext, db: Db, to: { id: string; plan: string; country: string | null }, points: number): Promise<{ arrives: 'points' | 'cash'; cashMinor: number }> {
@@ -161,15 +171,14 @@ export async function releaseGifts(ctx: AppContext): Promise<{ released: number 
 }
 
 type Lot = { order_id: string; qty: number; left_qty: number; each_minor: number; back_until: string | Date; amount_minor: number; currency: string; charge_minor: number | string | null; charge_currency: string | null };
-/** Gives back the money for all unused ones of a gift that are still in time. Each payment goes back the way it came. */
-export async function refundUnused(ctx: AppContext, userId: string, giftId: string): Promise<number> {
+/** Gives back the money of these lots. Each payment goes back the way it came. */
+export async function refundLots(ctx: AppContext, which: string, args: unknown[]): Promise<number> {
   const now = ctx.now();
   const going = await ctx.db.transaction(async (tx) => {
-    await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
     const lots = await tx.query<Lot>(
       `SELECT l.order_id, l.qty, l.left_qty, l.each_minor, l.back_until, o.amount_minor, o.currency, o.charge_minor, o.charge_currency FROM gift_lots l JOIN pay_orders o ON o.id = l.order_id
-        WHERE l.user_id = $1 AND l.gift_id = $2 AND l.left_qty > 0 AND l.back_until > $3 AND o.status = 'paid' AND o.bank_asked_at IS NULL ORDER BY l.at`,
-      [userId, giftId, now.toISOString()],
+        WHERE l.left_qty > 0 AND o.status = 'paid' AND o.bank_asked_at IS NULL AND ${which} ORDER BY l.at FOR UPDATE OF l`,
+      args,
     );
     for (const l of lots) {
       const paid = chargeOf(l);
@@ -190,12 +199,15 @@ export async function refundUnused(ctx: AppContext, userId: string, giftId: stri
   for (const l of going) await giveBack(ctx, l.order_id).catch(() => undefined);
   return going.reduce((n, l) => n + l.left_qty, 0);
 }
+/** Gives back the money for all unused ones of a gift that are still in time. */
+export const refundUnused = (ctx: AppContext, userId: string, giftId: string): Promise<number> =>
+  refundLots(ctx, 'l.user_id = $1 AND l.gift_id = $2 AND l.circle_id IS NULL AND l.back_until > $3', [userId, giftId, ctx.now().toISOString()]);
 
 /** Unused gifts someone still has, for the shop and before an account ends. */
 export async function unusedGifts(db: Db, userId: string, now: Date) {
   const rows = await db.query<{ gift_id: string; n: number | string; back: number | string; until: string | Date | null }>(
     `SELECT gift_id, sum(left_qty) AS n, coalesce(sum(left_qty) FILTER (WHERE back_until > $2), 0) AS back, min(back_until) FILTER (WHERE back_until > $2) AS until
-       FROM gift_lots WHERE user_id = $1 AND left_qty > 0 GROUP BY gift_id`,
+       FROM gift_lots WHERE user_id = $1 AND left_qty > 0 AND circle_id IS NULL GROUP BY gift_id`,
     [userId, now.toISOString()],
   );
   return rows.map((r) => ({ gift: r.gift_id, left: Number(r.n), refundable: Number(r.back), until: r.until ? iso(r.until) : null }));

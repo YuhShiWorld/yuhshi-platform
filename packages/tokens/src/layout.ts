@@ -246,6 +246,12 @@ export const parts = {
    */
   yuhCheck: { radius: radius.lg, paddingBlock: space.sm, paddingInline: space.md, gap: space.xs, maxWidth: 420, wordsMin: 160, timeLine: 2 },
   passThrough: { pillRadius: radius.full, pillPaddingInline: space.sm, pillPaddingBlock: space.xxs, pillGap: space.xs, tile: 48, tileRadius: radius.md, gap: space.sm, barMinHeight: touchTarget.min },
+  /**
+   * A call coming in (owner, 2026-12-25; registers/calls.v1.json incoming): the banner over the page in use (full width
+   * on phones, `banner` centred on tablets, `bannerDesk` at the top end from `deskFrom`), and the full screen with
+   * YuhShi's orbit round the picture, smaller where the screen is short.
+   */
+  incoming: { banner: 440, bannerDesk: 400, deskFrom: 1024, radius: radius.xl + space.xs, face: 52, picture: 160, pictureShort: 88, orbits: [196, 244, 292], spark: 12, action: 68, actionsMax: 420, shortBelow: 640, glow: 10, /** One slow turn of the orbit: decoration, never something that moves into place. */ turnMs: 9000, swipe: 200, buttonMin: 136 },
   camera: { record: 76, recordInner: 60, ring: 4, panelRadius: radius.xl, panelMaxWidth: 520, columnRatio: 9 / 16, modeGap: space.lg, countdown: 120 },
   /**
    * The zones over a playing video, minimal like Facebook's Reels (owner, 2026-12-22: "Make the zones minimal ... This

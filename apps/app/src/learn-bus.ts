@@ -14,7 +14,7 @@ import type { Copies } from './video-data';
 
 export type Teacher = { userId: string; username: string | null; displayName: string | null; country: string | null };
 export type LessonCardView = {
-  id: string; title: string | null; language: string | null; seconds: number; steps: number; subject: string; level: string; aspect: number; still: boolean; tint: string | null;
+  id: string; title: string | null; language: string | null; seconds: number; steps: number; subject: string; teaches?: string | null; level: string; aspect: number; still: boolean; tint: string | null;
   captions: string[]; signed: boolean; teacher: Teacher | null; rating: number | null; youTeach: boolean; status: 'checking' | 'removed' | null;
   progress: { at: number; finishedSteps: number[]; finished: boolean } | null;
 };

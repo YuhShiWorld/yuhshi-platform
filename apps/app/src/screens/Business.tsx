@@ -16,6 +16,7 @@ import { chooseOrg, openTeam, orgInitials, orgPersonName, orgProblem, orgToShow,
 import { openAds } from '../ads';
 import { openBrand } from '../campaign';
 import { openInsights } from '../insights';
+import { openTalent } from '../talent';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
@@ -119,6 +120,7 @@ export function Business({ nav }: { nav: Navigate }) {
                 {org.role === 'owner' ? <Tile icon="yuh-partners" title="YuhPartners" line={w.t('places.partners.home')} onPress={() => nav.open('partners.home')} testID="biz-partners" /> : null}
                 {org.role !== 'member' ? <Tile icon="yuh-campaign" title={w.t('biz.campaigns')} line={w.t('biz.campaignsLine')} onPress={() => openBrand(nav, org.id)} testID="biz-campaigns" /> : null}
                 <Tile icon="yuh-insights" title={w.t('biz.insights')} line={w.t('biz.insightsLine')} onPress={() => openInsights(nav, org.id)} testID="biz-insights" />
+                {org.role !== 'member' ? <Tile icon="services" title={w.t('talent.title')} line={w.t('talent.tile')} onPress={() => openTalent(nav, org.id)} testID="biz-talent" /> : null}
                 {s ? <Tile icon="yuh-mpay" title={w.t('biz.payments')} line="YuhMPay" onPress={() => nav.open('profile.getting-paid')} testID="biz-payments" /> : null}
               </Tiles>
               {org.role !== 'owner' ? <Text variant="body.secondary" tone="secondary" testID="biz-member-note">{w.t(org.plan ? 'biz.memberSeat' : 'biz.memberNoPlan')}</Text> : null}

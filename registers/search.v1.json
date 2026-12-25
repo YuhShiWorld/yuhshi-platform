@@ -348,6 +348,16 @@
      }
     }
    },
+   "certificates": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhShi certificates: what they say, and how to check one",
+      "description": "A certificate says what someone finished on YuhShi: a YuhCourse, or hours of a language. See what it is, what it is not, and how to check one."
+     }
+    }
+   },
    "yuhpartners": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],

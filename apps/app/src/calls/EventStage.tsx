@@ -31,6 +31,7 @@ import { useLiveStill } from './live-still';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
+import { OverCall, useOnCall } from './over';
 import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck } from './CallCheck';
 import { tileLayout } from './GroupStage';
@@ -247,6 +248,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     await post('leave');
     finish('left');
   };
+  useOnCall(leave, !floated);
   const end = async () => {
     await post('end');
     finish('ended');
@@ -498,6 +500,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target && (others.length > 1 || Boolean(room?.youAreHost))} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
+        <OverCall />
       </KeyboardRoom>
     </Modal>
   );

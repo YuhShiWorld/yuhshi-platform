@@ -70,7 +70,7 @@ export function HeldRoom(props: HeldRoomView): null {
  * once it floats, also while the person opens a mini app from it. `onFloat` lets the screen it was started from step
  * aside while the call is in the small player.
  */
-export interface HeldGroup { room: GroupView; onDone: (how: GroupEnd) => void; onFloat?: () => void }
+export interface HeldGroup { room: GroupView; /** Answered with sound only: false. */ camera?: boolean; onDone: (how: GroupEnd) => void; onFloat?: () => void }
 let group: HeldGroup | null = null;
 const groupSubs = new Set<() => void>();
 export function holdGroup(next: HeldGroup): void {

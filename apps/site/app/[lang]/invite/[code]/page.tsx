@@ -7,12 +7,12 @@ import { parts } from '@yuhshi/tokens';
 import { CountryFlag } from '../../../../components/CountryFlag';
 import styles from '../../../../components/invite.module.css';
 import { ItemFrame } from '../../../../components/ItemFrame';
-import { publicFetch } from '../../../../lib/addresses';
+import { away, publicFetch } from '../../../../lib/addresses';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ lang: string; code: string }> };
 type Invite = { name: string | null; country: string | null; note: string | null; cover: CoverId };
-const read = async (code: string) => (isCode(code) ? ((await publicFetch<{ invite?: Invite }>(`/v1/public/invites/${code}`))?.data?.invite ?? null) : null);
+const read = async (code: string) => (isCode(code) ? publicFetch<{ invite?: Invite }>(`/v1/public/invites/${code}`) : { status: 404, data: null });
 
 // An invitation is between two people: never in search, and its preview shows no note.
 export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'You are invited to YuhShi', description: 'Someone sent you a blank passport to YuhShi.', robots: { index: false, follow: false }, referrer: 'no-referrer', openGraph: { title: 'You are invited to YuhShi', description: 'Someone sent you a blank passport to YuhShi.' } };
@@ -20,8 +20,17 @@ export const metadata: Metadata = { metadataBase: new URL(ORIGIN), title: 'You a
 /** yuhshi.com/invite/{code} (registers/invites.v1.json): a blank passport with a note. Opening it tells nobody. */
 export default async function InvitePage({ params }: Props) {
   const { lang, code } = await params;
-  const v = await read(code);
+  const r = await read(code);
+  const v = r?.data?.invite;
   const app = `https://app.${new URL(ORIGIN).host}/`;
+  // An invitation that only couldn't be read is never called closed: its reader would throw it away.
+  if (away(r))
+    return (
+      <ItemFrame lang={lang} title="You are invited to YuhShi">
+        <p className="notice" role="status">This invitation can’t be opened right now. Try again in a moment.</p>
+        <p><a className="button primary" href={`${app}?invite=${code}`}>Open YuhShi</a></p>
+      </ItemFrame>
+    );
   if (!v)
     return (
       <ItemFrame lang={lang} title="This invitation is closed">
@@ -41,7 +50,7 @@ export default async function InvitePage({ params }: Props) {
           <p>This passport is blank, and it is yours to fill. On YuhShi you meet people in other countries, one at a time.</p>
           <p><a className="button primary" href={`${app}?invite=${code}`}>Take the passport and join</a></p>
           <p className="blog-meta">YuhShi is for adults and free to join. {v.name ?? 'The person who invited you'} isn’t told that you opened this, or that you joined, unless you choose to say so.</p>
-          <p className="blog-meta">Something wrong with this note? <a href={`${siteFolder(lang)}/contact`}>Tell us</a></p>
+          <p className="blog-meta">Something wrong with this note? <a href={`${siteFolder(lang)}/support`}>Tell us</a></p>
         </div>
       </div>
     </ItemFrame>

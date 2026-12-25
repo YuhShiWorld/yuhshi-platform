@@ -2897,8 +2897,6 @@ export const en = {
   "go.answer": "Answer",
   "go.decline": "Decline",
   "go.cancel": "Cancel",
-  "go.noAnswer": "{name} didn't answer.",
-  "go.declined": "{name} can't talk right now.",
   "go.busy": "{name} is on another call.",
   "go.ended": "The call has ended.",
   "go.callWith": "YuhGo with {name}",

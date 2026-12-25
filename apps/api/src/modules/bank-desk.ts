@@ -21,7 +21,7 @@ const sumOf = (m: { minor: number; currency: string }) => `${(m.minor / 10 ** cu
 /** What it was, in words a bank understands. */
 const KIND: Record<string, string> = {
   plan: 'a YuhShi membership', hours: 'extra broadcasting time', org: 'a YuhShi membership for a team', listing: 'a digital item from another member', app: 'an app from another member', course: 'an online course from another member',
-  ticket: 'a place at a live online event', work: 'a piece of work by another member', campaign: 'a video made by another member', gift: 'virtual gifts to send to others', ads: 'advertising on YuhShi', survey: 'a survey among YuhShi members', trends: 'a monthly report', dev: 'access to YuhShi for software developers', 'event-extras': 'a larger room for an online event', storage: 'more storage space for a month', 'gift-pass': 'a YuhShi membership for another person',
+  ticket: 'a place at a live online event', work: 'a piece of work by another member', campaign: 'a video made by another member', gift: 'virtual gifts to send to others', ads: 'advertising on YuhShi', survey: 'a survey among YuhShi members', trends: 'a monthly report', dev: 'access to YuhShi for software developers', 'event-extras': 'a larger room for an online event', storage: 'more storage space for a month', 'gift-pass': 'a YuhShi membership for another person', certificate: 'a certificate of a finished online course or of hours learned',
 };
 
 /** The facts YuhShi tells the bank, in English: from the order only. Never messages, calls, or where someone was. */
@@ -40,7 +40,7 @@ export async function factsFor(db: Db, orders: readonly ClaimedOrder[], now: Dat
     const steps = await db.query<{ step: string; by_who: string; at: string | Date }>('SELECT s.step, s.by_who, s.at FROM market_order_steps s JOIN market_orders m ON m.id = s.order_id WHERE m.payment_ref = $1 ORDER BY s.at', [o.id]);
     const given = steps.find((s) => s.step === 'delivered');
     if (given) lines.push(`It was handed over to the buyer in their account on ${day(given.at)}.`);
-    else if (['plan', 'hours', 'org', 'gift', 'ads', 'trends', 'dev', 'storage'].includes(o.kind) && o.paid_at && o.status === 'paid') lines.push('It was in the account as soon as it was paid.');
+    else if (['plan', 'hours', 'org', 'gift', 'ads', 'trends', 'dev', 'storage', 'certificate'].includes(o.kind) && o.paid_at && o.status === 'paid') lines.push('It was in the account as soon as it was paid.');
     const got = steps.find((s) => s.step === 'received');
     if (got) lines.push(got.by_who === 'buyer' ? `The buyer confirmed on ${day(got.at)} that they had received it.` : `The buyer had days to report a problem with it and reported none by ${day(got.at)}.`);
     const wrong = steps.find((s) => s.step === 'in-dispute');

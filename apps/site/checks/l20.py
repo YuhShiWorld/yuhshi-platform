@@ -35,7 +35,7 @@ with sync_playwright() as p:
             # YuhShi Day's line and ring show by the reader's own calendar.
             if '#day-' in path:
                 pg.clock.set_fixed_time('2027-10-09T10:00:00' if path.endswith('-on') else '2027-09-20T10:00:00')
-            pg.goto(BASE + path)
+            answer = pg.goto(BASE + path)
             pg.wait_for_timeout(500)
             if path.endswith('#pledge-flag'):
                 pg.select_option('select[name="country"]', 'VC')
@@ -51,6 +51,8 @@ with sync_playwright() as p:
             pg.screenshot(path=os.path.join(OUT, tag + '.png'))
             # The not-found page answers 404 on purpose; that is its only expected console message.
             errs = [e for e in errs if not (path.endswith('nowhere') and '404' in e)]
+            # With no server behind the site, a page about one thing says so and answers 503 (rule "every-door").
+            errs = [e for e in errs if not (answer and answer.status == 503 and '503' in e)]
             if problems or errs:
                 report.append({'state': tag, 'problems': problems, 'console': errs[:3]})
             c.close()

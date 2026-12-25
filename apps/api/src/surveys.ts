@@ -5,7 +5,7 @@
  */
 import { accountName, money, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { insights as R, surveyFee, surveyFeePercent, surveyPay, totalsOf, type Answer, type Question, type Total } from '@yuhshi/registers/insights';
+import { insights as R, surveyFee, surveyFeePercent, surveyPay, totalsOf, type Answer, type Question, type SurveyKind, type Total } from '@yuhshi/registers/insights';
 import { looksAfter } from './campaigns';
 import { CantGive, onPaid, onPrice, post } from './entitlements';
 import { notify } from './modules/notifications';
@@ -15,7 +15,7 @@ import type { AppContext } from './server';
 const DAY = 86_400_000;
 export type SurveyState = 'draft' | 'team' | 'declined' | 'ready' | 'open' | 'closed' | 'gone';
 export type Survey = {
-  id: string; org_id: string | null; maker_id: string | null; brand: string; title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; hour_cents: number; people: number; open_days: number; registered: string; state: SurveyState;
+  id: string; kind: SurveyKind; /** What a user test tries: a page, or pictures (survey_pictures). */ address: string | null; pictures: string[]; org_id: string | null; maker_id: string | null; brand: string; title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; hour_cents: number; people: number; open_days: number; registered: string; state: SurveyState;
   reason: string | null; note: string | null; pay_cents: number | null; fee_cents: number | null; order_id: string | null; sent_at: string | Date | null; decided_at: string | Date | null; opened_at: string | Date | null; closes_at: string | Date | null; closed_at: string | Date | null; settled_at: string | Date | null; totals: Total[] | null; created_at: string | Date; updated_at: string | Date;
 };
 export type TakeState = 'started' | 'left' | 'sent' | 'look' | 'paid' | 'refused' | 'appealed' | 'final';
@@ -118,7 +118,7 @@ export async function closeSurvey(tx: Db, id: string, now: Date): Promise<boolea
 }
 /** A business closes: drafts go, open surveys close, everyone who answered is still paid. */
 export async function closeSurveys(tx: Db, orgId: string, now: Date): Promise<void> {
-  await tx.query("UPDATE surveys SET state = 'gone', title = '', purpose = '', questions = '[]', registered = '' WHERE org_id = $1 AND state IN ('draft', 'team', 'declined', 'ready')", [orgId]);
+  await tx.query("UPDATE surveys SET state = 'gone', title = '', purpose = '', questions = '[]', registered = '', address = NULL WHERE org_id = $1 AND state IN ('draft', 'team', 'declined', 'ready')", [orgId]);
   for (const s of await tx.query<{ id: string }>("SELECT id FROM surveys WHERE org_id = $1 AND state = 'open'", [orgId])) await closeSurvey(tx, s.id, now);
 }
 /** For Delete account: their answers go; what they earned was settled before an account can go. Their surveys go on with the owner. */
@@ -176,6 +176,13 @@ export async function sweepSurveys(ctx: AppContext): Promise<{ left: number; pai
     });
     out.forgotten += 1;
   }
+  // Pictures of a user test go with its answers, and when it was deleted before it opened.
+  for (const p of await db.query<{ id: string; storage_key: string; sizes: string }>("SELECT p.id, p.storage_key, p.sizes FROM survey_pictures p JOIN surveys s ON s.id = p.survey_id WHERE p.status <> 'escalated' AND (s.state = 'gone' OR s.totals IS NOT NULL) LIMIT 100")) await dropSurveyPicture(ctx, p);
   return out;
+}
+/** One picture and all its sizes. */
+export async function dropSurveyPicture(ctx: AppContext, p: { id: string; storage_key: string; sizes: string }): Promise<void> {
+  for (const s of [...p.sizes.split(',').map((x) => `${x}.webp`), 'in']) await ctx.files.remove(`${p.storage_key}${s}`);
+  await ctx.db.query('DELETE FROM survey_pictures WHERE id = $1', [p.id]);
 }
 export const newTakeId = (now: Date) => newId('surveyTake', now.getTime());

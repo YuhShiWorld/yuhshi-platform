@@ -75,6 +75,16 @@ export async function moved(db: Db, now: Date, j: Pick<Job, 'id' | 'buyer_id' | 
   await db.query('UPDATE work_jobs SET moved_at = $2, buyer_new = buyer_new OR $3, seller_new = seller_new OR $4 WHERE id = $1', [j.id, now.toISOString(), by !== j.buyer_id, by !== j.seller_id]);
 }
 
+/** Asks a seller for a quote: from their service, or from a project they answered (registers/talent.v1.json). */
+export async function newJob(tx: Db, now: Date, o: { service: { id: string; ownerId: string; title: string; category: string }; buyerId: string; brief: string; wantedDays: number | null; budget: number | null }): Promise<string> {
+  const id = newId('workJob', now.getTime());
+  await tx.query('INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, wanted_days, budget, moved_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)', [id, o.service.id, o.buyerId, o.service.ownerId, o.service.title, o.service.category, o.brief, o.wantedDays, o.budget, now.toISOString()]);
+  await moved(tx, now, { id, buyer_id: o.buyerId, seller_id: o.service.ownerId }, o.buyerId, { event: 'asked' });
+  return id;
+}
+/** Quotes someone is waiting for. */
+export const openAsks = async (db: Db, userId: string): Promise<number> => Number((await db.query<{ n: string | number }>("SELECT count(*) AS n FROM work_jobs WHERE buyer_id = $1 AND state IN ('asked', 'quoted')", [userId]))[0]!.n);
+
 // ---- The money doors (session M5's pay.ts and entitlements.ts) ----
 
 /** What the checkout is told for one stage: only its buyer, only the next one, and only while the quote stands. Null: not now. */
@@ -322,14 +332,8 @@ export function workModule(ctx: AppContext) {
       if (days !== null && !W.ask.wantedDays.includes(days)) return fail(reply, 'invalid', 'Choose when you need it.', { field: 'wantedDays' });
       const budget = req.body?.budget == null ? null : Number(req.body.budget);
       if (budget !== null && (!Number.isInteger(budget) || budget < Q.minCents || budget > Q.maxCents * Q.maxStages)) return fail(reply, 'invalid', `Write an amount of $${Q.minCents / 100} or more, or leave it empty.`, { field: 'budget' });
-      const n = Number((await ctx.db.query<{ n: string | number }>("SELECT count(*) AS n FROM work_jobs WHERE buyer_id = $1 AND state IN ('asked', 'quoted')", [m.id]))[0]!.n);
-      if (n >= W.ask.openAsks) return fail(reply, 'rateLimited', `You can wait for ${W.ask.openAsks} quotes at a time. Close one first.`);
-      const now = ctx.now();
-      const id = newId('workJob', now.getTime());
-      await ctx.db.transaction(async (tx) => {
-        await tx.query('INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, wanted_days, budget, moved_at, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)', [id, s.id, m.id, s.owner_id, s.live!.title, s.live!.category, brief, days, budget, now.toISOString()]);
-        await moved(tx, now, (await tx.query<Job>('SELECT * FROM work_jobs WHERE id = $1', [id]))[0]!, m.id, { event: 'asked' });
-      });
+      if ((await openAsks(ctx.db, m.id)) >= W.ask.openAsks) return fail(reply, 'rateLimited', `You can wait for ${W.ask.openAsks} quotes at a time. Close one first.`);
+      const id = await ctx.db.transaction((tx) => newJob(tx, ctx.now(), { service: { id: s.id, ownerId: s.owner_id, title: s.live!.title, category: s.live!.category }, buyerId: m.id, brief, wantedDays: days, budget }));
       reply.status(201);
       return reply.send({ ok: true, jobId: id });
     });
