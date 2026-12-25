@@ -88,10 +88,19 @@ try:
         pg.get_by_label('What about it?').select_option('code')
         pg.get_by_label('What happened?').fill('refuse')
         pg.get_by_role('button', name='Send').press('Enter')
+        # Without scripts, Send loads the page again: its answer is waited for, not looked for at once (WebKit on CI, 2026-12-25).
+        try:
+            pg.get_by_text('Check the email address.').first.wait_for(timeout=15000)
+        except Exception:
+            pass
         if pg.get_by_label('What about it?').input_value() != 'code' or not pg.get_by_text('Check the email address.').count():
             report.append({'state': 'refused', 'problems': ['the choice or the reason is gone']})
         pg.get_by_label('What happened?').fill('No code comes')
         pg.get_by_role('button', name='Send').press('Enter')
+        try:
+            pg.wait_for_url('**/support/case**', timeout=15000)
+        except Exception:
+            pass
         said = [x for x in sent if x.get('words') == 'No code comes']
         if not said or (said[0].get('service'), said[0].get('area')) != ('account', 'code') or '/support/case' not in pg.url:
             report.append({'state': 'sent', 'problems': [f'{pg.url} {said}']})
