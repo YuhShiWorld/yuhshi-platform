@@ -18,7 +18,7 @@ import { usePrice } from '../components/LessonCard';
 import { useApp } from '../context';
 import { askedSources, keepMine, linesFrom, missionLines, readMine, subjects, whyWords, type AskedSource, type Line, type Mine } from '../opportunities';
 import { isolate } from '../text-breaks';
-import { kindWords } from '../work';
+import { kindWords, type MyService } from '../work';
 import { Many } from './AdEdit';
 import type { Navigate } from './Shell';
 
@@ -40,9 +40,9 @@ export function Opportunities({ nav }: { nav: Navigate }) {
   const [before, setBefore] = useState(mine.no ?? []);
   const off: Record<ChanceSource, boolean> = { projects: useClosed(R.sources.projects.feature), briefs: useClosed(R.sources.briefs.feature), surveys: useClosed(R.sources.surveys.feature), courses: useClosed(R.sources.courses.feature), events: useClosed(R.sources.events.feature), missions: false };
   const load = useCallback(async () => {
-    const [got, own] = await Promise.all([Promise.all(askedSources.map(async (s) => [s, await linesFrom(session.api, w, price, s)] as const)), session.api.get<{ items?: Array<{ category?: string }> }>('/v1/work/offers')]);
+    const [got, own] = await Promise.all([Promise.all(askedSources.map(async (s) => [s, await linesFrom(session.api, w, price, s)] as const)), session.api.get<{ services: Array<Pick<MyService, 'category' | 'hasLive' | 'paused' | 'takenDown'>> }>('/v1/work/offers')]);
     setLists(Object.fromEntries(got) as Record<AskedSource, Line[] | null>);
-    if (own.ok) setOffers((own.data.items ?? []).map((x) => x.category ?? '').filter(Boolean));
+    if (own.ok) setOffers((own.data.services ?? []).filter((s) => s.hasLive && !s.paused && !s.takenDown).map((s) => s.category));
     // The price words change with the person's own money, not with every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, w]);

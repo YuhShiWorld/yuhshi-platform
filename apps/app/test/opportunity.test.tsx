@@ -25,7 +25,7 @@ function start(answers: Record<string, unknown>) {
   render(<App platform={device} />);
   return { asked, device };
 }
-const LISTS = { 'GET /v1/talent/projects': { items: [P] }, 'GET /v1/campaigns': { items: [] }, 'GET /v1/surveys': { items: [] }, 'GET /v1/learn/courses': { courses: [COURSE, { ...COURSE, id: 'crs_2', title: 'Already mine', joined: true }] }, 'GET /v1/events': { events: [] }, 'GET /v1/work/offers': { items: [{ category: 'design' }] } };
+const LISTS = { 'GET /v1/talent/projects': { items: [P] }, 'GET /v1/campaigns': { items: [] }, 'GET /v1/surveys': { items: [] }, 'GET /v1/learn/courses': { courses: [COURSE, { ...COURSE, id: 'crs_2', title: 'Already mine', joined: true }] }, 'GET /v1/events': { events: [] }, 'GET /v1/work/offers': { services: [{ category: 'design', hasLive: true, paused: false, takenDown: false }, { category: 'voice', hasLive: false, paused: false, takenDown: false }] } };
 const cards = () => [...document.querySelectorAll('[data-testid^="opp-see-"]')].map((e) => e.getAttribute('data-testid')!.slice(8));
 
 describe('YuhOpportunity', () => {

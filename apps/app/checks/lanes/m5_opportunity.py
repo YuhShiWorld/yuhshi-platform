@@ -31,7 +31,7 @@ def said(st, method, path):
     if path == '/v1/events':
         return 200, {'ok': True, 'events': [] if empty else [event(1, 'Weaving night: aso oke for beginners', 500), event(2, 'Songs our grandmothers sang', None)]}
     if path == '/v1/work/offers':
-        return 200, {'ok': True, 'seller': {}, 'items': [{'id': 'wsv_1', 'category': 'design'}]}
+        return 200, {'ok': True, 'seller': {}, 'services': [{'id': 'wsv_1', 'category': 'design', 'hasLive': True, 'paused': False, 'takenDown': False}]}
     return None
 
 
