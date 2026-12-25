@@ -278,6 +278,11 @@
    "what": "A business answered the question you asked from its ad"
   },
   {
+   "id": "ad-lead",
+   "default": true,
+   "what": "Someone sent the form of one of your business's ads"
+  },
+  {
    "id": "campaign-answered",
    "default": true,
    "what": "A brief of your business was checked"

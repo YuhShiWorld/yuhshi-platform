@@ -48,7 +48,8 @@ import { openOutside } from '../outside';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
 import { AdSlot } from '../components/AdSlot';
-import { adSpots } from '@yuhshi/registers/ads';
+import { EarnFromAds, InstreamBreak } from '../components/AdKinds';
+import { ads as ADS, adSpots } from '@yuhshi/registers/ads';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
 import { hasFloatWindow, openFloatWindow } from '../float-window';
 import { ringStep } from './VolumeRing';
@@ -916,6 +917,28 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     ]).start();
   };
   const playing = usePlayerState(handle, { time: false });
+  // In-stream breaks: asked once for a long video; at each break the video waits for the ad, which may be none.
+  const [adBreak, setAdBreak] = useState(false);
+  useEffect(() => {
+    if (!handle || !active || item.card || !(item.seconds >= ADS.places.instream.minSeconds) || lite) return;
+    let breaks: number[] = [];
+    const done = new Set<number>();
+    let live = true;
+    void session.api.get<{ breaks: number[] }>(`/v1/videos/${item.id}/ad-breaks`).then((r) => live && r.ok && (breaks = r.data.breaks));
+    const look = () => {
+      const t = handle.player.currentTime;
+      const due = breaks.find((b) => !done.has(b) && t >= b && t < b + 3);
+      if (due === undefined) return;
+      done.add(due);
+      handle.player.pause();
+      setAdBreak(true);
+    };
+    const sub = handle.player.addListener?.('timeUpdate', look);
+    return () => {
+      live = false;
+      sub?.remove();
+    };
+  }, [handle, active, item.id, item.seconds, item.card, lite, session]);
   // Carry on where you stopped in videos over a minute long (owner, 2026-12-17), with "Resumed at 3:12".
   const resumed = useRef(false);
   useEffect(() => {
@@ -1684,6 +1707,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           announcePlayback(w.t('viewer.tapForSound'));
         }} onSound={() => setBlocked(false)} onHandle={setHandle} stage={size} />
       )}
+      {/* In-stream: an ad at a natural break of a long video its creator switched ads on for (registers/ads.v1.json). */}
+      {adBreak ? <View style={[fill, { zIndex: 50, elevation: 50 }]}><InstreamBreak nav={nav} video={item.id} onDone={() => { setAdBreak(false); handle?.player.play(); }} /></View> : null}
       {chrome ? <View pointerEvents="none" style={[fill, scrim(cinema, 'top')]} /> : null}
       {/* The bottom shade only as tall as the words over it (NEW UPDATE, 2026-12-22); the full shade until they are measured. */}
       {chrome ? <View pointerEvents="none" style={!page && zoneTall > 0 ? zoneScrim(cinema, zoneTall + barInset + parts.videoZones.scrimPad) : [fill, scrim(cinema, 'bottom')]} testID="video-scrim-bottom" /> : null}
@@ -3981,6 +4006,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
+        {live && !v.card && v.seconds >= ADS.places.instream.minSeconds ? <EarnFromAds id={v.id} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
