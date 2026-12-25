@@ -430,7 +430,7 @@
    "text-and-ussd",
    "identity-check",
    "sign-in",
-   "file-check",
+   "file-check", "link-check",
    "gifs"
   ]
  },

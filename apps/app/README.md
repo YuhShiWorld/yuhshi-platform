@@ -427,7 +427,7 @@ The same pattern now runs through Your videos, Post a video, captions and Report
 | Change | Risk | What we do |
 | --- | --- | --- |
 | Your videos: Who can see it, captions, Share out, saving and Delete are in a Manage sheet; the card shows who can see the video in its first line | A creator can't find who sees their video | The first line of every card says who can see it; Manage is one tap away and the choice is first in the sheet. |
-| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, YuhShi posts nothing). |
+| Share out is its own sheet with Make it fixed at the bottom | Nothing new is shared | The same Share Out rules (own posted video, mark and closing, YuhShi posts only what you send). |
 | The caption editor is a sheet with Add line and Save fixed at the bottom | Captions lost by closing the sheet | Close works like Cancel did before: nothing is saved until Save. |
 | Post a video: Post is fixed under the page | Posting by mistake | Post still needs a chosen video and every required choice; problems show right above the button. |
 | Report someone: the reasons open in a sheet | A reporter misses the urgent reasons or help | The sheet lists every reason with its hint, urgent ones first as before; the chosen reason, the urgent note and the help banner show on the form. The report still works offline. |
@@ -1092,3 +1092,41 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Private things sent to a bank | Buyers | The facts are written by the server from the order; staff see them first and are told what never to add |
 | Staff deciding for themselves | Everyone | Refused for their own payment or sale; every step is kept |
 | A banned person joining again after deleting the account | Members | Every way of signing up, and adding an email or number, asks the fingerprints kept for two years; a mistake goes to YuhSupport |
+
+### YuhCheck
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A link leads to a harmful or look-alike site | Everyone | The site is shown before it opens; YuhShi's own list, look-alike names, hidden parts and short links are stopped, and known harmful sites once Google Web Risk is connected |
+| "Nothing harmful found" read as "safe" | Everyone | It never says safe; the page says it finds a lot, never everything |
+| Links used to learn who opened them | Everyone | YuhShi's server looks, the site never sees the person's address before they choose to open it; who asked isn't kept, and the partner never hears it |
+| "Don't ask again" used against someone | Everyone | Never offered for a link another person sent, never for a stopped site, and it ends after 30 days |
+| A good site or file stopped by mistake | Creators, businesses | YuhSupport and a second person can undo it; the public page yuhshi.com/yuhcheck says how |
+| Staff blocking or trusting for a friend | Everyone | Every step is logged; trusting or undoing needs a second person |
+| False reports to stop a site | Businesses | A report never blocks by itself; a person decides, and nobody sees who reported |
+| A harmful file sent to be checked | YuhShi | It is read once by the virus server and deleted; 10 a day, 25 MB, never given to anyone |
+| The check is down or not connected | Everyone | It says so, and the person decides; nothing pretends to have been checked |
+
+### Posting to other platforms, lenses, staff access
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| Someone posts another person's video elsewhere | Creators | Only your own videos can be posted |
+| Copyright on other platforms | Creators | Videos with music are refused; the copyright check already ran on YuhShi |
+| A stolen key to an account elsewhere | Creators | Sealed on the server, never on the phone; disconnecting or deleting the account deletes it |
+| A hidden paid partnership elsewhere | Viewers | The label goes with the post and into the platform's own paid label |
+| Posting to the wrong people on TikTok | Creators | Who can see it is chosen each time, with no default |
+| A sacred design is offered as decoration, or a stereotype | The people it belongs to | Refused when added; two advisors from that culture must say yes, one no stops it; taken down at once when reported |
+| Flashing harms someone | People with photosensitive epilepsy | Lights change slowly, well under three flashes a second; still with reduced motion |
+| Beauty effects and face data | Everyone | No face is looked for; the middle of the picture stays clear |
+| Staff read what they don't need | People who write to YuhSupport | People who answer YuhSupport have their own role |
+
+### YuhLive Support finds a helper by itself, the private test address, open-source credits
+
+| Risk | Who | What is done |
+| --- | --- | --- |
+| A helper is found and harassed outside YuhShi | Staff | First name or work name only, the emblem in place of a photo |
+| Danger waits behind other chats | Members | It goes first, to anyone here when the safety team isn't, and to a senior after an hour |
+| A blocked or reported person is given the chat | Members | Never offered to them |
+| Strangers find the test address | The owner and staff | One password before anything shows, ten tries a minute, never in search engines; test partners only, never real people |
+| Reasons for leaving point to someone | People who left | Totals for a month only, nothing under 5, never with a name |

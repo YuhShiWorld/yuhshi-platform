@@ -102,8 +102,10 @@ export function connectionsModule(ctx: AppContext) {
       // content: choosing YuhSpotlight videos (MVP2).
       // Every Console area a staff role opens (YuhBlog, YuhFeedback and the translation board too: left out, their tabs
       // never showed for real staff, only in the checks).
-      const areas = ['connections', 'safety', 'legal', 'content', 'blog', 'feedback', 'translation'];
-      const roles = owner ? areas : (staff?.roles ?? []).filter((r) => areas.includes(r));
+      const areas = ['connections', 'safety', 'legal', 'content', 'blog', 'feedback', 'support', 'translation'];
+      // A cultural advisor's yes is only theirs to give, so the owner doesn't have this one by being the owner (registers/lenses.v1.json).
+      const advises = staff?.roles.includes('culture') ? ['culture'] : [];
+      const roles = [...(owner ? areas : (staff?.roles ?? []).filter((r) => areas.includes(r))), ...advises];
       return reply.send({ ok: true, signedIn: true, staff: roles.length > 0, passkey: session.method === 'passkey', roles });
     });
 

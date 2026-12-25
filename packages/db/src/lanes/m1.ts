@@ -432,4 +432,62 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX keep_up_settings_target ON keep_up_settings (target_kind, target_id);
     `,
   },
+  {
+    // YuhLive Support (owner, 2026-12-24; registers/support.v1.json assigning, changes): who is here, who waits for whom,
+    // and one record of every change, which the header, the lines in the chat and the desk all read.
+    id: 'm1_015_support_live',
+    sql: `
+      CREATE TABLE support_helpers (
+        staff_id    text PRIMARY KEY REFERENCES users (id),
+        -- What people see: a first name or a work name. Empty: "YuhSupport".
+        name        text,
+        langs       text[] NOT NULL DEFAULT '{}',
+        teams       text[] NOT NULL DEFAULT '{}',
+        lead        boolean NOT NULL DEFAULT false,
+        max_chats   int NOT NULL DEFAULT 3 CHECK (max_chats BETWEEN 1 AND 3),
+        status      text NOT NULL DEFAULT 'away' CHECK (status IN ('here', 'finishing', 'break', 'away')),
+        seen_at     timestamptz,
+        free_since  timestamptz,
+        rest_until  timestamptz,
+        misses      int NOT NULL DEFAULT 0
+      );
+      ALTER TABLE support_cases ADD COLUMN live boolean NOT NULL DEFAULT false;
+      ALTER TABLE support_cases ADD COLUMN team text;
+      ALTER TABLE support_cases ADD COLUMN with_ids text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE support_cases ADD COLUMN avoid text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE support_cases ADD COLUMN raised_at timestamptz;
+      ALTER TABLE support_cases ADD COLUMN seen_at timestamptz;
+      ALTER TABLE support_messages ADD COLUMN by_name text;
+      CREATE INDEX support_cases_live ON support_cases (taken_by) WHERE live;
+      -- Someone waits for a helper, a specialist or a senior; at most one of each for a case.
+      CREATE TABLE support_wants (
+        case_id     text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE,
+        purpose     text NOT NULL CHECK (purpose IN ('helper', 'specialist', 'senior')),
+        team        text NOT NULL,
+        since       timestamptz NOT NULL,
+        front       boolean NOT NULL DEFAULT false,
+        only_to     text REFERENCES users (id),
+        from_staff  text REFERENCES users (id),
+        prefer      text REFERENCES users (id),
+        skipped     text[] NOT NULL DEFAULT '{}',
+        skipped_at  timestamptz,
+        offered_to  text REFERENCES users (id),
+        offered_at  timestamptz,
+        PRIMARY KEY (case_id, purpose)
+      );
+      CREATE TABLE support_events (
+        id        text PRIMARY KEY,
+        case_id   text NOT NULL REFERENCES support_cases (id) ON DELETE CASCADE,
+        kind      text NOT NULL,
+        name      text,
+        to_name   text,
+        team      text,
+        staff_id  text REFERENCES users (id),
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX support_events_case ON support_events (case_id, at, id);
+      -- A fault YuhShi knows about, shown to everyone waiting about that topic.
+      CREATE TABLE support_known (topic text PRIMARY KEY, staff_id text NOT NULL REFERENCES users (id), at timestamptz NOT NULL);
+    `,
+  },
 ];

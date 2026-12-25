@@ -52,8 +52,10 @@ export const ROLE_WORDS: Record<string, string> = {
   payouts: 'Payouts',
   'local-payment-methods': 'Local ways to pay',
   'text-and-ussd': 'Text messages and USSD',
+  email: 'Email',
   gifs: 'GIFs (free, no ads)',
-  'file-check': 'Virus check on files',
+  'file-check': 'YuhCheck: viruses in files',
+  'link-check': 'YuhCheck: harmful sites',
   'safety-support': 'Safety support',
   insurance: 'Insurance',
   hosting: 'Hosting',
@@ -61,7 +63,8 @@ export const ROLE_WORDS: Record<string, string> = {
   ai: 'AI',
   'secret-vault': 'Key vault',
   'file-storage': 'File storage',
-  'sign-in': 'Sign-in'
+  'sign-in': 'Sign-in',
+  'share-out': 'Posting to other platforms'
 };
 
 export const STATUS_WORDS: Record<string, string> = {

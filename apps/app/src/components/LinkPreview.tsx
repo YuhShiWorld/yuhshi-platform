@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, PixelRatio, Platform, View } from 'react-native';
+import { PixelRatio, Platform, View } from 'react-native';
 import { previewUrl, type LinkPreview } from '@yuhshi/registers/link-previews';
 import { parts, space } from '@yuhshi/tokens';
 import { LinkCard, Skeleton, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { openOutside } from '../outside';
 
 /**
  * Link previews in every writing bar and thread (owner, 2026-12-18: "allow for link pasting ... automatically make a
@@ -50,7 +51,7 @@ export function LinkPreviewFor({ words, testID = 'link-preview', writing = false
   // The picture's width for this screen: 640 on most phones, 320 where pixels are few.
   const width = PixelRatio.get() >= 2 || Platform.OS === 'web' ? 640 : 320;
   const imageUri = p.image ? `${platform.apiBase}/v1/link-previews/${p.image.id}/image?w=${width}` : null;
-  return <LinkCard preview={p} imageUri={imageUri} compact={compact} onOpen={() => void Linking.openURL(p.url)} testID={testID} />;
+  return <LinkCard preview={p} imageUri={imageUri} compact={compact} onOpen={() => openOutside(p.url, 'person')} testID={testID} />;
 }
 
 /**

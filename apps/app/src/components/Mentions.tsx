@@ -6,7 +6,7 @@
 import { openYarns } from '../yarns';
 import { YarnCollections } from './YarnCollections';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { linksIn } from '@yuhshi/registers/link-previews';
 import { LinkPreviewFor } from './LinkPreview';
 import { commentTimes, mentionsIn } from '@yuhshi/registers/video';
@@ -17,6 +17,7 @@ import { requestWatch } from '../viewer-bus';
 import { ListsSection } from './Lists';
 import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
 import { isolate } from '../text-breaks';
+import { openOutside } from '../outside';
 import { AppSheet } from './AppSheet';
 
 type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
@@ -111,7 +112,7 @@ export function MentionText({ text, links, variant = 'body.primary', color, tone
             // the other words ("0:42") jump the video there (owner, 2026-12-17, improvement 4).
             webParts(p.text).map((q, k) =>
               q.url && !plain ? (
-                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={q.text} onPress={() => void Linking.openURL(q.url!)} testID="words-link">
+                <Text key={`${i}-${k}`} variant={variant} color={colors.brand.text} accessibilityRole="link" accessibilityLabel={q.text} onPress={() => openOutside(q.url!, 'person')} testID="words-link">
                   {/* A long address breaks only after a slash, a full stop or a hyphen, never inside a word (rule 13). */}
                   {q.text.replace(/([/.?&=-])/g, '$1\u200b')}
                 </Text>

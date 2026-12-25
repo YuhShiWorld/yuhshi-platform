@@ -68,6 +68,8 @@ export async function gather(db: Db, me: string): Promise<Record<string, Array<R
   if (out.support_cases?.length) {
     const notes = await db.query<Record<string, unknown>>("SELECT case_id, 'YuhShi' AS written_by, words, at FROM support_notes WHERE case_id = ANY($1) ORDER BY case_id, at", [out.support_cases.map((c) => c.id)]);
     if (notes.length) out.support_notes = notes;
+    const changes = await db.query<Record<string, unknown>>('SELECT case_id, kind, name, to_name, team, at FROM support_events WHERE case_id = ANY($1) ORDER BY case_id, at', [out.support_cases.map((c) => c.id)]);
+    if (changes.length) out.support_changes = changes;
   }
   const names = new Map((await db.query<{ owner_id: string; name: string }>("SELECT owner_id, name FROM usernames WHERE status = 'current' AND owner_id = ANY($1)", [[...ids]])).map((r) => [r.owner_id, `@${r.name}`]));
   // Wherever an id stands, also inside a list or a note of what happened, people are named as they are in YuhShi.

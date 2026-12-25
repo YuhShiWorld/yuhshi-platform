@@ -158,6 +158,11 @@
    "what": "A translation you rated low was improved and passed testing (RATING); a quiet dot, never a number"
   },
   {
+   "id": "support-joined",
+   "default": true,
+   "what": "A helper from YuhSupport joined the person's conversation while they weren't looking (one row for each case, never a count)"
+  },
+  {
    "id": "support",
    "default": true,
    "what": "A person from YuhShi answered you in YuhSupport (one row for each case, never a count)"
@@ -185,7 +190,7 @@
   {
    "id": "market-harmful",
    "default": true,
-   "what": "The virus check found something harmful in a file you have from YuhMarket: don't open it, and delete it"
+   "what": "YuhCheck found something harmful in a file you have from YuhMarket: don't open it, and delete it"
   },
   {
    "id": "order-moved",

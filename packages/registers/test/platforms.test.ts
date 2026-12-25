@@ -1,6 +1,6 @@
 /** Rule "share-out" (Master Blueprint L22): every platform has a way, a shape and a limit; members share only their own. */
 import { describe, expect, it } from 'vitest';
-import { fitFor, partsFor, platformById, platforms, platformsFor, shapeSize } from '../src/platforms';
+import { accountName, directAccounts, directFor, fitFor, partsFor, placesOf, platformById, platforms, platformsFor, shapeSize } from '../src/platforms';
 import { video } from '../src/video';
 
 describe('rule "share-out" (L22)', () => {
@@ -12,7 +12,7 @@ describe('rule "share-out" (L22)', () => {
       expect(p.ways.length, p.id).toBeGreaterThan(0);
       expect(Object.keys(platforms.shapes), p.id).toContain(p.shape);
       expect(p.maxSeconds, p.id).toBeGreaterThanOrEqual(30);
-      expect(['awaiting-review', 'none', 'live'], p.id).toContain(p.direct);
+      expect(['api', 'none'], p.id).toContain(p.direct);
       expect(Object.keys(platforms.safeZones), p.id).toContain(p.shape);
     }
     // A way that always works: somewhere else, through the phone's share sheet.
@@ -21,8 +21,9 @@ describe('rule "share-out" (L22)', () => {
 
   it('keeps the locked rules: own videos only, the mark always, never on in-app playback, @username on by default', () => {
     expect(platforms.rules).toMatchObject({ onlyOwn: true, markAlways: true, neverOnInAppPlayback: true, usernameDefault: true });
-    // Nothing is live for direct posting until a platform's review passes (owner item 9).
-    expect(platforms.platforms.filter((p) => p.direct === 'live')).toEqual([]);
+    // Direct posting is the member's own videos only, and never with YuhShi library music.
+    expect(platforms.rules).toHaveProperty('directOwnOnly');
+    expect(platforms.rules).toHaveProperty('directMusic');
   });
 
   it('leaves out platforms where they are not available', () => {
@@ -49,5 +50,30 @@ describe('rule "share-out" (L22)', () => {
   it('takes the longest Glint and Yarn to every platform', () => {
     const longest = Math.max(...video.formats.filter((f) => f.id !== 'lessons').map((f) => f.maxSeconds));
     for (const p of platforms.platforms) for (const q of partsFor(longest, p.maxSeconds)) expect(q.end - q.start, p.id).toBeLessThanOrEqual(p.maxSeconds);
+  });
+
+  it('posts straight to the place chosen where the platform has an official way, and says why where it has none (owner, 2026-12-24)', () => {
+    expect(directAccounts.sort()).toEqual(['facebook', 'instagram', 'linkedin', 'threads', 'tiktok', 'x', 'youtube']);
+    // Feed, Reels, Stories and Shorts, where each platform has them.
+    expect(placesOf('instagram').map((p) => directFor(p)!.place).sort()).toEqual(['reels', 'story']);
+    expect(placesOf('facebook').map((p) => directFor(p)!.place).sort()).toEqual(['reels', 'story', 'video']);
+    expect(placesOf('youtube').map((p) => directFor(p)!.place).sort()).toEqual(['shorts', 'video']);
+    for (const a of directAccounts) {
+      const r = (platforms.accounts as unknown as Record<string, { authorize: string; token: string; scopes: string[]; needs: string }>)[a]!;
+      expect(r.authorize, a).toMatch(/^https:\/\//);
+      expect(r.token, a).toMatch(/^https:\/\//);
+      expect(r.scopes.length, a).toBeGreaterThan(0);
+      expect(r.needs.length, a).toBeGreaterThan(0);
+      expect(accountName(a).length, a).toBeGreaterThan(0);
+      expect(placesOf(a).length, a).toBeGreaterThan(0);
+    }
+    // No official way to post a person's Status or story: the share screen, with the reason.
+    for (const id of ['whatsapp-status', 'snapchat-story', 'telegram']) {
+      const p = platformById(id)!;
+      expect(directFor(p), id).toBeNull();
+      expect((p as { directWhy?: string }).directWhy, id).toBeTruthy();
+    }
+    // Stories stay within the 60 seconds the platforms take.
+    for (const id of ['instagram-stories', 'facebook-stories']) expect(platformById(id)!.maxSeconds).toBe(60);
   });
 });

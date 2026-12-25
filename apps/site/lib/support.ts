@@ -4,7 +4,7 @@ import { API_ORIGIN, publicFetch } from './addresses';
 
 /** YuhSupport and the Help centre as the public API gives them (registers/support.v1.json; build session M1). */
 export type Help = { topics: { id: string; name: string }[]; groups: { id: string; title: string; answers: { id: string; question: string; answer: string; screen: string | null }[] }[] };
-export type OpenCase = { number: string; topic: string; state: 'open' | 'answered' | 'closed'; urgent: boolean; here: boolean; messages: { mine: boolean; words: string; at: string; read: boolean }[] };
+export type OpenCase = { number: string; topic: string; state: 'open' | 'answered' | 'closed'; urgent: boolean; here: boolean; status?: string | null; lines?: { at: string; words: string }[]; messages: { mine: boolean; by?: string | null; words: string; at: string; read: boolean }[] };
 export const NOT_NOW = 'YuhShi can’t be reached right now. Try again in a moment.';
 
 export const helpNow = (lang: string) => publicFetch<Help>(`/v1/public/help?lang=${encodeURIComponent(lang)}`);

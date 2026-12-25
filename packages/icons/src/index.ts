@@ -66,6 +66,7 @@ export type IconName =
   | 'studio'
   | 'events'
   | 'market'
+  | 'cart'
   | 'services'
   | 'search'
   | 'link'
@@ -660,6 +661,11 @@ export const icons: Record<IconName, IconEntry> = {
     "group": "economy",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Market\"><title>Market</title><path d=\"M5.5 8h13l-1 12.5h-11z\"/><path d=\"M9 10.5V7a3 3 0 0 1 6 0v3.5\"/></svg>",
     "mirrorInRtl": false
+  },
+  "cart": {
+    "group": "economy",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Cart\"><title>Cart</title><path d=\"M2.75 4.25h1.9a1.5 1.5 0 0 1 1.46 1.17l2.05 9.18a1.5 1.5 0 0 0 1.46 1.17h8.16a1.5 1.5 0 0 0 1.46-1.16L20.9 7.9H6.7\"/><circle cx=\"9.9\" cy=\"19.5\" r=\"1.45\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.3\" cy=\"19.5\" r=\"1.45\" fill=\"currentColor\" stroke=\"none\"/></svg>",
+    "mirrorInRtl": true
   },
   "services": {
     "group": "economy",

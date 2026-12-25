@@ -878,4 +878,19 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_018_ad_money_told',
+    sql: `
+      -- When a business was told that its money for ads is almost used, for the email about it.
+      ALTER TABLE ad_money ADD COLUMN told_at timestamptz;
+    `,
+  },
+  {
+    id: 'm5_019_team_hours',
+    sql: `
+      -- The business whose team's YuhPub hours a YuhPub uses, kept with it so the count stays when its host leaves.
+      ALTER TABLE pub_streams ADD COLUMN org_id text;
+      CREATE INDEX pub_streams_org ON pub_streams (org_id, started_at) WHERE org_id IS NOT NULL;
+    `,
+  },
 ];

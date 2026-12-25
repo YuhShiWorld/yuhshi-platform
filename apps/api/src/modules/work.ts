@@ -517,7 +517,7 @@ export function workModule(ctx: AppContext) {
       if (words.length > W.delivery.wordsMax) return fail(reply, 'invalid', `Keep it under ${W.delivery.wordsMax} characters.`, { field: 'words' });
       if (words && offPlatform(words)) return fail(reply, 'invalid', `A delivery ${CLEAR}`, { field: 'words' });
       const files = await ctx.db.query<WorkFile>('SELECT * FROM work_files WHERE job_id = $1 AND owner_id = $2 AND delivery_id IS NULL AND NOT with_brief', [x.j.id, x.m.id]);
-      if (await anyHarmful(ctx.db, files.map((f) => f.storage_key))) return fail(reply, 'invalid', 'The virus check found something harmful in a file. Take that file out before you deliver.', { field: 'files' });
+      if (await anyHarmful(ctx.db, files.map((f) => f.storage_key))) return fail(reply, 'invalid', 'YuhCheck found something harmful in a file. Take that file out before you deliver.', { field: 'files' });
       if (!files.length && words.length < 20) return fail(reply, 'invalid', 'Add the finished files, or write the work itself here.', { field: 'files' });
       const now = ctx.now();
       if (fixing) {

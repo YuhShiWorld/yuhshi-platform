@@ -405,6 +405,18 @@
    "page": "yuhfaq"
   },
   {
+   "id": "yuhcheck",
+   "name": "YuhCheck",
+   "kind": "service",
+   "page": "yuhcheck"
+  },
+  {
+   "id": "open-source",
+   "label": "Open-source credits",
+   "kind": "page",
+   "page": "open-source"
+  },
+  {
    "id": "yuhletter",
    "name": "YuhLetter",
    "kind": "service",

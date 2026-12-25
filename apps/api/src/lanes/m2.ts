@@ -2,13 +2,16 @@
 import type { Lane } from './index';
 import { dropsModule, dropsSweep } from '../modules/drops';
 import { hopOpenSweep } from '../modules/now';
+import { shareDirectModule, shareSweep } from '../modules/share-direct';
 
 export const m2: Lane = {
-  modules: [dropsModule],
+  modules: [dropsModule, shareDirectModule],
   // YuhDrop: a reminder after a day for anyone who hasn't answered; drops never sent within 30 days are removed.
   jobs: [
     { name: 'dropsSweep', every: 3_600_000, run: dropsSweep },
     // YuhHop opens in your country: everyone who was waiting there is told once (B9).
     { name: 'hopOpenSweep', every: 3_600_000, run: (ctx) => hopOpenSweep(ctx) },
+    // Share Out, direct posting: each post's next step on the platform, every 15 seconds; old ones go after 30 days.
+    { name: 'shareSweep', every: 15_000, run: (ctx) => shareSweep(ctx) },
   ],
 };

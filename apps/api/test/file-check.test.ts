@@ -92,7 +92,7 @@ describe('The virus check: YuhMarket', () => {
     const good = await ebook(ama, CLEAN);
     const bad = await ebook(ama, BAD);
     for (const id of [good, bad]) expect((await send(ama, `/v1/market/listings/${id}/send`)).json().listing.files[0].check).toBe('checking');
-    expect((await send(staff, `/internal/v1/market/listings/${good}`, { approve: true })).json().message).toMatch(/still being checked for viruses/);
+    expect((await send(staff, `/internal/v1/market/listings/${good}`, { approve: true })).json().message).toMatch(/still looking at a file/);
     await minute(2);
     expect((await mine(ama, good)).files[0].check).toBe('clean');
     expect((await send(staff, `/internal/v1/market/listings/${good}`, { approve: true })).statusCode).toBe(200);
@@ -231,7 +231,7 @@ describe('The virus check: YuhWork and YuhStore', () => {
     await code(TEST_VIRUS);
     await send(ama, `/v1/store/making/apps/${id}/send`);
     const yes = () => send(staff, `/internal/v1/store/apps/${id}`, { approve: true, checks: S.checks });
-    expect((await yes()).json().message).toMatch(/still being checked/);
+    expect((await yes()).json().message).toMatch(/still looking at/);
     await minute(2);
     expect((await send(ama, `/v1/store/making/apps/${id}/send`)).json()).toMatchObject({ field: 'code' });
     expect((await get(staff, `/internal/v1/store/apps/${id}/code`)).statusCode).toBe(403);
@@ -245,7 +245,7 @@ describe('The virus check: YuhWork and YuhStore', () => {
     await files.put(key, new TextEncoder().encode(page(TEST_VIRUS)), 'text/plain');
     await db.query('DELETE FROM shop_file_checks WHERE storage_key = $1', [key]);
     await minute(2);
-    expect((await db.query<{ off_reason: string }>('SELECT off_reason FROM store_apps WHERE id = $1', [id]))[0]!.off_reason).toMatch(/virus check/);
+    expect((await db.query<{ off_reason: string }>('SELECT off_reason FROM store_apps WHERE id = $1', [id]))[0]!.off_reason).toMatch(/YuhCheck found/);
     expect(await kinds(ama)).toContain('app-answered');
   });
 });

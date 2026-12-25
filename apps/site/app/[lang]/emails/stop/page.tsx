@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 /** Reached from an email with a private key: never listed, and the address is never passed on to another site. */
 export const generateMetadata = (): Metadata => ({ metadataBase: new URL(ORIGIN), title: `Stop these emails · ${company.name}`, robots: { index: false, follow: false }, referrer: 'no-referrer' });
 
-const NAMES: Record<string, string> = { 'keep-ups': 'summaries of what you missed', bookings: 'booking reminders', learning: 'learning emails', creators: 'emails for creators', 'yuhshi-day': 'emails about YuhShi Day' };
+const NAMES: Record<string, string> = { 'keep-ups': 'summaries of what you missed', bookings: 'booking reminders', learning: 'learning emails', creators: 'emails for creators', business: 'emails about your business', 'yuhshi-day': 'emails about YuhShi Day' };
 const APP = `https://app.${new URL(ORIGIN).hostname}/settings/emails`;
 
 /** One button and nothing to sign in to; it works without scripts. */

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { feedback as F } from '@yuhshi/registers/feedback';
+import { leave } from '@yuhshi/registers/leave';
 import { call } from '../lib/api';
 
 /**
@@ -11,7 +12,10 @@ import { call } from '../lib/api';
  */
 type Item = { id: string; service: string; screen: string | null; kind: string; words: string; lang: string; context: Record<string, string>; route: string | null; status: string; reason: string | null; group: string | null; asked: number; sentAt: string; overdue: boolean; from: string | null };
 type Rating = { service: string; n: number | null; average: number | null; splits: Record<string, Record<string, { n: number; average: number }>> };
+type Left = { month: string; reasons: { reason: string; people: number }[]; hidden: boolean };
 
+const reasonWords = leave.reasons.words as Record<string, string>;
+const monthName = (m: string) => new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-01T00:00:00Z`));
 const kindName = (id: string) => F.kinds.find((k) => k.id === id)?.en ?? id;
 const serviceName = (id: string) => F.services.find((s) => s.id === id)?.name ?? id;
 
@@ -21,16 +25,20 @@ export function FeedbackView({ announce }: { announce: (words: string) => void }
   const [status, setStatus] = useState('received');
   const [items, setItems] = useState<Item[] | null>(null);
   const [ratings, setRatings] = useState<Rating[] | null>(null);
+  const [left, setLeft] = useState<Left[]>([]);
   const [error, setError] = useState('');
   const ids = { service: useId(), status: useId() };
 
   const load = useCallback(async () => {
     setError('');
     const q = new URLSearchParams({ ...(service ? { service } : {}), ...(status ? { status } : {}) });
-    const [a, b] = await Promise.all([call<{ items: Item[] }>('GET', `/internal/v1/feedback?${q}`), call<{ ratings: Rating[] }>('GET', `/internal/v1/feedback/ratings${service ? `?service=${service}` : ''}`)]);
+    const [a, b] = await Promise.all([call<{ items: Item[] }>('GET', `/internal/v1/feedback?${q}`), call<{ ratings: Rating[]; leaving?: Left[] }>('GET', `/internal/v1/feedback/ratings${service ? `?service=${service}` : ''}`)]);
     if (a.ok) setItems(a.items);
     else setError(a.message);
-    if (b.ok) setRatings(b.ratings);
+    if (b.ok) {
+      setRatings(b.ratings);
+      setLeft(b.leaving ?? []);
+    }
   }, [service, status]);
   useEffect(() => {
     void load();
@@ -85,6 +93,8 @@ export function FeedbackView({ announce }: { announce: (words: string) => void }
       ) : ratings === null ? (
         <p role="status" className="muted">Loading</p>
       ) : (
+        <>
+        {ratings.length === 0 ? <div className="empty" data-part="card"><p><strong>No ratings yet.</strong></p></div> : null}
         <ul className="cards" aria-label="Ratings">
           {ratings.map((r) => (
             <li key={r.service} className="card review stack" data-part="card">
@@ -96,6 +106,20 @@ export function FeedbackView({ announce }: { announce: (words: string) => void }
             </li>
           ))}
         </ul>
+        {/* Why people left: totals for the month, never who. */}
+        <h2>Why people left</h2>
+        {left.length === 0 ? <p className="muted">Nobody has given a reason yet.</p> : (
+          <ul className="cards" aria-label="Why people left">
+            {left.map((m) => (
+              <li key={m.month} className="card review stack" data-part="card">
+                <p><strong>{monthName(m.month)}</strong></p>
+                {m.reasons.map((r) => <p key={r.reason}>{reasonWords[r.reason] ?? r.reason}: {r.people}</p>)}
+                {m.hidden ? <p className="muted">Reasons given by fewer than {leave.reasons.hideUnder} people are hidden.</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        </>
       )}
     </div>
   );

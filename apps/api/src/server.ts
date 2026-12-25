@@ -96,6 +96,8 @@ import { realWebAuthn, type WebAuthn } from './webauthn';
 export interface AppOptions {
   db: Db;
   providers: Providers;
+  /** HTTP/2 without TLS, behind a host that ends TLS itself. */
+  h2c?: boolean;
   /** Where people open links from emails, e.g. https://yuhshi.com */
   siteOrigin: string;
   now?: () => Date;
@@ -123,7 +125,7 @@ export interface AppOptions {
   givingOpen?: (country: string | null, kind: 'buy' | 'receive' | 'convert') => boolean;
 }
 
-export interface AppContext extends Required<Omit<AppOptions, 'logger'>> {}
+export interface AppContext extends Required<Omit<AppOptions, 'logger' | 'h2c'>> {}
 
 /** Sends a plain-words error (contracts api.ts) with the right status code. */
 export function fail(reply: FastifyReply, code: ErrorCode, message: string, extra: { field?: string; retryAfter?: number } = {}) {
@@ -138,6 +140,8 @@ export function fail(reply: FastifyReply, code: ErrorCode, message: string, extr
 export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   // Logs keep only the path: sign-in codes, states and tokens in query strings never reach a log (L21, G5).
   const app = Fastify({
+    // The same routes and answers over HTTP/2 without TLS; Fastify types that server apart.
+    ...(opts.h2c ? ({ http2: true } as object) : {}),
     logger: opts.logger ? { serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, path: r.url.split('?')[0] }) } } : false,
     bodyLimit: 256 * 1024,
   });

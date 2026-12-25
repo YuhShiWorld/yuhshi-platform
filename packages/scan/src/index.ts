@@ -7,4 +7,4 @@ export { contentBox, fingerprints, hamming, matchLists, MemoryFingerprintStore, 
 export type { PictureKind, PictureType } from './rebuild';
 export { cleanRebuild, sizeFor } from './rebuild';
 export { scanAwaiting, YuhshiImageScanner } from './scanner';
-export { closeReader, labelsForText, readTextLabels } from './text';
+export { closeReader, BLOCKED_LINK_HOSTS, labelsForText, readTextLabels } from './text';

@@ -127,6 +127,15 @@ describe('YuhFeedback (B26, LOCKED)', () => {
     expect(JSON.stringify((await get(people[0]!.sessionToken, '/v1/me/feedback')).json())).not.toContain('average');
   });
 
+  it('shows why people left as totals for the month, never a group under 5', async () => {
+    const desk = await staffer('desk@example.com');
+    for (const [month, reason, people] of [['2026-12', 'time', 31], ['2026-12', 'people', 4], ['2026-11', 'other', 2]]) await db.query('INSERT INTO account_reasons (month, reason, people) VALUES ($1, $2, $3)', [month, reason, people]);
+    expect((await get(desk.sessionToken, '/internal/v1/feedback/ratings')).json().leaving).toEqual([
+      { month: '2026-12', reasons: [{ reason: 'time', people: 31 }], hidden: true },
+      { month: '2026-11', reasons: [], hidden: true },
+    ]);
+  });
+
   it('works from the site without signing in; members delete their own; a flood stops at the daily limit', async () => {
     const desk = await staffer('desk@example.com');
     expect((await app.inject({ method: 'POST', url: '/v1/public/feedback', payload: { kind: 'country', words: 'Please bring YuhShi to Malawi.' } })).statusCode).toBe(200);

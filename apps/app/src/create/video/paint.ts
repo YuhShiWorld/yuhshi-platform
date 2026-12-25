@@ -6,6 +6,7 @@ import { create } from '@yuhshi/registers';
 import { editColour } from '../color';
 import { withEnhance } from './enhance';
 import { drawFinish, drawText } from '../render';
+import { drawLens } from '../lens';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
 import { signaturePose } from './signature';
 import type { VideoEdit } from './timeline';
@@ -287,7 +288,7 @@ export class FramePainter {
   }
 
   /** Draws a frame of the original (a VideoFrame or a playing video) with the edit; `t` is its time in the result. */
-  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'texts'> & { enhance?: VideoEdit['enhance']; flip?: boolean }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
+  paint(source: TexImageSource, rotation: number, edit: Pick<VideoEdit, 'light' | 'filter' | 'strength' | 'lens' | 'texts'> & { enhance?: VideoEdit['enhance']; flip?: boolean }, t: number, mark?: MarkDraw | null, markImages?: LogoImages) {
     const gl = this.gl;
     this.turn(rotation, edit.flip === true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
@@ -315,6 +316,7 @@ export class FramePainter {
       ctx.drawImage(this.glCanvas, this.box.x, this.box.y, this.box.w, this.box.h);
     }
     drawFinish(ctx, w, h, overlay, edit.light.vignette);
+    drawLens(ctx, edit.lens, w, h, t);
     // Each item shows only while its own time runs (B11: "choose when the text shows during the video").
     for (const x of edit.texts) if (showsAt(x, t)) drawText(ctx, x, w, h);
     if (this.captions) this.drawCaptions(t + this.captions.offset, mark?.username ?? null);

@@ -86,12 +86,14 @@ export const plans: Record<string, Plan> = {
   // Inviting friends: the invitations go with their maker; who joined from one goes when either of them leaves.
   invites: del('user_id'), invite_joins: del(['user_id', 'inviter_id']),
   // YuhShi Day: a stamp someone else has still says they met "Deleted account".
+  culture_lenses: none('Lenses YuhShi offers, and which staff added them.', ['made_by', 'down_by']), culture_lens_answers: none('What the cultural advisors said, as part of their work.', ['advisor_id']), culture_lens_notes: del('user_id', { others: ['done_by'] }),
   day_people: del('user_id'), day_stamps: del('user_id', { others: ['with_id'] }), day_pauses: none('Which part of YuhShi Day staff paused, and why.', ['by_id', 'resumed_by']),
   market_listings: special('owner_id', 'Taken off sale; stays only for people who have it.', { others: ['culture_checked_by'] }), market_files: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_previews: { what: 'none', why: 'Goes with its item.', files: ['storage_key'] }, market_changes: none('Goes with its item.'),
   market_pieces: del('owner_id', { files: ['storage_key'], notGiven: 'Pieces of a file still being sent.' }), market_list_items: none('Goes with its list.'), market_owned: del('user_id'), market_sellers: del('user_id', { others: ['first_by', 'approved_by'] }),
 
   // YuhStore (M3), recording and cuts (M2), switches (M5)
   drop_recordings: shared('started_by', { notGiven: 'Only that a call was recorded for a YuhDrop, and when.' }), drop_record_wants: del('user_id'), drop_cuts: none('Goes with its video; a cut that shows the person clearly is taken down, as Remove me does.'),
+  share_links: del('user_id', { notGiven: 'Which platforms you connected and their names there; the keys to them are never given.' }), share_asks: del('user_id'), share_posts: del('user_id', { notGiven: 'Which of your videos you posted where, the platform and the address it got.' }),
   feature_switches: none('Which features are open where.'), feature_switch_asks: none('Staff steps.', ['asked_by']), feature_switch_steps: none('Staff steps.', ['by_id']),
 
   // Money
@@ -120,7 +122,8 @@ export const plans: Record<string, Plan> = {
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
   push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),
   post_log: del('user_id'), post_since: none('Until when each kind of email was looked for.'), post_paused: none('Which email staff paused for safety.', ['staff_id']), post_stopped: none('Fingerprints of addresses that bounced; never the address.'),
-  support_cases: del('user_id', { others: ['taken_by'] }), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']), support_notes: none('Goes with its case; given with it in Download my data.', ['staff_id']),
+  support_cases: del('user_id', { others: ['taken_by', 'with_ids', 'avoid'] }), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']), support_notes: none('Goes with its case; given with it in Download my data.', ['staff_id']),
+  support_events: none('The changes in a conversation; goes with its case, given with it in Download my data.', ['staff_id']), support_wants: none('Who waits for a helper, until one joins; goes with its case.', ['only_to', 'from_staff', 'prefer', 'offered_to']), support_helpers: del('staff_id', { notGiven: 'How a helper at YuhShi is reached at work: their work name, languages and teams.' }), support_known: none('Topics with a fault YuhShi knows about.', ['staff_id']),
 
   // Feedback and wording
   feedback_items: del('user_id'), feedback_prompts: del('user_id'), feedback_ratings: del('user_id'), feedback_views: none('Which staff member opened what.', ['staff_id']),
@@ -129,7 +132,11 @@ export const plans: Record<string, Plan> = {
   // YuhShi's own
   blog_posts: none('YuhShi’s own posts, by staff.', ['author_id', 'submitted_by', 'approved_by']), blog_helpful: none('Answers without a name.'), blog_letter_queue: none('Posts waiting for YuhLetter.'), blog_previews: none('Staff previews.', ['made_by']), blog_steps: none('Staff steps.', ['by_id']), blog_topics: none('Topics.', ['created_by']), blog_translations: none('Translations.'), blog_versions: none('Staff versions.', ['by_id']),
   letter_issues: none('YuhLetter’s issues; totals only.', ['made_by', 'submitted_by', 'approved_by']), connections: none('Partner connections.', ['updated_by']), connection_approvals: none('Partner connections.', ['requested_by', 'decided_by']),
-  gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'), sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
+  gifs_seen: none('GIFs checked, for everyone; the id is the partner’s GIF.', ['partner_id']), link_previews: none('Link pictures, for everyone.'),
+  // YuhCheck (registers/yuhcheck.v1.json)
+  check_links: none('What YuhCheck said about an address, by its fingerprint, for a day; never who asked.'), check_files: del('user_id'), check_site_reports: del('user_id'),
+  check_sites: none('Sites YuhShi blocks or trusts; the ids are staff.', ['by_id', 'ask_by']), check_site_steps: none('What staff did about a site.', ['by_id']),
+  sealed_vault: none('Sealed keys.'), schema_migrations: none('Which database changes ran.'),
 
   // Joined after M1 wrote this list (M, 2026-12-24): YuhDrop's recording, YuhStore, YuhWork, the Console's switches and payments desk.
   // YuhStore: the developer's own apps, and what each person has and lets an app use (M3's own wording, m3-leave-tables.patch).

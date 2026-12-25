@@ -131,6 +131,15 @@ describe('the buyer’s own money', () => {
     expect(plans.currency).toBe('EUR');
     expect(plans.items.find((i: { id: string }) => i.id === 'pro:monthly')).toMatchObject({ amountMinor: up.amountMinor, fullMinor: up.fullMinor });
   });
+  it('the price pages on yuhshi.com get a country’s money without signing in, and dollars where the rate is too old', async () => {
+    const at = (c: string) => app.inject({ url: `/v1/public/money/${c}` });
+    await rate('NGN', 1520.4);
+    expect((await at('ng')).json()).toEqual({ ok: true, currency: 'NGN', rate: 1520.4 });
+    expect((await at('US')).json()).toMatchObject({ currency: 'USD', rate: 1 });
+    await rate('NGN', 1520.4, new Date(clock.getTime() - 30 * 86_400_000));
+    expect((await at('NG')).json()).toMatchObject({ currency: 'USD', rate: 1 });
+    expect((await at('ZZ')).statusCode).toBe(404);
+  });
   it('what was seen must be the same amount in the same money', async () => {
     const u = await member('ama@example.com', 'NG');
     // No rate yet: dollars. Then one arrives between looking and paying.

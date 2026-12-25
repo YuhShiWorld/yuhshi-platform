@@ -1,0 +1,62 @@
+/**
+ * What stands at YuhShi's two addresses (registers/hosting.v1.json web, registers/addresses.v1.json hosts):
+ *   app.yuhshi.com  the app's files; /staff the Console; /v1 and /internal the API, so the sign-in cookie stays on one address
+ *   yuhshi.com      the public site
+ * What each page may use at all comes from registers/permissions.v1.json. Nothing here is kept or logged but failures.
+ */
+import { createServer, type OutgoingHttpHeaders } from 'node:http';
+import { createServer as createServer2 } from 'node:http2';
+import { resolve } from 'node:path';
+import { pagePolicy } from '@yuhshi/registers/permissions';
+import { forward, type Req, type Res } from './forward';
+import { sendFile } from './files';
+import { passes } from './gate';
+
+export interface EdgeOptions {
+  serve: 'app' | 'site';
+  /** The API's own address, and where the Console and the site answer inside this machine. */
+  api: string;
+  console?: string;
+  site?: string;
+  /** The app's built files. */
+  files?: string;
+  /** The test address's password; null on live. */
+  password?: string | null;
+  /** HTTP/2 without TLS, for hosts that end TLS themselves and hand HTTP/2 on (Cloud Run): then an upload has no size limit of theirs. */
+  h2c?: boolean;
+}
+
+export const APP_HEADERS: OutgoingHttpHeaders = {
+  'permissions-policy': pagePolicy('app'),
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-frame-options': 'DENY',
+  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  'x-robots-tag': 'noindex, nofollow',
+  // HTTPS only, everywhere on yuhshi.com (rule 17).
+  'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
+};
+
+export function edge(o: EdgeOptions) {
+  const root = resolve(o.files ?? '.');
+  const answer = async (req: Req, res: Res): Promise<void> => {
+    const path = (req.url ?? '/').split('?')[0]!;
+    if (path === '/health') {
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      return void res.end('{"ok":true}');
+    }
+    if (!(await passes(req, res, o.password ?? null))) return;
+    const hidden: OutgoingHttpHeaders = o.password ? { 'x-robots-tag': 'noindex, nofollow' } : {};
+    if (o.serve === 'site') return forward(req, res, o.site!, hidden);
+    if (/^\/(v1|internal)\//.test(path)) return forward(req, res, o.api);
+    if (path === '/staff' || path.startsWith('/staff/')) return forward(req, res, o.console!);
+    return sendFile(req, res, root, APP_HEADERS);
+  };
+  const handle = (req: Req, res: Res) =>
+    void answer(req, res).catch((err) => {
+      console.error('edge', String(err));
+      if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
+      res.end();
+    });
+  return o.h2c ? createServer2({}, handle as never) : createServer(handle as never);
+}
