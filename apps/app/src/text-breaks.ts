@@ -4,6 +4,9 @@
  */
 export const breakable = (words: string): string => words.replace(/([._])(?=[^\s._])/gu, '$1\u200B');
 
+/** A long email address wraps after its @ and full stops, never inside a word. For showing only: the marks are not part of it. */
+export const breakableEmail = (email: string): string => breakable(email).replace('@', '@\u200B');
+
 /**
  * Which way the words read, from their first letter that has a direction (Arabic, Hebrew and the like read right to
  * left), whatever language the app is in: an English card in the Arabic app keeps its question mark at the end.

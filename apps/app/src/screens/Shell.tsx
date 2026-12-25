@@ -19,7 +19,7 @@ import { LeavingHost } from '../components/LeavingHost';
 import { YarnHost } from './YarnPlayer';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Platform as RNPlatform, View } from 'react-native';
-import { moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
+import { hideShown, moodStyle, useCinema, useReducedMotion, useTheme } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
@@ -441,6 +441,8 @@ export function Shell() {
 
   // Keep the address bar in step with the screen (web).
   const here = current(state);
+  // What was shown with an eye is hidden again on another screen (rule "show-hide").
+  useEffect(() => hideShown, [here]);
   // Page head: the browser tab says which screen this is (signed-in screens are never indexed).
   useEffect(() => {
     platform.setTitle(notFound ? `${w.t('notFound.title')} · YuhShi` : `${screenTitle(w, here)} · YuhShi`);

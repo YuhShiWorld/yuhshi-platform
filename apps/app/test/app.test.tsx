@@ -343,6 +343,8 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     // Then the authenticator app is set up with its QR code, or the key typed by hand.
     expect(await screen.findByTestId('two-step-setup')).toBeTruthy();
+    expect(screen.getByTestId('two-step-secret').textContent).toBe('••••••');
+    fireEvent.click(screen.getByTestId('two-step-hidden-eye'));
     expect(screen.getByTestId('two-step-secret').textContent).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
     fireEvent.change(screen.getByRole('textbox', { name: 'Code from your authenticator app' }), { target: { value: '654321' } });
     fireEvent.click(screen.getByRole('button', { name: 'Turn on' }));

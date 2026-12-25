@@ -105,7 +105,9 @@ describe('a company’s apps', () => {
     fireEvent.change(field('dev-site'), { target: { value: 'https://fufu.example' } });
     fireEvent.change(field('dev-returns'), { target: { value: 'https://fufu.example/back\n' } });
     fireEvent.click(screen.getByTestId('dev-make'));
-    expect((await screen.findByTestId('dev-secret-value')).textContent).toBe('ycs_shown_once');
+    expect((await screen.findByTestId('dev-secret-value')).textContent).toBe('••••••');
+    fireEvent.click(screen.getByTestId('dev-secret-shown-eye'));
+    expect(screen.getByTestId('dev-secret-value').textContent).toBe('ycs_shown_once');
     await waitFor(() => expect(asked.find((a) => a.key === 'POST /v1/continue/apps')?.body).toMatchObject({ name: 'Fufu Club', site: 'https://fufu.example', returns: ['https://fufu.example/back'], public: false, scopes: ['profile'] }));
   });
 });

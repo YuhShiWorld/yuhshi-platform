@@ -1,6 +1,6 @@
 """M's own screen checks: YuhCheck's page, the notice before an address leaves YuhShi, and YuhPassport."""
-from lanes import capsule, easier, meeting, passport_page
-PARTS = (passport_page, meeting, easier, capsule)  # each with its own states, answers and checks
+from lanes import capsule, easier, meeting, passport_page, show_hide
+PARTS = (passport_page, meeting, easier, capsule, show_hide)  # each with its own states, answers and checks
 PAGE = '/settings/yuhcheck'
 P = 'yuhcheck-'
 STATES = [(P + n, PAGE, True, P + n) for n in ('page', 'end', 'waiting', 'one', 'offline', 'error', 'link-checked', 'link-unknown', 'link-blocked', 'link-ours', 'link-wrong', 'file', 'file-harmful', 'file-wait')]

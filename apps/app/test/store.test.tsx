@@ -193,10 +193,13 @@ describe('YuhStore', () => {
     fireEvent.click(await screen.findByTestId('store-made-app_9', {}, slow));
     expect((await screen.findByTestId('store-edit-app-id', {}, slow)).textContent).toBe('app_9');
     fireEvent.click(screen.getByTestId('store-edit-secret-make'));
-    expect(((await screen.findByTestId('store-edit-secret-shown', {}, slow)) as HTMLTextAreaElement).value).toBe(SECRET);
+    // Hidden until its eye is tapped (rule "show-hide"); the button copies it either way.
+    expect(((await screen.findByTestId('store-edit-secret-shown', {}, slow)) as HTMLInputElement).value).toBe('••••••');
     fireEvent.click(screen.getByTestId('store-edit-secret-copy'));
     await waitFor(() => expect(screen.getByTestId('store-edit-secret-copied').textContent).toBe('Copied'), slow);
     expect(kept).toEqual([SECRET]);
+    fireEvent.click(screen.getByTestId('store-edit-secret-shown-eye'));
+    expect((screen.getByTestId('store-edit-secret-shown') as HTMLTextAreaElement).value).toBe(SECRET);
     // Where nothing can be copied by a button, it says what to do instead.
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
     fireEvent.click(screen.getByTestId('store-edit-secret-copy'));

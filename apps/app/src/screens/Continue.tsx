@@ -8,10 +8,11 @@ import { createElement, Fragment, useCallback, useEffect, useState } from 'react
 import { Platform, View } from 'react-native';
 import { continueRules as R } from '@yuhshi/registers/continue';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { Banner, Button, Card, Check, HiddenDetails, Choice, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { continueAsk, deviceCode, forgetContinueAsk, type AskView, type Company, type DevApp } from '../continue-ask';
 import { breakable, isolate } from '../text-breaks';
@@ -358,18 +359,6 @@ export function Developers({ nav }: { nav: Navigate }) {
   );
 }
 
-async function copy(text: string): Promise<boolean> {
-  try {
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // The person copies it by hand.
-  }
-  return false;
-}
-
 function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
   const { w } = useApp();
   const c = useCopy(value);
@@ -378,7 +367,7 @@ function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
       <View style={{ gap: space.sm }}>
         <Text variant="heading.card" accessibilityRole="header">{w.t('continueDev.secret')}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('continueDev.secretOnce')}</Text>
-        <Text variant="body.primary" selectable style={{ fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }} {...({ dir: 'ltr' } as object)} testID="dev-secret-value">{value}</Text>
+        <HiddenDetails what={w.t('continueDev.secret')} groups={[{ values: [value], testID: 'dev-secret-value' }]} testID="dev-secret-shown" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button size="sm" label={c.label} onPress={c.copyNow} testID="dev-secret-copy" />
           <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onDone} testID="dev-secret-done" />
@@ -498,7 +487,7 @@ function useCopy(value: string) {
   const [said, setSaid] = useState<boolean | null>(null);
   return {
     label: w.t(said ? 'continueDev.copied' : 'continueDev.copy'),
-    copyNow: () => void copy(value).then(setSaid),
+    copyNow: () => void copyText(value).then(setSaid),
     byHand: <View accessibilityLiveRegion="polite" style={{ width: '100%' }}>{said === false ? <Text variant="meta.footnote" tone="secondary">{w.t('dev.cantCopy')}</Text> : null}</View>,
   };
 }

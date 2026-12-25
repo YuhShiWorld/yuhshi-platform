@@ -383,7 +383,7 @@
    "owner": "app",
    "kind": "your_choice",
    "purpose": {
-    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, and whether YuhMarket shows on YuhHome."
+    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, whether YuhMarket shows on YuhHome, and whether your own money is hidden."
    },
    "keepsFor": "until cleared",
    "sizeBudget": 4096,
@@ -825,6 +825,7 @@
  ],
  "changes": [
   {"date": "2026-12-25", "items": ["yuh_opportunity"], "change": {"en": "Added: what you look for in YuhOpportunity and what you said wasn't for you. On this device only, never sent, cleared when you sign out."}},
+  {"date": "2026-12-25", "items": ["yuh_prefs"], "change": {"en": "Added to your settings on this device: whether you hid your own money with the eye in YuhWallet. Never sent."}},
   {"date": "2026-12-25", "items": ["yuh_coming"], "change": {"en": "Added: your coming dates for the next 14 days, so they ring on this device without internet, and when you were last here, for While you were away. Never kept on a shared phone."}},
   {"date": "2026-12-25", "items": ["yuh_sounds"], "change": {"en": "Added: your own alert sounds, what rings for each group, and the last ten that rang. On this device only: YuhShi never receives a sound. Cleared when you sign out."}},
   {"date": "2026-12-25", "items": ["yuh_sounds", "yuh_prefs"], "change": {"en": "Added, on this device only: how one person's calls ring, with their name, and whether a call is said aloud or glows. Never sent."}},
