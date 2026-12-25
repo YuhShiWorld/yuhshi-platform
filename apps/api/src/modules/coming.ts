@@ -70,7 +70,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
 
   const prefs = pushPrefs(u.push_prefs);
   const ahead = due
-    .filter((d) => d.at > now.getTime() && d.at <= now.getTime() + N.coming.days * DAY && wants(u.notify, d.kind) && mayAlert(d.kind, { mode: prefs.mode, quiet: isQuiet(prefs, clockIn(u.push_zone, new Date(d.at)).hour), today: 0 }))
+    .filter((d) => d.at > now.getTime() && d.at <= now.getTime() + N.coming.days * DAY && wants(u.notify, d.kind) && !prefs.calm.includes(d.kind) && mayAlert(d.kind, { mode: prefs.mode, quiet: isQuiet(prefs, clockIn(u.push_zone, new Date(d.at))), today: 0 }))
     .sort((a, b) => a.at - b.at)
     .slice(0, N.coming.most);
   const who = await people(db, [...new Set(ahead.map((d) => d.host).filter((x): x is string => !!x))], now);
@@ -97,6 +97,7 @@ const OPEN = `
   UNION ALL SELECT CASE WHEN mine THEN 'order-check' ELSE 'order-answer' END, id, NULL, '{}', updated FROM (SELECT o.id, o.buyer_id = $1 AS mine, (SELECT max(at) FROM market_order_steps s WHERE s.order_id = o.id) AS updated FROM market_orders o WHERE (o.buyer_id = $1 AND o.step = 'delivered' AND o.kind <> 'work') OR (o.seller_id = $1 AND o.problem_at IS NOT NULL AND o.seller_answer IS NULL AND o.decision IS NULL AND o.money = 'held')) q
   UNION ALL SELECT 'group-answer', r.id, NULL, '{}', coalesce((SELECT max(c.clue_at) FROM group_people c WHERE c.group_id = r.id AND c.user_id <> $1), r.created_at) FROM group_rounds r JOIN group_people m ON m.group_id = r.id AND m.user_id = $1 AND m.left_at IS NULL WHERE r.due_at > $2 AND (
     (r.status = 'clues' AND m.clue_at IS NULL) OR (r.status = 'guesses' AND EXISTS (SELECT 1 FROM group_people c WHERE c.group_id = r.id AND c.user_id <> $1 AND c.left_at IS NULL AND c.clue_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM group_guesses g WHERE g.group_id = r.id AND g.of_id = c.user_id AND g.by_id = $1) AND ${NOT_BLOCKED('c.user_id')})))
+  UNION ALL SELECT 'card-asked', k.id, k.word_by, '{}', coalesce((SELECT max(n.at) FROM notifications n WHERE n.user_id = $1 AND n.kind = 'card-asked' AND n.subject = k.id), k.made_at) FROM keepsakes k WHERE k.word IS NOT NULL AND k.word_by <> $1 AND ((k.a_id = $1 AND NOT k.a_yes) OR (k.b_id = $1 AND NOT k.b_yes))
   UNION ALL SELECT 'renew-fix', kind || ':' || item_id, NULL, '{}', coalesce(tried_at, told_at, ends_at) FROM pay_renewals WHERE user_id = $1 AND problem IS NOT NULL AND ends_at > $2
   UNION ALL SELECT 'survey-finish', id, NULL, '{}', started_at FROM survey_takes WHERE user_id = $1 AND state = 'started' AND until > $2
   UNION ALL SELECT 'survey-open', id, NULL, '{}', decided_at FROM surveys WHERE maker_id = $1 AND state = 'ready'

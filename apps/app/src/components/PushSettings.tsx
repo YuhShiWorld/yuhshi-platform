@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
+import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { useOnce } from '../use-once';
 import { setRingPrefs } from '../tones/ring-prefs';
 import { readChoices } from '../tones/store';
@@ -89,14 +90,13 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const { w, session } = useApp();
   const once = useOnce();
   const push = usePush();
+  const { hours } = useHours();
   const [tested, setTested] = useState<string | null>(null);
   const { state, data } = push;
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const mode = p.mode ?? 'everything';
   const set = (x: object) => void push.send('/v1/me/push/prefs', x);
-  const time = (h: number) => new Intl.DateTimeFormat(w.lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h)));
-  const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: time(h) }));
   const holiday = p.holidayUntil && Date.parse(p.holidayUntil) > Date.now() ? p.holidayUntil : null;
   const others = data.devices.filter((d) => !d.here);
   const words: WordKey = data.shared ? 'push.shared' : state === 'on' ? 'push.on' : state === 'off' ? 'push.off' : (`push.${state}` as WordKey);
@@ -144,15 +144,13 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (
           <Padded>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingVertical: space.md }}>
-              {(['from', 'to'] as const).map((k) => (
-                <View key={k} style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2, gap: space.xs }}>
-                  <Text variant="label.control" aria-hidden>{w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')}</Text>
-                  <Choice flush order={{ fixed: 'scale' }} label={w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')} options={hours.filter((h) => h.value !== String(p.quiet![k === 'from' ? 'to' : 'from']))} value={String(p.quiet![k])} onChange={(h) => set({ quiet: { ...p.quiet!, [k]: Number(h) } })} testID={`push-quiet-${k}`} />
-                </View>
-              ))}
-            </View>
-            <View style={{ gap: space.xs, paddingBottom: space.md }}>
+            <FromTo value={p.quiet} onChange={(quiet) => set({ quiet })} testID="push-quiet" />
+          </Padded>
+        ) : null}
+        <QuietWeek prefs={p} set={set} />
+        {p.quiet || p.busy ? (
+          <Padded>
+            <View style={{ gap: space.xs, paddingVertical: space.md }}>
               <Text variant="label.control" aria-hidden>{w.t('notice.callsQuiet')}</Text>
               <Choice flush layout="list" order={{ fixed: 'scale' }} label={w.t('notice.callsQuiet')} options={CALLS_QUIET.map((c) => ({ value: c, label: w.t(`notice.callsQuiet.${c}`) }))} value={p.callsQuiet ?? 'chosen'} onChange={(c: CallsQuiet) => set({ callsQuiet: c })} testID="push-calls-quiet" />
             </View>

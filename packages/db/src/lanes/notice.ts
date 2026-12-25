@@ -35,4 +35,11 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX notifications_to_close ON notifications (read_at) WHERE alerted_at IS NOT NULL AND NOT closed;
     `,
   },
+  {
+    id: 'notice_004_undo',
+    sql: `
+      -- What the last button on this notice did, so Undo can put it back for a few seconds.
+      ALTER TABLE notifications ADD COLUMN undo jsonb;
+    `,
+  },
 ];

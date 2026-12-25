@@ -78,7 +78,7 @@ with sync_playwright() as p:
                 page.locator('p.error').wait_for()
                 page.locator('summary').last.click()
             if state == 'lenses-form':
-                page.get_by_role('button', name='Add a culture lens').click()
+                page.get_by_role('button', name='Add a culture lens or stamp').click()
                 page.get_by_label('Countries it is from').fill('Cam')
                 page.get_by_role('button', name='Add Cameroon').click()
             name = f'learn-{state}-{width}-{scheme}-{d}-x{zoom}'

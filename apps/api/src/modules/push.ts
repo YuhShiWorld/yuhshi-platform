@@ -69,7 +69,7 @@ export async function sendOne(ctx: AppContext, d: Device, a: Alert & { group?: N
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
@@ -132,8 +132,10 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     const u = users.get(n.user_id)!;
     const prefs = pushPrefs(u.push_prefs);
     const own = n.kind === 'pub-live' && n.actor_id ? (await db.query<{ setting: KeepUpSetting & { sound?: unknown } }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [n.user_id, n.actor_id]))[0]?.setting : undefined;
+    // "Fewer like this": it stays in the list and doesn't alert.
+    if (prefs.calm.includes(n.kind)) continue;
     // "Let Live through quiet hours", for the at most 5 people chosen.
-    const quiet = isQuiet(prefs, clockIn(u.push_zone, now).hour);
+    const quiet = isQuiet(prefs, clockIn(u.push_zone, now));
     if (!mayAlert(n.kind, { mode: prefs.mode, quiet, chosen: own?.liveThroughQuiet === true, today: levelOf(n.kind) === 'urgent' ? 0 : await alertsToday(db, n.user_id, u.push_zone, now) })) continue;
     // Live that has ended stays quiet.
     if (n.link.pubId && !(await db.query('SELECT 1 FROM pub_streams WHERE id = $1 AND ended_at IS NULL', [n.link.pubId])).length) continue;

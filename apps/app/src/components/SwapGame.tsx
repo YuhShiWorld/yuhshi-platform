@@ -39,7 +39,7 @@ const anyOf = (list: readonly string[], not?: string) => {
   return rest[Math.floor(Math.random() * rest.length)]!;
 };
 
-export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 'share' | 'try'; who: string; onSend: (payload: Record<string, unknown>) => void; children: ReactNode }) {
+export function SwapGame({ x, next, who, onSend, children, noVideo = false }: { x: Swap; next: 'share' | 'try'; who: string; onSend: (payload: Record<string, unknown>) => void; children: ReactNode; noVideo?: boolean }) {
   const { w } = useApp();
   const key = `${x.id}:${next}`;
   const [d, setD] = useState<Draft>(() => drafts.get(key) ?? emptyDraft());
@@ -107,7 +107,7 @@ export function SwapGame({ x, next, who, onSend, children }: { x: Swap; next: 's
       )}
       <AppSheet open={choosing} title={w.t('game.play')} onClose={() => setChoosing(false)} testID="game-sheet">
         <MenuGroup>
-          {SWAP_GAMES.map((g) => <Row key={g.id} action icon={g.icon as never} title={w.t(`game.name.${g.id}` as WordKey)} detail={w.t(`game.about.${g.id}` as WordKey)} onPress={() => start(g.id)} testID={`game-${g.id}`} />)}
+          {SWAP_GAMES.filter((g) => !(noVideo && g.clue === 'video')).map((g) => <Row key={g.id} action icon={g.icon as never} title={w.t(`game.name.${g.id}` as WordKey)} detail={w.t(`game.about.${g.id}` as WordKey)} onPress={() => start(g.id)} testID={`game-${g.id}`} />)}
         </MenuGroup>
       </AppSheet>
     </View>

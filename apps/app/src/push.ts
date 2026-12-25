@@ -78,7 +78,9 @@ export function onRing(ring: (group: string) => Promise<boolean>, over: () => vo
   navigator.serviceWorker.addEventListener('message', hear);
   return () => navigator.serviceWorker.removeEventListener('message', hear);
 }
-export function onAlerts(tapped: (t: Tapped) => void, _acted: (id: string, action: string) => void, arrived: () => void): () => void {
+export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
+  // The screen checks press a phone's alert button here.
+  if (preview && typeof window !== 'undefined') (window as { __yuhActed?: typeof acted }).__yuhActed = acted;
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {
     const d = e.data as { yuhshi?: string; id?: string; url?: string } | null;

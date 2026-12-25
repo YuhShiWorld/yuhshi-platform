@@ -7,7 +7,7 @@ import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { eventStart, push as P, pushPrefs, startSetting } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
-import { actionsFor } from './notice-actions';
+import { actionsFor, lessFor } from './notice-actions';
 import { people } from './posts';
 
 /**
@@ -121,6 +121,7 @@ export function notificationsModule(ctx: AppContext) {
       const live = items.filter((i) => i.kind === 'pub-live' && i.live);
       if (live.length > 1) items = items.filter((i) => i === live[0] || !live.includes(i));
       const may = await actionsFor(ctx.db, userId, items.map((i) => ({ id: i.id, kind: i.kind, actor: i.actor, link: i.link, live: i.live })));
+      const less = await lessFor(ctx.db, userId, items.map((i) => ({ id: i.id, kind: i.kind, actor: i.actor, link: i.link, why: i.why })));
       const who = await people(ctx.db, [...new Set(items.map((i) => i.actor).filter((x): x is string => !!x))], now);
       return reply.send({
         ok: true,
@@ -129,7 +130,7 @@ export function notificationsModule(ctx: AppContext) {
         unread: items.filter((i) => i.unread).length,
         items: items.map((i) => (live.length > 1 && i === live[0]
           ? { id: SEVERAL, kind: i.kind, subject: SEVERAL, at: i.at, unread: live.some((x) => x.unread), others: 0, several: true, link: {}, person: null, actions: [], why: null, remindAt: null }
-          : { id: i.id, kind: i.kind, subject: i.subject, at: i.at, unread: i.unread, others: i.others, link: i.link, person: i.actor ? (who.get(i.actor) ?? null) : null, actions: may.get(i.id) ?? [], why: i.why, remindAt: i.remindAt })),
+          : { id: i.id, kind: i.kind, subject: i.subject, at: i.at, unread: i.unread, others: i.others, link: i.link, person: i.actor ? (who.get(i.actor) ?? null) : null, actions: may.get(i.id) ?? [], why: i.why, fewer: less.has(i.id), remindAt: i.remindAt })),
       });
     });
 

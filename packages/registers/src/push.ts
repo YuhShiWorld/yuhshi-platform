@@ -1,13 +1,22 @@
 // Alerts while YuhShi is closed (registers/push.v1.json; build session M1): where they may go, quiet hours and round-up times.
 import register from '../../../registers/push.v1.json';
-import { isCallsQuiet, isMode, notice, type CallsQuiet, type NoticeMode } from './notice';
+import { isCallsQuiet, isMode, mayCalm, notice, type CallsQuiet, type NoticeMode } from './notice';
 import { applyPreset, keepUp, newKeepUp, presetOf, presetsFor, type KeepUpPreset, type KeepUpSetting, type KeepUpTarget } from './keepup';
 
 export const push = register;
 export type PushDeviceKind = 'web' | 'android' | 'ios';
+export type QuietSpan = { from: number; to: number };
+export const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
 export interface PushPrefs {
   /** Hours of the day on the person's own clock; null when quiet hours are off. */
   quiet: { from: number; to: number } | null;
+  /** Days whose quiet hours differ; null: none that day. A night belongs to the day it begins. */
+  quietDays: Partial<Record<Weekday, QuietSpan | null>>;
+  /** Quiet hours of their own for class or work. */
+  busy: (QuietSpan & { days: Weekday[] }) | null;
+  /** Kinds that stay in YuhShi without an alert (Fewer like this). */
+  calm: string[];
   /** Names in alerts; off: only "Something new in YuhShi". */
   names: boolean;
   /** YuhShi's sounds with alerts; off: alerts come without any sound. */
@@ -29,13 +38,30 @@ export interface PushPrefs {
 }
 const hour = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 23;
 
+const span = (x: unknown): QuietSpan | undefined => {
+  const q = x as { from?: unknown; to?: unknown } | null | undefined;
+  return q && typeof q === 'object' && hour(q.from) && hour(q.to) && q.from !== q.to ? { from: q.from, to: q.to } : undefined;
+};
+const busy = (x: unknown): PushPrefs['busy'] | undefined => {
+  const s = span(x);
+  const days = (x as { days?: unknown } | null | undefined)?.days;
+  const real = Array.isArray(days) ? WEEKDAYS.filter((d) => days.includes(d)) : [];
+  return s && real.length ? { ...s, days: real } : undefined;
+};
+
 /** What is kept, whatever was sent: anything not valid falls back to how it was, or to the start. */
 export function pushPrefs(given: unknown, was?: PushPrefs): PushPrefs {
   const g = (given && typeof given === 'object' ? given : {}) as Record<string, unknown>;
-  const base: PushPrefs = was ?? { quiet: null, names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet };
-  const q = g.quiet as { from?: unknown; to?: unknown } | null | undefined;
+  const base: PushPrefs = was ?? { quiet: null, quietDays: {}, busy: null, calm: [], names: push.names.default, sounds: push.sounds.default, roundUpHour: push.roundUp.hour, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: notice.modes.start as NoticeMode, callsQuiet: notice.quietThrough.calls.start as CallsQuiet };
   return {
-    quiet: q === null ? null : q && hour(q.from) && hour(q.to) && q.from !== q.to ? { from: q.from, to: q.to } : base.quiet,
+    quiet: g.quiet === null ? null : (span(g.quiet) ?? base.quiet),
+    quietDays: g.quietDays && typeof g.quietDays === 'object' ? Object.fromEntries(WEEKDAYS.flatMap((d) => {
+      const x = (g.quietDays as Record<string, unknown>)[d];
+      const s = x === null ? null : span(x);
+      return s === undefined ? [] : [[d, s]];
+    })) : base.quietDays,
+    busy: g.busy === null ? null : (busy(g.busy) ?? base.busy),
+    calm: Array.isArray(g.calm) ? [...new Set(g.calm.filter((k): k is string => typeof k === 'string' && mayCalm(k)))] : base.calm,
     names: typeof g.names === 'boolean' ? g.names : base.names,
     sounds: typeof g.sounds === 'boolean' ? g.sounds : base.sounds,
     roundUpHour: hour(g.roundUpHour) ? g.roundUpHour : base.roundUpHour,
@@ -68,14 +94,27 @@ export function clockIn(zone: string | null | undefined, now: Date): { date: str
     return at('UTC');
   }
 }
-/** Quiet now? From 22 to 7 runs over midnight; the last hour is not quiet any more. */
-export function isQuiet(p: Pick<PushPrefs, 'quiet'>, atHour: number): boolean {
-  if (!p.quiet) return false;
-  const { from, to } = p.quiet;
-  return from < to ? atHour >= from && atHour < to : atHour >= from || atHour < to;
+type Quiet = Pick<PushPrefs, 'quiet'> & Partial<Pick<PushPrefs, 'quietDays' | 'busy'>>;
+type Clock = { weekday: string; hour: number };
+/** The quiet hours that begin on a day: that day's own, or those of every day. None when quiet hours are off. */
+export const quietOn = (p: Quiet, day: Weekday): QuietSpan | null => (p.quiet ? (p.quietDays && day in p.quietDays ? (p.quietDays[day] ?? null) : p.quiet) : null);
+const dayBefore = (d: Weekday): Weekday => WEEKDAYS[(WEEKDAYS.indexOf(d) + 6) % 7]!;
+/** In a span that began today, or in the last hours of one that began yesterday. The last hour is not quiet any more. */
+const within = (today: QuietSpan | null, yesterday: QuietSpan | null, h: number): boolean =>
+  (!!today && (today.from < today.to ? h >= today.from && h < today.to : h >= today.from)) || (!!yesterday && yesterday.from > yesterday.to && h < yesterday.to);
+/** Quiet now, on the person's own clock? Quiet hours by day, and class or work. */
+export function isQuiet(p: Quiet, at: Clock): boolean {
+  const day = at.weekday as Weekday;
+  const busyOn = (d: Weekday) => (p.busy?.days.includes(d) ? p.busy : null);
+  return within(quietOn(p, day), quietOn(p, dayBefore(day)), at.hour) || within(busyOn(day), busyOn(dayBefore(day)), at.hour);
 }
-/** The hour a round-up really comes: the chosen one, or the end of quiet hours when it falls inside them. */
-export const roundUpAt = (p: Pick<PushPrefs, 'quiet' | 'roundUpHour'>): number => (isQuiet(p, p.roundUpHour) ? p.quiet!.to : p.roundUpHour);
+/** The hour a round-up really comes that day: the chosen one, or the first hour after it that is not quiet; if none is left that day, the first of the day. */
+export function roundUpAt(p: Quiet & Pick<PushPrefs, 'roundUpHour'>, weekday: string): number {
+  const free = (h: number) => !isQuiet(p, { weekday, hour: h });
+  for (let h = p.roundUpHour; h < 24; h++) if (free(h)) return h;
+  for (let h = 0; h < p.roundUpHour; h++) if (free(h)) return h;
+  return p.roundUpHour;
+}
 
 /** Only the browsers' own push services: an address is never taken on trust, so YuhShi can't be made to call another site. */
 export function isPushAddress(url: unknown): url is string {

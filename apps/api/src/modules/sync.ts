@@ -6,6 +6,7 @@ import { fail, type AppContext } from '../server';
 import { activeLimit, applySafetyOp, blockedEitherWay, isSafetyOp } from './safety';
 import { applyCoverOp, applyPictureOp } from './pictures';
 import { applyExchangeOp, EXCHANGE_OPS } from './exchanges';
+import { applyPassportOp, PASSPORT_OPS } from './passport';
 import { applyVideoOp, VIDEO_OPS } from './posts';
 import { applyListOp, LIST_OPS } from './lists';
 import { applyFeedbackOp, FEEDBACK_OPS } from './feedback';
@@ -143,6 +144,12 @@ async function decide(ctx: AppContext, tx: Parameters<typeof appendToStream>[0],
     if (LIST_OPS.has(type)) {
       // Lists of saved videos: names and which videos stay in the lists, never in the permanent log.
       const r = await applyListOp(ctx, tx as never, userId, { type, subject, payload, opId });
+      if ('refused' in r) return r.refused;
+      payload = r.payload;
+    }
+    if (PASSPORT_OPS.has(type)) {
+      // YuhPassport: a memory's words and the cover stay with the passport, never in the permanent log.
+      const r = await applyPassportOp(tx as never, userId, { type, subject, payload, opId }, ctx.now());
       if ('refused' in r) return r.refused;
       payload = r.payload;
     }

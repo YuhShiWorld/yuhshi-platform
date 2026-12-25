@@ -55,7 +55,7 @@ import { laneScreens, laneTitles } from '../lanes/index';
 // Screens beyond the tab homes load when first opened, so the first screen downloads less (route budget, L16).
 // The YuhShi and World tabs carry the photo and voice tools, so they load only when opened.
 const YuhshiHome = lazy(() => import('./Yuhshi').then((m) => ({ default: m.YuhshiHome })));
-const Passport = lazy(() => import('./Yuhshi').then((m) => ({ default: m.WorldHome })));
+const Passport = lazy(() => import('./Passport').then((m) => ({ default: m.PassportPage })));
 const DiscoverHome = lazy(() => import('./Discover').then((m) => ({ default: m.DiscoverHome })));
 const FloatingWindow = lazy(() => import('../components/Floating').then((m) => ({ default: m.FloatingWindow })));
 // YuhHome's families, full screen (HOME): YuhLive, YuhSave and YuhLessons; the video families open YuhVids.

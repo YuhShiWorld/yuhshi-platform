@@ -45,7 +45,7 @@ export async function sendRings(ctx: AppContext): Promise<{ rang: number; stoppe
         if (!to.length) continue;
         const u = (await db.query<{ push_prefs: unknown; push_zone: string | null }>('SELECT push_prefs, push_zone FROM users WHERE id = $1', [r.user_id]))[0]!;
         const prefs = pushPrefs(u.push_prefs);
-        const quiet = isQuiet(prefs, clockIn(u.push_zone, now).hour);
+        const quiet = isQuiet(prefs, clockIn(u.push_zone, now));
         const own = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [r.user_id, r.caller]))[0]?.setting;
         if (!mayRing({ quiet, calls: prefs.callsQuiet, chosen: own?.liveThroughQuiet === true })) continue;
         const name = nameOf(who.get(r.caller));

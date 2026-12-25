@@ -25,6 +25,7 @@ import { NoticeTop } from '../components/NoticeTop';
 import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
+import { openMoment } from '../passport-bus';
 import type { Navigate } from './Shell';
 import { CommentsSheet } from '../components/Comments';
 import { openChat } from '../chat';
@@ -42,10 +43,10 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -117,6 +118,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'new-sign-in' || n.kind === 'account-recovered') nav.open('settings.security');
     else if (n.kind === 'turn' || (n.kind as string) === 'turn-asked') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
+    // Your Fusion Card: a word waits for your yes, or yours was agreed to.
+    else if (n.kind === 'card-asked' || n.kind === 'card-agreed') openMoment(nav, n.subject ?? '');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
@@ -290,8 +293,16 @@ export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
   const { w, session } = useApp();
   const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // Kinds that stay in YuhShi without an alert (Fewer like this): it stands here, and one tap takes it back.
+  const [calm, setCalm] = useState<string[]>([]);
+  const alertAgain = async (k: string) => {
+    const r = await session.api.post<{ prefs: { calm?: string[] } }>('/v1/me/push/prefs', { calm: calm.filter((x) => x !== k) });
+    if (r.ok) setCalm(r.data.prefs.calm ?? []);
+    setNote(r.ok ? w.t('edits.saved') : (r.message ?? w.t('notifications.needsConnection')));
+  };
   const load = useCallback(() => {
     setNote(null);
+    void session.api.get<{ prefs: { calm?: string[] } }>('/v1/me/push').then((r) => r.ok && setCalm(r.data.prefs?.calm ?? []));
     void session.api.get<{ settings: Record<string, boolean> }>('/v1/me/notification-settings').then((r) => (r.ok ? setSettings(r.data.settings) : setNote(w.t('notifications.needsConnection'))));
   }, [session, w]);
   useEffect(load, [load]);
@@ -317,7 +328,10 @@ export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
           note ? <Padded><CouldntLoad onRetry={load} message={note} testID="notification-settings-problem" /></Padded> : <Skeleton shape="list" />
         ) : (
           N.kinds.map((k) => (
-            <Check key={k.id} label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />
+            <View key={k.id}>
+              <Check label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />
+              {calm.includes(k.id) && (settings[k.id] ?? k.default) ? <Row title={w.t('notice.calm')} trailing={<Button size="sm" variant="secondary" label={w.t('notice.calmOff')} accessibilityLabel={w.t('notice.calmOffFor', { what: w.t(`notifications.setting.${k.id}` as WordKey) })} onPress={() => void alertAgain(k.id)} testID={`calm-off-${k.id}`} />} testID={`calm-${k.id}`} /> : null}
+            </View>
           ))
         )}
         <Padded>

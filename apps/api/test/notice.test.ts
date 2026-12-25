@@ -306,6 +306,7 @@ describe('coming dates', () => {
     await off("UPDATE users SET notify = '{\"event-reminder\": false}'", "UPDATE users SET notify = '{}'");
     await off(`UPDATE users SET push_prefs = '{"quiet": {"from": 10, "to": 12}}', push_zone = 'UTC'`, "UPDATE users SET push_prefs = '{}'");
     await off(`UPDATE users SET push_prefs = '{"mode": "calls"}'`, "UPDATE users SET push_prefs = '{}'");
+    await off(`UPDATE users SET push_prefs = '{"busy": {"days": ["tuesday"], "from": 8, "to": 16}}'`, "UPDATE users SET push_prefs = '{}'");
     await off('UPDATE sessions SET shared = true', 'UPDATE sessions SET shared = false');
     await block(kofi, ama);
     expect(await one()).toBe(0);
@@ -366,6 +367,11 @@ describe('Waiting on me', () => {
     await db.query("INSERT INTO pay_family (owner_id, member_id, state, at) VALUES ($1, $2, 'invited', $3)", [kofi.id, ama.id, at(3)]);
     expect((await waits(ama)).map((x) => [x.kind, x.person?.displayName])).toEqual([['family-invite', 'Kofi'], ['space-request', 'Kofi'], ['space-invite', 'Kofi'], ['turn', 'Kofi']]);
     // Not Kofi's turn yet; after Ama's it is, and only then.
+    expect(await waits(kofi)).toEqual([]);
+    // A word on your Fusion Card waits for the other's yes.
+    await db.query("INSERT INTO keepsakes (id, a_id, b_id, made_at, word, word_by, a_yes) VALUES ('exc_1', $1, $2, $3, 'Akwaaba', $1, true)", [ama.id, kofi.id, at(0)]);
+    expect((await waits(kofi)).map((x) => x.kind)).toEqual(['card-asked']);
+    await db.query('UPDATE keepsakes SET b_yes = true');
     expect(await waits(kofi)).toEqual([]);
     await db.query("INSERT INTO exchange_turns (exchange_id, user_id, step, words, created_at, delete_after) VALUES ('exc_1', $1, 'share', 'Akwaaba', $2, $3)", [ama.id, at(5), at(9999)]);
     expect((await waits(kofi)).map((x) => x.kind)).toEqual(['turn']);

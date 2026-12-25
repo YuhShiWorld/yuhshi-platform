@@ -148,7 +148,8 @@
     "family-invite",
     "org-invite",
     "org-owner",
-    "invite-joined"
+    "invite-joined",
+    "card-asked"
    ]
   },
   "orders": {
@@ -220,7 +221,8 @@
     "app-access",
     "app-off",
     "work-answered",
-    "shop-answered"
+    "shop-answered",
+    "card-agreed"
    ]
   },
   "business": {
@@ -696,7 +698,8 @@
    "work-quoted",
    "work-check",
    "work-date",
-   "work-stop"
+   "work-stop",
+   "card-asked"
   ],
   "most": 100
  },
@@ -705,5 +708,39 @@
   "forDays": 2,
   "most": 20,
   "applePauseMinutes": 20
+ },
+ "fewer": {
+  "what": "Fewer like this, beside Why did I get this?. For a Keep up, an event or anything else kept up with, that kind comes one step less often: right away, then in the round-up, then once a week, then not at all. Any other kind stays in YuhShi and stops alerting. YuhShi says what changed, it can be undone, and it stands in Settings.",
+  "neverGroups": [
+   "calls",
+   "orders",
+   "safety",
+   "support"
+  ],
+  "never": [
+   "event-changed",
+   "explore-changed",
+   "class-changed",
+   "drop-ask"
+  ]
+ },
+ "undo": {
+  "what": "Undo after a button on an alert or under More, and after Fewer like this. Everything goes back as it was, unless it was changed again since.",
+  "seconds": 10,
+  "graceSeconds": 20
+ },
+ "week": {
+  "what": "Quiet hours can differ by day, and class or work has quiet hours of its own. A night belongs to the day it begins. The device's own focus mode always counts too, by itself.",
+  "classOrWork": {
+   "days": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+   ],
+   "from": 8,
+   "to": 16
+  }
  }
 }

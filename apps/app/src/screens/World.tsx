@@ -4,8 +4,6 @@
  * own screen; YuhHop (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
  * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
  */
-import { useLoaded } from '../components/CouldntLoad';
-import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
@@ -15,6 +13,7 @@ import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { useExchanges, type ExchangeView } from './Yuhshi';
 import { exchangeArea } from './DiscoverSections';
 import { openExplore } from '../explore-bus';
+import { usePassport } from '../passport';
 import type { Navigate } from './Shell';
 
 type Stamp = { country: string; kind: string; awardedAt: string };
@@ -43,7 +42,8 @@ export function World({ nav }: { nav: Navigate }) {
   const reduced = useReducedMotion();
   const largeTitle = useLargeTitle();
   const { list } = useExchanges();
-  const { data: stamps, failed } = useLoaded(useCallback(() => session.api.get<{ stamps: Stamp[] }>('/v1/passport'), [session]), (d) => d.stamps);
+  const { data: passport, failed } = usePassport();
+  const stamps = passport?.stamps ?? null;
 
   const name = snap.me?.displayName;
   const greeting = w.t(`home.greeting.${partOfDay(new Date().getHours())}`, { name: name ?? '' });

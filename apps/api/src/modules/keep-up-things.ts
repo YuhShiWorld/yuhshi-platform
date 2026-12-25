@@ -129,7 +129,7 @@ export async function thingsFor(db: Db, me: string, r: Reader, o: { days: number
     const key = `${h.target}:${h.id}`;
     const k = by.get(key);
     if (!k || h.at < new Date(k.since).toISOString() || lines.get(key)?.kinds.includes(h.kind)) continue;
-    const t = timingOf(k, r, h.kind, isQuiet(r.prefs, clockIn(r.zone, new Date(h.at)).hour), o.now);
+    const t = timingOf(k, r, h.kind, isQuiet(r.prefs, clockIn(r.zone, new Date(h.at))), o.now);
     // By email everything chosen comes, whenever it was to come.
     const fits = o.letter ? t !== null : t === 'weekly' ? o.weekly : t === 'daily' && o.now.getTime() - Date.parse(h.at) <= 86_400_000;
     if (!fits || !(await may(db, me, h))) continue;
@@ -154,7 +154,7 @@ export async function thingsNow(db: Db, from: string, now: Date, tell: (k: Kept,
       // Most want this in a round-up: decided from the setting alone, before anything else is read.
       if (deliveryFor(s, h.kind, { now, quietHours: false, teen: false }) !== 'now') continue;
       const r = await reader(k.user_id);
-      if (!r || timingOf(k, r, h.kind, isQuiet(r.prefs, clockIn(r.zone, now).hour), now) !== 'now' || !(await may(db, k.user_id, h))) continue;
+      if (!r || timingOf(k, r, h.kind, isQuiet(r.prefs, clockIn(r.zone, now)), now) !== 'now' || !(await may(db, k.user_id, h))) continue;
       seen.add(key);
       if (await tell(k, h)) told += 1;
     }
