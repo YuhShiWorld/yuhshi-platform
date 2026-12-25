@@ -137,11 +137,13 @@ def handler(state):
                 'steps': [] if state == 'payouts-empty' else [{'id': 'pyo_01JD3Z8K7Q2M4N5P6R7S8TPYO9', 'did': 'stop', 'by': 'Amara Ngozi Adaeze Okafor-Eze', 'note': 'All sales to one buyer within an hour, from a new account.', 'at': '2026-12-23T09:00:00.000Z'}]})
         if '/internal/v1/ads' in url and url.endswith('/picture'):
             return route.fulfill(status=200, content_type='image/jpeg', body=open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'app', 'checks', 'fixtures', 'ad-wide.jpg'), 'rb').read())
+        if url.endswith('/internal/v1/ads/areas'):
+            return send(200, {'ok': True, 'days': 7, 'areas': [{'place': p, 'could': c, 'shown': n} for p, c, n in (('home', 210482, 18204), ('events', 48210, 9120), ('hop', 0, 0), ('yarns', 1, 1), ('instream', 96020, 31044))]})
         if '/internal/v1/ads' in url:
             ad = lambda **x: {'id': 'adv_01JD3Z8K7Q2M4N5P6R7S8TADV1', 'business': 'Okafor and Daughters Textile Studio', 'maker': 'amara.ngozi.ada.okafor.eze', 'name': 'Workshop, country window', 'format': 'window', 'headline': 'Weave your own adire scarf', 'words': 'A two-hour online workshop with our weavers in Lagos. Cloth and dye are sent to you before it starts.', 'lang': 'en', 'subject': 'clothes', 'searchWords': [],
                                 'link': 'https://okafordaughters.example/workshops/online/weave-your-own-adire-scarf-from-anywhere', 'thing': None, 'countries': ['GH', 'NG', 'DE'], 'topics': [], 'checks': [{'id': 'landing', 'state': 'team', 'why': 'newPage'}, {'id': 'audience', 'state': 'team', 'why': 'first'}], 'state': 'team', 'sentAt': '2026-12-23T09:00:00.000Z', 'picture': 'pho_1', 'pictureHeld': True, 'reports': [], 'canAct': True, **x}
             return send(200, {'ok': True, 'running': 1 if state == 'ads-empty' else 214, 'reasons': ['misleading', 'scam', 'landing', 'picture', 'subject', 'country', 'words', 'brand'], 'items': [] if state == 'ads-empty' else [
-                ad(), ad(id='adv_01JD3Z8K7Q2M4N5P6R7S8TADV2', business='Kofi Sounds', maker='kofi.b', format='search', headline='Beats for your next song', words='Amapiano and highlife packs, ready to use.', searchWords=['beats', 'amapiano'], link=None, thing={'kind': 'listing', 'title': 'Amapiano beat pack'}, countries=[], checks=[], state='running', picture=None, pictureHeld=False, reports=[{'reason': 'scam', 'note': 'It asks people to pay on another app.'}, {'reason': 'spam', 'note': None}]),
+                ad(together=4), ad(id='adv_01JD3Z8K7Q2M4N5P6R7S8TADV2', business='Kofi Sounds', maker='kofi.b', format='search', headline='Beats for your next song', words='Amapiano and highlife packs, ready to use.', searchWords=['beats', 'amapiano'], link=None, thing={'kind': 'listing', 'title': 'Amapiano beat pack'}, countries=[], checks=[], state='running', picture=None, pictureHeld=False, reports=[{'reason': 'scam', 'note': 'It asks people to pay on another app.'}, {'reason': 'spam', 'note': None}]),
                 ad(id='adv_01JD3Z8K7Q2M4N5P6R7S8TADV3', business='Boateng Film Company', maker='lena.k', format='event', headline='', words='', link=None, thing={'kind': 'event', 'title': 'Drum night, live from Kigali'}, picture=None, pictureHeld=False, canAct=False),
                 # A form ad with its cards' pictures, what the form asks and its privacy page (YuhAds like Facebook's, owner 2026-12-25).
                 ad(id='adv_01JD3Z8K7Q2M4N5P6R7S8TADV4', name='Workshop sign-ups, form', format='lead', headline='Learn adire from our weavers in Lagos', words='Three online workshops, cloth and dye sent to you before each one starts.', link=None, button='signUp', fields=['name', 'email', 'country'], questions=['Which workshop would you like first?'], privacyUrl='https://okafordaughters.example/privacy', pictureHeld=False,
@@ -329,6 +331,8 @@ with sync_playwright() as p:
                 page.wait_for_timeout(400)
                 if state == 'ads':
                     page.get_by_text('What happened').click()
+                    page.get_by_text('How full each area is').click()
+                    page.get_by_text('Inside long videos').wait_for()
                 if state == 'ads-missing':
                     page.get_by_role('button', name='Decline').first.click()
                     page.get_by_role('button', name='Decline').first.click()

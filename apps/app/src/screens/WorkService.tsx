@@ -5,6 +5,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Row, Skeleton, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
+import { BringButton } from '../components/BringHost';
 import { AppSheet } from '../components/AppSheet';
 import { ShopButton } from '../components/ShopButton';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -72,7 +73,10 @@ export function WorkServicePage({ nav }: { nav: Navigate }) {
           ) : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="work-service-note" /> : null}
           {s.mine ? (
-            <Button fullWidth variant="secondary" icon="edit" label={w.t('work.change')} onPress={() => openOffer(nav, s.id)} testID="work-edit-mine" />
+            <View style={{ gap: space.sm }}>
+              <Button fullWidth variant="secondary" icon="edit" label={w.t('work.change')} onPress={() => openOffer(nav, s.id)} testID="work-edit-mine" />
+              <View style={{ flexDirection: 'row' }}><BringButton kind="service" id={s.id} title={s.title} /></View>
+            </View>
           ) : s.openJob ? (
             <Button fullWidth icon="services" label={w.t('work.openWork')} onPress={() => openWork(nav, s.openJob!)} testID="work-open-job" />
           ) : (

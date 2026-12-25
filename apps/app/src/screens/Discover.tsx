@@ -48,6 +48,7 @@ import { openOutside } from '../outside';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
 import { AdSlot } from '../components/AdSlot';
+import { bringToPeople } from '../bring';
 import { EarnFromAds, InstreamBreak } from '../components/AdKinds';
 import { ads as ADS, adSpots } from '@yuhshi/registers/ads';
 import { currentMini, setMini, type MiniItem } from '../mini-player';
@@ -4008,6 +4009,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
         {live && !v.card && v.seconds >= ADS.places.instream.minSeconds ? <EarnFromAds id={v.id} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
+        {live && !v.card && visibility === 'everyone' ? <Row action icon="yuh-ads" title={w.t('bring.button')} onPress={() => { setSheet(null); bringToPeople({ kind: 'video', id: v.id, title: v.title ?? '' }); }} testID={`mine-bring-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>

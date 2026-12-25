@@ -310,6 +310,11 @@
    "what": "Someone sent the form of one of your business's ads"
   },
   {
+   "id": "ad-second",
+   "default": true,
+   "what": "A bigger daily amount for your business's ads waits for a second person, or was answered"
+  },
+  {
    "id": "campaign-answered",
    "default": true,
    "what": "A brief of your business was checked"

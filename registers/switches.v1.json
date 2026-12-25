@@ -253,7 +253,10 @@
    ],
    "stops": [
     "POST /v1/ads",
-    "POST /v1/ads/:id/send"
+    "POST /v1/ads/:id/send",
+    "POST /v1/ads/bring",
+    "POST /v1/ads/bring/:id/send",
+    "POST /v1/ads/bring/:id/days"
    ],
    "kinds": [
     "ads"
