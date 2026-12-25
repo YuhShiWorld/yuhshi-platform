@@ -66,7 +66,13 @@ STATES = [
     ('m2-music', '/yuhshi', True, 'm2-music'),
     ('m2-music-added', '/yuhshi', True, 'm2-music-added'),
     ('m2-music-none', '/yuhshi', True, 'm2-music-none'),
+    # YuhShi Day in YuhStudio (L37): on the Day, a photo's text tools with the Day sheet (the frame and the stickers);
+    # a video with the Day frame and a hello on it; and the Day's "studio" part paused by staff, with no Day button.
+    ('m2-day-studio', '/yuhshi', True, 'm2-day-studio'),
+    ('m2-day-video', '/yuhshi', True, 'm2-day-video'),
+    ('m2-day-paused', '/yuhshi', True, 'm2-day-paused'),
 ]
+DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers')
@@ -121,6 +127,9 @@ def _iso(t):
 
 def answer(api, method, path, req):
     mine = getattr(api, 'm2_setup', None)
+    if path == '/v1/day' and getattr(api, 'setup', None) in DAY_SETUPS:
+        paused = ['studio'] if api.setup == 'm2-day-paused' else []
+        return (200, {'ok': True, 'year': 2027, 'date': '2027-10-09', 'timeZone': 'UTC', 'phase': 'on', 'remind': False, 'paused': paused, 'stamp': None, 'todo': None})
     if path == '/v1/music' or path.startswith('/v1/music/'):
         # Music from partners: only M2's music states have partners; elsewhere Add sound shows YuhShi's own tracks only.
         music_state = getattr(api, 'setup', None) in MUSIC_SETUPS
@@ -264,6 +273,34 @@ def _text_photo(page):
 
 
 def prepare(page, setup):
+    if setup in DAY_SETUPS:
+        # The morning of the first YuhShi Day; the app works the Day out from the clock.
+        page.clock.set_fixed_time('2027-10-09T09:38:00Z')
+        page.reload()
+        page.wait_for_function("() => typeof window.yuhshiEditPhoto === 'function' && typeof window.yuhshiEditVideo === 'function'", timeout=20000)
+        if setup == 'm2-day-video':
+            clip = open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()
+            page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip))
+            page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
+            page.get_by_test_id('video-editor-tools').wait_for(timeout=15000)
+            page.get_by_test_id('video-editor-tools-text').click()
+        else:
+            page.evaluate(OPEN_PHOTO)
+            page.get_by_test_id('editor-tools-text').wait_for(timeout=10000)
+            page.get_by_test_id('editor-tools-text').click()
+        if setup == 'm2-day-paused':
+            page.wait_for_timeout(800)
+            return
+        page.get_by_test_id('editor-day').click()
+        page.get_by_test_id('editor-day-sheet').wait_for()
+        page.get_by_test_id('editor-day-stickers').locator('img').first.wait_for()
+        if setup == 'm2-day-video':
+            page.get_by_test_id('editor-day-frame').click()
+            page.get_by_test_id('editor-day-hello-GH').click()
+            page.wait_for_timeout(900)
+        else:
+            page.wait_for_timeout(400)
+        return
     if setup in CONTINUE_SETUPS:
         first = {'m2-continue-allow': 'continue-go', 'm2-continue-testing': 'continue-testing', 'm2-continue-device': 'continue-go', 'm2-continue-companies': 'continue-company-cvc_kumasikitchens', 'm2-developers': 'dev-app-cvc_kumasikitchens'}[setup]
         page.get_by_test_id(first).wait_for(timeout=15000)
@@ -597,6 +634,8 @@ QUICK = """(name) => {
 
 
 def check(page, name):
+    if name in DAY_SETUPS:
+        return page.evaluate(DAY_CHECK, name)
     if name in CONTINUE_SETUPS:
         return page.evaluate(CONTINUE_CHECK, name)
     if name in MUSIC_SETUPS:
@@ -718,6 +757,40 @@ MUSIC_CHECK = r"""
     if (!/Kofi Mensah/.test(q('video-added-by')?.textContent ?? '')) problems.push('who made the track is not said');
   }
   if (name === 'm2-music-none' && !q('video-library-nomatch')) problems.push('a search that finds nothing does not say so');
+  return problems;
+}
+"""
+
+
+DAY_CHECK = r"""
+(name) => {
+  const problems = [];
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  if (name === 'm2-day-paused') {
+    if (q('editor-day')) problems.push('the Day button shows while staff paused the Day in YuhStudio');
+    if (!q('editor-add-sticker')) problems.push('the text tools did not open');
+    return problems;
+  }
+  if (name === 'm2-day-studio') {
+    if (!q('editor-day-sheet')) problems.push('the Day sheet did not open');
+    if (!q('editor-day-frame')) problems.push('the Day frame is not offered');
+    const tiles = document.querySelectorAll('[data-testid="editor-day-stickers"] [role="button"]');
+    if (tiles.length !== 10) problems.push(`the Day has ${tiles.length} stickers, not 10`);
+    for (const t of tiles) {
+      if (!t.getAttribute('aria-label')) problems.push('a Day sticker has no words for screen readers');
+      const r = t.getBoundingClientRect();
+      if (r.width < 44 || r.height < 44) problems.push('a Day sticker is smaller than a 44-point touch area');
+    }
+    if (document.querySelector('[data-testid="editor-day-stickers"] [data-testid*="stamp"]')) problems.push('the passport stamp is offered as a sticker');
+    return problems;
+  }
+  if (name === 'm2-day-video') {
+    if (q('editor-day-sheet')) problems.push('the Day sheet stayed open after a sticker was chosen');
+    const chosen = q('text-tools-chosen');
+    if (!chosen) problems.push('the hello sticker was not added and chosen');
+    const layer = document.querySelectorAll('[data-testid^="text-item-"] img');
+    if (!layer.length) problems.push('the hello sticker does not show on the video');
+  }
   return problems;
 }
 """

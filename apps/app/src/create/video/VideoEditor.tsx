@@ -10,6 +10,7 @@ import { EditorFrame, FiltersPanel, LightPanel } from '../frame';
 import { TextLayer } from '../TextLayer';
 import { TextPanel } from '../TextTools';
 import { readyItems } from '../item-pictures';
+import { readyDayFrame } from '../day-studio';
 import { backOf } from '@yuhshi/registers/lenses';
 import { Backdrop, readyPick } from '../backdrop';
 import { loadFinder } from '../person';
@@ -387,6 +388,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     setMaking(0);
     // Every flag and sticker is ready before the video is made, so none is left out of any frame.
     await readyItems(fitted.texts);
+    if (fitted.dayFrame) await readyDayFrame(fitted.dayFrame);
     // The added sound's bytes: kept here, or the library track read from YuhShi's own address.
     let added: Blob | null = null;
     if (fitted.added) {

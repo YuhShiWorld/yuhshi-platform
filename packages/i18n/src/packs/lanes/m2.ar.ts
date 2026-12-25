@@ -369,4 +369,13 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   // A category's length limit under a minute, said in seconds.
   "video.categoryTooShortSeconds": "يحتاج {seconds} ثانية على الأقل",
   "video.categoryTooLongSeconds": "حتى {seconds} ثانية فقط",
+  "studio.day.button": "YuhShi Day",
+  "studio.day.title": "إطار وملصقات YuhShi Day",
+  "studio.day.about": "في YuhShi Day فقط: إطار لصورتك أو الفيديو، وملصقات لتحية العالم.",
+  "studio.day.frame": "أضف إطار اليوم",
+  "studio.day.frameOn": "تمت إضافة إطار اليوم · انقر للإزالة",
+  "studio.day.stickers": "ملصقات اليوم",
+  "studio.day.badge": "ملصق YuhShi Day {year}",
+  "studio.day.globe": "ملصق الكرة الأرضية",
+  "studio.day.hello": "ملصق {words}",
 };

@@ -3,6 +3,7 @@ import { editColour, hexToRgb } from './color';
 import { cropRect, ratio, type Edit, type TextItem } from './edits';
 import { lenses } from '@yuhshi/registers/lenses';
 import { drawLens } from './lens';
+import { dayStickerBox, drawDayFrame, isDaySticker } from './day-studio';
 import { itemPicture } from './item-pictures';
 import { lookOf, paintOf } from './text-layer';
 
@@ -79,6 +80,7 @@ export function renderEdit(src: Source, e: Edit, maxSide: number): HTMLCanvasEle
     ctx.putImageData(area, x, y);
   }
   drawLens(ctx, e.lens, outW, outH, lenses.motion.stillAt);
+  if (e.dayFrame) drawDayFrame(ctx, outW, outH, e.dayFrame);
   for (const t of e.texts) drawText(ctx, t, outW, outH);
   return canvas;
 }
@@ -116,7 +118,9 @@ export function drawText(ctx: CanvasRenderingContext2D, t: TextItem, w: number, 
         ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
         ctx.clip();
       }
-      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+      // YuhShi Day's pills keep their own width (day-studio.ts); every other sticker is drawn in its square.
+      const box = t.kind === 'sticker' && isDaySticker(t.code) ? dayStickerBox(t.code, size) : { w: size, h: size };
+      ctx.drawImage(img, -box.w / 2, -box.h / 2, box.w, box.h);
     }
     ctx.restore();
     return;
