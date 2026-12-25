@@ -3548,7 +3548,9 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                     const [a, b] = v.suggestedSeconds;
                     const why = lengthProblem(f as VideoFormatId, chosen?.seconds ?? 0);
                     const tip = a! >= 300 ? w.t('video.suggestedMinutes', { from: Math.round(a! / 60), to: Math.round(b! / 60) }) : w.t('video.suggested', { from: a!, to: b! });
-                    const hint = !why ? tip : why.reason === 'too-long' ? w.t('video.categoryTooLong', { minutes: Math.round(why.limit / 60) }) : w.t('video.categoryTooShort', { minutes: Math.round(why.limit / 60) });
+                    // A limit under a minute, or not a whole minute, is said in seconds (M4, 2026-12-24: "Needs at least 0 minutes").
+                    const inSeconds = !!why && (why.limit < 60 || why.limit % 60 !== 0);
+                    const hint = !why ? tip : why.reason === 'too-long' ? (inSeconds ? w.t('video.categoryTooLongSeconds', { seconds: Math.round(why.limit) }) : w.t('video.categoryTooLong', { minutes: why.limit / 60 })) : inSeconds ? w.t('video.categoryTooShortSeconds', { seconds: Math.round(why.limit) }) : w.t('video.categoryTooShort', { minutes: why.limit / 60 });
                     return { value: f, label: formatName(w, f), disabled: !!why, hint };
                   })}
                 />

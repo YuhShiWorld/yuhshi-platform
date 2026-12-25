@@ -366,4 +366,7 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "music.partnerNote": "مقطوعات الشركاء مسموح بها لفيديوك في YuhShi ولحفظه على هاتفك ولشاشة المشاركة. لا تُنشر الفيديوهات التي فيها موسيقى مباشرة على منصات أخرى أبدًا.",
   "music.creditNote": "يظهر اسمها و{credit} مع فيديوك.",
   "music.inVideo": "الموسيقى",
+  // A category's length limit under a minute, said in seconds.
+  "video.categoryTooShortSeconds": "يحتاج {seconds} ثانية على الأقل",
+  "video.categoryTooLongSeconds": "حتى {seconds} ثانية فقط",
 };

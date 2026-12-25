@@ -369,6 +369,15 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     set({ enhance: extra });
   }
 
+  // Enhance chosen on the ＋ camera's rail (M4, 2026-12-24: it did nothing): measured once YuhEdit has the video, so it
+  // opens with Enhance on and can be taken off here like any change.
+  const enhanceAsked = useRef(preset?.enhance === true);
+  useEffect(() => {
+    if (!enhanceAsked.current || !e || !info || !engine.current || enhancing) return;
+    enhanceAsked.current = false;
+    if (!e.enhance) void toggleEnhance();
+  }, [e, info]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function done() {
     if (!e || !read || typeof read === 'string') return;
     const fitted = fitToLimit(e);

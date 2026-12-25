@@ -135,6 +135,8 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
   const [confirm, setConfirm] = useState<null | 'withdraw' | 'remove'>(null);
   // Cutting a YuhGlint or YuhYarn (open build list B8): only for people shown clearly in it.
   const [cutting, setCutting] = useState<null | { format: 'glints' | 'yarns'; seconds: number | null; from: number; share: number | null }>(null);
+  // YuhEdit is drawn in the app's page, so this window steps aside while it is open (M4, 2026-12-24), as YuhDuet's does.
+  const [editing, setEditing] = useState(false);
   const stopCut = useRef<AbortController | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
@@ -214,7 +216,8 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
     const format = cutting.format;
     setCutting(null);
     // Then YuhEdit and YuhStudio, like every video (rule "yuhstudio"), labelled with this drop.
-    const edited = await editVideo(made.blob);
+    setEditing(true);
+    const edited = await editVideo(made.blob).finally(() => setEditing(false));
     if (!edited) return;
     const blob = edited === 'as-chosen' ? made.blob : edited.blob;
     preparePost({ format, parts: [blob], type: edited === 'as-chosen' ? made.type : 'video/mp4', seconds: edited === 'as-chosen' ? made.seconds : edited.seconds, caption: drop?.title ?? '', topic: null, hashtags: [], clipIds: [], draftId: null, fromDrop: id, ...(edited !== 'as-chosen' && edited.music ? { music: true, ...(edited.musicTrack ? { musicTrack: edited.musicTrack } : {}) } : {}) });
@@ -222,7 +225,7 @@ export function DropPlayer({ id, onClose }: { id: string; onClose: () => void })
     requestCreate(format, null, null, { post: true });
   };
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible={!editing} animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <KeyboardRoom style={{ flex: 1, backgroundColor: cinema.background }}>
         <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, gap: space.sm }} testID="drop-player">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>

@@ -353,4 +353,7 @@ export const m2En = {
   "music.partnerNote": "Tracks from partners are cleared for your video in YuhShi, for saving it to your phone and for your share screen. Videos with music are never posted straight to other platforms.",
   "music.creditNote": "Its name and {credit} show with your video.",
   "music.inVideo": "Music",
+  // A category's length limit under a minute, said in seconds.
+  "video.categoryTooShortSeconds": "Needs at least {seconds} seconds",
+  "video.categoryTooLongSeconds": "Only up to {seconds} seconds",
 } as const;
