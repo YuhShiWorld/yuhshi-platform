@@ -882,6 +882,15 @@ SCREEN_CHECK = r"""
   if (self && self.style.objectFit !== 'contain') problems.push('your shown screen is cropped in your own picture');
   const r = line.getBoundingClientRect();
   if (r.left < 0 || r.right > innerWidth + 1) problems.push('the screen line runs off the screen');
+  const words = q('call-screen-words'), stop = q('call-screen-stop');
+  if (words && stop) {
+    const a = words.getBoundingClientRect(), b = stop.getBoundingClientRect();
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) problems.push('Stop overlaps the screen line');
+    for (const el of [words, stop]) if (el.scrollWidth > el.clientWidth + 2) problems.push(`${el === stop ? 'Stop' : 'the screen line'} is cut`);
+    // Stop's word is one short line: broken over lines it can no longer be read at a glance.
+    if (b.height > 2.6 * a.height / Math.max(1, Math.round(a.height / b.height)) && b.width < 90) problems.push('Stop is squeezed');
+    if (b.right > innerWidth + 1 || b.left < -1) problems.push('Stop runs off the screen');
+  }
   return problems;
 }
 """
