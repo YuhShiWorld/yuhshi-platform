@@ -73,6 +73,8 @@
     "./link-previews": "./src/link-previews.ts",
     "./all-places": "./src/all-places.ts",
     "./billing": "./src/billing.ts",
+    "./kept-files": "./src/kept-files.ts",
+    "./gift-pass": "./src/gift-pass.ts",
     "./learn": "./src/learn.ts",
     "./explore": "./src/explore.ts",
     "./business": "./src/business.ts",

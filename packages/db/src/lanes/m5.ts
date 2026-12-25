@@ -1210,4 +1210,27 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAddon Storage and YuhAddon Gift Pass (registers/kept-files.v1.json, registers/gift-pass.v1.json): how big a kept
+    // replay or recording is, and every YuhPass given to someone else.
+    id: 'm5_025_storage_and_gift_pass',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN replay_bytes bigint;
+      ALTER TABLE yuh_events ADD COLUMN recording_bytes bigint;
+      CREATE TABLE gift_passes (
+        order_id     text        PRIMARY KEY REFERENCES pay_orders (id),
+        giver_id     text        NOT NULL REFERENCES users (id),
+        receiver_id  text        NOT NULL REFERENCES users (id),
+        tier         text        NOT NULL CHECK (tier IN ('plus', 'pro', 'max')),
+        period       text        NOT NULL CHECK (period IN ('monthly', 'yearly')),
+        state        text        NOT NULL CHECK (state IN ('waiting', 'used', 'no', 'back')),
+        at           timestamptz NOT NULL,
+        open_until   timestamptz NOT NULL,
+        ended_at     timestamptz
+      );
+      CREATE INDEX gift_passes_giver ON gift_passes (giver_id, at);
+      CREATE INDEX gift_passes_receiver ON gift_passes (receiver_id, at);
+      CREATE INDEX gift_passes_waiting ON gift_passes (open_until) WHERE state = 'waiting';
+    `,
+  },
 ];

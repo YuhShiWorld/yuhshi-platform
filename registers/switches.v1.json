@@ -367,7 +367,7 @@
   {
    "id": "yuhpass",
    "name": "YuhPass",
-   "what": "Buying a YuhPass plan. Off: running plans go on until their paid day.",
+   "what": "Buying a YuhPass plan, for yourself or as a Gift Pass, and more storage. Off: what is paid goes on until its paid day.",
    "places": true,
    "on": true,
    "screens": [
@@ -375,7 +375,9 @@
    ],
    "stops": [],
    "kinds": [
-    "plan"
+    "plan",
+    "storage",
+    "gift-pass"
    ]
   },
   {

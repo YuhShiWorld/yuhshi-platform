@@ -2299,6 +2299,44 @@
    "path": "/profile/cart"
   },
   {
+   "id": "profile.kept",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Your storage"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/storage"
+  },
+  {
+   "id": "profile.gift-pass",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Gift Pass"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gift-pass"
+  },
+  {
    "id": "profile.receipts",
    "kind": "screen",
    "tab": "profile",

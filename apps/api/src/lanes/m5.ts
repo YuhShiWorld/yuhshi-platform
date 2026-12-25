@@ -32,10 +32,12 @@ import { yuhdevModule } from '../modules/yuhdev';
 import { sweepDev } from '../yuhdev';
 import { shopsModule } from '../modules/shops';
 import { companyPagesModule } from '../modules/company-pages';
+import { extrasModule } from '../modules/extras';
+import { sweepGiftPasses } from '../gift-pass';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule],
   jobs: [
     // YuhDev: money that was used is booked as used.
     { name: 'yuhdev', every: 60 * 60_000, run: sweepDev },
@@ -55,6 +57,8 @@ export const m5: Lane = {
     { name: 'pay-claims', every: 60 * 60_000, run: sweepClaims },
     // YuhGifts paid with money reach their receivers when the safety hold is over.
     { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
+    // Gift Passes nobody used in time: the money goes back.
+    { name: 'gift-passes', every: 60 * 60_000, run: sweepGiftPasses },
     // Tickets of events that happened, and the money back for those that didn't.
     { name: 'pay-tickets', every: 60_000, run: sweepTickets },
     // Event recordings: fetched, checked, and removed after their days.

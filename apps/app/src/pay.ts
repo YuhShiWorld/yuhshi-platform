@@ -25,6 +25,8 @@ export type Price = {
   id: string;
   /** Left out, with a `note` saying why, when they have it already and there is nothing more to buy. */
   title?: string;
+  /** What kind it is, in the thing's own words (a Gift Pass: which plan, for whom). */
+  option?: string;
   amountMinor?: number;
   /** The money of the country on their account; every amount here is in it. */
   currency?: string;
