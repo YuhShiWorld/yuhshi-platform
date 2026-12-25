@@ -2003,7 +2003,6 @@ export const migrations: Array<{ id: string; sql: string }> = [
   ...m3Migrations,
   ...m4Migrations,
   ...m5Migrations,
-  ...noticeMigrations,
   // M's own, after everything it reads.
   {
     id: 'm_001_yuhcheck',
@@ -2078,6 +2077,7 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE search_told (url text PRIMARY KEY, changed text NOT NULL);
     `,
   },
+  ...noticeMigrations,
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

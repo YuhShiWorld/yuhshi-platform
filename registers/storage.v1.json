@@ -822,6 +822,8 @@
   }
  ],
  "changes": [
+  {"date": "2026-12-25", "items": ["yuh_sounds"], "change": {"en": "Added: your own alert sounds, what rings for each group, and the last ten that rang. On this device only: YuhShi never receives a sound. Cleared when you sign out."}},
+  {"date": "2026-12-25", "items": ["yuh_prefs"], "change": {"en": "Added to your settings on this device: on how many days YuhShi was useful to you, up to when installing it is offered, and when you said Not now. Never sent."}},
   {
    "date": "2026-12-24",
    "items": [

@@ -107,7 +107,7 @@ export function Sounds() {
   const say = note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="tones-note">{note}</Text> : null;
   const add = own ? (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-      <Button size="sm" variant="secondary" icon="audio" label={w.t('tones.pick')} loading={reading} onPress={() => void pick()} testID="tones-pick" />
+      <Button size="sm" variant="secondary" icon="sound" label={w.t('tones.pick')} loading={reading} onPress={() => void pick()} testID="tones-pick" />
       <Record onStart={room} onNote={setNote} onDone={(b) => void open(b, w.t('tone.new'))} />
     </View>
   ) : <Text variant="body.secondary" tone="secondary" testID="tones-phone">{w.t('tones.phoneSoon')}</Text>;
@@ -155,9 +155,11 @@ export function Sounds() {
         <View style={{ gap: space.lg, paddingBottom: space.md }}>
           {say}
           <Choice flush layout="full" order={{ fixed: 'scale' }} label={w.t('tones.basic')} options={(['device', 'vibrate', 'silent'] as const).map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))} value={value} onChange={(v) => group && choose(group, v)} testID="tones-basic" />
+          {sounds?.length ? <Text variant="label.control" aria-hidden>{w.t('tones.yours')}</Text> : null}
           {sounds?.length ? <Choice flush layout="full" label={w.t('tones.yours')} options={sounds.map((s) => ({ value: `own:${s.id}`, label: s.name }))} value={value} onChange={(v) => group && choose(group, v)} testID="tones-mine" /> : null}
           {mine ? <Button size="sm" variant="secondary" icon="edit" label={w.t('tones.edit', { sound: mine.name })} onPress={() => void edit(mine)} testID="tones-edit" /> : null}
           {add}
+          <Text variant="label.control" aria-hidden>{w.t('tones.yuhshi')}</Text>
           <Choice flush layout="full" label={w.t('tones.yuhshi')} options={YUHSHI_SOUNDS.map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))} value={value} onChange={(v) => group && choose(group, v)} testID="tones-ours" />
         </View>
       </AppSheet>
@@ -206,5 +208,5 @@ function Record({ onStart, onNote, onDone }: { onStart: () => boolean; onNote: (
   useEffect(() => {
     if (long) void stop();
   }, [long, stop]);
-  return <Button size="sm" variant="secondary" selected={on} icon="audio-postcard" label={w.t(on ? 'tones.recording' : 'tones.record')} onPress={() => void (on ? stop() : start())} testID="tones-record" />;
+  return <Button size="sm" variant="secondary" selected={on} icon="audio" label={w.t(on ? 'tones.recording' : 'tones.record')} onPress={() => void (on ? stop() : start())} testID="tones-record" />;
 }

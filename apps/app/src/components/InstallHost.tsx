@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { deviceFacts, installNow, installWay, onInstall, type InstallWay } from '../install';
 import { onUseful, usePopUp } from '../popups';
 import { AppSheet } from './AppSheet';
+import { useWide } from './Chrome';
 import { QrCode } from './QrCode';
 
 declare module '../settings' {
@@ -60,6 +61,8 @@ export function InstallHost() {
 
 function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }) {
   const { w, setPrefs, lite: liteNow } = useApp();
+  // The code for a phone is for people at a computer, never on the phone itself.
+  const wide = useWide();
   const [kind, setKind] = useState<'full' | 'lite' | null>(null);
   const [steps, setSteps] = useState(false);
   const [done, setDone] = useState(way === 'here');
@@ -99,7 +102,7 @@ function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }
             <Button variant="ghost" size="sm" label={w.t(`install.other.${other}`)} onPress={() => void go(other)} testID="install-other" />
           </>
         )}
-        {way === 'none' || way === 'mac' || (way === 'button' && typeof navigator !== 'undefined' && !/Android/.test(navigator.userAgent)) ? (
+        {wide && (way === 'none' || way === 'mac' || way === 'button') ? (
           <View style={{ gap: space.sm, alignItems: 'flex-start' }} testID="install-qr">
             <Text variant="label.control">{w.t('install.qr')}</Text>
             <Text variant="body.secondary" tone="secondary">{w.t('install.qrBody')}</Text>

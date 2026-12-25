@@ -40,7 +40,7 @@ describe('the code', () => {
     [/getUserMedia/, ['apps/app/src/media-door.ts', 'apps/app/src/media-door.native.ts']],
     [/requestCameraPermissionsAsync/, ['apps/app/src/media-door.native.ts', 'apps/app/src/photograph.ts']],
     [/requestMicrophonePermissionsAsync/, ['apps/app/src/media-door.native.ts']],
-    [/requestRecordingPermissionsAsync/, ['apps/app/src/create/video/Sound.tsx', 'apps/app/src/screens/Names.tsx']],
+    [/requestRecordingPermissionsAsync/, ['apps/app/src/create/video/Sound.tsx', 'apps/app/src/screens/Names.tsx', 'apps/app/src/screens/Sounds.tsx']],
     [/Notification\.requestPermission|Notifications\.requestPermissionsAsync/, ['apps/app/src/push.ts', 'apps/app/src/push.native.ts']],
     [/MediaLibrary\.requestPermissionsAsync/, ['apps/app/src/save/save.native.tsx']],
     [/storage\??\.persist\??\./, ['apps/app/src/media-door.ts']],

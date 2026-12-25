@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { notice, type NoticeGroup } from '@yuhshi/registers/notice';
 import { parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Choice, Slider, Text, TextField, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Check, ChipTabs, Choice, Slider, Text, TextField, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { applyTonePreset, beats, cutTo, renderTone, shape, soundsAlike, TONE_PRESETS, tonePresetOf, wav, wave, type ToneEdit, type TonePreset } from './edit';
@@ -111,10 +111,8 @@ export function ToneEditor({ draft, others, choices, onClose, onSaved }: { draft
         <Slider label={w.t('tone.start')} value={e.start} min={0} max={Math.max(OWN.minSeconds, seconds)} step={0.1} format={one} onChange={(v) => set(cutTo(e, 'start', v, seconds))} testID="tone-start" />
         <Slider label={w.t('tone.end')} value={e.end} min={0} max={Math.max(OWN.minSeconds, seconds)} step={0.1} format={one} onChange={(v) => set(cutTo(e, 'end', v, seconds))} testID="tone-end" />
         <View style={{ gap: space.sm }}>
-          <Text variant="label.control">{w.t('tone.ready')}</Text>
-          <View accessibilityRole="toolbar" accessibilityLabel={w.t('tone.ready')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {TONE_PRESETS.map((p: TonePreset) => <Button key={p} size="sm" variant="secondary" selected={preset === p} label={w.t(`tone.preset.${p}`)} onPress={() => set(applyTonePreset(e, p))} testID={`tone-preset-${p}`} />)}
-          </View>
+          <Text variant="label.control" aria-hidden>{w.t('tone.ready')}</Text>
+          <ChipTabs wrap label={w.t('tone.ready')} tabs={TONE_PRESETS.map((p) => ({ value: p, label: w.t(`tone.preset.${p}`) }))} value={preset} onChange={(p: TonePreset | null) => p && set(applyTonePreset(e, p))} testID="tone-preset" />
         </View>
         <Slider label={w.t('tone.volume')} value={e.volume} min={0} max={200} step={5} centre={100} format={(v) => w.number(v / 100, { style: 'percent' })} onChange={(v) => set({ ...e, volume: v })} testID="tone-volume" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
