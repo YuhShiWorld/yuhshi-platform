@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "source": "Master Blueprint A2 (Mutual Yes), A3 (Welcome Window), A5 (match preferences for comfort), B5 (modest and respectful modes) and E6 (trust ladder); owner, 2026-12-25: \"Build everything in order\". YuhHop has its own rules (registers/now.v1.json).",
+  "newUntil": {
+    "finished": 3,
+    "rule": "The Welcome Window: until someone has finished 3 YuhShis, theirs with people they are not connected to are words, photos, sound files and cards only."
+  },
+  "video": {
+    "open": "Between two people who are connected: a Mutual Yes, or a YuhShi they finished before that both said was good.",
+    "ask": "Between two people who are not connected, both past the Welcome Window: only in the YuhShi where both said yes to video. A yes can be taken back until a video is sent. Nobody is told about a no or that someone has not answered.",
+    "signed": "A video in sign language is a person's words, so it can always be sent. Where video is not open yet, it opens for the other person only when they tap it.",
+    "consent": "video"
+  },
+  "review": {
+    "rule": "A YuhShi between two people who are both new is read by a person at YuhShi, who can turn it into a safety report. Both people are told on the YuhShi itself before they write.",
+    "keepDays": 90,
+    "who": "Staff with the safety role; every look is recorded."
+  },
+  "comfort": {
+    "rule": "Chosen privately in Settings › Safety. Nobody else is ever told or shown any of it, and it is never used for ads or recommendations of people.",
+    "cover": "Photos and videos in YuhShis from people you are not connected to stay covered until you tap them.",
+    "modest": {
+      "what": "Leaves out videos that show a lot of skin, such as swimwear, in YuhVids and YuhHome. Nudity and sexual content are never allowed for anyone.",
+      "skinFrom": 0.3
+    },
+    "sameGender": {
+      "what": "Meet only people who describe their gender as you do, in YuhShis with someone new. Free for everyone. Both people must fit, so nobody is met against their own choice.",
+      "choices": ["woman", "man", "non-binary"],
+      "switch": "yuhshi-gender",
+      "status": "off in every country until counsel clears it there"
+    },
+    "skip": {
+      "what": "Subjects you would rather not be asked about. YuhShis that start from one are not matched with you, and it is not offered to you."
+    }
+  }
+}

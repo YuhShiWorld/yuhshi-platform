@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import type { Role } from '../Console';
-import { StatusTab, YuhCheckTab } from './m';
+import { FirstMeetingsTab, StatusTab, YuhCheckTab } from './m';
 import { m1 } from './m1';
 import { m2 } from './m2';
 import { m3 } from './m3';
@@ -20,4 +20,4 @@ export interface LaneTab {
   show: (announce: (words: string) => void) => ReactNode;
 }
 
-export const laneTabs: readonly LaneTab[] = [...m1, ...m2, ...m3, ...m4, ...m5, StatusTab, YuhCheckTab];
+export const laneTabs: readonly LaneTab[] = [...m1, ...m2, ...m3, ...m4, ...m5, FirstMeetingsTab, StatusTab, YuhCheckTab];

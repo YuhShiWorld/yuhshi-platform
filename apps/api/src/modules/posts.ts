@@ -34,6 +34,8 @@ import { linkable } from './links';
 import { askedNames, checkMentions, mentionHints } from './mentions';
 import { activeLimit, blockedEitherWay, resolvePerson, takingPart } from './safety';
 import type { OpResult } from './sync';
+import { meeting } from '@yuhshi/registers/meeting';
+import { comfort } from './meeting';
 import { scanVideoFile } from './videos';
 import { levelsFor, shownLevels } from './engagement';
 import { attach, attachable, attachmentsFor, dropCommentMedia, sweepUnsentCommentMedia } from './comment-media';
@@ -624,6 +626,8 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
     return false;
   };
   let labels: ImageLabel[] = [];
+  // The most skin any frame shows, for people who leave such videos out (registers/meeting.v1.json comfort.modest).
+  let skin: number | null = null;
   // Every copy is checked: a smaller copy is a separate file and could show something else.
   for (const c of [v.copies.main, v.copies.small]) {
     if (!c) continue;
@@ -633,7 +637,7 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
     try {
       const path = join(dir, 'in');
       if (!(await saveTo(ctx.files, c.key, path))) return later();
-      found = await scanVideoFile(scanner, path, c.type, c, longRunMs((await stat(path)).size));
+      found = await scanVideoFile(scanner, path, c.type, c, longRunMs((await stat(path)).size), (n) => (skin = Math.max(skin ?? 0, n)));
       // The thumbnail frame (YuhStudio) is made and scanned with the main copy, while it is on disk.
       if (found && c === v.copies.main && !v.copies.thumb) {
         const thumb = await makeThumbnail(ctx, scanner, v, path);
@@ -647,6 +651,7 @@ async function checkPost(ctx: AppContext, scanner: ImageScanner, v: Post): Promi
     const so = decidePhoto(labels).status;
     if (so === 'refused' || so === 'escalated') break;
   }
+  if (skin !== null) await ctx.db.query('UPDATE video_posts SET skin = $2 WHERE id = $1', [v.id, skin]);
   const now = ctx.now();
   const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now.toISOString() });
   const d = decidePhoto(labels);
@@ -1206,6 +1211,7 @@ export function postsModule(ctx: AppContext) {
       const formatsIn = format === 'glints' && shape ? ['glints', 'sagas'] : [format];
       const S = video.sets;
       const size = one ? 1 : (S.size as Record<string, number>)[format]!;
+      const { modest } = await comfort(ctx.db, userId);
       // seen: false leaves out what the viewer watched; true finds only that (the Similar line's fallback).
       const find = (seen: boolean) => ctx.db.query<Post & { seen_at?: string }>(
         `SELECT v.*${seen ? ', w.at AS seen_at' : ''},
@@ -1219,6 +1225,7 @@ export function postsModule(ctx: AppContext) {
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
             AND NOT ($2 = ANY(v.except_ids))
+            ${modest ? `AND coalesce(v.skin, 0) < ${meeting.comfort.modest.skinFrom}` : ''}
             AND ${DUET_SHOWN}
             -- A YuhYarn is a story: gone from everyone else 24 hours after posting (owner, 2026-12-08).
             AND (v.format <> 'yarns' OR v.posted_at > $6)

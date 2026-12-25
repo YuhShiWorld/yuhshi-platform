@@ -1,4 +1,3 @@
-import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -7,7 +6,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { countryPack, exchanges, languages, type ExchangeLength } from '@yuhshi/registers';
 import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Bridge, Button, Card, Check, Choice, Composer, DoingNow, IconButton, Row, Skeleton, SyncStatus, Text, TextField, threadHue, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
+import { Avatar, Banner, Bridge, Button, Card, Check, Choice, Composer, DoingNow, FusionArt, IconButton, Row, Skeleton, SyncStatus, Text, TextField, threadHue, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
 import { doingWords, signWords } from '../chat-signs';
 import { useTellTurnDoing, useTurnNow, type TurnSign } from '../turn-signs';
 import { Picker } from '../components/Picker';
@@ -16,15 +15,18 @@ import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PREVIEW } from '../settings';
 import { TabHome } from './TabHome';
-import { SafeReminder } from '../components/SafeReminder';
 import type { Level } from '../even-volume';
 import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
 import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnSound, TurnVideo, VideoButton, type AssetRef, type StartRef } from '../components/TurnMedia';
 import { isolate } from '../text-breaks';
+import { Covered, useComfort, VideoYes } from '../components/Comfort';
+import type { VideoStep } from '@yuhshi/registers/meeting';
 import { MomentCard } from '../components/MomentCard';
 import { SwapGame, SwapNote, type SwapRound } from '../components/SwapGame';
 import { TurnWing, type Wing } from '../components/TurnWing';
+import { usePassport } from '../passport';
+import { openMoment } from '../passport-bus';
 import type { Navigate } from './Shell';
 
 /**
@@ -47,6 +49,11 @@ export interface ExchangeView {
   keepInTouch: { mine: boolean; mutual: boolean };
   feedbackGiven?: boolean;
   games?: SwapRound[];
+  /** First meetings (registers/meeting.v1.json). */
+  videoStep?: VideoStep;
+  firstMeeting?: boolean;
+  /** You chose that what they send stays covered until you tap it. */
+  covered?: boolean;
 }
 type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
@@ -175,6 +182,7 @@ function StartForm({ nav }: { nav: Navigate }) {
   const [prompt, setPrompt] = useState<string>('none');
   const [friends, setFriends] = useState<Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>>([]);
   const [friend, setFriend] = useState<string | null>(null);
+  const skip = useComfort().data?.comfort.skip ?? [];
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   useEffect(() => {
     void session.api.get<{ friends: typeof friends }>('/v1/friends').then((r) => r.ok && setFriends(r.data.friends));
@@ -237,7 +245,7 @@ function StartForm({ nav }: { nav: Navigate }) {
             value={prompt}
             onChange={setPrompt}
             testID="yuhshi-prompt"
-            options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
+            options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.filter((p) => !skip.includes(p.id)).map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
           />
           <Button fullWidth label={w.t('yuhshi.ask')} disabled={(meet === 'passport-friends' && !friend) || (meet === 'shared-language' && !snap.me?.languages?.length)} onPress={() => void ask()} testID="yuhshi-ask" />
         </View>
@@ -261,6 +269,14 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const [voice, setVoice] = useState<string | null>(null);
   const [video, setVideo] = useState<string | null>(null);
   const [signed, setSigned] = useState(false);
+  // Your yes to video, shown at once; what YuhShi says next decides.
+  const [saidVideo, setSaidVideo] = useState<{ yes: boolean; from: VideoStep } | null>(null);
+  const asIs = x.videoStep ?? 'open';
+  const step: VideoStep = saidVideo && saidVideo.from === asIs ? (saidVideo.yes ? (asIs === 'asked' ? 'open' : 'waiting') : 'ask') : asIs;
+  const sayVideo = (yes: boolean) => {
+    setSaidVideo({ yes, from: asIs });
+    void op(yes ? 'consent.given' : 'consent.withdrawn', { about: 'video', exchangeId: x.id });
+  };
   const who = nameOf(x.partner);
   const where = x.partner?.country ? w.country(x.partner.country) : '';
   const op = (type: string, payload: Record<string, unknown> = {}) => session.queue(type, x.id, payload, 'essential');
@@ -301,12 +317,13 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
     setRemoving(null);
   }
 
-  function send(step: 'share' | 'try') {
+  function send(turn: 'share' | 'try') {
     if (!words.trim() && !card && !photo && !voice && !video) return setProblem(w.t('yuhshi.sendFirst'));
+    if (video && !signed && step !== 'open') return setProblem(w.t('meet.videoWaits'));
     setProblem(null);
-    const payload = { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) };
+    const payload = { step: turn, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) };
     const keep = { words, card, photo, voice, video, signed };
-    setSent(step);
+    setSent(turn);
     setWords('');
     setCard(null);
     setPhoto(null);
@@ -392,6 +409,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             <SwapNote x={x} by={t.by} step={t.step} who={who} />
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
             {t.photo ? (
+              <Covered on={t.by === 'them' && t.photo.status === 'shown' && Boolean(x.covered)} what="photo" testID={`covered-${t.photo.id}`}>
               <TurnPhoto
                 exchangeId={x.id}
                 photo={t.photo}
@@ -399,6 +417,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 canSave={t.by === 'me' || Boolean(t.saveOk)}
                 username={t.by === 'me' ? (snap.me?.username ?? null) : (x.partner?.username ?? null)}
               />
+              </Covered>
             ) : null}
             {t.by === 'me' && (t.photo || t.video) ? (
               <Check
@@ -411,6 +430,8 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             ) : null}
             {t.voice ? <TurnSound exchangeId={x.id} id={t.voice.id} seconds={t.voice.seconds ?? null} loudness={t.voice.loudness ?? null} /> : null}
             {t.video ? (
+              // A signed video may come before video is open: it plays only when its reader wants it.
+              <Covered on={t.by === 'them' && t.video.status === 'shown' && (Boolean(x.covered) || (Boolean(t.video.signed) && step !== 'open'))} what={t.video.signed ? 'signed' : 'video'} testID={`covered-${t.video.id}`}>
               <TurnVideo
                 exchangeId={x.id}
                 video={t.video}
@@ -421,6 +442,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 username={snap.me?.username ?? null}
                 codes={(x.role === 'asker' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
               />
+              </Covered>
             ) : null}
             <TurnWing x={x} by={t.by} step={t.step} wing={t.wing ?? null} who={who} />
             {t.by === 'me' ? (
@@ -460,8 +482,10 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             <Avatar name={who} size={parts.signs.face as never} hue={hue} />
           </DoingNow>
         ) : null}
+        {x.firstMeeting && x.status === 'active' ? <Text variant="meta.footnote" tone="secondary" testID={`first-meeting-${x.id}`}>{w.t('meet.first')}</Text> : null}
+        {x.status === 'active' && x.partner ? <VideoYes step={step} who={who} wanted={Boolean(video) && !signed} onSay={sayVideo} /> : null}
         {x.status === 'active' && next ? (
-          <SwapGame x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
+          <SwapGame noVideo={step !== 'open'} x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
           <TurnComposer
             x={x}
             next={next}
@@ -489,7 +513,9 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         {x.status === 'active' && !next ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.waiting')}</Text> : null}
         {x.status === 'completed' ? (
           <View style={{ gap: space.md }}>
+            <FusionMoment id={x.id} nav={nav} />
             <Text variant="body.primary">{w.t('yuhshi.done', { country: where })}</Text>
+            <FeedbackBox x={x} nav={nav} />
             <MomentCard x={x} />
             <Text variant="body.secondary" tone="secondary">
               {x.keepInTouch.mutual ? w.t('yuhshi.keepMutual') : x.keepInTouch.mine ? w.t('yuhshi.keepMine') : w.t('yuhshi.keepHint')}
@@ -501,7 +527,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             )}
           </View>
         ) : null}
-        {x.status === 'completed' || (x.status === 'expired' && x.turns.length > 0) ? <FeedbackBox x={x} nav={nav} /> : null}
+        {x.status === 'expired' && x.turns.length > 0 ? <FeedbackBox x={x} nav={nav} /> : null}
         {x.status === 'expired' ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.expired')}</Text> : null}
         {x.status === 'ended' || x.status === 'unavailable' ? <Text variant="body.secondary" tone="secondary">{w.t(x.status === 'ended' ? 'yuhshi.ended' : 'yuhshi.unavailable')}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
@@ -674,46 +700,21 @@ function TurnComposer(p: {
   );
 }
 
-/** Stamps grouped by country, in the order each country was first stamped. */
-function byCountry<T extends { country: string }>(stamps: T[]): Array<[string, T[]]> {
-  const m = new Map<string, T[]>();
-  for (const s of stamps) m.set(s.country, [...(m.get(s.country) ?? []), s]);
-  return [...m];
-}
+/** Fusion Moments that have already opened on this device, so one celebrates once. */
+const celebrated = new Set<string>();
 
-/** The World tab: your passport. One stamp per country, never ranked, never shown to others as a count. */
-export function WorldHome({ nav }: { nav: Navigate }) {
-  const { w, session } = useApp();
-  const reminder = <SafeReminder where="notify" onOpen={() => nav.open('settings.security')} />;
-  const { data: stamps, failed, again } = useLoaded(useCallback(() => session.api.get<{ stamps: Array<{ country: string; kind: string; awardedAt: string }> }>('/v1/passport'), [session]), (d) => d.stamps);
-  if (stamps && stamps.length === 0) return <TabHome tab="world" top={reminder} />;
+/** The Fusion Moment of a finished YuhShi (registers/passport.v1.json): both people's colours become one; a tap opens it in YuhPassport. */
+function FusionMoment({ id, nav }: { id: string; nav: Navigate }) {
+  const { w } = useApp();
+  const m = usePassport().data?.moments.find((x) => x.id === id);
+  const [fresh] = useState(() => !celebrated.has(id));
+  useEffect(() => void (m && celebrated.add(id)), [m, id]);
+  if (!m) return null;
   return (
-    <Page testID="passport">
-      {reminder}
-      <Section title={w.t('passport.title')} hint={w.t('passport.hint')}>
-        {failed ? (
-          <Padded><CouldntLoad onRetry={again} testID="passport-problem" /></Padded>
-        ) : stamps === null ? (
-          <View style={{ paddingVertical: space.md }}>
-            <Skeleton shape="list" />
-          </View>
-        ) : (
-          // One row per country: how each stamp was earned (a YuhShi, a YuhHop or a YuhGo call), each with its date.
-          byCountry(stamps).map(([country, list]) => (
-            <Padded key={country}>
-              <View style={{ paddingVertical: space.md, gap: space.xxs }} testID={`stamp-${country}`}>
-                <Text variant="body.primary">{w.country(country)}</Text>
-                {list.map((s) => (
-                  <Text key={s.kind} variant="body.secondary" tone="secondary" testID={`stamp-${country}-${s.kind}`}>
-                    {w.t('passport.stamp', { how: isolate(w.t(`passport.kind.${s.kind}` as WordKey)), date: isolate(w.date(s.awardedAt)) })}
-                  </Text>
-                ))}
-              </View>
-            </Padded>
-          ))
-        )}
-      </Section>
-    </Page>
+    <View style={{ alignItems: 'center', gap: space.sm }} testID={`fusion-${id}`}>
+      <FusionArt id={id} hues={m.hues} size={parts.passportPage.stampBig} fresh={fresh && Date.now() - Date.parse(m.at) < 3_600_000} label={w.t('passport.momentSaid', { name: isolate(m.name ?? w.t('passport.someone')) })} />
+      <Button size="sm" variant="secondary" icon="passport" label={w.t('passport.openMoment')} onPress={() => openMoment(nav, id)} testID={`fusion-open-${id}`} />
+    </View>
   );
 }
 

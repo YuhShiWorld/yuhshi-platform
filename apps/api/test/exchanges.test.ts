@@ -140,7 +140,12 @@ describe('a YuhShi (W6.1)', () => {
     expect(await op(ama.sessionToken, 'exchange.turn', a, { step: 'try', card: 'amazing' })).toMatchObject({ state: 'delivered' });
     expect((await mine(ama.sessionToken))[0]).toMatchObject({ status: 'completed', next: null });
 
-    // Stamps: the other person's country, server-made, once.
+    // Stamps: the other person's country, server-made, once, and only when both have privately said it was good (E5).
+    const stampsOf = async (t: string) => (await app.inject({ method: 'GET', url: '/v1/passport', headers: auth(t) })).json().stamps;
+    expect(await stampsOf(ama.sessionToken)).toEqual([]);
+    expect(await op(ama.sessionToken, 'exchange.feedback', ama.userId, { exchangeId: a, choices: ['enjoyed'] })).toMatchObject({ state: 'delivered' });
+    expect(await stampsOf(ama.sessionToken)).toEqual([]);
+    expect(await op(ana.sessionToken, 'exchange.feedback', ana.userId, { exchangeId: a, choices: ['learned', 'respectful'] })).toMatchObject({ state: 'delivered' });
     const passport = (await app.inject({ method: 'GET', url: '/v1/passport', headers: auth(ama.sessionToken) })).json();
     expect(passport.stamps).toEqual([{ country: 'BR', kind: 'cultural-exchange', awardedAt: expect.any(String) }]);
     expect((await app.inject({ method: 'GET', url: '/v1/passport', headers: auth(ana.sessionToken) })).json().stamps[0].country).toBe('NG');
@@ -381,6 +386,8 @@ describe('exchange-turn rules and notifications (owner, 2026-12-09)', () => {
     await op(ana.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Bom dia is ours.' });
     await op(ama.sessionToken, 'exchange.turn', a, { step: 'try', words: 'Bom dia!' });
     expect((await turn(ama.sessionToken, 'try', { action: 'remove' })).json().message).toContain('finished');
+    await op(ama.sessionToken, 'exchange.feedback', ama.userId, { exchangeId: a, choices: ['enjoyed'] });
+    await op(ana.sessionToken, 'exchange.feedback', ana.userId, { exchangeId: a, choices: ['enjoyed'] });
     const stamps = (await app.inject({ url: '/v1/notifications', headers: auth(ama.sessionToken) })).json().items.map((i: { kind: string }) => i.kind);
     expect(stamps).toContain('stamp');
   });
@@ -448,5 +455,83 @@ describe('message signs in YuhTurns (registers/chat.v1.json signs; M2)', () => {
     await op(ana.sessionToken, 'block.added', newId('block'), { userId: ama.userId });
     expect((await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(ana.sessionToken) })).json()).toMatchObject({ doing: null, sign: null });
     expect((await app.inject({ url: `/v1/exchanges/${a}/now`, headers: auth(ama.sessionToken) })).json()).toMatchObject({ doing: null, sign: null });
+  });
+});
+
+describe('YuhPassport (registers/passport.v1.json)', () => {
+  const passport = async (t: string) => (await app.inject({ method: 'GET', url: '/v1/passport', headers: auth(t) })).json() as Record<string, any>;
+  const card = (t: string, id: string, payload: Record<string, unknown>) => app.inject({ method: 'POST', url: `/v1/passport/moments/${id}/card`, headers: auth(t), payload });
+  async function finished() {
+    const { ama, ana, a } = await paired();
+    await op(ama.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Ẹ káàárọ̀' });
+    await op(ana.sessionToken, 'exchange.turn', a, { step: 'try', words: 'Ẹ káàárọ̀!' });
+    await op(ana.sessionToken, 'exchange.turn', a, { step: 'share', words: 'Bom dia' });
+    await op(ama.sessionToken, 'exchange.turn', a, { step: 'try', words: 'Bom dia!' });
+    return { ama, ana, a };
+  }
+  const say = (who: { sessionToken: string; userId: string }, a: string, choices: string[]) => op(who.sessionToken, 'exchange.feedback', who.userId, { exchangeId: a, choices });
+
+  it('gives no stamp, and says nothing, when one of them was uncomfortable or has not answered', async () => {
+    const { ama, ana, a } = await finished();
+    await say(ama, a, ['enjoyed']);
+    await say(ana, a, ['enjoyed', 'uncomfortable']);
+    for (const p of [ama, ana]) expect((await passport(p.sessionToken)).stamps).toEqual([]);
+    const mineNow = JSON.stringify([await passport(ama.sessionToken), await mine(ama.sessionToken)]);
+    expect(mineNow).not.toContain('uncomfortable');
+    // The Fusion Moment is there all the same: it was made together.
+    expect((await passport(ama.sessionToken)).moments).toHaveLength(1);
+  });
+
+  it('keeps one Fusion Moment for both, each seeing their own side first; a block takes the name and the card, never the drawing', async () => {
+    const { ama, ana, a } = await finished();
+    const [one] = (await passport(ama.sessionToken)).moments;
+    const [two] = (await passport(ana.sessionToken)).moments;
+    expect(one).toMatchObject({ id: a, countries: ['NG', 'BR'], name: 'ana.souza', card: { possible: true, word: null } });
+    expect(two).toMatchObject({ id: a, countries: ['BR', 'NG'], name: 'ama.mensah' });
+    expect(two.hues).toEqual([...one.hues].reverse());
+    await card(ama.sessionToken, a, { word: 'Bom dia' });
+    await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [ana.userId, ama.userId, clock.toISOString()]);
+    expect((await passport(ama.sessionToken)).moments[0]).toMatchObject({ id: a, name: null, card: { possible: false, word: null, both: false } });
+    expect((await card(ama.sessionToken, a, { yes: true })).statusCode).toBe(404);
+    // Taking a yes back always works.
+    expect((await card(ama.sessionToken, a, { yes: false })).statusCode).toBe(200);
+  });
+
+  it('a Fusion Card needs both people’s yes to the finished card, and a new word asks again', async () => {
+    const { ama, ana, a } = await finished();
+    const kinds = async (t: string) => ((await app.inject({ url: '/v1/notifications', headers: auth(t) })).json().items as Array<{ kind: string }>).map((i) => i.kind);
+    expect((await card(ana.sessionToken, a, { yes: true })).statusCode).toBe(422);
+    expect((await card(ama.sessionToken, a, { word: '' })).json()).toMatchObject({ field: 'word' });
+    expect((await card(ama.sessionToken, a, { word: 'x'.repeat(25) })).json()).toMatchObject({ field: 'word' });
+    expect((await card(ama.sessionToken, a, { word: '+234 803 555 0199' })).json()).toMatchObject({ field: 'word' });
+    expect((await card(ama.sessionToken, a, { word: ' Bom   dia ' })).json().moment.card).toEqual({ possible: true, word: 'Bom dia', chosenBy: 'me', mine: true, both: false });
+    expect(await kinds(ana.sessionToken)).toContain('card-asked');
+    expect((await card(ana.sessionToken, a, { yes: true })).json().moment.card).toMatchObject({ chosenBy: 'them', mine: true, both: true });
+    expect(await kinds(ama.sessionToken)).toContain('card-agreed');
+    // Ana would rather have another word: it waits for Ama now.
+    expect((await card(ana.sessionToken, a, { word: 'Saudade' })).json().moment.card).toMatchObject({ word: 'Saudade', mine: true, both: false });
+    expect((await card(ama.sessionToken, a, { yes: true })).json().moment.card.both).toBe(true);
+    expect((await card(ana.sessionToken, a, { yes: false })).json().moment.card.both).toBe(false);
+    const kofi = await member('kofi@example.com', 'kofi.b');
+    expect((await card(kofi.sessionToken, a, { yes: true })).statusCode).toBe(404);
+  });
+
+  it('keeps a memory only for a place with a stamp, private and out of the log, and a cover that is yours', async () => {
+    const { ama, ana, a } = await finished();
+    const keep = (words: string, country = 'BR') => op(ama.sessionToken, 'passport.memory_kept', ama.userId, { country, words });
+    expect(await keep('Ana taught me Bom dia.')).toMatchObject({ state: 'failed', code: 'notFound' });
+    await say(ama, a, ['enjoyed']);
+    await say(ana, a, ['enjoyed']);
+    expect(await keep('Ana taught me Bom dia.')).toMatchObject({ state: 'delivered' });
+    expect(await keep('x'.repeat(501))).toMatchObject({ state: 'failed' });
+    expect((await passport(ama.sessionToken)).memories).toEqual({ BR: 'Ana taught me Bom dia.' });
+    expect(JSON.stringify(await passport(ana.sessionToken))).not.toContain('taught me');
+    expect(JSON.stringify(await readStream(db, ama.userId))).not.toContain('taught me');
+    await keep('');
+    expect((await passport(ama.sessionToken)).memories).toEqual({});
+    expect(await op(ama.sessionToken, 'passport.cover_set', ama.userId, { cover: 'coral' })).toMatchObject({ state: 'delivered' });
+    expect(await op(ama.sessionToken, 'passport.cover_set', ama.userId, { cover: 'dawn' })).toMatchObject({ state: 'failed' });
+    expect(await op(ama.sessionToken, 'passport.cover_set', ana.userId, { cover: 'teal' })).toMatchObject({ state: 'failed' });
+    expect(await passport(ama.sessionToken)).toMatchObject({ cover: 'coral', covers: ['plain', 'teal', 'coral', 'amber', 'blue', 'violet'] });
   });
 });

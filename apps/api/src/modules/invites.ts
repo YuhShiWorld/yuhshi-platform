@@ -26,7 +26,7 @@ async function openInvite(db: Db, code: string, now: Date): Promise<Invite | nul
   return v && (await joined(db, v.id)) < I.open.usesEach ? v : null;
 }
 /** The covers someone may use: YuhShi's plain one, and the thank-yous once a person they invited finished the age check. */
-async function thanked(db: Db, userId: string): Promise<boolean> {
+export async function thanked(db: Db, userId: string): Promise<boolean> {
   return (await db.query('SELECT 1 FROM invite_joins WHERE inviter_id = $1 AND checked_at IS NOT NULL LIMIT 1', [userId])).length > 0;
 }
 
