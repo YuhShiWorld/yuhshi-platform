@@ -13,12 +13,14 @@ import { useApp } from '../context';
 import { AssistFace } from './AssistFace';
 import { Padded } from './Chrome';
 import { setKnown } from './KeepUp';
+import { useOnce } from '../use-once';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
 const CHOICES = ['live-only', 'weekly', 'quiet'] as const;
 
 export function Quieter() {
   const { w, session, snap, prefs } = useApp();
+  const once = useOnce();
   const [person, setPerson] = useState<Person | null>(null);
   const [done, setDone] = useState<string | null>(null);
   useEffect(() => {
@@ -26,7 +28,7 @@ export function Quieter() {
   }, [session]);
   if (!person) return null;
   const name = person.displayName ?? (person.username ? `@${person.username}` : w.t('video.someone'));
-  const answer = async (p: (typeof CHOICES)[number] | null) => {
+  const answer = (p: (typeof CHOICES)[number] | null) => once('answer', async () => {
     if (p) {
       const r = await session.api.get<{ settings: { target: string; targetId: string; setting: KeepUpSetting }[] }>('/v1/me/keep-up-settings');
       if (!r.ok) return setDone(w.t('notifications.needsConnection'));
@@ -38,7 +40,7 @@ export function Quieter() {
     void session.api.post('/v1/me/keep-ups/quieter', {});
     if (!p) return setPerson(null);
     setDone(w.t('quieter.done', { name, what: w.t(`keepUpAlerts.${p}` as WordKey) }));
-  };
+  });
   return (
     <Padded>
       <View style={{ flexDirection: 'row', gap: space.sm, paddingVertical: space.md }} testID="quieter">

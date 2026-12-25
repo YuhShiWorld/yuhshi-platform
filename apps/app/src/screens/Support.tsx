@@ -28,6 +28,7 @@ import { useTaken } from '../use-taken';
 import { useWritingBar } from '../typing';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { useOnce } from '../use-once';
 
 const P = parts.chat;
 type W = ReturnType<typeof useApp>['w'];
@@ -154,6 +155,7 @@ function PhotoSlot({ photo, onPhoto }: { photo: string | null; onPhoto: (id: str
 
 export function SupportWrite({ nav }: { nav: Navigate }) {
   const { w, session, snap, lang, country, platform } = useApp();
+  const once = useOnce();
   const from = useTaken(startAsked, takeStart);
   const [about, setAbout] = useState<Asked>({ service: from.service ?? null, area: from.area ?? null, item: from.item ?? null });
   /** Their open conversations, and what YuhShi knows about already: said before they write it all again. */
@@ -175,7 +177,7 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
   const same = about.area ? had.cases.find((c) => c.state !== 'closed' && c.service === about.service && c.area === about.area && c.id !== from.follows) : undefined;
   const known = Boolean(about.area && had.known.includes(`${about.service}/${about.area}`));
   const mine = { device: platform.kind, language: lang, ...(country ? { country } : {}) };
-  const send = async () => {
+  const send = () => once('send', async () => {
     if (!about.service || !about.area) return setProblem(w.t('support.aboutChoose'));
     if (!words.trim() && !photo) return setProblem(w.t('support.words'));
     setBusy(true);
@@ -185,7 +187,7 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
     if (r.ok) return openCase(nav, r.data.id);
     if (r.kind === 'signed-out') return void session.ended();
     setProblem(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
-  };
+  });
   return (
     <Page testID="support-write-screen">
       <Padded>
@@ -227,6 +229,7 @@ export function SupportCase({ nav }: { nav: Navigate }) {
 
 function Conversation({ id, nav }: { id: string; nav: Navigate }) {
   const { w, session, snap, lang } = useApp();
+  const once = useOnce();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const [data, setData] = useState<Thread | null>(null);
@@ -313,32 +316,32 @@ function Conversation({ id, nav }: { id: string; nav: Navigate }) {
     if (r.data.urgent) setDanger(true);
     await load();
   };
-  const reopen = async () => {
+  const reopen = () => once('state', async () => {
     setProblem(null);
     const r = await session.api.post(`/v1/me/support/${id}/reopen`, {});
     if (!r.ok) setProblem(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
     await load();
-  };
-  const close = async (stars?: number, assist = false) => {
+  });
+  const close = (stars?: number, assist = false) => once(stars ? 'rate' : 'state', async () => {
     const r = await session.api.post(`/v1/me/support/${id}/close`, assist ? { solvedBy: 'assist' } : stars ? { stars } : {});
     if (r.ok && stars) setRated(true);
     if (!r.ok) setProblem(w.t('common.unreachable'));
     await load();
-  };
-  const act = async (what: 'other' | 'leave' | 'tell') => {
+  });
+  const act = (what: 'other' | 'leave' | 'tell') => once(what, async () => {
     setMore(false);
     setProblem(null);
     const r = await session.api.post(`/v1/me/support/${id}/${what}`, {});
     if (!r.ok) setProblem(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
     await load();
-  };
-  const sorted = async () => {
+  });
+  const sorted = () => once('about', async () => {
     if (!sort?.area) return;
     const r = await session.api.post(`/v1/me/support/${id}/about`, sort);
     setSort(null);
     if (!r.ok) setProblem(r.kind === 'offline' ? w.t('common.unreachable') : (r.message ?? w.t('common.somethingWrong')));
     await load();
-  };
+  });
   const bubble = (mine: boolean) => ({ maxWidth: P.bubbleShare, borderRadius: P.bubbleRadius, paddingHorizontal: P.bubbleInline, paddingVertical: P.bubbleBlock, backgroundColor: mine ? colors.selected.fill : colors.background.card, ...(mine ? {} : { borderWidth: borderWidth.hairline, borderColor: colors.border.subtle }) });
   const newestMine = data?.messages.filter((m) => m.mine).at(-1)?.id;
   const answered = data?.messages.some((m) => !m.mine);

@@ -72,6 +72,7 @@ import { yarnAdDue } from '@yuhshi/registers/ads';
 import { useAd, useOpenAd, useSeen, WhySheet } from '../components/AdSlot';
 import { YarnAdStage } from '../components/AdKinds';
 import { addToTrail, firstUnwatched, laterInRound, nextInRound, onYarnRequest, openYarns, previousInRound, readTrail, roundFrom, shortAgo, tapZone, textSeconds, upNextNow, yarnOrder, yarnQuery, yarnsAhead, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest, type YarnTrail } from '../yarns';
+import { useOnce } from '../use-once';
 
 const Y = parts.yarn;
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -96,6 +97,7 @@ export function YarnHost({ nav }: { nav: Navigate }) {
 
 export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; nav: Navigate; onClose: () => void }) {
   const { w, session, snap, prefs, setPrefs, platform, lite } = useApp();
+  const once = useOnce();
   const cinema = cinemaFor('dark');
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
@@ -578,7 +580,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   };
   const share = () => (item?.card ? void copyLink() : item && (item.saveable || mine) ? setSheet('share') : say(w.t('video.shareOffShort'), { said: w.t('video.shareOff', { name: who }), icon: 'rail-share' }));
 
-  const pausePerson = async () => {
+  const pausePerson = () => once('pause', async () => {
     if (!item?.creator) return;
     const id = item.creator.userId;
     const on = !paused.includes(id);
@@ -588,8 +590,8 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     setPaused(on ? [...paused, id] : paused.filter((p) => p !== id));
     say(w.t(on ? 'yarn.pausedShort' : 'yarn.resumedShort'), { said: w.t(on ? 'yarn.pausedSaid' : 'yarn.resumedSaid', { name: who }) });
     if (on) step(1, true);
-  };
-  const block = async () => {
+  });
+  const block = () => once('block', async () => {
     if (!item?.creator) return;
     setSheet(null);
     await session.queue('block.added', newId('block'), { userId: item.creator.userId });
@@ -601,7 +603,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
     const k = Math.min(place.person, rest.length - 1);
     setRound((r) => ({ ...r, order: r.order.length > 1 ? roundFrom(rest.length, k) : [k] }));
     setPlace({ person: k, at: firstUnwatched(rest[k]!.items) });
-  };
+  });
   const again = () => {
     if (!people) return;
     const first = round.order[0] ?? 0;
