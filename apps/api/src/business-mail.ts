@@ -41,6 +41,10 @@ export const businessFinders: Partial<Record<EmailId, Find>> = {
   'ad-question': async (db, a, b) =>
     (await db.query<{ user_id: string; org_id: string; name: string }>(
       `SELECT DISTINCT a.maker_id AS user_id, q.org_id, o.name FROM ad_asks q JOIN ads a ON a.id = q.ad_id JOIN orgs o ON o.id = q.org_id WHERE q.asked_at > $1 AND q.asked_at <= $2 AND q.answer IS NULL AND a.maker_id IS NOT NULL`, [iso(new Date(Date.parse(a) - 10 * MINUTE)), iso(new Date(Date.parse(b) - 10 * MINUTE))])).map((r) => ({ key: `${r.org_id}:${r.user_id}:${b.slice(0, 10)}`, user: r.user_id, said: { vars: { name: r.name } } })),
+  // Forms people sent from an ad: once a day at most, never who or how many, since what they gave stays in YuhAds.
+  'ad-lead': async (db, a, b) =>
+    (await db.query<{ user_id: string; org_id: string; name: string }>(
+      `SELECT DISTINCT a.maker_id AS user_id, l.org_id, o.name FROM ad_leads l JOIN ads a ON a.id = l.ad_id JOIN orgs o ON o.id = l.org_id WHERE l.at > $1 AND l.at <= $2 AND a.maker_id IS NOT NULL`, [a, b])).map((r) => ({ key: `${r.org_id}:${r.user_id}:${b.slice(0, 10)}`, user: r.user_id, said: { vars: { name: r.name } } })),
   // The week from Monday to Sunday, only when an ad was seen, to whoever made the ads and is still in the business.
   'ad-week': async (db, a, b) => {
     const monday = MONDAY + Math.floor((Date.parse(b) - MONDAY) / WEEK) * WEEK;
