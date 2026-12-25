@@ -83,6 +83,16 @@
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
   },
   {
+   "id": "card-asked",
+   "default": true,
+   "what": "Someone you finished a YuhShi with chose a word for your Fusion Card and it waits for your yes; it can't be shared before"
+  },
+  {
+   "id": "card-agreed",
+   "default": true,
+   "what": "The other person said yes to your Fusion Card, so it can be shared; a no is never told"
+  },
+  {
    "id": "duet-asked",
    "default": true,
    "what": "Someone made a YuhDuet with your video and it waits for your yes; nobody else sees it until then"

@@ -2076,6 +2076,19 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE search_told (url text PRIMARY KEY, changed text NOT NULL);
     `,
   },
+  {
+    id: 'm_004_passport',
+    sql: `
+      -- YuhPassport (registers/passport.v1.json): the Fusion Moment of every finished YuhShi, a person's own words about a place, and their cover.
+      CREATE TABLE keepsakes (id text PRIMARY KEY REFERENCES exchanges (id), a_id text NOT NULL REFERENCES users (id), b_id text NOT NULL REFERENCES users (id), a_hue smallint, b_hue smallint, a_country text, b_country text, made_at timestamptz NOT NULL, word text, word_by text, a_yes boolean NOT NULL DEFAULT false, b_yes boolean NOT NULL DEFAULT false);
+      CREATE INDEX keepsakes_a ON keepsakes (a_id, made_at);
+      CREATE INDEX keepsakes_b ON keepsakes (b_id, made_at);
+      -- YuhShis finished before today keep theirs too.
+      INSERT INTO keepsakes (id, a_id, b_id, a_country, b_country, made_at) SELECT x.id, x.asker_id, x.partner_id, a.country, b.country, coalesce(x.completed_at, x.created_at) FROM exchanges x JOIN users a ON a.id = x.asker_id JOIN users b ON b.id = x.partner_id WHERE x.status = 'completed';
+      CREATE TABLE passport_memories (user_id text NOT NULL REFERENCES users (id), country text NOT NULL, words text NOT NULL, at timestamptz NOT NULL, PRIMARY KEY (user_id, country));
+      CREATE TABLE passport_covers (user_id text PRIMARY KEY REFERENCES users (id), cover text NOT NULL);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

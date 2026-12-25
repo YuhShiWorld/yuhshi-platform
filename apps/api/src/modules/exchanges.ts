@@ -8,6 +8,7 @@ import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
 import { canEditTurn, canRemoveTurn, edits as EDITS, nextChange } from '@yuhshi/registers/edits';
 import { notify } from './notifications';
+import { keepFusion, stampsWhenGood } from './passport';
 import { award } from './points';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
@@ -195,6 +196,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       'INSERT INTO exchange_feedback (exchange_id, user_id, about_id, choices, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (exchange_id, user_id) DO UPDATE SET choices = $4, at = $5',
       [f.id, userId, about, choices, now.toISOString()],
     );
+    await stampsWhenGood(tx as unknown as Db, f, now);
     return { payload: {} };
   }
 
@@ -322,24 +324,11 @@ async function exchangeFor(db: Db, id: string): Promise<Row | null> {
   return r.merged_into ? exchangeFor(db, r.merged_into) : r;
 }
 
-/** The server confirms a completed YuhShi and awards each person the stamp for the other's country, once. */
+/** The server confirms a completed YuhShi and keeps its Fusion Moment. The stamps come once both have said it was good (E5, `stampsWhenGood`). */
 async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
   await tx.query("UPDATE exchanges SET status = 'completed', completed_at = $2 WHERE id = $1", [x.id, now.toISOString()]);
   await appendToStream(tx, x.id, { id: newId('event', now.getTime()), type: 'exchange.completed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: x.id, payload: {} });
-  const people = [x.asker_id, x.partner_id!];
-  const countries = await Promise.all(people.map((p) => countryOf(tx, p)));
-  for (const [i, person] of people.entries()) {
-    const country = countries[1 - i];
-    if (!country) continue;
-    const added = await tx.query(
-      'INSERT INTO passport_stamps (user_id, country, kind, exchange_id, awarded_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING country',
-      [person, country, exchanges.stamps.kind, x.id, now.toISOString()],
-    );
-    if (added.length) {
-      await notify(tx, { userId: person, kind: 'stamp', subject: `${x.id}:${country}`, actorId: null, link: { exchangeId: x.id, country }, now });
-      await appendToStream(tx, person, { id: newId('event', now.getTime()), type: 'stamp.awarded', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: person, payload: { country, kind: exchanges.stamps.kind } });
-    }
-  }
+  await keepFusion(tx as unknown as Db, x, now);
 }
 
 /**
@@ -570,13 +559,6 @@ export function exchangesModule(ctx: AppContext) {
         return reply.send({ ok: true });
       }
       return fail(reply, 'invalid', 'Choose edit or remove.', { field: 'action' });
-    });
-
-    app.get('/v1/passport', async (req, reply) => {
-      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
-      if (!userId) return reply;
-      const stamps = await ctx.db.query<{ country: string; kind: string; awarded_at: string | Date }>('SELECT country, kind, awarded_at FROM passport_stamps WHERE user_id = $1 ORDER BY awarded_at', [userId]);
-      return reply.send({ ok: true, stamps: stamps.map((s) => ({ country: s.country, kind: s.kind, awardedAt: iso(s.awarded_at) })) });
     });
 
     // YuhConnect connections: people with a Mutual Yes, for asking them directly.
