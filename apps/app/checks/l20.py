@@ -277,6 +277,8 @@ class FakeApi:
             return body(200, {'ok': True, 'username': json.loads(req.post_data or '{}').get('username'), 'changed': True})
         if path == '/v1/exchanges' and self.picture == 'home-new':
             return body(200, {'ok': True, 'exchanges': []})
+        if path == '/v1/me/comfort':
+            return body(200, {'ok': True, 'comfort': {'cover': False, 'modest': False, 'sameGender': False, 'skip': []}, 'gender': None, 'genderOpen': False})
         if path == '/v1/me/keep-up' and (self.picture == 'home-new' or getattr(self, 'setup', None) == 'home-newperson'):
             return body(200, {'ok': True, 'withYou': 0, 'keepingUpWith': []})
         if path == '/v1/exchanges':

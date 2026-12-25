@@ -2089,6 +2089,20 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE passport_covers (user_id text PRIMARY KEY REFERENCES users (id), cover text NOT NULL);
     `,
   },
+  {
+    id: 'm_005_meeting',
+    sql: `
+      -- First meetings (registers/meeting.v1.json): each person's yes to video in one YuhShi, private comfort choices, and who at YuhShi read a new people's YuhShi.
+      CREATE TABLE exchange_video_yes (exchange_id text NOT NULL REFERENCES exchanges (id), user_id text NOT NULL REFERENCES users (id), at timestamptz NOT NULL, PRIMARY KEY (exchange_id, user_id));
+      ALTER TABLE users ADD COLUMN comfort jsonb;
+      ALTER TABLE exchanges ADD COLUMN first_meeting boolean NOT NULL DEFAULT false;
+      CREATE INDEX exchanges_first_meeting ON exchanges (matched_at) WHERE first_meeting;
+      CREATE TABLE exchange_reads (id text PRIMARY KEY, exchange_id text NOT NULL REFERENCES exchanges (id), staff_id text NOT NULL, turns int NOT NULL, result text NOT NULL, at timestamptz NOT NULL);
+      CREATE INDEX exchange_reads_one ON exchange_reads (exchange_id, at);
+      -- How much skin a posted video shows, 0 to 1, for people who chose to leave such videos out. Null: not known.
+      ALTER TABLE video_posts ADD COLUMN skin real;
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

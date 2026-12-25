@@ -69,18 +69,18 @@ export async function scanVideo(scanner: ImageScanner, bytes: Uint8Array, type: 
 }
 
 /** The same scan for a video on disk (posted videos, which may be long YuhSagas). */
-export async function scanVideoFile(scanner: ImageScanner, path: string, type: VideoType, size: { width: number; height: number }, timeout?: number): Promise<ImageLabel[] | null> {
-  return scanFrames(scanner, () => sampleFramesFile(path, type, size, timeout));
+export async function scanVideoFile(scanner: ImageScanner, path: string, type: VideoType, size: { width: number; height: number }, timeout?: number, skin?: (share: number) => void): Promise<ImageLabel[] | null> {
+  return scanFrames(scanner, () => sampleFramesFile(path, type, size, timeout), skin);
 }
 
-async function scanFrames(scanner: ImageScanner, sample: () => Promise<Frame[]>): Promise<ImageLabel[] | null> {
+async function scanFrames(scanner: ImageScanner, sample: () => Promise<Frame[]>, skin?: (share: number) => void): Promise<ImageLabel[] | null> {
   let labels: ImageLabel[] = [];
   try {
     const frames = await sample();
     if (!frames.length) return null;
     for (const f of frames) {
       const found = await Promise.race([
-        scanner.scan({ original: f.data, pixels: f }),
+        scanner.scan({ original: f.data, pixels: f, ...(skin ? { skin } : {}) }),
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
       ]);
       labels = [...new Set([...labels, ...found])];

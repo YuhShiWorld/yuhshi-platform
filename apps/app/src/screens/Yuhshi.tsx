@@ -20,6 +20,8 @@ import { edits } from '@yuhshi/registers/edits';
 import { UndoBar, useUndo } from '../components/Undo';
 import { MediaButton, PhotoButton, SoundFileButton, TurnPhoto, TurnSound, TurnVideo, VideoButton, type AssetRef, type StartRef } from '../components/TurnMedia';
 import { isolate } from '../text-breaks';
+import { Covered, useComfort, VideoYes } from '../components/Comfort';
+import type { VideoStep } from '@yuhshi/registers/meeting';
 import { MomentCard } from '../components/MomentCard';
 import { SwapGame, SwapNote, type SwapRound } from '../components/SwapGame';
 import { TurnWing, type Wing } from '../components/TurnWing';
@@ -47,6 +49,11 @@ export interface ExchangeView {
   keepInTouch: { mine: boolean; mutual: boolean };
   feedbackGiven?: boolean;
   games?: SwapRound[];
+  /** First meetings (registers/meeting.v1.json). */
+  videoStep?: VideoStep;
+  firstMeeting?: boolean;
+  /** You chose that what they send stays covered until you tap it. */
+  covered?: boolean;
 }
 type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
@@ -175,6 +182,7 @@ function StartForm({ nav }: { nav: Navigate }) {
   const [prompt, setPrompt] = useState<string>('none');
   const [friends, setFriends] = useState<Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>>([]);
   const [friend, setFriend] = useState<string | null>(null);
+  const skip = useComfort().data?.comfort.skip ?? [];
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   useEffect(() => {
     void session.api.get<{ friends: typeof friends }>('/v1/friends').then((r) => r.ok && setFriends(r.data.friends));
@@ -237,7 +245,7 @@ function StartForm({ nav }: { nav: Navigate }) {
             value={prompt}
             onChange={setPrompt}
             testID="yuhshi-prompt"
-            options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
+            options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.filter((p) => !skip.includes(p.id)).map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
           />
           <Button fullWidth label={w.t('yuhshi.ask')} disabled={(meet === 'passport-friends' && !friend) || (meet === 'shared-language' && !snap.me?.languages?.length)} onPress={() => void ask()} testID="yuhshi-ask" />
         </View>
@@ -261,6 +269,14 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const [voice, setVoice] = useState<string | null>(null);
   const [video, setVideo] = useState<string | null>(null);
   const [signed, setSigned] = useState(false);
+  // Your yes to video, shown at once; what YuhShi says next decides.
+  const [saidVideo, setSaidVideo] = useState<{ yes: boolean; from: VideoStep } | null>(null);
+  const asIs = x.videoStep ?? 'open';
+  const step: VideoStep = saidVideo && saidVideo.from === asIs ? (saidVideo.yes ? (asIs === 'asked' ? 'open' : 'waiting') : 'ask') : asIs;
+  const sayVideo = (yes: boolean) => {
+    setSaidVideo({ yes, from: asIs });
+    void op(yes ? 'consent.given' : 'consent.withdrawn', { about: 'video', exchangeId: x.id });
+  };
   const who = nameOf(x.partner);
   const where = x.partner?.country ? w.country(x.partner.country) : '';
   const op = (type: string, payload: Record<string, unknown> = {}) => session.queue(type, x.id, payload, 'essential');
@@ -301,12 +317,13 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
     setRemoving(null);
   }
 
-  function send(step: 'share' | 'try') {
+  function send(turn: 'share' | 'try') {
     if (!words.trim() && !card && !photo && !voice && !video) return setProblem(w.t('yuhshi.sendFirst'));
+    if (video && !signed && step !== 'open') return setProblem(w.t('meet.videoWaits'));
     setProblem(null);
-    const payload = { step, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) };
+    const payload = { step: turn, ...(words.trim() ? { words: words.trim() } : {}), ...(card ? { card } : {}), ...(photo ? { photo, saveOk } : {}), ...(voice ? { voice } : {}), ...(video ? { video, signed, saveOk } : {}) };
     const keep = { words, card, photo, voice, video, signed };
-    setSent(step);
+    setSent(turn);
     setWords('');
     setCard(null);
     setPhoto(null);
@@ -392,6 +409,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             <SwapNote x={x} by={t.by} step={t.step} who={who} />
             {t.card ? <Text variant="body.primary">{`“${w.t(`yuhshi.card.${t.card}` as WordKey)}”`}</Text> : null}
             {t.photo ? (
+              <Covered on={t.by === 'them' && t.photo.status === 'shown' && Boolean(x.covered)} what="photo" testID={`covered-${t.photo.id}`}>
               <TurnPhoto
                 exchangeId={x.id}
                 photo={t.photo}
@@ -399,6 +417,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 canSave={t.by === 'me' || Boolean(t.saveOk)}
                 username={t.by === 'me' ? (snap.me?.username ?? null) : (x.partner?.username ?? null)}
               />
+              </Covered>
             ) : null}
             {t.by === 'me' && (t.photo || t.video) ? (
               <Check
@@ -411,6 +430,8 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             ) : null}
             {t.voice ? <TurnSound exchangeId={x.id} id={t.voice.id} seconds={t.voice.seconds ?? null} loudness={t.voice.loudness ?? null} /> : null}
             {t.video ? (
+              // A signed video may come before video is open: it plays only when its reader wants it.
+              <Covered on={t.by === 'them' && t.video.status === 'shown' && (Boolean(x.covered) || (Boolean(t.video.signed) && step !== 'open'))} what={t.video.signed ? 'signed' : 'video'} testID={`covered-${t.video.id}`}>
               <TurnVideo
                 exchangeId={x.id}
                 video={t.video}
@@ -421,6 +442,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
                 username={snap.me?.username ?? null}
                 codes={(x.role === 'asker' ? [snap.me?.country, x.partner?.country] : [x.partner?.country, snap.me?.country]).filter((c): c is string => !!c)}
               />
+              </Covered>
             ) : null}
             <TurnWing x={x} by={t.by} step={t.step} wing={t.wing ?? null} who={who} />
             {t.by === 'me' ? (
@@ -460,8 +482,10 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
             <Avatar name={who} size={parts.signs.face as never} hue={hue} />
           </DoingNow>
         ) : null}
+        {x.firstMeeting && x.status === 'active' ? <Text variant="meta.footnote" tone="secondary" testID={`first-meeting-${x.id}`}>{w.t('meet.first')}</Text> : null}
+        {x.status === 'active' && x.partner ? <VideoYes step={step} who={who} wanted={Boolean(video) && !signed} onSay={sayVideo} /> : null}
         {x.status === 'active' && next ? (
-          <SwapGame x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
+          <SwapGame noVideo={step !== 'open'} x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
           <TurnComposer
             x={x}
             next={next}

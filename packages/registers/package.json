@@ -96,6 +96,7 @@
     "./lenses": "./src/lenses.ts",
     "./swap-games": "./src/swap-games.ts",
     "./world-games": "./src/world-games.ts",
+    "./meeting": "./src/meeting.ts",
     "./passport": "./src/passport.ts"
   }
 }

@@ -47,6 +47,7 @@ import { rightsModule } from './modules/rights';
 import { checkPubReplays, pubModule, sweepPubs } from './modules/pub';
 import { feedbackModule } from './modules/feedback';
 import { ratingModule } from './modules/rating';
+import { meetingModule } from './modules/meeting';
 import { passportModule } from './modules/passport';
 import { pointsModule, sweepPlanPoints } from './modules/points';
 import { spacesLiveModule, sweepQuietRooms } from './modules/spaces-live';
@@ -234,6 +235,7 @@ export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
   await app.register(feedbackModule(ctx));
   await app.register(ratingModule(ctx));
   await app.register(pointsModule(ctx));
+  await app.register(meetingModule(ctx));
   await app.register(passportModule(ctx));
   // The build sessions' own modules (src/lanes).
   for (const lane of lanes) for (const make of lane.modules) await app.register(make(ctx));
