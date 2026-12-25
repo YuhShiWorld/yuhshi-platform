@@ -5,7 +5,7 @@
  * without a connection from what this device kept.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { AccessibilityInfo, Pressable, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg';
 import * as emblem from '@yuhshi/brand/svg/emblem-dark';
 import type { WordKey } from '@yuhshi/i18n';
@@ -229,11 +229,12 @@ function PlaceSheet({ nav, place, art, memory, onClose, onKept }: { nav: Navigat
 function CardArt({ m, word, title, card }: { m: Moment; word: string; title: string; card: React.RefObject<unknown> }) {
   const { w } = useApp();
   const C = S.card;
-  const [room, setRoom] = useState(0);
+  // Worked out from the window, never waited for: WebKit can draw once before it measures (CI, 2026-12-25).
+  const room = Math.min(C.max - space.lg * 2, useWindowDimensions().width - space.lg * 4);
   // A long word gets smaller to stay whole on one line, like on the picture that is shared.
   const longest = Math.max(...word.split(/\s+/).map((x) => [...x].length));
   const big = typography['heading.section'].fontSize;
-  const size = room ? Math.min(big, Math.floor(room / (longest * 0.64))) : big;
+  const size = Math.min(big, Math.floor(room / (longest * 0.64)));
   const [from, to] = [m.countries[0]!, m.countries[1]!];
   const side = (code: string) => (
     <View style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: space.xxs }}>
@@ -251,7 +252,7 @@ function CardArt({ m, word, title, card }: { m: Moment; word: string; title: str
         </Svg>
       </View>
       <FusionArt id={m.id} hues={m.hues} size={170} />
-      <View style={{ gap: space.xxs, width: '100%' }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
+      <View style={{ gap: space.xxs, width: '100%' }}>
         <Text variant="heading.section" color={C.ink} align="center" style={size < big ? { fontSize: size, lineHeight: Math.ceil(size * 1.3) } : undefined}>{word}</Text>
         <Text variant="meta.footnote" color={C.soft} align="center">{title}</Text>
       </View>
