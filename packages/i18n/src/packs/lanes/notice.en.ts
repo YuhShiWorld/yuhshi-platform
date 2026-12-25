@@ -163,4 +163,13 @@ export const noticeEn = {
   'coming.phone': "These ring on this phone without internet too. A date that moves while you are offline is put right once you are back online.",
   'coming.web': "Without internet, these ring only while YuhShi is open in a tab. A closed browser can’t ring them.",
   'coming.off': "Alerts are off on this device, so these show here but don’t ring.",
+  'waiting.group': "A Group YuhShi is waiting for you",
+  'waiting.renew': "A renewal didn’t go through",
+  'waiting.surveyFinish': "Finish the survey you started",
+  'waiting.surveyOpen': "Your survey is approved and ready to open",
+  'waiting.workAsked': "{name} asks for a quote in YuhWork",
+  'waiting.workQuoted': "{name} sent you a quote in YuhWork",
+  'waiting.workCheck': "Check the work {name} handed over",
+  'waiting.workDate': "{name} asks for a later date",
+  'waiting.workStop': "{name} asks to stop the work",
 } as const;

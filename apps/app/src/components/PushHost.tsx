@@ -6,7 +6,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeepUpPreset } from '@yuhshi/registers/keepup';
 import { useApp } from '../context';
-import { setUnread } from '../dots';
+import { heardNotices } from '../dots';
 import type { NoticeGroup } from '@yuhshi/registers/notice';
 import { ComingHost, openComing } from './ComingHost';
 import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
@@ -96,7 +96,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
         openNote(id, true);
         nav.open('notifications');
       }),
-      () => void session.api.get<{ unread: number }>('/v1/notifications').then((r) => r.ok && setUnread(r.data.unread)),
+      () => void session.api.get<{ unread: number; gone?: string[] }>('/v1/notifications').then((r) => r.ok && heardNotices(r.data)),
     );
   }, [me, nav, session, lang]);
   return me ? <ComingHost me={me} /> : null;

@@ -13,12 +13,18 @@ const buttons = (list) => {
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
+const close = async (ids) => {
+  for (const n of await self.registration.getNotifications()) if (n.data && ids.includes(n.data.id)) n.close();
+};
+
 self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     let a = null;
     try { a = e.data.json(); } catch { return; }
     const pages = await shown();
     pages.forEach((p) => p.postMessage({ yuhshi: 'new' }));
+    // Opened on another device since: their alerts go from this screen too.
+    if (a.gone) await close(a.gone);
     if (a.ring === 'off') pages.forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;

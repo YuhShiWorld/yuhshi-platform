@@ -10,7 +10,7 @@ P = 'notice-'
 STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file')]
 STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('mode', 'quiet')]
 STATES += [(P + 'install' + n, '/settings', True, P + 'install' + n) for n in ('', '-little', '-iphone', '-steps', '-none', '-here')]
-STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-coming', '-offline')]
+STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-waiting-end', '-coming', '-offline')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -38,7 +38,7 @@ def answer(api, method, path, req):
         if path == '/v1/notifications':
             return 200, {'ok': True, 'unread': 6, 'items': [note(1, 'chat', 1, kofi, link={'chatWith': 'usr_n3'}), note(2, 'reply', 2, long, link={'videoId': 'vid_V1', 'commentId': 'c'}), note(3, 'new-sign-in', 3), note(4, 'event-changed', 5, long, link={'eventId': 'evt_1'}), note(5, 'stamp', 6, link={'country': 'ZA'}), note(6, 'order-moved', 7), note(7, 'mention', 40, kofi, False, {'videoId': 'vid_V1', 'commentId': 'c'})]}
         if path == '/v1/me/waiting':
-            return 200, {'ok': True, 'items': [note(20 + i, k, i * 9 + 1, p, False) for i, (k, p) in enumerate([('turn', kofi), ('space-request', long), ('duet-asked', kofi), ('order-check', None), ('comments-waiting', None), ('org-invite', long)])]}
+            return 200, {'ok': True, 'items': [note(20 + i, k, i * 9 + 1, p, False) for i, (k, p) in enumerate([('turn', kofi), ('space-request', long), ('duet-asked', kofi), ('order-check', None), ('comments-waiting', None), ('org-invite', long), ('group-answer', None), ('renew-fix', None), ('survey-finish', None), ('survey-open', None), ('work-asked', long), ('work-quoted', kofi), ('work-check', long), ('work-date', kofi), ('work-stop', long)])]}
         if path == '/v1/me/coming':
             ar = 'lang=ar' in req.url
             say = lambda en, a: a if ar else en
@@ -72,9 +72,12 @@ def prepare(page, setup):
         tid('open-waiting').wait_for()
         if n == 'top-group':
             tid('away-messages').click()
-        if n in ('top-waiting', 'top-coming'):
-            tid('open-' + n[4:]).click()
-            tid(n[4:] + '-sheet').first.wait_for()
+        if n in ('top-waiting', 'top-waiting-end', 'top-coming'):
+            which = n.split('-')[1]
+            tid('open-' + which).click()
+            tid(which + '-sheet').first.wait_for()
+        if n == 'top-waiting-end':
+            tid('waiting-work-stop').scroll_into_view_if_needed()
         if n == 'top-offline':
             page.context.set_offline(True)
             page.wait_for_timeout(600)
@@ -118,7 +121,7 @@ def check(page, name):
     out = []
     if name == P + 'made' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says that the sound was saved')
-    if name.startswith(P + 'top') and name[-1] != 'g':
+    if name.startswith(P + 'top') and '-coming' not in name and '-waiting' not in name:
         rows = page.locator('[data-testid^=away-]').count() - 1
         if rows != 3:
             out.append(f'While you were away has {rows} lines, not 3')

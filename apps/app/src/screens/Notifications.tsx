@@ -17,7 +17,7 @@ import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
-import { setUnread } from '../dots';
+import { heardNotices, onUnread, setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
@@ -47,6 +47,8 @@ export type Note = { id: string; kind: NotificationKind; subject: string; at: st
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
 const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
+const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
+
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
   const { colors } = useTheme();
@@ -59,17 +61,26 @@ export function Notifications({ nav }: { nav: Navigate }) {
   const [answer, setAnswer] = useState<string | null>(null);
   // One group of what came while you were away.
   const [group, setGroup] = useState<NoticeGroup | null>(null);
+  const known = useRef<number | null>(null);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ items: Note[]; unread: number }>('/v1/notifications');
+    const r = await session.api.get<{ items: Note[]; unread: number; gone?: string[] }>('/v1/notifications');
     if (r.ok) {
       setItems(r.data.items);
-      setUnread(r.data.unread);
+      known.current = r.data.unread;
+      heardNotices(r.data);
       setError(false);
     } else setError(true);
   }, [session]);
   useEffect(() => {
     void load();
   }, [load, snap.outbox.waiting]);
+
+  // Opened on another device while this list is on the screen: it follows.
+  useEffect(() => onUnread((n) => {
+    if (known.current === null || known.current === n) return;
+    known.current = n;
+    void load();
+  }), [load]);
 
   const read = async (n: Note) => {
     if (n.unread) {
@@ -123,6 +134,10 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update' || n.kind === 'market-harmful') nav.open('discover.market-library');
     else if (n.kind === 'order-moved' || (n.kind as string) === 'order-check' || (n.kind as string) === 'order-answer') openOrder(nav, n.subject);
+    else if ((n.kind as string) === 'survey-open') openInsightNews(nav, 'survey', n.subject);
+    // Waiting on me: what only needs its place.
+    else if (PLACES[n.kind as string]) nav.open(PLACES[n.kind as string]!);
+    else if (['work-asked', 'work-quoted', 'work-check', 'work-date', 'work-stop'].includes(n.kind)) openWork(nav, n.subject);
     // YuhStore: an app you made was checked, or an app's access changed or was switched off.
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
     else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
@@ -205,6 +220,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
                 label={w.t('notifications.markAll')}
                 onPress={async () => {
                   setItems((list) => list?.map((x) => ({ ...x, unread: false })) ?? null);
+                  known.current = 0;
                   setUnread(0);
                   await session.api.post('/v1/notifications/read', { all: true });
                 }}

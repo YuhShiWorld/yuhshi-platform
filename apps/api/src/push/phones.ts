@@ -7,7 +7,7 @@ import { es256 } from './web';
  * Alerts for the phone apps, ready for the device builds: Android through Firebase Cloud Messaging, iPhone through
  * Apple. Each needs its key in the vault (registers/push.v1.json waitsFor); without it nothing is sent and nothing fails.
  */
-export type Alert = { id: string; title: string; tag: string; url: string; lang: string; live: boolean; /** Buttons, with their words. */ actions?: { id: AlertAction; title: string }[]; /** What rings: the device's own sound, one of YuhShi's, only vibration, or the person's own kept on that phone (`own:calls`); null: without any sound. */ sound?: AlertSound | 'device' | 'vibrate' | `own:${string}` | null; /** A ringing call, or one that stopped. */ ring?: 'on' | 'off'; /** Seconds it is any use; nothing late. */ keep?: number };
+export type Alert = { id: string; title: string; tag: string; url: string; lang: string; live: boolean; /** Buttons, with their words. */ actions?: { id: AlertAction; title: string }[]; /** What rings: the device's own sound, one of YuhShi's, only vibration, or the person's own kept on that phone (`own:calls`); null: without any sound. */ sound?: AlertSound | 'device' | 'vibrate' | `own:${string}` | null; /** A ringing call, or one that stopped. */ ring?: 'on' | 'off'; /** Seconds it is any use; nothing late. */ keep?: number; /** Alerts opened elsewhere, to take off the screen. With no title, that is all it is for. */ gone?: string[] };
 /** `gone`: the device no longer takes alerts and is forgotten. `later`: tried again soon. */
 export type Sent = 'ok' | 'gone' | 'later' | 'refused';
 type Http = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ status: number; json(): Promise<unknown> }>;
@@ -40,7 +40,7 @@ export function fcm(key: FcmKey, http: Http, now: () => Date) {
       method: 'POST',
       headers: { authorization: `Bearer ${await access()}`, 'content-type': 'application/json' },
       // Only data, so the app shows it itself with its buttons; Android plays the sound of the channel it names.
-      body: JSON.stringify({ message: { token: to, data: { title: a.title, tag: a.tag, channelId: channel(a), body: JSON.stringify({ id: a.id, url: a.url, ...(a.ring ? { ring: a.ring } : {}) }), ...(a.actions?.length ? { categoryId: setOf(a) } : {}) }, android: { priority: a.live ? 'HIGH' : 'NORMAL', ttl: `${ttl(a)}s`, collapse_key: a.tag.slice(0, 60) } } }),
+      body: JSON.stringify({ message: { token: to, data: a.title ? { title: a.title, tag: a.tag, channelId: channel(a), body: JSON.stringify({ id: a.id, url: a.url, ...(a.ring ? { ring: a.ring } : {}) }), ...(a.actions?.length ? { categoryId: setOf(a) } : {}) } : { body: JSON.stringify({ gone: a.gone ?? [] }) }, android: { priority: a.live ? 'HIGH' : 'NORMAL', ttl: `${ttl(a)}s`, collapse_key: a.tag.slice(0, 60) } } }),
     });
     return said(r.status);
   };
@@ -82,11 +82,11 @@ export function apns(key: ApnsKey, now: () => Date, send: Apple = apple) {
       ':path': `/3/device/${encodeURIComponent(to)}`,
       authorization: `bearer ${token.value}`,
       'apns-topic': push.devices.ios.topic,
-      'apns-push-type': 'alert',
+      'apns-push-type': a.title ? 'alert' : 'background',
       'apns-priority': a.live ? '10' : '5',
       'apns-expiration': String(Math.floor(now().getTime() / 1000) + ttl(a)),
       'apns-collapse-id': a.tag.slice(0, 60),
-    }, JSON.stringify({ aps: { alert: { title: a.title }, ...(appleSound(a) ? { sound: appleSound(a) } : {}), ...(a.actions?.length ? { category: setOf(a) } : {}), 'thread-id': a.tag.slice(0, 60) }, id: a.id, url: a.url, ...(a.ring ? { ring: a.ring } : {}) }));
+    }, JSON.stringify(!a.title ? { aps: { 'content-available': 1 }, gone: a.gone ?? [] } : { aps: { alert: { title: a.title }, ...(appleSound(a) ? { sound: appleSound(a) } : {}), ...(a.actions?.length ? { category: setOf(a) } : {}), 'thread-id': a.tag.slice(0, 60) }, id: a.id, url: a.url, ...(a.ring ? { ring: a.ring } : {}) }));
     return r.reason === 'BadDeviceToken' || r.reason === 'Unregistered' ? 'gone' : said(r.status);
   };
 }

@@ -687,8 +687,23 @@
    "family-invite",
    "org-invite",
    "order-check",
-   "order-answer"
+   "order-answer",
+   "group-answer",
+   "renew-fix",
+   "survey-finish",
+   "survey-open",
+   "work-asked",
+   "work-quoted",
+   "work-check",
+   "work-date",
+   "work-stop"
   ],
   "most": 100
+ },
+ "everywhere": {
+  "what": "Opened on one device, gone from the others: open tabs within a minute, phones at once by an alert nobody sees or hears, a closed browser with the next alert or when YuhShi opens there. A browser is never woken only for this, because it would show a notice of its own.",
+  "forDays": 2,
+  "most": 20,
+  "applePauseMinutes": 20
  }
 }

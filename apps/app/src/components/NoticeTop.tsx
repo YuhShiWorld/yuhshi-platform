@@ -83,4 +83,4 @@ export function NoticeTop<N extends Line>({ nav, items, group, onGroup, go, at }
 }
 const ICONS: Record<NoticeGroup, IconName> = { calls: 'video', live: 'live', messages: 'text', 'keep-ups': 'friends', events: 'events', groups: 'friends', orders: 'market', support: 'text', safety: 'lock', own: 'exchange', business: 'services' };
 /** What waits, where the notice's own words don't ask it. */
-const WAITS: Record<string, WordKey> = { turn: 'waiting.turn', 'turn-asked': 'waiting.turnAsked', 'order-check': 'waiting.orderCheck', 'order-answer': 'waiting.orderAnswer' };
+const WAITS: Record<string, WordKey> = { turn: 'waiting.turn', 'turn-asked': 'waiting.turnAsked', 'order-check': 'waiting.orderCheck', 'order-answer': 'waiting.orderAnswer', 'group-answer': 'waiting.group', 'renew-fix': 'waiting.renew', 'survey-finish': 'waiting.surveyFinish', 'survey-open': 'waiting.surveyOpen', 'work-asked': 'waiting.workAsked', 'work-quoted': 'waiting.workQuoted', 'work-check': 'waiting.workCheck', 'work-date': 'waiting.workDate', 'work-stop': 'waiting.workStop' };

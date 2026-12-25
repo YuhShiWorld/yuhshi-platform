@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { notice as NOTICE } from '@yuhshi/registers/notice';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type NotificationKind } from '@yuhshi/registers/notifications';
@@ -94,6 +95,13 @@ export async function sweepNotifications(ctx: AppContext): Promise<{ removed: nu
   return { removed: (await ctx.db.query('DELETE FROM notifications WHERE at < $1 RETURNING id', [before])).length };
 }
 
+/** Alerts this person has opened or put away elsewhere, so other devices can take them off the screen: the newest first. */
+export async function goneFor(db: Db, userId: string, now: Date): Promise<string[]> {
+  const rows = await db.query<{ id: string }>('SELECT id FROM notifications WHERE user_id = $1 AND alerted_at IS NOT NULL AND read_at > alerted_at AND read_at > $2 ORDER BY read_at DESC, id LIMIT $3', [userId, new Date(now.getTime() - NOTICE.everywhere.forDays * 86_400_000).toISOString(), NOTICE.everywhere.most]);
+  // "Several are Live" is one alert for all of them.
+  const live = await db.query("SELECT 1 FROM notifications n JOIN pub_streams p ON p.id = n.link->>'pubId' AND p.ended_at IS NULL WHERE n.user_id = $1 AND n.kind = 'pub-live' AND n.read_at IS NULL LIMIT 1", [userId]);
+  return [...rows.map((r) => r.id), ...(live.length ? [] : [SEVERAL])];
+}
 export function notificationsModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     app.get('/v1/notifications', async (req, reply) => {
@@ -116,6 +124,8 @@ export function notificationsModule(ctx: AppContext) {
       const who = await people(ctx.db, [...new Set(items.map((i) => i.actor).filter((x): x is string => !!x))], now);
       return reply.send({
         ok: true,
+        // Opened on another device: this one takes their alerts off its screen.
+        gone: await goneFor(ctx.db, userId, now),
         unread: items.filter((i) => i.unread).length,
         items: items.map((i) => (live.length > 1 && i === live[0]
           ? { id: SEVERAL, kind: i.kind, subject: SEVERAL, at: i.at, unread: live.some((x) => x.unread), others: 0, several: true, link: {}, person: null, actions: [], why: null, remindAt: null }

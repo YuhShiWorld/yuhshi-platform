@@ -161,4 +161,13 @@ export const noticeAr: Record<keyof typeof noticeEn, string> = {
   'coming.phone': "ترن هذه على هذا الهاتف حتى دون إنترنت. وإذا تغيّر موعد وأنت غير متصل، يُصحَّح عند عودة الاتصال.",
   'coming.web': "دون إنترنت، ترن هذه فقط ما دام YuhShi مفتوحًا في علامة تبويب. لا يمكن لمتصفح مغلق أن يرن.",
   'coming.off': "التنبيهات متوقفة على هذا الجهاز، لذلك تظهر هذه هنا لكنها لا ترن.",
+  'waiting.group': "مجموعة YuhShi بانتظارك",
+  'waiting.renew': "لم يكتمل تجديد",
+  'waiting.surveyFinish': "أكمل الاستبيان الذي بدأته",
+  'waiting.surveyOpen': "تمت الموافقة على استبيانك وهو جاهز للفتح",
+  'waiting.workAsked': "يطلب {name} عرض سعر في YuhWork",
+  'waiting.workQuoted': "أرسل {name} إليك عرض سعر في YuhWork",
+  'waiting.workCheck': "راجع العمل الذي سلّمه {name}",
+  'waiting.workDate': "يطلب {name} موعدًا لاحقًا",
+  'waiting.workStop': "يطلب {name} إيقاف العمل",
 };

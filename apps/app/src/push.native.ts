@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import type { Coming } from '@yuhshi/registers/notice';
+import { closeAlerts, GONE_TASK } from './alert-task.native';
 import { comingUrl } from './coming';
 import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
 
@@ -37,6 +38,8 @@ async function address(): Promise<PushAddress | null> {
  * phones keep each set of buttons ready. A button opens YuhShi, which does it at once: a closed app can't be sure to.
  */
 export async function preparePush(say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {
+  // A phone whose build can't work in the background still puts alerts away when YuhShi opens.
+  await Notifications.registerTaskAsync(GONE_TASK).catch(() => undefined);
   if (Platform.OS === 'android') {
     for (const s of ALERT_SOUNDS) await Notifications.setNotificationChannelAsync(`yuhshi-${s}`, { name: say(`push.sound.${s}` as WordKey), importance: Notifications.AndroidImportance.DEFAULT, sound: `yuhshi_${s}.wav` });
     // The phone's own sound first (NOTICE, decision A), and only vibration.
@@ -111,3 +114,4 @@ export async function keepComing(list: readonly Coming[], sound: 'device' | 'vib
 /** The phone rings them itself. */
 export const showComing = async (_c: Coming, _silent: boolean): Promise<void> => undefined;
 export const RINGS_CLOSED = true;
+export { closeAlerts };

@@ -97,3 +97,8 @@ export async function showComing(c: Coming, silent: boolean): Promise<void> {
   await (await registration())?.showNotification(c.title, { tag: c.id, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
 }
 export const RINGS_CLOSED = false;
+/** Opened on another device: their alerts go from this one's screen. */
+export async function closeAlerts(ids: readonly string[]): Promise<void> {
+  if (preview || !able() || !ids.length) return;
+  for (const n of (await (await registration())?.getNotifications()) ?? []) if (ids.includes(String((n.data as { id?: string } | null)?.id))) n.close();
+}
