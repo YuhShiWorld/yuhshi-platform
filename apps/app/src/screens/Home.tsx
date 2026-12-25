@@ -26,7 +26,7 @@ import { useUnread } from '../dots';
 import { AppSheet } from '../components/AppSheet';
 import { PictureImage, StillImage } from '../components/Still';
 import { openLesson } from '../learn-bus';
-import { HomeMarket } from '../components/HomeMarket';
+import { HomeMarket } from '../components/MarketOnHome';
 import { requestCreate, requestWatch } from '../viewer-bus';
 import { watchPub, type PubLive } from '../calls/pub';
 import { readPositions } from '../resume';

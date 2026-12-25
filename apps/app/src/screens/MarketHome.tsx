@@ -10,7 +10,7 @@ import { market as M } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, ChipTabs, KeyboardGroup, Skeleton, Text, TextField, useSpacing } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
-import { HomeMarketAgain } from '../components/HomeMarket';
+import { HomeMarketAgain } from '../components/MarketOnHome';
 import { CartButton } from '../components/CartButton';
 import { Padded, Page } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
