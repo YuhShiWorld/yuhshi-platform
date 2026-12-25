@@ -26,6 +26,8 @@ export interface ShareOutRequest {
   lite: boolean;
   /** The kind of video, for its end screen; a part of a longer video shared on its own closes as a YuhBit. */
   kind?: EndKind;
+  /** A video made for a business (rule 92): its "Paid partnership with {business}" words, drawn into the file. */
+  paid?: string;
   onProgress?: (k: number) => void;
 }
 
@@ -66,7 +68,7 @@ export async function makeShareFiles(req: ShareOutRequest): Promise<{ files: Fil
         out,
         layout,
         captions: burn ? { track: burn.tracks[0]!, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
-        mark: { username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}) },
+        mark: { username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}) },
         onProgress: (k) => req.onProgress?.((i + k) / parts.length),
       });
       if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed' };

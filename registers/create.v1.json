@@ -194,6 +194,12 @@
      "places": 3
     }
    ]
+  },
+  "paid": {
+   "source": "rule 92 (YuhCampaign), M5's ask",
+   "rule": "A video made for a business carries \"Paid partnership with {business}\" in every saved or shared-out file: bold, under the @username in the moving mark for the whole video, and on the end screen under the kind line. It is drawn from the item's paidBy on YuhShi's own copy, in the saver's language, and no setting leaves it out.",
+   "ofName": 0.82,
+   "endOfName": 0.5
   }
  },
  "save": {
@@ -254,7 +260,10 @@
    ],
    "thumbnailWide": [
     "16:9"
-   ], "square": ["1:1"]
+   ],
+   "square": [
+    "1:1"
+   ]
   },
   "light": {
    "brightness": {
@@ -437,10 +446,11 @@
    "addedSound": {
     "sources": [
      "library",
+     "partner",
      "phone",
      "voice"
     ],
-    "rule": "One added sound, from YuhShi's music library, a sound file from the phone (rule 29: MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB) or your own voice recorded over the video. It plays from the start of the edited video at normal speed (speed changes only the video's own sound); library tracks loop until the video ends, files and voices stop at their own end. Replace the video's sound by muting it. Sound files from the phone must be yours or cleared for you to use (Terms, Community Guidelines); library music is YuhShi's own and cleared for saving and sharing out.",
+    "rule": "One added sound, from YuhShi's music library, a music partner's track (registers/music.v1.json), a sound file from the phone (rule 29: MP3, M4A, WAV, OGG or FLAC, up to 4 minutes and 20 MB) or your own voice recorded over the video. It plays from the start of the edited video at normal speed (speed changes only the video's own sound); library tracks loop until the video ends; partner tracks, files and voices stop at their own end. Replace the video's sound by muting it. Sound files from the phone must be yours or cleared for you to use (Terms, Community Guidelines); library music is YuhShi's own and cleared for saving and sharing out.",
     "voice": {
      "rule": "The video plays muted from the start while you speak; recording stops at Stop or when the video ends. Afterwards the video's own sound comes back under the voice, lowered while you speak (ducking).",
      "maxSeconds": 180

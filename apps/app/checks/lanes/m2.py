@@ -7,6 +7,7 @@ prepare(page, setup): taps and typing before the picture. check(page, name): a l
 import datetime
 import os
 import re
+import urllib.parse
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -60,6 +61,11 @@ STATES = [
     ('m2-continue-device', '/continue/device?code=BCDFGHJK', True, 'm2-continue-device'),
     ('m2-continue-companies', '/settings/apps', True, 'm2-continue-companies'),
     ('m2-developers', '/developers/continue', True, 'm2-developers'),
+    # Music from partners (registers/music.v1.json): the editor's Add sound with YuhShi's own tracks, Epidemic Sound and
+    # Pixabay; a partner track added, with its credit; and a search that finds nothing.
+    ('m2-music', '/yuhshi', True, 'm2-music'),
+    ('m2-music-added', '/yuhshi', True, 'm2-music-added'),
+    ('m2-music-none', '/yuhshi', True, 'm2-music-none'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
@@ -70,6 +76,12 @@ def _ask(testing=False, device=False):
 _DEV_APP = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'returns': ['https://kumasikitchens.com/auth/back', 'com.kumasikitchens.app:/auth'], 'domains': ['kumasikitchens.com'], 'logoutUrl': 'https://kumasikitchens.com/auth/logout', 'public': False, 'hasSecret': True, 'scopes': ['openid', 'profile', 'email', 'adult'], 'testers': ['kofi.boateng'], 'state': 'live', 'declineReason': None, 'offReason': None, 'pending': None, 'domainTokens': {}, 'issuer': 'https://app.yuhshi.com', 'discovery': 'https://app.yuhshi.com/.well-known/openid-configuration'}
 _ACCOUNTS = ['tiktok', 'instagram', 'facebook', 'youtube', 'x', 'linkedin', 'threads']
 _ACCOUNT_NAMES = {'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook', 'youtube': 'YouTube', 'x': 'X', 'linkedin': 'LinkedIn', 'threads': 'Threads'}
+MUSIC_SETUPS = ('m2-music', 'm2-music-added', 'm2-music-none')
+_TUNES = [
+    {'key': 'epidemic:t1', 'source': 'epidemic', 'title': 'Harmattan morning', 'artists': ['Kofi Mensah'], 'seconds': 154, 'mood': 'calm', 'explicit': False},
+    {'key': 'epidemic:t2', 'source': 'epidemic', 'title': 'Lagos after the rain, slow and warm', 'artists': ['Ngozi Adaeze Okafor-Eze', 'Ama Owusu'], 'seconds': 212, 'mood': 'warm', 'explicit': True},
+]
+_PICKED = [{'key': 'pixabay:123456', 'source': 'pixabay', 'title': 'Morning in Accra', 'artists': ['Ama Owusu'], 'seconds': 98, 'mood': 'bright', 'explicit': False}]
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
 
 _AMA = {'userId': 'usr_1', 'displayName': 'Ama Mensah', 'username': 'ama.mensah'}
@@ -109,6 +121,24 @@ def _iso(t):
 
 def answer(api, method, path, req):
     mine = getattr(api, 'm2_setup', None)
+    if path == '/v1/music' or path.startswith('/v1/music/'):
+        # Music from partners: only M2's music states have partners; elsewhere Add sound shows YuhShi's own tracks only.
+        music_state = getattr(api, 'setup', None) in MUSIC_SETUPS
+        if path == '/v1/music':
+            if not music_state:
+                return (200, {'ok': True, 'sources': []})
+            none = getattr(api, 'setup', None) == 'm2-music-none' and 'term=' in req.url
+            return (200, {'ok': True, 'sources': [
+                {'id': 'epidemic', 'credit': 'Music from Epidemic Sound', 'tracks': [] if none else _TUNES, 'more': not none, 'available': True},
+                {'id': 'pixabay', 'credit': 'Music from Pixabay', 'tracks': [] if none else _PICKED, 'more': False, 'available': True},
+            ]})
+        key = urllib.parse.unquote(path.split('/')[3])
+        t = next((x for x in _TUNES + _PICKED if x['key'] == key), None)
+        if not t:
+            return (404, {'ok': False, 'code': 'notFound', 'message': 'This track isn’t available any more.', 'retryable': False})
+        if path.endswith('/hear'):
+            return (200, {'ok': True, 'url': '/l20-music.mp3', 'stream': 'file'})
+        return (200, {'ok': True, 'track': t, 'credit': 'Music from Epidemic Sound' if t['source'] == 'epidemic' else 'Music from Pixabay', 'file': '/l20-music.mp3'})
     if mine is None and getattr(api, 'setup', None) in LIKE:
         # l20.py answers as for the borrowed room; this file remembers which state it really is.
         mine = api.m2_setup = api.setup
@@ -238,6 +268,26 @@ def prepare(page, setup):
         first = {'m2-continue-allow': 'continue-go', 'm2-continue-testing': 'continue-testing', 'm2-continue-device': 'continue-go', 'm2-continue-companies': 'continue-company-cvc_kumasikitchens', 'm2-developers': 'dev-app-cvc_kumasikitchens'}[setup]
         page.get_by_test_id(first).wait_for(timeout=15000)
         page.wait_for_timeout(400)
+    if setup in MUSIC_SETUPS:
+        clip = open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()
+        page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip))
+        tone = open(os.path.join(HERE, '..', '..', 'api', 'test', 'fixtures', 'tone.mp3'), 'rb').read()
+        page.route('**/l20-music.mp3', lambda r, *_: r.fulfill(status=200, content_type='audio/mpeg', body=tone))
+        page.evaluate("() => fetch('/l20-video.mp4').then((r) => r.blob()).then((b) => { void window.yuhshiEditVideo(b); })")
+        page.get_by_test_id('video-editor-tools').wait_for()
+        page.wait_for_timeout(600)
+        page.get_by_test_id('video-editor-tools-sound').click()
+        page.get_by_test_id('video-sound-library').click()
+        page.get_by_test_id('video-library-sources').wait_for()
+        page.get_by_test_id('video-library-sources').get_by_text('Epidemic Sound', exact=True).click()
+        page.get_by_test_id('video-library-source-epidemic').wait_for()
+        if setup == 'm2-music-added':
+            page.get_by_test_id('video-library-epidemic:t1').click()
+            page.get_by_test_id('video-volume-added').wait_for()
+        if setup == 'm2-music-none':
+            page.get_by_test_id('video-library-search').fill('zzq')
+            page.get_by_test_id('video-library-nomatch').wait_for()
+        page.wait_for_timeout(500)
         return
     if setup in SHARE_SETUPS:
         # As l20.py's mine-share: Manage first, then Share out in its sheet.
@@ -549,6 +599,8 @@ QUICK = """(name) => {
 def check(page, name):
     if name in CONTINUE_SETUPS:
         return page.evaluate(CONTINUE_CHECK, name)
+    if name in MUSIC_SETUPS:
+        return page.evaluate(MUSIC_CHECK, name)
     if name in SHARE_SETUPS:
         return page.evaluate(SHARE_CHECK, name)
     if name in ('m2-post-rows', 'm2-post-who'):
@@ -643,5 +695,29 @@ CONTINUE_CHECK = r"""
     if (r.width && (r.left < -1 || r.right > vw + 1)) out.push(`${el.getAttribute('data-testid')} runs off the screen`);
   }
   return out;
+}
+"""
+
+
+# Music from partners: each partner under its own name after YuhShi's own tracks, an explicit track said in words, every
+# row whole; once added, the panel names the track and its partner; a search that finds nothing says so.
+MUSIC_CHECK = r"""
+(name) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const problems = [];
+  if (name === 'm2-music') {
+    const tabs = [...document.querySelectorAll('[data-testid="video-library-sources"] [role="tab"], [data-testid="video-library-sources"] [role="button"], [data-testid="video-library-sources"] [aria-selected]')].map((e) => e.textContent?.trim());
+    if (!q('video-library-credit-epidemic')) problems.push('Epidemic Sound’s tracks are not shown under its own name');
+    if (!/YuhShi/.test(tabs[0] ?? '') || !tabs.some((t) => t === 'Epidemic Sound') || !tabs.some((t) => t === 'Pixabay')) problems.push(`the sources are not YuhShi first, then each partner: ${tabs.join(', ')}`);
+    if (!/Explicit|صريح/.test(q('video-library-epidemic:t2')?.textContent ?? '')) problems.push('the explicit track does not say so');
+    if (!q('video-library-more-epidemic')) problems.push('More tracks is missing');
+  }
+  if (name === 'm2-music-added') {
+    if (!/Harmattan morning/.test(q('video-added-name')?.textContent ?? '')) problems.push('the added track is not named');
+    if (!/Epidemic Sound/.test(q('video-added-by')?.textContent ?? '')) problems.push('the partner is not credited under the track');
+    if (!/Kofi Mensah/.test(q('video-added-by')?.textContent ?? '')) problems.push('who made the track is not said');
+  }
+  if (name === 'm2-music-none' && !q('video-library-nomatch')) problems.push('a search that finds nothing does not say so');
+  return problems;
 }
 """

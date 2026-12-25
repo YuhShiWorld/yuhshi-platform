@@ -25,7 +25,7 @@ export function sectionFix(e: VideoEdit, m: Pick<SoundSection, 'from' | 'to'>): 
   if (!plays) return 'cut';
   const silent = (e.quiet ?? []).some((q) => q.from <= m.from + 0.05 && q.to >= m.to - 0.05);
   if (!silent) return 'open';
-  return e.added?.kind === 'library' ? 'replaced' : 'muted';
+  return e.added?.kind === 'library' || e.added?.kind === 'partner' ? 'replaced' : 'muted';
 }
 
 export function SoundCheck({ edit, marks, onSeek, onFix, onReplaceAll }: {
