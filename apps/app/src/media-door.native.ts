@@ -38,3 +38,6 @@ export function hush(): () => void {
   void setIsAudioActiveAsync(false).catch(() => undefined);
   return () => void setIsAudioActiveAsync(true).catch(() => undefined);
 }
+/** Showing a screen waits for the phone builds (registers/permissions.v1.json "screen"). */
+export const canShowScreen = (): boolean => false;
+export const openScreen = (): Promise<MediaStream> => Promise.reject(new Error('not on phones yet'));

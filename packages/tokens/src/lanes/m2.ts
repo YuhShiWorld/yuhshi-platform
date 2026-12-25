@@ -12,4 +12,20 @@ export const m2Parts = {
     guide: 1,
     chosenEdge: 1.5,
   },
+  /**
+   * YuhShi Day in YuhStudio (Master Blueprint L37, the Day's "studio" part): the Day frame and the Day stickers, as
+   * shares of the picture's shorter side so they look the same on every size. The frame sits outside the mark's places
+   * (`mark.signature.insetOf*`), and its globe and words break the line at the top and foot, where the mark never goes.
+   */
+  dayStudio: {
+    inset: 0.022,
+    line: 0.011,
+    corner: 0.045,
+    globe: 0.13,
+    words: 0.026,
+    wordsPad: 0.6,
+    tile: 76,
+    tileBasis: 140,
+    tileGap: 8,
+  },
 } as const;
