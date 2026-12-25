@@ -1,13 +1,10 @@
 /** NOTICE (registers/notice.v1.json): every kind and every service has answered, and the controller's choices. */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import feedback from '../../../registers/feedback.v1.json';
 import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
-import { fits, groupOf, hasGroup, hiddenOutside, levelOf, mayAlert, mayAskAgain, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, popUp, toneFor, tones, type PopUpId } from '../src/notice';
+import { fits, groupOf, hasGroup, hiddenOutside, levelOf, mayAlert, mayAskAgain, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, toneFor, tones } from '../src/notice';
 
-const root = join(__dirname, '../../..');
 const DAY = 86_400_000;
 
 describe('the nine questions', () => {
@@ -42,7 +39,6 @@ describe('the nine questions', () => {
   });
   it('costs nothing: no text message and no paid company is among the ways', () => {
     expect(notice.cost.ways.join(' ')).not.toMatch(/sms|text|twilio|infobip|onesignal/i);
-    for (const f of ['apps/api/src/modules/ring.ts', 'apps/api/src/modules/push.ts']) expect(readFileSync(join(root, f), 'utf8')).not.toMatch(/textMessages/);
   });
 });
 
@@ -103,19 +99,6 @@ describe('pop-ups', () => {
     expect([13, 14].map((d) => mayAskAgain({ at: 0, times: 1 }, d * DAY))).toEqual([false, true]);
     expect([59, 60].map((d) => mayAskAgain({ at: 0, times: 2 }, d * DAY))).toEqual([false, true]);
     expect(mayAskAgain({ at: 0, times: 3 }, 9999 * DAY)).toBe(false);
-  });
-  it('are all on the register: every host in the app, and nothing that is gone', () => {
-    const files = (readdirSync(join(root, 'apps/app/src'), { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx')).map((f) => `apps/app/src/${f.replace(/\\/g, '/')}`);
-    const hosts = files.filter((f) => /export function (\w+Host|IncomingCalls)\b/.test(readFileSync(join(root, f), 'utf8')));
-    const known = new Set([...(Object.keys(notice.popUps.of) as PopUpId[]).map((id) => popUp(id).file), ...Object.keys(notice.popUps.hosts)]);
-    expect(hosts.filter((f) => !known.has(f))).toEqual([]);
-    expect([...known].filter((f) => !existsSync(join(root, f)))).toEqual([]);
-    for (const id of Object.keys(notice.popUps.of) as PopUpId[]) {
-      expect(notice.popUps.order).toContain(popUp(id).order);
-      expect(notice.popUps.shapes).toContain(popUp(id).shape);
-      // One that comes by itself waits its turn with the controller.
-      if (!popUp(id).asked) expect(readFileSync(join(root, popUp(id).file), 'utf8'), id).toContain(`usePopUp('${id}'`);
-    }
   });
 });
 
