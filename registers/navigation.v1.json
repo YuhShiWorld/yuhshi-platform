@@ -614,6 +614,63 @@
    "path": "/settings/apps"
   },
   {
+   "id": "continue.allow",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.apps",
+   "title": {
+    "en": "Continue with YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/continue"
+  },
+  {
+   "id": "continue.device",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.apps",
+   "title": {
+    "en": "Continue on a TV"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/continue/device"
+  },
+  {
+   "id": "settings.developers",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.apps",
+   "title": {
+    "en": "Your apps for Continue with YuhShi"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/developers"
+  },
+  {
    "id": "discover.exchanges",
    "kind": "screen",
    "tab": "world",
@@ -1473,6 +1530,38 @@
    "status": "live"
   },
   {
+   "id": "yuhdev",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "home",
+   "title": {
+    "en": "YuhDev"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "developers-button",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "yuhdev",
+   "title": {
+    "en": "The button"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
    "id": "feedback",
    "kind": "public-page",
    "tab": null,
@@ -2117,7 +2206,7 @@
    "status": "live",
    "path": "/profile/receipts"
   },
-   {
+  {
    "id": "profile.paying",
    "kind": "screen",
    "tab": "profile",

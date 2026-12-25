@@ -4,6 +4,8 @@
  "parents": {
   "home": null,
   "facts": "home",
+  "yuhdev": "home",
+  "developers-button": "yuhdev",
   "blog": "home",
   "contact": "home",
   "cookies": "home",
@@ -26,6 +28,12 @@
   },
   "facts": {
    "en": "Facts"
+  },
+  "yuhdev": {
+   "en": "YuhDev"
+  },
+  "developers-button": {
+   "en": "The button"
   },
   "blog": {
    "en": "YuhBlog"

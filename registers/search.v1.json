@@ -41,6 +41,32 @@
     }
    }
   },
+  "yuhdev": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Continue with YuhShi for developers",
+     "description": "Let people sign up or sign in to your app or site with their YuhShi account. Standard OpenID Connect, free, and people share only what they choose."
+    }
+   }
+  },
+  "developers-button": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "The Continue with YuhShi button",
+     "description": "The official Continue with YuhShi button in light and dark, full width and round, with the rules for using it."
+    }
+   }
+  },
   "contact": {
    "index": true,
    "structuredData": [

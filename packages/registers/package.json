@@ -38,6 +38,7 @@
     "./store": "./src/store.ts",
     "./work": "./src/work.ts",
     "./platforms": "./src/platforms.ts",
+    "./continue": "./src/continue.ts",
     "./topics": "./src/topics.ts",
     "./edits": "./src/edits.ts",
     "./notifications": "./src/notifications.ts",

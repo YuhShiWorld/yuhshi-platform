@@ -6,6 +6,8 @@
    "mail.yuhshi.com",
    "news.yuhshi.com"
   ],
+  "relayDomain": "relay.yuhshi.com",
+  "relayWhat": "Continue with YuhShi's forwarding addresses only (owner approved, 2026-12-24): it passes companies' mail on to people and their replies back, keeps nothing, and has its own signing keys and sending, never shared with the sending domains above (registers/continue.v1.json).",
   "noReplyOnlyFor": "sign-in codes and security alerts",
   "antiPhishingWord": true,
   "openTracking": false,

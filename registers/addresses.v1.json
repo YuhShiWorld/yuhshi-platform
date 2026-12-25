@@ -322,7 +322,7 @@
   {
    "id": "yuhdev",
    "path": "/developers",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -358,6 +358,12 @@
   {
    "id": "facts",
    "path": "/facts",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "developers-button",
+   "path": "/developers/button",
    "status": "live",
    "indexable": true
   },
