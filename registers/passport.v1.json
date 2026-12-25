@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "source": "Master Blueprint §6 (Global Passport), 12.2 (offline passport), 16.5 and 16.6 (Color Fusion, the passport's colours), E2 to E5, C1 (Your Sky), C6 (Living Passport pages), D1 (Fusion Card); built 2026-12-25 on the owner's \"Build everything in order\".",
+  "rule": "YuhPassport is one person's own memory of the people and places they have met. Only its owner sees it. Every place counts the same; nothing in it is ranked, scarce, sold or compared, and it never shows what is still missing as a goal. It opens without a connection.",
+  "covers": {
+    "free": ["plain", "teal", "coral", "amber", "blue", "violet"],
+    "thanks": "the four thank-you covers of registers/invites.v1.json, once they are yours",
+    "rule": "Every cover is free or a thank-you, never bought, and says nothing about anyone's activity."
+  },
+  "stamps": {
+    "rule": "One stamp for each place and way of meeting. A YuhShi's stamp comes when both people have privately said that it was good (E5): respectful, enjoyed, learned or keep in touch, and neither uncomfortable nor a safety concern. Nobody is ever told what the other said, or that they have not answered. A YuhHop's or YuhGo's comes after a call of 3 minutes (owner, 2026-12-10).",
+    "good": ["respectful", "enjoyed", "learned", "reconnect"],
+    "drawing": "Drawn by YuhShi from its own shapes, one lasting design for each place: an edge, a pattern, an ink and the place's three letters. Never a flag, a map, a landmark or a national sign. A stamp by an artist from the place takes its place once cultural advisors have approved it (E4).",
+    "edges": 8,
+    "patterns": 8,
+    "names": { "cultural-exchange": "YuhShi", "yuhhop": "YuhHop", "yuhgo": "YuhGo" }
+  },
+  "map": {
+    "rule": "The world as dots (registers/world-map.v1.json), with no border drawn. A place lights up once it has a stamp.",
+    "views": {
+      "world": [0, 0, 360, 177],
+      "africa": [145, 58, 90, 82],
+      "americas": [25, 0, 125, 165],
+      "asia": [195, 8, 118, 100],
+      "europe": [150, 0, 75, 52],
+      "oceania": [255, 75, 105, 78]
+    }
+  },
+  "milestones": {
+    "rule": "Only what has been reached shows, with its day; never the next one, a target or a comparison.",
+    "list": [
+      { "id": "first", "places": 1 },
+      { "id": "five", "places": 5 },
+      { "id": "ten", "places": 10 },
+      { "id": "regions", "regions": 5 },
+      { "id": "twenty-five", "places": 25 },
+      { "id": "fifty", "places": 50 },
+      { "id": "hundred", "places": 100 },
+      { "id": "all", "places": 248 }
+    ]
+  },
+  "memories": { "maxChars": 500, "rule": "A few words of your own about each place with a stamp, seen by nobody else, checked by nobody and never used for anything." },
+  "keepsake": {
+    "name": "Fusion Moment",
+    "rule": "When a YuhShi is finished, the two people's colours blend into one drawing that exists once. Both keep it in their YuhPassport. It holds their colours, their two countries and the day; the other person's name shows only while they can be seen, never across a block or after they left.",
+    "petals": [5, 6, 7, 8]
+  },
+  "card": {
+    "name": "Fusion Card",
+    "rule": "The picture of a Fusion Moment to share outside YuhShi: two colours, two countries and one word they met over. One person chooses the word, the other sees the finished card and says yes; until both have, it can't be shared. Either can take their yes back, which stops new copies. It never names a person.",
+    "wordMaxChars": 24,
+    "size": [1080, 1350]
+  },
+  "sky": { "name": "Your Sky", "rule": "Every Fusion Moment is a star in the two people's colours, joined in the order you met. Never a count. The same moments stand under it as a list, for reading and for a screen reader." },
+  "never": ["a flag as a stamp", "a ranking or a comparison", "a rare or a paid stamp", "a count shown to anyone else", "what is still missing", "a share without both people's yes", "telling anyone why a stamp did not come"]
+}

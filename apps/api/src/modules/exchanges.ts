@@ -7,7 +7,10 @@ import { topicName } from '@yuhshi/registers/topics';
 import { requireSession, requireUser } from '../auth';
 import { requireConfirmed } from '../sign-in';
 import { canEditTurn, canRemoveTurn, edits as EDITS, nextChange } from '@yuhshi/registers/edits';
+import { comfort, knowEachOther, markFirstMeeting, sayVideo, videoIn, wantsOf } from './meeting';
+import { comfortFits, meeting } from '@yuhshi/registers/meeting';
 import { notify } from './notifications';
+import { keepFusion, stampsWhenGood } from './passport';
 import { award } from './points';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
@@ -59,6 +62,7 @@ interface Row {
   wanted_country: string | null;
   topic: string | null;
   camera_off: boolean;
+  first_meeting: boolean;
 }
 
 export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'turn.reacted', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
@@ -163,6 +167,15 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     return { payload: { about: 'save', exchangeId: x.id, step } };
   }
 
+  if ((type === 'consent.given' || type === 'consent.withdrawn') && payload.about === meeting.video.consent) {
+    // Video between two people who don't know each other yet needs both to say yes (registers/meeting.v1.json).
+    const x = await exchangeFor(tx, String(payload.exchangeId ?? ''));
+    const other = x ? (x.asker_id === userId ? x.partner_id : x.partner_id === userId ? x.asker_id : null) : null;
+    if (!x || !other || (await blockedEitherWay(tx, userId, other))) return { refused: unavailable(opId) };
+    const no = await sayVideo(tx as unknown as Db, x, userId, type === 'consent.given', now);
+    return no ? { refused: refused(opId, 'conflict', no) } : { payload: { about: payload.about, exchangeId: x.id } };
+  }
+
   if (type === 'consent.given' || type === 'consent.withdrawn') {
     if (payload.about !== exchanges.connect.consent) return { refused: refused(opId, 'invalid', 'This kind of yes is not known.') };
     const x = await exchangeFor(tx, String(payload.exchangeId ?? ''));
@@ -195,6 +208,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
       'INSERT INTO exchange_feedback (exchange_id, user_id, about_id, choices, at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (exchange_id, user_id) DO UPDATE SET choices = $4, at = $5',
       [f.id, userId, about, choices, now.toISOString()],
     );
+    await stampsWhenGood(tx as unknown as Db, f, now);
     return { payload: {} };
   }
 
@@ -222,6 +236,7 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     if (x.status !== 'asked' || x.asked_to !== userId) return { refused: unavailable(opId) };
     if (!countryOpen(ctx, await countryOf(tx, userId))) return { refused: refused(opId, 'notOpenYet', 'YuhShis open in your country soon. We will tell you when.') };
     await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1", [x.id, userId, now.toISOString(), new Date(now.getTime() + M.turnHours * HOUR).toISOString()]);
+    await markFirstMeeting(tx as unknown as Db, x.id, x.asker_id, userId);
     return { payload: {} };
   }
 
@@ -247,6 +262,10 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     // A video must be this person's own, for this exchange, and not refused; the other person sees it once shown.
     if (video && !(await tx.query("SELECT 1 FROM media_items WHERE id = $1 AND owner_id = $2 AND exchange_id = $3 AND kind = 'video' AND status IN ('checking', 'held', 'shown') AND deleted_at IS NULL", [video, userId, x.id])).length) {
       return { refused: refused(opId, 'invalid', "This video can't be used. Record or choose it again.") };
+    }
+    // Never video as first contact (E6), except in sign language, which is a person's words.
+    if (video && payload.signed !== true && (await videoIn(tx as unknown as Db, x, userId)) !== 'open') {
+      return { refused: refused(opId, 'conflict', 'Video opens here once you have both said yes to it. Your words, photos and sound files can go now.') };
     }
     // A turn taken as a Swap Game (registers/swap-games.v1.json): its clue or guess, kept beside the turn.
     const game = await planSwapGame(tx, { exchangeId: x.id, length: x.length, userId, otherId: role === 'asker' ? x.partner_id : x.asker_id, step, game: payload.game, words, photo, voice, video, now });
@@ -322,24 +341,11 @@ async function exchangeFor(db: Db, id: string): Promise<Row | null> {
   return r.merged_into ? exchangeFor(db, r.merged_into) : r;
 }
 
-/** The server confirms a completed YuhShi and awards each person the stamp for the other's country, once. */
+/** The server confirms a completed YuhShi and keeps its Fusion Moment. The stamps come once both have said it was good (E5, `stampsWhenGood`). */
 async function complete(ctx: AppContext, tx: Tx, x: Row, now: Date) {
   await tx.query("UPDATE exchanges SET status = 'completed', completed_at = $2 WHERE id = $1", [x.id, now.toISOString()]);
   await appendToStream(tx, x.id, { id: newId('event', now.getTime()), type: 'exchange.completed', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: x.id, payload: {} });
-  const people = [x.asker_id, x.partner_id!];
-  const countries = await Promise.all(people.map((p) => countryOf(tx, p)));
-  for (const [i, person] of people.entries()) {
-    const country = countries[1 - i];
-    if (!country) continue;
-    const added = await tx.query(
-      'INSERT INTO passport_stamps (user_id, country, kind, exchange_id, awarded_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING country',
-      [person, country, exchanges.stamps.kind, x.id, now.toISOString()],
-    );
-    if (added.length) {
-      await notify(tx, { userId: person, kind: 'stamp', subject: `${x.id}:${country}`, actorId: null, link: { exchangeId: x.id, country }, now });
-      await appendToStream(tx, person, { id: newId('event', now.getTime()), type: 'stamp.awarded', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: person, payload: { country, kind: exchanges.stamps.kind } });
-    }
-  }
+  await keepFusion(tx as unknown as Db, x, now);
 }
 
 /**
@@ -377,6 +383,8 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
       if ((r.wanted_country && s.country !== r.wanted_country) || (s.wanted_country && r.country !== s.wanted_country)) continue;
       // Shared language: whoever asked for it needs a language both people show.
       if ((r.matching === 'shared-language' || s.matching === 'shared-language') && !r.languages.some((l) => s.languages.includes(l))) continue;
+      // Private comfort choices, both ways: the same gender, and subjects someone would rather skip.
+      if (!comfortFits(await wantsOf(ctx, r.asker_id, r.prompt), await wantsOf(ctx, s.asker_id, s.prompt))) continue;
       eligible.push(s);
     }
     const s = (r.matching === 'explore-unknown' ? eligible.find((e) => !stamps.has(e.country!)) : undefined) ?? eligible[0];
@@ -384,6 +392,7 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
     await ctx.db.transaction(async (tx) => {
       const due = new Date(now.getTime() + M.turnHours * HOUR).toISOString();
       await tx.query("UPDATE exchanges SET status = 'active', partner_id = $2, matched_at = $3, due_at = $4 WHERE id = $1 AND status = 'matching'", [r.id, s.asker_id, now.toISOString(), due]);
+      await markFirstMeeting(tx as unknown as Db, r.id, r.asker_id, s.asker_id);
       await tx.query("UPDATE exchanges SET status = 'paired', merged_into = $2, ended_at = $3 WHERE id = $1 AND status = 'matching'", [s.id, r.id, now.toISOString()]);
       await appendToStream(tx, r.id, { id: newId('event', now.getTime()), type: 'exchange.matched', occurredAt: now.toISOString(), actor: { kind: 'server', id: 'social' }, subject: r.id, payload: { from: [r.id, s.id] } });
     });
@@ -455,6 +464,10 @@ export function exchangesModule(ctx: AppContext) {
               [x.id],
             );
         const wing = await wingsOf(ctx.db, x);
+        // First meetings: where video stands, and whether what they send stays covered until a tap.
+        const known = otherId && x.partner_id && !blocked ? await knowEachOther(ctx.db, userId, otherId, x.id) : false;
+        const video = blocked || x.status !== 'active' ? 'open' : await videoIn(ctx.db, x, userId);
+        const covered = !known && (await comfort(ctx.db, userId)).cover;
         const has = (r: string, s: string) => turns.some((t) => t.step === s && t.user_id === (r === 'asker' ? x.asker_id : x.partner_id));
         const mineDone = ORDER.filter(([r]) => r === role).every(([r, s]) => has(r, s));
         const next =
@@ -511,6 +524,10 @@ export function exchangesModule(ctx: AppContext) {
             saveOk: t.save_ok,
           })),
           next,
+          videoStep: video,
+          // YuhShi's safety team reads a YuhShi between two new people: both are told, here.
+          firstMeeting: x.first_meeting === true,
+          covered,
           games: blocked ? [] : await swapRoundsFor(ctx.db, x.id, userId),
           keepInTouch: { mine: yes.includes(userId), mutual: yes.length === 2 },
           feedbackGiven: (await ctx.db.query('SELECT 1 FROM exchange_feedback WHERE exchange_id = $1 AND user_id = $2', [x.id, userId])).length > 0,
@@ -570,13 +587,6 @@ export function exchangesModule(ctx: AppContext) {
         return reply.send({ ok: true });
       }
       return fail(reply, 'invalid', 'Choose edit or remove.', { field: 'action' });
-    });
-
-    app.get('/v1/passport', async (req, reply) => {
-      const userId = await requireUser(ctx.db, ctx.now(), req, reply);
-      if (!userId) return reply;
-      const stamps = await ctx.db.query<{ country: string; kind: string; awarded_at: string | Date }>('SELECT country, kind, awarded_at FROM passport_stamps WHERE user_id = $1 ORDER BY awarded_at', [userId]);
-      return reply.send({ ok: true, stamps: stamps.map((s) => ({ country: s.country, kind: s.kind, awardedAt: iso(s.awarded_at) })) });
     });
 
     // YuhConnect connections: people with a Mutual Yes, for asking them directly.

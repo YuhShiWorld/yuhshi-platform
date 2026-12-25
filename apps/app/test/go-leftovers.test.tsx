@@ -25,7 +25,7 @@ describe('missed YuhGo calls', () => {
 });
 
 describe('passport stamps from calls', () => {
-  it('one row per country, saying each way it was stamped', { timeout: 30000 }, async () => {
+  it('one stamp per country, saying each way it was given', { timeout: 30000 }, async () => {
     const api = fakeApi();
     api.signedIn = true;
     api.stamps = [
@@ -35,9 +35,12 @@ describe('passport stamps from calls', () => {
     ];
     render(<App platform={fakeDevice(api, { path: '/world/passport', prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
     const br = await screen.findByTestId('stamp-BR');
-    expect(screen.getByTestId('stamp-BR-cultural-exchange').textContent).toMatch(/^\u2068Cultural exchange\u2069 · /);
-    expect(screen.getByTestId('stamp-BR-yuhhop').textContent).toMatch(/^\u2068YuhHop\u2069 · /);
-    expect(screen.getByTestId('stamp-GH-yuhgo').textContent).toMatch(/^\u2068YuhGo\u2069 · /);
+    expect(br.getAttribute('aria-label')).toMatch(/^Brazil\. Cultural exchange, YuhHop\. /);
+    expect(screen.getByTestId('stamp-GH').getAttribute('aria-label')).toMatch(/^Ghana\. YuhGo\. /);
+    // The place's own sheet: each stamp with its day.
+    fireEvent.click(br);
+    expect((await screen.findByTestId('stamp-BR-cultural-exchange')).textContent).toContain('Cultural exchange');
+    expect(screen.getByTestId('stamp-BR-yuhhop').textContent).toContain('YuhHop');
     expect(br.textContent).toContain('Brazil');
     expect(screen.getAllByTestId(/^stamp-[A-Z]{2}$/)).toHaveLength(2);
   });

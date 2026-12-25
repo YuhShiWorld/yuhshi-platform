@@ -11,6 +11,7 @@ import { safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { ComfortChoices } from '../components/Comfort';
 import { FindMe } from '../components/FindMe';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -40,6 +41,7 @@ export function Safety({ nav }: { nav: Navigate }) {
       </Section>
       {/* Who can find you (owner, 2026-12-24). */}
       <Section><FindMe /></Section>
+      <Section title={w.t('comfort.title')} hint={w.t('comfort.hint')}><ComfortChoices /></Section>
     </Page>
   );
 }

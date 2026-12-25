@@ -70,6 +70,8 @@ export async function contentScores(p: Pixels): Promise<ContentScores> {
   }
 }
 
-export async function contentLabels(p: Pixels): Promise<ImageLabel[]> {
-  return labelsForScores(await contentScores(p));
+export async function contentLabels(p: Pixels, skin?: (share: number) => void): Promise<ImageLabel[]> {
+  const scores = await contentScores(p);
+  skin?.(scores.Sexy);
+  return labelsForScores(scores);
 }

@@ -16,6 +16,9 @@ export const m4Parts = {
     width: 168, small: 72, covers: {
       plain: { from: '#5141D7', to: '#2A1F6E', line: '#FFFFFF', soft: '#BFB6FF' }, dawn: { from: '#5B2A86', to: '#C2482E', line: '#FFFFFF', soft: '#FFC08A' },
       sky: { from: '#0B1E3F', to: '#2B2170', line: '#FFFFFF', soft: '#7FF0DF' }, waves: { from: '#0B5E57', to: '#123B66', line: '#FFFFFF', soft: '#7FF0DF' }, weave: { from: '#7A2E1D', to: '#3A1B52', line: '#FFFFFF', soft: '#F5B942' },
+      /** The covers everyone has in YuhPassport (registers/passport.v1.json), beside the plain one. */
+      teal: { from: '#147E71', to: '#0B4540', line: '#FFFFFF', soft: '#9BE8DC' }, coral: { from: '#C2412F', to: '#6E1F2A', line: '#FFFFFF', soft: '#FFC3B8' },
+      amber: { from: '#8F6410', to: '#4D330A', line: '#FFFFFF', soft: '#FBDD9A' }, blue: { from: '#2F6AD0', to: '#173A78', line: '#FFFFFF', soft: '#BAD3FF' }, violet: { from: '#7860E8', to: '#3B2A8C', line: '#FFFFFF', soft: '#D9D1FF' },
     },
   },
   /** Swap Games (registers/swap-games.v1.json): the drawing paper (4:3), its colour dots, and the moment card (4:5) shared at the end. */

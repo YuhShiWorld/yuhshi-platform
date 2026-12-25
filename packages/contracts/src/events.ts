@@ -74,6 +74,8 @@ export const eventCatalog = {
   'list.unsaved': { version: 1, origin: 'device', module: 'social', description: 'A person took a video out of one of their lists.' },
   'keep_up.stopped': { version: 1, origin: 'device', module: 'social', description: "A person stopped keeping up with someone's videos, silently." },
   'stamp.awarded': { version: 1, origin: 'server', module: 'social', description: 'A passport stamp was awarded after validation.' },
+  'passport.memory_kept': { version: 1, origin: 'device', module: 'social', description: 'A person kept, changed or removed their own words about a place in their YuhPassport. Logged in their own account only, never the words or the place.' },
+  'passport.cover_set': { version: 1, origin: 'device', module: 'social', description: 'A person chose the cover of their YuhPassport.' },
   'phrase.saved': { version: 1, origin: 'device', module: 'social', description: 'A phrase was saved to the phrasebook.' },
   'profile.cover_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose their cover (photo, YuhShi cover or none) and their YuhShi cover parts. Never the photo itself (L26).' },
   'profile.picture_set': { version: 1, origin: 'device', module: 'identity', description: 'A person chose what others see as their picture (photo, YuhShi avatar or initials) and their avatar parts. Never the photo itself (L26).' },

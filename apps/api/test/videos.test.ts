@@ -101,6 +101,8 @@ async function paired() {
   clock = new Date(clock.getTime() + 1000);
   await op(ana.sessionToken, 'exchange.requested', newId('exchange'), {});
   await app.jobs.pairExchanges();
+  // Two people who already know each other: video is open between them (registers/meeting.v1.json).
+  for (const [me, other] of [[ama, ana], [ana, ama]] as const) await db.query('INSERT INTO keep_in_touch (user_id, other_id, exchange_id, at) VALUES ($1, $2, $3, $4)', [me.userId, other.userId, a, clock.toISOString()]);
   return { ama, ana, a };
 }
 

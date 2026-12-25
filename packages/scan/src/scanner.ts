@@ -39,7 +39,7 @@ export class YuhshiImageScanner implements ImageScanner {
     const drawn = await pdq(contentBox(input.pixels));
     const brandFp = { md5: '', sha1: '', pdq: drawn.hash, pdqQuality: drawn.quality };
     if (await matchLists(brandFp, { exact: async () => [], pdqEntries: async () => [] }, { pdqMaxDistance: svc.brand.pdqMaxDistance, pdqMinQuality: svc.fingerprints.pdqMinQuality }, this.brand)) labels.add('brand');
-    const [content, text] = await Promise.all([contentLabels(input.pixels), readTextLabels(input.pixels)]);
+    const [content, text] = await Promise.all([contentLabels(input.pixels, input.skin), readTextLabels(input.pixels)]);
     for (const l of [...content, ...text]) labels.add(l);
     return [...labels];
   }

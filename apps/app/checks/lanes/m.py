@@ -1,8 +1,12 @@
-"""M's own screen checks: YuhCheck's page and the notice before an address leaves YuhShi (registers/yuhcheck.v1.json)."""
+"""M's own screen checks: YuhCheck's page, the notice before an address leaves YuhShi, and YuhPassport."""
+from lanes import meeting, passport_page
+PARTS = (passport_page, meeting)  # each with its own states, answers and checks
 PAGE = '/settings/yuhcheck'
 P = 'yuhcheck-'
 STATES = [(P + n, PAGE, True, P + n) for n in ('page', 'end', 'waiting', 'one', 'offline', 'error', 'link-checked', 'link-unknown', 'link-blocked', 'link-ours', 'link-wrong', 'file', 'file-harmful', 'file-wait')]
 STATES += [(P + 'leaving' + n, PAGE, True, P + 'leaving' + n) for n in ('', '-looking', '-checked', '-blocked', '-failed', '-page', '-reported')]
+for part in PARTS:
+    STATES += part.STATES
 ALL = ['links', 'files', 'pictures', 'videos', 'sound', 'words', 'sale', 'check-ins', 'calls', 'age', 'names', 'sellers']
 MINE = [
     {'kind': 'library', 'id': 'lst_1', 'name': 'The night market of Onitsha, the complete illustrated edition.epub', 'state': 'stopped'},
@@ -21,6 +25,9 @@ LONG = 'https://www.traditional-weaving-workshops.example/courses/2027/spring/ke
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    for part in PARTS:
+        if setup.startswith(part.P):
+            return part.answer(setup, method, path, req)
     if not setup.startswith(P):
         return None
     n = setup[len(P):]
@@ -59,6 +66,9 @@ def settled(page, el):
 
 
 def prepare(page, setup):
+    for part in PARTS:
+        if setup and setup.startswith(part.P):
+            return part.prepare(page, setup)
     if not setup or not setup.startswith(P):
         return
     n = setup[len(P):]
@@ -115,6 +125,9 @@ def prepare(page, setup):
 
 
 def check(page, name):
+    for part in PARTS:
+        if name.startswith(part.P):
+            return part.check(page, name)
     if not name.startswith(P):
         return []
     n = name[len(P):]

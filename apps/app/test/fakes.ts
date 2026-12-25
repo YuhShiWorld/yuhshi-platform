@@ -122,6 +122,7 @@ export interface FakeApi {
   twoStepOn: boolean;
   /** World's and Keep Ups' data: passport stamps, YuhShis, the people kept up with and how many keep up with you. */
   stamps: Array<{ country: string; kind: string; awardedAt: string }>;
+  moments: unknown[];
   /** The notifications list (GET /v1/notifications). */
   notes: Record<string, unknown>[];
   /** @names that find someone you can't mention (POST /v1/me/mentions answers them as cannot). */
@@ -199,6 +200,7 @@ export function fakeApi(): FakeApi {
     confirmed: false,
     twoStepOn: false,
     stamps: [],
+    moments: [],
     notes: [],
     cannotMention: ['lin.wei'],
     gifs: null,
@@ -349,7 +351,7 @@ export function fakeApi(): FakeApi {
         api.security = { ...api.security, phone: { last2: '78' }, missing: [], moneyReady: true, fixes: (api.security.fixes as string[]).filter((f) => f !== 'add-phone') };
         return json(200, { ok: true });
       }
-      if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps });
+      if (p === '/v1/passport') return json(200, { ok: true, stamps: api.stamps, moments: api.moments });
       if (p === '/v1/gifs' && method === 'GET') {
         const g = api.gifs;
         return json(200, g ? { ok: true, available: true, credit: 'Powered by TEST', gifs: g } : { ok: true, available: false, credit: null, gifs: [] });
