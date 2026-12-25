@@ -389,7 +389,9 @@ describe('YuhGlints and YuhYarns (L28, W6)', () => {
     expect((await app.inject({ url: `/v1/people/${makers[2]!.userId}/videos`, headers: auth(viewer.sessionToken) })).statusCode).toBe(404);
     expect((await app.inject({ url: `/v1/people/${makers[0]!.userId}/videos`, headers: auth(viewer.sessionToken) })).json().items).toHaveLength(5);
     expect(ids).toHaveLength(8);
-  });
+    // Eight real videos go through the whole cleaning on the way in (about 1.4 s each here, three times that on a
+    // shared CI machine), so this one test gets a minute.
+  }, 60_000);
 
   it('ends Keep up both ways when either person blocks (owner, 2026-12-10)', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
