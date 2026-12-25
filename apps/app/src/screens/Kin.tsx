@@ -26,6 +26,7 @@ type Linked = { spaces: { id: string; name: string; type: string; access: string
 
 let chosenKin: string | null = null;
 let chosenPost: string | null = null;
+export const kinChosen = (): boolean => chosenKin !== null;
 /** `post`: the one a notice is about; it comes first, with its answers open. */
 export function openKin(nav: Navigate, id: string, post: string | null = null): void {
   chosenKin = id;

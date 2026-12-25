@@ -16,6 +16,18 @@ async function at(path: string, setup: (api: ReturnType<typeof fakeApi>) => void
 const kofi = { userId: 'usr_kofi', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH' };
 const lin = { userId: 'usr_lin', username: 'lin.wei', displayName: 'Lin Wei', country: 'SG' };
 
+describe('finding YuhKin', () => {
+  it('its place in Search, and its address with no group chosen, show the groups', async () => {
+    await at('/discover/interests/kin', () => undefined);
+    expect(await screen.findByTestId('interest-music', {}, { timeout: 8000 })).toBeTruthy();
+    cleanup();
+    await at('/home', () => undefined);
+    fireEvent.click((await screen.findAllByTestId('home-search', {}, { timeout: 8000 }))[0]!);
+    fireEvent.click(await screen.findByTestId('place-discover.kin'));
+    expect(await screen.findByTestId('interest-music', {}, { timeout: 8000 })).toBeTruthy();
+  });
+});
+
 describe('a YuhKin group', () => {
   it('answers a post and then a person, in the one bar, and folds the thread', async () => {
     const { api } = await at('/discover/interests', (a) => {

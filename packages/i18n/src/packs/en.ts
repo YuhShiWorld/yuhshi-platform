@@ -1362,7 +1362,7 @@ export const en = {
   "places.world.countries": "A page for every place",
   "places.world.daily": "Everyday life",
   "places.discover.exchanges": "Swap stories",
-  "places.discover.kin": "Small groups",
+  "places.discover.kin": "Worldwide groups",
   "places.world.lingo": "Languages",
   "places.discover.missions": "Things to try",
   "places.world.passport": "Your stamps",
