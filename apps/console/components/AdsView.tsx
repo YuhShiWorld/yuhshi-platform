@@ -107,7 +107,7 @@ function AreasPart() {
               {[...d.areas].sort((a, b) => (PLACE[a.place] ?? a.place).localeCompare(PLACE[b.place] ?? b.place)).map((a) => (
                 <li key={a.place}>
                   <strong>{PLACE[a.place] ?? a.place}</strong>
-                  {a.could ? `: room for ${a.could.toLocaleString('en-GB')} ads a day, ${a.shown.toLocaleString('en-GB')} shown (${Math.round((a.shown / a.could) * 100)}%)` : ': nothing counted yet'}
+                  {a.could ? `: room for ${a.could.toLocaleString('en-GB')} ${a.could === 1 ? 'ad' : 'ads'} a day, ${a.shown.toLocaleString('en-GB')} shown (${Math.round((a.shown / a.could) * 100)}%)` : ': nothing counted yet'}
                 </li>
               ))}
             </ul>
