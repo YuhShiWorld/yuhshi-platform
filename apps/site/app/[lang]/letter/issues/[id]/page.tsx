@@ -20,6 +20,7 @@ export default async function Issue({ params }: { params: Promise<{ lang: string
       {!issue ? <p className="notice" role="status">{NOT_NOW}</p> : (
         <>
           {issue.note ? <div className="notice"><strong>From YuhShi</strong><p className="letter-note">{issue.note}</p></div> : null}
+          {issue.day ? <div className="blog-card" data-part="card"><h2>{issue.day.title}</h2><p>{issue.day.words}</p><p><a href={`${siteFolder(lang)}/yuhshi-day`}>{issue.day.label}</a></p></div> : null}
           <ul className="blog-list">
             {issue.posts.map((p) => (
               <li key={p.slug} className="blog-card" data-part="card">

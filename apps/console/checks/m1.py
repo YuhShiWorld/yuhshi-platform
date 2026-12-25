@@ -42,7 +42,7 @@ problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'live', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error'):
+        for state in ('waiting', 'live', 'case', 'case-other', 'low', 'empty', 'error', 'emails', 'emails-open', 'emails-error', 'letter-day'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -51,11 +51,14 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['connections' if state.startswith('emails') else 'support']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['connections' if state.startswith('emails') else 'blog' if state == 'letter-day' else 'support']}
                 elif url.endswith('/preview?lang=en'):
                     data = LOOK
                 elif url.endswith('/internal/v1/emails'):
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'emails-error' else MAILS
+                elif url.endswith('/internal/v1/letter'):
+                    issue = lambda n, status, **m: {'id': f'let_{n}', 'status': status, 'day': '2027-10-09', 'note': '', 'returned': None, 'approvedAt': None, 'createdAt': '2027-09-08T10:00:00.000Z', 'sent': 0, 'opened': 0, 'unsubscribed': 0, 'posts': [], 'mayApprove': True, **m}
+                    data = {'ok': True, 'subscribers': 128, 'waiting': [], 'issues': [issue(1, 'draft'), issue(2, 'review', posts=[{'id': 'bpo_1', 'title': 'Safer calls with people you have just met', 'topics': ['safety']}], note='See you there.')]}
                 elif url.endswith('/cart'):
                     data = {'ok': True, 'items': [{'kind': 'listing', 'title': 'Basket patterns from Bamenda', 'qty': 1, 'later': False}]}
                 elif url.endswith('/support/live'):
@@ -76,7 +79,7 @@ with sync_playwright() as p:
 
             page.route('**/internal/v1/**', handle)
             page.goto(BASE)
-            page.get_by_role('tab', name='Emails' if state.startswith('emails') else 'YuhSupport').click()
+            page.get_by_role('tab', name='Emails' if state.startswith('emails') else 'YuhLetter' if state == 'letter-day' else 'YuhSupport').click()
             page.wait_for_timeout(500)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
