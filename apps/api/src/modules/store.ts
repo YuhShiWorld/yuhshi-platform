@@ -260,14 +260,16 @@ export function storeModule(ctx: AppContext) {
     }
 
     // ---- Looking ----
-    app.get<{ Querystring: { category?: string; q?: string; free?: string; lite?: string; after?: string } }>('/v1/store', async (req, reply) => {
+    app.get<{ Querystring: { category?: string; q?: string; free?: string; lite?: string; after?: string; seller?: string } }>('/v1/store', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const blocked = await blockedWith(ctx.db, m.id);
       const q = String(req.query.q ?? '').trim().slice(0, 80);
       const onLite = req.query.lite === '1';
       let rows = (await ctx.db.query<App>(`SELECT a.* FROM store_apps a WHERE ${SHOWN} ORDER BY a.listed_at DESC, a.id DESC LIMIT 2000`)).filter((a) => !blocked.has(a.owner_id));
-      const picks = q || req.query.category || req.query.free ? [] : rows.filter((a) => a.picked_at).sort((a, b) => +new Date(b.picked_at!) - +new Date(a.picked_at!)).slice(0, S.picksMax);
+      // One maker's own, for their shop.
+      if (req.query.seller) rows = rows.filter((a) => a.owner_id === req.query.seller);
+      const picks = q || req.query.category || req.query.free || req.query.seller ? [] : rows.filter((a) => a.picked_at).sort((a, b) => +new Date(b.picked_at!) - +new Date(a.picked_at!)).slice(0, S.picksMax);
       if (req.query.category) rows = rows.filter((a) => a.live!.category === req.query.category);
       if (req.query.free === '1') rows = rows.filter((a) => a.live!.price.free);
       if (q) {

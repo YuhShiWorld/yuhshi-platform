@@ -3,6 +3,7 @@
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
 import { keepInvite } from './invite';
+import { keepPartner } from './partners';
 import { askHardToFind } from './hard-to-find';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
@@ -69,6 +70,7 @@ export function App({ platform = devicePlatform }: { platform?: Platform } = {})
 function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: boolean }) {
   const app = useApp();
   // An invitation in the address (yuhshi.com/invite/…) is kept through sign-up, before the sign-in screen changes the address.
+  useState(() => (RNPlatform.OS === 'web' && typeof window !== 'undefined' ? keepPartner(app.platform.prefs, window.location.search, Date.now()) : undefined));
   useState(() => (RNPlatform.OS === 'web' && typeof window !== 'undefined' ? keepInvite(app.platform.prefs, window.location.search, Date.now()) : undefined));
   // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
   const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin'), hardToFind: app.w.t('menu.hardToFind'), onHardToFind: askHardToFind }), [app.w]);

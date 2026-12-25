@@ -57,7 +57,7 @@ onPaid('survey', async ({ tx, order }) => {
 
 /** Someone's answers are paid: all of their pay, ready to be sent in Getting paid. Once, however often it is asked. */
 export async function payTake(tx: Db, s: Survey, t: Pick<Take, 'id' | 'user_id'>, now: Date): Promise<void> {
-  const done = await tx.query("INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at) VALUES ($1, $2, $3, 'USD', $4) ON CONFLICT (order_id, user_id) DO NOTHING RETURNING order_id", [s.order_id, t.user_id, s.pay_cents, now.toISOString()]);
+  const done = await tx.query("INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at) VALUES ($1, $2, $3, 'USD', $4) ON CONFLICT (order_id, user_id, part) DO NOTHING RETURNING order_id", [s.order_id, t.user_id, s.pay_cents, now.toISOString()]);
   if (!done.length) return;
   await post(tx, `${t.id}:answered`, s.order_id, [
     { account: accountName('yuhshi', 'surveys-unused'), amount: money(s.pay_cents! + s.fee_cents!, 'USD') },

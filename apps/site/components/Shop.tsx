@@ -115,6 +115,7 @@ export async function ShopItem({ kind, lang, code }: { kind: ShopKind; lang: str
           {x.line ? <p className="lead" dir="auto">{x.line}</p> : null}
           <p className="blog-meta">{facts(kind, x)}</p>
           <p>By {x.by?.username ? <a href={`/${lang}/@${x.by.username}`}><bdi>{makerName(x.by)}</bdi></a> : <bdi>{makerName(x.by)}</bdi>}{x.by?.country ? ` · ${country(x.by.country, lang)}` : ''}</p>
+          {x.shop ? <p><a href={`/${lang}${x.shop}`}>See the shop</a></p> : null}
         </div>
         <div className={page.group}>
           <a className="button primary" href={inApp(kind, x.id)}>{t.open}</a>

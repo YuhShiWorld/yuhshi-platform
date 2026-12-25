@@ -3,6 +3,7 @@ import { ORIGIN, siteLanguages, sitemapEntries } from '@yuhshi/registers';
 import { blogList } from '../lib/blog';
 import { eventList, eventPath } from '../lib/events';
 import { courseList, lessonList } from '../lib/learn';
+import { sellerShops } from '../lib/seller';
 import { shopList } from '../lib/shop';
 
 export const dynamic = 'force-dynamic';
@@ -29,5 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // YuhMarket items, YuhStore apps and YuhWork services: only the ones their maker put there (registers/market.v1.json publicPages).
   const shops = await Promise.all((['market', 'app', 'work'] as const).map((k) => shopList(k)));
   const shop = shops.flatMap((r) => r?.data?.items ?? []).map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
-  return [...pages, ...(posts.length ? blog : []), ...events, ...learn, ...shop];
+  // Shops: only the ones their owner put there (registers/shops.v1.json onSite).
+  const sellers = ((await sellerShops())?.data?.shops ?? []).map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
+  return [...pages, ...(posts.length ? blog : []), ...events, ...learn, ...shop, ...sellers];
 }

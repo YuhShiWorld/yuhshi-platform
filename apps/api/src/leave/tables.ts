@@ -102,6 +102,8 @@ export const plans: Record<string, Plan> = {
   gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
+  // YuhPartners (M5): without its row nothing more is counted for a partner; what was already added is a payment record.
+  partners: del('user_id'), partner_links: del('user_id'), partner_customers: del('user_id'), partner_shares: money('user_id', 'due_at'), partner_decisions: none('What staff decided about a partner.', ['by_id']),
   // Shops (M5).
   shops: del('user_id'), shop_decisions: none('What staff decided about a shop’s words.', ['by_id']),
   // YuhAds (M5).

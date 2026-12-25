@@ -236,13 +236,15 @@ export function workModule(ctx: AppContext) {
     }
 
     // ---- Looking ----
-    app.get<{ Querystring: { category?: string; q?: string; after?: string } }>('/v1/work', async (req, reply) => {
+    app.get<{ Querystring: { category?: string; q?: string; after?: string; seller?: string } }>('/v1/work', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const blocked = await blockedWith(ctx.db, m.id);
       const q = String(req.query.q ?? '').trim().slice(0, 100);
       let rows = (await ctx.db.query<Service>(`SELECT s.* FROM work_services s WHERE ${SHOWN} ORDER BY s.listed_at DESC, s.id DESC LIMIT 2000`)).filter((s) => !blocked.has(s.owner_id));
       if (req.query.category) rows = rows.filter((s) => s.live!.category === req.query.category);
+      // One person's own, for their shop.
+      if (req.query.seller) rows = rows.filter((s) => s.owner_id === req.query.seller);
       if (q) {
         const by = await people(ctx.db, [...new Set(rows.map((s) => s.owner_id))], ctx.now());
         rows = findMatches(rows, q, { name: (s) => s.live!.title, also: (s) => { const c = W.categories.find((x) => x.id === s.live!.category); return [c?.label.en, ...(c?.search ?? []), by.get(s.owner_id)?.displayName, by.get(s.owner_id)?.username]; } });

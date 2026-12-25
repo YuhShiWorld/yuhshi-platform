@@ -22,6 +22,7 @@ import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, usePrice } from '../components/LessonCard';
 import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
+import { ShopButton } from '../components/ShopButton';
 import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
@@ -41,7 +42,7 @@ const NO_FILTER: Filters = { subject: ANY, level: 'any', language: ANY };
 // Kept while YuhShi is open, so Back from a lesson returns to the same list.
 let kept: { view: View4; filters: Filters } = { view: 'lessons', filters: NO_FILTER };
 
-function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
+export function CourseCard({ c, nav }: { c: CourseView; nav: Navigate }) {
   const { w } = useApp();
   const price = usePrice();
   const details = facts([w.tn('learn.lessons', c.lessonCount), w.t(`learn.subject.${c.subject}` as WordKey), c.level === 'any' ? null : w.t(`learn.level.${c.level}` as WordKey), c.language ? languageName(c.language, w.lang) : null]);
@@ -588,6 +589,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
           <Text variant="body.primary" style={{ flexShrink: 1 }}>{who}</Text>
           {c.teacher?.country ? <Flag code={c.teacher.country} size={iconSize.sm} /> : null}
         </View>
+        {c.teacher ? <View style={{ flexDirection: 'row' }}><ShopButton userId={c.teacher.userId} nav={nav} /></View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm }}>
           <Text variant="body.secondary" tone="secondary">{meta}</Text>
           <Stars average={c.ratings?.average ?? null} testID="course-average" />
