@@ -12,7 +12,7 @@
  *   when they will reach someone (the same rule as sending). Undo send and Undo after deleting last 5 seconds; on a
  *   keyboard, ↑ in an empty box edits your last comment.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
 import { mayLandHard, mentionsIn, orderThreads, video, type CommentOrder } from '@yuhshi/registers/video';
@@ -932,7 +932,7 @@ function OrderMenu({ c, onDone }: { c: CommentsState; onDone: () => void }) {
  * Everyone sees the title and the YuhComment word beside it, never a number (owner, 2026-12-11); the creator alone sees
  * the count, with how many people wrote (from 5, never who).
  */
-export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, at = null, country = null, onWriting, searches = [], testID }: { searches?: readonly SearchChip[]; videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
+export function CommentsSheet({ videoId, owner, mine = false, level = null, people = null, onClose, overlay, topLine, above, at = null, country = null, onWriting, searches = [], testID }: { searches?: readonly SearchChip[]; videoId: string; owner: boolean; mine?: boolean; level?: string | null; people?: number | null; onClose: () => void; overlay?: { side: boolean; sideWidth: number }; topLine?: number; above?: ReactNode; at?: CommentsVideo; country?: string | null; onWriting?: (state: 'reading' | 'typing' | 'panel') => void; testID?: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const c = useComments(videoId, owner);
@@ -959,7 +959,7 @@ export function CommentsSheet({ videoId, owner, mine = false, level = null, peop
       }
       onClose={onClose}
       {...(overlay ? { layer: 'overlay' as const, side: overlay.side, sideWidth: overlay.sideWidth } : {})}
-      {...(topLine !== undefined && !overlay?.side ? { topLine } : {})}
+      {...(topLine !== undefined && !overlay?.side ? { topLine, above } : {})}
       footer={<CommentBar c={c} country={country} onPanel={setPanelOpen} onTyping={setTyping} at={at} />}
       testID={testID}
     >

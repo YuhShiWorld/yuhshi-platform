@@ -54,6 +54,7 @@ import { ringStep } from './VolumeRing';
 import { KeepUpPill, KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { TitleLine, VideoDetails } from '../components/VideoDetails';
 import { AppSheet } from '../components/AppSheet';
+import { RaisedControls } from '../components/RaisedControls';
 import { AskSheet, WhoSheet, type YarnAsk } from '../components/YarnReplies';
 import { ReportForm } from '../components/Report';
 import { BarPlain, BarVideo, Bell, Padded, Page, Section, useBarOverVideo } from '../components/Chrome';
@@ -1511,6 +1512,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   const [stageH] = useState(() => new Animated.Value(0));
   const watchRef = useRef<ComponentRef<typeof View>>(null);
   const [watchTop, setWatchTop] = useState(0);
+  const [watchLeft, setWatchLeft] = useState(0);
   // The share is of the room under the app's own top bar, so a small video still shows under it.
   // While typing, the room is what the keyboard leaves, so the video, the list and the bar all fit above it.
   const roomH = talkState === 'typing' ? Math.max(watchTop + 1, screenH - keyboardHeight()) : screenH;
@@ -1530,7 +1532,10 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
   // a third of the way down, and the video shrank to a strip with a gap under it.
   const frameRef = useRef<ComponentRef<typeof View>>(null);
   const measureTop = useCallback(() => {
-    (frameRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((_x, y) => Number.isFinite(y) && setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3)))));
+    (frameRef.current as unknown as { measureInWindow?: (cb: (x: number, y: number) => void) => void } | null)?.measureInWindow?.((x, y) => {
+      if (Number.isFinite(x)) setWatchLeft(Math.round(x));
+      if (Number.isFinite(y)) setWatchTop(Math.max(0, Math.min(Math.round(y), Math.round(screenH / 3))));
+    });
   }, [screenH]);
   useEffect(() => {
     if (size.height) measureTop();
@@ -1972,6 +1977,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
           level={item.engagement?.comment ?? null}
           people={mineVideo ? (item.totals?.commentPeople ?? null) : null}
           topLine={pushUp ? pushTo : undefined}
+          above={pushUp && handle && !item.card ? <RaisedControls handle={handle} centre={watchLeft + size.width / 2} half={(size.width * Math.min(1, (pushTo - watchTop) / H)) / 2} foot={pushTo} width={win.width} /> : undefined}
           onWriting={setTalkState}
           country={item.country}
           at={handle && !item.card ? { seconds: item.seconds, onSeek: (s) => {
@@ -3104,9 +3110,9 @@ export function RowGroup({ children, testID }: { children: ReactNode; testID?: s
 }
 
 /** Comments in the player: the count as the title, the list scrolling, the docked bar on the keyboard. */
-export function TalkSheet({ videoId, mine, level, people, onClose, topLine, onWriting, country, at, searches }: { searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
+export function TalkSheet({ videoId, mine, level, people, onClose, topLine, above, onWriting, country, at, searches }: { above?: ReactNode; searches: readonly SearchChip[]; videoId: string; mine: boolean; level: string | null; people: number | null; onClose: () => void; topLine?: number; onWriting: (s: 'reading' | 'typing' | 'panel') => void; country: string | null; at: CommentsVideo }) {
   const { width } = useWindowDimensions();
-  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} onWriting={onWriting} country={country} at={at} searches={searches} testID="sheet-talk" />;
+  return <CommentsSheet videoId={videoId} owner={false} mine={mine} level={level} people={people} onClose={onClose} overlay={{ side: width >= parts.commentsStage.wideFrom, sideWidth: parts.commentsStage.sideWidth }} topLine={topLine} above={above} onWriting={onWriting} country={country} at={at} searches={searches} testID="sheet-talk" />;
 }
 
 export function BottomSheet({ title, onClose, children, footer, testID }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; testID?: string }) {
