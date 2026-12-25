@@ -53,6 +53,12 @@
   "empty": "nothing is sent to a person with no post for them",
   "closed": "a post about a service that is switched off where the person is (registers/switches.v1.json) is left out of their issue; Safety goes to everyone"
  },
+ "dayEdition": {
+  "source": "YuhShi Day, Master Blueprint L37 (locked 2026-12-08): 30 days before, YuhLetter",
+  "daysBefore": 30,
+  "madeBy": "yuhshi",
+  "rule": "From 30 days before YuhShi Day an issue about it makes itself, with the YuhBlog posts waiting then, or alone. Two staff members still send and approve it. It goes to everyone on YuhLetter whatever their topics, on their own day and hour, never once their YuhShi Day has begun, and never with a sponsor. Someone who already had the email about the Day gets it only if there is something else in it for them."
+ },
  "privacy": {
   "tracking": "no tracking pixels and no tracked links",
   "staffSee": "totals only: sent, opened on the web, unsubscribed",

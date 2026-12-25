@@ -516,4 +516,12 @@ export const m1Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhLetter's edition about YuhShi Day (registers/letter.v1.json dayEdition): one a year, made by itself.
+    id: 'm1_017_day_letter',
+    sql: `
+      ALTER TABLE letter_issues ADD COLUMN day_year int;
+      CREATE UNIQUE INDEX letter_issues_day ON letter_issues (day_year) WHERE day_year IS NOT NULL;
+    `,
+  },
 ];
