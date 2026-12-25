@@ -33,7 +33,10 @@ let db: Db;
 let app: FastifyInstance;
 let mail: TestEmailProvider;
 let vault: MemoryVault;
-let clock = new Date('2026-12-25T09:00:00.000Z');
+// Far ahead on purpose: the database writes a company's notice with its own clock, and the sweep sends only what is due.
+// A day already past made every run fail from that hour on (2026-12-25).
+const START = '2099-01-05T09:00:00.000Z';
+let clock = new Date(START);
 let dnsRecords: Record<string, string[][]> = {};
 let told: Array<{ url: string; body: string }> = [];
 const http = async (url: string, init?: RequestInit) => {
@@ -43,7 +46,7 @@ const http = async (url: string, init?: RequestInit) => {
 const ISS = 'https://app.yuhshi.com';
 
 beforeEach(async () => {
-  clock = new Date('2026-12-25T09:00:00.000Z');
+  clock = new Date(START);
   dnsRecords = {};
   told = [];
   setTxtLookup(async (name) => dnsRecords[name] ?? []);
