@@ -945,6 +945,8 @@ export const m4En = {
   "learn.class.buyFirst": "Live classes are for people who have this YuhCourse.",
   "learn.class.how": "You watch and listen, and can raise a hand. Nobody sees or hears you before you say yes. It is never recorded.",
   "learn.class.reminds": "We’ll remind you a day before and 10 minutes before, unless you change Alerts for this YuhCourse.",
+  "learn.class.inRoom.one": "{count} in the room",
+  "learn.class.inRoom.other": "{count} in the room",
   "notifications.class-reminder": "Your live class with {name} is coming up",
   "notifications.setting.class-reminder": "Live class reminders",
   "notifications.settingHint.class-reminder": "A day before and 10 minutes before a live class in your YuhCourses.",
