@@ -57,6 +57,8 @@ ADDRESS_WORDS = ["about", "careers", "press", "brand", "contact", "status", "ter
 # Every first address word in the address register and every contact mailbox name is reserved too.
 _addr = json.loads((ROOT / "registers/addresses.v1.json").read_text())
 ADDRESS_WORDS += [p["path"].split("/")[1].replace("-", "") for p in _addr["pages"] if p["path"] != "/"]
+# A word that moved still leads people to YuhShi's own page, so nobody can take it.
+ADDRESS_WORDS += [r["from"].split("/")[1].replace("-", "") for r in _addr["redirects"]]
 _contacts = json.loads((ROOT / "registers/contacts.v1.json").read_text())
 ADDRESS_WORDS += [c["address"].split("@")[0].split("+")[0].replace("-", "")
                   for c in _contacts["contacts"] if c["kind"] in ("mailbox", "sending")]
