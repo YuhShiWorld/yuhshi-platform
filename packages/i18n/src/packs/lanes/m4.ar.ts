@@ -989,7 +989,7 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "cultureDays.ui.around": "أيام الثقافة حول العالم",
   "cultureDays.ui.aroundHint": "في الأيام القادمة",
   "cultureDays.ui.mayMove": "قد يتغير تاريخه بيوم بحسب القمر أو الشمس أو المكان.",
-  "cultureDays.ui.people": "يقول الناس هناك باللغة {language}",
+  "cultureDays.ui.people": "ما يقوله الناس باللغة {language}",
   "cultureDays.ui.places": "يُحتفل به في",
   "cultureDays.ui.andMore": "{list} وغيرها",
   "cultureDays.ui.videos": "شاهد فيديوهات من {country}",

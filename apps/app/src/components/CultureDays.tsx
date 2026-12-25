@@ -56,7 +56,7 @@ function DaySheet({ x, place, today, nav, onClose }: { x: CultureDayAt | null; p
   const at = place ?? x?.day.places[0] ?? null;
   const others = x ? x.day.places.filter((c) => c !== place).map((c) => w.country(c)).sort((a, b) => a.localeCompare(b, w.lang)) : [];
   // Never how many places: a few names, and more.
-  const list = others.slice(0, 8).join(', ');
+  const list = others.slice(0, 8).join(w.lang === 'ar' ? '، ' : ', ');
   return (
     <AppSheet open={Boolean(x)} title={x ? titleOf(w, x) : ''} onClose={onClose} testID="culture-day-sheet">
       {x && at ? (
@@ -66,7 +66,8 @@ function DaySheet({ x, place, today, nav, onClose }: { x: CultureDayAt | null; p
           {x.day.say ? (
             <View style={{ gap: space.xs }}>
               <Text variant="meta.footnote" tone="secondary">{w.t('cultureDays.ui.people', { language: languageLabel(x.day.say.lang, w.lang) })}</Text>
-              <Text variant="heading.card" {...({ dir: 'auto', lang: x.day.say.lang } as object)} testID="culture-day-say">{x.day.say.words}</Text>
+              {/* The words keep their own direction and stand where the reader's line begins. */}
+              <View style={{ alignItems: 'flex-start' }}><Text variant="heading.card" {...({ dir: 'auto', lang: x.day.say.lang } as object)} testID="culture-day-say">{x.day.say.words}</Text></View>
               {canSpeak ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="sound" label={w.t('home.hear')} onPress={() => speak(x.day.say!.words, x.day.say!.lang)} testID="culture-day-hear" /></View> : null}
             </View>
           ) : null}
@@ -77,7 +78,7 @@ function DaySheet({ x, place, today, nav, onClose }: { x: CultureDayAt | null; p
             </View>
           ) : null}
           {x.day.mayMove ? <Text variant="meta.footnote" tone="secondary" testID="culture-day-moves">{w.t('cultureDays.ui.mayMove')}</Text> : null}
-          <Button
+          {place ? <Button
             fullWidth
             variant="secondary"
             icon="play"
@@ -88,7 +89,7 @@ function DaySheet({ x, place, today, nav, onClose }: { x: CultureDayAt | null; p
               nav.switchTo('discover');
             }}
             testID="culture-day-videos"
-          />
+          /> : null}
           <Button fullWidth variant="ghost" icon="edit" label={w.t('cultureDays.ui.wrong')} onPress={() => { onClose(); nav.feedback(); }} testID="culture-day-wrong" />
         </View>
       ) : null}

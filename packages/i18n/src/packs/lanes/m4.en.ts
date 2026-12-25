@@ -967,7 +967,7 @@ export const m4En = {
   "cultureDays.ui.around": "Culture days around the world",
   "cultureDays.ui.aroundHint": "In the next days",
   "cultureDays.ui.mayMove": "Its date can move by a day, with the moon, the sun or the place.",
-  "cultureDays.ui.people": "People there say, in {language}",
+  "cultureDays.ui.people": "What people say, in {language}",
   "cultureDays.ui.places": "Kept in",
   "cultureDays.ui.andMore": "{list} and more",
   "cultureDays.ui.videos": "Watch videos from {country}",
