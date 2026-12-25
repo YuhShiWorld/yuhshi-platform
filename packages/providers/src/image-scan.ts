@@ -27,6 +27,8 @@ export interface ScanInput {
   original: Uint8Array;
   /** RGBA, 4 bytes a pixel. */
   pixels: { data: Uint8Array; width: number; height: number };
+  /** Told how much skin shows, 0 to 1 (registers/meeting.v1.json comfort.modest). Never a reason to refuse. */
+  skin?: (share: number) => void;
 }
 
 export interface ImageScanner {

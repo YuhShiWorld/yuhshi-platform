@@ -25,6 +25,17 @@
    "needs": "counsel"
   },
   {
+   "id": "yuhshi-gender",
+   "name": "Meeting people of your own gender in YuhShis",
+   "what": "Asking to be matched only with people of your own gender in a YuhShi. Off: the choice isn't offered, and a choice made before does nothing.",
+   "places": true,
+   "on": false,
+   "screens": [],
+   "stops": [],
+   "kinds": [],
+   "needs": "counsel"
+  },
+  {
    "id": "g-yuhgo",
    "name": "G-YuhGo",
    "what": "Starting a group call. Off: a call that is on now goes on.",

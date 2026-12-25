@@ -27,7 +27,7 @@ import { move, useReducedMotion } from '../motion';
 const T = parts.thread;
 
 /** The hues a thread's line can take, from the brand family; one person always gets the same one. */
-const HUES = [brand.spirit, brand.human, brand.pulse, brand.orbit, brand.horizon, '#7860E8'] as const;
+export const HUES = [brand.spirit, brand.human, brand.pulse, brand.orbit, brand.horizon, '#7860E8'] as const;
 
 /** A person's thread hue (their own avatar hue when they have one, else one from the brand family by their id). */
 export function threadHue(id: string | null | undefined, own?: string | null): string {

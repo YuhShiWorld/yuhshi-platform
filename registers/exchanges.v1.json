@@ -204,7 +204,7 @@
  },
  "stamps": {
   "kind": "cultural-exchange",
-  "rule": "When the server confirms a completed exchange (all four turns), each person gets the cultural-exchange stamp for the other person's country, once per country. Never bought, never ranked, never shown as a count to others.",
+  "rule": "When a YuhShi is finished (all four turns) and both people have privately said that it was good (Master Blueprint E5; registers/passport.v1.json), each gets the cultural-exchange stamp for the other person's country, once per country. Nobody is told what the other said or that they have not answered. Never bought, never ranked, never shown as a count to others.",
   "origin": "server"
  },
  "retention": {

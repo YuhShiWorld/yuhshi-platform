@@ -22,6 +22,7 @@ import { languageLabel, placeOptions } from '../lists';
 import { requestWatch } from '../viewer-bus';
 import { choosePlace, chosenPlace, openMeetWith } from '../world-bus';
 import { openExplore } from '../explore-bus';
+import { usePassport } from '../passport';
 import type { Navigate } from './Shell';
 
 const EVERYWHERE = 'everywhere';
@@ -227,11 +228,9 @@ export function YuhLingo({ nav }: { nav: Navigate }) {
 
 /** YuhDiscoveries: a fresh handful each day of places you have not discovered yet; YuhPassport keeps the record. */
 export function YuhDiscoveries({ nav }: { nav: Navigate }) {
-  const { w, session, snap } = useApp();
-  const [discovered, setDiscovered] = useState<string[] | null>(null);
-  useEffect(() => {
-    void session.api.get<{ stamps: Array<{ country: string }> }>('/v1/passport').then((r) => setDiscovered(r.ok ? [...new Set(r.data.stamps.map((s) => s.country))] : []));
-  }, [session]);
+  const { w, snap } = useApp();
+  const { data, failed } = usePassport();
+  const discovered = data ? [...new Set(data.stamps.map((s) => s.country))] : failed ? [] : null;
   const today = new Date().toISOString().slice(0, 10);
   const picks = discovered ? discoveriesFor(places.map((p) => p.code), discovered, today, snap.me?.userId ?? 'guest') : null;
   return (
