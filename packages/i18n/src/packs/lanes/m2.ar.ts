@@ -186,4 +186,7 @@ export const m2Ar: Readonly<Record<keyof typeof m2En, string>> & Readonly<Record
   "pub.addHours": "أضف ساعات YuhPub",
   // Mini apps in a G-YuhGo.
   "callApps.find": "ابحث عن تطبيقات مصغّرة",
+  // Captions over a G-YuhGo's pictures: the notice is one short line, so it never hides a picture.
+  "call.captionsNoSpeechShort": "لا تظهر كلماتك على هذا الهاتف.",
+  "call.captionsMicOffShort": "الميكروفون مغلق.",
 };

@@ -71,9 +71,12 @@ GROUP_NAMES = """() => {
   if (!line) return ['no caption line'];
   const kids = [...document.querySelectorAll('[data-testid="call-captions-over"] *')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
   const out = [];
+  // Only what is on screen: a name scrolled out of the pictures' own area is not covered by anything.
+  const box = document.querySelector('[data-testid="group-pictures"]')?.getBoundingClientRect();
   for (const n of document.querySelectorAll('[data-testid^="group-name-"]')) {
-    const a = n.getBoundingClientRect();
-    if (!a.width) continue;
+    const r = n.getBoundingClientRect();
+    const a = box ? { left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: Math.max(r.top, box.top), bottom: Math.min(r.bottom, box.bottom) } : r;
+    if (a.right - a.left < 2 || a.bottom - a.top < 2) continue;
     if (kids.some((b) => b.left < a.right - 1 && b.right > a.left + 1 && b.top < a.bottom - 1 && b.bottom > a.top + 1)) out.push(`the caption line covers ${n.textContent}`);
   }
   return out;

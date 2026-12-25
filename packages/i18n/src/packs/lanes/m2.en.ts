@@ -173,4 +173,7 @@ export const m2En = {
   "pub.addHours": "Add YuhPub hours",
   // Mini apps in a G-YuhGo.
   "callApps.find": "Find mini apps",
+  // Captions over a G-YuhGo's pictures: the notice is one short line, so it never hides a picture.
+  "call.captionsNoSpeechShort": "Your words aren't captioned on this phone.",
+  "call.captionsMicOffShort": "Your microphone is off.",
 } as const;
