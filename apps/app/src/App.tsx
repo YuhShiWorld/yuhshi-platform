@@ -27,6 +27,7 @@ const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.S
 const SignUp = lazy(() => import('./screens/SignUp').then((m) => ({ default: m.SignUp })));
 import { ConfirmHost } from './components/Confirm';
 import { Shell } from './screens/Shell';
+import { DiscreetHost } from './components/Discreet';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { statusBarStyle, useImmersive } from './mood';
 import { SaveHost } from './save/save';
@@ -129,6 +130,7 @@ function Root({ ready }: { ready: boolean }) {
         {body}
       </View>
       {hidden ? <NeutralScreen /> : null}
+      <DiscreetHost />
       {snap.status === 'signed-in' ? <SaveHost /> : null}
       {snap.status === 'signed-in' ? <ConfirmHost /> : null}
     </KeyboardRoom>

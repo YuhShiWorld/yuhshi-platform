@@ -384,4 +384,8 @@ export const noticeEn = {
   'kindly.back': "Back as before",
   'kindly.add': "Add someone by username",
   'kindly.nobody': "Nobody has that username. Check it and try again.",
+  // Very much at once, and the cover of discreet mode
+  'notice.storm': "A lot is new. It’s all in Notifications.",
+  'health.storm': "A lot came at once, so the rest waits in Notifications for a while.",
+  'discreet.covers': "After a minute away, a plain screen covers everything. Continue brings it back.",
 } as const;

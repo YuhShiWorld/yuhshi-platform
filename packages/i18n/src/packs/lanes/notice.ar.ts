@@ -382,4 +382,8 @@ export const noticeAr: Record<keyof typeof noticeEn, string> = {
   'kindly.back': "عاد كما كان",
   'kindly.add': "أضف شخصًا باسم المستخدم",
   'kindly.nobody': "لا أحد لديه اسم المستخدم هذا. تحقق منه وحاول من جديد.",
+  // Very much at once, and the cover of discreet mode
+  'notice.storm': "وصل الكثير من الجديد. كله في الإشعارات.",
+  'health.storm': "وصل الكثير دفعة واحدة، فينتظر الباقي في الإشعارات بعض الوقت.",
+  'discreet.covers': "بعد دقيقة من الابتعاد تغطي شاشة عادية كل شيء. «متابعة» تعيده.",
 };

@@ -149,7 +149,8 @@
     "family-invite",
     "org-invite",
     "org-owner",
-    "invite-joined"
+    "invite-joined",
+    "card-asked"
    ]
   },
   "orders": {
@@ -228,7 +229,8 @@
     "app-access",
     "app-off",
     "work-answered",
-    "shop-answered"
+    "shop-answered",
+    "card-agreed"
    ]
   },
   "business": {
@@ -599,6 +601,7 @@
   "hosts": {
    "apps/app/src/components/BringHost.tsx": "Opens Bring it to people, which the person asked for.",
    "apps/app/src/components/PushHost.tsx": "Shows nothing itself.",
+   "apps/app/src/components/Discreet.tsx": "Covers YuhShi with Quick hide's plain screen after it was left, only where the person switched discreet mode on; never during a call, a video or a payment.",
    "apps/app/src/components/ComingHost.tsx": "One passing line for a coming date, only without internet.",
    "apps/app/src/components/ChatHost.tsx": "Opens a chat the person asked for.",
    "apps/app/src/stage.tsx": "The full screen a screen puts up itself.",
@@ -755,6 +758,12 @@
    "to": 16
   }
  },
+ "storm": {
+  "what": "Very much at once: after a few alerts in a short time one line says that a lot is new, never how much, and it stays quiet for a while. Everything is in Notifications. Calls, safety and security always come alone and first.",
+  "from": 8,
+  "withinMinutes": 10,
+  "calmMinutes": 30
+ },
  "health": {
   "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",
   "testWaitSeconds": 15,
@@ -881,6 +890,7 @@
  "discreet": {
   "what": "Discreet mode, chosen for each device: alerts say only Something new, with a plain picture, one place and no buttons; the browser's tab and the player's line on a locked screen are neutral; safety pages leave no address behind; YuhShi put on the Home Screen from then on has a plain name and picture. The setting never says why someone would want it.",
   "name": "Home",
+  "coverAfterSeconds": 60,
   "tab": "New tab",
   "cannot": [
    "A browser writes the site's address on every alert.",

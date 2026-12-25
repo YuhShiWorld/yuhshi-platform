@@ -89,4 +89,11 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE push_devices ADD COLUMN discreet boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    id: 'notice_008_storm',
+    sql: `
+      -- When "A lot is new" last went out, so it isn't said twice.
+      ALTER TABLE users ADD COLUMN push_storm_at timestamptz;
+    `,
+  },
 ];

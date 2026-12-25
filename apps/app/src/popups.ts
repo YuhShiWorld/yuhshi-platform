@@ -37,6 +37,7 @@ export function usePopUp(id: PopUpId, wants: boolean): boolean {
   }, [id, wants]);
   return useSyncExternalStore(listen, () => showing === id, () => false) && wants;
 }
+export const isBusy = (): boolean => busy.size > 0;
 /** Something is going on that nothing may cover. */
 export function useBusy(what: string, on: boolean): void {
   useEffect(() => {

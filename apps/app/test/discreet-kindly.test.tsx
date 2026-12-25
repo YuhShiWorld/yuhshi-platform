@@ -1,6 +1,6 @@
 /** NOTICE 92 and 93: people someone doesn't want to be reminded of, and discreet mode on this device. */
 import { readFileSync } from 'node:fs';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { notice } from '@yuhshi/registers/notice';
 import { App } from '../src/App';
@@ -105,5 +105,31 @@ describe('discreet mode', () => {
     expect(JSON.parse(m).name).toBe(notice.discreet.name);
     for (const i of [...(JSON.parse(m).icons as { src: string }[]).map((x) => x.src), '/alerts/plain-badge.png']) expect(readFileSync(`public${i}`).length).toBeGreaterThan(100);
     expect(readFileSync('public/alerts.js', 'utf8')).toContain("a.plain ? '/alerts/plain-192.png'");
+  });
+  it('covers YuhShi after a minute away, not after a moment, and never without discreet mode', async () => {
+    const shown = vi.spyOn(document, 'visibilityState', 'get');
+    const away = (seconds: number) => {
+      const at = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(at);
+      shown.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      clock.mockReturnValue(at + seconds * 1000);
+      shown.mockReturnValue('visible');
+      act(() => void document.dispatchEvent(new Event('visibilitychange')));
+      clock.mockRestore();
+    };
+    open('/settings/safety', { discreet: true });
+    await screen.findByTestId('discreet');
+    away(notice.discreet.coverAfterSeconds - 5);
+    expect(screen.queryByTestId('neutral-screen')).toBeNull();
+    away(notice.discreet.coverAfterSeconds + 1);
+    fireEvent.click(await screen.findByTestId('quick-hide-continue'));
+    expect(screen.queryByTestId('neutral-screen')).toBeNull();
+    cleanup();
+    open('/settings/safety');
+    await screen.findByTestId('discreet');
+    away(600);
+    expect(screen.queryByTestId('neutral-screen')).toBeNull();
+    shown.mockRestore();
   });
 });

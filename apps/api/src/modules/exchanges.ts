@@ -12,7 +12,7 @@ import { comfortFits, meeting } from '@yuhshi/registers/meeting';
 import { notify } from './notifications';
 import { keepFusion, stampsWhenGood } from './passport';
 import { award } from './points';
-import { awayFor } from '../kindly';
+import { awayFor, isAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
@@ -368,6 +368,8 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
     for (const s of waiting) {
       if (s.id === r.id || taken.has(s.id) || s.asker_id === r.asker_id || !s.country || s.country === r.country || !countryOpen(ctx, s.country)) continue;
       if (await blockedEitherWay(ctx.db, r.asker_id, s.asker_id)) continue;
+      // Neither meets again by chance someone they don't want to be reminded of.
+      if ((await isAway(ctx.db, r.asker_id, s.asker_id)) || (await isAway(ctx.db, s.asker_id, r.asker_id))) continue;
       if (await activeLimit(ctx.db, s.asker_id, now)) continue;
       const recent = await ctx.db.query(
         'SELECT 1 FROM exchanges WHERE matched_at > $3 AND ((asker_id = $1 AND partner_id = $2) OR (asker_id = $2 AND partner_id = $1)) LIMIT 1',

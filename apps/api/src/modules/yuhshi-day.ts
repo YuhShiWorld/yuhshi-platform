@@ -150,7 +150,7 @@ export function yuhshiDayModule(ctx: AppContext) {
       const d = row ? dayTimes(row.year, row.time_zone) : null;
       if (!d || now < d.endsAt) return fail(reply, 'notFound', 'Your recap comes the morning after YuhShi Day.');
       const all = (await met(db, userId, d.startsAt, new Date(d.endsAt.getTime() + D.after.inProgressHours * HOUR))).filter((m) => beganOn(m.began, d));
-      const blocked = new Set((await db.query<{ id: string }>('SELECT CASE WHEN blocker_id = $1 THEN blocked_id ELSE blocker_id END AS id FROM blocks WHERE blocker_id = $1 OR blocked_id = $1', [userId])).map((b) => b.id));
+      const blocked = new Set((await db.query<{ id: string }>('SELECT CASE WHEN blocker_id = $1 THEN blocked_id ELSE blocker_id END AS id FROM blocks WHERE blocker_id = $1 OR blocked_id = $1 UNION SELECT person_id FROM kind_pauses WHERE user_id = $1', [userId])).map((b) => b.id));
       const who = await people(db, [...new Set(all.map((m) => m.other))], now);
       const keeping = new Set((await db.query<{ id: string }>('SELECT creator_id AS id FROM keep_up WHERE user_id = $1', [userId])).map((k) => k.id));
       const seen = new Map<string, number | null>();
