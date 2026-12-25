@@ -1351,4 +1351,36 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAddon Certificate (registers/certificates.v1.json). What it says is written down when it is made, so nothing
+    // here points at the course or its teacher's account.
+    id: 'm5_028_certificates',
+    sql: `
+      ALTER TABLE learn_lessons ADD COLUMN teaches text;
+      CREATE INDEX learn_lessons_teaches ON learn_lessons (teaches) WHERE teaches IS NOT NULL;
+      CREATE TABLE certificates (
+        id           text        PRIMARY KEY,
+        user_id      text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        kind         text        NOT NULL,
+        -- The YuhCourse's id, or "sw:20" for 20 hours of Swahili.
+        item         text        NOT NULL,
+        state        text        NOT NULL DEFAULT 'draft',
+        name         text        NOT NULL,
+        name_fixes   integer     NOT NULL DEFAULT 0,
+        code         text        UNIQUE,
+        shown        boolean     NOT NULL DEFAULT true,
+        title        text,
+        teacher_name text,
+        language     text,
+        hours        integer,
+        lessons      integer,
+        seconds      integer,
+        finished_at  timestamptz NOT NULL,
+        order_id     text,
+        made_at      timestamptz,
+        created_at   timestamptz NOT NULL
+      );
+      CREATE UNIQUE INDEX certificates_once ON certificates (user_id, kind, item) WHERE state <> 'ended';
+    `,
+  },
 ];

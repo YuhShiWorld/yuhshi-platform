@@ -119,6 +119,8 @@ export const idPrefixes = {
   giftSend: 'gsd',
   /** A held gift waiting for a person's review. */
   giftReview: 'grv',
+  /** A certificate of a finished YuhCourse or a language milestone. */
+  certificate: 'crt',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
   /** A request to get back into an account. */

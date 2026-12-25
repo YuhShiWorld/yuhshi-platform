@@ -8,6 +8,7 @@ const Receipts = lazy(() => import('../screens/Receipts').then((m) => ({ default
 
 const KeptFiles = lazy(() => import('../screens/KeptFiles').then((m) => ({ default: m.KeptFiles })));
 const GiftPass = lazy(() => import('../screens/GiftPass').then((m) => ({ default: m.GiftPass })));
+const Certificates = lazy(() => import('../screens/Certificates').then((m) => ({ default: m.Certificates })));
 const Paying = lazy(() => import('../screens/Paying').then((m) => ({ default: m.Paying })));
 
 const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ default: m.GettingPaid })));
@@ -73,6 +74,7 @@ export const m5: LaneScreens = {
   'profile.paying': { title: 'paying.title', show: () => <Paying /> },
   'profile.getting-paid': { title: 'payouts.title', show: (nav) => <GettingPaid nav={nav} /> },
   'profile.gifts': { title: 'giftShop.title', show: (nav) => <Gifts nav={nav} /> },
+  'profile.certificates': { title: 'cert.title', show: () => <Certificates /> },
   'profile.gift-circles': { title: 'circle.title', show: (nav) => <GiftCircles nav={nav} /> },
   'profile.gift-circle': { title: 'circle.oneTitle', show: (nav) => <GiftCircle nav={nav} /> },
   'profile.gift-album': { title: 'album.title', show: () => <GiftAlbum /> },

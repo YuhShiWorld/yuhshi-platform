@@ -250,7 +250,7 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
           <Text variant="heading.section" testID="pay-price">
             {shown(price.amountMinor)}
           </Text>
-          {price.option ? <Text variant="body.primary" testID="pay-option">{isolate(breakable(price.option))}</Text> : null}
+          {price.option ? <Text variant="body.primary" testID="pay-option">{(w.dir === 'rtl' ? '\u200f' : '\u200e') + isolate(breakable(price.option))}</Text> : null}
           {price.usdMinor ? <Text variant="meta.footnote" tone="secondary" testID="pay-usd">{w.t('pay.rate', { usd: shown(price.usdMinor, 'USD') })}</Text> : price.dollarsOnly ? <Text variant="meta.footnote" tone="secondary" testID="pay-dollars">{w.t('pay.dollars')}</Text> : null}
           <Text variant="body.secondary" tone="secondary" testID="pay-for">
             {price.items ? w.tn('cart.things', price.items.filter((i) => !i.problem).length) : (price.period ?? price.renews) === 'monthly' ? w.t('pay.month') : (price.period ?? price.renews) === 'yearly' ? w.t('pay.year') : w.t('pay.once')}

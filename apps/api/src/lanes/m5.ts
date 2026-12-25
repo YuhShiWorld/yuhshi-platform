@@ -38,11 +38,12 @@ import { controlModule } from '../modules/control';
 import { sweepControl } from '../control';
 import { flushMeter } from '../meter';
 import { giftCirclesModule } from '../modules/gift-circles';
+import { certificatesModule } from '../modules/certificates';
 import { sweepCircles } from '../gift-circles';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule],
   jobs: [
     // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
     { name: 'meter', every: 60_000, run: flushMeter },

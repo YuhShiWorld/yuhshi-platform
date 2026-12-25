@@ -74,6 +74,7 @@
     "./all-places": "./src/all-places.ts",
     "./billing": "./src/billing.ts",
     "./control": "./src/control.ts",
+    "./certificates": "./src/certificates.ts",
     "./gift-circles": "./src/gift-circles.ts",
     "./kept-files": "./src/kept-files.ts",
     "./gift-pass": "./src/gift-pass.ts",

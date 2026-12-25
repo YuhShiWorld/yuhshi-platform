@@ -16,6 +16,7 @@ from . import m5_insights as ins
 from . import m5_adsfb as fb
 from . import m5_extras as extra
 from . import m5_circles as together
+from . import m5_cert as cert
 
 PAY = 'm5-pay-'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -250,7 +251,7 @@ STATES += [(n, p, True, s) for n, p, s, f in (
 ) if shows(f)]
 
 # YuhCampaign keeps its own answers and pictures beside this file.
-STATES += camp.STATES + ins.STATES + fb.STATES + extra.STATES + together.STATES
+STATES += camp.STATES + ins.STATES + fb.STATES + extra.STATES + together.STATES + cert.STATES
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
@@ -469,6 +470,10 @@ def local(x):
 
 def answer(api, method, path, req):
     st = getattr(api, 'setup', None) or ''
+    if st.startswith('m5-cert'):
+        r = cert.answer(st, method, path, req)
+        if r:
+            return r
     if st.startswith(('m5-gc', 'm5-ga')):
         r = together.answer(st, method, path, req)
         if r:
@@ -961,6 +966,8 @@ def prepare(page, setup):
         return partner_page(page, setup)
     if setup == 'm4-learn-ads':
         setup = 'm5-slot-learn'
+    if setup.startswith('m5-cert'):
+        return cert.prepare(page, setup)
     if setup.startswith(('m5-gc', 'm5-ga')):
         return together.prepare(page, setup)
     if setup in extra.KEPTS or setup in extra.PASSES:

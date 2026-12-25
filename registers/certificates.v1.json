@@ -1,0 +1,22 @@
+{
+ "id": "certificates",
+ "version": 1,
+ "decided": "YuhAddon Certificate (owner, 2026-12-08: US$4.99 for a language milestone, US$9.99 for a finished YuhCourse; Revenue and Pricing Plan RG-3: the learner pays). What a milestone is and how a certificate shows: session M5, 2026-12-25 (the owner said Go).",
+ "rule": "A certificate says only what someone really finished on YuhShi: a whole YuhCourse, or hours of YuhLessons that teach one language. It is never a qualification, a level or a proof of who someone is, and it says so. Finishing is free and shows without one. It can be made only after the thing is finished, and never by the teacher for their own.",
+ "milestones": {
+  "hours": [5, 20, 50, 100],
+  "counts": "The full length of each YuhLesson that teaches the language and that the person finished (registers/learn.v1.json progress: 90% really watched), once each, never their own. At most dayHours count for one day.",
+  "dayHours": 4
+ },
+ "name": { "min": 2, "max": 60, "fixes": 1, "fixDays": 30, "what": "The person writes the name as it should stand. It is their public display name until they change it. YuhShi never puts their private real name there by itself, and doesn't check the name." },
+ "page": {
+  "path": "/certificate/{code}",
+  "shows": ["the name on it", "what was finished", "the teacher's name on a YuhCourse", "how long", "the day it was finished", "the day it was made"],
+  "never": ["username", "picture", "country", "price", "anything else about the person"],
+  "search": "Never in search, in no list, no referrer. Whoever has the address can check it; its owner can turn the page off and on.",
+  "ended": "Off, ended or not real: the page says the same words, so nothing is told."
+ },
+ "keeps": "What it says is written down when it is made, so a course that changes later, or a teacher who leaves, takes nothing from it. It ends if its payment is taken back, and is deleted with the account.",
+ "never": ["a qualification, level, grade or score", "a reminder to buy one", "a count of certificates", "a certificate for something not finished", "a badge others see on a profile"],
+ "waitsFor": { "phoneFile": "The file from inside the phone apps comes with their device builds; there the page itself opens and can be saved or printed." }
+}

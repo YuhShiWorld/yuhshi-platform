@@ -197,21 +197,24 @@
   {
    "id": "yuhlearn",
    "name": "YuhLearn",
-   "what": "Making, joining and buying YuhCourses. Off: people keep the YuhCourses they have.",
+   "what": "Making, joining and buying YuhCourses, and certificates. Off: people keep the YuhCourses and certificates they have.",
    "places": true,
    "on": true,
    "screens": [
     "learn.course",
-    "learn.course-edit"
+    "learn.course-edit",
+    "profile.certificates"
    ],
    "stops": [
     "POST /v1/learn/courses",
     "POST /v1/learn/courses/:id/open",
     "POST /v1/learn/courses/:id/join",
-    "POST /v1/learn/courses/:id/classes"
+    "POST /v1/learn/courses/:id/classes",
+    "POST /v1/certificates"
    ],
    "kinds": [
-    "course"
+    "course",
+    "certificate"
    ]
   },
   {
