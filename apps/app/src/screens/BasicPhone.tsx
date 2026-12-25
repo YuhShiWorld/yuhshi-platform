@@ -133,7 +133,7 @@ export function BasicPhone() {
                     <Text variant="body.secondary" tone="secondary">{w.t('basicPhone.linkedLine', { last2: isolate(p.last2), date: w.date(p.linkedAt, { day: 'numeric', month: 'long', year: 'numeric' }) })}</Text>
                   </View>
                   {p.locked ? <Banner tone="warning" icon="lock" message={w.t('basicPhone.lockedNow')} testID="basic-locked" /> : null}
-                  {data.languages.length > 1 ? <Choice flush layout="menu" label={w.t('basicPhone.language')} value={p.lang} onChange={(l) => void run<Data>('lang', () => session.api.put('/v1/me/basic-phone', { lang: l }) as never, setData)} options={data.languages.map((l) => ({ value: l.code, label: l.name }))} testID="basic-language" /> : null}
+                  {data.languages.length > 1 ? <View style={{ gap: space.xs }}><Text variant="label.control">{w.t('basicPhone.language')}</Text><Choice flush layout="menu" label={w.t('basicPhone.language')} value={p.lang} onChange={(l) => void run<Data>('lang', () => session.api.put('/v1/me/basic-phone', { lang: l }) as never, setData)} options={data.languages.map((l) => ({ value: l.code, label: l.name }))} testID="basic-language" /></View> : null}
                   {open === 'code' ? (
                     <>
                       {own}
