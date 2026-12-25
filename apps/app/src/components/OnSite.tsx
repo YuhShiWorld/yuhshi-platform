@@ -8,6 +8,7 @@ import { Platform, Share, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { LinkWords } from './MarketLink';
 
 type Said = { on: boolean; link: string | null };
 export function OnSite({ kind, id }: { kind: 'market' | 'app' | 'work'; id: string }) {
@@ -48,7 +49,7 @@ export function OnSite({ kind, id }: { kind: 'market' | 'app' | 'work'; id: stri
       <Check flush label={w.t('learn.public')} hint={w.t('learn.publicHint')} checked={now.on} onChange={(on) => void turn(on)} testID="on-site-check" />
       {now.link ? (
         <>
-          <Text variant="meta.footnote" tone="secondary" selectable testID="on-site-link">{/* Breaks only after a slash (rule 13). */ now.link.replace(/^https:\/\//, '').replace(/\//g, '/\u200b')}</Text>
+          <Text variant="meta.footnote" tone="secondary" selectable testID="on-site-link"><LinkWords link={now.link} /></Text>
           <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="share" label={copied ?? w.t('lists.shareLink')} onPress={() => void share()} testID="on-site-share" /></View>
         </>
       ) : null}

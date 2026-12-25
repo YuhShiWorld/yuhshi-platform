@@ -73,6 +73,7 @@ STATES = [
     ('m3-store-team-get', '/market/app?id=app_2', True, 'm3-store-team-get'),
     ('m3-store-edit', '/market/apps/making', True, 'm3-store-edit'),
     ('m3-store-edit-connected', '/market/apps/making', True, 'm3-store-edit-connected'),
+    ('m3-store-edit-secret', '/market/apps/making', True, 'm3-store-edit-secret'),
     ('m3-work', '/work', True, 'm3-work'),
     ('m3-work-none', '/work', True, 'm3-work-none'),
     ('m3-work-offline', '/work', True, 'm3-work-offline'),
@@ -201,6 +202,9 @@ def store(setup, method, path, q):
             {**full(APPS[4], allowed=[]), 'running': False, 'offReason': 'It asked people for their passwords.'}]}
     if path == '/v1/store/allow':
         return 200, {'ok': True, 'app': {'id': 'app_2', 'name': 'TutorBridge', 'line': APPS[1]['line'], 'keeps': 'Your bookings and lesson notes', 'icon': None, 'category': 'learning'}, 'want': ['name', 'languages'], 'allowed': ['name'], 'has': True, 'free': True, 'site': 'tutorbridge.com'}
+    if path.startswith('/v1/store/making/apps/app_m2') and method in ('PUT', 'POST'):
+        mine = made(2, 'TutorBridge', 'connected-app', 'draft', address='https://tutorbridge.com/', returns=['https://tutorbridge.com/back'], codeBytes=None)
+        return 200, {'ok': True, 'app': mine, **({'secret': 'yss_7Hq2mXv9KpT4bRw8Zc3NfLd6Js1Gy5Ea0UoViQtBxMk'} if path.endswith('/secret') else {})}
     if path == '/v1/store/making':
         rules = setup != 'm3-store-rules'
         return 200, {'ok': True, 'developer': {'ageChecked': True, 'rulesRead': rules, 'name': 'LinguaWorks' if rules else None, 'paused': None, 'verified': False, 'maySell': False}, 'apps': [] if not rules else [
@@ -409,8 +413,14 @@ def prepare_store(page, setup):
         tap('store-remove-app_1')
         see('store-remove-yes-app_1')
     elif setup.startswith('m3-store-edit'):
-        tap('store-made-app_m2' if setup.endswith('connected') else 'store-made-app_m1')
+        tap('store-made-app_m2' if setup.endswith(('connected', 'secret')) else 'store-made-app_m1')
         see('store-edit-name')
+        if setup.endswith('secret'):
+            tap('store-edit-secret-make')
+            see('store-edit-secret-shown')
+            tap('store-edit-secret-copy')
+            see('store-edit-secret-copied')
+            page.evaluate("document.querySelector('[data-testid=store-edit-secret]').scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(400)
 
 

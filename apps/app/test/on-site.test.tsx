@@ -38,7 +38,7 @@ describe('Show it on yuhshi.com', () => {
     fireEvent.click(box());
     await waitFor(() => expect(sent).toEqual([{ on: true }]));
     expect(ticked()).toBe(true);
-    expect(screen.getByTestId('on-site-link').textContent?.replace(/\u200b/g, '')).toBe('yuhshi.com/market/a-story-k7fq2m9x');
+    expect(screen.getByTestId('on-site-link').textContent, 'copied by hand it is the link, with nothing invisible in it').toBe('yuhshi.com/market/a-story-k7fq2m9x');
   });
   it('goes back and says why when it could not be kept', async () => {
     await open({ status: 409, body: { message: 'Not now' } });

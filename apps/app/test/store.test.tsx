@@ -184,6 +184,25 @@ describe('YuhStore', () => {
     expect(((await screen.findByTestId('store-edit-name', {}, slow)) as HTMLInputElement).value).toBe('Dice');
   }, 20000);
 
+  it('a secret and an app’s ID are copied exactly as they are, by the button or by hand', async () => {
+    const SECRET = 'yss_7Hq2mXv9KpT4bRw8Zc3NfLd6Js1Gy5Ea0UoViQtBxMk';
+    const mine = { id: 'app_9', code: 'a9', kind: 'connected-app', category: 'tools', name: 'TutorBridge', line: 'Lessons with people nearby', about: '', uses: [], keeps: 'Nothing', languages: ['en'], lite: true, offline: 'yes', price: { free: true }, family: false, address: 'https://tutorbridge.com/', returns: ['https://tutorbridge.com/back'], codeBytes: null, icon: null, pictures: [], whatsNew: null, state: 'draft', reason: null, off: false, paused: false, hasLive: false, version: 0, running: false, hasSecret: false, missing: [], keepsOfPrice: null, people: null };
+    await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: true, name: 'Ama Makes', paused: null, verified: false, maySell: false }, apps: [mine] }, 'PUT /v1/store/making/apps/app_9': { app: mine }, 'POST /v1/store/making/apps/app_9/secret': { app: { ...mine, hasSecret: true }, secret: SECRET } });
+    const kept: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s: string) => void kept.push(s) } });
+    fireEvent.click(await screen.findByTestId('store-made-app_9', {}, slow));
+    expect((await screen.findByTestId('store-edit-app-id', {}, slow)).textContent).toBe('app_9');
+    fireEvent.click(screen.getByTestId('store-edit-secret-make'));
+    expect(((await screen.findByTestId('store-edit-secret-shown', {}, slow)) as HTMLTextAreaElement).value).toBe(SECRET);
+    fireEvent.click(screen.getByTestId('store-edit-secret-copy'));
+    await waitFor(() => expect(screen.getByTestId('store-edit-secret-copied').textContent).toBe('Copied'), slow);
+    expect(kept).toEqual([SECRET]);
+    // Where nothing can be copied by a button, it says what to do instead.
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    fireEvent.click(screen.getByTestId('store-edit-secret-copy'));
+    await waitFor(() => expect(screen.getByTestId('store-edit-secret-copied').textContent).toContain('copy it from there'), slow);
+  }, 20000);
+
   it('developers read the rules and choose a name before anything else', async () => {
     const { api } = await open('/market/apps/making', { 'GET /v1/store/making': { developer: { ageChecked: true, rulesRead: false, name: null, paused: null, verified: false, maySell: false }, apps: [] }, 'POST /v1/store/making/rules': {} });
     const go = await screen.findByTestId('store-rules-go', {}, slow);
