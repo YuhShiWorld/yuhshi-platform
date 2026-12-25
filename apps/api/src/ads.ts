@@ -538,6 +538,9 @@ export async function countMissions(ctx: AppContext): Promise<number> {
   return n;
 }
 
+/** A creator's part of a business's payment (`pay_seller_credits.part`), beside a partner's. */
+export const INSTREAM_PART = 'instream-';
+
 /** A creator's share of in-stream money, kept by month and by the business's payment it came from (registers/ads.v1.json instream). */
 async function earn(tx: Db, creator: string, parts: Array<{ order: string; milli: number }>, now: Date): Promise<void> {
   const month = `${dayOf(now).slice(0, 7)}-01`;
@@ -547,30 +550,47 @@ async function earn(tx: Db, creator: string, parts: Array<{ order: string; milli
   }
 }
 
+/** What a creator earned from one payment becomes theirs in whole cents; what is left of a cent is carried on. In its own transaction. */
+async function creditEarned(tx: Db, creator: string, order: string, before: string, now: Date): Promise<number> {
+  const rows = await tx.query<{ milli: string | number }>('DELETE FROM ad_earnings WHERE creator_id = $1 AND order_id = $2 AND NOT credited AND month < $3::date RETURNING milli', [creator, order, before]);
+  const milli = rows.reduce((n, r) => n + Number(r.milli), 0);
+  const cents = Math.floor(milli / MILLI);
+  const rest = milli - cents * MILLI;
+  if (rest > 0) await tx.query('INSERT INTO ad_earnings (creator_id, order_id, month, milli) VALUES ($1, $2, $3::date, $4) ON CONFLICT (creator_id, order_id, month) DO UPDATE SET milli = ad_earnings.milli + $4', [creator, order, before, rest]);
+  if (cents < 1) return 0;
+  // Its own part of the payment: an earlier month's part may already be on its way to them.
+  const part = `${INSTREAM_PART}${now.getTime()}`;
+  await tx.query("INSERT INTO pay_seller_credits (order_id, user_id, part, amount_minor, currency, at) VALUES ($1, $2, $3, $4, 'USD', $5)", [order, creator, part, cents, now.toISOString()]);
+  await post(tx, `${order}:${part}:${creator}`, order, [
+    { account: accountName('yuhshi', 'ads'), amount: money(cents, 'USD') },
+    { account: accountName('user', 'ready', creator), amount: money(-cents, 'USD') },
+  ], now);
+  return cents;
+}
+
 /**
- * On the 1st of each month, what in-stream ads earned creators the month before becomes ready in Getting paid: one credit
- * for each business payment it came from (whole cents; a started cent waits for the next month).
+ * On the 1st of each month, what in-stream ads earned creators before it becomes ready in Getting paid: one credit for
+ * each business payment it came from. While a bank looks at that payment, it waits.
  */
 export async function creditCreators(ctx: AppContext): Promise<number> {
   const now = ctx.now();
   const month = `${dayOf(now).slice(0, 7)}-01`;
   let n = 0;
-  for (const e of await ctx.db.query<{ creator_id: string; order_id: string; month: string; milli: string | number }>('SELECT creator_id, order_id, month::text AS month, milli FROM ad_earnings WHERE NOT credited AND month < $1::date ORDER BY month LIMIT 500', [month])) {
-    const cents = Math.floor(Number(e.milli) / MILLI);
-    await ctx.db.transaction(async (tx) => {
-      if (cents < 1) return void (await tx.query('UPDATE ad_earnings SET credited = true WHERE creator_id = $1 AND order_id = $2 AND month = $3::date', [e.creator_id, e.order_id, e.month]));
-      // Added to what is still ready from the same payment; a payment already paid out to them is credited again next time.
-      const done = await tx.query("INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at) VALUES ($1, $2, $3, 'USD', $4) ON CONFLICT (order_id, user_id, part) DO UPDATE SET amount_minor = pay_seller_credits.amount_minor + EXCLUDED.amount_minor WHERE pay_seller_credits.status = 'ready' RETURNING order_id", [e.order_id, e.creator_id, cents, now.toISOString()]);
-      if (!done.length) return;
-      await post(tx, `${e.order_id}:creator-${e.creator_id}-${e.month}`, e.order_id, [
-        { account: accountName('yuhshi', 'ads'), amount: money(cents, 'USD') },
-        { account: accountName('user', 'ready', e.creator_id), amount: money(-cents, 'USD') },
-      ], now);
-      await tx.query('UPDATE ad_earnings SET credited = true, milli = milli - $4 WHERE creator_id = $1 AND order_id = $2 AND month = $3::date', [e.creator_id, e.order_id, e.month, cents * MILLI]);
-      n += 1;
-    });
-  }
+  for (const e of await ctx.db.query<{ creator_id: string; order_id: string }>('SELECT DISTINCT e.creator_id, e.order_id FROM ad_earnings e JOIN pay_orders o ON o.id = e.order_id WHERE NOT e.credited AND e.month < $1::date AND o.bank_asked_at IS NULL LIMIT 500', [month]))
+    if (await ctx.db.transaction((tx) => creditEarned(tx, e.creator_id, e.order_id, month, now))) n += 1;
   return n;
+}
+
+/**
+ * A bank took a business's payment back. The ads were shown, so what creators earned from it stays theirs, also what was
+ * still waiting for the 1st; YuhShi bears it. Returns what stays, by account.
+ */
+export async function keepEarned(tx: Db, orderId: string, now: Date): Promise<Map<string, number>> {
+  for (const e of await tx.query<{ creator_id: string }>('SELECT DISTINCT creator_id FROM ad_earnings WHERE order_id = $1 AND NOT credited', [orderId])) await creditEarned(tx, e.creator_id, orderId, `${new Date(now.getTime() + 32 * DAY).toISOString().slice(0, 7)}-01`, now);
+  await tx.query('DELETE FROM ad_earnings WHERE order_id = $1', [orderId]);
+  const kept = new Map<string, number>();
+  for (const r of await tx.query<{ user_id: string; n: number | string }>('SELECT user_id, sum(amount_minor) AS n FROM pay_seller_credits WHERE order_id = $1 AND part LIKE $2 GROUP BY user_id', [orderId, `${INSTREAM_PART}%`])) kept.set(accountName('user', 'ready', r.user_id), Number(r.n));
+  return kept;
 }
 
 /**

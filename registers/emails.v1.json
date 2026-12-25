@@ -505,6 +505,17 @@
    "by": "finder"
   },
   {
+   "id": "ad-lead",
+   "area": "business",
+   "send": "choose",
+   "choice": "business",
+   "sender": "notifications",
+   "what": "Someone sent the form in an ad, once a day, never how many or who",
+   "when": "at-once",
+   "opens": "/profile/business/ads",
+   "by": "finder"
+  },
+  {
    "id": "ad-question",
    "area": "business",
    "send": "choose",

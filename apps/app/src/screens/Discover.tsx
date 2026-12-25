@@ -924,7 +924,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
     let breaks: number[] = [];
     const done = new Set<number>();
     let live = true;
-    void session.api.get<{ breaks: number[] }>(`/v1/videos/${item.id}/ad-breaks`).then((r) => live && r.ok && (breaks = r.data.breaks));
+    void session.api.get<{ breaks: number[] }>(`/v1/videos/${item.id}/ad-breaks`).then((r) => live && r.ok && (breaks = r.data.breaks ?? []));
     const look = () => {
       const t = handle.player.currentTime;
       const due = breaks.find((b) => !done.has(b) && t >= b && t < b + 3);

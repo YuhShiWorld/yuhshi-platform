@@ -1669,6 +1669,11 @@ def run():
         # L20_STATES takes name prefixes; with L20_EXACT=1 whole names only (to split a full run across processes).
         exact = os.environ.get('L20_EXACT') == '1'
         states = [st for st in STATES if not os.environ.get('L20_STATES') or any((st[0] == x) if exact else st[0].startswith(x) for x in os.environ['L20_STATES'].split(','))]
+        # Firefox on GitHub's machines has no H.264 encoder, so YuhEdit says there that it can't edit and never opens. The
+        # states inside it run in the other engines.
+        if os.environ.get('L20_BROWSER') == 'firefox':
+            inside_editor = ('m2-music', 'm2-music-added', 'm2-music-none', 'm2-day-video')
+            states = [st for st in states if st[0] not in inside_editor]
         # L20_SHARD=i/n: this run checks every n-th state from i, so CI can share the states across n machines.
         shard = os.environ.get('L20_SHARD')
         if shard:
