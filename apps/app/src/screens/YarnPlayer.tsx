@@ -67,6 +67,9 @@ import { ChatHost } from '../components/ChatHost';
 import { LeaveHost } from '../components/LeaveHost';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
+import { yarnAdDue } from '@yuhshi/registers/ads';
+import { useAd, useOpenAd, useSeen, WhySheet } from '../components/AdSlot';
+import { YarnAdStage } from '../components/AdKinds';
 import { addToTrail, firstUnwatched, laterInRound, nextInRound, onYarnRequest, openYarns, previousInRound, readTrail, roundFrom, shortAgo, tapZone, textSeconds, upNextNow, yarnOrder, yarnQuery, yarnsAhead, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest, type YarnTrail } from '../yarns';
 
 const Y = parts.yarn;
@@ -204,7 +207,10 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   // YuhShi Lite and Data Saver show the still with Play and the size first (registers/video.v1.json yarns, "Light on data").
   const waitsForPlay = Boolean(plan && (lite || plan.tapFirst) && !go);
   const hiddenPicture = Boolean(item?.sensitive) && !shown;
-  const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture;
+  // An ad between people (registers/ads.v1.json places.yarns): after every 5 people, never twice in a row.
+  const [adBreak, setAdBreak] = useState(false);
+  const sinceAd = useRef(0);
+  const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture || adBreak;
 
   useEffect(() => {
     // The player hands itself over (and takes itself away) by its own effect, which runs before this one: clearing
@@ -260,6 +266,11 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       }
       arrive(place.person, to);
       setPlace({ person: to, at: firstUnwatched(next.items) });
+      sinceAd.current += 1;
+      if (yarnAdDue(sinceAd.current)) {
+        sinceAd.current = 0;
+        setAdBreak(true);
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [people, place, live, round, nextOf],
@@ -1111,8 +1122,28 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           <ReportForm nav={nav} about={{ from: { kind: 'post', id: item.id }, creator: item.creator && !mine ? { userId: item.creator.userId, username: item.creator.username, name: who } : null }} onDone={() => setSheet(null)} onCancel={() => setSheet(null)} testID="yarn-report" />
         </BottomSheet>
       ) : null}
+      {adBreak ? <YarnAdBreak nav={nav} onDone={() => setAdBreak(false)} /> : null}
     </View>
     </YarnLayer>
+  );
+}
+
+/** The ad that may come between people's YuhYarns: none means the next person goes on at once. */
+function YarnAdBreak({ nav, onDone }: { nav: Navigate; onDone: () => void }) {
+  const { ad, none } = useAd({ place: 'yarns' });
+  const openAd = useOpenAd(nav);
+  const ref = useSeen(ad);
+  const [why, setWhy] = useState(false);
+  useEffect(() => {
+    if (none) onDone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [none]);
+  if (!ad) return null;
+  return (
+    <View ref={ref} collapsable={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}>
+      <YarnAdStage ad={ad} onOpen={() => { openAd(ad); onDone(); }} onSkip={onDone} onWhy={() => setWhy(true)} />
+      <WhySheet ad={ad} place="yarns" country={null} open={why} onClose={() => setWhy(false)} onHide={onDone} nav={nav} />
+    </View>
   );
 }
 

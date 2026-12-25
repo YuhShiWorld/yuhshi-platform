@@ -62,7 +62,7 @@
   { "id": "yuhcampaign", "name": "YuhCampaign", "screens": ["campaign.home", "campaign.brief", "campaign.place", "campaign.brand", "campaign.creators", "campaign.edit"] },
   { "id": "yuhinsights", "name": "YuhInsights", "screens": ["insights.home", "insights.report", "insights.results", "insights.edit", "insights.trends"] },
   { "id": "yuhsurvey", "name": "YuhSurvey", "screens": ["survey.home", "survey.one"] },
-  { "id": "yuhads", "name": "YuhAds", "screens": ["ads.home", "ads.edit"] },
+  { "id": "yuhads", "name": "YuhAds", "screens": ["ads.home", "ads.edit", "ads.mine"] },
   { "id": "yuhbusiness", "name": "YuhBusiness", "screens": ["business.home", "business.team", "business.apps"] },
   { "id": "yuhpass", "name": "YuhPass", "screens": ["profile.plans"] },
   { "id": "account", "name": "Sign-in and account", "screens": ["signin", "signin.check-email", "settings.security", "settings.age-check", "settings.my-data", "settings.leave", "settings.sign-out"] },

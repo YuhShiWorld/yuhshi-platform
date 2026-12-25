@@ -20,6 +20,7 @@ const CampaignPlace = lazy(() => import('../screens/CampaignPlace').then((m) => 
 const CampaignBrand = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignBrand })));
 const CampaignCreators = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignCreators })));
 const CampaignEdit = lazy(() => import('../screens/CampaignEdit').then((m) => ({ default: m.CampaignEdit })));
+const AdsMine = lazy(() => import('../screens/AdsMine').then((m) => ({ default: m.AdsMine })));
 const AdEdit = lazy(() => import('../screens/AdEdit').then((m) => ({ default: m.AdEdit })));
 const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
 const Insights = lazy(() => import('../screens/Insights').then((m) => ({ default: m.Insights })));
@@ -33,6 +34,7 @@ const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default:
 export const m5: LaneScreens = {
   'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },
   'ads.edit': { title: 'ads.one', show: (nav) => <AdEdit nav={nav} /> },
+  'ads.mine': { title: 'ads.mineTitle', show: (nav) => <AdsMine nav={nav} /> },
   'campaign.home': { title: 'camp.title', show: (nav) => <CampaignHome nav={nav} /> },
   'campaign.brief': { title: 'camp.e.brief', show: (nav) => <CampaignBrief nav={nav} /> },
   'campaign.place': { title: 'camp.col.campaign', show: (nav) => <CampaignPlace nav={nav} /> },

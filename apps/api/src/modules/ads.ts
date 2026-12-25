@@ -130,7 +130,7 @@ export function adsModule(ctx: AppContext) {
     app.get<{ Querystring: { org?: string } }>('/v1/ads/things', async (req, reply) => {
       const m = await forOrg(req, reply, req.query.org);
       if (!m) return reply;
-      const q = (kind: Exclude<AdThing, 'link'>, sql: string) => db.query<{ id: string }>(sql, [m.userId]).then((rows) => Promise.all(rows.map(async (r) => ({ kind, id: r.id, ...(await thingOf(db, kind, r.id, ctx.now()))! }))));
+      const q = (kind: Exclude<AdThing, 'link' | 'shop' | 'form' | 'talk'>, sql: string) => db.query<{ id: string }>(sql, [m.userId]).then((rows) => Promise.all(rows.map(async (r) => ({ kind, id: r.id, ...(await thingOf(db, kind, r.id, ctx.now()))! }))));
       const all = (await Promise.all([
         q('listing', 'SELECT id FROM market_listings WHERE owner_id = $1 AND live IS NOT NULL ORDER BY listed_at DESC LIMIT 100'),
         q('event', 'SELECT id FROM yuh_events WHERE host_id = $1 AND ended_at IS NULL AND cancelled_at IS NULL ORDER BY starts_at DESC LIMIT 50'),
@@ -139,6 +139,8 @@ export function adsModule(ctx: AppContext) {
         q('experience', 'SELECT id FROM explore_experiences WHERE host_id = $1 AND closed_at IS NULL ORDER BY created_at DESC LIMIT 50'),
         q('app', "SELECT id FROM store_apps WHERE owner_id = $1 AND state = 'listed' ORDER BY updated_at DESC LIMIT 50"),
         q('service', "SELECT id FROM work_services WHERE owner_id = $1 AND state = 'listed' ORDER BY listed_at DESC LIMIT 50"),
+        // A post to boost: one of their own posted videos that everyone can watch, never a YuhLesson.
+        q('video', "SELECT id FROM video_posts WHERE owner_id = $1 AND status = 'posted' AND visibility = 'everyone' AND format <> 'lessons' AND deleted_at IS NULL AND removed_at IS NULL ORDER BY posted_at DESC LIMIT 50"),
       ])).flat();
       return reply.send({ ok: true, things: all.filter((x) => x.live).map((x) => ({ kind: x.kind, id: x.id, title: x.title })) });
     });
@@ -875,6 +877,14 @@ export function adsModule(ctx: AppContext) {
       const a = await countShow(ctx, userId, req.params.id, did);
       if (!a) return none(reply) ?? reply;
       return reply.send({ ok: true, ...(did === 'tap' && a.link ? { link: a.link } : {}) });
+    });
+    // A carousel card's own page, given on the tap like the ad's own, only to the person the ad was shown to.
+    app.get<{ Params: { id: string } }>('/v1/ads/shows/:id/cards', async (req, reply) => {
+      const userId = await requireUser(db, ctx.now(), req, reply);
+      if (!userId || !isId(req.params.id, 'adShow')) return reply.sent ? reply : none(reply) ?? reply;
+      const s2 = (await db.query<{ ad_id: string; who: string; key: string | null }>('SELECT s.ad_id, s.who, a.key FROM ad_shows s JOIN ads a ON a.id = s.ad_id WHERE s.id = $1', [req.params.id]))[0];
+      if (!s2?.key || whoOf(s2.key, userId) !== s2.who) return none(reply) ?? reply;
+      return reply.header('cache-control', 'private, no-store').send({ ok: true, cards: (await cardsOf(db, s2.ad_id)).map((c) => ({ id: c.id, link: c.link })) });
     });
     // ---- Ask the business (registers/ads.v1.json ask): the words reach the business, never who asked ----
 
