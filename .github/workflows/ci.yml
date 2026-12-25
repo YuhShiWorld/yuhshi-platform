@@ -318,6 +318,10 @@ jobs:
           ask http://127.0.0.1:8082/pricing 200
           ask http://127.0.0.1:8082/en/pricing 301
           ask http://127.0.0.1:8082/fonts/latin.css 200
+          # Where an old address leads: yuhshi.com's own, never the server inside.
+          to=$(curl -s --http2-prior-knowledge -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8082/en/pricing); echo "/en/pricing leads to $to"
+          case "$to" in *localhost*|*3001*) exit 1;; */pricing) ;; *) exit 1;; esac
+          curl -s --http2-prior-knowledge http://127.0.0.1:8082/pricing | grep -q '<html lang="en"'
           ask http://127.0.0.1:8083/ 401
 
   # The one check main requires keeps its name: it passes only when every job above passed (a skipped or cancelled
