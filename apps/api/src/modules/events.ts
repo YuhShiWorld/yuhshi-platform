@@ -75,7 +75,7 @@ async function blockedEither(db: Db, a: string, b: string): Promise<boolean> {
  * Whether this person may see the event: the host; a YuhSpace's members for its events; anyone for public; mutual Keep
  * ups for keep-ups; never across a block.
  */
-async function maySee(db: Db, ev: Ev, userId: string): Promise<boolean> {
+export async function maySee(db: Db, ev: Ev, userId: string): Promise<boolean> {
   if (ev.host_id === userId) return true;
   if (await blockedEither(db, ev.host_id, userId)) return false;
   // Someone with a ticket still sees it, whatever they or the host changed since.

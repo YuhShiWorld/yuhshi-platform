@@ -294,6 +294,11 @@
    "first": "['system']"
   },
   {
+   "id": "contrast",
+   "where": "app: screens/Display.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "lite",
    "where": "app: screens/Display.tsx",
    "reason": "pairs"

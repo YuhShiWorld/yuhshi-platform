@@ -1,5 +1,5 @@
 import { Platform, Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native';
-import { typography, type TypographyToken } from '@yuhshi/tokens';
+import { parts, typography, type TypographyToken } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
@@ -33,7 +33,7 @@ const textFits: TextStyle = Platform.OS === 'web' ? { flexShrink: 1, minWidth: '
 const headingVariants: TypographyToken[] = ['display.hero', 'heading.screen', 'heading.section', 'heading.card'];
 
 export function Text({ variant = 'body.primary', tone = 'primary', color, align = 'auto', bold = false, style, children, ...rest }: TextProps) {
-  const { colors, rtl } = useTheme();
+  const { colors, rtl, roomy } = useTheme();
   const t = typography[variant];
   // A caller can pin the direction (usernames and addresses always read left to right).
   const pinned = (rest as { dir?: 'ltr' | 'rtl' }).dir;
@@ -41,7 +41,9 @@ export function Text({ variant = 'body.primary', tone = 'primary', color, align 
     fontFamily: fontFamilyFor(bold ? 700 : t.fontWeight),
     fontWeight: String(bold ? 700 : t.fontWeight) as TextStyle['fontWeight'],
     fontSize: t.fontSize,
-    lineHeight: Math.round(t.fontSize * t.lineHeight),
+    lineHeight: Math.round(t.fontSize * t.lineHeight * (roomy ? parts.roomy.line : 1)),
+    // Joined scripts (Arabic) are never pulled apart: only their lines and words get more room.
+    ...(roomy ? { ...(rtl ? {} : { letterSpacing: t.fontSize * parts.roomy.letter }), ...(Platform.OS === 'web' ? ({ wordSpacing: `${parts.roomy.word}em` } as object) : {}) } : {}),
     color: color ?? colors.text[tone],
     textAlign: align,
     // In a right-to-left language every line starts on the right, even one that opens with a Latin word

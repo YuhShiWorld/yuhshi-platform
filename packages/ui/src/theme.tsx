@@ -1,6 +1,6 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { I18nManager, Platform, useColorScheme } from 'react-native';
-import { cinemaFor, darkTheme, lightTheme, parts, type CinemaColors, type ColorTheme } from '@yuhshi/tokens';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, I18nManager, Platform, useColorScheme } from 'react-native';
+import { cinemaFor, darkTheme, highContrastThemes, lightTheme, parts, type CinemaColors, type ColorTheme } from '@yuhshi/tokens';
 
 export type { CinemaColors };
 
@@ -9,6 +9,10 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export interface YuhshiTheme {
   colors: ColorTheme;
   scheme: 'light' | 'dark';
+  /** Stronger words, lines and edges (Settings › Display, or the device's own setting). */
+  contrast?: boolean;
+  /** More room between letters, words and lines, for easier reading. */
+  roomy?: boolean;
   /** Right-to-left reading direction (Arabic, Hebrew, Urdu…): mirrored icons and layout. */
   rtl: boolean;
   /** The reader's language, so menus sort A–Z the way its readers expect (rule "menu-order"). */
@@ -29,6 +33,8 @@ export function resolveScheme(preference: ThemePreference, system: string | null
 export interface ThemeProviderProps {
   /** Follows the device by default; users can force light or dark in settings. */
   preference?: ThemePreference;
+  contrast?: 'auto' | 'on' | 'off';
+  roomy?: boolean;
   /** The reading direction of the chosen language. Defaults to the platform's (I18nManager on phones). */
   direction?: 'ltr' | 'rtl';
   /** The reader's language (menus sort by its rules). */
@@ -38,13 +44,33 @@ export interface ThemeProviderProps {
   children: ReactNode;
 }
 
-export function ThemeProvider({ preference = 'system', direction, lang = 'en', menuWords, menuPins, children }: ThemeProviderProps) {
+/** The device's own wish for more contrast: the browser's or phone's setting, followed as it changes. */
+function useDeviceContrast(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      const q = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-contrast: more)') : undefined;
+      if (!q) return;
+      const read = () => setOn(q.matches);
+      read();
+      q.addEventListener?.('change', read);
+      return () => q.removeEventListener?.('change', read);
+    }
+    const info = AccessibilityInfo as unknown as { isHighTextContrastEnabled?: () => Promise<boolean>; isDarkerSystemColorsEnabled?: () => Promise<boolean> };
+    void (Platform.OS === 'ios' ? info.isDarkerSystemColorsEnabled?.() : info.isHighTextContrastEnabled?.())?.then(setOn, () => undefined);
+  }, []);
+  return on;
+}
+
+export function ThemeProvider({ preference = 'system', contrast = 'auto', roomy = false, direction, lang = 'en', menuWords, menuPins, children }: ThemeProviderProps) {
   const system = useColorScheme();
   const scheme = resolveScheme(preference, system);
   const rtl = direction ? direction === 'rtl' : I18nManager.isRTL;
+  const device = useDeviceContrast();
+  const high = contrast === 'on' || (contrast === 'auto' && device);
   const value = useMemo<YuhshiTheme>(
-    () => ({ scheme, rtl, lang, menuWords, menuPins, colors: scheme === 'dark' ? darkTheme : lightTheme }),
-    [scheme, rtl, lang, menuWords, menuPins],
+    () => ({ scheme, rtl, lang, menuWords, menuPins, contrast: high, roomy, colors: high ? highContrastThemes[scheme] : scheme === 'dark' ? darkTheme : lightTheme }),
+    [scheme, high, roomy, rtl, lang, menuWords, menuPins],
   );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

@@ -6,6 +6,7 @@
 import { parts } from '@yuhshi/tokens';
 
 /** The topic chips under the logo: For you, the YuhTopics they ask for, and Your country. */
+import simple from '../../../registers/simple.v1.json';
 import { yarnOrder, type YarnLike } from './yarns';
 
 export type ChipId = 'for-you' | 'food' | 'music' | 'travel' | 'languages' | 'sport' | 'fashion' | 'faith' | 'country';
@@ -44,7 +45,12 @@ export function isNewPerson(o: { joinedAt: string | null | undefined; keepUps: n
 
 /** The blocks of YuhHome, top to bottom (brief section 4). Widgets and empty rows are left out where they draw. */
 export type Block = 'yarns' | 'meet-top' | 'turn' | 'live' | 'finish' | 'world' | 'drops' | 'glints' | 'vista' | 'save' | 'learn' | 'market' | 'meet-end' | 'end';
-export function blocksFor(o: { newPerson: boolean; offline: boolean }): Block[] {
+/** Simple mode (registers/simple.v1.json) leaves some out until Show everything is tapped. */
+export function blocksFor(o: { newPerson: boolean; offline: boolean; simple?: boolean }): Block[] {
+  const all = allBlocks(o);
+  return o.simple ? all.filter((b) => !simple.home.leavesOut.includes(b)) : all;
+}
+function allBlocks(o: { newPerson: boolean; offline: boolean }): Block[] {
   // Offline: what is on the phone comes first, and what needs a connection is left out.
   if (o.offline) return ['yarns', 'save', 'finish', 'glints', 'vista', 'learn', 'end'];
   return ['yarns', ...(o.newPerson ? (['meet-top'] as const) : []), 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', ...(o.newPerson ? [] : (['market', 'meet-end'] as const)), 'end'];
