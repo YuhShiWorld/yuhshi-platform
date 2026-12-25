@@ -358,6 +358,7 @@
      }
     }
    },
+   "portfolios": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Portfolios: a page of your best work", "description": "Show what you are proud of on YuhShi, piece by piece. Free on every plan. You choose who sees it, and only you do until you say so."}}},
    "yuhbusiness": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhBusiness: one place for your team", "description": "Bring your team together on YuhShi. Sell, advertise, find people for work, ask questions and see how it goes, with one plan for everyone."}}},
    "yuhcampaign": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhCampaign: work with creators", "description": "Write what you would like made and what you pay. Creators from many countries apply, you choose, and the money is held until the videos are posted."}}},
    "yuhinsights": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhInsights: what you sell and where", "description": "Your own sales in clear pictures, surveys with people who choose to answer, and what is rising on YuhShi. Never about one person."}}},

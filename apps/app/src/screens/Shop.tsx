@@ -14,6 +14,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
 import { MarketItemSheet } from '../components/MarketItemSheet';
 import { AppRow } from '../components/StoreParts';
+import { PortfolioButton } from '../components/PortfolioParts';
 import { KeepUpThing } from '../components/ThingAlerts';
 import { WorkCardView } from '../components/WorkParts';
 import { useShopWords } from '../components/ShopWords';
@@ -149,6 +150,7 @@ export function Shop({ nav }: { nav: Navigate }) {
           {words.line(shop.wordsId ?? '')}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {shop.mine ? <Button size="sm" icon="edit" label={w.t(shop.name ? 'shop.change' : 'shop.make')} onPress={() => nav.open('discover.shop-edit')} testID="shop-edit" /> : <KeepUpThing target="shop" id={shop.userId} name={who} />}
+            {shop.mine ? null : <PortfolioButton userId={shop.userId} nav={nav} />}
             {shop.link ? <Button size="sm" variant="secondary" icon="share" label={w.t('lists.shareLink')} onPress={() => void share()} testID="shop-share" /> : null}
             {shop.mine && shop.name ? <BringButton kind="shop" id={shop.userId} title={shop.name} /> : null}
           </View>

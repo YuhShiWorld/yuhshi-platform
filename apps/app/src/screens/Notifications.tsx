@@ -181,6 +181,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
+    else if (n.kind === 'portfolio-answered') nav.open('profile.portfolio');
     else if (n.kind.startsWith('dev-')) nav.open('dev.home');
     else if (n.kind === 'partner-answered' || n.kind === 'partner-share') nav.open('partners.home');
     // Your YuhFeedback moved on (B26): your own list in Settings.

@@ -136,7 +136,7 @@ function filesOf(table: string, row: Record<string, unknown>): string[] {
   const id = String(row.id ?? '');
   if (table === 'profile_photos') return [`pending/${row.user_id}/${id}`, ...(typeof row.file_key === 'string' ? (sizes.length ? sizes.map((x) => sizeKey(row.file_key as string, x)) : [row.file_key]) : [])];
   if (table === 'market_previews') return row.storage_key ? [`${row.storage_key}in`, ...['c', 'm'].flatMap((v) => (row.kind === 'picture' ? sizes.map((x) => `${row.storage_key}${v}${x}.webp`) : [`${row.storage_key}${v}`]))] : [];
-  if (table === 'store_pictures' || table === 'work_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
+  if (table === 'store_pictures' || table === 'work_pictures' || table === 'portfolio_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
   const keys = (plans[table]?.files ?? []).flatMap((c) => keysIn(row[c]));
   if (table === 'store_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
   if (table === 'video_uploads') return keys.flatMap((k) => [k, `${k}.still`]);

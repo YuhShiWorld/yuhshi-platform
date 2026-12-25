@@ -159,6 +159,10 @@
    "screen": null
   },
   {
+   "id": "portfolio",
+   "screen": "profile.portfolio"
+  },
+  {
    "id": "chances",
    "screen": "opportunity.home"
   },

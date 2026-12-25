@@ -40,6 +40,9 @@ const TalentEdit = lazy(() => import('../screens/TalentEdit').then((m) => ({ def
 const TalentAnswers = lazy(() => import('../screens/TalentAnswers').then((m) => ({ default: m.TalentAnswers })));
 const Projects = lazy(() => import('../screens/Projects').then((m) => ({ default: m.Projects })));
 const ProjectOne = lazy(() => import('../screens/Projects').then((m) => ({ default: m.ProjectOne })));
+const Portfolio = lazy(() => import('../screens/Portfolio').then((m) => ({ default: m.Portfolio })));
+const PortfolioHome = lazy(() => import('../screens/PortfolioEdit').then((m) => ({ default: m.PortfolioHome })));
+const PieceEdit = lazy(() => import('../screens/PortfolioEdit').then((m) => ({ default: m.PieceEdit })));
 const Opportunities = lazy(() => import('../screens/Opportunities').then((m) => ({ default: m.Opportunities })));
 const SurveyHome = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyHome })));
 const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyOne })));
@@ -69,6 +72,9 @@ export const m5: LaneScreens = {
   'insights.results': { title: 'ins.results', show: (nav) => <InsightsResults nav={nav} /> },
   'insights.edit': { title: 'ins.aSurvey', show: (nav) => <SurveyEdit nav={nav} /> },
   'insights.trends': { title: 'ins.trendsTitle', show: (nav) => <InsightsTrends nav={nav} /> },
+  'profile.portfolio': { title: 'pf.title', show: (nav) => <PortfolioHome nav={nav} /> },
+  'profile.piece': { title: 'pf.pieceTitle', show: (nav) => <PieceEdit nav={nav} /> },
+  'discover.portfolio': { title: 'pf.one', show: (nav) => <Portfolio nav={nav} /> },
   'opportunity.home': { title: 'opp.title', show: (nav) => <Opportunities nav={nav} /> },
   'survey.home': { title: 'sur.title', show: (nav) => <SurveyHome nav={nav} /> },
   'survey.one': { title: 'sur.title', show: (nav) => <SurveyOne nav={nav} /> },

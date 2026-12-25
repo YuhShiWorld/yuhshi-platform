@@ -6,9 +6,10 @@ import { creatorShares, ecosystemPrices } from '@yuhshi/contracts';
 import { business } from '@yuhshi/registers/business';
 import { campaign } from '@yuhshi/registers/campaign';
 import { insights } from '@yuhshi/registers/insights';
+import { portfolios as P } from '@yuhshi/registers/portfolios';
 import { talent } from '@yuhshi/registers/talent';
 
-export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects';
+export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios';
 export type ServicePage = {
   title: string; lead: string;
   cards: ReadonlyArray<{ title: string; big?: string; words: string; points: readonly string[] }>;
@@ -117,6 +118,21 @@ export const services: Record<ServiceId, ServicePage> = {
       { title: 'Never here', points: ['A promise of what you could earn.', 'Places that someone paid for.', 'Unpaid work for a business.', 'How many others answered.'] },
     ],
     beside: [{ page: 'projects', label: 'Projects' }, { page: 'yuhsurvey', label: 'YuhSurvey' }, { page: 'yuhcampaign', label: 'YuhCampaign' }, { page: 'courses', label: 'YuhCourses' }, { page: 'yuhevents', label: 'YuhEvents' }],
+  },
+  portfolios: {
+    title: 'Portfolios',
+    lead: 'A page of your best work, on YuhShi. You choose every piece, and who can see it.',
+    cards: [
+      { title: 'Something you made', words: 'A poster, a song’s cover, a repaired chair, a lesson plan: up to six pictures, its story, and which part was yours.', points: [`Up to ${P.piecesMax} pieces, in the order you like`, 'Write it with no connection, and save it later'] },
+      { title: 'Something on YuhShi', words: 'Your public videos and YuhCourses, and what you offer on YuhMarket, YuhStore and YuhWork.', points: ['One tap adds it', 'It opens in its own place'] },
+      { title: 'Free', words: 'On every plan, for adults who have checked their age.', points: ['Beside your shop and your services', 'Businesses see it when you answer their project, if you let them'] },
+    ],
+    door: { to: `${APP}/profile/portfolio`, label: 'Make your portfolio', note: 'Only you see it until you choose who else may.' },
+    parts: [
+      { title: 'You decide', points: ['Only you, the people you keep up with who keep up with you, or everyone on YuhShi.', 'It is on yuhshi.com only if you turn that on. Then it has an address of its own, and search engines are asked to leave it out.', 'It never shows your country there, and never a price.', 'People you blocked, or who blocked you, never see it.'] },
+      { title: 'Fair to everyone', points: ['Show your own work, and say which part was yours.', 'Ask first when someone is in a picture, or when you made it for a customer.', 'Every picture is checked. Anyone can report a piece, and a person at YuhShi decides.', 'No ratings, no counts, no list of the best.'] },
+    ],
+    beside: [{ page: 'yuhwork', label: 'Services on YuhWork' }, { page: 'projects', label: 'Projects' }, { page: 'yuhopportunity', label: 'YuhOpportunity' }],
   },
   projects: {
     title: 'Projects',

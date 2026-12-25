@@ -40,6 +40,13 @@ class Api(BaseHTTPRequestHandler):
             return self.say(200, {'ok': True, 'partner': WHO[code]})
         if path.removeprefix('certificates/') in CERTS:
             return self.say(200, {'ok': True, 'certificate': CERTS[path.removeprefix('certificates/')]})
+        if path == 'people/ama.mensah/portfolio':
+            shot = lambda n, w, h: {'id': f'pho_{n}', 'width': w, 'height': h}
+            return self.say(200, {'ok': True, 'index': False, 'portfolio': {'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'line': 'I draw labels people read', 'about': 'Labels, posters and signs in Twi and English, drawn by hand.', 'kinds': ['design', 'translation'], 'pieces': [
+                {'title': 'Labels for a honey maker in Kumasi', 'about': 'Two sisters keep forty hives and wanted a label their mother could read without glasses.', 'part': 'All the drawings', 'year': 2025, 'pictures': [shot(1, 1200, 900), shot(2, 900, 1200)], 'on': None},
+                {'title': 'Weaving, from the first thread to the last', 'about': '', 'part': '', 'year': None, 'pictures': [], 'on': 'video'}]}})
+        if path.startswith('people/ama.mensah/portfolio/pictures/'):
+            return self.say(200, b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900"><rect width="1200" height="900" fill="#FDE68A"/><circle cx="600" cy="430" r="250" fill="#F59E0B"/></svg>', 'image/webp')
         self.say(404, {'ok': False, 'code': 'notFound'})
 
     def say(self, status, body, kind='application/json'):
@@ -53,7 +60,7 @@ class Api(BaseHTTPRequestHandler):
 
 PAGES = {'about': '/partners', 'developers': '/developers', 'api': '/developers/api', 'affiliate': '/partner/k7fq2m9x', 'reseller': '/partner/r4tw8hzn', 'gone': '/partner/zzzz2222',
          'certificates': '/certificates', 'cert-course': '/certificate/k7fq2m9xabcd', 'cert-language': '/certificate/r4tw8hznabcd', 'cert-gone': '/certificate/zzzz2222abcd', 'extras': '/pricing/extras',
-         'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'projects': '/projects'}
+         'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'projects': '/projects', 'portfolios': '/portfolios', 'portfolio': '/@ama.mensah/portfolio', 'portfolio-gone': '/@kofi.sounds/portfolio'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -86,7 +93,7 @@ try:
                     d.evaluate('(x) => { x.open = true; }')
                 problems = pg.evaluate(CHECK)
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone')):
+                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone', 'portfolio', 'portfolio-gone')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:

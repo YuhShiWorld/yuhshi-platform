@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, EmptyState, Row, Skeleton, Text } from '@yuhshi/ui';
 import { dayWords, usd } from '../ads';
+import { PortfolioButton } from '../components/PortfolioParts';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PersonLine } from '../components/WorkParts';
@@ -75,6 +76,7 @@ export function TalentAnswers({ nav }: { nav: Navigate }) {
                     {a.state === 'sent' ? <Button size="sm" label={w.t('work.askQuote')} accessibilityLabel={w.t('work.askQuoteFrom', { name })} loading={busy === a.id} disabled={!a.serviceId} onPress={() => void ask(a)} testID={`answer-ask-${a.id}`} /> : null}
                     {a.jobId ? <Button size="sm" label={w.t('talent.openWork')} accessibilityLabel={`${w.t('talent.openWork')}: ${name}`} onPress={() => openWork(nav, a.jobId!)} testID={`answer-work-${a.id}`} /> : null}
                     {a.serviceId ? <Button size="sm" variant="secondary" label={w.t('talent.seeService')} accessibilityLabel={`${w.t('talent.seeService')}: ${name}`} onPress={() => openService(nav, a.serviceId!)} testID={`answer-service-${a.id}`} /> : null}
+                    {a.person ? <PortfolioButton userId={a.person.userId} nav={nav} /> : null}
                     {a.state === 'sent' ? <Button size="sm" variant="ghost" label={w.t('talent.no')} accessibilityLabel={`${w.t('talent.no')}: ${name}`} onPress={() => setPassing(a)} testID={`answer-no-${a.id}`} /> : null}
                     <Button size="sm" variant="ghost" icon="report" label={w.t('talent.reportIt')} accessibilityLabel={w.t('talent.reportAnswer', { name })} onPress={() => setReporting(a)} testID={`answer-report-${a.id}`} />
                   </View>

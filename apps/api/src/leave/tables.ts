@@ -117,6 +117,7 @@ export const plans: Record<string, Plan> = {
   dev_accounts: special('user_id', 'Their own ends with its keys, and unused money goes back (dropDev). A business’s stays with the business.'), dev_keys: none('Only fingerprints; they end with the account.', ['made_by']), dev_money: money('user_id', 'at'), dev_days: none('Totals of an account.'), dev_decisions: none('What staff decided about a developer account.', ['by_id']),
   // Shops (M5).
   company_pages: none('YuhShi’s own open roles and news, by staff.', ['sent_by']), company_page_steps: none('Staff steps.', ['by_id']),
+  portfolios: del('user_id'), portfolio_pieces: del('user_id'), portfolio_pictures: del('user_id', { files: ['storage_key'] }), portfolio_decisions: none('What staff decided about a portfolio.', ['by_id']),
   shops: del('user_id'), shop_decisions: none('What staff decided about a shop’s words.', ['by_id']),
   // YuhAds (M5).
   ads: special('maker_id', 'Stopped at once and removed with their pictures (dropAds).'), ad_money: money('user_id', 'at'), ad_days: none('Totals of an ad.'), ad_shows: none('Made with a code of the ad’s own; gone the next day. An in-stream show keeps whose video it came in, for their share.', ['creator_id']), ad_reach: none('Counted with a code of the ad’s own, never an id.'), ad_done: none('Counted with a code of the ad’s own, never an id.'), ad_today: none('Which ad is the phrase of the day in a country today.'), ad_asks: del('asker_id', { others: ['answered_by'] }), ad_decisions: none('What staff decided about an ad.', ['by_id']),

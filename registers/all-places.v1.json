@@ -159,6 +159,10 @@
      "art": "checklist"
     },
     {
+     "screen": "profile.portfolio",
+     "art": "well-done"
+    },
+    {
      "screen": "opportunity.home",
      "art": "compass"
     },

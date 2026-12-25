@@ -401,6 +401,11 @@
    "what": "A person checked the words of your shop"
   },
   {
+   "id": "portfolio-answered",
+   "default": true,
+   "what": "A person at YuhShi took something out of your portfolio"
+  },
+  {
    "id": "survey-moved",
    "default": true,
    "what": "Your answers to a survey were paid, or a person looked at them"

@@ -33,6 +33,7 @@
   "press": "home",
   "yuhsafe": "home",
   "yuhpartners": "home",
+  "portfolios": "home",
   "yuhbusiness": "home",
   "yuhcampaign": "yuhbusiness",
   "yuhinsights": "yuhbusiness",
@@ -140,6 +141,9 @@
   },
   "yuhpartners": {
    "en": "YuhPartners"
+  },
+  "portfolios": {
+   "en": "Portfolios"
   },
   "yuhbusiness": {
    "en": "YuhBusiness"

@@ -1,0 +1,5 @@
+/* A portfolio on yuhshi.com, on top of learn.module.css's one column. */
+.pieces { list-style: none; padding: 0; display: grid; gap: var(--yh-page-section-gap); }
+.pieces > li { min-width: 0; display: grid; gap: var(--yh-space-md); }
+.pieces img { width: 100%; height: auto; border-radius: var(--yh-card-radius); }
+.portfolio { overflow-wrap: anywhere; }

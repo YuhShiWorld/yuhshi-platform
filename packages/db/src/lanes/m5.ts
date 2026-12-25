@@ -1490,4 +1490,63 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX survey_pictures_checking ON survey_pictures (created_at) WHERE status = 'checking';
     `,
   },
+  {
+    id: 'm5_031_portfolios',
+    sql: `
+      -- Portfolios: a page of someone's best work, chosen by them piece by piece (registers/portfolios.v1.json).
+      CREATE TABLE portfolios (
+        user_id    text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        line       text        NOT NULL DEFAULT '',
+        about      text        NOT NULL DEFAULT '',
+        kinds      text[]      NOT NULL DEFAULT '{}',
+        audience   text        NOT NULL DEFAULT 'me' CHECK (audience IN ('me', 'connected', 'everyone')),
+        on_site    boolean     NOT NULL DEFAULT false,
+        -- Its line and about were taken down by a person at YuhShi, and why.
+        words_off  text,
+        decided_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE TABLE portfolio_pieces (
+        id         text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        title      text        NOT NULL,
+        about      text        NOT NULL DEFAULT '',
+        part       text        NOT NULL DEFAULT '',
+        year       integer,
+        thing_kind text        CHECK (thing_kind IN ('video', 'listing', 'app', 'service', 'course')),
+        thing_id   text,
+        pictures   text[]      NOT NULL DEFAULT '{}',
+        place      integer     NOT NULL,
+        off_reason text,
+        decided_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE INDEX portfolio_pieces_user ON portfolio_pieces (user_id, place);
+      CREATE UNIQUE INDEX portfolio_pieces_thing ON portfolio_pieces (user_id, thing_kind, thing_id) WHERE thing_id IS NOT NULL;
+      CREATE TABLE portfolio_pictures (
+        id          text        PRIMARY KEY,
+        piece_id    text        NOT NULL,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        status      text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason      text,
+        storage_key text        NOT NULL,
+        sizes       text        NOT NULL,
+        width       integer     NOT NULL,
+        height      integer     NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX portfolio_pictures_piece ON portfolio_pictures (piece_id);
+      CREATE INDEX portfolio_pictures_waiting ON portfolio_pictures (created_at) WHERE status IN ('checking', 'held');
+      CREATE TABLE portfolio_decisions (
+        id      bigserial   PRIMARY KEY,
+        subject text        NOT NULL,
+        did     text        NOT NULL CHECK (did IN ('keep', 'take-down', 'show-picture', 'refuse-picture')),
+        reason  text,
+        by_id   text        REFERENCES users (id),
+        at      timestamptz NOT NULL
+      );
+    `,
+  },
 ];

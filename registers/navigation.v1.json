@@ -2812,6 +2812,63 @@
    "path": "/profile/business/insights/trends"
   },
   {
+   "id": "profile.portfolio",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Your portfolio"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cached",
+   "status": "live",
+   "path": "/profile/portfolio"
+  },
+  {
+   "id": "profile.piece",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.portfolio",
+   "title": {
+    "en": "Piece"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cached",
+   "status": "live",
+   "path": "/profile/portfolio/piece"
+  },
+  {
+   "id": "discover.portfolio",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Portfolio"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/portfolio"
+  },
+  {
    "id": "opportunity.home",
    "kind": "screen",
    "tab": "profile",

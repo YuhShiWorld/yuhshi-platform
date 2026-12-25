@@ -891,6 +891,12 @@
    "note": "When it is needed, soonest first (talent, 2026-12-25)"
   },
   {
+   "id": "pf-audience",
+   "where": "app: screens/PortfolioEdit.tsx",
+   "reason": "scale",
+   "note": "Who can see a portfolio, from only you to everyone (portfolios, 2026-12-25)"
+  },
+  {
    "id": "project-open",
    "where": "app: screens/TalentEdit.tsx",
    "reason": "amounts",

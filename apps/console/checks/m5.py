@@ -36,7 +36,10 @@ PROJECTS = {'ok': True, 'reasons': ['misleading', 'notAllowed', 'unclear', 'word
 TASK = {'kind': 'task', 'options': [], 'skip': False}
 TESTS = {'ok': True, 'reasons': ['identity', 'sensitive', 'misleading', 'length', 'unclear', 'words', 'unsafe'], 'refuse': ['notRead', 'nonsense', 'unkind'], 'answers': [], 'steps': [], 'items': [
     {'id': 'svy_5', 'kind': 'test', 'address': 'https://try.adom-foods.example/a-new-shop-page/with-a-long-address-that-has-to-break-somewhere', 'pictures': [{'id': 'pho_1', 'status': 'shown', 'width': 390, 'height': 844}, {'id': 'pho_2', 'status': 'held', 'width': 390, 'height': 844}], 'at': '2026-12-25T08:00:00.000Z', 'state': 'team', 'business': 'Adom Foods', 'businessKind': 'company', 'businessCountry': 'GH', 'lowFee': False, 'registered': '', 'maker': 'esi.owusu', 'title': 'Order a sauce on our new page', 'purpose': 'We are changing our shop page and want to see where people get stuck before it opens.', 'lang': 'en', 'countries': [], 'questions': [{**TASK, 'ask': 'Find out which sauce is the hottest'}, {**TASK, 'ask': 'Sign in and put two bottles in the basket'}, {'ask': 'What held you up?', 'kind': 'words', 'options': [], 'skip': True}], 'minutes': 5, 'payCents': 100, 'hourCents': 1200, 'people': 100, 'sentAt': '2026-12-25T08:00:00.000Z', 'flags': ['unsafe'], 'reports': [], 'canAct': True}]}
-TABS = {'Projects': ('talent', PROJECTS), 'YuhSurvey': ('surveys', TESTS), 'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
+PIECE = {'id': 'pfp_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'owner': 'amara.ngozi.ada.okafor.eze', 'at': '2026-12-25T08:00:00.000Z', 'piece': {'title': 'Labels for a honey maker in Enugu', 'part': 'All the drawings', 'year': 2025, 'about': 'Two sisters keep forty hives and wanted a label their mother could read.', 'pictures': ['pho_1', 'pho_2'], 'on': None}, 'words': None, 'reports': [{'reason': 'scam', 'note': 'I drew this one, not her.'}], 'canAct': True}
+FOLIOS = {'ok': True, 'reasons': ['misleading', 'contact', 'not-theirs', 'unkind', 'unclear'], 'reported': [PIECE, {**PIECE, 'id': 'usr_2', 'piece': None, 'words': {'line': 'Call me on the other app', 'about': ''}}, {**PIECE, 'id': 'pfp_3', 'canAct': False}],
+    'pictures': [{'id': 'pho_9', 'title': 'Portrait of a drummer', 'why': 'C5', 'owner': 'kofi.sounds', 'at': '2026-12-25T09:00:00.000Z', 'canAct': True}], 'steps': [{'did': 'take-down', 'reason': 'not-theirs', 'by': 'esi.owusu', 'at': '2026-12-24T10:00:00.000Z'}]}
+TABS = {'Portfolios': ('portfolios', FOLIOS), 'Projects': ('talent', PROJECTS), 'YuhSurvey': ('surveys', TESTS), 'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
@@ -55,7 +58,7 @@ with sync_playwright() as p:
                 if 'whoami' in url:
                     data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']}
                 elif url.endswith(f'/internal/v1/{base}'):
-                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else full if state == 'waiting' else {**full, 'items': [], 'steps': []}
+                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else full if state == 'waiting' else {**full, 'items': [], 'steps': [], **({'pictures': [], 'reported': []} if tab == 'Portfolios' else {})}
                 else:
                     data = {'ok': True, 'items': [], 'videos': [], 'connectors': [], 'waiting': []}
                 route.fulfill(status=503 if data['ok'] is False else 200, content_type='application/json', body=json.dumps(data))
@@ -67,7 +70,7 @@ with sync_playwright() as p:
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
             if state == 'waiting':
-                word = 'Switch off' if tab == 'YuhDev' else 'Decline'
+                word = 'Switch off' if tab == 'YuhDev' else 'Take down' if tab == 'Portfolios' else 'Decline'
                 page.get_by_role('button', name=word, exact=True).first.click()
                 page.get_by_role('button', name=word, exact=True).first.click()
                 page.locator('p.error').wait_for()
