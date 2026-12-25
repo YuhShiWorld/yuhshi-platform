@@ -557,8 +557,11 @@ export type FieldRef = { readonly current: unknown };
 
 /** What a text field tells the nearest scrolling area when it is focused or left. */
 export interface FieldReveal {
-  /** `group`: the field's `KeyboardGroup` (the field and its suggestions), kept in view with it. */
-  focus: (field: FieldRef, group?: FieldRef | null) => void;
+  /**
+   * `group`: the field's `KeyboardGroup` (the field and its suggestions), kept in view with it. `label`: the words above
+   * its box, kept in view with it wherever they, the box and the button right after it fit together.
+   */
+  focus: (field: FieldRef, group?: FieldRef | null, label?: FieldRef | null) => void;
   blur: (field: FieldRef) => void;
 }
 
@@ -568,13 +571,14 @@ type Scrollable = { scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null
 // suggestions takes its group to the top (its label with it), so they show under it; the button right after a field
 // comes into view with it, the field first if both do not fit.
 const pageReveal: FieldReveal = {
-  focus: (field, group) => {
+  focus: (field, group, label) => {
     if (Platform.OS !== 'web' || typeof requestAnimationFrame === 'undefined') return;
     requestAnimationFrame(() => {
       if (group?.current) {
         (group.current as Scrollable)?.scrollIntoView?.({ block: 'start' });
         return;
       }
+      (label?.current as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
       (field.current as Scrollable)?.scrollIntoView?.({ block: 'nearest' });
       void measure(field.current).then(async (box) => {
         const act = box ? await nextAction(pageActions, box, box.y + box.height) : null;
@@ -659,10 +663,10 @@ export function useFieldReveal(): FieldReveal {
   );
   return useMemo<FieldReveal>(
     () => ({
-      focus: (field, group) => {
+      focus: (field, group, label) => {
         mine.current = field;
         setTyping(field);
-        reveal.focus(field, group);
+        reveal.focus(field, group, label);
       },
       blur: (field) => {
         reveal.blur(field);
@@ -719,7 +723,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useImperativeHandle(ref, () => scroll.current as ComponentRef<typeof ScrollView>);
   const y = useRef(0);
-  const field = useRef<{ field: FieldRef; group: FieldRef | null } | null>(null);
+  const field = useRef<{ field: FieldRef; group: FieldRef | null; label: FieldRef | null } | null>(null);
   const top = useKeyboardTop();
   const [room, setRoom] = useState(0);
   const actions = useMemo<Actions>(() => new Set(), []);
@@ -730,7 +734,7 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
   };
   const run = useCallback(async () => {
     const f = field.current;
-    const [area, box, group] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null)]);
+    const [area, box, group, label] = await Promise.all([measure(scroll.current), f ? measure(f.field.current) : Promise.resolve(null), f?.group ? measure(f.group.current) : Promise.resolve(null), f?.label ? measure(f.label.current) : Promise.resolve(null)]);
     if (!area) return;
     // Room at the end for an area that reaches under the keyboard (one that the layout could not make shorter).
     const under = keyboardOverlap(area.y + area.height, top);
@@ -748,7 +752,10 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     const act = await nextAction(actions, box, fieldEnd);
     if (field.current !== f) return;
     const end = act ? Math.max(fieldEnd, act.y + act.height) : fieldEnd;
-    const d = revealDelta({ fieldTop: start, fieldBottom: end, viewTop: Math.max(area.y, v.top), viewBottom: bottom });
+    // Its label stays above the box wherever everything fits; in less room the box and its button come first.
+    const above = Math.max(area.y, v.top);
+    const named = label?.height && label.y < start && end - label.y <= bottom - above - 2 * K.gap ? label.y : start;
+    const d = revealDelta({ fieldTop: named, fieldBottom: end, viewTop: above, viewBottom: bottom });
     // No animation of its own: it moves with the keyboard, not after it.
     if (d) scroll.current?.scrollTo({ y: Math.max(0, offset() + d), animated: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -798,8 +805,8 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
 
   const ctx = useMemo<FieldReveal>(
     () => ({
-      focus: (f, group) => {
-        field.current = { field: f, group: group ?? null };
+      focus: (f, group, label) => {
+        field.current = { field: f, group: group ?? null, label: label ?? null };
         reveal();
       },
       blur: (f) => {

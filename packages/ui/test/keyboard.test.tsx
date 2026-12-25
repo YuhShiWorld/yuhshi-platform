@@ -147,6 +147,26 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
   });
 
+  it('keeps the words above a field in view with it where both fit, and the box alone where they do not (2026-12-25)', async () => {
+    for (const [height, to] of [[300, 40 - G], [90, 100 - G]] as const) {
+      rects.ask = { top: 0, height };
+      // Scrolled past: the label is 40 above the area and the box 20 of its own height above it.
+      rects.question = { top: 100 - 200, height: 48 };
+      rects['question-label'] = { top: 40 - 200, height: 24 };
+      const { unmount } = render(
+        <ThemeProvider preference="light">
+          <KeyboardScroll testID="ask">
+            <TextField label="What would you like to know?" testID="question" />
+          </KeyboardScroll>
+        </ThemeProvider>,
+      );
+      screen.getByTestId('ask').scrollTop = 200;
+      act(() => void fireEvent.focus(screen.getByTestId('question')));
+      await waitFor(() => expect(screen.getByTestId('ask').scrollTop).toBe(Math.max(0, to)));
+      unmount();
+    }
+  });
+
   it('a field that focuses as it appears (a drop-down\'s search box) is brought into view too', async () => {
     // React focuses an autoFocus field before it fills the field's ref, so the area must read the ref when it measures.
     rects.drop = { top: 0, height: 300 };
@@ -648,7 +668,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('text is typed only in TextField, HandleField and the docked Composer, and each keeps itself in view', () => {
     const typing = code.filter((f) => /<TextInput\b/.test(read(f)));
     expect(typing.sort()).toEqual(['packages/ui/src/components/Composer.tsx', 'packages/ui/src/components/HandleField.tsx', 'packages/ui/src/components/OnPictureField.tsx', 'packages/ui/src/components/TextField.tsx']);
-    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group\)[\s\S]*reveal\.blur\(box\)/);
+    for (const f of typing) expect(read(f), f).toMatch(/reveal\.focus\(box, group(, name)?\)[\s\S]*reveal\.blur\(box\)/);
   });
 
   it('the watch on the window\'s own height stops when its page is gone, so it never fails after a page is taken down', () => {
@@ -663,7 +683,7 @@ describe('rule "keyboard" across the ecosystem', () => {
     expect(k).toMatch(/if \(!moved\.current \|\| keyboardJustPutAway\(\)\)/);
     expect(k).toMatch(/onScrollBeginDrag=\{[\s\S]{0,160}moved\.current = true/);
     // The field's own focus tells the areas first, so the place kept is the one before any move.
-    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group\);/);
+    expect(k).toMatch(/setTyping\(field\);\s*reveal\.focus\(field, group, label\);/);
     expect(parts.keyboard.viewBackMs).toBeGreaterThan(motion.maxShift);
   });
 

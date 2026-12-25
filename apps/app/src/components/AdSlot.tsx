@@ -133,14 +133,11 @@ export function useOpenCard(nav: Navigate) {
     const told = session.api.post<{ link?: string }>(`/v1/ads/shows/${ad.show}`, { did: 'tap' });
     if (card.thing.kind && card.thing.id && card.thing.kind in OPENS) return OPENS[card.thing.kind as keyof typeof OPENS](nav, card.thing.id);
     if (card.host) {
-      const page = Platform.OS === 'web' && typeof window !== 'undefined' ? window.open('', '_blank') : null;
-      if (page) page.opener = null;
+      // Like every address that leaves YuhShi: the site and what YuhCheck says first.
       void told.then(async () => {
         const r = await session.api.get<{ cards: Array<{ id: string; link: string | null }> }>(`/v1/ads/shows/${ad.show}/cards`);
         const link = r.ok ? r.data.cards.find((c) => c.id === card.id)?.link : null;
-        if (!link) return page?.close();
-        if (page) page.location.href = link;
-        else void Linking.openURL(link).catch(() => undefined);
+        if (link) openOutside(link);
       });
     }
   };
