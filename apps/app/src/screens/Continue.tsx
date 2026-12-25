@@ -4,7 +4,7 @@
  * app.yuhshi.com/developers/continue. A company gets only what the person switched on, and never anything on YuhStore's
  * never-reachable list.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { createElement, Fragment, useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { continueRules as R } from '@yuhshi/registers/continue';
 import { space } from '@yuhshi/tokens';
@@ -358,10 +358,10 @@ export function Developers({ nav }: { nav: Navigate }) {
   );
 }
 
-function copy(text: string): boolean {
+async function copy(text: string): Promise<boolean> {
   try {
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(text);
       return true;
     }
   } catch {
@@ -372,7 +372,7 @@ function copy(text: string): boolean {
 
 function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
   const { w } = useApp();
-  const [copied, setCopied] = useState(false);
+  const c = useCopy(value);
   return (
     <Card testID="dev-secret">
       <View style={{ gap: space.sm }}>
@@ -380,9 +380,10 @@ function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
         <Text variant="body.secondary" tone="secondary">{w.t('continueDev.secretOnce')}</Text>
         <Text variant="body.primary" selectable style={{ fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }} {...({ dir: 'ltr' } as object)} testID="dev-secret-value">{value}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button size="sm" label={copied ? w.t('continueDev.copied') : w.t('continueDev.copy')} onPress={() => setCopied(copy(value))} testID="dev-secret-copy" />
+          <Button size="sm" label={c.label} onPress={c.copyNow} testID="dev-secret-copy" />
           <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onDone} testID="dev-secret-done" />
         </View>
+        {c.byHand}
       </View>
     </Card>
   );
@@ -491,17 +492,40 @@ function DevAppCard({ a, onChanged, onSecret, onNote }: { a: DevApp; onChanged: 
   );
 }
 
-/** A value a developer copies (client ID, discovery address): shown with break points, copied clean. */
+/** What copying said: the word on the button, and below it how to copy by hand where the browser refuses. */
+function useCopy(value: string) {
+  const { w } = useApp();
+  const [said, setSaid] = useState<boolean | null>(null);
+  return {
+    label: w.t(said ? 'continueDev.copied' : 'continueDev.copy'),
+    copyNow: () => void copy(value).then(setSaid),
+    byHand: <View accessibilityLiveRegion="polite" style={{ width: '100%' }}>{said === false ? <Text variant="meta.footnote" tone="secondary">{w.t('dev.cantCopy')}</Text> : null}</View>,
+  };
+}
+
+/**
+ * A value as it is, with the places it may break. The break is the browser's own mark, never an invisible letter: a
+ * record or a client ID copied by hand must be exact.
+ */
+function Exact({ value }: { value: string }) {
+  if (Platform.OS !== 'web') return value;
+  // After a full stop, slash, dash, underscore or equals sign; a long code of letters and numbers in groups of 8.
+  const parts = value.split(/(?<=[./_=-])/).flatMap((run) => (run.length > 12 && /\d/.test(run) ? (run.match(/.{1,8}/g) ?? [run]) : [run]));
+  return parts.map((part, i) => <Fragment key={i}>{i ? createElement('wbr') : null}{part}</Fragment>);
+}
+
+/** A value a developer copies (client ID, discovery address, a domain's record). */
 function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
   const { w } = useApp();
-  const [copied, setCopied] = useState(false);
+  const c = useCopy(value);
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }}>
       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 }}>
         <Text variant="meta.footnote" tone="secondary">{label}</Text>
-        <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} style={{ flexShrink: 1 }} testID={testID}>{address(value)}</Text>
+        <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} selectable style={{ flexShrink: 1 }} testID={testID}><Exact value={value} /></Text>
       </View>
-      <Button size="sm" variant="ghost" label={copied ? w.t('continueDev.copied') : w.t('continueDev.copy')} accessibilityLabel={`${w.t('continueDev.copy')}: ${label}`} onPress={() => setCopied(copy(value))} testID={testID ? `${testID}-copy` : undefined} />
+      <Button size="sm" variant="ghost" label={c.label} accessibilityLabel={`${w.t('continueDev.copy')}: ${label}`} onPress={c.copyNow} testID={testID ? `${testID}-copy` : undefined} />
+      {c.byHand}
     </View>
   );
 }
@@ -574,7 +598,13 @@ function DomainsSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
         <View style={{ alignItems: 'flex-start' }}>
           <Button size="sm" variant="secondary" label={w.t('continueDev.domainShow')} disabled={!domain.trim()} onPress={() => void show()} testID="dev-domain-show" />
         </View>
-        {record ? <Text variant="body.secondary" selectable testID="dev-domain-record">{w.t('continueDev.domainRecord', { name: address(record.name), value: address(record.value) })}</Text> : null}
+        {record ? (
+          <View style={{ gap: space.sm }} testID="dev-domain-record">
+            <Text variant="body.secondary">{w.t('continueDev.domainRecord')}</Text>
+            <Fact label={w.t('continueDev.recordName')} value={record.name} testID="dev-domain-name" />
+            <Fact label={w.t('continueDev.recordValue')} value={record.value} testID="dev-domain-value" />
+          </View>
+        ) : null}
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID="dev-domain-problem" /> : null}
       </View>
     </AppSheet>

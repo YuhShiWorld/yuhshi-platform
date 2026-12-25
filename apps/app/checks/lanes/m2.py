@@ -61,6 +61,7 @@ STATES = [
     ('m2-continue-device', '/continue/device?code=BCDFGHJK', True, 'm2-continue-device'),
     ('m2-continue-companies', '/settings/apps', True, 'm2-continue-companies'),
     ('m2-developers', '/developers/continue', True, 'm2-developers'),
+    ('m2-developers-domain', '/developers/continue', True, 'm2-developers-domain'),
     # Music from partners (registers/music.v1.json): the editor's Add sound with YuhShi's own tracks, Epidemic Sound and
     # Pixabay; a partner track added, with its credit; and a search that finds nothing.
     ('m2-music', '/yuhshi', True, 'm2-music'),
@@ -69,7 +70,7 @@ STATES = [
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
-CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers')
+CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
 def _ask(testing=False, device=False):
     return {'ask': 'cva_kumasikitchens00001', 'app': dict(_KK, live=not testing), 'testing': testing, 'wants': ['openid', 'profile', 'email', 'adult'], 'had': None, 'realEmail': 'ama.mensah@example.com', 'adult': True, 'device': device, 'reported': False}
@@ -169,6 +170,8 @@ def answer(api, method, path, req):
                 {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'siteHost': 'kumasikitchens.com', 'sees': ['profile', 'email', 'adult'], 'email': 'relay', 'relay': 'k7m2qxp4rd@relay.yuhshi.com', 'relayOn': True, 'since': '2026-12-20T10:00:00.000Z', 'lastUsed': '2026-12-24T18:30:00.000Z', 'off': False},
                 {'id': 'cvc_fufuclub', 'name': 'Fufu Club of Kumasi and Accra, Tuesday Evenings', 'siteHost': 'fufuclub.example', 'sees': ['email'], 'email': 'real', 'relay': None, 'relayOn': False, 'since': '2026-11-02T10:00:00.000Z', 'lastUsed': '2026-12-01T09:00:00.000Z', 'off': False},
             ]})
+        if '/domain-record' in path:
+            return (200, {'name': '_yuhshi.kitchens.kumasi-markets.example', 'value': 'yuhshi-domain-verification=k7m2qxp4rd8vna36tbye5hcw'})
         if path == '/v1/continue/apps':
             return (200, {'apps': [_DEV_APP, dict(_DEV_APP, id='cvc_fufuclub', name='Fufu Club', site='https://fufuclub.example', domains=[], state='declined', declineReason='Your privacy page doesn’t say what you do with email addresses.', testers=[])], 'limit': 10})
     if mine in SHARE_SETUPS:
@@ -265,9 +268,15 @@ def _text_photo(page):
 
 def prepare(page, setup):
     if setup in CONTINUE_SETUPS:
-        first = {'m2-continue-allow': 'continue-go', 'm2-continue-testing': 'continue-testing', 'm2-continue-device': 'continue-go', 'm2-continue-companies': 'continue-company-cvc_kumasikitchens', 'm2-developers': 'dev-app-cvc_kumasikitchens'}[setup]
+        first = {'m2-continue-allow': 'continue-go', 'm2-continue-testing': 'continue-testing', 'm2-continue-device': 'continue-go', 'm2-continue-companies': 'continue-company-cvc_kumasikitchens', 'm2-developers': 'dev-app-cvc_kumasikitchens', 'm2-developers-domain': 'dev-app-cvc_kumasikitchens'}[setup]
         page.get_by_test_id(first).wait_for(timeout=15000)
         page.wait_for_timeout(400)
+        if setup == 'm2-developers-domain':
+            page.get_by_test_id('dev-domains-cvc_kumasikitchens').click()
+            page.get_by_test_id('dev-domain').fill('kitchens.kumasi-markets.example')
+            page.get_by_test_id('dev-domain-show').click()
+            page.get_by_test_id('dev-domain-value').wait_for()
+            page.wait_for_timeout(300)
     if setup in MUSIC_SETUPS:
         clip = open(os.path.join(HERE, 'fixtures', 'portrait-vp9.mp4'), 'rb').read()
         page.route('**/l20-video.mp4', lambda r, *_: r.fulfill(status=200, content_type='video/mp4', body=clip))

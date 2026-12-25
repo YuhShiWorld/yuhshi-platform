@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { en } from '@yuhshi/i18n';
 import { App } from '../src/App';
 import { readContinueAsk } from '../src/continue-ask';
 import { fakeApi, fakeDevice } from './fakes';
@@ -75,11 +76,20 @@ describe('a company’s apps', () => {
         apps: [{ id: 'cvc_kk', name: 'Kumasi Kitchens', site: 'https://kumasikitchens.com', privacy: null, returns: ['https://kumasikitchens.com/back'], domains: [], logoutUrl: null, public: false, hasSecret: true, scopes: ['openid', 'profile'], testers: [], state: 'testing', declineReason: null, offReason: null, pending: null, domainTokens: {}, issuer: 'https://app.yuhshi.com', discovery: 'https://app.yuhshi.com/.well-known/openid-configuration' }],
         limit: 10,
       },
+      'GET /v1/continue/apps/cvc_kk/domain-record': { name: '_yuhshi.kumasikitchens.com', value: 'yuhshi-domain=k7m2-qxp4_rd' },
     });
     expect((await screen.findByTestId('dev-state-cvc_kk')).textContent).toContain('Testing');
-    // Shown with break points after @, full stops and slashes; the words themselves are whole.
-    expect(screen.getByTestId('dev-discovery-cvc_kk').textContent!.replace(/[\u200B\u2066-\u2069]/g, '')).toBe('https://app.yuhshi.com/.well-known/openid-configuration');
-    expect(screen.getByTestId('dev-discovery-cvc_kk-copy')).toBeTruthy();
+    // The breaks are the browser's own marks: chosen and copied by hand, the words are exact.
+    expect(screen.getByTestId('dev-discovery-cvc_kk').textContent).toBe('https://app.yuhshi.com/.well-known/openid-configuration');
+    // This browser can't copy, so it says to choose the words by hand; it never says Copied when nothing was.
+    fireEvent.click(screen.getByTestId('dev-discovery-cvc_kk-copy'));
+    expect(await screen.findByText(en['dev.cantCopy'])).toBeTruthy();
+    fireEvent.click(screen.getByTestId('dev-domains-cvc_kk'));
+    const box = screen.getByTestId('dev-domain');
+    fireEvent.change(box.tagName === 'INPUT' ? box : box.querySelector('input')!, { target: { value: 'kumasikitchens.com' } });
+    fireEvent.click(screen.getByTestId('dev-domain-show'));
+    expect((await screen.findByTestId('dev-domain-name')).textContent).toBe('_yuhshi.kumasikitchens.com');
+    expect(screen.getByTestId('dev-domain-value').textContent).toBe('yuhshi-domain=k7m2-qxp4_rd');
   });
   it('makes an app and shows its secret once', async () => {
     const { asked } = start('/developers/continue', {
