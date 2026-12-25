@@ -1323,6 +1323,7 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
     // Gift Circles, thank-you notes and the album of thanks (registers/gift-circles.v1.json).
     id: 'm5_028_gift_circles',
     sql: `

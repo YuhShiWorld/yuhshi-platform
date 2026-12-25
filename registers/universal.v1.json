@@ -480,7 +480,7 @@
   },
   {
    "id": "permissions",
-   "rule": "Permissions (Master Blueprint L40; `registers/permissions.v1.json`): anything a phone or browser must allow is on the register and is asked for only through `apps/app/src/permissions.ts`, after YuhShi says why, with a way without; after a no it asks again at most once in 30 days. The camera and microphone are on only while in use, with the dot (`MediaDot`), and Quick hide turns them off at once. Location, contacts, tracking and the calendar are never asked for; a library that adds more is taken out (`blockedPermissions`). Test `apps/app/test/permissions-list.test.ts`; L20 states `m1-permissions*`, `m1-perm-*`."
+   "rule": "Permissions (Master Blueprint L40; `registers/permissions.v1.json`): anything a phone or browser must allow is on the register and is asked for only through `apps/app/src/permissions.ts`, after YuhShi says why, with a way without; after a no it asks again at most once in 30 days. The camera and microphone are on only while in use, with the dot (`MediaDot`), and Quick hide turns them off at once. Location, contacts, tracking and the calendar are never asked for; a library that adds more is taken out (`blockedPermissions`). Test `apps/app/test/permissions-list.test.ts`; L20 states `m1-permissions*`, `m1-perm-*`. The needs `talk` (sound only) and `look` (your own picture before answering, only while held) belong to a call that rings."
   },
   {
    "id": "yuhads",
@@ -608,7 +608,7 @@
   },
   {
    "id": "notice",
-   "rule": "One controller decides what pops up, rings or asks (owner, 2026-12-25; `registers/notice.v1.json`). A new kind of notice, service or window that opens by itself gets its line there in the same pull request. A window that comes by itself shows only through `usePopUp`; what nothing may cover says so with `useBusy`. Money, safety and YuhSupport say only that something is new outside YuhShi. Coming dates ring on the phone without internet; While you were away is three lines without numbers. No text messages, paid company or paid AI."
+   "rule": "One controller decides what pops up, rings or asks (owner, 2026-12-25; `registers/notice.v1.json`). A new kind of notice, service or window that opens by itself gets its line there in the same pull request. A window that comes by itself shows only through `usePopUp`; what nothing may cover says so with `useBusy`. Money, safety and YuhSupport say only that something is new outside YuhShi. Coming dates ring on the phone without internet; While you were away is three lines without numbers. No text messages, paid company or paid AI. What is opened on one device goes from the others; a browser is never woken only for that. A service with something that waits for a person's answer adds it to `OPEN` in `apps/api/src/modules/coming.ts` and to `waiting.kinds`. Every button on an alert can be undone for ten seconds: a new one says in `Did` what it changed. Quiet now is asked only through `isQuiet` with `clockIn()`. Nothing says that alerts work until the person saw a test; steps for a browser or phone live in `health` in the register, with their words. A call comes in only through `IncomingCalls`: a banner over the page in use, never a sheet; a stage draws it with `OverCall` and says how it is left with `useOnCall`. A decline is never told. Why someone calls is one of the register's words. Never a phone number."
   },
   {
    "id": "storage",
@@ -621,6 +621,18 @@
   {
    "id": "control",
    "rule": "The staff page with growth, costs and safety (`registers/control.v1.json`; only staff see it, and its internal name is never written in a public register): what YuhShi uses is counted only by `meter.ts`, as totals a day by country, never who; countries with fewer than 5 people only together. Over its budget a country's Free members get fewer new cloud translations and lose nothing else; safety and YuhSupport are never limited. A new thing that costs money for each use is a line in `things`."
+  },
+  {
+   "id": "gift-circles",
+   "rule": "A gift from several people (`registers/gift-circles.v1.json`) goes only through `apps/api/src/gift-circles.ts`: each pays their own part, nobody sees who gave how much, the receiver hears of it only when it is given, and every part goes back if it isn't. No amounts, countdowns, reminders or rankings. The album of thanks is private, without amounts or totals."
+  },
+  {
+   "id": "certificates",
+   "rule": "A certificate (`registers/certificates.v1.json`) says only what someone finished in YuhLearn, worked out by the server, and always that it is not a qualification. The person writes the name; YuhShi never puts the private real name there. Its page shows nothing else about them, is never in search, and off, ended and not real read the same."
+  },
+  {
+   "id": "talent",
+   "rule": "Projects and user tests (`registers/talent.v1.json`): a project is a piece of paid work, never a job with an employer; a person reads each one first, and it never chooses people by age, gender, country, looks or belief. Only the business learns who answered or how many. From Ask for a quote on it is ordinary YuhWork. A user test is a YuhSurvey with something to try; its page opens only through `openOutside`; nothing records the person."
   }
  ]
 }
