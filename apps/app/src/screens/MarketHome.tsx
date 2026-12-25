@@ -10,6 +10,7 @@ import { market as M } from '@yuhshi/registers/market';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, ChipTabs, KeyboardGroup, Skeleton, Text, TextField, useSpacing } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { HomeMarketAgain } from '../components/HomeMarket';
 import { CartButton } from '../components/CartButton';
 import { Padded, Page } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
@@ -153,6 +154,7 @@ export function MarketHome({ nav }: { nav: Navigate }) {
               {q.trim() || tab === 'courses' ? null : <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('market.sell')} onPress={() => nav.open('discover.market-selling')} testID="market-empty-sell" /></View>}
             </View>
           )}
+          <HomeMarketAgain />
         </Padded>
       </KeyboardGroup>
       <MarketItemSheet id={open} nav={nav} onClose={() => { closeItem(); setOpen(null); }} />

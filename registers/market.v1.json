@@ -3,6 +3,21 @@
  "source": "YuhMarket categories, approved by the owner 2026-12-08 (\"Approve all\"); previews and watermarks, owner 2026-12-09 (\"Yes\"). Master Blueprint section 24 (Digital Market), L18 orders (registers/orders.v1.json), L22 and L27 (the YuhShi mark on saved files). Apps are listed in YuhStore (Apps), owner 2026-12-08.",
  "division": "YuhMarket",
  "tabs": ["all", "books", "music-audio", "art-photos", "video", "templates", "design", "software", "culture", "courses", "apps"],
+ "home": {
+  "source": "Owner, 2026-12-25, 02:51: \"Build\" to claude/patches/build-brief-2026-12-25-yuhmarket-on-yuhhome.md.",
+  "what": "One YuhMarket row on YuhHome, after YuhLearn and before Meet someone now. Newest first, one item from each seller. Never paid for, and never chosen by what someone looked at. Left out for someone new, offline, where YuhMarket is switched off, and when there is nothing to show; never the person's own items or what they already have",
+  "items": 10, "sent": 30, "keepNo": 20,
+  "topics": {
+   "food": ["recipe-books"],
+   "music": ["songs-albums", "beats", "stems-samples", "sound-effects", "podcasts", "traditional-music"],
+   "travel": ["guides", "photos", "festival-guides"],
+   "languages": ["language-packs"],
+   "sport": [],
+   "fashion": ["patterns-textures", "culture-patterns", "craft-patterns"],
+   "faith": []
+  },
+  "topicsMean": "What each topic chip of YuhHome finds; a chip with none leaves the row out. Your country finds sellers from the reader's own country"
+ },
  "groups": [
   {
    "id": "books",

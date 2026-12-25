@@ -55,6 +55,17 @@ export function openListing(nav: Navigate, id: string): void {
   nav.open('discover.market');
   heard.forEach((f) => f());
 }
+/** Opens an item at its Report, from a card's own menu (YuhHome). The sheet takes it once it has the item. */
+let reporting: string | null = null;
+export function reportListing(nav: Navigate, id: string): void {
+  reporting = id;
+  openListing(nav, id);
+}
+export function takeReporting(id: string): boolean {
+  const yes = reporting === id;
+  reporting = null;
+  return yes;
+}
 const heard = new Set<() => void>();
 /** YuhMarket already on screen hears that another item was chosen. */
 export function onItemChosen(f: () => void): () => void {

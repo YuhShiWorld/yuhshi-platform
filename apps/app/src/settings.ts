@@ -62,6 +62,9 @@ export interface Prefs {
   circleHintSeen?: boolean;
   /** Discover's Drops · Glints switch: opens on Drops, then remembers the last choice (owner, 2026-12-08). */
   discoverSide?: 'drops' | 'glints' | 'watch';
+  /** YuhMarket's row on YuhHome (owner, 2026-12-25): on unless they took it off, and the last items they said no to. This device only. */
+  homeMarket?: boolean;
+  homeMarketNo?: string[];
   /** YuhHop: who the person last chose to meet and the language they practise, kept for the next start. */
   nowWants?: GenderPreference;
   nowLearning?: string | null;

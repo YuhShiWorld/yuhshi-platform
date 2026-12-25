@@ -14,6 +14,10 @@ STATES = [
     ('m3-market-elsewhere', '/market', True, 'm3-elsewhere'),
     ('m3-market-empty', '/market', True, 'm3-empty'),
     ('m3-market-offline', '/market', True, 'm3-offline'),
+    # YuhMarket's one row on YuhHome (owner, 2026-12-25), why an item is there, and the way back in YuhMarket.
+    ('m3-home-market', '/home', True, 'home-m3-market'),
+    ('m3-home-market-why', '/home', True, 'home-m3-market-why'),
+    ('m3-home-market-off', '/market', True, 'm3-home-off'),
     ('m3-item', '/market', True, 'm3-item'),
     ('m3-item-zoom', '/market', True, 'm3-item-zoom'),
     ('m3-item-words', '/market', True, 'm3-item-words'),
@@ -279,6 +283,9 @@ def work(setup, method, path, q):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path == '/v1/market/home':
+        # Long titles and names, with and without a picture, Free, once, a licence and each month.
+        return 200, {'ok': True, 'items': CARDS if setup.startswith('home-m3') else []}
     # Prices in the buyer's own money, in one with long numbers.
     if setup.startswith('m3') and path == '/v1/pay/rate':
         return 200, {'ok': True, 'currency': 'NGN', 'rate': 1523.4}
@@ -483,6 +490,22 @@ def prepare_call(page, setup):
 def prepare(page, setup):
     if setup.startswith('group-m3'):
         return prepare_call(page, setup)
+    if setup.startswith('home-m3'):
+        page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+        row = page.get_by_test_id('home-market')
+        row.wait_for()
+        page.wait_for_timeout(500)
+        page.evaluate("(() => { const s = document.querySelector('[data-testid=home-scroll]'), r = document.querySelector('[data-testid=home-market]'); s.scrollTop += r.getBoundingClientRect().top - 150; })()")
+        page.wait_for_timeout(500)
+        if setup.endswith('-why'):
+            page.locator('[data-testid^="home-market-lst"]').first.click(delay=900)
+            page.get_by_test_id('home-market-hide').wait_for()
+        return page.wait_for_timeout(400)
+    if setup == 'm3-home-off':
+        page.evaluate("localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), homeMarket: false }))")
+        page.reload()
+        page.get_by_test_id('market-home-show').scroll_into_view_if_needed()
+        return page.wait_for_timeout(400)
     if setup.startswith('m3-work'):
         return prepare_work(page, setup)
     if setup.startswith('m3-store'):
