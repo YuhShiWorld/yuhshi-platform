@@ -26,10 +26,13 @@ export async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: s
     return { ok: false, status: 0, code: 'unreachable', message: UNREACHABLE };
   }
   let data: Record<string, unknown> = {};
+  // An answer that broke off on the way is no answer: never taken for an empty one.
+  const words = await res.text().catch(() => null);
+  if (words === null) return { ok: false, status: 0, code: 'unreachable', message: 'The answer from YuhShi broke off. Look again before you repeat anything.' };
   try {
-    data = (await res.json()) as Record<string, unknown>;
+    if (words) data = JSON.parse(words) as Record<string, unknown>;
   } catch {
-    // An answer without a body (or not JSON) is reported by its status below.
+    // Not JSON is reported by its status below.
   }
   if (res.ok && data.ok !== false) return { ...(data as T), ok: true };
   return {
