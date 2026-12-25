@@ -4,6 +4,7 @@
  * of their new YuhGlints), and how many keep up with you, shown only to you and only from 5. The list is private: only
  * you see it. Messages are your newest YuhChats and the way to all of them.
  */
+import { CouldntLoad } from '../components/CouldntLoad';
 import { openYarns } from '../yarns';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -39,6 +40,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
   const [keeping, setKeeping] = useState<KeptPerson[] | null>(null);
   const [withYou, setWithYou] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const [round, setRound] = useState(0);
   const [live, setLive] = useState<PubLive[] | null>(null);
   useEffect(() => {
     void session.api.get<{ live: PubLive[] }>('/v1/pub/live').then((r) => r.ok && setLive(r.data.live));
@@ -46,10 +48,11 @@ export function KeepUps({ nav }: { nav: Navigate }) {
   useEffect(() => {
     void session.api.get<{ keepingUpWith: KeptPerson[]; withYou: number | null }>('/v1/me/keep-up').then((k) => {
       if (!k.ok) return setFailed(true);
+      setFailed(false);
       setKeeping(k.data.keepingUpWith);
       setWithYou(k.data.withYou);
     });
-  }, [session]);
+  }, [session, round]);
   const me = snap.me?.userId ?? '';
   const offline = snap.connection === 'offline';
   const nameOf = (c: KeptPerson) => c.displayName ?? (c.username ? `@${c.username}` : w.t('video.someone'));
@@ -83,7 +86,7 @@ export function KeepUps({ nav }: { nav: Navigate }) {
       <Section title={w.t('keepups.people')} hint={w.t('keepups.hint')}>
         <View style={{ paddingHorizontal: edge, paddingVertical: space.md, gap: space.md }}>
           {keeping === null ? (
-            failed ? <Text variant="body.secondary" tone="secondary" testID="keepups-offline">{w.t('video.needsConnection')}</Text> : <Skeleton shape="list" rows={3} />
+            failed ? <CouldntLoad onRetry={() => setRound((n) => n + 1)} message={w.t('video.needsConnection')} testID="keepups-offline" /> : <Skeleton shape="list" rows={3} />
           ) : keeping.length === 0 ? (
             <Text variant="body.secondary" tone="secondary" testID="keepups-none">{w.t('video.keepingNone')}</Text>
           ) : (

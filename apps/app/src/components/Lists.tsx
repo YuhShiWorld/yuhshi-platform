@@ -539,7 +539,7 @@ export function ListsSection({ userId, mine, onPlay, nav, testID = 'lists' }: { 
             key={l.id}
             icon={listIcon(l)}
             title={listName(w, l)}
-            detail={`${l.count || !l.things ? `${w.tn('lists.videos', l.count, { n: count(l.count) })} · ` : ''}${l.things ? `${w.tn('lists.things', l.things)} · ` : ''}${w.t(l.visibility === 'public' ? 'lists.public' : 'lists.private')}`}
+            detail={`${l.count || (!l.things && !offline) ? `${w.tn('lists.videos', l.count, { n: count(l.count) })} · ` : ''}${l.things ? `${w.tn('lists.things', l.things)} · ` : ''}${w.t(l.visibility === 'public' ? 'lists.public' : 'lists.private')}`}
             onPress={
               l.count > 0
                 ? () => {

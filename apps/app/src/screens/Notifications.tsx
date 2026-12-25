@@ -19,6 +19,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
 import { setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
+import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
@@ -266,9 +267,11 @@ export function NotificationSettings() {
   const { w, session } = useApp();
   const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
+    setNote(null);
     void session.api.get<{ settings: Record<string, boolean> }>('/v1/me/notification-settings').then((r) => (r.ok ? setSettings(r.data.settings) : setNote(w.t('notifications.needsConnection'))));
   }, [session, w]);
+  useEffect(load, [load]);
   const change = async (k: string, on: boolean) => {
     setSettings((s) => (s ? { ...s, [k]: on } : s));
     const r = await session.api.post<{ settings: Record<string, boolean> }>('/v1/me/notification-settings', { [k]: on });
@@ -288,7 +291,7 @@ export function NotificationSettings() {
           <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>
         </Padded>
         {settings === null ? (
-          note ? <Padded><Banner tone="warning" icon="offline" message={note} /></Padded> : <Skeleton shape="list" />
+          note ? <Padded><CouldntLoad onRetry={load} message={note} testID="notification-settings-problem" /></Padded> : <Skeleton shape="list" />
         ) : (
           N.kinds.map((k) => (
             <Check key={k.id} label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />

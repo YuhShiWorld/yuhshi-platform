@@ -430,7 +430,9 @@ describe('the app (W3)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'YuhWorld' }));
     fireEvent.click(await screen.findByTestId('open-lingo'));
     fireEvent.click(await screen.findByTestId('lingo-phrases'));
-    expect(await screen.findByText('Your phrasebook')).toBeTruthy();
+    // It says once that nothing is saved yet, never a second time underneath.
+    expect(await screen.findByTestId('my-phrases-empty')).toBeTruthy();
+    expect(screen.queryByText('Your phrasebook')).toBeNull();
   });
 
   it('goes to Settings and back, with Back saying where it goes and the address following', async () => {

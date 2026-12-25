@@ -1,7 +1,7 @@
 import { Row, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AssistFace } from '../components/AssistFace';
-import { useUnread } from '../dots';
+import { unreadKnown, useUnread } from '../dots';
 import { useMyPicture } from '../picture-state';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { SafeReminder } from '../components/SafeReminder';
@@ -34,7 +34,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         {/* Your videos, now that Watch is the viewer itself (owner, 2026-12-03). */}
         <Row icon="passport" title={w.t('invite.title')} detail={w.t('invite.rowHint')} onPress={() => nav.open('profile.invite')} testID="open-invite" />
         <Row icon="wallet" title={w.t('wallet.title')} detail={w.t('wallet.rowHint')} onPress={() => nav.open('profile.wallet')} testID="open-wallet" />
-        <Row icon="notifications" title={w.t('notifications.title')} detail={unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')} onPress={() => nav.open('notifications')} testID="open-notifications-row" />
+        <Row icon="notifications" title={w.t('notifications.title')} detail={unread ? w.tn('notifications.unread', unread) : unreadKnown() ? w.t('notifications.allRead') : undefined} onPress={() => nav.open('notifications')} testID="open-notifications-row" />
         <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
         <Row icon="yuh-pub" title={w.t('replays.screen')} detail={w.t('replays.rowHint')} onPress={() => nav.open('profile.replays')} testID="open-pub-replays" />
         <Row icon="yuh-yarns" title={w.t('yarns.archiveScreen')} detail={w.t('yarns.archiveRowHint')} onPress={() => nav.open('profile.yarns')} testID="open-yarn-archive" />

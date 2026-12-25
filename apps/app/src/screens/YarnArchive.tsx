@@ -55,7 +55,7 @@ export function YarnArchive() {
       </Section>
       <Section title={w.t('yarns.archiveTitle')}>
         {items === null ? (
-          <Padded><Skeleton shape="list" /></Padded>
+          failed ? null : <Padded><Skeleton shape="list" /></Padded>
         ) : items.length === 0 ? (
           <Padded><Text variant="body.secondary" tone="secondary" testID="yarn-archive-empty">{on === false ? w.t('yarns.archiveOff') : w.t('yarns.archiveEmpty')}</Text></Padded>
         ) : (

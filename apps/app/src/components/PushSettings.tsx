@@ -45,7 +45,7 @@ export function usePush() {
   };
   return {
     // On only when both the device and YuhShi say so.
-    state: state === 'on' && data && !here ? ('off' as const) : state, data, problem, busy, send,
+    state: state === 'on' && data && !here ? ('off' as const) : state, data, problem, busy, send, again: () => { setProblem(null); void load(); },
     turnOn: async () => {
       if (!data) return false;
       setBusy(true);
@@ -81,7 +81,7 @@ export function PushSettings() {
   const [tested, setTested] = useState<string | null>(null);
   const { state, data } = push;
   useEffect(() => stopSound, []);
-  if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
+  if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const set = (x: object) => void push.send('/v1/me/push/prefs', x);
   const time = (h: number) => new Intl.DateTimeFormat(w.lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h)));

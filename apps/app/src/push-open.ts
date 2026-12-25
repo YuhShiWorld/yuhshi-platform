@@ -1,3 +1,4 @@
+import { keepsThing, oneThing } from './thing-address';
 /** The notice an alert was about, kept until the Notifications screen is there to open it. */
 let note: string | null = null;
 /** A button on the alert that couldn't be done there: the notice shows its More, with the same buttons. */
@@ -27,4 +28,5 @@ let news: string | null = null;
 /** Not a notice: the round-up kept on this device, opened without a connection. */
 export const KEPT = 'kept';
 export const chosenNews = () => news;
+keepsThing('keep-up-news', oneThing('[a-z]{3}', () => (news === KEPT ? null : news), (id) => (news = id)));
 export const chooseNews = (id: string) => void (news = id);

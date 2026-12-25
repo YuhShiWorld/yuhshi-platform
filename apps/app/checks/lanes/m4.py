@@ -49,6 +49,9 @@ STATES += [(f'm4-invite-{x}', INVITE, True, f'm4-invite-{x}') for x in ('new', '
 STATES += [(f'm4-spin-{x}', '/world/spin', True, f'm4-spin-{x}') for x in ('start', 'landed', 'plain')] + [(f'm4-quiz-{x}', '/world/quiz', True, f'm4-quiz-{x}') for x in ('start', 'flag', 'phone', 'greeting', 'time', 'said', 'end')]
 STATES += [(f'm4-group-{x}', '/world/group', True, f'm4-group-{x}') for x in ('ask', 'age', 'waiting', 'clue', 'written', 'guess', 'done', 'wings', 'wing-pick', 'ended', 'error', 'report', 'leave')]
 
+# Every door (thing-address.ts, shared-link.ts): what couldn't be loaded says so, and a shared address opens over YuhHome.
+DOORS = {'events': ('/world/events', '/v1/events', 'events-problem'), 'spaces': ('/world/spaces', '/v1/spaces', 'spaces-problem'), 'live': ('/home/live', ('/v1/pub/live', '/v1/events'), 'live-problem'), 'passport': ('/world/passport', '/v1/passport', 'passport-problem'), 'phrases': ('/phrasebook', '/v1/me/phrases', 'my-phrases-problem'), 'world': ('/world', '/v1/passport', 'home-passport-problem'), 'changed': ('/home/lessons/course/details?id=crs_1', '/v1/learn/courses', 'being-changed-problem'), 'gone': ('/glint/abcd2345', '/v1/shared/', 'shared-gone'), 'failed': ('/yarn/abcd2345', '/v1/shared/', 'shared-failed'), 'person': ('/@kofi.boateng', '/v1/people/by-username/', 'person-keep-up')}
+STATES += [(f'm4-door-{x}', d[0], True, f'm4-door-{x}') for x, d in DOORS.items()]
 STATES += [(f'm4-kin-{x}', '/discover/interests', True, f'm4-kin-{x}') for x in ('feed', 'thread', 'answering', 'kind', 'reader', 'report', 'error', 'arrived')]
 
 
@@ -816,6 +819,12 @@ def answer(api, method, path, req):
         got = duet_answer(st, path)
         if got:
             return got
+    if st.startswith('m4-door-') and path.startswith(DOORS[st[len('m4-door-'):]][1]):
+        if st == 'm4-door-person':
+            return 200, {'ok': True, 'person': KOFI, 'keepingUp': False, 'self': False}
+        if st == 'm4-door-gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This isn’t here any more, or it isn’t shared with you.'}
+        return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now. Try again in a minute.'}
     if st.startswith('m4-kin-') and path.startswith('/v1/kin'):
         return kin_answer(st, method, path, req.url)
     if st.startswith('m4-invite-') and path.startswith('/v1/invites'):
@@ -1004,6 +1013,14 @@ def prepare(page, setup):
                 tid('culture-day-independence-gh' if x == 'sheet' else 'culture-day-eid-fitr').click()
                 tid('culture-day-about').wait_for()
         return page.wait_for_timeout(300)
+    if setup.startswith('m4-door-'):
+        path, _said, there = DOORS[setup[len('m4-door-'):]]
+        # l20.py has loaded the page again by now, and a shared address opens its thing once: opened afresh, as a tap on the link does.
+        if setup in ('m4-door-gone', 'm4-door-failed', 'm4-door-person'):
+            page.goto('/'.join(page.url.split('/')[:3]) + path)
+        at = tid(there).first
+        at.wait_for()
+        return at.scroll_into_view_if_needed()
     if setup.startswith('m4-kin-'):
         kin_answer.sent = False
         kin(page, tid, setup[len('m4-kin-'):])

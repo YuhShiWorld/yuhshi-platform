@@ -22,9 +22,13 @@ export function worldDot(list: readonly Waiting[] | null): 'turn' | 'match' | nu
  * screen. The bell shows a dot, never a count; the count is only said in words on the Notifications screen.
  */
 let unreadNow = 0;
+let asked = false;
+/** Whether YuhShi has said how many there are: "all caught up" is never said before that. */
+export const unreadKnown = () => asked;
 const unreadListeners = new Set<(n: number) => void>();
 export function setUnread(n: number): void {
   unreadNow = n;
+  asked = true;
   unreadListeners.forEach((l) => l(n));
 }
 export function useUnread(): number {

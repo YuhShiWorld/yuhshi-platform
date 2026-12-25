@@ -1115,6 +1115,6 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "thing.noLoad": "تعذّر تحميل هذا. تحقق من اتصالك وحاول مرة أخرى.",
   "shared.opening": "جارٍ الفتح…",
   "shared.gone": "لم يعد هذا متاحًا هنا",
-  "shared.goneBody": "تمت إزالته، أو انتهت ساعاته الأربع والعشرون، أو أنه غير متاح لك.",
+  "shared.goneBody": "تمت إزالته، أو مضت عليه 24 ساعة، أو أنه غير متاح لك.",
   "thing.gone": "لم يعد هذا هنا. ارجع لتجده من جديد.",
 };
