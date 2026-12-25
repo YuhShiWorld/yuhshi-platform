@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
+import { useOnce } from '../use-once';
 
 declare module '../settings' {
   interface Prefs {
@@ -77,6 +78,7 @@ export function usePush() {
 
 export function PushSettings() {
   const { w, session } = useApp();
+  const once = useOnce();
   const push = usePush();
   const [tested, setTested] = useState<string | null>(null);
   const { state, data } = push;
@@ -90,10 +92,10 @@ export function PushSettings() {
   const others = data.devices.filter((d) => !d.here);
   const words: WordKey = data.shared ? 'push.shared' : state === 'on' ? 'push.on' : state === 'off' ? 'push.off' : (`push.${state}` as WordKey);
   const can = !data.shared && (state === 'on' || state === 'off');
-  const test = async () => {
+  const test = () => once('test', async () => {
     const r = await session.api.post('/v1/me/push/test', {});
     setTested(r.ok ? w.t('push.testSent') : (r.message ?? w.t('push.failed')));
-  };
+  });
   return (
     <>
       <Section title={w.t('push.title')}>
