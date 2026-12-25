@@ -88,6 +88,8 @@ def handler(state):
             return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="orange"/></svg>')
         if url.endswith('/try'):
             return route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><title>PhraseQuest</title><body style="font:18px system-ui;background:#EEF0FF;padding:20px"><h1>PhraseQuest</h1><p>What does “Medaase” mean?</p>')
+        if url.endswith('/internal/v1/connections'):
+            return send(200, {'ok': True, 'me': 'usr_1', 'connectors': []})
         if '/internal/v1/basic-phones' in url and state != 'error':
             return send(200, {**BASIC, 'lines': []} if state == 'empty' else BASIC)
         if '/internal/v1/basic-phones' not in url and '/internal/v1/market' not in url and '/internal/v1/store' not in url and '/internal/v1/work' not in url:
