@@ -188,7 +188,9 @@ export async function continueSweep(ctx: AppContext): Promise<void> {
   // A connection unused for refreshUnusedDays ends by itself: its keys go, and the company is told.
   const idle = await ctx.db.query<{ user_id: string; client_id: string }>('SELECT user_id, client_id FROM continue_grants WHERE used_at < $1 LIMIT 200', [new Date(now.getTime() - L.refreshUnusedDays * DAY).toISOString()]);
   for (const g of idle) await disconnect(ctx, g.user_id, g.client_id);
-  const due = await ctx.db.query<{ id: string; client_id: string; sub: string; tries: number }>('SELECT id, client_id, sub, tries FROM continue_logouts WHERE next_at <= $1 ORDER BY next_at LIMIT 50', [now.toISOString()]);
+  // A first try is always due: the database writes it with its own clock (the trigger on continue_grants), which need
+  // not agree with YuhShi's, and only a try that failed waits for its time.
+  const due = await ctx.db.query<{ id: string; client_id: string; sub: string; tries: number }>('SELECT id, client_id, sub, tries FROM continue_logouts WHERE tries = 0 OR next_at <= $1 ORDER BY tries, next_at LIMIT 50', [now.toISOString()]);
   for (const d of due) {
     const c = await clientOf(ctx, d.client_id);
     if (!c?.logout_url) {
