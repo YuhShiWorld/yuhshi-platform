@@ -99,7 +99,7 @@ def main() -> int:
         sizes = ((390, 780, 'light', 'en'), (360, 780, 'dark', 'ar'), (180, 390, 'light', 'en'), (768, 1024, 'light', 'en'), (1280, 780, 'dark', 'en'))
         # On its own page at every size, and over a G-YuhGo on a phone, at 200% text and on a computer: there the camera and
         # microphone are already allowed for YuhShi itself, and the app must still not reach them.
-        for width, height, scheme, lang, call in [(*x, False) for x in sizes] + [(*sizes[i], how) for i in (0, 2, 4) for how in (True,)]:
+        for width, height, scheme, lang, call in [(*x, False) for x in sizes] + [(*sizes[i], how) for i in (0, 2, 4) for how in (True, 'together')]:
             page = browser.new_context(viewport={'width': width, 'height': height}, color_scheme=scheme).new_page()
             asked = []
             # Only a request the browser really would have sent gets this far.

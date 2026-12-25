@@ -48,6 +48,11 @@ STATES = [
     ('m3-store-call-none', '/discover', True, 'group-m3-none'),
     ('m3-store-call-ask', '/discover', True, 'group-m3-ask'),
     ('m3-store-call-app', '/discover', True, 'group-m3-app'),
+    # Shown to everyone: the line with Join, the question before showing, and what someone who joined can do.
+    ('m3-together-line', '/discover', True, 'group-m3-together-line'),
+    ('m3-together-needs', '/discover', True, 'group-m3-together-needs'),
+    ('m3-together-ask', '/discover', True, 'group-m3-together-ask'),
+    ('m3-together-joined', '/discover', True, 'group-m3-together-joined'),
     ('m3-store-connected', '/settings/apps', True, 'm3-store'),
     ('m3-store-remove', '/settings/apps', True, 'm3-store-remove'),
     ('m3-store-connected-none', '/settings/apps', True, 'm3-store-empty'),
