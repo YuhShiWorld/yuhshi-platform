@@ -13,6 +13,7 @@ import { store as S, type AppUse } from '@yuhshi/registers/store';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
+import { ShopButton } from '../components/ShopButton';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketTag } from '../components/ListingCard';
 import { PictureImage } from '../components/Still';
@@ -128,6 +129,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
             </View>
           </View>
           <View style={{ flexDirection: 'row' }}><MarketTag label={appPriceWords(w, cost, a)} free={a.price === null} testID="store-app-price" /></View>
+          <View style={{ flexDirection: 'row' }}><ShopButton userId={a.dev.id} nav={nav} /></View>
           {a.offReason ? <Banner tone="warning" icon="block" message={w.t('store.off', { why: isolate(a.offReason) })} testID="store-app-off" /> : !a.running ? <Banner tone="info" icon="pause" message={w.t('store.notNow')} testID="store-app-not-now" /> : null}
           {i?.trialUntil ? <Text variant="body.secondary" testID="store-app-trial">{i.mayUse ? w.t('store.trialUntil', { day: day(i.trialUntil) }) : w.t('store.trialEnded')}</Text> : null}
           {a.notForWork.map((name) => <Banner key={name} tone="info" icon="block" message={w.t('store.team.notForWork', { business: isolate(name) })} testID="store-not-for-work" />)}

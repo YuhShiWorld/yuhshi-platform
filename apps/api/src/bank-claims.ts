@@ -14,6 +14,7 @@ import { notify } from './modules/notifications';
 import { endOrgPlans } from './orgs';
 import { settlePass } from './pass';
 import { chargeOf, endRenewalsOf } from './refunds';
+import { undoShares } from './partner-shares';
 import type { AppContext } from './server';
 import { closeSurvey } from './surveys';
 
@@ -87,6 +88,7 @@ export async function keepClaim(ctx: AppContext, c: BankClaim): Promise<void> {
       await tx.query('UPDATE pay_orders SET bank_asked_at = $2 WHERE id = ANY($1)', [orders.map((o) => o.id), now.toISOString()]);
       // Not sent to the seller while the bank looks. People who answered a survey did their work: theirs isn't touched.
       await tx.query("UPDATE pay_seller_credits SET status = 'asked-back' WHERE order_id = ANY($1) AND status = 'ready'", [orders.filter((o) => o.seller_id).map((o) => o.id)]);
+      await tx.query("UPDATE pay_seller_credits SET status = 'asked-back' WHERE order_id = ANY($1) AND part <> '' AND status = 'ready'", [orders.map((o) => o.id)]);
       if (orders.length) await tell(tx, claim, orders, `open-${now.getTime()}`, now);
     }
   });
@@ -149,6 +151,7 @@ async function undo(tx: Db, o: ClaimedOrder, now: Date): Promise<boolean> {
   await tx.query('UPDATE pay_owned SET removed_at = $2 WHERE order_id = $1 AND removed_at IS NULL', [o.id, at]);
   await endRenewalsOf(tx, o.id, now);
   const kept = await end(tx, o, now);
+  await undoShares(tx, o.id, kept);
   // Money that has gone to the seller, or is on its way, stays theirs.
   if (o.seller_id) {
     const gone = Number((await tx.query<{ n: number | string }>("SELECT coalesce(sum(amount_minor), 0) AS n FROM pay_seller_credits WHERE order_id = $1 AND status IN ('paying', 'paid')", [o.id]))[0]!.n);
@@ -195,7 +198,12 @@ async function end(tx: Db, o: ClaimedOrder, now: Date): Promise<Map<string, numb
   } else if (o.kind === 'hours') await tx.query('DELETE FROM pub_hour_credits WHERE id = $1', [o.id]);
   else if (o.kind === 'org') await tx.query('UPDATE org_plans SET ends_at = $2 WHERE order_id = $1 AND ends_at > $2', [o.id, at]);
   else if (o.kind === 'trends') await tx.query('UPDATE insight_trends SET until = $2 WHERE order_id = $1 AND until > $2', [o.id, at]);
-  else if (o.kind === 'ads') await tx.query('UPDATE ad_money SET left_milli = 0 WHERE order_id = $1', [o.id]);
+  else if (o.kind === 'dev') {
+    await tx.query('UPDATE dev_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
+    await tx.query('UPDATE dev_accounts SET pro_until = $2 WHERE pro_order = $1 AND pro_until > $2', [o.id, at]);
+  } else if (o.kind === 'ads')
+    // Nothing of it is booked as used any more: every line of the order is undone below.
+    await tx.query('UPDATE ad_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
   else if (o.kind === 'gift') {
     await tx.query('UPDATE gift_lots SET left_qty = 0 WHERE order_id = $1', [o.id]);
     // Sent, but still in its safety hold: it doesn't arrive. What has arrived is the receiver's.

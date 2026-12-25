@@ -14,6 +14,7 @@ import { work as W } from '@yuhshi/registers/work';
 import { sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
+import { ownedBy, shopAsked, shopPathOf } from '../shops';
 import { SHOWN as ITEM_SHOWN } from './market';
 import { people } from './posts';
 import { SHOWN as APP_SHOWN } from './store';
@@ -85,7 +86,7 @@ export function shopPublicModule(ctx: AppContext) {
     return cached(reply).send({
       ok: true, kind, code, private: false, title: titleOf(v), index: r.searchable, canonical: itemPath(kind, { code, title: titleOf(v) }),
       thing: {
-        ...(await cards(kind, [r]))[0]!, id: r.id, about: v.about, languages: v.languages, pictures: v.pictures.filter((p) => pics.has(p)),
+        ...(await cards(kind, [r]))[0]!, id: r.id, shop: await shopPathOf(db, r.owner_id), about: v.about, languages: v.languages, pictures: v.pictures.filter((p) => pics.has(p)),
         ...(kind === 'market' ? { files: { count: files.length, types: [...new Set(files.map((f) => f.ext))].sort() }, sample: v.sample ?? null, offline: v.offline === true, clip: ['audio', 'video'].includes(marketCategory(v.category).category.preview) } : {}),
         ...(kind === 'app' ? { appKind: v.kind, uses: v.uses ?? [], offline: v.offline, lite: v.lite === true } : {}),
         ...(kind === 'work' ? { days: v.days ?? null } : {}),
@@ -97,12 +98,12 @@ export function shopPublicModule(ctx: AppContext) {
     for (const kind of Object.keys(KINDS) as Kind[]) app.get<{ Params: { code: string } }>(`/v1/public/items/${kind}/:code`, (req, reply) => item(kind, req.params.code, reply));
 
     // The public lists: newest first, only what its maker put there.
-    app.get<{ Params: { kind: string }; Querystring: { group?: string; category?: string } }>('/v1/public/shop/:kind', async (req, reply) => {
+    app.get<{ Params: { kind: string }; Querystring: { group?: string; category?: string; shop?: string } }>('/v1/public/shop/:kind', async (req, reply) => {
       const { kind } = req.params;
       if (!isKind(kind)) return fail(reply, 'notFound', NOTHING);
       const t = KINDS[kind];
       const only = narrowed(kind, req.query.group, req.query.category);
-      const rows = await db.query<Row>(`${select(kind)} WHERE ${t.shown} AND ${t.as}.searchable AND ($1::text[] IS NULL OR ${t.as}.live->>'category' = ANY($1)) ORDER BY ${t.as}.listed_at DESC, ${t.as}.id LIMIT ${P.listMax}`, [only]);
+      const rows = await db.query<Row>(`${select(kind)} WHERE ${t.shown} AND ${t.as}.searchable AND ($1::text[] IS NULL OR ${t.as}.live->>'category' = ANY($1)) AND ${ownedBy(`${t.as}.owner_id`, 2)} ORDER BY ${t.as}.listed_at DESC, ${t.as}.id LIMIT ${P.listMax}`, [only, shopAsked(req.query.shop)]);
       return cached(reply).send({ ok: true, items: await cards(kind, rows) });
     });
 

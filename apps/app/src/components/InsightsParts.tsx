@@ -110,7 +110,7 @@ export function OrdersChart({ series }: { series: Numbers['series'] }) {
 }
 
 /** One line of a bar list: its name, how many, and a bar against the largest. */
-function BarLine({ name, value, share, leading, label }: { name: string; value: string; share: number; leading?: React.ReactNode; label: string }) {
+export function BarLine({ name, value, share, leading, label }: { name: string; value: string; share: number; leading?: React.ReactNode; label: string }) {
   const { colors } = useTheme();
   const big = useLittleRoom();
   return (

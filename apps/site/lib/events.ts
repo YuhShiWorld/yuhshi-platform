@@ -20,7 +20,7 @@ export type PublicEvent = {
   host: { username: string | null; displayName: string | null; country: string | null } | null;
 };
 
-export const eventList = (q: { place?: string; topic?: string }) => {
+export const eventList = (q: { place?: string; topic?: string; shop?: string }) => {
   const params = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''));
   return publicFetch<{ events: PublicEvent[] }>(`/v1/public/events${params.size ? `?${params}` : ''}`);
 };

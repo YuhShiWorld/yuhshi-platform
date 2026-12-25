@@ -16,6 +16,7 @@ import { dropAds } from '../ads';
 import { leaveCampaigns } from '../campaigns';
 import { leaveSurveys } from '../surveys';
 import { leaveAllOrgs } from '../orgs';
+import { dropDev } from '../yuhdev';
 import { forgetWays } from '../renewals';
 import { seal } from '../seal';
 import type { AppContext } from '../server';
@@ -199,6 +200,10 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     // A business they own goes on with its next admin, or closes and gives everyone their own plan back.
     await dropAds(tx, { makerId: me }, now);
     for (const h of await leaveAllOrgs(tx, me, now)) await notify(tx, { userId: h.to, kind: 'org-owner', subject: `org:${h.orgId}:owner:${now.getTime()}`, now });
+    // Their own YuhDev keys end; an account they opened for a business is its owner's.
+    await dropDev(tx, { userId: me }, now);
+    await tx.query('UPDATE dev_accounts a SET user_id = o.owner_id FROM orgs o WHERE o.id = a.org_id AND a.user_id = $1', [me]);
+    await tx.query('UPDATE dev_keys SET made_by = NULL WHERE made_by = $1', [me]);
     await leaveCampaigns(tx, me, now);
     await leaveSurveys(tx, me);
     // Things other people have: they stay, without the person.

@@ -1,6 +1,6 @@
 """
-Screen checks for YuhPartners on yuhshi.com (registers/yuhpartners.v1.json; build session M5): the page about it and the
-page behind a partner's link, with a small stand-in for YuhShi's server. Same sizes and checks as l20.py.
+Screen checks for YuhPartners and YuhDev on yuhshi.com (registers/yuhpartners.v1.json, yuhdev.v1.json; build session M5):
+the pages about them, YuhAPI's reference, and the page behind a partner's link, with a small stand-in for YuhShi's server. Same sizes and checks as l20.py.
 
     pnpm --filter @yuhshi/site build
     python3 checks/partners.py [out-dir]          (in apps/site; it starts the site itself on 3255)
@@ -46,7 +46,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'about': '/en/partners', 'affiliate': '/en/partner/k7fq2m9x', 'reseller': '/en/partner/r4tw8hzn', 'gone': '/en/partner/zzzz2222'}
+PAGES = {'about': '/en/partners', 'developers': '/en/developers', 'api': '/en/developers/api', 'affiliate': '/en/partner/k7fq2m9x', 'reseller': '/en/partner/r4tw8hzn', 'gone': '/en/partner/zzzz2222'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -75,9 +75,11 @@ try:
                 pg.goto(BASE + path)
                 pg.wait_for_timeout(400)
                 tag = f'partners-{name}-{w}-{scheme}-x{z}'
+                for d in pg.locator('details').all():
+                    d.evaluate('(x) => { x.open = true; }')
                 problems = pg.evaluate(CHECK)
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name != 'about'):
+                if ('noindex' in robots) != (name not in ('about', 'developers', 'api')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:
