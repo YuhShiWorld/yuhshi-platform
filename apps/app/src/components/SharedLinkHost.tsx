@@ -36,7 +36,7 @@ export function SharedLinkHost() {
   if (!link) return null;
   if (link.kind === 'person') return <PersonSheet username={link.username} onClose={close} />;
   return (
-    <AppSheet open title={w.t(state === 'gone' ? 'shared.gone' : 'shared.opening')} onClose={close} testID="shared-link">
+    <AppSheet open title={w.t(state === 'gone' ? 'shared.gone' : state === 'failed' ? 'home.couldntLoad' : 'shared.opening')} onClose={close} testID="shared-link">
       {state === 'gone' ? (
         <Text variant="body.primary" testID="shared-gone">{w.t('shared.goneBody')}</Text>
       ) : state === 'failed' ? (
