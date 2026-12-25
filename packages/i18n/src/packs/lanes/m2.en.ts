@@ -356,4 +356,13 @@ export const m2En = {
   // A category's length limit under a minute, said in seconds.
   "video.categoryTooShortSeconds": "Needs at least {seconds} seconds",
   "video.categoryTooLongSeconds": "Only up to {seconds} seconds",
+  "studio.day.button": "YuhShi Day",
+  "studio.day.title": "YuhShi Day frame and stickers",
+  "studio.day.about": "Only on YuhShi Day: a frame for your picture or video, and stickers to say hello to the world.",
+  "studio.day.frame": "Add the Day frame",
+  "studio.day.frameOn": "Day frame added · Tap to remove",
+  "studio.day.stickers": "Day stickers",
+  "studio.day.badge": "YuhShi Day {year} sticker",
+  "studio.day.globe": "Globe sticker",
+  "studio.day.hello": "{words} sticker",
 } as const;
