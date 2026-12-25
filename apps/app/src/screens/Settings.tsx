@@ -32,6 +32,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         {isLive('blog') ? <Row icon="yuh-blog" title="YuhBlog" detail={w.t('settings.blogDetail')} onPress={() => platform.location.open(`${ORIGIN}${siteFolder(lang)}/blog`)} testID="open-blog" /> : null}
         <Row leading={<AssistFace size={24} />} title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />
         <Row icon="link" title={w.t('store.connected')} detail={w.t('settings.appsDetail')} onPress={() => nav.open('settings.apps')} testID="open-apps" />
+        <Row icon="keyboard" title={w.t('basicPhone.title')} detail={w.t('basicPhone.row')} onPress={() => nav.open('settings.basic-phone')} testID="open-basic-phone" />
         <Row icon="yuh-letter" title={w.t('letter.title')} detail={w.t('settings.letterDetail')} onPress={() => nav.open('profile.letter')} testID="open-letter" />
         <Row icon="delivered" title={w.t('sign.title')} detail={w.t('settings.signsDetail')} onPress={() => setSigns(true)} testID="open-signs" />
         <Row icon="yuh-pass" title={w.t('plans.title')} detail={w.t('settings.plansDetail')} onPress={() => nav.open('profile.plans')} testID="open-plans" />

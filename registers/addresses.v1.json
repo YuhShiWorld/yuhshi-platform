@@ -428,6 +428,12 @@
    "indexable": true
   },
   {
+   "id": "basic-phones",
+   "path": "/basic-phones",
+   "status": "live",
+   "indexable": true
+  },
+  {
    "id": "open-source",
    "path": "/open-source",
    "status": "live",

@@ -41,7 +41,7 @@ describe('menu-order (owner, 2026-12-18, LOCKED)', () => {
     expect(letterOf('2FA', 'en')).toBe('#');
   });
   it('records every fixed menu with one of the reasons', () => {
-    expect(FIXED_REASONS).toEqual(['locked', 'steps', 'amounts', 'scale', 'pairs', 'safety-last', 'own-first', 'dates']);
+    expect(FIXED_REASONS).toEqual(['locked', 'steps', 'amounts', 'scale', 'pairs', 'safety-last', 'by-heart', 'own-first', 'dates']);
     for (const f of MENU.fixed as Array<{ id: string; reason: string; where: string }>) {
       expect(FIXED_REASONS, f.id).toContain(f.reason);
       expect(f.where, f.id).toBeTruthy();

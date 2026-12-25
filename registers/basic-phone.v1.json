@@ -1,0 +1,36 @@
+{
+  "id": "basic-phone",
+  "version": 1,
+  "source": "Master Blueprint P-F and L9 (basic phones: account and safety information, the daily phrase, notifications, safety reporting), L14 (texts only for what people chose), L16 (0 Back, 00 Main menu), L18 (tickets readable). Design approved by the owner, 2026-12-25, 05:29; voice postcards left out (owner, 2026-12-18: no voice notes anywhere). Built by session M3.",
+  "rule": "basic-phone: one menu (basic-phone.ts) is dialled, texted and read aloud; no channel has words or steps of its own. Numbers never move. Every page fits what the narrowest network carries. Others may read the phone: never a message's words, a count, or a name unless its owner switched names on. Opening Get help now is never written down. Texts only for what was chosen, at most `texts.perDay` a day, never a reminder or marketing. Nothing with money, no answering people, no meeting people.",
+  "menu": ["phrase", "say", "news", "account", "help", "report", "language", "read"],
+  "keys": { "more": "9", "back": "0", "home": "00" },
+  "page": { "plain": 160, "wide": 70, "why": "USSD carries 182 letters of the basic phone alphabet, and networks differ, so 160 is kept; Arabic and other scripts take twice the room. A text message has the same two limits." },
+  "code": { "digits": 6, "tries": 3, "lockHours": 24, "rule": "Set in the app after Confirm it's you. Never the YuhMPay PIN or a password; not 6 equal digits or a run such as 123456." },
+  "talk": { "goOnMinutes": 5, "keptMinutes": 10, "mayGoOn": ["phrase", "say", "daily", "language"], "rule": "When the line drops, only harmless pages come back. What someone typed and their phone code are never kept with it." },
+  "texts": {
+    "perDay": 3,
+    "answersPerDay": 20,
+    "callsPerDay": 3,
+    "quiet": { "from": 21, "to": 8 },
+    "waitMinutes": 15,
+    "words": { "PHRASE": "phrase", "NEW": "news", "HELP": "help", "REPORT": "report", "MENU": "menu", "STOP": "stop", "START": "start" },
+    "rule": "A text is sent only when something is still unread after waitMinutes, all of it in one text. STOP ends everything at once, also for a number with no account."
+  },
+  "daily": { "hour": 8 },
+  "wants": { "phrase": ["phrase"], "messages": ["chat", "turn", "yarn-reaction", "missed-call"], "events": ["event-changed", "explore-changed", "class-changed"] },
+  "lost": { "holdHours": 24 },
+  "reports": [
+    { "id": "someone", "urgent": false },
+    { "id": "threats", "urgent": true },
+    { "id": "child", "urgent": true, "callFirst": true },
+    { "id": "account", "urgent": false }
+  ],
+  "unusedMonths": 6,
+  "voices": { "en": "en-US-Standard-C", "ar": "ar-XA-Standard-A", "fr": "fr-FR-Standard-A", "es": "es-US-Standard-A", "pt": "pt-BR-Standard-A", "de": "de-DE-Standard-A", "it": "it-IT-Standard-A" },
+  "phrases": { "from": "culture-notes.v1.json: the greetings (morning) and the culture notes", "languages": ["ar", "de", "en", "es", "fr", "ha", "ig", "it", "pt", "sw", "tw", "yo"] },
+  "waitsFor": [
+    "a dial code, a text number or a call number for each country, from Africa's Talking or Infobip, put in the Console under Basic phones",
+    "Infobip's own description of its USSD session addresses and Africa's Talking's list of voices, to confirm with a real account before live"
+  ]
+}

@@ -16,6 +16,7 @@
   "yuhcheck": "home",
   "status": "home",
   "countries": "home",
+  "basic-phones": "home",
   "open-source": "home",
   "yuhletter": "home",
   "yuhevents": "home",
@@ -92,6 +93,9 @@
   },
   "yuhcheck": {
    "en": "YuhCheck"
+  },
+  "basic-phones": {
+   "en": "Basic phones"
   },
   "open-source": {
    "en": "Open-source credits"

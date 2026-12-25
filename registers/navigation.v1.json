@@ -652,6 +652,25 @@
    "path": "/settings/apps"
   },
   {
+   "id": "settings.basic-phone",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Basic phone"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/basic-phone"
+  },
+  {
    "id": "continue.allow",
    "kind": "screen",
    "tab": "profile",

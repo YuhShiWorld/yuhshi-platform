@@ -40,6 +40,7 @@
     "./market": "./src/market.ts",
     "./store": "./src/store.ts",
     "./together": "./src/together.ts",
+    "./basic-phone": "./src/basic-phone.ts",
     "./work": "./src/work.ts",
     "./platforms": "./src/platforms.ts",
     "./continue": "./src/continue.ts",

@@ -132,6 +132,19 @@
     }
    }
   },
+  "basic-phones": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhShi on basic phones: dial, text or call",
+     "description": "Use YuhShi on a phone that can’t run apps: the phrase of the day, help numbers and reporting, by code, text or call."
+    }
+   }
+  },
   "open-source": {
    "index": true,
    "structuredData": [

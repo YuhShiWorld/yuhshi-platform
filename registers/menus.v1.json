@@ -29,6 +29,10 @@
    "what": "Safety and leaving last (Report, Block, Delete, Stop, Leave, Sign out), A-Z inside that group"
   },
   {
+   "id": "by-heart",
+   "what": "The numbers of the basic-phone menu, which people learn by heart and must never move (owner approved, 2026-12-25)"
+  },
+  {
    "id": "own-first",
    "what": "Your own first, then A-Z (your language and your phone's; your country)"
   },
@@ -49,6 +53,11 @@
  ],
  "fixed": [
   {
+   "id": "basic-phone-menu",
+   "where": "registers: basic-phone.v1.json",
+   "reason": "by-heart"
+   },
+   {
    "id": "ad-cap",
    "where": "app: components/AdEditParts.tsx",
    "reason": "amounts"
