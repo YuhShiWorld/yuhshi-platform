@@ -28,7 +28,7 @@ export interface Crop {
   h: number;
 }
 export type SoundSource = (typeof V.addedSound.sources)[number];
-/** One added sound (library, a file from the phone, or a recorded voice). Its bytes are kept by the editor, not here. */
+/** One added sound (library, a partner's track, a file from the phone, or a recorded voice). Its bytes are kept by the editor, not here. */
 export interface AddedSound {
   kind: SoundSource;
   /** A library track's id, or the editor's own id for a file or a recording. */
@@ -42,6 +42,19 @@ export interface AddedSound {
   fadeOut?: boolean;
   /** Voice-over ducking: the video's own sound dips while the added voice speaks (on by default for a voice). */
   duck?: boolean;
+  /** A music partner's track (registers/music.v1.json): its key, credit and the link to its file while it lasts. */
+  track?: PartnerUse;
+}
+
+/** A partner track as the editor and the post keep it; `file` is YuhShi's own link to it, which ends after an hour. */
+export interface PartnerUse {
+  key: string;
+  source: 'epidemic' | 'pixabay';
+  title: string;
+  artists: string[];
+  seconds: number;
+  credit: string;
+  file: string;
 }
 
 /** How long fades take and how far the video's own sound dips under a voice (registers/create.v1.json addedSound.fades). */

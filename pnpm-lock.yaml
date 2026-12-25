@@ -360,6 +360,9 @@ importers:
       expo-video:
         specifier: ~58.0.14
         version: 58.0.14(expo@58.1.5)(react-native@0.89.1(@babel/core@7.29.21(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      hls.js:
+        specifier: 1.7.5
+        version: 1.7.5
       libphonenumber-js:
         specifier: 1.13.19
         version: 1.13.19
@@ -3671,6 +3674,9 @@ packages:
 
   hermes-compiler@260318099.0.9:
     resolution: {integrity: sha512-nr70mKlNGwd88hfoo8tto9tGI6eqkFwX2Jx14q4+zfWCgbEX9wjHcGh1LnCtcg+KxDdctBfkJ8aSjuZ8Micmug==}
+
+  hls.js@1.7.5:
+    resolution: {integrity: sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==}
 
   hosted-git-info@7.0.2:
     resolution: {integrity: sha512-puUZAUKT5m8Zzvs72XWy3HtvVbTWljRE66cP60bxJzAqf2DgICo7lYTY2IHUmLnNpjYvw5bvmoHvPc0QO2a62w==}
@@ -7975,6 +7981,8 @@ snapshots:
       function-bind: 1.1.2
 
   hermes-compiler@260318099.0.9: {}
+
+  hls.js@1.7.5: {}
 
   hosted-git-info@7.0.2:
     dependencies:

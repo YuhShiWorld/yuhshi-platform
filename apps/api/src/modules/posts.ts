@@ -38,6 +38,7 @@ import { levelsFor, shownLevels } from './engagement';
 import { attach, attachable, attachmentsFor, dropCommentMedia, sweepUnsentCommentMedia } from './comment-media';
 import { blocking } from '@yuhshi/registers/rights';
 import { checkSound, soundSections } from './rights';
+import { keepVideoTrack, trackUsable } from './music';
 
 /**
  * YuhGlints and YuhYarns (Master Blueprint L28; Video Framework). Posting, the checks and a person's review,
@@ -422,6 +423,9 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     const country = (await tx.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
     const except = exceptFrom(payload.except, userId);
     if (except === null) return no('invalid', 'Choose people to leave out from the list.');
+    // A partner's track (registers/music.v1.json): only one YuhShi handed out, kept with the post, which is music.
+    const track = payload.musicTrack === undefined ? null : await trackUsable(tx as unknown as Db, payload.musicTrack);
+    if (payload.musicTrack !== undefined && (!track || payload.music !== true)) return no('invalid', 'This track isn’t available any more. Choose another in Add sound.');
     await tx.query(
       `INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, description, language, country, seconds, width, height, copies, created_at, loudness, music, captions, saveable, topic, hashtags, code, except_ids, thumbnail, signed)
        VALUES ($1, $2, $3, 'checking', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)`,
@@ -431,6 +435,7 @@ export async function applyVideoOp(ctx: AppContext, tx: Tx, userId: string, op: 
     if (fromDrop?.ok) await keepCut(tx as unknown as Db, subject, fromDrop, now);
     await keepDuet(tx as unknown as Db, subject, userId, first, payload, now);
     if (format === 'yarns') await yarnExtras(tx, subject, userId, payload, now);
+    if (track) await keepVideoTrack(tx as unknown as Db, subject, track, now);
     return { payload: { format, visibility } };
   }
 

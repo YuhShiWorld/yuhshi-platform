@@ -14,10 +14,12 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { wordStrength, type Levels, type WordKind } from '@yuhshi/registers/engagement';
 import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { hashtagOf, topicKey, topicName } from '@yuhshi/registers/topics';
+import { trackLine } from '@yuhshi/registers/music';
 import { video, type Captions } from '@yuhshi/registers/video';
 import { iconSize, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Button, EngagementWord, Flag, handleText, Icon, Mineral, Text, engagementTint, useTheme, withAlpha, type IconName, SearchChips, type SearchChip } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { isolate } from '../text-breaks';
 import { languageLabel } from '../lists';
 import { MentionText } from './Mentions';
 import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
@@ -96,6 +98,9 @@ export function TitleLine({ text, color, variant = 'body.secondary', style, onPr
 export type DetailsCreator = { userId: string; name: string; username: string | null; country: string | null };
 
 export type VideoDetailsProps = {
+  /** The video, with music in it: its partner track's name and credit are asked for (registers/music.v1.json). */
+  videoId?: string;
+  music?: boolean;
   title: string | null;
   description: string | null;
   links?: Record<string, string>;
@@ -194,6 +199,19 @@ export function VideoDetails(p: VideoDetailsProps) {
   const spoken = (t: string) => w.t('hashtags.spoken', { name: p.topic && hashtagOf(p.topic) === t ? topicName(p.topic) : t });
   const date = p.postedAt ? { day: w.date(p.postedAt, { day: 'numeric', month: 'short' }), year: w.date(p.postedAt, { year: 'numeric' }), short: w.date(p.postedAt, { day: 'numeric', month: 'short', year: 'numeric' }), full: w.date(p.postedAt, { dateStyle: 'long' }) } : null;
   const caps = (p.captions?.tracks ?? []).map((t) => languageLabel(t.lang, w.lang));
+  // A partner's track: its name, who made it and the partner, so the music is always credited.
+  const [track, setTrack] = useState<{ title: string; artists: string[]; source: 'epidemic' | 'pixabay' } | null>(null);
+  useEffect(() => {
+    setTrack(null);
+    if (!p.videoId || !p.music || snap.connection === 'offline') return;
+    let live = true;
+    void session.api.get<{ track: { title: string; artists: string[]; source: 'epidemic' | 'pixabay' } | null }>(`/v1/videos/${encodeURIComponent(p.videoId)}/track`).then((r) => {
+      if (live && r.ok) setTrack(r.data.track);
+    });
+    return () => {
+      live = false;
+    };
+  }, [p.videoId, p.music, session, snap.connection]);
   const keeper = useKeepUpToggle();
   const keep = () => {
     if (!p.creator) return;
@@ -307,6 +325,7 @@ export function VideoDetails(p: VideoDetailsProps) {
         {p.topic ? <Fact label="YuhTopic" value={topicName(p.topic)} trailing={<KeepUpThing target="topic" id={topicKey(p.topic)} name={topicName(p.topic)} named />} testID="details-topic" /> : null}
         {p.country ? <Fact label={w.t('details.country')} value={w.country(p.country)} leading={<Flag code={p.country} size={24} />} testID="details-country" /> : null}
         {p.language ? <Fact label={w.t('details.language')} value={languageLabel(p.language, w.lang)} testID="details-language" /> : null}
+        {track ? <Fact label={w.t('music.inVideo')} value={`${isolate(trackLine(track, w.lang))} · ${isolate(w.t(`music.credit.${track.source}` as never))}`} leading={<Icon name="music" />} testID="details-music" /> : null}
         {caps.length ? <Fact label={w.t('captions.title')} value={caps.join(', ')} testID="details-captions" /> : null}
         <Fact label={w.t('details.format')} value={`${p.format} · ${w.t('video.length', { seconds: p.seconds })}`} testID="details-format" />
         {p.source ? <Fact label={w.t('details.source')} value={[p.source.label, ...p.source.countries.map((c) => w.country(c))].join(', ')} testID="details-source" /> : null}

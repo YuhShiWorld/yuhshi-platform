@@ -1,16 +1,19 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Platform, View } from 'react-native';
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, RecordingPresets } from 'expo-audio';
 import type { WordKey } from '@yuhshi/i18n';
 import { create } from '@yuhshi/registers';
+import { findMatches } from '@yuhshi/registers/find';
 import { acceptFor, media, pickedOk } from '@yuhshi/registers/media';
+import { music, trackLine } from '@yuhshi/registers/music';
 import { space } from '@yuhshi/tokens';
-import { Button, Check, Icon, IconButton, Row, Slider, Text, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Check, ChipTabs, Icon, IconButton, KeyboardGroup, Row, Skeleton, Slider, Text, TextField, useTheme } from '@yuhshi/ui';
 import { useApp } from '../../context';
+import { isolate } from '../../text-breaks';
 import { mayStart } from '../../permissions';
 import { pickSoundFile, watchChooser } from '../../pick-file';
 import { AppSheet } from '../../components/AppSheet';
-import { clampVolume, DUCK, isQuiet, FADE_IN_SECONDS, FADE_OUT_SECONDS, playLength, preciseClock, type AddedSound, type VideoEdit } from './timeline';
+import { clampVolume, DUCK, isQuiet, FADE_IN_SECONDS, FADE_OUT_SECONDS, playLength, preciseClock, type AddedSound, type PartnerUse, type VideoEdit } from './timeline';
 
 /**
  * Sound in the video editor (owner, 2026-12-09): Mute in one tap, an added sound from YuhShi's music library, a sound
@@ -145,63 +148,216 @@ export function usePreviewMix(video: RefObject<HTMLVideoElement | null>, e: Vide
   }, [addedUrl, playing, out, quiet, loop]);
 }
 
-/** The music library: tap a track to hear it, Use to add it. Shared by the editor and the ＋ camera's Add sound. */
-export function MusicLibrary({ open, title, chosen, note, onClose, onChoose, onRemove, testID }: { open: boolean; title?: string; chosen: string | null; note?: string; onClose: () => void; onChoose: (id: TrackId) => void; onRemove?: () => void; testID: string }) {
-  const { w } = useApp();
+/** What Add sound hands back: one of YuhShi's own tracks, or a partner's track ready to use. */
+export type MusicChoice = { kind: 'library'; id: TrackId } | { kind: 'partner'; track: PartnerUse };
+export const choiceKey = (c: MusicChoice | null) => (!c ? null : c.kind === 'library' ? c.id : c.track.key);
+export const choiceUrl = (c: MusicChoice) => (c.kind === 'library' ? libraryUrl(c.id) : c.track.file);
+export const choiceName = (w: { t: (k: WordKey) => string; lang: string }, c: MusicChoice) => (c.kind === 'library' ? trackName(w, c.id) : trackLine(c.track, w.lang));
+
+/** A partner track as it is added to a video: it plays to its own end, fading in and out like YuhShi's own. */
+export function partnerTrack(t: PartnerUse): AddedSound {
+  return { kind: 'partner', id: t.key, name: t.title, seconds: t.seconds, volume: 1, fadeIn: true, fadeOut: true, track: t };
+}
+export const addedFor = (c: MusicChoice): AddedSound => (c.kind === 'library' ? libraryTrack(c.id) : partnerTrack(c.track));
+
+type Listed = { key: string; source: PartnerUse['source']; title: string; artists: string[]; seconds: number; mood: string | null; explicit: boolean };
+type Source = { id: PartnerUse['source']; credit: string; tracks: Listed[]; more: boolean; available: boolean };
+const MOODS = music.moods;
+const M = music;
+const clock = (s: number) => preciseClock(s).replace(/\.\d$/, '');
+
+/** Plays a partner's HLS stream: the browser's own player where it can (Safari, iPhone), else hls.js, loaded only now. */
+async function playStream(p: HTMLAudioElement, url: string, kind: 'hls' | 'file', hls: { current: { destroy(): void } | null }) {
+  hls.current?.destroy();
+  hls.current = null;
+  if (kind === 'file' || p.canPlayType('application/vnd.apple.mpegurl')) {
+    p.src = url;
+    return p.play();
+  }
+  const { default: Hls } = await import('hls.js');
+  if (!Hls.isSupported()) throw new Error('no HLS');
+  const h = new Hls({ enableWorker: true, maxBufferLength: 20 });
+  hls.current = h;
+  h.loadSource(url);
+  h.attachMedia(p);
+  return p.play();
+}
+
+/**
+ * The music library (registers/music.v1.json): YuhShi's own tracks first, then each partner that is switched on, under
+ * its own name. Search finds a track from the start of a word; the moods narrow every list. Tap a track to hear it, the
+ * row to use it. Shared by the editor and the ＋ camera's Add sound.
+ */
+export function MusicLibrary({ open, title, chosen, note, onClose, onChoose, onRemove, testID }: { open: boolean; title?: string; chosen: string | null; note?: string; onClose: () => void; onChoose: (c: MusicChoice) => void; onRemove?: () => void; testID: string }) {
+  const { w, session, snap } = useApp();
   const { colors } = useTheme();
+  const offline = snap.connection === 'offline';
   const [hearing, setHearing] = useState<string | null>(null);
+  const [term, setTerm] = useState('');
+  const [mood, setMood] = useState<string | null>(null);
+  // One source at a time (YuhMarket's two rows of chips): YuhShi's own, then each partner that is on.
+  const [src, setSrc] = useState<'yuhshi' | PartnerUse['source']>('yuhshi');
+  const [sources, setSources] = useState<Source[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(1);
+  const [again, setAgain] = useState(0);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => {
-    if (open) return;
+  const hls = useRef<{ destroy(): void } | null>(null);
+  const stop = () => {
     player.current?.pause();
+    hls.current?.destroy();
+    hls.current = null;
     setHearing(null);
+  };
+  useEffect(() => {
+    if (!open) stop();
   }, [open]);
-  useEffect(() => () => player.current?.pause(), []);
-  const hear = (id: string) => {
-    if (Platform.OS !== 'web' || typeof Audio === 'undefined') return;
+  useEffect(() => () => stop(), []);
+
+  // The partners' lists: asked again a moment after typing stops, and at once for a mood.
+  const q = term.replace(/\s+/g, ' ').trim();
+  useEffect(() => {
+    if (!open || offline) return;
+    let live = true;
+    setFailed(false);
+    const t = setTimeout(() => {
+      void session.api.get<{ sources: Source[] }>(`/v1/music?page=${page}${q ? `&term=${encodeURIComponent(q)}` : ''}${mood ? `&mood=${mood}` : ''}`).then((r) => {
+        if (!live) return;
+        if (!r.ok) return setFailed(r.kind !== 'offline');
+        setSources((was) => (page > 1 && was ? r.data.sources.map((s) => ({ ...s, tracks: [...(was.find((x) => x.id === s.id)?.tracks ?? []), ...s.tracks] })) : r.data.sources));
+      });
+    }, q ? 350 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [open, offline, q, mood, page, again, session]);
+  useEffect(() => setPage(1), [q, mood]);
+
+  const own = useMemo(() => {
+    const byMood = LIBRARY.filter((t) => !mood || t.mood === mood);
+    return q ? findMatches(byMood, q, { name: (t) => trackName(w, t.id), also: (t) => [w.t(`videoEditor.mood.${t.mood}` as WordKey)] }) : byMood;
+  }, [q, mood, w]);
+
+  const audioFor = () => {
     if (!player.current) {
       player.current = new Audio();
       player.current.onended = () => setHearing(null);
     }
-    const p = player.current;
-    if (hearing === id) {
-      p.pause();
-      return setHearing(null);
-    }
+    return player.current;
+  };
+  const hearOwn = (id: string) => {
+    if (Platform.OS !== 'web' || typeof Audio === 'undefined') return;
+    if (hearing === id) return stop();
+    const p = audioFor();
+    hls.current?.destroy();
+    hls.current = null;
     p.src = libraryUrl(id);
     void p.play().catch(() => setHearing(null));
     setHearing(id);
   };
+  const hearPartner = async (t: Listed) => {
+    if (Platform.OS !== 'web' || typeof Audio === 'undefined') return;
+    if (hearing === t.key) return stop();
+    setProblem(null);
+    setHearing(t.key);
+    const r = await session.api.post<{ url: string; stream: 'hls' | 'file' }>(`/v1/music/${encodeURIComponent(t.key)}/hear`);
+    if (!r.ok) {
+      setHearing(null);
+      return setProblem(r.kind === 'offline' ? w.t('music.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    }
+    await playStream(audioFor(), r.data.url, r.data.stream, hls).catch(() => {
+      setHearing(null);
+      setProblem(w.t('music.cantHear'));
+    });
+  };
+  const usePartner = async (t: Listed) => {
+    stop();
+    setProblem(null);
+    setBusy(t.key);
+    const r = await session.api.post<{ track: Listed; credit: string; file: string }>(`/v1/music/${encodeURIComponent(t.key)}/use`);
+    setBusy(null);
+    if (!r.ok) return setProblem(r.kind === 'offline' ? w.t('music.needsConnection') : (r.message ?? w.t('common.somethingWrong')));
+    const x = r.data.track;
+    onChoose({ kind: 'partner', track: { key: x.key, source: x.source, title: x.title, artists: x.artists, seconds: x.seconds, credit: r.data.credit, file: r.data.file } });
+  };
+
+  const tick = (on: boolean, name: string) => ({ trailing: on ? <Icon name="check" color={colors.brand.fill} /> : undefined, accessibilityLabel: on ? `${name}, ${w.t('videoEditor.chosenTrack')}` : undefined });
+  const moodTabs = useMemo(() => {
+    const c = new Intl.Collator(w.lang);
+    return MOODS.map((m) => ({ value: m, label: w.t(`videoEditor.mood.${m}` as WordKey) })).sort((a, b) => c.compare(a.label, b.label));
+  }, [w]);
+  const listed = (sources ?? []).filter((s) => s.available || s.tracks.length);
+  const srcTabs = [{ value: 'yuhshi' as const, label: w.t('music.fromYuhShi') }, ...listed.map((s) => ({ value: s.id, label: M.sources[s.id].name }))];
+  const tab = srcTabs.some((t) => t.value === src) ? src : 'yuhshi';
+  const shown = tab === 'yuhshi' ? [] : listed.filter((s) => s.id === tab);
+  const nothing = tab === 'yuhshi' ? own.length === 0 : (sources !== null && !failed && shown.every((s) => s.tracks.length === 0));
+
   return (
     <AppSheet open={open} title={title ?? w.t('videoEditor.libraryTitle')} onClose={onClose} testID={testID}>
-      <View>
-        {LIBRARY.map((t) => (
-          <Row
-            key={t.id}
-            title={trackName(w, t.id)}
-            detail={`${w.t(`videoEditor.mood.${t.mood}` as WordKey)} · ${preciseClock(V.library.seconds).replace(/\.0$/, '')}`}
-            trailing={chosen === t.id ? <Icon name="check" color={colors.brand.fill} /> : undefined}
-            accessibilityLabel={chosen === t.id ? `${trackName(w, t.id)}, ${w.t('videoEditor.chosenTrack')}` : undefined}
-            leading={
-              <IconButton
-                icon={hearing === t.id ? 'pause' : 'play'}
-                accessibilityLabel={w.t(hearing === t.id ? 'videoEditor.stopHearing' : 'videoEditor.hear', { name: trackName(w, t.id) })}
-                onPress={() => hear(t.id)}
-                testID={`${testID}-hear-${t.id}`}
+      <KeyboardGroup style={{ gap: space.sm }}>
+        <TextField label={w.t('music.search')} value={term} onChangeText={setTerm} autoCorrect={false} autoCapitalize="none" returnKeyType="search" accessibilityHint={w.t('music.searchHint')} testID={`${testID}-search`} />
+        {srcTabs.length > 1 ? <ChipTabs label={w.t('music.sources')} tabs={srcTabs} value={tab} onChange={(v) => v && setSrc(v)} testID={`${testID}-sources`} /> : null}
+        <ChipTabs label={w.t('music.moods')} tabs={moodTabs} value={mood} onChange={setMood} quiet={srcTabs.length > 1} testID={`${testID}-moods`} />
+        {problem ? <Banner tone="warning" icon="failed" message={problem} testID={`${testID}-problem`} /> : null}
+
+        {tab === 'yuhshi' && own.length ? (
+          <View>
+            <Text variant="label.control" tone="secondary" accessibilityRole="header" style={{ paddingBlock: space.xs }} testID={`${testID}-own-title`}>{w.t('music.fromYuhShi')}</Text>
+            {own.map((t) => (
+              <Row
+                key={t.id}
+                title={trackName(w, t.id)}
+                detail={`${w.t(`videoEditor.mood.${t.mood}` as WordKey)} · ${clock(V.library.seconds)}`}
+                {...tick(chosen === t.id, trackName(w, t.id))}
+                leading={<IconButton icon={hearing === t.id ? 'pause' : 'play'} accessibilityLabel={w.t(hearing === t.id ? 'videoEditor.stopHearing' : 'videoEditor.hear', { name: trackName(w, t.id) })} onPress={() => hearOwn(t.id)} testID={`${testID}-hear-${t.id}`} />}
+                onPress={() => {
+                  stop();
+                  onChoose({ kind: 'library', id: t.id });
+                }}
+                accessibilityHint={w.t('videoEditor.useTrack')}
+                testID={`${testID}-${t.id}`}
               />
-            }
-            onPress={() => {
-              player.current?.pause();
-              setHearing(null);
-              onChoose(t.id);
-            }}
-            accessibilityHint={w.t('videoEditor.useTrack')}
-            testID={`${testID}-${t.id}`}
-          />
-        ))}
+            ))}
+          </View>
+        ) : null}
+
+        {tab === 'yuhshi' && !offline && !failed ? null : offline ? (
+          <Text variant="meta.footnote" tone="secondary" testID={`${testID}-offline`}>{w.t('music.offline')}</Text>
+        ) : failed ? (
+          <Banner tone="warning" icon="failed" message={w.t('music.couldntLoad')} action={{ label: w.t('music.tryAgain'), onPress: () => setAgain((n) => n + 1) }} testID={`${testID}-failed`} />
+        ) : sources === null ? (
+          <Skeleton shape="list" rows={3} />
+        ) : (
+          shown.map((s) => (
+            <View key={s.id} testID={`${testID}-source-${s.id}`}>
+              <Text variant="label.control" tone="secondary" accessibilityRole="header" style={{ paddingBlock: space.xs }} testID={`${testID}-credit-${s.id}`}>{w.t(`music.credit.${s.id}` as WordKey)}</Text>
+              {s.tracks.map((t) => {
+                const name = trackLine(t, w.lang);
+                return (
+                  <Row
+                    key={t.key}
+                    title={isolate(t.title)}
+                    detail={[t.artists.length ? isolate(new Intl.ListFormat(w.lang, { style: 'short' }).format(t.artists)) : null, t.explicit ? w.t('music.explicit') : null, clock(t.seconds)].filter(Boolean).join(' · ')}
+                    {...tick(chosen === t.key, name)}
+                    leading={<IconButton icon={hearing === t.key ? 'pause' : 'play'} accessibilityLabel={w.t(hearing === t.key ? 'videoEditor.stopHearing' : 'videoEditor.hear', { name })} onPress={() => void hearPartner(t)} testID={`${testID}-hear-${t.key}`} />}
+                    onPress={busy ? undefined : () => void usePartner(t)}
+                    accessibilityHint={w.t('videoEditor.useTrack')}
+                    testID={`${testID}-${t.key}`}
+                  />
+                );
+              })}
+              {s.more ? <Button size="sm" variant="ghost" label={w.t('music.more')} onPress={() => setPage((n) => n + 1)} testID={`${testID}-more-${s.id}`} /> : null}
+            </View>
+          ))
+        )}
+
+        {nothing && !failed ? <Text variant="body.secondary" tone="secondary" testID={`${testID}-nomatch`}>{w.t('music.none')}</Text> : null}
         {onRemove ? <Row title={w.t('videoEditor.noSound')} icon="sound-off" onPress={onRemove} testID={`${testID}-none`} /> : null}
-        <Text variant="meta.footnote" tone="secondary" style={{ marginTop: space.sm }}>{note ?? w.t('videoEditor.libraryNote')}</Text>
-      </View>
+        <Text variant="meta.footnote" tone="secondary" style={{ marginTop: space.sm }}>{note ?? w.t(tab === 'yuhshi' ? 'videoEditor.libraryNote' : 'music.partnerNote')}</Text>
+      </KeyboardGroup>
     </AppSheet>
   );
 }
@@ -279,7 +435,7 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
   }, [said, recording]);
 
   const a = edit.added;
-  const addedTitle = !a ? '' : a.kind === 'library' ? trackName(w, a.id) : a.kind === 'voice' ? w.t('videoEditor.yourVoice') : a.name || w.t('videoEditor.soundFile');
+  const addedTitle = !a ? '' : a.kind === 'library' ? trackName(w, a.id) : a.kind === 'partner' && a.track ? a.track.title : a.kind === 'voice' ? w.t('videoEditor.yourVoice') : a.name || w.t('videoEditor.soundFile');
   return (
     <View style={{ gap: space.md }}>
       <Slider
@@ -301,7 +457,10 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
         <View style={{ gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <Icon name={a.kind === 'voice' ? 'audio' : 'music'} />
-            <Text variant="body.primary" numberOfLines={1} style={{ flex: 1 }} testID="video-added-name">{addedTitle}</Text>
+            <View style={{ flex: 1, gap: space.xxs }}>
+              <Text variant="body.primary" testID="video-added-name">{addedTitle}</Text>
+              {a.kind === 'partner' && a.track ? <Text variant="meta.footnote" tone="secondary" testID="video-added-by">{[a.track.artists.length ? isolate(new Intl.ListFormat(w.lang, { style: 'short' }).format(a.track.artists)) : null, isolate(w.t(`music.credit.${a.track.source}` as WordKey))].filter(Boolean).join(' · ')}</Text> : null}
+            </View>
           </View>
           <Slider
             label={w.t('videoEditor.addedVolume')}
@@ -339,15 +498,15 @@ export function SoundPanel({ edit, set, audition, keep, onRecording, length }: P
         </View>
       )}
       <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="video-sound-note">
-        {note ?? (recording ? w.t('videoEditor.voiceHint') : a?.kind === 'phone' ? w.t('videoEditor.rightsNote') : w.t('videoEditor.replaceHint'))}
+        {note ?? (recording ? w.t('videoEditor.voiceHint') : a?.kind === 'phone' ? w.t('videoEditor.rightsNote') : a?.kind === 'partner' && a.track ? w.t('music.creditNote', { credit: M.sources[a.track.source].name }) : w.t('videoEditor.replaceHint'))}
       </Text>
       <MusicLibrary
         open={library}
-        chosen={a?.kind === 'library' ? a.id : null}
+        chosen={a?.kind === 'library' || a?.kind === 'partner' ? a.id : null}
         onClose={() => setLibrary(false)}
-        onChoose={(id) => {
+        onChoose={(c) => {
           setLibrary(false);
-          set({ added: { ...libraryTrack(id), volume: a?.volume ?? 1 } });
+          set({ added: { ...addedFor(c), volume: a?.volume ?? 1 } });
           audition();
         }}
         testID="video-library"

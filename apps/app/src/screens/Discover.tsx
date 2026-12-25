@@ -1945,6 +1945,8 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
       {sheet === 'details' ? (
         <BottomSheet title={w.t('details.title')} onClose={() => setSheet(null)} testID="sheet-details">
           <VideoDetails
+            videoId={item.id}
+            music={item.loudness?.music === true}
             title={item.title}
             description={item.description}
             {...(item.links ? { links: item.links } : {})}
@@ -3280,6 +3282,8 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   const [comments, setComments] = useState<'everyone' | 'connected' | 'off'>('everyone');
   const [hold, setHold] = useState(false);
   const [music, setMusic] = useState(prepared?.music === true);
+  // A music partner's track from the editor (registers/music.v1.json): sent with the post so its name stays with it.
+  const [musicTrack, setMusicTrack] = useState<string | null>(prepared?.musicTrack ?? null);
   const [captions, setCaptions] = useState<Captions | null>(null);
   const [saveable, setSaveable] = useState(video.saveToPhone.saveableByDefault);
   // YuhDuet: this one waits for the other creator's yes; any other YuhGlint can be opened to YuhDuets (off by default).
@@ -3370,6 +3374,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     if (!edited || edited === 'as-chosen') return;
     setChosen({ blob: edited.blob, type: 'video/mp4', seconds: edited.seconds, uri: null });
     if (edited.music) setMusic(true);
+    setMusicTrack(edited.musicTrack ?? null);
     setSoundMarks([]);
     setProblem(null);
     smallCopy.current = videoEditorAvailable() ? import('../create/video/encode').then((m) => m.makeSmallCopy(edited.blob)).catch(() => null) : null;
@@ -3457,7 +3462,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'video.submitted',
       newId('video'),
-      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), ...(duetOf ? { duetOf: duetOf.id } : format === 'glints' && duets && !prepared?.fromDrop ? { duets: true } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
+      { format, upload: up.data.id, ...(small ? { small } : {}), ...(format === 'yarns' ? yarnExtra() : {}), ...(duetOf ? { duetOf: duetOf.id } : format === 'glints' && duets && !prepared?.fromDrop ? { duets: true } : {}), visibility, ...(except.length && visibility !== 'only-me' ? { except } : {}), comments, holdComments: hold, ...(music ? { music: true, ...(musicTrack ? { musicTrack } : {}) } : {}), ...(captions ? { captions } : {}), ...(saveable ? { saveable: true } : {}), ...(signed ? { signed: true } : {}), ...(title.trim() ? { title: title.trim() } : {}), ...(description.trim() ? { description: description.trim() } : {}), ...(topic ? { topic } : {}), ...(tags.length ? { hashtags: tags.map((t) => t.tag) } : {}), language: w.lang, thumbnail: thumbnailPayload(thumb), ...(prepared?.fromDrop ? { fromDrop: prepared.fromDrop } : {}) },
       'essential',
     );
     setBusy(false);

@@ -17,7 +17,7 @@ import { LensPanel } from '../../components/LensPanel';
 import { SoundCheck } from './SoundCheck';
 import { TrimPanel } from './Trim';
 import { CropOverlay, CropPanel, wholePicture } from './Crop';
-import { SoundPanel, isTrack, libraryTrack, libraryUrl, usePreviewMix } from './Sound';
+import { SoundPanel, isTrack, libraryTrack, libraryUrl, partnerTrack, usePreviewMix } from './Sound';
 import type { Problem } from './encode';
 import type { FramePainter } from './paint';
 import { enhanceFor } from './enhance';
@@ -58,7 +58,7 @@ const FILTERS = create.editor.filters as FilterId[];
 const PREVIEW_SHORT = 360;
 
 /** `music`: the video carries a track from YuhShi's music library, so the post is marked as music (Even volume). */
-export type VideoResult = { blob: Blob; seconds: number; music?: boolean } | 'as-chosen';
+export type VideoResult = { blob: Blob; seconds: number; music?: boolean; musicTrack?: string } | 'as-chosen';
 
 const clock = (s: number) => {
   const t = Math.max(0, Math.round(s));
@@ -117,7 +117,10 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
       if (typeof r !== 'string') {
         // Carry on with an earlier edit of this video (a camera draft) when it still fits it. A sound file or voice-over
         // added then isn't kept with the draft, so only a library track comes back with it.
-        const earlier = preset?.edit && fitsVideo(preset.edit, r.info.seconds) ? { ...preset.edit, added: preset.edit.added?.kind === 'library' ? preset.edit.added : null } : null;
+        // A partner's track comes back with its new link when the camera still has it chosen (links end after an hour).
+        const fresh = typeof preset?.sound === 'object' ? preset.sound : null;
+        const kept = preset?.edit?.added?.kind === 'library' ? preset.edit.added : preset?.edit?.added?.kind === 'partner' && fresh && preset.edit.added.id === fresh.key ? { ...preset.edit.added, track: fresh } : null;
+        const earlier = preset?.edit && fitsVideo(preset.edit, r.info.seconds) ? { ...preset.edit, added: kept } : null;
         if (earlier) {
           setH(videoHistoryOf(fitToLimit(earlier)));
           return;
@@ -126,7 +129,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
         const speed = (create.editor.video.speeds as readonly Speed[]).find((x) => x === preset?.speed);
         // A track chosen in the ＋ camera's Add sound comes in added, with the video's own sound muted (the camera
         // played the track while recording); unmute it here.
-        const track = preset?.sound && isTrack(preset.sound) ? { added: libraryTrack(preset.sound), sound: false } : {};
+        const track = typeof preset?.sound === 'object' ? { added: partnerTrack(preset.sound), sound: false } : preset?.sound && isTrack(preset.sound) ? { added: libraryTrack(preset.sound), sound: false } : {};
         setH(videoHistoryOf(fitToLimit({ ...first, ...(speed ? { speed } : {}), ...track, ...(preset?.lens ? { lens: preset.lens } : {}) })));
       }
     });
@@ -281,6 +284,7 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     const a = editRef.current?.added;
     if (!a) return setAddedUrl(null);
     if (a.kind === 'library') return setAddedUrl(libraryUrl(a.id));
+    if (a.kind === 'partner') return setAddedUrl(a.track?.file ?? null);
     const blob = sounds.current.get(a.id);
     if (!blob) return setAddedUrl(null);
     const u = URL.createObjectURL(blob);
@@ -377,7 +381,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     // The added sound's bytes: kept here, or the library track read from YuhShi's own address.
     let added: Blob | null = null;
     if (fitted.added) {
-      added = fitted.added.kind === 'library' ? await fetch(libraryUrl(fitted.added.id)).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : (sounds.current.get(fitted.added.id) ?? null);
+      const from = fitted.added.kind === 'library' ? libraryUrl(fitted.added.id) : fitted.added.kind === 'partner' ? fitted.added.track?.file : null;
+      added = from ? await fetch(from).then((r) => (r.ok ? r.blob() : null)).catch(() => null) : (sounds.current.get(fitted.added.id) ?? null);
       if (!added) {
         setMaking(null);
         return setFailed(true);
@@ -386,7 +391,8 @@ export function VideoEditor({ file, preset, onDone, onCancel }: { file: Blob; pr
     const out = await engine.current!.renderVideo(read, fitted, { lite, added, onProgress: (k) => setMaking(Math.round(k * 100)) });
     setMaking(null);
     if (typeof out === 'string') return setFailed(true);
-    onDone(fitted.added?.kind === 'library' ? { ...out, music: true } : out);
+    // Music is marked on the post; a partner's track also goes with it, so its name shows with the video.
+    onDone(fitted.added?.kind === 'library' ? { ...out, music: true } : fitted.added?.kind === 'partner' && fitted.added.track ? { ...out, music: true, musicTrack: fitted.added.track.key } : out);
   }
 
   const total = e ? playLength(e) : 0;
