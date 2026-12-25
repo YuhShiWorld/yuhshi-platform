@@ -19,6 +19,7 @@ import { refreshRates } from '../rates';
 import { endOrgPlans } from '../orgs';
 import { orgsModule } from '../modules/orgs';
 import { adsModule } from '../modules/ads';
+import { adsBringModule } from '../modules/ads-bring';
 import { sweepAds } from '../ads';
 import { campaignsModule } from '../modules/campaigns';
 import { sweepCampaigns } from '../campaigns';
@@ -35,7 +36,7 @@ import { companyPagesModule } from '../modules/company-pages';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule],
   jobs: [
     // YuhDev: money that was used is booked as used.
     { name: 'yuhdev', every: 60 * 60_000, run: sweepDev },

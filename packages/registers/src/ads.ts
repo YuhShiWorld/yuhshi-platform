@@ -191,3 +191,32 @@ export const roundReach = (n: number): number | null => (n < register.estimate.r
 
 /** A creator's part of what an in-stream ad in their video earned, in thousandths of a cent. */
 export const creatorPart = (milli: number): number => Math.floor(milli * register.instream.creatorShare);
+
+// ---- Bring it to people (registers/ads.v1.json bring) ----
+
+export type BringThing = keyof typeof register.bring.own;
+export const isBringThing = (k: unknown): k is BringThing => typeof k === 'string' && Object.hasOwn(register.bring.own, k);
+/** The formats one ad takes for what it brings: its own card, and with a photo every format a photo and a few words fit. */
+export function bringFormats(kind: BringThing, photo: boolean, searchWords: number): AdFormat[] {
+  const own = register.bring.own[kind].filter(isAdFormat);
+  if (!photo || !register.bring.photoThings.includes(kind)) return own;
+  return [...own, ...register.bring.withPhoto.filter(isAdFormat).filter((f) => f !== 'search' || searchWords > 0)];
+}
+/** Every area those formats show in, each once, in the register's order. */
+export const bringAreas = (formats: readonly AdFormat[]): AdPlace[] => adPlaces.filter((p) => formats.some((f) => formatsAt(p).includes(f)));
+/** Search words from a title: its longer words, else the start of a title written without spaces. */
+export function bringSearchWords(title: string): string[] {
+  const all = title.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const long = [...new Set(all.map((x) => x.toLowerCase()))].filter((x) => [...x].length > 3 && x.length <= register.limits.searchWordMax);
+  const short = [...title.trim()].slice(0, 12).join('');
+  return long.length ? long.slice(0, register.bring.searchWords) : [...short].length >= 2 && all.length === 1 ? [short] : [];
+}
+/** The amounts a day offered, from the least at the advertiser's price level. */
+export const bringAmounts = (band: PriceBand): number[] => register.bring.amountTimes.map((n) => leastDaily(band) * n);
+/** The most one tap costs, where prices are full. */
+export const bringBid = lowestCents('clicks') * register.bring.bidTimes;
+
+/** What all of a business's ads may use in a day while a second person is asked for: null when the choice is off. */
+export const secondLimit = (fromCents: number | null, okCents: number | null): number | null => (fromCents === null ? null : Math.max(fromCents, okCents ?? 0));
+/** Whether this person may say yes: never the one who asked, nor the only one who raised it. */
+export const maySecond = (me: string, askedBy: string | null, raisers: readonly string[]): boolean => me !== askedBy && !(raisers.length > 0 && raisers.every((r) => r === me));

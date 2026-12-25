@@ -4,6 +4,7 @@
  * minutes before, and an event room. Upcoming, Going and Hosting; one page per event; a host form. No public numbers:
  * only the host sees how many are going and how many came.
  */
+import { BringButton } from '../components/BringHost';
 import { changes, keepsThing } from '../thing-address';
 import { idPrefixes } from '@yuhshi/contracts';
 import { BeingChanged } from '../components/BeingChanged';
@@ -278,6 +279,7 @@ export function EventPage({ nav }: { nav: Navigate }) {
                   <Button size="sm" variant="secondary" icon="close" label={w.t('events.cancel')} onPress={() => setSheet('cancel')} testID="event-cancel" />
                   <Button size="sm" variant="secondary" icon="photo" label={w.t(ev.cover ? 'events.coverChange' : 'events.coverAdd')} loading={busy === 'cover'} onPress={() => void chooseCover()} testID="event-cover-choose" />
                   {ev.cover ? <Button size="sm" variant="secondary" icon="delete" label={w.t('events.coverRemove')} onPress={() => void removeCover()} testID="event-cover-remove" /> : null}
+                  {ev.audience !== 'public' ? null : <BringButton kind="event" id={ev.id} title={ev.title} />}
                 </View>
               )}
             </View>

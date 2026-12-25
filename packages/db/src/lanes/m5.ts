@@ -1210,4 +1210,35 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Bring it to people (registers/ads.v1.json bring, areas, second).
+    id: 'm5_025_ads_bring',
+    sql: `
+      -- One ad over several formats: its campaign holds the shared amount and what it brings to people.
+      ALTER TABLE ad_campaigns ADD COLUMN bring_kind text;
+      ALTER TABLE ad_campaigns ADD COLUMN bring_thing text;
+      ALTER TABLE ads ADD COLUMN bring_id text;
+      CREATE INDEX ads_bring ON ads (bring_id) WHERE bring_id IS NOT NULL;
+      -- How often an area could show an ad, and did: totals only. Spread over slots so busy areas don't wait for one row.
+      CREATE TABLE ad_area_days (
+        day         date        NOT NULL,
+        place       text        NOT NULL,
+        slot        smallint    NOT NULL,
+        could       bigint      NOT NULL DEFAULT 0,
+        shown       bigint      NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, place, slot)
+      );
+      -- A second person for a big daily amount: a business's own choice. No row: never switched on.
+      CREATE TABLE ad_second (
+        org_id      text        PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        from_cents  integer     CHECK (from_cents IS NULL OR from_cents > 0),
+        ok_cents    integer,
+        ok_by       text,
+        ask_cents   integer,
+        ask_by      text,
+        ask_at      timestamptz,
+        raisers     text[]      NOT NULL DEFAULT '{}'
+      );
+    `,
+  },
 ];

@@ -23,7 +23,7 @@ export type AdView = {
   /** One photo in every shape: the shapes that have their own picture. */ shapes?: Record<string, string>;
   test?: { other: string; isB: boolean; keep: boolean; won: string | null } | null;
 };
-export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; paused: boolean; sets: Array<{ id: string; name: string }> };
+export type Campaign = { id: string; name: string; goal: AdGoal; dailyCents: number | null; paused: boolean; /** One ad over several formats (bring.ts): what it brings to people. */ bring?: { kind: string; id: string } | null; sets: Array<{ id: string; name: string }> };
 export type AdsHome = {
   orgId: string; name: string; totals: { spentCents: number; reached: number | null; clicks: number; costPerResultCents: number | null }; money: { leftCents: number; backCents: number }; leastDaily: number; test: boolean; ads: AdView[]; campaigns?: Campaign[];
 };

@@ -12,6 +12,7 @@ import { safety } from '@yuhshi/registers';
 import { store as S, type AppUse } from '@yuhshi/registers/store';
 import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Row, Skeleton, StarRating, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
+import { BringButton } from '../components/BringHost';
 import { AppSheet } from '../components/AppSheet';
 import { ShopButton } from '../components/ShopButton';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -165,6 +166,7 @@ export function StoreAppPage({ nav }: { nav: Navigate }) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {i && a.uses.length ? <Button size="sm" variant="secondary" icon="safety" label={w.t('store.whatUses')} onPress={() => setAsking(true)} testID="store-manage" /> : null}
               {a.mine ? <Button size="sm" variant="secondary" icon="edit" label={w.t('store.editTitle')} onPress={() => openMade(nav, a.id)} testID="store-edit-mine" /> : null}
+              {a.mine ? <BringButton kind="app" id={a.id} title={a.name} /> : null}
               {i?.orderId ? <Button size="sm" variant="secondary" label={w.t('market.seeOrder')} onPress={() => openOrder(nav, i.orderId!)} testID="store-order" /> : null}
             </View>
           ) : null}

@@ -9,6 +9,7 @@ import { serviceFor as supportServiceFor } from '@yuhshi/registers/support';
 import { writeToSupport } from '../support';
 import { IncomingCalls } from '../calls/Incoming';
 import { PubHost } from '../calls/PubStage';
+import { BringHost } from '../components/BringHost';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { DuetHost } from '../components/DuetHost';
@@ -704,6 +705,7 @@ export function Shell() {
         {/* Every YuhYarn plays in its own story player, over the app (rule "yarn-player"). */}
         <YarnHost nav={nav} />
         {/* The one checkout and YuhCart's door, for every screen (rule "one-checkout"). */}
+        <BringHost nav={nav} />
         <CheckoutHost nav={nav} />
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
