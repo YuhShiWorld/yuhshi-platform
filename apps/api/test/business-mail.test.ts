@@ -114,6 +114,18 @@ it('a question from an ad waits ten minutes, comes once a day, and never says wh
   expect(await look()).toEqual([]);
 });
 
+it('a form from an ad comes once a day, and never says who sent it, what they gave or how many', async () => {
+  await ad('adv_1', { format: 'lead' });
+  const lead = (id: string, user: string, when: string) => put('ad_leads', { id, ad_id: 'adv_1', org_id: 'org1', user_id: user, answers: JSON.stringify({ name: 'Ama Mensah' }), at: when });
+  await lead('l1', ama, at(1000));
+  const sent = await look();
+  expect(sent.map((m) => [m.to, m.subject])).toEqual([['boss', 'Adom Foods: someone sent the form in your ad']]);
+  expect(sent[0]!.text).not.toMatch(/ama|Mensah/i);
+  await lead('l2', boss, clock.toISOString());
+  wait(20 * MINUTE);
+  expect(await look()).toEqual([]);
+});
+
 it('the week’s ads come on Monday, in one email, only when they were seen, and can be switched off', async () => {
   await ad('adv_1');
   await ad('adv_2');

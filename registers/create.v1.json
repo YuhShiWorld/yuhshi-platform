@@ -254,7 +254,13 @@
    ],
    "thumbnailWide": [
     "16:9"
-   ], "square": ["1:1"]
+   ],
+   "square": [
+    "1:1"
+   ],
+   "adPortrait": [
+    "4:5"
+   ]
   },
   "light": {
    "brightness": {

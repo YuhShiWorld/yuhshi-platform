@@ -5,10 +5,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { ads as R, adMoneyId } from '@yuhshi/registers/ads';
+import { ads as R, adGoals, adMoneyId, type AdGoal } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
-import { adProblem, adsOrg, dayWords, openAd, stateKey, usd, type AdsHome, type AdState, type AdView } from '../ads';
+import { adProblem, adsOrg, dayWords, openAd, stateKey, usd, type AdsHome, type AdState, type AdView, type Campaign } from '../ads';
+import { PickCards } from '../components/AdParts';
 import { orgToShow, type OrgLine } from '../business';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -27,7 +28,8 @@ export function Ads({ nav }: { nav: Navigate }) {
   const [data, setData] = useState<AdsHome | null>(null);
   const [none, setNone] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<'money' | 'filter' | null>(null);
+  const [sheet, setSheet] = useState<'money' | 'filter' | 'campaign' | null>(null);
+  const [camp, setCamp] = useState<Campaign | null>(null);
   const [show, setShow] = useState<Show>('all');
   const load = useCallback(async () => {
     let id = adsOrg();
@@ -74,7 +76,8 @@ export function Ads({ nav }: { nav: Navigate }) {
         <View style={{ gap: parts.business.gap, paddingTop: space.md }}>
           <Text variant="body.secondary" tone="secondary" testID="ads-business">{isolate(data.name)}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" icon="add" label={w.t('ads.create')} onPress={() => openAd(nav, data.orgId, null)} testID="ads-create" />
+            <Button size="sm" icon="add" label={w.t('ads.newCampaign')} onPress={() => { setCamp(null); setSheet('campaign'); }} testID="ads-new-campaign" />
+            <Button size="sm" variant="secondary" icon="add" label={w.t('ads.create')} onPress={() => openAd(nav, data.orgId, null)} testID="ads-create" />
             <Button size="sm" variant="secondary" icon="wallet" label={w.t('ads.billing')} onPress={() => setSheet('money')} testID="ads-billing" />
           </View>
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="ads-problem" /> : null}
@@ -91,11 +94,30 @@ export function Ads({ nav }: { nav: Navigate }) {
           </View>
         </View>
       </Padded>
-      <Section>
-        {!list.length ? <Row icon="add" title={w.t('ads.noneYet')} detail={w.t('ads.noneYetHint')} onPress={() => openAd(nav, data.orgId, null)} testID="ads-empty" /> : table ? <Table list={list} open={(a) => openAd(nav, data.orgId, a.id)} /> : list.map((a) => (
-          <Row key={a.id} title={isolate(a.name)} detail={`${w.t(stateKey(a, today()))} · ${w.t('ads.aDay', { price: usd(w, a.dailyCents) })}\n${w.tn('ads.views', a.results.views, { count: w.number(a.results.views) })} · ${w.tn('ads.taps', a.results.clicks, { count: w.number(a.results.clicks) })}`} onPress={() => openAd(nav, data.orgId, a.id)} testID={`ad-row-${a.id}`} />
-        ))}
-      </Section>
+      {!list.length ? <Section><Row icon="add" title={w.t('ads.noneYet')} detail={w.t('ads.noneYetHint')} onPress={() => { setCamp(null); setSheet('campaign'); }} testID="ads-empty" /></Section> : (data.campaigns?.length ? data.campaigns : [null]).map((c) => {
+        // Facebook's structure: each campaign with its goal and budget, then its ads.
+        const mine = list.filter((a) => (c ? a.campaign?.id === c.id : true));
+        if (c && !mine.length && show !== 'all') return null;
+        return (
+          <View key={c?.id ?? 'all'}>
+            {c ? <Padded><View style={{ gap: space.sm, paddingTop: space.md }} testID={`ads-campaign-${c.id}`}>
+              <View style={{ gap: space.xxs }}>
+                <Text variant="heading.card" accessibilityRole="header">{isolate(c.name)}</Text>
+                <Text variant="meta.footnote" tone="secondary">{[w.t(`ads.goal.${c.goal}` as WordKey), c.dailyCents ? w.t('ads.campaignADay', { price: usd(w, c.dailyCents) }) : w.t('ads.campaignEach'), c.paused ? w.t('ads.state.paused') : null].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                <Button size="sm" variant="secondary" icon="add" label={w.t('ads.addAd')} onPress={() => openAd(nav, data.orgId, null, { id: c.sets[0]!.id, goal: c.goal })} testID={`ads-campaign-add-${c.id}`} />
+                <Button size="sm" variant="ghost" icon="settings" label={w.t('ads.campaignSettings')} onPress={() => { setCamp(c); setSheet('campaign'); }} testID={`ads-campaign-edit-${c.id}`} />
+              </View>
+            </View></Padded> : null}
+            <Section>
+              {!mine.length ? <Row icon="add" title={w.t('ads.addAd')} onPress={() => openAd(nav, data.orgId, null, c ? { id: c.sets[0]!.id, goal: c.goal } : null)} testID={`ads-campaign-empty-${c?.id ?? 'all'}`} /> : table ? <Table list={mine} open={(a) => openAd(nav, data.orgId, a.id)} /> : mine.map((a) => (
+                <Row key={a.id} title={isolate(a.name)} detail={`${w.t(`ads.format.${a.format}` as WordKey)} · ${w.t(stateKey(a, today()))} · ${w.t('ads.aDay', { price: usd(w, a.dailyCents) })}\n${w.tn('ads.views', a.results.views, { count: w.number(a.results.views) })} · ${w.tn('ads.taps', a.results.clicks, { count: w.number(a.results.clicks) })}`} onPress={() => openAd(nav, data.orgId, a.id)} testID={`ad-row-${a.id}`} />
+              ))}
+            </Section>
+          </View>
+        );
+      })}
       <Padded>
         <Text variant="heading.section" accessibilityRole="header">{w.t('ads.whoSees')}</Text>
         <Card testID="ads-who">
@@ -106,6 +128,11 @@ export function Ads({ nav }: { nav: Navigate }) {
         </Card>
       </Padded>
       <MoneySheet data={data} open={sheet === 'money'} onClose={() => setSheet(null)} onChanged={() => void load()} />
+      <CampaignSheet data={data} camp={camp} open={sheet === 'campaign'} onClose={() => setSheet(null)} onDone={(made) => {
+        setSheet(null);
+        void load();
+        if (made) openAd(nav, data.orgId, null, made);
+      }} />
       <AppSheet open={sheet === 'filter'} title={w.t('ads.filter')} onClose={() => setSheet(null)} testID="ads-filter-sheet">
         <Choice<Show> flush label={w.t('ads.filter')} layout="list" order={{ fixed: 'steps' }} value={show} onChange={(s) => { setShow(s); setSheet(null); }} options={[{ value: 'all', label: w.t('ads.all') }, ...(['running', 'team', 'checking', 'fix', 'declined', 'draft', 'ended'] as const).filter((s) => states.includes(s)).map((s) => ({ value: s as Show, label: w.t(`ads.state.${s}`) }))]} testID="ads-filter-choice" />
       </AppSheet>
@@ -209,6 +236,65 @@ function MoneySheet({ data, open, onClose, onChanged }: { data: AdsHome; open: b
           {pick === 'other' ? <TextField label={w.t('ads.amountDollars')} value={other} onChangeText={setOther} keyboardType="decimal-pad" maxLength={8} {...(wrong ? { error: wrong } : { hint: w.t('ads.amountRange', { low: usd(w, M.addMin), high: usd(w, M.addMax) }) })} testID="ads-amount-other" /> : null}
           <Text variant="body.secondary" tone="secondary">{w.t('ads.moneyHow')}</Text>
           {data.money.backCents > 0 ? <Row icon="reply" action title={w.t('ads.back')} detail={usd(w, data.money.backCents)} onPress={() => setSure(true)} testID="ads-back" /> : null}
+        </View>
+      )}
+    </AppSheet>
+  );
+}
+
+/** A campaign (Facebook's first step): its goal, its name, and a daily budget its ads share, or one for each ad. */
+function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; camp: Campaign | null; open: boolean; onClose: () => void; onDone: (made: { id: string; goal: AdGoal } | null) => void }) {
+  const { w, session } = useApp();
+  const [goal, setGoal] = useState<AdGoal | null>(camp?.goal ?? null);
+  const [name, setName] = useState(camp?.name ?? '');
+  const [daily, setDaily] = useState(camp?.dailyCents ? String(camp.dailyCents / 100) : '');
+  const [problem, setProblem] = useState<{ field?: string; message: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    setGoal(camp?.goal ?? null);
+    setName(camp?.name ?? '');
+    setDaily(camp?.dailyCents ? String(camp.dailyCents / 100) : '');
+    setProblem(null);
+    setSure(false);
+  }, [camp, open]);
+  const cents = daily.trim() ? centsOf(daily) : null;
+  const go = async () => {
+    if (daily.trim() && cents === null) return setProblem({ field: 'dailyCents', message: w.t('market.notAPrice') });
+    setBusy('save');
+    const r = camp ? await session.api.put(`/v1/ads/campaigns/${camp.id}`, { name, dailyCents: cents }) : await session.api.post<{ id: string; set: string }>('/v1/ads/campaigns', { org: data.orgId, goal, name, ...(cents ? { dailyCents: cents } : {}) });
+    setBusy(null);
+    if (!r.ok) return setProblem({ field: r.field, message: adProblem(w, r)! });
+    onDone(camp ? null : { id: (r.data as { set: string }).set, goal: goal! });
+  };
+  const act = async (body: object | null) => {
+    if (!camp) return;
+    setBusy(body ? 'pause' : 'delete');
+    const r = body ? await session.api.put(`/v1/ads/campaigns/${camp.id}`, body) : await session.api.del(`/v1/ads/campaigns/${camp.id}`);
+    setBusy(null);
+    if (!r.ok) return setProblem({ message: adProblem(w, r)! });
+    onDone(null);
+  };
+  return (
+    <AppSheet open={open} title={w.t(camp ? 'ads.campaignSettings' : 'ads.newCampaign')} onClose={onClose} closesWithKeyboard={false} testID="ads-campaign-sheet"
+      footer={sure ? (
+        <View style={{ gap: space.sm }}>
+          <Button fullWidth variant="destructive" loading={busy === 'delete'} label={w.t('ads.campaignDelete')} onPress={() => void act(null)} testID="ads-campaign-delete-yes" />
+          <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSure(false)} testID="ads-campaign-delete-no" />
+        </View>
+      ) : <Button fullWidth label={w.t(camp ? 'ads.campaignSave' : 'ads.campaignMake')} disabled={!camp && !goal} loading={busy === 'save'} onPress={() => void go()} testID="ads-campaign-save" />}>
+      {sure ? <Text variant="body.primary">{w.t('ads.campaignDeleteSure')}</Text> : (
+        <View style={{ gap: space.md }}>
+          {camp ? <Text variant="body.secondary" tone="secondary">{w.t(`ads.goal.${camp.goal}` as WordKey)}</Text> : <PickCards<AdGoal> label={w.t('ads.goalTitle')} value={goal} onChange={setGoal} options={adGoals.map((g) => ({ value: g, label: w.t(`ads.goal.${g}` as WordKey), hint: w.t(`ads.goalHint.${g}` as WordKey) }))} testID="ads-campaign-goal" />}
+          <TextField label={w.t('ads.campaignName')} value={name} onChangeText={setName} maxLength={R.limits.nameMax} {...(problem?.field === 'name' ? { error: problem.message } : {})} testID="ads-campaign-name" />
+          <TextField label={w.t('ads.campaignBudget')} hint={w.t('ads.campaignBudgetHint', { low: usd(w, data.leastDaily) })} value={daily} onChangeText={setDaily} keyboardType="decimal-pad" maxLength={8} {...(problem?.field === 'dailyCents' ? { error: problem.message } : {})} testID="ads-campaign-budget" />
+          {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ads-campaign-problem" /> : null}
+          {camp ? (
+            <View>
+              <Row icon={camp.paused ? 'play' : 'pause'} action title={w.t(camp.paused ? 'ads.campaignGoOn' : 'ads.campaignPause')} onPress={() => void act({ paused: !camp.paused })} testID="ads-campaign-pause" />
+              <Row icon="delete" danger action title={w.t('ads.campaignDelete')} onPress={() => setSure(true)} testID="ads-campaign-delete" />
+            </View>
+          ) : null}
         </View>
       )}
     </AppSheet>

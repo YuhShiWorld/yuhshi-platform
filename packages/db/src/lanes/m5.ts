@@ -1092,4 +1092,122 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX company_page_steps_at ON company_page_steps (at DESC);
     `,
   },
+  {
+    // YuhAds like Facebook's, YuhShi's own way (owner, 2026-12-25: "Approved", "All Ads formats from day 1"): campaigns,
+    // ad sets and ads; carousel cards and collection items; one photo in every shape; lead forms; conversations with the
+    // business; saved ads; results by place; A/B tests; in-stream ads in long videos, with the creator's share.
+    id: 'm5_024_ads_more_ways',
+    sql: `
+      CREATE TABLE ad_campaigns (
+        id          text        PRIMARY KEY,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        name        text        NOT NULL,
+        goal        text        NOT NULL CHECK (goal IN ('awareness', 'traffic', 'engagement', 'leads', 'installs', 'sales')),
+        daily_cents integer     CHECK (daily_cents IS NULL OR daily_cents > 0),
+        paused      boolean     NOT NULL DEFAULT false,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX ad_campaigns_org ON ad_campaigns (org_id, created_at);
+      CREATE TABLE ad_sets (
+        id          text        PRIMARY KEY,
+        campaign_id text        NOT NULL REFERENCES ad_campaigns (id) ON DELETE CASCADE,
+        name        text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      ALTER TABLE ads DROP CONSTRAINT IF EXISTS ads_pay_by_check;
+      ALTER TABLE ads ADD CONSTRAINT ads_pay_by_check CHECK (pay_by IN ('views', 'clicks', 'done', 'leads', 'messages'));
+      ALTER TABLE ads ADD COLUMN campaign_id text REFERENCES ad_campaigns (id) ON DELETE SET NULL;
+      ALTER TABLE ads ADD COLUMN set_id text REFERENCES ad_sets (id) ON DELETE SET NULL;
+      ALTER TABLE ads ADD COLUMN places text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN days smallint[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN hours smallint[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN cap smallint NOT NULL DEFAULT 3;
+      ALTER TABLE ads ADD COLUMN avoid text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN test_of text REFERENCES ads (id) ON DELETE SET NULL;
+      ALTER TABLE ads ADD COLUMN test_keep boolean NOT NULL DEFAULT false;
+      ALTER TABLE ads ADD COLUMN test_won text;
+      ALTER TABLE ads ADD COLUMN button text;
+      ALTER TABLE ads ADD COLUMN fields text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN questions jsonb NOT NULL DEFAULT '[]';
+      ALTER TABLE ads ADD COLUMN privacy_url text;
+      CREATE INDEX ads_set ON ads (set_id);
+      -- Carousel cards, collection items and slideshow photos, in their order.
+      CREATE TABLE ad_cards (
+        id          text        PRIMARY KEY,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        n           smallint    NOT NULL,
+        headline    text        NOT NULL DEFAULT '',
+        thing_kind  text,
+        thing_id    text,
+        link        text,
+        created_at  timestamptz NOT NULL,
+        UNIQUE (ad_id, n)
+      );
+      -- Which shape each of an ad's pictures is (one photo, every shape), and for which card.
+      CREATE TABLE ad_pictures (
+        photo_id    text        PRIMARY KEY REFERENCES profile_photos (id) ON DELETE CASCADE,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        card_id     text        REFERENCES ad_cards (id) ON DELETE CASCADE,
+        shape       text        NOT NULL
+      );
+      CREATE INDEX ad_pictures_ad ON ad_pictures (ad_id, card_id, shape);
+      -- A lead form someone sent: only what they chose to give, kept 90 days, deleted by them or by the business.
+      CREATE TABLE ad_leads (
+        id          text        PRIMARY KEY,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        answers     jsonb       NOT NULL,
+        at          timestamptz NOT NULL,
+        UNIQUE (ad_id, user_id)
+      );
+      CREATE INDEX ad_leads_org ON ad_leads (org_id, at);
+      -- The rest of a conversation started with Ask the business or a message ad.
+      CREATE TABLE ad_ask_lines (
+        id          text        PRIMARY KEY,
+        ask_id      text        NOT NULL REFERENCES ad_asks (id) ON DELETE CASCADE,
+        by_business boolean     NOT NULL,
+        user_id     text        REFERENCES users (id) ON DELETE SET NULL,
+        words       text        NOT NULL,
+        at          timestamptz NOT NULL
+      );
+      CREATE INDEX ad_ask_lines_ask ON ad_ask_lines (ask_id, at);
+      ALTER TABLE ad_asks ADD COLUMN country text;
+      ALTER TABLE ad_asks ADD COLUMN last_at timestamptz;
+      ALTER TABLE ad_asks ADD COLUMN seen_by_asker boolean NOT NULL DEFAULT true;
+      CREATE TABLE ad_saved (
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (user_id, ad_id)
+      );
+      ALTER TABLE ad_days ADD COLUMN leads integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_days ADD COLUMN messages integer NOT NULL DEFAULT 0;
+      ALTER TABLE ad_days ADD COLUMN installs integer NOT NULL DEFAULT 0;
+      CREATE TABLE ad_place_days (
+        ad_id       text        NOT NULL REFERENCES ads (id) ON DELETE CASCADE,
+        day         date        NOT NULL,
+        place       text        NOT NULL,
+        views       integer     NOT NULL DEFAULT 0,
+        clicks      integer     NOT NULL DEFAULT 0,
+        PRIMARY KEY (ad_id, day, place)
+      );
+      ALTER TABLE ad_shows ADD COLUMN place text;
+      ALTER TABLE ad_shows ADD COLUMN host_video text;
+      ALTER TABLE ad_shows ADD COLUMN creator_id text;
+      -- In-stream: the creator switched ads on for this video, and at which moment (null: halfway).
+      ALTER TABLE video_posts ADD COLUMN ads_in boolean NOT NULL DEFAULT false;
+      ALTER TABLE video_posts ADD COLUMN ads_at integer;
+      -- What in-stream ads earned a creator, by the business's payment it came from, for each month.
+      CREATE TABLE ad_earnings (
+        creator_id  text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        order_id    text        NOT NULL REFERENCES pay_orders (id),
+        month       date        NOT NULL,
+        milli       bigint      NOT NULL DEFAULT 0,
+        credited    boolean     NOT NULL DEFAULT false,
+        PRIMARY KEY (creator_id, order_id, month)
+      );
+    `,
+  },
 ];
