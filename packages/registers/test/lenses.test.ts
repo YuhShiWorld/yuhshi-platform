@@ -25,8 +25,11 @@ describe('lenses', () => {
       const all = lensShapes(lens, w, h, t);
       expect(all.length, lens.id).toBeGreaterThan(0);
       expect(all.length).toBeLessThan(260);
-      for (const s of all) if (s.k === 'art' && 'way' in lens) expect(s.w / s.h, `${lens.way} ${lens.aspect} is stretched`).toBeCloseTo(lens.aspect, 3);
-      for (const s of all) expect(reach(s, w, h), `${lens.id} ${'way' in lens ? `${lens.way} ${lens.aspect}` : ''} ${w}x${h} at ${t}: ${JSON.stringify(s)}`).toBeGreaterThanOrEqual(1);
+      // Hundreds of thousands of shapes: only one that is wrong is put into words.
+      for (const s of all) {
+        const stretched = s.k === 'art' && 'way' in lens && Math.abs(s.w / s.h - lens.aspect) >= 0.0005;
+        if (stretched || !(reach(s, w, h) >= 1)) expect.unreachable(`${stretched ? 'stretched' : 'over the middle'}: ${lens.id} ${'way' in lens ? `${lens.way} ${lens.aspect}` : ''} ${w}x${h} at ${t}: ${JSON.stringify(s)}`);
+      }
     }
   });
   it('never flashes: nothing changes its light by much in a thirtieth of a second', () => {

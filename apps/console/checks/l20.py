@@ -269,7 +269,7 @@ with sync_playwright() as p:
                 page.get_by_role('tab', name='YuhLetter').click()
                 page.wait_for_timeout(400)
             if state in ('partners', 'partner-open', 'country'):
-                page.get_by_role('tab', name='By country' if state == 'country' else 'Partners').click()
+                page.get_by_role('tab', name='By country' if state == 'country' else 'Partners', exact=True).click()
                 page.wait_for_timeout(500)
             if state == 'partner-open':
                 page.locator('.card button, .card summary, .card [aria-expanded]').first.click()
