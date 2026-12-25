@@ -85,6 +85,7 @@
       "runsOn": "Compute Engine",
       "machine": "e2-small",
       "host": "relay.yuhshi.com",
+      "sharedName": "relay.yuhshi.com also receives Continue with YuhShi's forwarding addresses (owner, 2026-12-24). The two never meet: the relay is the name's A record, the mail its MX, SPF, DKIM and DMARC records. Never make the name a CNAME, and keep the A record when the email partner's records are added.",
       "ports": { "turn": 3478, "turns": 443, "relayUdpFrom": 49152, "relayUdpTo": 65535 },
       "keys": "relay/<environment>/secret in Secret Manager, made by deploy.sh if missing"
     },

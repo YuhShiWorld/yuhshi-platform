@@ -1144,4 +1144,8 @@ See `apps/api/README.market.md`, "On yuhshi.com": off until the maker turns it o
 | Face data | Everyone | The model knows only "a person or not", on the device; nothing is kept |
 | The nudity check is dodged with a lens | People in YuhHop | The check looks at the picture as it arrives, with the lens in it |
 | A status note promises too much or blames someone | Everyone | Plain words only: no time promised, no cause or name; lines people have read are never changed |
+| A look-alike sign-in page asks for a YuhShi account | Everyone | Only companies two people at YuhShi checked go live; the screen names the real site; YuhShi's own pages refuse to be shown inside another |
+| Companies compare who their customers are, or misuse an email address | People who continue with YuhShi | A different sign-in ID for each company; a forwarding address that takes mail only from the company's checked domains and stops in one tap |
+| A company keeps access after someone disconnects | People who continue with YuhShi | Every key ends at once and the company is told; keys live briefly, and one used twice ends them all |
+| A mini app shown in a G-YuhGo learns who is there, or pushes people to join | People in the call | It gets numbers, never names, and never sees or hears the call; each person chooses Join, and nobody is told who didn't |
 | A place's page takes a side about its status | People there | Every place has the same page from the shared list; no word says whether it is a country or a territory |
