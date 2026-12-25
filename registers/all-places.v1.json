@@ -159,6 +159,10 @@
      "art": "checklist"
     },
     {
+     "screen": "opportunity.home",
+     "art": "compass"
+    },
+    {
      "screen": "survey.home",
      "art": "exam"
     },

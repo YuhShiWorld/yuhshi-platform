@@ -2501,6 +2501,11 @@ export const m5En = {
   // End of talent.
   // YuhOpportunity
   'opp.title': "YuhOpportunity",
+  'assist.q.chances': "Find paid work and more",
+  'assist.a.chances': "YuhOpportunity shows paid work, learning, events and things to do together, each with its label. You choose what you look for, and that stays on your device. YuhShi never promises what you could earn.",
+  'assist.words.chances': "job, jobs, work, earn, money, paid, opportunity, opportunities, freelance, volunteer",
+  'assist.screen.chances': "YuhOpportunity",
+  'places.opportunity.home': "Paid work, learning and more",
   'opp.what': "Paid work, learning, events and things to do together, all in one place. Each one opens in its own service.",
   'opp.looking': "What I’m looking for",
   'opp.kinds': "Kinds",

@@ -2729,6 +2729,11 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   // End of talent.
   // YuhOpportunity
   'opp.title': "YuhOpportunity",
+  'assist.q.chances': "العثور على عمل مدفوع والمزيد",
+  'assist.a.chances': "يعرض YuhOpportunity العمل المدفوع والتعلّم والفعاليات وأشياء نفعلها معًا، وعلى كل منها ما يوضّح نوعه. أنت تختار ما تبحث عنه، ويبقى ذلك على جهازك. لا يعدك YuhShi أبدًا بمبلغ قد تكسبه.",
+  'assist.words.chances': "عمل, وظيفة, وظائف, كسب, مال, مدفوع, فرصة, فرص, عمل حر",
+  'assist.screen.chances': "YuhOpportunity",
+  'places.opportunity.home': "عمل مدفوع وتعلّم والمزيد",
   'opp.what': "عمل مدفوع وتعلّم وفعاليات وأشياء نفعلها معًا، كلها في مكان واحد. كل واحد منها يُفتح في خدمته.",
   'opp.looking': "ما أبحث عنه",
   'opp.kinds': "الأنواع",
