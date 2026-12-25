@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { now as NOW } from '@yuhshi/registers/now';
-import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
+import { brand, cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, KeyboardScroll, MenuGroup, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, useReducedMotion, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useCallLens } from './call-lens';
@@ -25,6 +25,8 @@ import { PREVIEW } from '../settings';
 import { calls as CALLS_REG, plannedEndOffset, type CheckChoice } from '@yuhshi/registers/calls';
 import { CallCaptions } from './CallCaptions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
+import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
+import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
 import { useLiveStill } from './live-still';
 import { SelfCameraOff, VideoTile, WrapNote } from '../screens/Now';
 import { roomSender } from './peer-media';
@@ -78,8 +80,10 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const { local: camLocal, camera, settled, retry: retryCamera } = useCallMedia({ on: Boolean(room?.youOnStage), need: 'stage', height: NOW.quality.free.height });
   const lens = useCallLens(camLocal);
   const local = lens.local;
-  const localNow = useRef(local);
-  localNow.current = local;
+  // Showing your screen (calls/screen-share.ts), for people on stage: the stream sent goes through `outgoing` below.
+  const [screenLink, setScreenLink] = useState<CaptionLink | null>(null);
+  const outgoingRef = useRef<MediaStream | null>(local);
+  const localNow = outgoingRef;
   const sender = useRef<ReturnType<typeof roomSender> | null>(null);
   const [micOn, setMicOn] = useState(true);
   // In the floating player (owner, 2026-12-23): the room keeps going here while only its picture shows in the window.
@@ -88,7 +92,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [notSent, setNotSent] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block' | 'lens' | 'more'>(null);
+  const [sheet, setSheet] = useState<null | 'hands' | 'person' | 'report' | 'block' | 'lens' | 'more' | 'screen'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState<ReasonId | null>(null);
   const [alsoBlock, setAlsoBlock] = useState(false);
@@ -104,6 +108,10 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
     done.current(how);
   };
   const onStage = Boolean(room?.youOnStage);
+  const screen = useScreenShare({ local, link: screenLink, allowed: screenAllowed(kind === 'room' ? 'space' : 'event', onStage) });
+  const [screenNote, setScreenNote] = useState(false);
+  const outgoing = screen.sending;
+  outgoingRef.current = outgoing;
   // The host's check-ins (YuhCheck improvements, owner 2026-12-23): an event room from its planned end, a YuhSpace room
   // from 60 minutes, then every 30. Never shown to the audience or people on stage.
   const joinedAt = useRef(Date.now()).current;
@@ -188,16 +196,18 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       sender.current = roomSender(r);
       sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
+      setScreenLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, SCREEN_TOPIC));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
       setCaptionLink(null);
       sender.current = null;
+      setScreenLink(null);
       leave();
     };
   }, [at, onStage, settled, session, Boolean(room)]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => sender.current?.(local), [local]);
+  useEffect(() => sender.current?.(outgoing), [outgoing]);
 
   // In the preview nobody is on the other end: whoever is on stage takes turns speaking.
   useEffect(() => {
@@ -306,7 +316,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
         {p.isYou && camera !== 'on' ? (
           <SelfCameraOff state={camera} roomy={grid.w >= 150} onRetry={retryCamera} />
         ) : showVideo ? (
-          <VideoTile stream={p.isYou ? local : (streams[p.userId] ?? null)} src={p.isYou ? undefined : sampleSrc} muted={p.isYou || !soundOn} mirror={p.isYou && lens.mirror} soft={false} label={label} testID={`event-${p.userId}`} />
+          <VideoTile stream={p.isYou ? outgoing : (streams[p.userId] ?? null)} src={p.isYou ? undefined : sampleSrc} muted={p.isYou || !soundOn} mirror={p.isYou && lens.mirror && !screen.sharing} soft={false} whole={p.isYou ? screen.sharing : screen.theirs.has(p.userId)} label={!p.isYou && screen.theirs.has(p.userId) ? w.t('call.screen.theirs', { name: nameOf(p) }) : label} testID={`event-${p.userId}`} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="camera-off" color={cinema.inkSoft} />
@@ -382,6 +392,8 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
 
             {/* A video for everyone: over the people, or beside them on wide screens. */}
             <View style={{ flex: 1, minHeight: 0, gap: space.sm, flexDirection: moments.view?.party && besideStage(width) ? 'row' : 'column' }}>
+            <ScreenLine mine={screen.sharing} names={[...screen.theirs].map((id) => nameOf(room?.stage.find((p) => p.userId === id)))} onStop={screen.stop} />
+            {screenNote ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="share" label={w.t('call.screen.none')} testID="call-screen-none" /></View> : null}
             <WatchTogether m={moments} host={hostName} soundOn={soundOn} />
             <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="event-stage">
               {grid.scroll ? (
@@ -402,6 +414,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 {onStage ? <PassThroughTile icon={camOn ? 'video' : 'camera-off'} label={w.t('call.camera')} accessibilityLabel={w.t(camOn ? 'call.cameraOff' : 'call.cameraOn')} onPress={() => setCamOn((v) => !v)} compactIcon testID="call-camera" /> : null}
                 <PassThroughTile icon={soundOn ? 'sound' : 'sound-off'} label={w.t('call.sound')} accessibilityLabel={w.t(soundOn ? 'call.soundOff' : 'call.soundOn')} onPress={() => setSoundOn((v) => !v)} compactIcon testID="call-sound" />
                 {onStage && !fold ? <LensTile lens={lens} onPress={() => openSheet('lens', null)} /> : null}
+                {screen.can && !fold ? <ScreenTile sharing={screen.sharing} onPress={() => (screen.sharing ? screen.stop() : openSheet('screen', null))} /> : null}
                 {compact ? null : <PassThroughTile icon="captions" label={w.t('call.captions')} accessibilityLabel={w.t(captionsOn ? 'call.captionsOff' : 'call.captionsOn')} onPress={() => setCaptionsOn((v) => !v)} compactIcon testID="call-captions" />}
               </View>
               <PassThroughTools testID="now-tools">
@@ -426,8 +439,10 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           <MenuGroup>
             <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" />
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="event-small" />
+            {screen.can ? <Row icon="share" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
           </MenuGroup>
         </AppSheet>
+        <ScreenSheet open={sheet === 'screen'} who={w.t('call.screen.everyone')} onClose={() => setSheet(null)} onGo={() => void screen.start().then((ok) => { setScreenNote(!ok); if (!ok) setTimeout(() => setScreenNote(false), promptMs); })} />
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'hands'} title={w.t('events.hands')} onClose={() => setSheet(null)} testID="event-hands-sheet">
           <View>

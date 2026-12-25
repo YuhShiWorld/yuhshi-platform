@@ -44,8 +44,10 @@ describe('the code', () => {
     [/Notification\.requestPermission|Notifications\.requestPermissionsAsync/, ['apps/app/src/push.ts', 'apps/app/src/push.native.ts']],
     [/MediaLibrary\.requestPermissionsAsync/, ['apps/app/src/save/save.native.tsx']],
     [/storage\??\.persist\??\./, ['apps/app/src/media-door.ts']],
-    // Nobody shares a screen, a place, an address book or a calendar.
-    [/getDisplayMedia|navigator\.geolocation|navigator\.contacts|navigator\.bluetooth|navigator\.usb|expo-(location|contacts|calendar|tracking-transparency)/, []],
+    // A screen is shown in a call only through permissions.ts (registers/calls.v1.json screenShare).
+    [/getDisplayMedia/, ['apps/app/src/media-door.ts']],
+    // Nobody shares a place, an address book or a calendar.
+    [/navigator\.geolocation|navigator\.contacts|navigator\.bluetooth|navigator\.usb|expo-(location|contacts|calendar|tracking-transparency)/, []],
   ];
   const all = ['apps/app/src', 'apps/site/app', 'apps/site/components', 'apps/site/lib', 'apps/console/app', 'apps/console/components', 'packages/ui/src'].flatMap(files);
   for (const [what, allowed] of doors)
