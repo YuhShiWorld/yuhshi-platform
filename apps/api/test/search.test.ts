@@ -162,3 +162,23 @@ describe('the door', () => {
       for (const term of searchTerms([name])) expect(findMatches([name], term, { name: (n) => n })).toEqual([name]);
   });
 });
+
+describe('everything else', () => {
+  it('finds what each service offers by the start of a word, only what the person may see, never across a block, never once it is gone', async () => {
+    const [me, kofi] = [await person('me.test', 'Lucía'), await person('kofi', 'Kofi Mensah')];
+    const at = clock.toISOString();
+    const later = new Date(clock.getTime() + 86_400_000).toISOString();
+    await db.query("INSERT INTO yuh_events (id, host_id, title, topic, place, starts_at, minutes, audience, created_at, updated_at) VALUES ('yev_1', $1, 'Kente weaving live', 'crafts', 'GH', $2, 60, 'public', $3, $3), ('yev_2', $1, 'Kente for friends', 'crafts', 'GH', $2, 60, 'keep-ups', $3, $3)", [kofi.id, later, at]);
+    await db.query("INSERT INTO yuh_spaces (id, founder_id, name, type, access, created_at, updated_at) VALUES ('spc_1', $1, 'Kente makers', 'culture', 'open', $2, $2), ('spc_2', $1, 'Kente family', 'culture', 'invitation', $2, $2)", [kofi.id, at]);
+    await db.query("INSERT INTO learn_courses (id, code, teacher_id, title, subject, status, created_at, updated_at) VALUES ('crs_1', 'kentecrs', $1, 'Weave your first kente', 'crafts', 'open', $2, $2), ('crs_2', 'draftcrs', $1, 'Kente, unfinished', 'crafts', 'draft', $2, $2)", [kofi.id, at]);
+    const got = async (words: string) => ((await find(me, words)) as unknown as { things: Array<{ kind: string; name: string; by: string | null }> }).things.map((t) => `${t.kind}: ${t.name}`);
+    expect(await got('kent')).toEqual(['course: Weave your first kente', 'event: Kente weaving live', 'space: Kente makers']);
+    expect(await got('ente')).toEqual([]);
+    await db.query("UPDATE yuh_events SET cancelled_at = $1 WHERE id = 'yev_1'", [at]);
+    await db.query("UPDATE yuh_spaces SET name = 'Weavers of Bonwire' WHERE id = 'spc_1'");
+    expect(await got('kent')).toEqual(['course: Weave your first kente']);
+    expect(await got('bonw')).toEqual(['space: Weavers of Bonwire']);
+    await block(kofi, me);
+    expect([...(await got('kent')), ...(await got('bonw'))]).toEqual([]);
+  });
+});

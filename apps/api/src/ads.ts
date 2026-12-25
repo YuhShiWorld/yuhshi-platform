@@ -3,6 +3,7 @@
  * runs, which ad a place shows and what that costs, and what the clock does. Nothing about a person is used to choose an
  * ad: only the place, the country, the language and the topic of what is open now.
  */
+import { countArea, dayLeft } from './ad-limits';
 import { checkLink } from './check-links';
 import { createHmac, randomBytes } from 'node:crypto';
 import { accountName, money, newId, type PriceBand } from '@yuhshi/contracts';
@@ -31,6 +32,7 @@ export type Ad = {
   /** Facebook's ways, YuhShi's rules (owner, 2026-12-25): its campaign and ad set, where and when, how often, what to avoid, its test, its button and form. */
   campaign_id: string | null; set_id: string | null; places: string[]; days: number[]; hours: number[]; cap: number; avoid: string[]; test_of: string | null; test_keep: boolean; test_won: string | null;
   button: string | null; fields: string[]; questions: Array<{ id: string; q: string }>; privacy_url: string | null;
+  /** One ad over several formats (registers/ads.v1.json bring): the campaign its formats share. */ bring_id: string | null;
 };
 export type Card = { id: string; ad_id: string; n: number; headline: string; thing_kind: AdThing | null; thing_id: string | null; link: string | null };
 export const cardsOf = async (db: Db, adId: string): Promise<Card[]> => db.query<Card>('SELECT id, ad_id, n, headline, thing_kind, thing_id, link FROM ad_cards WHERE ad_id = $1 ORDER BY n', [adId]);
@@ -271,9 +273,18 @@ export type Asked = {
 };
 
 export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promise<{ show: string; ad: Ad; org: string } | null> {
+  const could = await mayShow(ctx, userId, ask);
+  if (!could) return null;
+  const got = await choose(ctx, userId, ask, could);
+  // Counted for the area alone, whether an ad came or not (registers/ads.v1.json areas).
+  await countArea(ctx.db, ask.place, ctx.now(), !!got);
+  return got;
+}
+type Could = { country: string | null; host: { owner: string; topic: string | null } | null };
+/** Whether an ad may show to this person in this place at all; null when it never may. */
+async function mayShow(ctx: AppContext, userId: string, ask: Asked): Promise<Could | null> {
   const { db } = ctx;
   const now = ctx.now();
-  const today = dayOf(now);
   const u = (await db.query<{ plan: string; country: string | null; created_at: string | Date }>('SELECT pass_plan AS plan, country, created_at FROM users WHERE id = $1', [userId]))[0];
   if (!u || u.plan !== 'free' || now.getTime() - new Date(u.created_at).getTime() < R.newMemberDays * DAY) return null;
   if (!(await featureOnFor(ctx, 'yuhads', u.country))) return null;
@@ -285,6 +296,13 @@ export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promi
     host = ask.video ? ((await db.query<{ owner: string; topic: string | null }>("SELECT owner_id AS owner, topic FROM video_posts WHERE id = $1 AND ads_in AND status = 'posted' AND visibility = 'everyone' AND format <> 'lessons' AND seconds >= $2 AND deleted_at IS NULL AND removed_at IS NULL", [ask.video, R.places.instream.minSeconds]))[0] ?? null) : null;
     if (!host || host.owner === userId) return null;
   }
+  return { country: u.country, host };
+}
+async function choose(ctx: AppContext, userId: string, ask: Asked, { country, host }: Could): Promise<{ show: string; ad: Ad; org: string } | null> {
+  const { db } = ctx;
+  const now = ctx.now();
+  const today = dayOf(now);
+  const u = { country };
   const where = ask.place === 'country' ? ask.country : u.country;
   const share = priceBands[bandOf(u.country) as PriceBand];
   type Row = Ad & { org: string; views: string | number; clicks: string | number; today: string | number; left: string | number; hides: string | number; reports: string | number; views_today: string | number; camp_daily: number | null; camp_today: string | number; camp_paused: boolean | null };
@@ -302,7 +320,7 @@ export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promi
         AND (a.topics = '{}' OR $5::text = ANY(a.topics)) AND a.starts_on <= $4::date AND (a.ends_on IS NULL OR a.ends_on >= $4::date)
         AND (a.places = '{}' OR $7 = ANY(a.places)) AND ($5::text IS NULL OR NOT $5::text = ANY(a.avoid)) AND NOT $7 = ANY(a.avoid) AND (a.test_won IS NULL OR a.test_won = a.id OR NOT a.test_keep)
         AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = a.org_id AND p.user_id = $6)
-        AND NOT EXISTS (SELECT 1 FROM hidden_items h WHERE h.user_id = $6 AND h.subject_kind = 'ad' AND h.subject_id = a.id)
+        AND NOT EXISTS (SELECT 1 FROM hidden_items h WHERE h.user_id = $6 AND h.subject_kind = 'ad' AND (h.subject_id = a.id OR (a.bring_id IS NOT NULL AND h.subject_id IN (SELECT y.id FROM ads y WHERE y.bring_id = a.bring_id))))
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $6 AND b.blocked_id IN (a.maker_id, o.owner_id)) OR (b.blocked_id = $6 AND b.blocker_id IN (a.maker_id, o.owner_id)))
       ORDER BY random() LIMIT 300`,
     [formatsAt(ask.place), where, ask.lang, today, ask.topic ?? host?.topic ?? null, userId, ask.place],
@@ -323,13 +341,21 @@ export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promi
     rows = rows.filter((r) => r.format === 'search' || foldForSearch(r.headline).split(/[^\p{L}\p{N}]+/u).some((x) => q.some((y) => x.startsWith(y))));
   }
   rows = rows.filter((r) => r.key && Number(r.left) >= unitMilli(r.pay_by, r.bid_cents, share) && Number(r.today) + unitMilli(r.pay_by, r.bid_cents, share) <= r.daily_cents * MILLI && (r.camp_daily === null || Number(r.camp_today) + unitMilli(r.pay_by, r.bid_cents, share) <= r.camp_daily * MILLI));
+  // A business that wants a second person for a big daily amount: all its ads together stop at what was agreed.
+  const agreed = await dayLeft(db, rows.map((r) => r.org_id!), today);
+  rows = rows.filter((r) => (agreed.get(r.org_id!) ?? Infinity) >= unitMilli(r.pay_by, r.bid_cents, share));
+  // One ad over several formats never bids against itself: in one place it is there once, as its own card where it has one.
+  rows = [...rows].sort((a, b) => Number(!!adFormat(b.format).own) - Number(!!adFormat(a.format).own)).filter((r, i, all) => !r.bring_id || all.findIndex((x) => x.bring_id === r.bring_id) === i);
   // An A/B test: each version reaches half of the people (registers/ads.v1.json abTest).
   rows = evenSplit(rows.map((r) => ({ ...r, testOf: r.test_of, viewsToday: Number(r.views_today) })));
   if (!rows.length) return null;
   const codes = rows.map((r) => whoCode(r.key!, userId));
   // How often one person sees an ad in a day: its own limit, never above the register's.
   const seenToday = new Map((await db.query<{ ad_id: string; n: number }>('SELECT r.ad_id, r.n FROM ad_reach r JOIN unnest($1::text[], $2::text[]) x (ad_id, who) ON x.ad_id = r.ad_id AND x.who = r.who WHERE r.day = $3::date', [rows.map((r) => r.id), codes, today])).map((r) => [r.ad_id, r.n]));
-  const often = new Set(rows.filter((r) => (seenToday.get(r.id) ?? 0) >= Math.min(R.limits.perPersonADay, Math.max(R.cap.min, r.cap ?? R.limits.perPersonADay))).map((r) => r.id));
+  // For one ad over several formats, every format it was seen in counts together (they share the ad's own code).
+  const groups = rows.filter((r) => r.bring_id);
+  const together = new Map(groups.length ? (await db.query<{ bring_id: string; n: string | number }>('SELECT y.bring_id, sum(r.n) AS n FROM ad_reach r JOIN ads y ON y.id = r.ad_id JOIN unnest($1::text[], $2::text[]) x (bring, who) ON x.bring = y.bring_id AND x.who = r.who WHERE r.day = $3::date GROUP BY y.bring_id', [groups.map((r) => r.bring_id), groups.map((r) => whoCode(r.key!, userId)), today])).map((r) => [r.bring_id, Number(r.n)] as const) : []);
+  const often = new Set(rows.filter((r) => ((r.bring_id ? together.get(r.bring_id) : seenToday.get(r.id)) ?? 0) >= Math.min(R.limits.perPersonADay, Math.max(R.cap.min, r.cap ?? R.limits.perPersonADay))).map((r) => r.id));
   // Phrase of the day: one business per country a day; the first that showed it there today keeps it.
   if (ask.place === 'today') {
     const held = (await db.query<{ ad_id: string }>("SELECT ad_id FROM ad_today WHERE country = $1 AND day = $2::date", [where ?? '', today]))[0]?.ad_id;
@@ -482,6 +508,8 @@ async function takeMoney(tx: Db, a: Ad, milli: number, today: string, now: Date,
   const lots = await tx.query<{ order_id: string; user_id: string; paid_cents: number; left_milli: string | number; told: boolean }>('SELECT order_id, user_id, paid_cents, left_milli, told FROM ad_money WHERE org_id = $1 AND left_milli > 0 ORDER BY at, order_id FOR UPDATE', [a.org_id]);
   const have = lots.reduce((n, l) => n + Number(l.left_milli), 0);
   if (!milli || milli > have || spent + milli > a.daily_cents * MILLI || a.state !== 'running') return 0;
+  // A second person hasn't agreed to more than this a day for the whole business.
+  if ((await dayLeft(tx, [a.org_id!], today)).get(a.org_id!)! < milli) return 0;
   // A campaign's daily budget is shared by all its ads.
   if (a.campaign_id) {
     const c = (await tx.query<{ daily: number | null; n: string | number }>('SELECT c.daily_cents AS daily, coalesce((SELECT sum(x.milli) FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = c.id AND x.day = $2::date), 0) AS n FROM ad_campaigns c WHERE c.id = $1', [a.campaign_id, today]))[0];
@@ -648,7 +676,7 @@ export async function sweepAds(ctx: AppContext): Promise<{ checked: number; clea
   for (const a of waiting) await settleAd(ctx, a);
   // Reported by several people: it stops until a person has looked.
   await db.query(
-    `UPDATE ads a SET state = 'team', reason = 'reported', sent_at = $1 WHERE a.state = 'running' AND (SELECT count(DISTINCT r.reporter_id) FROM reports r WHERE r.subject_kind = 'ad' AND r.subject_id = a.id AND r.created_at > coalesce(a.decided_at, a.created_at)) >= $2`,
+    `UPDATE ads a SET state = 'team', reason = 'reported', sent_at = $1 WHERE a.state = 'running' AND (SELECT count(DISTINCT r.reporter_id) FROM reports r WHERE r.subject_kind = 'ad' AND (r.subject_id = a.id OR r.subject_id IN (SELECT y.id FROM ads y WHERE y.bring_id = a.bring_id)) AND r.created_at > coalesce(a.decided_at, a.created_at)) >= $2`,
     [now.toISOString(), R.reportsStop],
   );
   await db.query("UPDATE ads SET state = 'ended' WHERE state = 'running' AND ends_on < $1::date", [dayOf(now)]);
@@ -668,6 +696,7 @@ export async function sweepAds(ctx: AppContext): Promise<{ checked: number; clea
   await db.query('DELETE FROM ad_leads WHERE at < $1', [ago(R.leads.keepDays)]);
   // Shows go the next day; a tapped one stays salesDays for its sale to be counted, then goes too.
   await db.query('DELETE FROM ad_shows WHERE at < $1 AND (tapped_at IS NULL OR at < $2)', [ago(1), ago(R.results.salesDays)]);
+  await db.query('DELETE FROM ad_area_days WHERE day < $1::date', [dayOf(ago(R.areas.keepDays))]);
   await db.query('DELETE FROM ad_today WHERE day < $1::date', [dayOf(ago(2))]);
   await db.query('DELETE FROM ad_asks WHERE asked_at < $1', [ago(R.ask.keepDays)]);
   await db.query('DELETE FROM ad_reach WHERE day < $1::date', [dayOf(ago(R.reachDays))]);

@@ -17,6 +17,12 @@ export interface Prefs {
   /** From YuhShi (YuhBlog): when the card was last shown and which post, so it comes at most once a week (device only). */
   blogCard?: { at: number; slug: string };
   theme: ThemeChoice;
+  /** High contrast: with the device, always, or never. */
+  contrast?: 'auto' | 'on' | 'off';
+  /** More room between letters, words and lines. */
+  roomy?: boolean;
+  /** Simple mode (registers/simple.v1.json): fewer things on a page; everything stays in Search. */
+  simple?: boolean;
   lite: LiteChoice;
   /** Send photos and video on slow connections (off saves data). */
   mediaOnWeak: boolean;

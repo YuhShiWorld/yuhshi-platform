@@ -9,6 +9,7 @@ import { SHOP_SECTIONS, shops as R, type ShopSection } from '@yuhshi/registers/s
 import { iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, EmptyState, Flag, ReadMore, Row, Skeleton, Text, threadHue, useSpacing } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
+import { BringButton } from '../components/BringHost';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
 import { MarketItemSheet } from '../components/MarketItemSheet';
@@ -149,6 +150,7 @@ export function Shop({ nav }: { nav: Navigate }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {shop.mine ? <Button size="sm" icon="edit" label={w.t(shop.name ? 'shop.change' : 'shop.make')} onPress={() => nav.open('discover.shop-edit')} testID="shop-edit" /> : <KeepUpThing target="shop" id={shop.userId} name={who} />}
             {shop.link ? <Button size="sm" variant="secondary" icon="share" label={w.t('lists.shareLink')} onPress={() => void share()} testID="shop-share" /> : null}
+            {shop.mine && shop.name ? <BringButton kind="shop" id={shop.userId} title={shop.name} /> : null}
           </View>
           <View accessibilityLiveRegion="polite">{note ? <Banner tone="info" icon="check" message={note} testID="shop-note" /> : null}</View>
           {has ? null : <Skeleton shape="list" rows={4} />}

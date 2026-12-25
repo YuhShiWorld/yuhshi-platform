@@ -1,0 +1,24 @@
+{
+ "version": 1,
+ "source": "Master Blueprint, Accessibility: \"simple mode with fewer choices\"; owner, 2026-12-25: \"Build everything in order\".",
+ "rule": "Simple mode is the person's own choice (Settings › Display) and never a lesser YuhShi: it leaves things out of a page, never away. Everything stays in Search, and a page that leaves something out offers Show everything. Safety, Report, Block, payments and settings are never left out.",
+ "home": {
+  "leavesOut": [
+   "drops",
+   "world",
+   "learn",
+   "market"
+  ],
+  "chips": false,
+  "what": "YuhHome keeps YuhYarns, your YuhTurn, YuhLive, Finish watching, YuhGlints, YuhVista, YuhSave and Meet someone now."
+ },
+ "world": {
+  "keeps": [
+   "atlas",
+   "lingo",
+   "events",
+   "discoveries"
+  ],
+  "what": "YuhWorld keeps YuhHop, these four and YuhPassport."
+ }
+}

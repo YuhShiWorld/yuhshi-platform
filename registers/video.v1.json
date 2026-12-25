@@ -393,7 +393,7 @@
     "why": "follows the creator's own Keep the sound choice"
    },
    {
-    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx, and the frames drawn for YuhStudio's suggested thumbnails, apps/app/src/thumbnail-frames.ts)",
+    "where": "hidden players that only read a video's length, frames or encode it (also the next videos loading ahead out of sight and the scrub picture's still frame, apps/app/src/video-ahead.tsx, and the frames drawn for YuhStudio's suggested thumbnails, apps/app/src/thumbnail-frames.ts, and the frames looked at so the mark steps aside from faces, apps/app/src/save/faces.ts)",
     "why": "nobody watches or hears them"
    }
   ],

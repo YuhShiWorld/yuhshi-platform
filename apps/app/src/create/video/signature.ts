@@ -30,6 +30,8 @@ export interface SignatureBox {
   block: { width: number; height: number };
   /** How long the video plays, without the closing card. */
   seconds: number;
+  /** Its places when it steps aside from faces (save/faces.ts); without them, the usual ones. */
+  places?: readonly Place[] | null;
 }
 
 export type Slot = { place: Place; start: number; end: number };
@@ -80,7 +82,7 @@ export function signaturePose(t: number, b: SignatureBox): Pose {
   let index = list.findIndex((s) => t < s.end);
   if (index < 0) index = list.length - 1;
   const slot = list[index]!;
-  const here = centre(slot.place, b);
+  const here = centre(b.places?.[index] ?? slot.place, b);
   const into = t - slot.start;
   let opacity = index === 0 ? Math.min(1, Math.max(0, into / fadeIn)) : into < gap ? 0 : Math.min(1, (into - gap) / fadeIn);
   // Fading out before the next place (never after the last one: the closing card follows).

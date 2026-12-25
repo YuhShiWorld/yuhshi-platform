@@ -11,7 +11,7 @@ import { notifications as N, type NotificationKind } from '@yuhshi/registers/not
 import type { AlertAction } from '@yuhshi/registers/push';
 import { borderWidth, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, IconButton, NewSpark, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
-import { openAd } from '../ads';
+import { openAd, openAds } from '../ads';
 import { AdTalk } from '../components/AdKinds';
 import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
@@ -153,6 +153,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'bank-asked') nav.open('profile.receipts');
     // An invitation into a YuhPass Fam is answered in Plans.
     else if (n.kind === 'family-invite') nav.open('profile.plans');
+    // A YuhPass someone gave you, or yours that wasn't used.
+    else if (n.kind === 'gift-pass' || n.kind === 'gift-pass-back') nav.open('profile.gift-pass');
     // YuhBusiness: an invitation is answered there, and a business handed to you opens there.
     else if (n.kind === 'org-invite' || n.kind === 'org-owner') nav.open('business.home');
     // YuhAds: an answer opens that ad, the money opens the home of the business's ads.
@@ -161,6 +163,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'ad-lead' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
     else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
+    // A second person for a big daily amount: YuhAds of that business, where the question stands.
+    else if (n.kind === 'ad-second') (n.subject.split(':')[1] ? openAds(nav, n.subject.split(':')[1]!) : nav.open('ads.home'));
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
     // A missed YuhGo, or one you said you'd call back: ＋ opens on Live with the YuhGo list, where Call is one tap away.
     else if (n.kind === 'missed-call' || n.kind === 'call-back') requestCreate('live', null, 'go');

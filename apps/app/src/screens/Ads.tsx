@@ -10,6 +10,7 @@ import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import { adProblem, adsOrg, dayWords, openAd, stateKey, usd, type AdsHome, type AdState, type AdView, type Campaign } from '../ads';
 import { PickCards } from '../components/AdParts';
+import { BringCampaign, SecondPart } from '../components/BringAds';
 import { orgToShow, type OrgLine } from '../business';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -97,10 +98,11 @@ export function Ads({ nav }: { nav: Navigate }) {
       {!list.length ? <Section><Row icon="add" title={w.t('ads.noneYet')} detail={w.t('ads.noneYetHint')} onPress={() => { setCamp(null); setSheet('campaign'); }} testID="ads-empty" /></Section> : (data.campaigns?.length ? data.campaigns : [null]).map((c) => {
         // Facebook's structure: each campaign with its goal and budget, then its ads.
         const mine = list.filter((a) => (c ? a.campaign?.id === c.id : true));
-        if (c && !mine.length && show !== 'all') return null;
+        if (c && !mine.length && (show !== 'all' || c.bring)) return null;
+        if (c?.bring) return <BringCampaign key={c.id} c={c} ads={mine} today={today()} nav={nav} orgId={data.orgId} onSettings={() => { setCamp(c); setSheet('campaign'); }} onChanged={() => void load()} />;
         return (
           <View key={c?.id ?? 'all'}>
-            {c ? <Padded><View style={{ gap: space.sm, paddingTop: space.md }} testID={`ads-campaign-${c.id}`}>
+            {c ? <Padded><View style={{ gap: space.sm, paddingVertical: space.md }} testID={`ads-campaign-${c.id}`}>
               <View style={{ gap: space.xxs }}>
                 <Text variant="heading.card" accessibilityRole="header">{isolate(c.name)}</Text>
                 <Text variant="meta.footnote" tone="secondary">{[w.t(`ads.goal.${c.goal}` as WordKey), c.dailyCents ? w.t('ads.campaignADay', { price: usd(w, c.dailyCents) }) : w.t('ads.campaignEach'), c.paused ? w.t('ads.state.paused') : null].filter(Boolean).join(' · ')}</Text>
@@ -118,6 +120,7 @@ export function Ads({ nav }: { nav: Navigate }) {
           </View>
         );
       })}
+      <SecondPart orgId={data.orgId} at={data} nav={nav} />
       <Padded>
         <Text variant="heading.section" accessibilityRole="header">{w.t('ads.whoSees')}</Text>
         <Card testID="ads-who">
@@ -270,7 +273,7 @@ function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; c
   const act = async (body: object | null) => {
     if (!camp) return;
     setBusy(body ? 'pause' : 'delete');
-    const r = body ? await session.api.put(`/v1/ads/campaigns/${camp.id}`, body) : await session.api.del(`/v1/ads/campaigns/${camp.id}`);
+    const r = body ? await session.api.put(`/v1/ads/campaigns/${camp.id}`, body) : await session.api.del(`/v1/ads/${camp.bring ? 'bring' : 'campaigns'}/${camp.id}`);
     setBusy(null);
     if (!r.ok) return setProblem({ message: adProblem(w, r)! });
     onDone(null);
@@ -283,11 +286,11 @@ function CampaignSheet({ data, camp, open, onClose, onDone }: { data: AdsHome; c
           <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSure(false)} testID="ads-campaign-delete-no" />
         </View>
       ) : <Button fullWidth label={w.t(camp ? 'ads.campaignSave' : 'ads.campaignMake')} disabled={!camp && !goal} loading={busy === 'save'} onPress={() => void go()} testID="ads-campaign-save" />}>
-      {sure ? <Text variant="body.primary">{w.t('ads.campaignDeleteSure')}</Text> : (
+      {sure ? <Text variant="body.primary">{w.t(camp?.bring ? 'bring.deleteSure' : 'ads.campaignDeleteSure')}</Text> : (
         <View style={{ gap: space.md }}>
           {camp ? <Text variant="body.secondary" tone="secondary">{w.t(`ads.goal.${camp.goal}` as WordKey)}</Text> : <PickCards<AdGoal> label={w.t('ads.goalTitle')} value={goal} onChange={setGoal} options={adGoals.map((g) => ({ value: g, label: w.t(`ads.goal.${g}` as WordKey), hint: w.t(`ads.goalHint.${g}` as WordKey) }))} testID="ads-campaign-goal" />}
           <TextField label={w.t('ads.campaignName')} value={name} onChangeText={setName} maxLength={R.limits.nameMax} {...(problem?.field === 'name' ? { error: problem.message } : {})} testID="ads-campaign-name" />
-          <TextField label={w.t('ads.campaignBudget')} hint={w.t('ads.campaignBudgetHint', { low: usd(w, data.leastDaily) })} value={daily} onChangeText={setDaily} keyboardType="decimal-pad" maxLength={8} {...(problem?.field === 'dailyCents' ? { error: problem.message } : {})} testID="ads-campaign-budget" />
+          <TextField label={w.t(camp?.bring ? 'bring.shared' : 'ads.campaignBudget')} hint={camp?.bring ? w.t('bring.sharedHint', { low: usd(w, data.leastDaily) }) : w.t('ads.campaignBudgetHint', { low: usd(w, data.leastDaily) })} value={daily} onChangeText={setDaily} keyboardType="decimal-pad" maxLength={8} {...(problem?.field === 'dailyCents' ? { error: problem.message } : {})} testID="ads-campaign-budget" />
           {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ads-campaign-problem" /> : null}
           {camp ? (
             <View>

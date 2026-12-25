@@ -1,3 +1,4 @@
+import { placesAroundFaces } from './faces';
 import type { EndKind } from '../create/video/paint';
 import { create } from '@yuhshi/registers';
 import { fitFor, partsFor, platforms, shapeSize, type Platform, type ShapeId } from '@yuhshi/registers/platforms';
@@ -48,7 +49,8 @@ export async function makeShareFiles(req: ShareOutRequest): Promise<{ files: Fil
     const res = await fetch(req.uri, { credentials: 'same-origin', ...(req.headers ? { headers: req.headers } : {}) });
     if (!res.ok) return { state: 'failed' };
     const { readOriginal, renderVideo } = await import('../create/video/encode');
-    const read = await readOriginal(await res.blob());
+    const blob = await res.blob();
+    const read = await readOriginal(blob);
     if (typeof read === 'string') return { state: read === 'unsupported' ? 'unsupported' : 'failed' };
     const info = read.info;
     const shape = req.platform.shape as ShapeId;
@@ -63,12 +65,14 @@ export async function makeShareFiles(req: ShareOutRequest): Promise<{ files: Fil
       const part = parts[i]!;
       const base = startVideoEdit(info.seconds);
       const edit = { ...base, parts: [{ id: `share${i}`, start: part.start, end: part.end }] };
+      // Only where the picture keeps its shape: cropped or set on a blur, its faces are somewhere else.
+      const places = req.lite || Math.abs(info.width / info.height - out.width / out.height) > 0.02 ? null : await placesAroundFaces(blob, part.end - part.start, () => false, part.start);
       const made = await renderVideo(read, edit, {
         lite: req.lite,
         out,
         layout,
         captions: burn ? { track: burn.tracks[0]!, bottom: platforms.safeZones[shape].bottom, offset: part.start } : null,
-        mark: { username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}) },
+        mark: { places, username: req.username, rtl: req.rtl, reduced, address: true, lite: req.lite, ...(parts.length > 1 ? { kind: 'bit' as EndKind } : req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}) },
         onProgress: (k) => req.onProgress?.((i + k) / parts.length),
       });
       if (typeof made === 'string') return { state: made === 'unsupported' ? 'unsupported' : 'failed' };

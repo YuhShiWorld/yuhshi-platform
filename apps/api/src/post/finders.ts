@@ -52,6 +52,7 @@ const finders: Partial<Record<EmailId, Find>> = {
   'appeal-received': async (db, a, b) => (await rows<{ id: string; user_id: string }>(db, 'SELECT id, appellant_id AS user_id FROM appeals WHERE created_at > $1 AND created_at <= $2', [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: {} })),
   'appeal-decided': async (db, a, b) => (await rows<{ id: string; user_id: string }>(db, 'SELECT id, appellant_id AS user_id FROM appeals WHERE decided_at > $1 AND decided_at <= $2', [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: {} })),
   'family-invite': async (db, a, b) => (await rows<{ id: string; user_id: string }>(db, "SELECT id, user_id FROM notifications WHERE kind = 'family-invite' AND at > $1 AND at <= $2", [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: {} })),
+  'gift-pass': async (db, a, b) => (await rows<{ id: string; user_id: string }>(db, "SELECT id, user_id FROM notifications WHERE kind = 'gift-pass' AND at > $1 AND at <= $2", [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: {} })),
   'app-moved': async (db, a, b) => (await rows<{ id: string; user_id: string; name: string }>(db, "SELECT n.id, n.user_id, s.name FROM notifications n JOIN store_apps s ON s.id = n.subject AND s.owner_id = n.user_id WHERE n.kind = 'app-answered' AND n.at > $1 AND n.at <= $2", [a, b])).map((r) => ({ key: r.id, user: r.user_id, said: { vars: { name: r.name } } })),
 };
 

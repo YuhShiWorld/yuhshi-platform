@@ -83,6 +83,31 @@
    "reason": "amounts"
   },
   {
+   "id": "bring-amount",
+   "where": "app: components/BringHost.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "bring-days",
+   "where": "app: components/BringHost.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "bring-where",
+   "where": "app: components/BringHost.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "bring-more-days",
+   "where": "app: components/BringAds.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ads-second",
+   "where": "app: components/BringAds.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "ad-states",
    "where": "app: screens/Ads.tsx",
    "reason": "steps"
@@ -292,6 +317,11 @@
    "where": "app: screens/Display.tsx",
    "reason": "own-first",
    "first": "['system']"
+  },
+  {
+   "id": "contrast",
+   "where": "app: screens/Display.tsx",
+   "reason": "pairs"
   },
   {
    "id": "lite",

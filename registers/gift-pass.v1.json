@@ -1,0 +1,12 @@
+{
+ "id": "gift-pass",
+ "version": 1,
+ "decided": "YuhAddon Gift Pass (owner, 2026-12-08: a YuhPass tier for someone else, at the receiver's country price; never renews). How it is given and used: session M5, 2026-12-25 (the owner said Go).",
+ "rule": "A YuhPass for a person who keeps up with you too. It never starts by itself: they choose Use it, later or No thank you. Unused after openDays, or not wanted, the money goes back to whoever paid. It never renews and no card of theirs is asked for. They are never told what it cost; the giver is never told which plan they have.",
+ "tiers": ["plus", "pro", "max"],
+ "periods": ["monthly", "yearly"],
+ "openDays": 90,
+ "takeBack": "The giver can take it back for as long as it hasn't been used, and gets all of the money back.",
+ "using": "The same plan adds its time after the time already paid. A smaller plan of their own becomes extra days of the new one, so nothing they paid for is lost. With a plan that already includes it, it waits.",
+ "never": ["codes or links that can be passed on or sold", "a reminder to give", "how much it cost", "a list anyone else sees"]
+}

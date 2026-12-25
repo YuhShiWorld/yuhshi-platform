@@ -31,7 +31,7 @@ export async function sendInPieces<T>(api: Api, format: string, file: Blob, onPr
     const part = file.slice(n * PIECES.pieceBytes, Math.min(file.size, (n + 1) * PIECES.pieceBytes));
     let last: ApiResult<{ n: number }> | null = null;
     for (let attempt = 0; attempt <= PIECES.retries; attempt++) {
-      last = await api.upload<{ n: number }>(`/v1/videos/uploads/pieces?format=${encodeURIComponent(format)}&set=${set}&n=${n}`, part, 'application/x-yuhshi-piece');
+      last = await api.upload<{ n: number }>(`/v1/videos/uploads/pieces?format=${encodeURIComponent(format)}&set=${set}&n=${n}&total=${file.size}`, part, 'application/x-yuhshi-piece');
       // Refused (too large, not allowed) is final; offline and server trouble are tried again.
       if (last.ok || last.kind === 'refused' || last.kind === 'signed-out') return last;
     }

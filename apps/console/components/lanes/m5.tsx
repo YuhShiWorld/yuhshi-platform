@@ -3,6 +3,7 @@ import { AdsView } from '../AdsView';
 import { BankClaimsView } from '../BankClaimsView';
 import { CampaignsView } from '../CampaignsView';
 import { CompanyPagesView } from '../CompanyPagesView';
+import { ControlView } from '../ControlView';
 import { PaymentsView } from '../PaymentsView';
 import { PayoutsView } from '../PayoutsView';
 import { ShopsView } from '../ShopsView';
@@ -24,4 +25,5 @@ export const m5: LaneTab[] = [
   { id: 'm5-payments', label: 'Payments', role: 'connections', area: 'Connections', show: (announce) => <PaymentsView announce={announce} /> },
   { id: 'm5-payouts', label: 'Payouts', role: 'connections', area: 'Connections', show: (announce) => <PayoutsView announce={announce} /> },
   { id: 'm5-switches', label: 'Switches', role: 'connections', area: 'Connections', show: (announce) => <SwitchesView announce={announce} /> },
+  { id: 'm5-control', label: 'YuhControl', role: 'control', area: 'Control', show: (announce) => <ControlView announce={announce} /> },
 ];

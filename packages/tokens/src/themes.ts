@@ -96,4 +96,31 @@ export const darkTheme: ColorTheme = {
   fusion: [fusion.indigo, fusion.violet, fusion.teal],
 };
 
+/**
+ * High contrast (Accessibility Blueprint; owner's list, 2026-12-25): the same theme with words, lines and coloured words at
+ * 7:1 or more, small ones included, and every edge plain to see. Fills, the logo and pictures keep their colours.
+ */
+const strong = {
+  light: { text: { primary: '#000000', secondary: '#2B2F40', muted: '#3A3F52', link: '#35269E' }, line: '#3A3F52', words: { human: '#0B4F47', pulse: '#8A2417', horizon: '#5E4006', orbit: '#1B4694', success: '#0B5426', error: '#8F1D1D', warning: '#5E4006', info: '#1B4694' } },
+  dark: { text: { primary: '#FFFFFF', secondary: '#E3E6F0', muted: '#CDD3E4', link: '#CBC4FF' }, line: '#CDD3E4', words: { human: '#7FEBDD', pulse: '#FFB4AA', horizon: '#FFD98A', orbit: '#B5D1FF', success: '#8FE8AD', error: '#FFB4B4', warning: '#FFD98A', info: '#B5D1FF' } },
+} as const;
+function highContrast(t: ColorTheme): ColorTheme {
+  const s = strong[t.name];
+  const role = <F extends Fill>(f: F, words: string): F => ({ ...f, text: words });
+  return {
+    ...t,
+    elevation: { card: 'none' },
+    border: { default: s.line, subtle: s.line, control: s.text.primary },
+    text: { ...s.text },
+    brand: role(t.brand, s.text.link),
+    connection: role(t.connection, s.words.human),
+    pulse: role(t.pulse, s.words.pulse),
+    horizon: role(t.horizon, s.words.horizon),
+    orbit: role(t.orbit, s.words.orbit),
+    state: { success: role(t.state.success, s.words.success), error: role(t.state.error, s.words.error), warning: role(t.state.warning, s.words.warning), info: role(t.state.info, s.words.info) },
+    selected: { ...t.selected, text: s.text.link, edge: s.text.link },
+  };
+}
+export const highContrastThemes = { light: highContrast(lightTheme), dark: highContrast(darkTheme) } as const;
+
 export const themes = { light: lightTheme, dark: darkTheme } as const;

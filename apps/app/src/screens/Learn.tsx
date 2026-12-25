@@ -3,6 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhCourse. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
+import { BringButton } from '../components/BringHost';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -295,6 +296,7 @@ export function LessonPage({ nav }: { nav: Navigate }) {
           <KeepUpUndo state={keep} testID="lesson-keep-undo" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {own ? <Button size="sm" variant="secondary" icon="edit" label={w.t('learn.editLesson')} onPress={() => editLesson(nav, l.id)} testID="lesson-edit" /> : null}
+            {own ? <BringButton kind="lesson" id={l.id} title={l.title ?? ''} /> : null}
             {/* A lesson of a paid course is kept by having the course, so lists hold only lessons with their own link. */}
             {own || l.access !== 'free' ? null : <Button size="sm" variant="secondary" icon="rail-save" label={w.t('video.rail.save')} onPress={() => setSheet('save')} testID="lesson-save" />}
             <Button size="sm" variant="secondary" icon="link" label={w.t('links.copy')} onPress={() => void copyAddress(l.link).then((ok) => setNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy')))} testID="lesson-link" />
@@ -648,6 +650,7 @@ export function CoursePage({ nav }: { nav: Navigate }) {
             )}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" variant="secondary" icon="edit" label={w.t('learn.editCourse')} onPress={() => editCourse(nav, c)} testID="course-edit" />
+              {c.status === 'open' ? <BringButton kind="course" id={c.id} title={c.title} /> : null}
               {c.status === 'open' ? <Button size="sm" variant="secondary" icon="lock" label={w.t('learn.closeCourse')} onPress={() => setSheet('close')} testID="course-close" /> : null}
               <Button size="sm" variant="secondary" icon="delete" label={w.t('learn.deleteCourse')} onPress={() => setSheet('delete')} testID="course-delete" />
             </View>

@@ -104,7 +104,10 @@ export const plans: Record<string, Plan> = {
   pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),
   pay_ways: del('user_id'), pay_renewals: del('user_id'), pay_payees: del('user_id'), pay_payee_tries: del('user_id', { notGiven: 'Only how often payout details were tried today.' }),
   pay_payouts: money('user_id', 'created_at'), pay_payout_looks: none('What staff did about a payout that needed a person.', ['by_id']), pay_identity: del('user_id'),
-  gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
+  // The staff page with growth, costs and safety
+  control_days: none('Totals for a day by country; nobody’s id.'), control_prices: none('A price staff wrote in.', ['by_id']), control_budgets: none('A budget staff wrote in.', ['by_id']), control_bills: none('A bill staff wrote in.', ['by_id', 'removed_by']), control_nets: none('Countries, not people.'),
+  control_use: del('user_id', { notGiven: 'How many characters were translated today; gone tomorrow.' }),
+  gift_passes: money(['giver_id', 'receiver_id'], 'at'), gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
   // YuhPartners (M5): without its row nothing more is counted for a partner; what was already added is a payment record.
@@ -116,7 +119,7 @@ export const plans: Record<string, Plan> = {
   shops: del('user_id'), shop_decisions: none('What staff decided about a shop’s words.', ['by_id']),
   // YuhAds (M5).
   ads: special('maker_id', 'Stopped at once and removed with their pictures (dropAds).'), ad_money: money('user_id', 'at'), ad_days: none('Totals of an ad.'), ad_shows: none('Made with a code of the ad’s own; gone the next day. An in-stream show keeps whose video it came in, for their share.', ['creator_id']), ad_reach: none('Counted with a code of the ad’s own, never an id.'), ad_done: none('Counted with a code of the ad’s own, never an id.'), ad_today: none('Which ad is the phrase of the day in a country today.'), ad_asks: del('asker_id', { others: ['answered_by'] }), ad_decisions: none('What staff decided about an ad.', ['by_id']),
-  ad_campaigns: none('A business’s campaign; goes with the business.'), ad_sets: none('Part of a business’s campaign.'), ad_cards: none('Part of an ad.'), ad_pictures: none('Part of an ad; its picture goes with it.'), ad_place_days: none('Totals of an ad by place.'),
+  ad_campaigns: none('A business’s campaign; goes with the business.'), ad_sets: none('Part of a business’s campaign.'), ad_cards: none('Part of an ad.'), ad_pictures: none('Part of an ad; its picture goes with it.'), ad_place_days: none('Totals of an ad by place.'), ad_area_days: none('Totals of an area; no person, country or topic.'), ad_second: none('A business’s own choice about its daily amount.', ['ok_by', 'ask_by']),
   ad_leads: del('user_id'), ad_ask_lines: none('Goes with its conversation.', ['user_id']), ad_saved: del('user_id'), ad_earnings: money('creator_id', 'month'),
   // YuhCampaign (M5).
   campaigns: special('maker_id', 'The business keeps its briefs; the owner looks after them (leaveCampaigns).'), campaign_places: shared('user_id', { why: 'The business keeps that they took part; their words are emptied (leaveCampaigns).' }), campaign_videos: none('Goes with its video.'), campaign_notes: shared('user_id', { why: 'The other side keeps the words.' }), campaign_decisions: none('What staff decided about a brief.', ['by_id']),

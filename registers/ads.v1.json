@@ -1161,5 +1161,97 @@
   "seeMenu",
   "contactUs",
   "download"
- ]
+ ],
+ "decidedBring": "One button for anything someone made (owner, 2026-12-25 16:14: approved in full; 16:23: in YuhShi's own style): one ad works over several formats with one shared amount; totals of how often each area could show an ad are kept, with nothing about a person; a second person for a big daily amount is a choice, off at the start; the button is free and no price changes.",
+ "bring": {
+  "rule": "Bring it to people: from something they made, a business's owner or admin makes one ad that takes every format that fits it. Its formats share one amount a day, are one ad to whoever sees them (hidden once, hidden everywhere; one limit a day for all of them; never bidding against each other) and each still passes every check on its own. It is paid only by taps, at the approved lowest price, never above bidTimes of it.",
+  "own": {
+   "listing": [
+    "listing"
+   ],
+   "event": [
+    "event"
+   ],
+   "lesson": [
+    "lesson"
+   ],
+   "course": [
+    "lesson"
+   ],
+   "app": [
+    "app"
+   ],
+   "service": [
+    "service"
+   ],
+   "experience": [
+    "experience"
+   ],
+   "video": [
+    "boost"
+   ],
+   "shop": [
+    "shop"
+   ]
+  },
+  "withPhoto": [
+   "photo",
+   "break",
+   "yarn",
+   "search"
+  ],
+  "photoThings": [
+   "listing",
+   "event",
+   "lesson",
+   "course",
+   "experience",
+   "app",
+   "service"
+  ],
+  "wordsMax": 90,
+  "days": [
+   7,
+   14,
+   30
+  ],
+  "amountTimes": [
+   1,
+   2,
+   4
+  ],
+  "bidTimes": 2,
+  "searchWords": 5,
+  "subjects": {
+   "listing": "art",
+   "event": "events",
+   "lesson": "education",
+   "course": "education",
+   "app": "software",
+   "service": "work",
+   "experience": "travel",
+   "video": "other",
+   "shop": "other"
+  },
+  "buttons": {
+   "listing": "shopNow",
+   "event": "book",
+   "lesson": "learnMore",
+   "course": "learnMore",
+   "app": "getApp",
+   "service": "learnMore",
+   "experience": "book"
+  }
+ },
+ "areas": {
+  "rule": "For each area and day YuhShi counts how often an ad could have shown there and how often one did: two numbers, with no person, country, language or topic. A business is told only about how many a day, rounded down to thousands, or that it is too early to say.",
+  "days": 7,
+  "keepDays": 35,
+  "slots": 16
+ },
+ "second": {
+  "rule": "A second person for a big daily amount: a choice of the business's owner, off at the start. While it is on, all the business's ads together use at most the chosen amount a day until another owner or admin says yes to more; nobody says yes to what they alone raised.",
+  "fromMin": 1000,
+  "fromMax": 5000000
+ }
 }

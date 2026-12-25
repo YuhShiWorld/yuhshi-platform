@@ -35,6 +35,7 @@ import { choosePlace } from '../world-bus';
 import { PREVIEW } from '../settings';
 import { useDayOn } from '../day';
 import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn, type ChipId } from '../home';
+import simple from '../../../../registers/simple.v1.json';
 import type { Navigate } from './Shell';
 
 /** A video as the rows show it (the viewer's Item; only what a card needs is read here). */
@@ -77,7 +78,7 @@ function openHere(country: string | null): boolean {
 }
 
 export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
-  const { w, session, snap, country, platform } = useApp();
+  const { w, session, snap, country, platform, prefs } = useApp();
   const { colors } = useTheme();
   const { edge } = useSpacing();
   const insets = useSafeAreaInsets();
@@ -105,7 +106,10 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
   const [round, setRound] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const newPerson = me ? isNewPerson({ joinedAt: me.joinedAt, keepUps: people ? people.length : null, now, teen: false }) : false;
-  const blocks = blocksFor({ newPerson, offline });
+  // Simple mode leaves rows out until Show everything is tapped, for this visit.
+  const [whole, setWhole] = useState(false);
+  const less = prefs.simple === true && !whole;
+  const blocks = blocksFor({ newPerson, offline, simple: less });
 
   // The clocks keep real time while YuhHome is on screen.
   useEffect(() => {
@@ -359,6 +363,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
             <Text variant="heading.section" align="center" accessibilityRole="header">{w.t('home.caught')}</Text>
             <Text variant="body.secondary" tone="secondary" align="center">{w.t('home.caughtBody')}</Text>
             {offline ? null : <View><Button size="sm" variant="secondary" label={w.t('home.newSet')} onPress={toTop} testID="home-new-set" /></View>}
+            {less ? <View><Button size="sm" variant="ghost" label={w.t('simple.all')} onPress={() => setWhole(true)} testID="home-show-all" /></View> : null}
           </View>
         );
       default:
@@ -386,7 +391,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
           <HomeTop nav={nav} />
         </View>
         <View onLayout={(e) => setChipsH(Math.round(e.nativeEvent.layout.height))}>
-          <Chips chip={chip} onChip={(c) => setChip(c)} country={ownCountry} />
+          {less && !simple.home.chips ? null : <Chips chip={chip} onChip={(c) => setChip(c)} country={ownCountry} />}
         </View>
         {offline ? (
           <View accessibilityRole="alert" style={{ paddingHorizontal: edge, paddingVertical: space.sm, backgroundColor: colors.background.secondary }} testID="home-offline">
