@@ -36,7 +36,9 @@ for (const [script, { font }] of Object.entries(scripts)) {
     const kept = file.replace('.woff2', `.${createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 16)}.woff2`);
     // Shown only if it is there at once; otherwise the device's own font stays for this visit, so words never jump.
     const range = get('unicode-range');
-    css += `@font-face{font-family:'${script === 'latin' ? 'Noto Sans' : font}';font-style:normal;font-display:optional;font-weight:${get('font-weight')};src:url(${kept}) format('woff2')${range ? `;unicode-range:${range.replaceAll(' ', '')}` : ''}}\n`;
+    // Lines are as tall as Figtree's in every script (its own ascent and descent), so a line keeps its height in every
+    // language. Noto's taller lines made Firefox count one-line labels in Arabic as cut off.
+    css += `@font-face{font-family:'${script === 'latin' ? 'Noto Sans' : font}';font-style:normal;font-display:optional;ascent-override:95%;descent-override:25%;line-gap-override:0%;font-weight:${get('font-weight')};src:url(${kept}) format('woff2')${range ? `;unicode-range:${range.replaceAll(' ', '')}` : ''}}\n`;
     for (const o of outs) copyFileSync(path, join(o, kept));
     files++;
   }

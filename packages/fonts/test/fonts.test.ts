@@ -23,6 +23,8 @@ describe('YuhShi’s own fonts for every script', () => {
       const css = readFileSync(join(out, 'fonts', f), 'utf8');
       expect(css).not.toMatch(/-latin-(wght|400)/);
       expect(css.match(/font-display:optional/g)?.length).toBe(css.match(/@font-face/g)?.length);
+      // Lines as tall as Figtree's in every script.
+      expect(css.match(/ascent-override:95%;descent-override:25%;line-gap-override:0%/g)?.length).toBe(css.match(/@font-face/g)?.length);
       for (const [, file] of css.matchAll(/url\(([^)]+)\)/g)) {
         expect(file).toMatch(/\.[0-9a-f]{16}\.woff2$/);
         expect(existsSync(join(out, 'fonts', file!)), file).toBe(true);
