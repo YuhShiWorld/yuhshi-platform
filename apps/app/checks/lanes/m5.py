@@ -473,6 +473,8 @@ def answer(api, method, path, req):
         r = extra.answer(st, method, path, req)
         if r:
             return r
+    if st[len(br.C):] in br.ON and st.startswith(br.C):
+        return br.elsewhere(api, st, method, path, req)
     if st.startswith(br.C):
         r = br.said(st, method, path)
         return r if r else said('m5-tickets-host', method, path)

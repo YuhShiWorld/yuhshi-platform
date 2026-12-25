@@ -10,7 +10,10 @@ ADS = '/profile/business/ads'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 SHEET = ['-button', '-sheet', '-sheet-foot', '-other', '-photo', '-photo-foot', '-refused', '-going', '-nobody', '-many', '-failed', '-done', '-done-money', '-done-second']
 HOME = ['-home', '-formats', '-days', '-settings', '-second', '-second-set', '-second-alone', '-over', '-asks', '-asked']
-STATES = [(C + n, EVENT, True, C + n) for n in SHEET] + [(C + n, ADS, True, C + n) for n in HOME]
+# The button where it stands on each other thing of your own: another state's screen, answered as if it were yours.
+ON = {'-on-item': ('m3-item', '/market', 'mine'), '-on-app': ('m3-store-app', '/market', 'mine'), '-on-service': ('m3-work-service', '/work', 'mine'), '-on-course': ('m4-course-mine', '/home/lessons', 'open'),
+      '-on-shop': ('m5-shop', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', 'mine')}
+STATES = [(C + n, EVENT, True, C + n) for n in SHEET] + [(C + n, ADS, True, C + n) for n in HOME] + [(C + n, p, True, C + n) for n, (_of, p, _how) in ON.items()]
 
 TITLE = 'Jollof rice cook-along for families, its many cousins and the friendly arguments'
 BUSINESS = 'Okafor and Daughters Textile Studio'
@@ -43,6 +46,27 @@ def home(st):
     return {**h, 'ads': ads + h['ads'], 'campaigns': [camp] + h['campaigns']}
 
 
+def yours(x, how, top=True):
+    if isinstance(x, list):
+        return [yours(y, how, False) for y in x]
+    if not isinstance(x, dict):
+        return x
+    x = {k: yours(v, how, False) for k, v in x.items()}
+    if how == 'mine' and 'mine' in x:
+        x['mine'] = True
+    if how == 'open' and 'lessons' in x and 'status' in x:
+        x['status'] = 'open'
+    return x
+
+
+def elsewhere(api, st, method, path, req):
+    from types import SimpleNamespace
+    from . import m3, m4, m5
+    of, _p, how = ON[st[len(C):]]
+    r = {'m3': m3, 'm4': m4, 'm5': m5}[of[:2]].answer(SimpleNamespace(**{**vars(api), 'setup': of}), method, path, req)
+    return (r[0], yours(r[1], how), *r[2:]) if r and method == 'GET' else r
+
+
 def said(st, method, path):
     if path == '/v1/orgs':
         one = {'id': 'org_1', 'name': BUSINESS, 'role': 'owner', 'asked': False, 'owner': {'userId': 'usr_1', 'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'country': 'GH'}}
@@ -69,6 +93,12 @@ def said(st, method, path):
 def prepare(page, setup):
     tid = page.get_by_test_id
     s = setup[len(C):]
+    if s in ON:
+        from . import m3, m4, m5
+        {'m3': m3, 'm4': m4, 'm5': m5}[ON[s][0][:2]].prepare(page, ON[s][0])
+        tid('bring').first.wait_for()
+        tid('bring').first.scroll_into_view_if_needed()
+        return page.wait_for_timeout(500)
     foot = lambda x: tid(x).scroll_into_view_if_needed()
     if s in SHEET:
         tid('bring').wait_for()

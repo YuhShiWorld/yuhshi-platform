@@ -206,7 +206,9 @@ class FakeApi:
             today = time.strftime('%Y-%m-%d', time.gmtime())
             return body(status, json.loads(json.dumps(said).replace('2027-10-09', today).replace('"year": 2027', f'"year": {today[:4]}')))
         # NOTICE's own states answer first: they stand on screens of M1.
-        for lane in [LANES[-1], *LANES[:-1]]:
+        # So do M5's pictures of the one button, which stand on screens of M3 and M4.
+        first = [LANES[4]] if (getattr(self, 'setup', None) or '').startswith('m5-bring-on-') else []
+        for lane in [*first, LANES[-1], *LANES[:-1]]:
             said = lane.answer(self, req.method, path, req)
             if said is not None:
                 return body(*said)
