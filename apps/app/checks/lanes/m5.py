@@ -20,6 +20,21 @@ ADS = '/profile/business/ads'
 EVENT = '/world/events/event?id=yev_01JDX4Q2M8N5P6R7S8T9V0W1Y2'
 # The checkout (registers/billing.v1.json): one state for each thing it can say.
 STATES = [
+    # YuhPartners (registers/yuhpartners.v1.json).
+    ('m5-partner', '/partners', True, 'm5-partner'),
+    ('m5-partner-ways', '/partners', True, 'm5-partner-ways'),
+    ('m5-partner-waiting', '/partners', True, 'm5-partner-waiting'),
+    ('m5-partner-no', '/partners', True, 'm5-partner-no'),
+    ('m5-partner-paused', '/partners', True, 'm5-partner-paused'),
+    ('m5-partner-age', '/partners', True, 'm5-partner-age'),
+    ('m5-partner-ask', '/partners', True, 'm5-partner-ask'),
+    ('m5-partner-ask-business', '/partners', True, 'm5-partner-ask-business'),
+    ('m5-partner-ask-no', '/partners', True, 'm5-partner-ask-no'),
+    ('m5-partner-leave', '/partners', True, 'm5-partner-leave'),
+    ('m5-partner-offline', '/partners', True, 'm5-partner-offline'),
+    ('m5-partner-share', '/partners', True, 'm5-partner-share'),
+    ('m5-through-plans', '/profile/plans', True, 'm5-through-plans'),
+    ('m5-through-team', '/profile/business/team', True, 'm5-through-team'),
     # Shops (registers/shops.v1.json).
     ('m5-shop', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop'),
     ('m5-shop-foot', '/market/shop?id=usr_01JD3Z8K7Q2M4N5P6R7S8T9VB2', True, 'm5-shop-foot'),
@@ -488,9 +503,33 @@ def shop(st, method, path):
     return None
 
 
+def partners(st):
+    place = lambda programme, state, **more: {'id': f'ptr_{programme}', 'programme': programme, 'state': state, 'reason': None, 'note': None, 'words': 'I teach English online to about 40 adults and write a blog for them.', 'business': None, 'percent': {'affiliate': 25, 'reseller': 20, 'integration': 0}[programme], 'link': None, 'paying': None, **more}
+    link = 'https://yuhshi.com/partner/k7fq2m9x'
+    places = {
+        'm5-partner': [place('affiliate', 'in', link=link, paying=37), place('reseller', 'in', link='https://yuhshi.com/partner/r4tw8hzn', business='Okafor and Daughters Textile Studio')],
+        'm5-partner-leave': [place('affiliate', 'in', link=link)], 'm5-partner-share': [place('affiliate', 'in', link=link, paying=5)],
+        'm5-partner-waiting': [place('affiliate', 'waiting')],
+        'm5-partner-no': [place('affiliate', 'declined', reason='unclear', note='Tell us which site it is, and we will look again.'), place('integration', 'in', note='Thank you. Esi from YuhShi will write to you in YuhSupport about the first tour.')],
+        'm5-partner-paused': [place('affiliate', 'paused', reason='misleading', note='Your page says YuhPass is free. Please change it.'), place('reseller', 'ended', reason='spam')],
+    }.get(st, [])
+    months = [{'month': '2026-12', 'usdMinor': 18430}, {'month': '2026-11', 'usdMinor': 9215}] if st == 'm5-partner' else []
+    businesses = [{'id': 'org_1', 'name': 'Okafor and Daughters Textile Studio'}, {'id': 'org_2', 'name': 'Accra Sounds'}] if st == 'm5-partner-ask-business' else []
+    return {'ok': True, 'ageChecked': st != 'm5-partner-age', 'places': places, 'months': months, 'businesses': businesses}
+
+
 def said(st, method, path):
     if not st.startswith('m5-'):
         return None
+    if path.startswith('/v1/partners/through'):
+        x = {'m5-through-plans': {'name': 'Amara Ngozi Adaeze Okafor-Eze', 'programme': 'affiliate', 'percent': 25, 'until': '2027-03-01T10:00:00.000Z', 'paid': False}, 'm5-through-team': {'name': 'Kwame and Partners Communications Agency', 'programme': 'reseller', 'percent': 20, 'until': None, 'paid': True}}.get(st)
+        return 200, {'ok': True, 'through': x}
+    if path == '/v1/partners':
+        if st == 'm5-partner-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t answer just now.'}
+        if method == 'POST':
+            return 400, {'ok': False, 'code': 'invalid', 'field': 'words', 'message': 'Tell us a little more, so a person can answer you.'}
+        return 200, partners(st)
     if st.startswith('m5-shop'):
         r = shop(st, method, path)
         if r:
@@ -799,7 +838,37 @@ def shop_page(page, setup):
     page.wait_for_timeout(400)
 
 
+def partner_page(page, setup):
+    if setup.startswith('m5-through'):
+        page.get_by_test_id('came-through').wait_for()
+        page.get_by_test_id('came-through').scroll_into_view_if_needed()
+        return page.wait_for_timeout(300)
+    page.get_by_test_id({'m5-partner-age': 'partners-age', 'm5-partner-offline': 'partners-problem', 'm5-partner': 'partners-share', 'm5-partner-share': 'partners-share', 'm5-partner-leave': 'partners-share', 'm5-partner-waiting': 'partners-state-affiliate', 'm5-partner-no': 'partners-note', 'm5-partner-paused': 'partners-note'}.get(setup, 'partners-affiliate')).first.wait_for()
+    if setup.startswith('m5-partner-ask'):
+        page.get_by_test_id('partners-ask-affiliate' if setup == 'm5-partner-ask-no' else 'partners-ask-reseller').click()
+        if setup == 'm5-partner-ask-no':
+            page.get_by_test_id('partners-words').fill('My blog')
+            # The keyboard's room is given back before the box is ticked.
+            page.keyboard.press('Tab')
+            page.wait_for_timeout(500)
+            page.get_by_test_id('partners-rules').click()
+            page.get_by_test_id('partners-send').click()
+            page.get_by_text('Tell us a little more').wait_for()
+        else:
+            page.get_by_test_id('partners-words' if setup == 'm5-partner-ask-business' else 'partners-to-business').wait_for()
+    if setup == 'm5-partner-leave':
+        page.get_by_test_id('partners-leave-affiliate').click()
+        page.get_by_test_id('partners-leave-sure').wait_for()
+    if setup == 'm5-partner-share':
+        page.evaluate("() => { delete Navigator.prototype.share; Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }); }")
+        page.get_by_test_id('partners-share').click()
+        page.get_by_test_id('partners-copied').wait_for()
+    page.wait_for_timeout(500)
+
+
 def prepare(page, setup):
+    if setup.startswith(('m5-partner', 'm5-through')):
+        return partner_page(page, setup)
     if setup == 'm4-learn-ads':
         setup = 'm5-slot-learn'
     if setup.startswith(ins.C):

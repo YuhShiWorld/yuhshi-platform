@@ -921,4 +921,73 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_021_yuhpartners',
+    sql: `
+      -- YuhPartners: who asked to be one, for which programme, and what a person at YuhShi said.
+      CREATE TABLE partners (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        programme text NOT NULL CHECK (programme IN ('affiliate', 'reseller', 'integration')),
+        org_id text,
+        code text NOT NULL UNIQUE,
+        words text NOT NULL,
+        state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'in', 'declined', 'paused', 'ended')),
+        reason text,
+        note text,
+        rules_at timestamptz NOT NULL,
+        sent_at timestamptz NOT NULL,
+        decided_at timestamptz,
+        updated_at timestamptz NOT NULL,
+        UNIQUE (user_id, programme)
+      );
+      CREATE INDEX partners_waiting ON partners (sent_at) WHERE state = 'waiting';
+      -- The link someone chose to come through, until their first payment or its last day.
+      CREATE TABLE partner_links (
+        user_id text PRIMARY KEY REFERENCES users (id),
+        place_id text NOT NULL,
+        opened_at timestamptz NOT NULL
+      );
+      CREATE INDEX partner_links_partner ON partner_links (place_id);
+      -- Whose payments count for whom, from the first one: a person's YuhPass, or a business. until: null for as long as they stay.
+      CREATE TABLE partner_customers (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        user_id text UNIQUE REFERENCES users (id),
+        org_id text UNIQUE,
+        place_id text NOT NULL,
+        first_at timestamptz NOT NULL,
+        until timestamptz,
+        ended_at timestamptz,
+        CHECK ((user_id IS NULL) <> (org_id IS NULL))
+      );
+      CREATE INDEX partner_customers_partner ON partner_customers (place_id);
+      -- A share of one payment. A payment for ads has one for each month something of it was used.
+      CREATE TABLE partner_shares (
+        order_id text NOT NULL REFERENCES pay_orders (id),
+        part text NOT NULL,
+        place_id text NOT NULL,
+        user_id text NOT NULL REFERENCES users (id),
+        base_minor integer NOT NULL CHECK (base_minor > 0),
+        amount_minor integer NOT NULL CHECK (amount_minor >= 0),
+        state text NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'added', 'dropped')),
+        due_at timestamptz NOT NULL,
+        added_at timestamptz,
+        PRIMARY KEY (order_id, part)
+      );
+      CREATE INDEX partner_shares_due ON partner_shares (due_at) WHERE state = 'waiting';
+      CREATE INDEX partner_shares_partner ON partner_shares (place_id, added_at);
+      CREATE TABLE partner_decisions (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        place_id text NOT NULL,
+        did text NOT NULL,
+        reason text,
+        by_id text,
+        at timestamptz NOT NULL
+      );
+      -- One payment can give one person several parts: a partner's share for each month of an advertiser's money.
+      ALTER TABLE pay_seller_credits ADD COLUMN part text NOT NULL DEFAULT '';
+      ALTER TABLE pay_seller_credits DROP CONSTRAINT pay_seller_credits_pkey;
+      ALTER TABLE pay_seller_credits ADD PRIMARY KEY (order_id, user_id, part);
+    `,
+  },
 ];

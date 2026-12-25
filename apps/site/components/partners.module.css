@@ -1,0 +1,4 @@
+/* YuhPartners on yuhshi.com, on top of learn.module.css's one column. */
+.ways { list-style: none; padding: 0; display: grid; gap: var(--yh-page-stack-gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
+.ways > li { min-width: 0; display: grid; gap: var(--yh-space-sm); }
+.share { font-size: var(--yh-type-heading-section-size); line-height: 1.3; font-weight: 700; }

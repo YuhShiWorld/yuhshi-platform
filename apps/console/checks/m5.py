@@ -1,4 +1,4 @@
-"""Console screen checks of build session M5's Shops tab (registers/shops.v1.json), like m4.py: l20.py holds the rest.
+"""Console screen checks of build session M5's Shops and YuhPartners tabs (registers/shops.v1.json, yuhpartners.v1.json), like m4.py: l20.py holds the rest.
 
     (cd apps/console && npx next start -p 3199 &)
     CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m5.py [out-dir]
@@ -20,11 +20,18 @@ DESK = {'ok': True, 'reasons': ['misleading', 'contact', 'not-theirs', 'unkind',
     ITEM, {**ITEM, 'code': 'r4tw8hzn', 'state': 'listed', 'onSite': True, 'words': {**W, 'name': 'Accra Sounds'}, 'owner': 'kofi.sounds', 'reports': [{'reason': 'scam', 'note': 'This name belongs to a studio in Osu.'}]},
     {**ITEM, 'code': 'x3ad6pqe', 'before': {**W, 'name': 'Esi draws'}, 'owner': 'esi.owusu', 'canAct': False}],
     'steps': [{'code': 'w5nk9tdq', 'did': 'take-down', 'reason': 'not-theirs', 'by': 'esi.owusu', 'at': '2026-12-23T10:00:00.000Z'}, {'code': 'w5nk9tdq', 'did': 'approve', 'reason': None, 'by': 'kofi.boateng', 'at': '2026-12-22T10:00:00.000Z'}]}
+ASK = {'id': 'ptr_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'at': '2026-12-24T08:00:00.000Z', 'programme': 'affiliate', 'state': 'waiting', 'words': 'I teach English online to about 40 adults and write a blog for them: https://amara-teaches.example/blog. I would tell them where they can practise with real people.', 'sentAt': '2026-12-24T08:00:00.000Z', 'person': 'amara.ngozi.ada.okafor.eze', 'country': 'NG', 'business': None, 'paying': 0, 'addedMinor': 0, 'canAct': True}
+PARTNERS = {'ok': True, 'reasons': ['rules', 'misleading', 'spam', 'unclear', 'not-now'], 'items': [
+    ASK, {**ASK, 'id': 'ptr_2', 'programme': 'integration', 'words': 'Our museum in Oaxaca would like to hold live tours on YuhShi each month.', 'person': 'museo.textil', 'country': 'MX'}, {**ASK, 'id': 'ptr_3', 'person': 'esi.owusu', 'canAct': False},
+    {**ASK, 'id': 'ptr_4', 'state': 'in', 'programme': 'reseller', 'business': 'Kwame and Partners Agency', 'person': 'kwame.partners', 'country': 'GH', 'paying': 12, 'addedMinor': 48250}, {**ASK, 'id': 'ptr_5', 'state': 'paused', 'person': 'kofi.sounds', 'country': 'GH', 'paying': 3, 'addedMinor': 747}],
+    'steps': [{'id': 'ptr_5', 'did': 'pause', 'reason': 'misleading', 'by': 'esi.owusu', 'at': '2026-12-23T10:00:00.000Z'}, {'id': 'ptr_4', 'did': 'approve', 'reason': None, 'by': 'kofi.boateng', 'at': '2026-12-22T10:00:00.000Z'}]}
+TABS = {'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('waiting', 'empty', 'error'):
+        for tab, state in [(t, s) for t in TABS for s in ('waiting', 'empty', 'error')]:
+            base, full = TABS[tab]
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -34,15 +41,15 @@ with sync_playwright() as p:
                 url = request.url
                 if 'whoami' in url:
                     data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']}
-                elif url.endswith('/internal/v1/shops'):
-                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else DESK if state == 'waiting' else {**DESK, 'items': [], 'steps': []}
+                elif url.endswith(f'/internal/v1/{base}'):
+                    data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else full if state == 'waiting' else {**full, 'items': [], 'steps': []}
                 else:
                     data = {'ok': True, 'items': [], 'videos': [], 'connectors': [], 'waiting': []}
                 route.fulfill(status=503 if data['ok'] is False else 200, content_type='application/json', body=json.dumps(data))
 
             page.route('**/internal/v1/**', handle)
             page.goto(BASE)
-            page.get_by_role('tab', name='Shops', exact=True).click()
+            page.get_by_role('tab', name=tab, exact=True).click()
             page.wait_for_timeout(500)
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
@@ -52,7 +59,7 @@ with sync_playwright() as p:
                 page.locator('p.error').wait_for()
                 for s in page.locator('summary').all():
                     s.click()
-            name = f'shops-{state}-{width}-{scheme}-{d}-x{zoom}'
+            name = f'{base}-{state}-{width}-{scheme}-{d}-x{zoom}'
             found += page.evaluate(CHECK)
             page.screenshot(path=f'{OUT}/{name}.png', full_page=True)
             if found:

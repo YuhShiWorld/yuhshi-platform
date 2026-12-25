@@ -278,6 +278,16 @@
    "what": "A survey of your business was checked, or is finished"
   },
   {
+   "id": "partner-answered",
+   "default": true,
+   "what": "A person answered what you asked YuhPartners, or your place in it changed"
+  },
+  {
+   "id": "partner-share",
+   "default": true,
+   "what": "Your YuhPartners shares of last month were added"
+  },
+  {
    "id": "shop-answered",
    "default": true,
    "what": "A person checked the words of your shop"

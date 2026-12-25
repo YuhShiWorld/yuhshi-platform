@@ -26,12 +26,16 @@ import { insightsModule } from '../modules/insights';
 import { surveysModule } from '../modules/surveys';
 import { sweepInsights } from '../insights';
 import { sweepSurveys } from '../surveys';
+import { yuhpartnersModule } from '../modules/yuhpartners';
+import { sweepShares } from '../partner-shares';
 import { shopsModule } from '../modules/shops';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule],
   jobs: [
+    // YuhPartners: a month's shares, once each payment is old enough; nothing to do on most hours.
+    { name: 'partner-shares', every: 60 * 60_000, run: sweepShares },
     // Exchange rates, asked of the payment partners twice a day; looked at every hour so a missed one is caught up.
     { name: 'pay-rates', every: 60 * 60_000, run: refreshRates },
     // Payments finished after the app was closed, asked of the partner every minute.
