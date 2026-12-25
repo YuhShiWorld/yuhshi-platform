@@ -15,7 +15,7 @@ export default async function Issue({ params }: { params: Promise<{ lang: string
   if (r?.status === 404) notFound();
   const issue = r?.data;
   return (
-    <PublicPage pageId="yuhletter" lang={lang} title={issue ? `YuhLetter, ${dateOf(issue.at, lang)}` : 'YuhLetter'}>
+    <PublicPage pageId="yuhletter" lang={lang} title={issue ? `YuhLetter, ${dateOf(issue.at, lang)}` : 'YuhLetter'} inside={!!issue}>
       {!issue ? <p className="notice" role="status">{NOT_NOW}</p> : (
         <>
           {issue.note ? <div className="notice"><strong>From YuhShi</strong><p className="letter-note">{issue.note}</p></div> : null}

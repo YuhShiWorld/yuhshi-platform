@@ -176,3 +176,6 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 .blog-short { margin: 0; padding: var(--yh-notice-padding-block) var(--yh-notice-padding-inline-fluid); border-radius: var(--yh-notice-radius); background: var(--yh-background-secondary); }
 .blog-pages { display: flex; flex-wrap: wrap; gap: var(--yh-space-md); justify-content: space-between; }
 @media print { .top, .foot, .blog-listen, .blog-chips, .blog-pages, .skip { display: none; } .blog-words a::after { content: " (" attr(href) ")"; } }
+
+/* A long name in a title stays whole on a 360 px phone at 200% text. */
+@media (max-width: 200px) { main h1 { font-size: var(--yh-type-heading-section-size); } }

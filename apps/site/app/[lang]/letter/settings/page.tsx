@@ -27,7 +27,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
     </>
   );
   return (
-    <PublicPage pageId="yuhletter" lang={lang} title={stop ? 'Stop YuhLetter' : 'Your YuhLetter'}>
+    <PublicPage pageId="yuhletter" lang={lang} title={stop ? 'Stop YuhLetter' : 'Your YuhLetter'} inside>
       {problem ? <p className="error" role="alert">{problem}</p> : null}
       {done === 'stopped' || !key || mine?.status === 404 ? gone : !start?.data || !mine?.data ? (
         <p className="notice" role="status">{NOT_NOW}</p>

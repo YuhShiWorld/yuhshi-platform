@@ -97,7 +97,7 @@ export async function ShopItem({ kind, lang, code }: { kind: ShopKind; lang: str
   const x = r?.data?.thing;
   if (!x || r?.data?.private)
     return (
-      <PublicPage pageId={t.page} className={PAGE} lang={lang} title={`A ${t.one}`}>
+      <PublicPage pageId={t.page} className={PAGE} lang={lang} title={`A ${t.one}`} inside>
         <div className={page.page}>
           <p className="notice" role="status">{r?.data ? `This ${t.one} isn’t open to everyone right now.` : `This ${t.one} can’t be reached right now. Try again in a moment.`}</p>
           {r?.data ? <div className="row"><a className="button primary" href={inApp(kind)}>Open YuhShi</a></div> : null}
@@ -108,7 +108,7 @@ export async function ShopItem({ kind, lang, code }: { kind: ShopKind; lang: str
   const url = `${ORIGIN}/${lang}${x.path}`;
   const rows = details(kind, x, lang);
   return (
-    <PublicPage pageId={t.page} className={PAGE} lang={lang} title={x.title}>
+    <PublicPage pageId={t.page} className={PAGE} lang={lang} title={x.title} inside>
       <div className={page.page}>
         {kind === 'app' && x.icon ? <img className={s.icon} src={pictureOf(kind, code, x.icon)} alt="" /> : null}
         <div className={`${page.group} ${page.links}`}>

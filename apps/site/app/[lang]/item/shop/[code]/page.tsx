@@ -57,7 +57,7 @@ export default async function ShopPage({ params }: Props) {
   ].filter(Boolean);
   const missing = Object.values(t).some((x) => x === null);
   return (
-    <PublicPage pageId="yuhmarket" className={PAGE} lang={lang} title={s.name}>
+    <PublicPage pageId="yuhmarket" className={PAGE} lang={lang} title={s.name} inside>
       <div className={page.page}>
         <div className={`${page.group} ${page.links}`}>
           {s.line ? <p className="lead" dir="auto">{s.line}</p> : null}

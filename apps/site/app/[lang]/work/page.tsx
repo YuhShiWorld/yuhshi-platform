@@ -19,7 +19,7 @@ export default async function WorkShelf({ params, searchParams }: { params: Prom
   const r = await shopList('work', undefined, chosen);
   const title = chosen ? categoryLabel('work', chosen) : undefined;
   return (
-    <PublicPage pageId="yuhwork" className={PAGE} lang={lang} title={title ?? 'YuhWork'}>
+    <PublicPage pageId="yuhwork" className={PAGE} lang={lang} title={title ?? 'YuhWork'} inside={!!title}>
       <ShopList kind="work" lang={lang} list={r?.data?.items ?? null} title={title} chosen={chosen} />
     </PublicPage>
   );

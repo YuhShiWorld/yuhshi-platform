@@ -12,6 +12,7 @@
   "yuhsupport": "home",
   "yuhfaq": "yuhsupport",
   "yuhcheck": "home",
+  "countries": "home",
   "open-source": "home",
   "yuhletter": "home",
   "yuhevents": "home",
@@ -54,6 +55,9 @@
   },
   "yuhfaq": {
    "en": "Help centre"
+  },
+  "countries": {
+   "en": "Countries and territories"
   },
   "yuhcheck": {
    "en": "YuhCheck"

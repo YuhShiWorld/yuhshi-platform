@@ -24,7 +24,5 @@
 form.pledge:has(#support-topic) .field { min-width: 0; }
 #support-topic, #support-email { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .support-who > div { min-width: 0; }
-/* The name stays whole on a 360 px phone at 200% text. */
-@media (max-width: 200px) { main h1 { font-size: var(--yh-type-heading-section-size); } }
 /* YuhLive Support's lines between the messages (registers/support.v1.json changes). */
 .support-thread li.support-line { max-width: 92%; justify-self: center; padding: 0; border: 0; background: none; text-align: center; text-wrap: balance; color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); }

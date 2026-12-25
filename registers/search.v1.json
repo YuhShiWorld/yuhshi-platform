@@ -119,6 +119,19 @@
     }
    }
   },
+  "countries": {
+   "index": true,
+   "structuredData": [
+    "Organization",
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "Countries and territories: all 248 on YuhShi",
+     "description": "Every country and territory, from Afghanistan to Zimbabwe: the languages people speak, the time there now, and what they share on YuhShi."
+    }
+   }
+  },
   "yuhcheck": {
    "index": true,
    "structuredData": [

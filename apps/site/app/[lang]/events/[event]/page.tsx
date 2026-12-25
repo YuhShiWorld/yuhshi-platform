@@ -35,7 +35,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
   const r = await load(event);
   if (r?.status === 410) {
     return (
-      <PublicPage pageId="yuhevents" lang={lang} title="This event was cancelled">
+      <PublicPage pageId="yuhevents" lang={lang} title="This event was cancelled" inside>
         <p className="notice" role="status">The host cancelled this event. <a href={`/${lang}/events`}>See other events</a>.</p>
       </PublicPage>
     );
@@ -69,7 +69,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
     url,
   };
   return (
-    <PublicPage pageId="yuhevents" lang={lang} title={e.title}>
+    <PublicPage pageId="yuhevents" lang={lang} title={e.title} inside>
       <div className="blog stack">
         {e.live ? <p className="notice" role="status"><strong>Live now.</strong> Open it in YuhShi to join.</p> : e.ended ? <p className="notice" role="status">This event has ended.</p> : null}
         <p className="lead"><LocalTime iso={e.startsAt} minutes={e.minutes} lang={lang} /></p>

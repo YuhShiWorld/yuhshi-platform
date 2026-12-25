@@ -29,7 +29,7 @@ export default async function CoursePublicPage({ params }: Props) {
   if (!c || r?.data?.private) return <Closed lang={lang} kind="course" why={r?.data ? 'private' : 'unreachable'} open={inApp('course')} />;
   const url = `${ORIGIN}/${lang}${c.path}`;
   return (
-    <PublicPage pageId="courses" className={PAGE} lang={lang} title={c.title ?? 'A YuhCourse'}>
+    <PublicPage pageId="courses" className={PAGE} lang={lang} title={c.title ?? 'A YuhCourse'} inside>
       <div className={s.page}>
         <div className={`${s.group} ${s.links}`}>
           <Facts x={c} lang={lang} />

@@ -5,6 +5,7 @@ import { eventList, eventPath } from '../lib/events';
 import { courseList, lessonList } from '../lib/learn';
 import { sellerShops } from '../lib/seller';
 import { shopList } from '../lib/shop';
+import { PLACES, placePath } from '../lib/places';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,5 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const shop = shops.flatMap((r) => r?.data?.items ?? []).map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
   // Shops: only the ones their owner put there (registers/shops.v1.json onSite).
   const sellers = ((await sellerShops())?.data?.shops ?? []).map((x) => ({ url: `${ORIGIN}/en${x.path}`, alternates: { languages: langs(x.path) } }));
-  return [...pages, ...(posts.length ? blog : []), ...events, ...learn, ...shop, ...sellers];
+  // A page for each of the 248 countries and territories.
+  const places = PLACES.map((p) => ({ url: `${ORIGIN}/en${placePath(p.code)}`, alternates: { languages: langs(placePath(p.code)) } }));
+  return [...pages, ...places, ...(posts.length ? blog : []), ...events, ...learn, ...shop, ...sellers];
 }

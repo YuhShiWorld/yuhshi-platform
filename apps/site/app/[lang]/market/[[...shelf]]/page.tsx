@@ -32,7 +32,7 @@ export default async function MarketShelf({ params }: Props) {
   const base = `/${lang}/market/${group?.id}`;
   const title = group ? (category ? categoryLabel('market', category) : group.label.en) : undefined;
   return (
-    <PublicPage pageId="yuhmarket" className={PAGE} lang={lang} title={title ?? 'YuhMarket'}>
+    <PublicPage pageId="yuhmarket" className={PAGE} lang={lang} title={title ?? 'YuhMarket'} inside={!!title}>
       <ShopList
         kind="market"
         lang={lang}

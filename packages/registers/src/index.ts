@@ -173,10 +173,16 @@ export function storageItemChanged(name: string): string | undefined {
 
 export type Screen = (typeof navigation.screens)[number];
 
+const pageId = (id: string) => id in (breadcrumbs.parents as Record<string, string | null>);
 /** Where Back goes when there is no history: the register parent (Navigation Framework, rule "navigation"). */
 export function backTarget(screenId: string, lang: Language = 'en'): { id: string; label: string; href: string } | null {
   const screen = navigation.screens.find((s) => s.id === screenId);
-  if (!screen?.parent) return null;
+  if (!screen) {
+    // A public page is in the breadcrumb register: Back goes one step up its trail.
+    const up = pageId(screenId) ? trail(screenId, lang).at(-2) : undefined;
+    return up ?? null;
+  }
+  if (!screen.parent) return null;
   const parent = navigation.screens.find((s) => s.id === screen.parent)!;
   const label = (parent.title as Record<string, string>)[lang] ?? parent.title.en;
   return { id: parent.id, label, href: href(parent.id, lang) };

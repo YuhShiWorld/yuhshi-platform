@@ -88,7 +88,7 @@ export function Chapters({ list }: { list: { title: string; at: number }[] }) {
 export function Closed({ lang, kind, why, open }: { lang: string; kind: 'lesson' | 'course'; why: 'private' | 'unreachable'; open: string }): ReactNode {
   const what = kind === 'lesson' ? 'YuhLesson' : 'YuhCourse';
   return (
-    <PublicPage pageId={kind === 'lesson' ? 'yuhlessons' : 'courses'} className={PAGE} lang={lang} title={`A ${what}`}>
+    <PublicPage pageId={kind === 'lesson' ? 'yuhlessons' : 'courses'} className={PAGE} lang={lang} title={`A ${what}`} inside>
       <div className={s.page}>
         <p className="notice" role="status">{why === 'private' ? `This ${what} opens in the YuhShi app for the people allowed to see it.` : `This ${what} can’t be reached right now. Try again in a moment.`}</p>
         {why === 'private' ? <div className="row"><a className="button primary" href={open}>Open in YuhShi</a></div> : null}
