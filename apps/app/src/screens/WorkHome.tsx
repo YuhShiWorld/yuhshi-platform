@@ -60,6 +60,7 @@ export function WorkHome({ nav }: { nav: Navigate }) {
             <TextField label={w.t('work.search')} value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" maxLength={100} testID="work-query" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button size="sm" variant="secondary" icon="add" label={w.t('work.offer')} onPress={() => nav.open('discover.work-offers')} testID="work-offer" />
+              <Button size="sm" variant="secondary" icon="services" label={w.t('talent.projects')} onPress={() => nav.open('discover.projects')} testID="work-projects" />
               {found?.yours ? <Button size="sm" variant="secondary" icon="services" label={w.t('work.yours')} onPress={() => nav.open('discover.work-mine')} testID="work-yours" /> : null}
             </View>
             <ChipTabs quiet label={w.t('work.kinds')} value={words ? null : kind} onChange={(c) => { setFound(null); setQ(''); setKind(c); }} wrap={box >= P.twoFrom} tabs={W.categories.map((c) => ({ value: c.id, label: kindWords(w, c.id) }))} testID="work-kind" />

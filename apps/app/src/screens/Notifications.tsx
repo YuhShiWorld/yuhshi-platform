@@ -35,6 +35,7 @@ import { openOrder } from '../market';
 import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
 import { openInsightNews } from '../insights';
+import { openProjectNews } from '../talent';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openDiscussion, openSpace } from './Spaces';
@@ -153,6 +154,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'pub-live' || n.kind === 'pub-guest') && n.link.pubId) watchPub(n.link.pubId);
     // YuhCampaign: a checked brief opens for its business, anything new opens the campaign it is about.
     else if (n.kind === 'campaign-answered' || n.kind === 'campaign-moved') openCampaignNews(nav, n.subject);
+    else if (n.kind === 'project-moved') openProjectNews(nav, n.subject);
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
