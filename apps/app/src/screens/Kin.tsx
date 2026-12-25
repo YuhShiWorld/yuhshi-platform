@@ -4,6 +4,7 @@
  * has one worldwide feed (the docked writing bar, rule 24), the YuhSpaces that link to it and public YuhEvents on its
  * interest. Members propose more groups; YuhShi's content team answers. No counts, no ranking.
  */
+import { keepsThing, oneThing } from '../thing-address';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { KinAnnouncements, KinBar, KinFeed, useKinTalk } from '../components/KinTalk';
 import { useTaken } from '../use-taken';
@@ -26,6 +27,7 @@ type Linked = { spaces: { id: string; name: string; type: string; access: string
 
 let chosenKin: string | null = null;
 let chosenPost: string | null = null;
+keepsThing('discover.kin', oneThing('kin', () => chosenKin, (id) => (chosenKin = id)));
 export const kinChosen = (): boolean => chosenKin !== null;
 /** `post`: the one a notice is about; it comes first, with its answers open. */
 export function openKin(nav: Navigate, id: string, post: string | null = null): void {

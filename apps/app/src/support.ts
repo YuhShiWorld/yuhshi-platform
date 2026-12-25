@@ -1,7 +1,9 @@
 /** Which conversation with YuhShi is open, and how a new one starts (registers/support.v1.json; build session M1). */
+import { keepsThing, oneThing } from './thing-address';
 import type { Navigate } from './screens/Shell';
 
 let openId: string | null = null;
+keepsThing('profile.support.case', oneThing('[a-z]{3}', () => openId, (id) => (openId = id)));
 /** `follows`: a new conversation after an old one that can't be reopened any more. */
 export type SupportStart = { service?: string | null; area?: string | null; item?: string | null; words?: string; follows?: string };
 let start: SupportStart = {};

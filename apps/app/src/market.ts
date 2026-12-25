@@ -2,6 +2,7 @@
  * YuhMarket in the app: what the server sends, which item or order is open, and the words for prices. What may be seen
  * clean, what a price is and who has what are always the server's answers (apps/api/src/modules/market.ts).
  */
+import { keepsThing, oneThing } from './thing-address';
 import { addressNow } from './address-now';
 import type { FileCheck } from './components/MarketFileCheck';
 import { idPrefixes } from '@yuhshi/contracts';
@@ -46,7 +47,9 @@ export function fromLink(path: string, prefix: string): string | null {
 }
 let item: string | null = fromLink('/market', idPrefixes.listing);
 let order: string | null = null;
+keepsThing('discover.market-order', oneThing(idPrefixes.order, () => order, (id) => (order = id)));
 let editing: string | null = null;
+keepsThing('discover.market-edit', oneThing(idPrefixes.listing, () => editing, (id) => (editing = id)));
 export const chosenItem = () => item;
 export const closeItem = () => void (item = null);
 export const chosenOrder = () => order;

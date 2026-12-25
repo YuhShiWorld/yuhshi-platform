@@ -1110,4 +1110,11 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "notifications.setting.kin-reply": "YuhReplies في YuhKin",
   "notifications.settingHint.kin-reply": "عندما يردّ أحد على منشورك أو YuhReply الخاص بك في مجموعة أنت فيها.",
   "notifications.open.kin-reply": "يفتح المنشور في مجموعته",
+  "day.down": "لا يستطيع YuhShi الرد الآن. يستمر العد التنازلي؛ حاول مرة أخرى بعد قليل.",
+  "kin.moreNoLoad": "تعذّر تحميل المجموعات التي أنشأها الأعضاء.",
+  "thing.noLoad": "تعذّر تحميل هذا. تحقق من اتصالك وحاول مرة أخرى.",
+  "shared.opening": "جارٍ الفتح…",
+  "shared.gone": "لم يعد هذا متاحًا هنا",
+  "shared.goneBody": "تمت إزالته، أو مضت عليه 24 ساعة، أو أنه غير متاح لك.",
+  "thing.gone": "لم يعد هذا هنا. ارجع لتجده من جديد.",
 };

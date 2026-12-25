@@ -173,7 +173,8 @@ function useYuhCart(nav: Pick<Navigate, 'open'>, room: 'screen' | 'panel', onLea
       {cart.loading ? (
         <Skeleton shape="record" />
       ) : !cart.items.length ? (
-        offline ? null : (
+        // Empty is only said when YuhShi answered that it is.
+        offline || cart.problem ? null : (
           <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.giant }} testID="cart-empty">
             <Icon name={CART_ICON} size={iconSize.xl} />
             <Text variant="body.primary" tone="secondary" align="center">{w.t('cart.empty')}</Text>

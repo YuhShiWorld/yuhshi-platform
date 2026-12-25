@@ -6,6 +6,7 @@
  * device as it is recorded; YuhShi and Live open a small glass panel whose main button stays pinned when it scrolls.
  * Never: beauty or face-changing filters, fake counts, numbers on rising topics, or anything that leaves YuhShi.
  */
+import { CouldntLoad } from '../../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PanResponder, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1606,14 +1607,17 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
   const [calling, setCalling] = useState<string | null>(null);
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => {
+  const [noPeople, setNoPeople] = useState(false);
+  const read = useCallback(() => {
     if (!open) return;
     setPeople(null);
     setNote(null);
     setChosen([]);
+    setNoPeople(false);
     // YuhGo and G-YuhGo ring only people who keep up with you too (registers/calls.v1.json).
-    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => setPeople(r.ok ? r.data.people : []));
+    void session.api.get<{ people: KeptPerson[] }>('/v1/go/people').then((r) => (r.ok ? setPeople(r.data.people) : setNoPeople(true)));
   }, [open, way, session]);
+  useEffect(read, [read]);
   const failed = (r: { kind: string; status: number; message: string | null }, name: string) =>
     setNote(r.kind === 'offline' ? w.t('create.live.offline') : r.status === 409 ? w.t('go.busy', { name }) : r.status === 403 ? (r.message ?? w.t('go.notMutual')) : (r.message ?? w.t('now.failed')));
   const ring = async (p: KeptPerson) => {
@@ -1644,7 +1648,7 @@ function PeopleSheet({ open, way, onClose, onCall, onRoom }: { open: boolean; wa
       <View style={{ gap: space.md }}>
         {way === 'group' ? <Text variant="body.secondary" tone="secondary" testID="create-people-limit">{w.tn('group.chooseUpTo', GROUP_MAX_CHOSEN)}</Text> : null}
         {note ? <Banner tone="info" icon="video" message={note} testID="create-people-note" /> : null}
-        {people === null ? null : people.length ? (
+        {people === null ? noPeople ? <CouldntLoad onRetry={read} testID="create-people-problem" /> : null : people.length ? (
           <View>
             {people.map((p) =>
               way === 'go' ? (

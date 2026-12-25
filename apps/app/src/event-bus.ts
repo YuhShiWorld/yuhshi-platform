@@ -1,4 +1,5 @@
 /** Opening a YuhEvent from anywhere, without loading its screens first (YuhEvents, an ad for an event). */
+import { keepsThing, oneThing } from './thing-address';
 import type { EventAudience } from '@yuhshi/registers/events';
 import type { TicketFacts } from './components/EventTickets';
 import type { Navigate } from './screens/Shell';
@@ -38,6 +39,8 @@ export const chooseEvent = (id: string): void => void (chosenEvent = id);
 export function chosenEventId(): string | null {
   return chosenEvent;
 }
+
+keepsThing('world.event', oneThing('yev', chosenEventId, chooseEvent));
 
 /** When it starts, on this device's own clock and time zone ("Sat 20 Dec, 19:00"). */
 export function eventWhen(w: { date: (d: Date | string, o?: Intl.DateTimeFormatOptions) => string }, startsAt: string): string {

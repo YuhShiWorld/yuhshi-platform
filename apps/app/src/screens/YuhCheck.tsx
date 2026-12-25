@@ -46,7 +46,7 @@ export function YuhCheck({ nav }: { nav: Navigate }) {
       <Padded><Text variant="body.secondary" tone="secondary" {...(offline ? { testID: 'yuhcheck-offline' } : {})}>{w.t(offline ? 'yc.offline' : 'yc.intro')}</Text></Padded>
       {offline ? null : failed ? <Padded><Banner tone="warning" icon="failed" message={w.t('common.somethingWrong')} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="yuhcheck-failed" /></Padded> : null}
       <CheckALink offline={offline} />
-      <CheckAFile offline={offline} on={data?.running.files ?? null} />
+      <CheckAFile offline={offline} on={data?.running.files ?? (failed ? false : null)} />
       {data?.mine.length ? (
         <Section title={w.t('yc.mine')} hint={w.t('yc.mineHint')}>
           {data.mine.map((m) => <Row key={`${m.kind}-${m.id}-${m.name}`} icon={MINE_ICON[m.kind]} title={m.name ?? w.t(`yc.kind.${m.kind}` as WordKey)} detail={w.t(`yc.mine.${m.state}` as WordKey)} {...(m.state === 'stopped' ? { detailTone: 'error' as const } : {})} onPress={() => go(m)} testID={`yuhcheck-mine-${m.kind}-${m.id}`} />)}

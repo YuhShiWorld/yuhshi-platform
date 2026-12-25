@@ -9,6 +9,7 @@ import { createServer, type OutgoingHttpHeaders } from 'node:http';
 import { createServer as createServer2 } from 'node:http2';
 import { resolve } from 'node:path';
 import app from '../../app/app.json';
+import addresses from '../../../registers/addresses.v1.json';
 import navigation from '../../../registers/navigation.v1.json';
 import status from '../../../registers/status.v1.json';
 import { pagePolicy } from '@yuhshi/registers/permissions';
@@ -45,11 +46,11 @@ export const APP_HEADERS: OutgoingHttpHeaders = {
 
 const APP_ID = app.expo.ios.bundleIdentifier;
 /** The app's own screens open in the app; signing in for another company stays in the browser (apps/app/plugins/app-links.js). */
-const IN_APP = [...new Set(navigation.screens.flatMap((s) => ('path' in s && s.path ? [s.path.split('/')[1]!] : [])))].filter((s) => s && s !== 'continue').sort();
+const IN_APP = [...new Set(navigation.screens.flatMap((s) => ('path' in s && s.path ? [s.path.split('/')[1]!] : [])))].filter((s) => s && s !== 'continue').concat(addresses.items.appLinks.shared).sort();
 
 function wellKnown(name: string, links: NonNullable<EdgeOptions['links']>): object | null {
   if (name === 'apple-app-site-association' && links.appleTeam)
-    return { applinks: { details: [{ appIDs: [`${links.appleTeam}.${APP_ID}`], components: IN_APP.flatMap((s) => [{ '/': `/${s}` }, { '/': `/${s}/*` }]) }] } };
+    return { applinks: { details: [{ appIDs: [`${links.appleTeam}.${APP_ID}`], components: IN_APP.flatMap((s) => (s === '@' ? [{ '/': '/@*' }] : [{ '/': `/${s}` }, { '/': `/${s}/*` }])) }] } };
   if (name === 'assetlinks.json' && links.androidCerts?.length)
     return [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: app.expo.android.package, sha256_cert_fingerprints: links.androidCerts } }];
   return null;

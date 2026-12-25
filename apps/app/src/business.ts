@@ -2,6 +2,8 @@
  * YuhBusiness in the app (registers/business.v1.json): what the server sends, which business is open, and its words. Who
  * may do what, and what a plan costs, are always the server's answers (apps/api/src/modules/orgs.ts).
  */
+import { idPrefixes } from '@yuhshi/contracts';
+import { keepsThing, oneThing } from './thing-address';
 import type { Words } from '@yuhshi/i18n';
 import type { OrgKind, OrgPeriod, OrgRole, OrgTier } from '@yuhshi/registers/business';
 import { breakable, isolate } from './text-breaks';
@@ -22,6 +24,7 @@ export type Org = {
 export type OrgPlanItem = { id: string; tier: OrgTier; period: OrgPeriod; seatMinor: number; min: number; max: number; amountMinor?: number; fullMinor?: number; note?: string };
 
 let chosen: string | null = null;
+keepsThing('business.team', oneThing(idPrefixes.org, () => chosen, (id) => (chosen = id)));
 export const chosenOrg = () => chosen;
 export const chooseOrg = (id: string | null): void => void (chosen = id);
 /** The business to show: the one chosen, else their own first, else the first they are in. */

@@ -4,7 +4,8 @@
  * restored for 30 days; the creator fixes their own translations per language; and several videos' YuhTopic or
  * hashtags change together.
  */
-import { useEffect, useState } from 'react';
+import { CouldntLoad } from '../components/CouldntLoad';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
 import { video } from '@yuhshi/registers/video';
@@ -54,10 +55,13 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
     setTTitle(t?.title ?? '');
     setTDescription(t?.description ?? '');
   }, [lang, v.translations]);
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const readEarlier = useCallback(() => {
     if (!open || tab !== 'earlier') return;
-    void session.api.get<{ versions: Array<{ id: string; savedAt: string; words: Words }> }>(`/v1/me/videos/${v.id}/versions`).then((r) => setVersions(r.ok ? r.data.versions : []));
+    setFailed(false);
+    void session.api.get<{ versions: Array<{ id: string; savedAt: string; words: Words }> }>(`/v1/me/videos/${v.id}/versions`).then((r) => (r.ok ? setVersions(r.data.versions) : setFailed(true)));
   }, [open, tab, session, v.id]);
+  useEffect(readEarlier, [readEarlier]);
 
   async function save() {
     setBusy(true);
@@ -119,7 +123,7 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
         ) : tab === 'earlier' ? (
           <>
             <Text variant="meta.footnote" tone="secondary">{w.t('edits.earlierHint', { days: edits.versions.keepDays })}</Text>
-            {versions === null ? null : versions.length ? (
+            {versions === null ? failed ? <CouldntLoad onRetry={readEarlier} testID="versions-problem" /> : null : versions.length ? (
               versions.map((x) => (
                 <View key={x.id} style={{ gap: space.xs }} testID={`version-${x.id}`}>
                   <Row icon="time-capsule" title={x.words.title ?? w.t('edits.noTitle')} detail={[w.date(x.savedAt, { dateStyle: 'medium', timeStyle: 'short' }), x.words.topic, x.words.hashtags.map((t) => `#${t}`).join(' ')].filter(Boolean).join(' · ')} />

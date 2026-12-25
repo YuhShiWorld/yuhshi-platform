@@ -81,7 +81,10 @@ export function SignIn() {
     const path = platform.location.path();
     if (!path.startsWith('/signin')) {
       // Signed-out addresses (/recover, /welcome) are never a place to come back to after signing in.
-      if (path !== '/' && !/^\/(recover|welcome)(\/|$)/.test(path)) returnTo.current = path;
+      if (path !== '/' && !/^\/(recover|welcome)(\/|$)/.test(path)) {
+        const words = platform.location.search();
+        returnTo.current = path + (words.includes('outside=') ? '' : words);
+      }
       platform.location.replace('/signin' + (typeof window !== 'undefined' && platform.kind === 'web' ? window.location.search + window.location.hash : ''));
     }
   }, [platform]);

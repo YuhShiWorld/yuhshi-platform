@@ -633,11 +633,11 @@
    "owner": "navigation",
    "kind": "essential",
    "purpose": {
-    "en": "Takes you back to the screen you were on if you open YuhShi again within 30 minutes. Safety, help and age-check screens are never kept."
+    "en": "Takes you back to the screen you were on, and what was open on it, if you open YuhShi again within 30 minutes. Safety, help and age-check screens are never kept."
    },
    "keepsFor": "30 minutes",
-   "sizeBudget": 96,
-   "sizeBudgetLite": 96,
+   "sizeBudget": 192,
+   "sizeBudgetLite": 192,
    "clearedWhen": [
     "expiry",
     "sign-out",
@@ -1022,6 +1022,15 @@
    ],
    "change": {
     "en": "Added to your settings on this device: whether YuhMarket's row shows on YuhHome, and the last 20 items you said you're not interested in."
+   }
+  },
+  {
+   "date": "2026-12-25",
+   "items": [
+    "yuh_last_place"
+   ],
+   "change": {
+    "en": "The screen you were on now also remembers what was open on it (a YuhLesson, an event), so YuhShi opens exactly where you left off. Still 30 minutes, and still never for safety, help or age-check screens."
    }
   }
  ],

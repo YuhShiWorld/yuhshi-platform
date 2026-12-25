@@ -52,7 +52,7 @@ export default async function PlacePage({ params }: Params) {
   const languages = spoken(p, lang);
   const hellos = languages.filter((l) => l.hello && l.code !== lang);
   const open = isOpen(p.code);
-  const app = `https://app.${new URL(ORIGIN).host}/world`;
+  const app = `https://app.${new URL(ORIGIN).host}/world/country?id=${p.code}`;
   const data = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',

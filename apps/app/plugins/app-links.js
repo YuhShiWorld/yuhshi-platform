@@ -1,14 +1,16 @@
 /**
- * Addresses of app.yuhshi.com open in the app when it is installed (Address Framework §9). Only the app's own screens,
- * read from the navigation register: signing in for another company (/continue), the server, the staff Console and
+ * Addresses of app.yuhshi.com open in the app when it is installed (Address Framework §9). Only the app's own screens
+ * and shared videos, people and lists, read from the navigation register: signing in for another company (/continue), the server, the staff Console and
  * yuhshi.com's public pages stay in the browser.
  */
 const { withAndroidManifest, withEntitlementsPlist, AndroidConfig } = require('expo/config-plugins');
 const { screens } = require('../../../registers/navigation.v1.json');
 
 const HOST = 'app.yuhshi.com';
+const { items } = require('../../../registers/addresses.v1.json');
+// Videos, people and lists people share have their own short addresses (src/shared-link.ts).
 const STAYS = ['continue'];
-const sections = [...new Set(screens.filter((s) => s.path).map((s) => s.path.split('/')[1]))].filter((s) => s && !STAYS.includes(s)).sort();
+const sections = [...new Set(screens.filter((s) => s.path).map((s) => s.path.split('/')[1]))].filter((s) => s && !STAYS.includes(s)).concat(items.appLinks.shared).sort();
 
 module.exports = function withAppLinks(config) {
   const ios = withEntitlementsPlist(config, (c) => {

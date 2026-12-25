@@ -19,6 +19,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { PushCard, PushSettings } from '../components/PushSettings';
 import { setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
+import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
@@ -34,7 +35,7 @@ import { openCampaignNews } from '../campaign';
 import { openInsightNews } from '../insights';
 import { openWork } from '../work';
 import { openEvent } from './Events';
-import { openSpace } from './Spaces';
+import { openDiscussion, openSpace } from './Spaces';
 import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
@@ -152,6 +153,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
     else if (n.kind === 'kin-reply' && n.link.kinId) openKin(nav, n.link.kinId, n.link.postId ?? null);
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
+    // Someone answered your discussion: that discussion, with their answer in it.
+    else if (n.kind === 'space-reply' && n.link.spaceId && n.link.discussionId) openDiscussion(nav, n.link.spaceId, n.link.discussionId);
     else if (n.kind.startsWith('space-') && n.link.spaceId) openSpace(nav, n.link.spaceId, n.kind === 'space-request' ? 'membership' : n.kind === 'space-reply' ? 'discussions' : null);
   };
   // An alert that was tapped: what it was about opens as if tapped here.
@@ -186,7 +189,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
         <Padded>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center', paddingTop: space.md }}>
             <Text variant="body.secondary" tone="secondary" style={{ flexGrow: 1, flexShrink: 1 }} accessibilityLiveRegion="polite" testID="notifications-unread">
-              {unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')}
+              {items === null ? '' : unread ? w.tn('notifications.unread', unread) : w.t('notifications.allRead')}
             </Text>
             {unread ? (
               <Button
@@ -264,9 +267,11 @@ export function NotificationSettings() {
   const { w, session } = useApp();
   const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  useEffect(() => {
+  const load = useCallback(() => {
+    setNote(null);
     void session.api.get<{ settings: Record<string, boolean> }>('/v1/me/notification-settings').then((r) => (r.ok ? setSettings(r.data.settings) : setNote(w.t('notifications.needsConnection'))));
   }, [session, w]);
+  useEffect(load, [load]);
   const change = async (k: string, on: boolean) => {
     setSettings((s) => (s ? { ...s, [k]: on } : s));
     const r = await session.api.post<{ settings: Record<string, boolean> }>('/v1/me/notification-settings', { [k]: on });
@@ -286,7 +291,7 @@ export function NotificationSettings() {
           <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>
         </Padded>
         {settings === null ? (
-          note ? <Padded><Banner tone="warning" icon="offline" message={note} /></Padded> : <Skeleton shape="list" />
+          note ? <Padded><CouldntLoad onRetry={load} message={note} testID="notification-settings-problem" /></Padded> : <Skeleton shape="list" />
         ) : (
           N.kinds.map((k) => (
             <Check key={k.id} label={w.t(`notifications.setting.${k.id}` as WordKey)} hint={w.t(`notifications.settingHint.${k.id}` as WordKey)} checked={settings[k.id] ?? k.default} onChange={(on) => void change(k.id, on)} testID={`notify-${k.id}`} />

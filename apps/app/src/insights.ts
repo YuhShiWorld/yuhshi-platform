@@ -1,4 +1,6 @@
 /** YuhInsights and YuhSurvey in the app (registers/insights.v1.json): what the server sends, what is open, and its words. */
+import { idPrefixes } from '@yuhshi/contracts';
+import { keepsThing, oneThing, severalThings } from './thing-address';
 import type { Words } from '@yuhshi/i18n';
 import type { OrgKind, OrgRole } from '@yuhshi/registers/business';
 import { insights as R, type Question, type Total, type TrendKind, type TrendLevel } from '@yuhshi/registers/insights';
@@ -30,6 +32,12 @@ let period: Period = { days: R.rangeStart };
 let report: string | null = null;
 let survey: string | null = null;
 let answering: string | null = null;
+const orgPart = [idPrefixes.org, () => org, (id: string) => (org = id)] as const;
+keepsThing(['insights.home', 'insights.trends'], severalThings({ org: orgPart }));
+keepsThing('insights.report', oneThing(idPrefixes.insightReport, () => report, (id) => (report = id)));
+keepsThing('insights.results', oneThing(idPrefixes.survey, () => survey, (id) => (survey = id)));
+keepsThing('insights.edit', severalThings({ id: [idPrefixes.survey, () => survey, (id) => (survey = id)], org: orgPart }));
+keepsThing('survey.one', oneThing(idPrefixes.survey, () => answering, (id) => (answering = id)));
 export const insightsOrg = () => org;
 export const keptPeriod = () => period;
 export const keepPeriod = (p: Period): void => void (period = p);

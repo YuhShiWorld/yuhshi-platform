@@ -1,5 +1,6 @@
 /** YuhCampaign in the app (registers/campaign.v1.json): what the server sends, which brief or place is open, and its words. */
-import { isId } from '@yuhshi/contracts';
+import { keepsThing, oneThing, severalThings } from './thing-address';
+import { idPrefixes, isId } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import type { CampaignPost } from '@yuhshi/registers/campaign';
 import type { Navigate } from './screens/Shell';
@@ -27,6 +28,11 @@ export type PlaceView = {
 let brief: string | null = null;
 let place: string | null = null;
 let org: string | null = null;
+const orgPart = [idPrefixes.org, () => org, (id: string) => (org = id)] as const;
+keepsThing('campaign.brand', severalThings({ org: orgPart }));
+keepsThing('campaign.edit', severalThings({ id: [idPrefixes.campaign, () => brief, (id) => (brief = id)], org: orgPart }));
+keepsThing(['campaign.brief', 'campaign.creators'], oneThing(idPrefixes.campaign, () => brief, (id) => (brief = id)));
+keepsThing('campaign.place', oneThing(idPrefixes.campaignPlace, () => place, (id) => (place = id)));
 export const chosenBrief = () => brief;
 export const chosenPlace = () => place;
 export const campaignOrg = () => org;

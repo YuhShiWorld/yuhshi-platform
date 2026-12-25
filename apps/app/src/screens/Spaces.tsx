@@ -6,6 +6,9 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import { BeingChanged } from '../components/BeingChanged';
+import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
+import { changes, keepsThing, oneThing } from '../thing-address';
 import { ThingAlertsButton } from '../components/ThingAlerts';
 import { HeldRoom } from '../calls/held';
 import { LinkPreviewFor, linkWhileWriting, RowLink } from '../components/LinkPreview';
@@ -127,14 +130,24 @@ type SectionId = (typeof S.sections)[number] | (typeof S.more)[number];
 // The space and discussion a screen shows (one at a time, like the event page).
 let chosenSpace: string | null = null;
 let chosenDiscussion: string | null = null;
-let editing: SpaceView | null = null;
+keepsThing('world.space', oneThing('spc', () => chosenSpace, (id) => (chosenSpace = id)));
+keepsThing('world.space-thread', {
+  get: () => (chosenSpace && chosenDiscussion ? { id: chosenDiscussion, space: chosenSpace } : null),
+  set: (words) => {
+    const [id, space] = [words.get('id') ?? '', words.get('space') ?? ''];
+    if (!/^dsc_[A-Za-z0-9]{1,40}$/.test(id) || !/^spc_[A-Za-z0-9]{1,40}$/.test(space)) return;
+    chosenDiscussion = id;
+    chosenSpace = space;
+  },
+});
+const spaceChanging = changes<SpaceView>('world.space-new', 'spc');
 let startAt: SectionId | null = null;
 export function openSpace(nav: Navigate, id: string, section: SectionId | null = null): void {
   chosenSpace = id;
   startAt = section;
   nav.open('world.space');
 }
-function openDiscussion(nav: Navigate, spaceId: string, id: string): void {
+export function openDiscussion(nav: Navigate, spaceId: string, id: string): void {
   chosenSpace = spaceId;
   chosenDiscussion = id;
   nav.open('world.space-thread');
@@ -171,15 +184,16 @@ export function YuhSpaces({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<string | null>(null);
   const places = useMemo(() => [{ value: EVERYWHERE, label: w.t('world.everywhere') }, ...placeOptions(w, w.lang)], [w]);
   const kinds = useMemo(() => [{ value: ALL, label: w.t('spaces.allKinds') }, ...S.types.map((t) => ({ value: t, label: kindName(w, t) }))], [w]);
-  useEffect(() => {
+  const load = useCallback(() => {
     setList(null);
     setProblem(null);
     const q = view === 'mine' ? '/v1/spaces?view=mine' : `/v1/spaces?view=discover${kind !== ALL ? `&type=${kind}` : ''}${where !== EVERYWHERE ? `&place=${where}` : ''}`;
     void session.api.get<{ spaces: ListItem[] }>(q).then((r) => {
-      setList(r.ok ? r.data.spaces : []);
+      if (r.ok) setList(r.data.spaces);
       setProblem(problemOf(w, r));
     });
   }, [view, kind, where, session, w]);
+  useEffect(load, [load]);
   return (
     <Page testID="screen-world.spaces">
       <Padded>
@@ -193,7 +207,7 @@ export function YuhSpaces({ nav }: { nav: Navigate }) {
             icon="add"
             label={w.t('spaces.create')}
             onPress={() => {
-              editing = null;
+              spaceChanging.choose(null);
               nav.open('world.space-new');
             }}
             testID="spaces-create"
@@ -227,10 +241,10 @@ export function YuhSpaces({ nav }: { nav: Navigate }) {
               />
             </>
           ) : null}
-          {problem ? <Banner tone="info" icon="offline" message={problem} testID="spaces-problem" /> : null}
+          {problem ? <CouldntLoad onRetry={load} message={problem} testID="spaces-problem" /> : null}
         </View>
       </Padded>
-      {list === null ? (
+      {list === null ? problem ? null : (
         <Padded>
           <Skeleton shape="list" rows={3} />
         </Padded>
@@ -285,7 +299,7 @@ export function SpacePage({ nav }: { nav: Navigate }) {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(() => {
-    if (!id) return;
+    if (!id) return setProblem(w.t('thing.gone'));
     void session.api.get<{ space: SpaceView }>(`/v1/spaces/${id}`).then((r) => {
       if (r.ok) setSp(r.data.space);
       else setProblem(problemOf(w, r));
@@ -321,7 +335,7 @@ export function SpacePage({ nav }: { nav: Navigate }) {
   if (!sp)
     return (
       <Page testID="screen-world.space">
-        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} testID="space-problem" /> : <Skeleton shape="record" />}</Padded>
+        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} {...(id ? { action: { label: w.t('common.tryAgain'), onPress: () => { setProblem(null); load(); } } } : {})} testID="space-problem" /> : <Skeleton shape="record" />}</Padded>
       </Page>
     );
   const sections = sectionsFor(sp);
@@ -1155,7 +1169,7 @@ function SettingsSection({ sp, nav, say }: Body) {
             icon="edit"
             title={w.t('spaces.change')}
             onPress={() => {
-              editing = sp;
+              spaceChanging.choose(sp);
               nav.open('world.space-new');
             }}
             testID="space-change"
@@ -1194,13 +1208,10 @@ function SettingsSection({ sp, nav, say }: Body) {
 function MembershipSection({ sp, say }: Body) {
   const { w, session } = useApp();
   const { data, problem, reload } = useList<Queue['requests']>(`/v1/spaces/${sp.id}/moderation`, (d) => (d.requests as Queue['requests']) ?? []);
-  const [people, setPeople] = useState<Person[] | null>(null);
+  const mayInvite = sp.can.invite;
+  const { data: people, failed: noPeople, again: readPeople } = useLoaded(useMemo(() => (mayInvite ? () => session.api.get<{ people: Person[] }>('/v1/go/people') : null), [mayInvite, session]), (d) => d.people);
   const [inviting, setInviting] = useState<string | null>(null);
   const [asking, setAsking] = useState<Person | null>(null);
-  useEffect(() => {
-    if (!sp.can.invite) return;
-    void session.api.get<{ people: Person[] }>('/v1/go/people').then((r) => setPeople(r.ok ? r.data.people : []));
-  }, [sp.can.invite, session]);
   const answer = async (p: Person, yes: boolean) => {
     setAsking(null);
     const r = await session.api.post(`/v1/spaces/${sp.id}/requests/${p.userId}`, { yes });
@@ -1243,7 +1254,7 @@ function MembershipSection({ sp, say }: Body) {
       {sp.can.invite ? (
         <Padded>
           <View style={{ gap: space.sm }}>
-            {people === null ? (
+            {noPeople ? <CouldntLoad onRetry={readPeople} testID="space-people-problem" /> : people === null ? (
               <Skeleton shape="list" rows={1} />
             ) : people.length ? (
               <>
@@ -1427,7 +1438,6 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
         last = r.data.last ?? last;
       } else {
         setProblem(problemOf(w, r));
-        setMessages((was) => was ?? []);
       }
       timer = setTimeout(() => void pull(), S.chat.pollMs);
     };
@@ -1486,7 +1496,7 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
           {problem ? <Banner tone="info" icon="offline" message={problem} testID="space-chat-problem" /> : null}
         </View>
       </Padded>
-      {messages === null ? (
+      {messages === null ? problem ? null : (
         <Padded>
           <Skeleton shape="list" rows={4} />
         </Padded>
@@ -1688,7 +1698,7 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
     hidden: boolean;
   } | null>(null);
   const load = useCallback(() => {
-    if (!spaceId || !did) return;
+    if (!spaceId || !did) return setProblem(w.t('thing.gone'));
     void session.api.get<{ space: SpaceView }>(`/v1/spaces/${spaceId}`).then((r) => (r.ok ? setSp(r.data.space) : setProblem(problemOf(w, r))));
     void session.api
       .get<{
@@ -1712,7 +1722,7 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
   if (!sp || !d)
     return (
       <Page testID="screen-world.space-thread">
-        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} testID="thread-problem" /> : <Skeleton shape="record" />}</Padded>
+        <Padded>{problem ? <Banner tone="info" icon="offline" message={problem} {...(did ? { action: { label: w.t('common.tryAgain'), onPress: () => { setProblem(null); load(); } } } : {})} testID="thread-problem" /> : <Skeleton shape="record" />}</Padded>
       </Page>
     );
   const x = d.discussion;
@@ -1849,8 +1859,11 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
 
 /** Create a space, or change one: name, what it's about, kind, who can join, places, languages and its rules. */
 export function NewSpace({ nav }: { nav: Navigate }) {
+  return <BeingChanged what={spaceChanging} path={(id) => `/v1/spaces/${id}`} pick={(d: { space: SpaceView }) => d.space}>{(was) => <SpaceForm nav={nav} was={was} />}</BeingChanged>;
+}
+
+function SpaceForm({ nav, was }: { nav: Navigate; was: SpaceView | null }) {
   const { w, session } = useApp();
-  const was = editing;
   const [name, setName] = useState(was?.name ?? '');
   const [about, setAbout] = useState(was?.about ?? '');
   const [type, setType] = useState<string | null>(was?.type ?? null);
@@ -1885,7 +1898,7 @@ export function NewSpace({ nav }: { nav: Navigate }) {
     const r = was ? await session.api.put<{ space: SpaceView }>(`/v1/spaces/${was.id}`, body) : await session.api.post<{ space: SpaceView }>('/v1/spaces', body);
     setBusy(false);
     if (r.ok && r.data.space) {
-      editing = null;
+      spaceChanging.choose(null);
       nav.back();
       if (!was) openSpace(nav, r.data.space.id);
       return;

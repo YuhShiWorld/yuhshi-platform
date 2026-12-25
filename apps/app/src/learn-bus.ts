@@ -2,8 +2,9 @@
  * What YuhLearn's screens tell each other: which YuhLesson or YuhCourse is open (one at a time, like an event), and
  * where someone is in a lesson, kept on the phone until YuhShi has it, so learning goes on with no connection.
  */
+import { changes, keepsThing, oneThing } from './thing-address';
 import { addressNow } from './address-now';
-import { isId } from '@yuhshi/contracts';
+import { idPrefixes } from '@yuhshi/contracts';
 import { addWatched, type Chapter, type Step, type Watched } from '@yuhshi/registers/learn';
 import type { Navigate } from './screens/Shell';
 import type { AppSession as Session } from './session';
@@ -30,12 +31,6 @@ export type CourseView = {
   lessons?: Array<LessonCardView & { open: boolean; preview: boolean }>; ratings?: Ratings; next?: string | null;
 };
 
-const fromAddress = (kind: 'video' | 'course'): string | null => {
-  const at = addressNow();
-  if (!at) return null;
-  const id = new URLSearchParams(at.search).get('id');
-  return id && isId(id, kind) ? id : null;
-};
 /** The code in a teacher's own link (yuhshi.com/courses/…?by=code), when this course was opened by one. */
 export const cameBy = (): string | null => {
   const at = addressNow();
@@ -45,8 +40,10 @@ export const cameBy = (): string | null => {
 };
 let lesson: string | null = null;
 let course: string | null = null;
-export const chosenLesson = () => lesson ?? fromAddress('video');
-export const chosenCourse = () => course ?? fromAddress('course');
+export const chosenLesson = () => lesson;
+export const chosenCourse = () => course;
+keepsThing(['learn.lesson', 'learn.lesson-edit'], oneThing(idPrefixes.video, chosenLesson, (id) => (lesson = id)));
+keepsThing('learn.course', oneThing(idPrefixes.course, chosenCourse, (id) => (course = id)));
 const subs = new Set<() => void>();
 /** The lesson's own screen can be asked for another lesson (the next in a course) while it is open. */
 export function onLessonChange(f: () => void): () => void {
@@ -67,9 +64,9 @@ export function editLesson(nav: Navigate, id: string): void {
   nav.open('learn.lesson-edit');
 }
 /** A new course (null), or changing one. */
-export let editingCourse: CourseView | null = null;
+export const courseChanging = changes<CourseView>('learn.course-edit', idPrefixes.course);
 export function editCourse(nav: Navigate, c: CourseView | null): void {
-  editingCourse = c;
+  courseChanging.choose(c);
   nav.open('learn.course-edit');
 }
 

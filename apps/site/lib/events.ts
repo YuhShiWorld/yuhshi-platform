@@ -1,4 +1,4 @@
-import { siteFolder } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { publicFetch } from './addresses';
 
 /**
@@ -40,7 +40,7 @@ export function slugOf(title: string): string {
 }
 export const eventPath = (e: Pick<PublicEvent, 'id' | 'title'>, lang: string) => `${siteFolder(lang)}/events/${slugOf(e.title)}-${e.id.replace(/^yev_/, '').toLowerCase()}`;
 /** The event in the YuhShi app, where going, reminders and the room are. */
-export const inApp = (e: Pick<PublicEvent, 'id'>) => `/world/events/${e.id}`;
+export const inApp = (e: Pick<PublicEvent, 'id'>) => `https://app.${new URL(ORIGIN).host}/world/events/event?id=${e.id}`;
 
 const ics = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');

@@ -3,6 +3,7 @@
  * come. What may happen next, what something costs and who may see a file are always the server's answers
  * (apps/api/src/modules/work.ts).
  */
+import { keepsThing, oneThing } from './thing-address';
 import type { FileCheck } from './components/MarketFileCheck';
 import { idPrefixes } from '@yuhshi/contracts';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -27,9 +28,12 @@ export type WorkRow = { id: string; title: string; category: string; state: Work
 export type MyService = { id: string; code: string; category: string; title: string; about: string; languages: string[]; from: number | null; days: number | null; state: 'draft' | 'waiting' | 'listed' | 'declined'; reason: string | null; takenDown: boolean; paused: boolean; hasLive: boolean; missing: string[]; pictures: { id: string; status: string; width: number; height: number }[] };
 export type WorkSeller = { ageChecked: boolean; rulesRead: boolean; asked: boolean; identity: boolean; payout: boolean; approved: boolean; paused: string | null; keepsPercent: number };
 
-let service: string | null = fromLink('/work/service', idPrefixes.workService);
+let service: string | null = null;
 let job: string | null = null;
+keepsThing(['discover.work-service', 'discover.work-ask'], oneThing(idPrefixes.workService, () => service, (id) => (service = id)));
+keepsThing('discover.work-job', oneThing('[a-z]{3}', () => job, (id) => (job = id)));
 let editing: string | null = null;
+keepsThing('discover.work-edit', oneThing(idPrefixes.workService, () => editing, (id) => (editing = id)));
 export const chosenService = () => service;
 export const chosenJob = () => job;
 export const chosenOffer = () => editing;
