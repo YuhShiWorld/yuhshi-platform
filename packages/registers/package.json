@@ -80,6 +80,7 @@
     "./yuhdev": "./src/yuhdev.ts",
     "./yuhpartners": "./src/yuhpartners.ts",
     "./shops": "./src/shops.ts",
+    "./company-pages": "./src/company-pages.ts",
     "./launch-bar": "./src/launch-bar.ts",
     "./switches": "./src/switches.ts",
     "./yuhshi-day": "./src/yuhshi-day.ts",
