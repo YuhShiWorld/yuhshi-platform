@@ -21,7 +21,7 @@ import { people } from './posts';
  * kind of thing in the device's language, never a message's words, a count or a sum. In quiet hours nothing rings and
  * nothing is saved up to ring later: the list in YuhShi has it all.
  */
-export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
+export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; /** Alerts here never say that they are YuhShi's. */ discreet?: boolean; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
 type Waiting = { id: string; user_id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null };
 const LIVE: readonly string[] = P.liveKinds;
 const DEVICES = `SELECT d.* FROM push_devices d JOIN sessions s ON s.id = d.session_id AND s.user_id = d.user_id JOIN users u ON u.id = d.user_id
@@ -70,11 +70,18 @@ export async function sendOne(ctx: AppContext, d: Device, a: Alert & { group?: N
   return r;
 }
 async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeGroup }): Promise<Sent> {
+  if (d.discreet && a.title) {
+    // It stopped ringing: the plain line already there stays true, and a second one would say too much.
+    if (a.ring === 'off') return 'ok';
+    // Discreet mode: one plain line for everything, in one place, with no name, button, picture or sound of YuhShi's own.
+    const { actions: _a, group: _g, ring: _r, ...rest } = a;
+    a = { ...rest, title: words(a.lang).t('notice.plain' as never), tag: 'new', plain: true, sound: a.sound === null || a.sound === 'vibrate' ? a.sound : 'device' };
+  }
   try {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
@@ -225,9 +232,9 @@ export function pushModule(ctx: AppContext) {
       await db.transaction(async (tx) => {
         // One device belongs to whoever switched alerts on there last, and one sign-in to one device.
         // Told again for the same sign-in (the address changed, or YuhShi was opened): what rings here stays.
-        const was = (await tx.query<{ tones: unknown; keeps: unknown; reached_at: string | Date | null }>('SELECT tones, keeps, reached_at FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
+        const was = (await tx.query<{ tones: unknown; keeps: unknown; reached_at: string | Date | null; discreet: boolean }>('SELECT tones, keeps, reached_at, discreet FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
         await tx.query('DELETE FROM push_devices WHERE address = $1 OR session_id = $2', [b.address, s.sessionId]);
-        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null]);
+        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at, discreet) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null, typeof b.discreet === 'boolean' ? b.discreet : was?.discreet === true]);
         await tx.query('DELETE FROM push_devices WHERE user_id = $1 AND id NOT IN (SELECT id FROM push_devices WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2)', [s.userId, P.devices.max]);
       });
       return reply.status(201).send(await view(s.userId, s.sessionId));
@@ -261,6 +268,14 @@ export function pushModule(ctx: AppContext) {
     });
 
     /** "Send a test": to this device only, also in quiet hours, because the person asked for it now. */
+    // Discreet mode is chosen for each device. Without alerts there, there is nothing to change yet.
+    app.post<{ Body: { on?: unknown } }>('/v1/me/push/discreet', async (req, reply) => {
+      const s = await requireSession(db, ctx.now(), req, reply);
+      if (!s) return reply;
+      if (typeof req.body?.on !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.');
+      await db.query('UPDATE push_devices SET discreet = $2 WHERE session_id = $1', [s.sessionId, req.body.on]);
+      return reply.send({ ok: true, on: req.body.on });
+    });
     // Do alerts reach this device? What YuhShi's side knows: when it last got through, and what holds alerts back now.
     app.get('/v1/me/push/health', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);

@@ -94,9 +94,9 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
 /** A closed browser can't ring by itself, so it keeps none: YuhShi's server sends them, and an open tab shows them when there is no internet. */
 export const keepComing = async (_list: readonly Coming[], _sound: 'device' | 'vibrate' | 'quiet'): Promise<Coming[]> => [];
 /** A coming date, with no internet and YuhShi open in a tab nobody is looking at. */
-export async function showComing(c: Coming, silent: boolean): Promise<void> {
+export async function showComing(c: Coming, silent: boolean, plain = false): Promise<void> {
   if (preview || !able() || (await pushState()) !== 'on') return;
-  await (await registration())?.showNotification(c.title, { tag: c.id, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
+  await (await registration())?.showNotification(c.title, { tag: c.id, icon: `/alerts/${plain ? 'plain' : 'icon'}-192.png`, badge: `/alerts/${plain ? 'plain-' : ''}badge.png`, silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
 }
 export const RINGS_CLOSED = false;
 /** Opened on another device: their alerts go from this one's screen. */

@@ -150,8 +150,7 @@
     "family-invite",
     "org-invite",
     "org-owner",
-    "invite-joined",
-    "card-asked"
+    "invite-joined"
    ]
   },
   "orders": {
@@ -225,8 +224,7 @@
     "app-access",
     "app-off",
     "work-answered",
-    "shop-answered",
-    "card-agreed"
+    "shop-answered"
    ]
   },
   "business": {
@@ -839,5 +837,48 @@
    ]
   },
   "lost": "Alerts that were on here and no longer are: signing out ends them, and some phones and browsers take them away from apps that weren't opened for a while. YuhShi says so once, at the top of Notifications, never as a pop-up, and never when the person switched them off."
+ },
+ "kindly": {
+  "what": "Pause kindly: someone a person doesn't want to be reminded of. YuhShi stops bringing them up by itself, everywhere: notices, YuhYarns, videos in sets, suggestions, YuhHop, YuhMeet, reminders, coming dates, live rooms, lists to choose from, videos watched before and fusion moments. Nothing is deleted, what the person looks for is still found, YuhShi never asks why and never reminds them that it is on, and the other one is never told.",
+  "still": [
+   "missed-call",
+   "drop-ask",
+   "order-moved",
+   "market-answered",
+   "market-update",
+   "work-answered",
+   "work-moved",
+   "app-answered",
+   "app-access",
+   "app-off",
+   "sale-asked",
+   "bank-asked",
+   "payout-sent",
+   "payout-stopped",
+   "org-owner",
+   "space-request",
+   "support",
+   "support-joined",
+   "work-asked",
+   "work-quoted",
+   "work-check",
+   "work-date",
+   "work-stop",
+   "order-check",
+   "order-answer"
+  ],
+  "stillWhy": "Money, work, someone asking to join a YuhSpace they look after, and a yes to being shown in a YuhDrop. A place they paid for is still told too. Calls ring as before; Block ends them.",
+  "chat": "Their chat stays, last in the list, without an alert or a mark."
+ },
+ "discreet": {
+  "what": "Discreet mode, chosen for each device: alerts say only Something new, with a plain picture, one place and no buttons; the browser's tab and the player's line on a locked screen are neutral; safety pages leave no address behind; YuhShi put on the Home Screen from then on has a plain name and picture. The setting never says why someone would want it.",
+  "name": "Home",
+  "tab": "New tab",
+  "cannot": [
+   "A browser writes the site's address on every alert.",
+   "A browser keeps the addresses visited in its history.",
+   "YuhShi already on a Home Screen keeps its name and picture.",
+   "The phone apps' name and picture wait for the phone builds."
+  ]
  }
 }

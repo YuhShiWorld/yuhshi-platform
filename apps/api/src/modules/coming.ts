@@ -9,6 +9,7 @@ import { events as E } from '@yuhshi/registers/events';
 import { yuhshiDay as D, dayDate, dayTimes, momentIn } from '@yuhshi/registers/yuhshi-day';
 import { exchanges } from '@yuhshi/registers';
 import { requireSession } from '../auth';
+import { awayFor, notAway, STILL } from '../kindly';
 import { fail, type AppContext } from '../server';
 import type { Link } from './notifications';
 import { people } from './posts';
@@ -23,7 +24,7 @@ import { line } from './push';
 const MIN = 60_000;
 const DAY = 1440 * MIN;
 const ms = (d: string | Date) => new Date(d).getTime();
-type Due = { kind: NotificationKind; subject: string; at: number; starts?: number; host: string | null; link: Link; open: Coming['open'] };
+type Due = { kind: NotificationKind; subject: string; at: number; starts?: number; host: string | null; /** Paid for: still told, whoever it is from (kindly.ts). */ paid?: boolean; link: Link; open: Coming['open'] };
 const NOT_BLOCKED = (host: string) => `NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = ${host}) OR (b.blocker_id = ${host} AND b.blocked_id = $1))`;
 
 /** Everything ahead for this person that would ring, soonest first. */
@@ -34,9 +35,9 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
   const from = now.toISOString();
   const [settings, events, sessions, classes, days, asked] = await Promise.all([
     db.query<{ target_kind: string; target_id: string; setting: KeepUpSetting }>("SELECT target_kind, target_id, setting FROM keep_up_settings WHERE user_id = $1 AND target_kind IN ('event', 'course')", [userId]),
-    db.query<{ id: string; host_id: string; starts_at: string | Date }>(`SELECT e.id, e.host_id, e.starts_at FROM yuh_event_people p JOIN yuh_events e ON e.id = p.event_id WHERE p.user_id = $1 AND p.going_at IS NOT NULL AND p.removed_at IS NULL AND e.cancelled_at IS NULL AND e.started_at IS NULL AND e.ended_at IS NULL AND e.starts_at > $2 AND e.starts_at <= $3 AND e.host_id <> $1 AND ${NOT_BLOCKED('e.host_id')}`, [userId, from, until]),
-    db.query<{ id: string; experience_id: string; host_id: string; starts_at: string | Date }>(`SELECT s.id, s.experience_id, x.host_id, s.starts_at FROM explore_people p JOIN explore_sessions s ON s.id = p.session_id JOIN explore_experiences x ON x.id = s.experience_id WHERE p.user_id = $1 AND p.booked_at IS NOT NULL AND p.removed_at IS NULL AND s.cancelled_at IS NULL AND s.started_at IS NULL AND s.starts_at > $2 AND s.starts_at <= $3 AND x.host_id <> $1 AND ${NOT_BLOCKED('x.host_id')}`, [userId, from, until]),
-    db.query<{ id: string; course_id: string; title: string; teacher_id: string; starts_at: string | Date }>(`SELECT k.id, k.course_id, c.title, c.teacher_id, k.starts_at FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id AND c.deleted_at IS NULL JOIN learn_enrolments e ON e.course_id = c.id AND e.user_id = $1 WHERE k.cancelled_at IS NULL AND k.started_at IS NULL AND k.starts_at > $2 AND k.starts_at <= $3 AND c.teacher_id <> $1 AND NOT EXISTS (SELECT 1 FROM learn_class_people p WHERE p.class_id = k.id AND p.user_id = $1 AND p.removed_at IS NOT NULL) AND ${NOT_BLOCKED('c.teacher_id')}`, [userId, from, until]),
+    db.query<{ id: string; host_id: string; starts_at: string | Date; paid: boolean }>(`SELECT e.id, e.host_id, e.starts_at, p.paid FROM yuh_event_people p JOIN yuh_events e ON e.id = p.event_id WHERE p.user_id = $1 AND p.going_at IS NOT NULL AND p.removed_at IS NULL AND e.cancelled_at IS NULL AND e.started_at IS NULL AND e.ended_at IS NULL AND e.starts_at > $2 AND e.starts_at <= $3 AND e.host_id <> $1 AND ${NOT_BLOCKED('e.host_id')}`, [userId, from, until]),
+    db.query<{ id: string; experience_id: string; host_id: string; starts_at: string | Date; paid: boolean }>(`SELECT s.id, s.experience_id, x.host_id, s.starts_at, p.paid FROM explore_people p JOIN explore_sessions s ON s.id = p.session_id JOIN explore_experiences x ON x.id = s.experience_id WHERE p.user_id = $1 AND p.booked_at IS NOT NULL AND p.removed_at IS NULL AND s.cancelled_at IS NULL AND s.started_at IS NULL AND s.starts_at > $2 AND s.starts_at <= $3 AND x.host_id <> $1 AND ${NOT_BLOCKED('x.host_id')}`, [userId, from, until]),
+    db.query<{ id: string; course_id: string; title: string; teacher_id: string; starts_at: string | Date; paid: boolean }>(`SELECT k.id, k.course_id, c.title, c.teacher_id, k.starts_at, e.order_id IS NOT NULL AS paid FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id AND c.deleted_at IS NULL JOIN learn_enrolments e ON e.course_id = c.id AND e.user_id = $1 WHERE k.cancelled_at IS NULL AND k.started_at IS NULL AND k.starts_at > $2 AND k.starts_at <= $3 AND c.teacher_id <> $1 AND NOT EXISTS (SELECT 1 FROM learn_class_people p WHERE p.class_id = k.id AND p.user_id = $1 AND p.removed_at IS NOT NULL) AND ${NOT_BLOCKED('c.teacher_id')}`, [userId, from, until]),
     db.query<{ year: number; time_zone: string; remind: boolean; reminded_at: unknown; started_at: unknown; adult: boolean }>('SELECT p.year, p.time_zone, p.remind, p.reminded_at, p.started_at, u.age_checked_at IS NOT NULL AS adult FROM day_people p JOIN users u ON u.id = p.user_id WHERE p.user_id = $1 AND p.year >= $2', [userId, now.getUTCFullYear()]),
     // "Remind me in 1 hour". A Live may be over by then, so only YuhShi itself can say it.
     db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; remind_at: string | Date }>("SELECT id, kind, subject, actor_id, link, remind_at FROM notifications WHERE user_id = $1 AND remind_at > $2 AND kind NOT LIKE '%-live'", [userId, from]),
@@ -51,14 +52,14 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     const hour = s.kinds['hour-before'] === 'now' ? [P.eventAlerts.hourBeforeMinutes] : [];
     for (const m of [...before, ...hour]) {
       const what = m === P.eventAlerts.hourBeforeMinutes ? 'hour-before' : m > P.eventAlerts.dayBeforeFromMinutes ? 'day-before' : 'starting';
-      if (rings(s, what)) due.push({ kind: 'event-reminder', subject: e.id, at: ms(e.starts_at) - m * MIN, starts: ms(e.starts_at), host: e.host_id, link: { eventId: e.id }, open: { event: e.id } });
+      if (rings(s, what)) due.push({ kind: 'event-reminder', subject: e.id, at: ms(e.starts_at) - m * MIN, starts: ms(e.starts_at), host: e.host_id, paid: e.paid, link: { eventId: e.id }, open: { event: e.id } });
     }
   }
-  for (const x of sessions) for (const m of before) due.push({ kind: 'explore-reminder', subject: x.id, at: ms(x.starts_at) - m * MIN, starts: ms(x.starts_at), host: x.host_id, link: { experienceId: x.experience_id }, open: { experience: x.experience_id } });
+  for (const x of sessions) for (const m of before) due.push({ kind: 'explore-reminder', subject: x.id, at: ms(x.starts_at) - m * MIN, starts: ms(x.starts_at), host: x.host_id, paid: x.paid, link: { experienceId: x.experience_id }, open: { experience: x.experience_id } });
   for (const k of classes) {
     const s = chosen('course', k.course_id);
     if (s && (!rings(s, 'live-classes') || !s.where.includes('phone'))) continue;
-    for (const m of before) due.push({ kind: 'class-reminder', subject: k.id, at: ms(k.starts_at) - m * MIN, starts: ms(k.starts_at), host: k.teacher_id, link: { thing: { target: 'course', id: k.course_id, name: k.title } }, open: { course: k.course_id } });
+    for (const m of before) due.push({ kind: 'class-reminder', subject: k.id, at: ms(k.starts_at) - m * MIN, starts: ms(k.starts_at), host: k.teacher_id, paid: k.paid, link: { thing: { target: 'course', id: k.course_id, name: k.title } }, open: { course: k.course_id } });
   }
   for (const d of days) {
     const date = dayDate(d.year);
@@ -69,8 +70,9 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
   for (const n of asked) due.push({ kind: n.kind as NotificationKind, subject: n.subject, at: ms(n.remind_at), host: n.actor_id, link: n.link, open: { note: n.id } });
 
   const prefs = pushPrefs(u.push_prefs);
+  const away = await awayFor(db, userId);
   const ahead = due
-    .filter((d) => d.at > now.getTime() && d.at <= now.getTime() + N.coming.days * DAY && wants(u.notify, d.kind) && !prefs.calm.includes(d.kind) && mayAlert(d.kind, { mode: prefs.mode, quiet: isQuiet(prefs, clockIn(u.push_zone, new Date(d.at))), today: 0 }))
+    .filter((d) => (!d.host || d.paid || STILL.includes(d.kind) || !away.has(d.host)) && d.at > now.getTime() && d.at <= now.getTime() + N.coming.days * DAY && wants(u.notify, d.kind) && !prefs.calm.includes(d.kind) && mayAlert(d.kind, { mode: prefs.mode, quiet: isQuiet(prefs, clockIn(u.push_zone, new Date(d.at))), today: 0 }))
     .sort((a, b) => a.at - b.at)
     .slice(0, N.coming.most);
   const who = await people(db, [...new Set(ahead.map((d) => d.host).filter((x): x is string => !!x))], now);
@@ -107,7 +109,7 @@ const OPEN = `
     WHERE (j.buyer_id = $1 AND (o.step = 'delivered' AND o.problem_at IS NULL OR o.step IN ('accepted', 'in-progress') AND s.new_due_at IS NOT NULL)) OR (j.seller_id = $1 AND o.step IN ('accepted', 'in-progress') AND s.cancel_asked IS NOT NULL) GROUP BY 1, 2, 3`;
 
 export async function waitingOn(db: Db, userId: string, now: Date) {
-  const rows = await db.query<{ kind: string; subject: string; actor: string | null; link: Link; at: string | Date }>(`SELECT q.* FROM (${OPEN}) q WHERE q.at IS NOT NULL AND (q.actor IS NULL OR ${NOT_BLOCKED('q.actor')}) ORDER BY q.at DESC, q.kind, q.subject LIMIT ${N.waiting.most}`, [userId, now.toISOString(), exchanges.turns.order.map((o) => o[0])]);
+  const rows = await db.query<{ kind: string; subject: string; actor: string | null; link: Link; at: string | Date }>(`SELECT q.* FROM (${OPEN}) q WHERE q.at IS NOT NULL AND (q.actor IS NULL OR ${NOT_BLOCKED('q.actor')}) AND (q.actor IS NULL OR q.kind = ANY($4::text[]) OR ${notAway('$1', 'q.actor')}) ORDER BY q.at DESC, q.kind, q.subject LIMIT ${N.waiting.most}`, [userId, now.toISOString(), exchanges.turns.order.map((o) => o[0]), STILL]);
   const who = await people(db, [...new Set(rows.map((r) => r.actor).filter((x): x is string => !!x))], now);
   return rows.map((r) => ({ id: `wait:${r.kind}:${r.subject}:${r.actor ?? ''}`, kind: r.kind, subject: r.subject, at: new Date(r.at).toISOString(), unread: false, others: 0, link: r.link, person: r.actor ? (who.get(r.actor) ?? null) : null, actions: [], why: null, remindAt: null }));
 }

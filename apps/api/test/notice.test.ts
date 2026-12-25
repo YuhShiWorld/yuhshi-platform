@@ -489,3 +489,105 @@ describe('opened on one device, gone from the others', () => {
     expect(await closeElsewhere(ctx)).toEqual({ closed: 1 });
   });
 });
+
+describe('people someone doesn’t want to be reminded of', () => {
+  const video = async (owner: Who) => {
+    const id = newId('video');
+    await db.query("INSERT INTO video_posts (id, owner_id, format, status, visibility, comments, hold_comments, open_to_requests, title, seconds, width, height, copies, created_at, posted_at) VALUES ($1, $2, 'glints', 'posted', 'everyone', 'everyone', false, false, 'Harvest', 10, 720, 1280, '{}', $3, $3)", [id, owner.id, clock.toISOString()]);
+    return id;
+  };
+  const say = (to: Who, from: Who, kind: string, subject = `${kind}-1`, link = {}) => notify(db, { userId: to.id, kind: kind as never, subject, actorId: from.id, link, now: clock });
+
+  it('are brought up nowhere, are still found, and come back whole', async () => {
+    const [ama, kofi, esi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi'), await person('esi', 'Esi')];
+    for (const p of [kofi, esi]) await db.query('INSERT INTO keep_up (user_id, creator_id, at) VALUES ($1, $2, $3)', [ama.id, p.id, clock.toISOString()]);
+    await db.query('UPDATE users SET meet_visible = true, signup_completed_at = $1', [clock.toISOString()]);
+    const [his, hers] = [await video(kofi), await video(esi)];
+    await say(ama, kofi, 'mention');
+    await say(ama, kofi, 'order-moved');
+    const get = async (url: string) => (await call('GET', url, ama.token)).json();
+    const ids = async () => ({
+      keep: (await get('/v1/me/keep-up')).keepingUpWith.map((p: { userId: string }) => p.userId).sort(),
+      meet: (await get('/v1/meet')).people.map((p: { userId: string }) => p.userId).sort(),
+      set: (await get('/v1/videos/sets?format=glints&kind=fresh')).set.items.map((v: { id: string }) => v.id).sort(),
+    });
+    const before = await ids();
+    expect(before).toEqual({ keep: [kofi.id, esi.id].sort(), meet: [kofi.id, esi.id].sort(), set: [his, hers].sort() });
+
+    expect((await call('POST', '/v1/me/kindly', ama.token, { username: '@Kofi', on: true })).json().people).toMatchObject([{ userId: kofi.id, username: 'kofi' }]);
+    expect(await ids()).toEqual({ keep: [esi.id], meet: [esi.id], set: [hers] });
+    // The list: what he caused is gone; the order stays.
+    expect((await get('/v1/notifications')).items.map((n: { kind: string }) => n.kind)).toEqual(['order-moved']);
+    expect(await say(ama, kofi, 'mention', 'm2')).toBe(false);
+    expect(await say(ama, kofi, 'chat')).toBe(false);
+    expect(await say(ama, kofi, 'missed-call')).toBe(true);
+    // Looked for on purpose he is there, and for choosing who may not see something.
+    expect((await get(`/v1/videos/sets?format=glints&kind=from&creator=${kofi.id}`)).set.items.map((v: { id: string }) => v.id)).toEqual([his]);
+    expect((await get('/v1/me/keep-up?all=1')).keepingUpWith).toHaveLength(2);
+    // Every other place that shows people answers as usual.
+    for (const url of ['/v1/passport', '/v1/exchanges', '/v1/friends', '/v1/friends?all=1', '/v1/pub/live', '/v1/events', '/v1/explore/experiences', '/v1/learn/lessons', '/v1/learn/courses', '/v1/me/video-history', '/v1/chat/list', '/v1/chat/people', '/v1/me/waiting', '/v1/me/keep-ups/quieter', '/v1/yarns']) expect((await call('GET', url, ama.token)).statusCode, url).toBe(200);
+    // He notices nothing: she is still there for him, and what she does still reaches him.
+    expect((await call('GET', '/v1/meet', kofi.token)).json().people.map((p: { userId: string }) => p.userId)).toContain(ama.id);
+    expect(await say(kofi, ama, 'mention')).toBe(true);
+    expect((await call('GET', '/v1/me/kindly', kofi.token)).json().people).toEqual([]);
+
+    await call('POST', '/v1/me/kindly', ama.token, { person: kofi.id, on: false });
+    expect(await ids()).toEqual(before);
+    expect(await say(ama, kofi, 'mention', 'm3')).toBe(true);
+  });
+  it('can’t be yourself or nobody', async () => {
+    const ama = await person('ama', 'Ama');
+    for (const body of [{ username: 'nobody.here', on: true }, { person: ama.id, on: true }, { on: true }]) expect((await call('POST', '/v1/me/kindly', ama.token, body)).statusCode).toBe(404);
+    expect((await call('GET', '/v1/me/kindly')).statusCode).toBe(401);
+  });
+  it('leave the coming dates, except a place that was paid for', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const ev = newId('event');
+    const starts = new Date(clock.getTime() + 2 * 86_400_000).toISOString();
+    await db.query("INSERT INTO yuh_events (id, host_id, title, topic, starts_at, minutes, audience, created_at, updated_at) VALUES ($1, $2, 'Drums', 'music', $3, 60, 'public', $4, $4)", [ev, kofi.id, starts, clock.toISOString()]);
+    await db.query('INSERT INTO yuh_event_people (event_id, user_id, going_at) VALUES ($1, $2, $3)', [ev, ama.id, clock.toISOString()]);
+    const coming = async () => (await comingFor(db, ama.id, 'en', clock)).length;
+    expect(await coming()).toBeGreaterThan(0);
+    await call('POST', '/v1/me/kindly', ama.token, { person: kofi.id, on: true });
+    expect(await coming()).toBe(0);
+    expect(await say(ama, kofi, 'event-changed', ev, { eventId: ev })).toBe(false);
+    await db.query('UPDATE yuh_event_people SET paid = true');
+    expect(await coming()).toBeGreaterThan(0);
+    expect(await say(ama, kofi, 'event-changed', ev, { eventId: ev })).toBe(true);
+  });
+  it('are only kinds of notice that exist', () => {
+    const waiting = Object.keys((notice.waiting as { kinds: object }).kinds).concat(notice.waiting.kinds as unknown as string[]);
+    for (const k of notice.kindly.still) expect(Object.values(notice.groups).some((g) => (g.kinds as string[]).includes(k)) || waiting.includes(k), k).toBe(true);
+  });
+});
+
+describe('discreet mode', () => {
+  it('says one plain thing on that device only, for everything, a call too, and stays after signing up again', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const b = browser('one');
+    await call('POST', '/v1/me/push/devices', ama.token, { ...b.body, discreet: true });
+    await notify(db, { userId: ama.id, kind: 'chat', subject: 'c1', actorId: kofi.id, now: clock });
+    await sendAlerts(ctx);
+    const seen = b.read(calls.at(-1)!.body);
+    expect(seen).toMatchObject({ title: 'Something new', tag: 'new', plain: true });
+    expect(JSON.stringify(seen)).not.toMatch(/YuhShi|Kofi|YuhChat|actions|group|undo/);
+    // A call is the same one line, once: nothing more is said when it stops.
+    await both(ama, kofi);
+    const n = calls.length;
+    const { call: c } = await ring(kofi, ama);
+    await sendRings(ctx);
+    expect(b.read(calls.at(-1)!.body)).toMatchObject({ title: 'Something new', tag: 'new' });
+    expect(b.read(calls.at(-1)!.body).ring).toBeUndefined();
+    await call('POST', `/v1/now/calls/${c.id}/answer`, ama.token);
+    await sendRings(ctx);
+    expect(calls).toHaveLength(n + 1);
+    // Told again for the same sign-in: it stays.
+    await call('POST', '/v1/me/push/devices', ama.token, b.body);
+    await call('POST', '/v1/me/push/test', ama.token, {});
+    expect(b.read(calls.at(-1)!.body)).toMatchObject({ id: 'test', title: 'Something new', plain: true });
+    await call('POST', '/v1/me/push/discreet', ama.token, { on: false });
+    await call('POST', '/v1/me/push/test', ama.token, {});
+    expect(b.read(calls.at(-1)!.body)).toMatchObject({ title: 'Alerts work on this device' });
+    expect((await call('POST', '/v1/me/push/discreet', ama.token, {})).statusCode).toBe(422);
+  });
+});

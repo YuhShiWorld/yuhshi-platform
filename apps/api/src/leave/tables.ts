@@ -59,7 +59,7 @@ export const plans: Record<string, Plan> = {
   video_reactions: del('user_id'), video_saves: del('user_id'), video_views: del('user_id'), video_hidden: del('user_id'), video_engagement: none('Goes with its video.'), video_translations: none('Goes with its video.'),
   spotlight: none('Goes with its video.', ['chosen_by']), word_versions: del('owner_id'), picture_fingerprints: none('Fingerprints of known harmful pictures.'),
   saved_lists: del('owner_id'), saved_list_items: none('Goes with its list.'), saved_phrases: del('user_id'), hidden_items: del('user_id'),
-  yarn_asks: none('Goes with its YuhYarn.'), yarn_poll_answers: del('user_id'), yarn_reply_settings: none('Goes with its YuhYarn.'), yarn_pauses: del(['user_id', 'creator_id']), yarn_collections: del('owner_id'), yarn_collection_items: none('Goes with its collection.'),
+  yarn_asks: none('Goes with its YuhYarn.'), yarn_poll_answers: del('user_id'), yarn_reply_settings: none('Goes with its YuhYarn.'), yarn_pauses: del(['user_id', 'creator_id']), kind_pauses: del(['user_id', 'person_id']), yarn_collections: del('owner_id'), yarn_collection_items: none('Goes with its collection.'),
   drops: special('starter_id', 'Withdrawn everywhere, with every file.'), drop_people: special('user_id', 'Removed from YuhDrops other people started, as with Remove Me.', { files: ['clear_key', 'cover_key'] }),
   rights_songs: safety('sent_by', 'created_at', { others: ['decided_by'] }),
 

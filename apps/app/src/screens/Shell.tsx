@@ -446,8 +446,18 @@ export function Shell() {
     platform.setTitle(notFound ? `${w.t('notFound.title')} · YuhShi` : `${screenTitle(w, here)} · YuhShi`);
   }, [here, notFound, platform, w, hidden]);
   const address = addressOf(here);
+  // Discreet mode: Safety and help leave no address behind (nothing in the browser's history), and Back still works.
+  const unsaid = useRef<string | null>(null);
   useEffect(() => {
     if (notFound) return;
+    if (prefs.discreet && !keepsPlace(here)) {
+      if (platform.location.path() === screen(here).path) platform.location.replace('/settings');
+      else if (unsaid.current !== here && !replaceNext.current) platform.location.push(platform.location.path() + platform.location.search());
+      unsaid.current = here;
+      replaceNext.current = false;
+      return;
+    }
+    unsaid.current = null;
     if (platform.location.path() !== screen(here).path) {
       if (replaceNext.current) platform.location.replace(address);
       else platform.location.push(address);

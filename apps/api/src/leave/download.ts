@@ -52,7 +52,7 @@ export async function gather(db: Db, me: string): Promise<Record<string, Array<R
   for (const [t, p] of Object.entries(plans)) {
     if (p.what === 'none' || p.notGiven || !p.who) continue;
     // Reports about someone are never given to them: they would show who made them. Their own reports are.
-    const who = t === 'reports' ? ['reporter_id'] : t === 'cases' ? ['filed_by'] : t === 'blocks' ? ['blocker_id'] : t === 'keep_up' || t === 'keep_up_settings' || t === 'keep_in_touch' || t === 'notifications' || t === 'recovery_friends' || t === 'yarn_pauses' ? ['user_id'] : p.who;
+    const who = t === 'reports' ? ['reporter_id'] : t === 'cases' ? ['filed_by'] : t === 'blocks' ? ['blocker_id'] : t === 'keep_up' || t === 'keep_up_settings' || t === 'keep_in_touch' || t === 'notifications' || t === 'recovery_friends' || t === 'yarn_pauses' || t === 'kind_pauses' ? ['user_id'] : p.who;
     const rows = await db.query<Record<string, unknown>>(`SELECT * FROM ${t} WHERE ${who.map((c) => `${c} = $1`).join(' OR ')}`, [me]);
     const kept = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([c, v]) => v !== null && !NEVER_GIVEN.test(c) && !(p.others ?? []).includes(c) && !(p.files ?? []).includes(c))));
     if (!kept.length) continue;

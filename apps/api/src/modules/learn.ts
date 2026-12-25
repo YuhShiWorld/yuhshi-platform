@@ -11,6 +11,7 @@ import { requireUser } from '../auth';
 import { priceHere, sellLearning } from '../learn-sales';
 import { serveStored } from '../large-files';
 import { cancelClasses } from './live-classes';
+import { awayFor, notAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { award } from './points';
@@ -201,6 +202,7 @@ export function learnModule(ctx: AppContext) {
               AND ($2::text IS NULL OR coalesce(l.subject, $6) = $2) AND ($3::text IS NULL OR coalesce(l.level, 'any') IN ($3, 'any'))
               AND ($4::text IS NULL OR v.language = $4) AND ($5::text IS NULL OR v.owner_id = $5)
               AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $1 AND h.target IN (v.id, v.owner_id))
+              AND ($5::text IS NOT NULL OR ${notAway('$1', 'v.owner_id')})
             ORDER BY v.posted_at DESC LIMIT ${L.listMax * 3}`,
           [userId, subject, level, language, by, L.defaultSubject],
         );
@@ -578,8 +580,9 @@ export function learnModule(ctx: AppContext) {
             ? await db.query<Course>('SELECT c.* FROM learn_courses c JOIN learn_enrolments e ON e.course_id = c.id AND e.user_id = $1 WHERE c.deleted_at IS NULL ORDER BY (e.finished_at IS NOT NULL), e.at DESC LIMIT 200', [userId])
             : await db.query<Course>(`SELECT * FROM learn_courses WHERE status = 'open' AND deleted_at IS NULL AND ($5::text IS NOT NULL OR teacher_id <> $1) AND ($2::text IS NULL OR subject = $2) AND ($3::text IS NULL OR level IN ($3, 'any')) AND ($4::text IS NULL OR language = $4) AND ($5::text IS NULL OR teacher_id = $5) ORDER BY opened_at DESC LIMIT ${L.listMax * 3}`, [userId, subject, level, language, by]);
       const out = [];
+      const away = !q.view && !by ? await awayFor(db, userId) : new Set<string>();
       for (const c of rows) {
-        if (!(await maySeeCourse(db, userId, c))) continue;
+        if (away.has(c.teacher_id) || !(await maySeeCourse(db, userId, c))) continue;
         out.push(await courseView(c, userId, false));
         if (out.length >= L.listMax) break;
       }

@@ -12,6 +12,7 @@ import { comfortFits, meeting } from '@yuhshi/registers/meeting';
 import { notify } from './notifications';
 import { keepFusion, stampsWhenGood } from './passport';
 import { award } from './points';
+import { awayFor } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { activeLimit, blockedEitherWay } from './safety';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
@@ -448,6 +449,7 @@ export function exchangesModule(ctx: AppContext) {
         [userId, OPEN, since],
       );
       const out = [];
+      const away = await awayFor(ctx.db, userId);
       // This device now has the other person's turns: their writer sees Received (registers/chat.v1.json signs).
       if (rows.length) await ctx.db.query('UPDATE exchange_turns SET received_at = $3 WHERE exchange_id = ANY($1) AND user_id <> $2 AND received_at IS NULL', [rows.map((r) => r.id), userId, ctx.now().toISOString()]);
       for (const x of rows) {
@@ -483,6 +485,8 @@ export function exchangesModule(ctx: AppContext) {
         out.push({
           id: x.id,
           status: blocked ? 'unavailable' : x.status,
+          // Someone they don't want to be reminded of: it stays here, without a mark on YuhWorld or a card on YuhHome.
+          ...(otherId && away.has(otherId) ? { away: true } : {}),
           role: x.status === 'asked' && x.asked_to === userId ? 'invited' : role,
           length: x.length,
           matching: x.matching,
@@ -590,7 +594,8 @@ export function exchangesModule(ctx: AppContext) {
     });
 
     // YuhConnect connections: people with a Mutual Yes, for asking them directly.
-    app.get('/v1/friends', async (req, reply) => {
+    // People they don't want to be reminded of are left out; ?all=1 has them, for recovery and for who may not see something.
+    app.get<{ Querystring: { all?: string } }>('/v1/friends', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const rows = await ctx.db.query<{ other_id: string }>(
@@ -599,7 +604,8 @@ export function exchangesModule(ctx: AppContext) {
         [userId],
       );
       const friends = [];
-      for (const r of rows) friends.push(await person(ctx.db, r.other_id));
+      const away = req.query.all ? new Set<string>() : await awayFor(ctx.db, userId);
+      for (const r of rows) if (!away.has(r.other_id)) friends.push(await person(ctx.db, r.other_id));
       return reply.send({ ok: true, friends });
     });
 

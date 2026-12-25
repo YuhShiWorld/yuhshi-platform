@@ -46,6 +46,8 @@ export function AppProvider({ platform, session, initial, children }: { platform
   const [lastSignIn, setLast] = useState(initial.lastSignIn);
   const [restartNeeded, setRestart] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // Before the first screen names itself, so the tab never says it even for a moment.
+  useMemo(() => platform.setDiscreet?.(prefs.discreet === true), [platform, prefs.discreet]);
   const lowMemory = useMemo(() => platform.lowMemory(), [platform]);
 
   // Made again only for another language. Made with the rest, it was new at every change of the session (each sync, the

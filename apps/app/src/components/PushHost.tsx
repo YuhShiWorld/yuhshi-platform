@@ -41,6 +41,10 @@ export function PushHost({ nav }: { nav: Navigate }) {
   start.current = prefs.keepUpStart;
   useRoundUpOffline();
   const online = snap.connection !== 'offline';
+  // Discreet mode: YuhShi's server writes the alerts, so it is told, also when it was chosen without internet.
+  useEffect(() => {
+    if (me && online && prefs.discreet !== undefined) void session.api.post('/v1/me/push/discreet', { on: prefs.discreet });
+  }, [me, online, prefs.discreet, session]);
   useEffect(() => {
     if (!me || !online) return;
     void session.api.post('/v1/me/push/here', { zone: Intl.DateTimeFormat().resolvedOptions().timeZone, lang, saver });

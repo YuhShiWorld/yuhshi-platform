@@ -6,6 +6,7 @@ import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type Notificati
 import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { eventStart, push as P, pushPrefs, startSetting } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
+import { isAway, STILL } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { actionsFor, lessFor } from './notice-actions';
 import { people } from './posts';
@@ -36,6 +37,13 @@ async function eventKind(db: Db, kind: string, eventId: string, now: Date): Prom
   return at && new Date(at).getTime() - now.getTime() > P.eventAlerts.dayBeforeFromMinutes * 60_000 ? 'day-before' : 'starting';
 }
 
+/** A place at an event or an experience that this person paid for. */
+async function paidPlace(db: Db, userId: string, kind: string, subject: string, link?: Link): Promise<boolean> {
+  if (link?.eventId && kind.startsWith('event-')) return (await db.query('SELECT 1 FROM yuh_event_people WHERE event_id = $1 AND user_id = $2 AND paid', [link.eventId, userId])).length > 0;
+  if (kind.startsWith('explore-')) return (await db.query('SELECT 1 FROM explore_people WHERE session_id = $1 AND user_id = $2 AND paid', [subject, userId])).length > 0;
+  return kind.startsWith('class-') && (await db.query('SELECT 1 FROM learn_classes k JOIN learn_enrolments e ON e.course_id = k.course_id WHERE k.id = $1 AND e.user_id = $2 AND e.order_id IS NOT NULL', [subject, userId])).length > 0;
+}
+
 /** Adds a notification if the person wants this kind and nobody involved is blocked either way. */
 export async function notify(db: Db, o: { userId: string; kind: NotificationKind; subject: string; actorId?: string | null; link?: Link; why?: Why; /** The one Live a week its host marked as important (modules/important-live.ts). */ important?: boolean; /** Where it goes, when the sender has the setting already. */ where?: readonly string[]; now: Date }): Promise<boolean> {
   if (o.actorId && o.actorId === o.userId) return false;
@@ -44,6 +52,8 @@ export async function notify(db: Db, o: { userId: string; kind: NotificationKind
   if (o.actorId) {
     const blocked = await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)', [o.userId, o.actorId]);
     if (blocked.length) return false;
+    // Someone they don't want to be reminded of (kindly.ts). What they paid for is still told: money is in it.
+    if (!STILL.includes(o.kind) && (await isAway(db, o.userId, o.actorId)) && !(await paidPlace(db, o.userId, o.kind, o.subject, o.link))) return false;
   }
   // What Keep up settings say about this person (rule "keep-up-settings"): not at all, only in YuhShi, or as an alert too.
   let inApp = true;

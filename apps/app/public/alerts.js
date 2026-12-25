@@ -29,7 +29,7 @@ self.addEventListener('push', (e) => {
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
     const heard = a.silent ? false : await rung(pages, a.group);
-    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: a.plain ? '/alerts/plain-192.png' : '/alerts/icon-192.png', badge: a.plain ? '/alerts/plain-badge.png' : '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { undo: a.undo, ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
     // It stopped ringing: said for a moment, then gone. A missed call takes this place and stays.
     if (a.ring === 'off') {
       await new Promise((go) => setTimeout(go, 4000));

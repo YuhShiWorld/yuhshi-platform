@@ -72,7 +72,7 @@ export function usePush() {
       setProblem(null);
       try {
         const a = await pushOn(data.key);
-        const ok = a ? await send('/v1/me/push/devices', { ...a, lang }) : false;
+        const ok = a ? await send('/v1/me/push/devices', { ...a, lang, discreet: prefs.discreet === true }) : false;
         // What was chosen before alerts were on rings from the first one.
         if (ok) void readChoices(me).then((c) => tellTones(session, c));
         if (!a) setProblem((await pushState()) === 'blocked' ? null : w.t('push.failed'));

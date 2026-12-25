@@ -9,6 +9,7 @@ import { isPaused, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { media } from '@yuhshi/registers/media';
 import { sizeFor } from '@yuhshi/scan';
 import { requireUser } from '../auth';
+import { awayFor } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { intake, videoType } from '../video';
@@ -125,7 +126,8 @@ export function chatModule(ctx: AppContext) {
     app.get('/v1/chat/people', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      const ids = await mutualsOf(ctx.db, userId);
+      const away = await awayFor(ctx.db, userId);
+      const ids = (await mutualsOf(ctx.db, userId)).filter((id) => !away.has(id));
       const who = await people(ctx.db, ids, ctx.now());
       return reply.send({ ok: true, people: ids.map((id) => who.get(id)).filter(Boolean) });
     });
@@ -146,12 +148,14 @@ export function chatModule(ctx: AppContext) {
       );
       const who = await people(ctx.db, rows.map((r) => r.other), ctx.now());
       const choices = await signChoices(ctx.db, [me, ...rows.map((r) => r.other)]);
+      const away = await awayFor(ctx.db, me);
       const chats = rows
-        .sort((a, b) => iso(b.at).localeCompare(iso(a.at)))
+        // Someone they don't want to be reminded of stands last, without a mark.
+        .sort((a, b) => Number(away.has(a.other)) - Number(away.has(b.other)) || iso(b.at).localeCompare(iso(a.at)))
         .slice(0, 300)
         .map((r) => ({
           person: who.get(r.other) ?? null,
-          unread: r.fresh,
+          unread: r.fresh && !away.has(r.other),
           last: {
             id: r.id, mine: r.sender_id === me, at: iso(r.at), removed: !!r.removed_at, words: r.removed_at ? '' : r.words.slice(0, 200),
             what: r.removed_at ? 'removed' : r.reaction_id ? 'reaction' : r.words ? 'words' : (r.attachment_kind ?? 'words'),

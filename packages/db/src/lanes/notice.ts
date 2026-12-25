@@ -49,4 +49,18 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE push_devices ADD COLUMN reached_at timestamptz;
     `,
   },
+  {
+    id: 'notice_006_kindly',
+    sql: `
+      -- People someone doesn't want to be reminded of. Only they see it; the other one is never told.
+      CREATE TABLE kind_pauses (
+        user_id text NOT NULL REFERENCES users (id),
+        person_id text NOT NULL REFERENCES users (id),
+        at timestamptz NOT NULL,
+        PRIMARY KEY (user_id, person_id)
+      );
+      -- Discreet mode: alerts on this device never say that they are YuhShi's.
+      ALTER TABLE push_devices ADD COLUMN discreet boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];

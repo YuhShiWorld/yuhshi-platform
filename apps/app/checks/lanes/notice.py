@@ -15,6 +15,9 @@ STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('week', 'we
 STATES += [(P + n, '/notifications', True, P + n) for n in ('fewer', 'fewer-done', 'undo-line')]
 STATES += [(P + 'health' + n, '/settings/notifications', True, P + 'health' + n) for n in ('', '-held', '-wait', '-came', '-seen', '-unseen', '-blocked', '-samsung', '-iphone', '-off', '-offline')]
 STATES += [(P + 'stopped', '/notifications', True, P + 'stopped')]
+STATES += [(P + 'kindly' + n, '/settings/safety', True, P + 'kindly' + n) for n in ('', '-empty', '-problem', '-key', '-lost')]
+STATES += [(P + 'kindly-chat', '/chat', True, P + 'kindly-chat')]
+STATES += [(P + 'discreet' + n, '/settings/safety', True, P + 'discreet' + n) for n in ('', '-offline')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -53,6 +56,12 @@ def answer(api, method, path, req):
             say = lambda en, a: a if ar else en
             date = lambda i, kind, h, title, o: {'id': f'{kind}|x{i}|{i}', 'kind': kind, 'subject': f'x{i}', 'at': ago(-h), 'starts': ago(-h - 1), 'title': title, 'open': o}
             return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})]}
+    if path == '/v1/me/kindly':
+        if setup.endswith('-lost'):
+            return 503, {'ok': False}
+        if req.method == 'POST' and setup.endswith('-problem'):
+            return 404, {'ok': False, 'code': 'notFound', 'message': ''}
+        return 200, {'ok': True, 'people': [] if setup.endswith(('-empty', '-chat')) else [{'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, {'userId': 'usr_n3', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': None}]}
     if path == '/v1/me/push/health':
         if setup.endswith('-offline'):
             return 503, {'ok': False}
@@ -125,6 +134,27 @@ def prepare(page, setup):
                 tid('fix-notSeen-windows').scroll_into_view_if_needed()
             if n == 'health-held':
                 tid('health-saving').wait_for()
+    elif n == 'kindly-chat':
+        page.locator('[data-testid^=chat-row-], [data-testid^=chat-usr_]').first.click()
+        tid('chat-person-more').click()
+        tid('kindly-row').click()
+        tid('kindly-do').wait_for()
+    elif n.startswith('kindly'):
+        tid('open-kindly').click()
+        tid('kindly-retry' if n == 'kindly-lost' else 'kindly-add').wait_for()
+        if n in ('kindly-problem', 'kindly-key'):
+            tid('kindly-name').last.click()
+            page.keyboard.type('someone.not.here')
+        if n == 'kindly-problem':
+            tid('kindly-add').click()
+            page.wait_for_timeout(400)
+    elif n.startswith('discreet'):
+        tid('discreet-on').click()
+        tid('discreet-alert').wait_for()
+        if n.endswith('offline'):
+            page.context.set_offline(True)
+            tid('discreet-offline').wait_for()
+        tid('discreet').scroll_into_view_if_needed()
     elif n in ('mode', 'quiet'):
         page.add_init_script("window.__yuhPush = 'on'")
         page.reload()

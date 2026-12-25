@@ -135,7 +135,7 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
   }
   async function openFriends() {
     setOpen('friends');
-    const [f, mine] = await Promise.all([session.api.get<{ friends: Friend[] }>('/v1/friends'), session.api.get<{ friends: Friend[] }>('/v1/me/recovery-friends')]);
+    const [f, mine] = await Promise.all([session.api.get<{ friends: Friend[] }>('/v1/friends?all=1'), session.api.get<{ friends: Friend[] }>('/v1/me/recovery-friends')]);
     if (!f.ok || !mine.ok) {
       // Never an empty list that isn't true: saving it would take the chosen ones off.
       setOpen(null);
