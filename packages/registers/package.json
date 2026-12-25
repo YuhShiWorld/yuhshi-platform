@@ -29,6 +29,7 @@
     "./leave": "./src/leave.ts",
     "./support": "./src/support.ts",
     "./push": "./src/push.ts",
+    "./notice": "./src/notice.ts",
     "./emails": "./src/emails.ts",
     "./permissions": "./src/permissions.ts",
     "./status": "./src/status.ts",

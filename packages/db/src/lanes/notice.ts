@@ -1,0 +1,23 @@
+/** Database changes of NOTICE (claude/patches/build-brief-2026-12-25-notice.md). */
+export const noticeMigrations: Array<{ id: string; sql: string }> = [
+  {
+    id: 'notice_001_controller',
+    sql: `
+      -- When a notice really became an alert, for the one daily limit.
+      ALTER TABLE notifications ADD COLUMN alerted_at timestamptz;
+      CREATE INDEX notifications_alerted ON notifications (user_id, alerted_at) WHERE alerted_at IS NOT NULL;
+      -- What rings on this device, by group: a word, never a sound.
+      ALTER TABLE push_devices ADD COLUMN tones jsonb NOT NULL DEFAULT '{}';
+      -- A YuhGo or G-YuhGo that rang on someone's devices, until it stopped. Gone after a day.
+      CREATE TABLE call_rings (
+        call_id    text        NOT NULL,
+        user_id    text        NOT NULL REFERENCES users (id),
+        at         timestamptz NOT NULL,
+        sent       boolean     NOT NULL DEFAULT false,
+        stopped_at timestamptz,
+        PRIMARY KEY (call_id, user_id)
+      );
+      CREATE INDEX call_rings_on ON call_rings (at) WHERE stopped_at IS NULL;
+    `,
+  },
+];

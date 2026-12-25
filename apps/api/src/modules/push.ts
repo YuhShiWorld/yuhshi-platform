@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
+import type { Db } from '@yuhshi/db';
 import { LANGUAGES, words } from '@yuhshi/i18n';
 import type { KeepUpSetting } from '@yuhshi/registers/keepup';
 import { choiceOn, emailPrefs } from '@yuhshi/registers/emails';
 import { knownTimeZone } from '@yuhshi/registers/letter';
-import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, soundOf, type PushDeviceKind } from '@yuhshi/registers/push';
+import { groupOf, hiddenOutside, levelOf, mayAlert, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
+import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
 import { apns, fcm, said, type Alert, type ApnsKey, type FcmKey, type Sent } from '../push/phones';
 import { sealed, vapid, webKeys } from '../push/web';
@@ -19,7 +21,7 @@ import { people } from './posts';
  * kind of thing in the device's language, never a message's words, a count or a sum. In quiet hours nothing rings and
  * nothing is saved up to ring later: the list in YuhShi has it all.
  */
-type Device = { id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
+export type Device = { session_id: string; tones: unknown; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
 type Waiting = { id: string; user_id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null };
 const LIVE: readonly string[] = P.liveKinds;
 const DEVICES = `SELECT d.* FROM push_devices d JOIN sessions s ON s.id = d.session_id AND s.user_id = d.user_id JOIN users u ON u.id = d.user_id
@@ -37,15 +39,23 @@ async function phones(ctx: AppContext): Promise<Phones> {
   return made;
 }
 
-async function sendOne(ctx: AppContext, d: Device, a: Alert): Promise<Sent> {
+/** The devices of these people where alerts are on and they are still signed in. */
+export const devicesOf = (db: Db, users: string[], now: Date): Promise<Device[]> => db.query<Device>(`${DEVICES} AND d.user_id = ANY($1)`, [[...new Set(users)], now.toISOString()]);
+/** What rings on this device for a group: its own choice, or the device's own sound. Alerts without sound stay without. */
+export function soundTo(d: Pick<Device, 'tones'>, group: NoticeGroup, sounds: boolean): NonNullable<Alert['sound']> | null {
+  const t = toneFor(tones(d.tones), group);
+  return !sounds || t === 'silent' ? null : t === 'own' ? `own:${group}` : t;
+}
+
+export async function sendOne(ctx: AppContext, d: Device, a: Alert & { group?: NoticeGroup }): Promise<Sent> {
   try {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions } : {}), ...(a.sound === null ? { silent: true } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
-      headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.live ? P.keepSeconds.live : P.keepSeconds.other), urgency: a.live ? 'high' : 'normal' },
+      headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
       body: new Uint8Array(body),
       redirect: 'error',
     });
@@ -72,13 +82,20 @@ export function line(lang: string, n: Pick<Waiting, 'kind' | 'link'>, name: stri
   return w.t(`notifications.${n.kind}` as never, { name: who, country: n.link.country ? w.country(n.link.country) : '' } as never);
 }
 
+/** Alerts this person has had since midnight on their own clock; calls and safety don't count. */
+async function alertsToday(db: Db, userId: string, zone: string | null, now: Date): Promise<number> {
+  const today = clockIn(zone, now).date;
+  const rows = await db.query<{ kind: string; alerted_at: string | Date }>('SELECT kind, alerted_at FROM notifications WHERE user_id = $1 AND alerted_at > $2', [userId, new Date(now.getTime() - 86_400_000).toISOString()]);
+  return rows.filter((r) => levelOf(r.kind) !== 'urgent' && clockIn(zone, new Date(r.alerted_at)).date === today).length;
+}
+
 /** Every few seconds: each waiting notice, once. */
 export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
   const { db } = ctx;
   const now = ctx.now();
   const list = await db.query<Waiting>("UPDATE notifications SET push = 'sent' WHERE id IN (SELECT id FROM notifications WHERE push = 'wait' ORDER BY at LIMIT 200 FOR UPDATE SKIP LOCKED) RETURNING id, user_id, kind, subject, actor_id, link, at, read_at", []);
   if (!list.length) return { sent: 0 };
-  const devices = await db.query<Device>(`${DEVICES} AND d.user_id = ANY($1)`, [[...new Set(list.map((n) => n.user_id))], now.toISOString()]);
+  const devices = await devicesOf(db, list.map((n) => n.user_id), now);
   if (!devices.length) return { sent: 0 };
   const users = new Map((await db.query<{ id: string; push_prefs: unknown; push_zone: string | null }>('SELECT id, push_prefs, push_zone FROM users WHERE id = ANY($1)', [devices.map((d) => d.user_id)])).map((u) => [u.id, u]));
   const who = await people(db, [...new Set(list.map((n) => n.actor_id).filter((x): x is string => !!x))], now);
@@ -89,7 +106,8 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
   const toldSeveral = new Set<string>();
   let sent = 0;
   for (const n of newest.values()) {
-    const to = devices.filter((d) => d.user_id === n.user_id);
+    // Whoever has just signed in there knows it: the other devices are told.
+    const to = devices.filter((d) => d.user_id === n.user_id && d.session_id !== n.subject);
     if (!to.length || now.getTime() - new Date(n.at).getTime() > P.olderThanMinutes * 60_000) continue;
     // Read already in YuhShi. (One made read, for someone who chose alerts only, has the same time on both.)
     if (n.read_at && +new Date(n.read_at) !== +new Date(n.at)) continue;
@@ -98,7 +116,7 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     const own = n.kind === 'pub-live' && n.actor_id ? (await db.query<{ setting: KeepUpSetting & { sound?: unknown } }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [n.user_id, n.actor_id]))[0]?.setting : undefined;
     // "Let Live through quiet hours", for the at most 5 people chosen.
     const quiet = isQuiet(prefs, clockIn(u.push_zone, now).hour);
-    if (quiet && !own?.liveThroughQuiet) continue;
+    if (!mayAlert(n.kind, { mode: prefs.mode, quiet, chosen: own?.liveThroughQuiet === true, today: levelOf(n.kind) === 'urgent' ? 0 : await alertsToday(db, n.user_id, u.push_zone, now) })) continue;
     // Live that has ended stays quiet.
     if (n.link.pubId && !(await db.query('SELECT 1 FROM pub_streams WHERE id = $1 AND ended_at IS NULL', [n.link.pubId])).length) continue;
     const p = n.actor_id ? who.get(n.actor_id) : null;
@@ -110,24 +128,31 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
       several = (await db.query("SELECT DISTINCT n.link->>'pubId' FROM notifications n JOIN pub_streams p ON p.id = n.link->>'pubId' AND p.ended_at IS NULL WHERE n.user_id = $1 AND n.kind = 'pub-live' AND n.at > $2", [n.user_id, new Date(now.getTime() - P.severalLive.withinMinutes * 60_000).toISOString()])).length > 1;
       if (several) toldSeveral.add(n.user_id);
     }
-    const sound = !prefs.sounds ? null : own?.liveThroughQuiet && !several && isPersonSound(own.sound) ? own.sound : soundOf(n.kind, n.kind === 'keep-up-new' && n.link.news?.[0]?.[0] === 'event');
+    const group = groupOf(n.kind);
+    const theirs = own?.liveThroughQuiet && !several && isPersonSound(own.sound) ? own.sound : null;
+    // Money, safety and YuhSupport say only that something is new, on every device: nobody can tell from here which is locked.
+    const named = prefs.names && !hiddenOutside(n.kind);
     const actions = several ? [] : (may.get(n.user_id)?.get(n.id) ?? []);
     const results = await Promise.all(to.map(async (d) => {
       const r = await sendOne(ctx, d, {
         id: several ? SEVERAL : n.id,
-        title: several && prefs.names ? words(d.lang).t('notice.severalLive' as never) : line(d.lang, n, name, prefs.names),
+        title: several && named ? words(d.lang).t('notice.severalLive' as never) : line(d.lang, n, name, named),
         // All Live alerts share one place on the screen, so "several" takes the place of the first.
         tag: n.kind === 'pub-live' ? 'pub-live' : `${n.kind}:${n.subject}`,
         url: `/notifications?open=${encodeURIComponent(several ? SEVERAL : n.id)}`,
         lang: d.lang,
         live: LIVE.includes(n.kind),
-        sound,
+        sound: prefs.sounds && theirs ? theirs : soundTo(d, group, prefs.sounds),
+        group,
         actions: actions.map((id) => ({ id, title: actionWords(d.lang, id, prefs.names ? name : null) })),
       });
       if (r === 'gone') await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
       return r;
     }));
-    if (results.includes('ok')) sent += 1;
+    if (results.includes('ok')) {
+      sent += 1;
+      await db.query('UPDATE notifications SET alerted_at = $2 WHERE id = $1', [n.id, now.toISOString()]);
+    }
     // No device could be reached for the moment: tried again until it is too old.
     else if (results.includes('later')) await db.query("UPDATE notifications SET push = 'wait' WHERE id = $1", [n.id]);
   }
@@ -171,11 +196,21 @@ export function pushModule(ctx: AppContext) {
       if ((await db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [s.sessionId]))[0]?.shared) return fail(reply, 'forbidden', 'Alerts stay off on a shared device, so nobody else sees them.');
       await db.transaction(async (tx) => {
         // One device belongs to whoever switched alerts on there last, and one sign-in to one device.
+        // Told again for the same sign-in (the address changed, or YuhShi was opened): what rings here stays.
+        const was = (await tx.query<{ tones: unknown }>('SELECT tones FROM push_devices WHERE session_id = $1', [s.sessionId]))[0]?.tones;
         await tx.query('DELETE FROM push_devices WHERE address = $1 OR session_id = $2', [b.address, s.sessionId]);
-        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString()]);
+        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was))]);
         await tx.query('DELETE FROM push_devices WHERE user_id = $1 AND id NOT IN (SELECT id FROM push_devices WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2)', [s.userId, P.devices.max]);
       });
       return reply.status(201).send(await view(s.userId, s.sessionId));
+    });
+    // What this device rings with, by group: only the word for it. A sound of their own never leaves the device.
+    app.post<{ Body: { tones?: unknown } }>('/v1/me/push/tones', async (req, reply) => {
+      const s = await requireSession(db, ctx.now(), req, reply);
+      if (!s) return reply;
+      const kept: Tones = tones(req.body?.tones);
+      await db.query('UPDATE push_devices SET tones = $2 WHERE session_id = $1', [s.sessionId, JSON.stringify(kept)]);
+      return reply.send({ ok: true, tones: kept });
     });
     app.post<{ Body: { id?: unknown } }>('/v1/me/push/devices/remove', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
@@ -203,7 +238,7 @@ export function pushModule(ctx: AppContext) {
       if (!s) return reply;
       const d = (await db.query<Device>(`${DEVICES} AND d.session_id = $1`, [s.sessionId, ctx.now().toISOString()]))[0];
       const u = (await db.query<{ push_prefs: unknown }>('SELECT push_prefs FROM users WHERE id = $1', [s.userId]))[0];
-      const r = d ? await sendOne(ctx, d, { id: 'test', title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: pushPrefs(u?.push_prefs).sounds ? 'message' : null }) : 'gone';
+      const r = d ? await sendOne(ctx, d, { id: 'test', title: words(d.lang).t('push.testAlert' as never), tag: 'test', url: '/settings/notifications', lang: d.lang, live: true, sound: soundTo(d, 'messages', pushPrefs(u?.push_prefs).sounds), group: 'messages' }) : 'gone';
       if (r === 'gone' && d) await db.query('DELETE FROM push_devices WHERE id = $1', [d.id]);
       return r === 'ok' ? reply.send({ ok: true }) : fail(reply, r === 'later' ? 'unavailable' : 'conflict', r === 'later' ? 'The alert couldn’t be sent just now. Try again in a moment.' : 'Alerts are off on this device. Turn them on again.');
     });

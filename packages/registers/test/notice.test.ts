@@ -1,0 +1,132 @@
+/** NOTICE (registers/notice.v1.json): every kind and every service has answered, and the controller's choices. */
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import feedback from '../../../registers/feedback.v1.json';
+import notifications from '../../../registers/notifications.v1.json';
+import push from '../../../registers/push.v1.json';
+import { fits, groupOf, hasGroup, hiddenOutside, levelOf, mayAlert, mayAskAgain, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, popUp, toneFor, tones, type PopUpId } from '../src/notice';
+
+const root = join(__dirname, '../../..');
+const DAY = 86_400_000;
+
+describe('the nine questions', () => {
+  it('are answered for every kind of notice, once', () => {
+    const kinds = notifications.kinds.map((k) => k.id);
+    expect(kinds.filter((k) => !hasGroup(k))).toEqual([]);
+    const listed = NOTICE_GROUPS.flatMap((g) => notice.groups[g].kinds);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(listed.filter((k) => !kinds.includes(k))).toEqual([]);
+    for (const g of NOTICE_GROUPS) {
+      const a = notice.groups[g];
+      // Who, how important, what a locked screen shows, what happens offline, when it is taken back.
+      for (const x of [a.what, a.who, a.offline, a.gone]) expect(x.length, g).toBeGreaterThan(3);
+      expect(Object.keys(notice.levels)).toContain(a.level);
+      expect(['names', 'hidden']).toContain(a.lock);
+    }
+    // Buttons belong only to kinds that exist.
+    expect(Object.keys(push.actions.of).filter((k) => !kinds.includes(k))).toEqual([]);
+  });
+  it('are answered by every service, and nothing needs a reason', () => {
+    const answers = notice.services as Record<string, string[] | string>;
+    expect(feedback.services.map((s) => s.id).filter((s) => !(s in answers))).toEqual([]);
+    expect(Object.keys(answers).filter((s) => !feedback.services.some((x) => x.id === s))).toEqual([]);
+    for (const [s, a] of Object.entries(answers)) {
+      if (typeof a === 'string') expect(a, s).toMatch(/^Nothing.*: .{10,}/);
+      else expect(a.every((g) => (NOTICE_GROUPS as string[]).includes(g)) && a.length > 0, s).toBe(true);
+    }
+  });
+  it('starts anything new quiet and private', () => {
+    expect(groupOf('something-new')).toBe('own');
+    expect(levelOf('something-new')).toBe('calm');
+  });
+  it('costs nothing: no text message and no paid company is among the ways', () => {
+    expect(notice.cost.ways.join(' ')).not.toMatch(/sms|text|twilio|infobip|onesignal/i);
+    for (const f of ['apps/api/src/modules/ring.ts', 'apps/api/src/modules/push.ts']) expect(readFileSync(join(root, f), 'utf8')).not.toMatch(/textMessages/);
+  });
+});
+
+describe('what may alert', () => {
+  const o = { mode: 'everything' as const, quiet: false, today: 0 };
+  it('follows the ready choice', () => {
+    expect(['missed-call', 'chat', 'keep-up-new'].map((k) => mayAlert(k, { ...o, mode: 'important' }))).toEqual([true, true, false]);
+    expect(['missed-call', 'market-harmful', 'chat'].map((k) => mayAlert(k, { ...o, mode: 'calls' }))).toEqual([true, true, false]);
+  });
+  it('lets only the three safety kinds and the chosen people through quiet hours', () => {
+    const quiet = { ...o, quiet: true };
+    expect(notifications.kinds.map((k) => k.id).filter((k) => mayAlert(k, quiet)).sort()).toEqual(['account-recovered', 'market-harmful', 'new-sign-in']);
+    expect(mayAlert('pub-live', { ...quiet, chosen: true })).toBe(true);
+  });
+  it('stops at the daily limit, except calls and safety', () => {
+    expect(mayAlert('chat', { ...o, today: notice.dailyMost - 1 })).toBe(true);
+    expect(mayAlert('chat', { ...o, today: notice.dailyMost })).toBe(false);
+    expect(mayAlert('missed-call', { ...o, today: 500 })).toBe(true);
+  });
+  it('hides money, safety and YuhSupport outside YuhShi', () => {
+    expect(['payout-sent', 'support', 'market-harmful', 'new-sign-in', 'ad-money'].every(hiddenOutside)).toBe(true);
+    expect(hiddenOutside('chat')).toBe(false);
+  });
+  it('rings in quiet hours only for who may', () => {
+    expect(mayRing({ quiet: false, calls: 'nobody', chosen: false })).toBe(true);
+    expect(mayRing({ quiet: true, calls: 'nobody', chosen: true })).toBe(false);
+    expect(mayRing({ quiet: true, calls: 'chosen', chosen: true })).toBe(true);
+    expect(mayRing({ quiet: true, calls: 'chosen', chosen: false })).toBe(false);
+    expect(mayRing({ quiet: true, calls: 'everyone', chosen: false })).toBe(true);
+  });
+  it('starts with the device’s own sound and keeps only words it knows', () => {
+    expect(toneFor({}, 'calls')).toBe('device');
+    expect(tones({ calls: 'own', live: 'bell', events: 'device', messages: '../evil', other: 'bell' })).toEqual({ calls: 'own', live: 'bell' });
+    expect(tones('x')).toEqual({});
+  });
+});
+
+describe('pop-ups', () => {
+  const free = { busy: false, unasked: 0, showing: null };
+  it('come one at a time, in the register’s order', () => {
+    expect(nextPopUp(['install', 'invite', 'call'], free)).toBe('call');
+    expect(nextPopUp(['install', 'invite'], free)).toBe('invite');
+    expect(nextPopUp([], free)).toBeNull();
+  });
+  it('keep what is showing, except for a call', () => {
+    expect(nextPopUp(['install', 'invite'], { ...free, unasked: 1, showing: 'install' })).toBe('install');
+    expect(nextPopUp(['install', 'call'], { ...free, unasked: 1, showing: 'install' })).toBe('call');
+  });
+  it('never come over a payment, a call or filming, and one a visit at most', () => {
+    expect(nextPopUp(['install', 'invite'], { ...free, busy: true })).toBeNull();
+    expect(nextPopUp(['call'], { ...free, busy: true })).toBe('call');
+    expect(nextPopUp(['install'], { ...free, unasked: 1 })).toBeNull();
+    expect(nextPopUp(['permission'], { ...free, busy: true, unasked: 3 })).toBe('permission');
+  });
+  it('ask again after 14 days, then 60, then never', () => {
+    expect(mayAskAgain(undefined, 0)).toBe(true);
+    expect([13, 14].map((d) => mayAskAgain({ at: 0, times: 1 }, d * DAY))).toEqual([false, true]);
+    expect([59, 60].map((d) => mayAskAgain({ at: 0, times: 2 }, d * DAY))).toEqual([false, true]);
+    expect(mayAskAgain({ at: 0, times: 3 }, 9999 * DAY)).toBe(false);
+  });
+  it('are all on the register: every host in the app, and nothing that is gone', () => {
+    const files = (readdirSync(join(root, 'apps/app/src'), { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx')).map((f) => `apps/app/src/${f.replace(/\\/g, '/')}`);
+    const hosts = files.filter((f) => /export function (\w+Host|IncomingCalls)\b/.test(readFileSync(join(root, f), 'utf8')));
+    const known = new Set([...(Object.keys(notice.popUps.of) as PopUpId[]).map((id) => popUp(id).file), ...Object.keys(notice.popUps.hosts)]);
+    expect(hosts.filter((f) => !known.has(f))).toEqual([]);
+    expect([...known].filter((f) => !existsSync(join(root, f)))).toEqual([]);
+    for (const id of Object.keys(notice.popUps.of) as PopUpId[]) {
+      expect(notice.popUps.order).toContain(popUp(id).order);
+      expect(notice.popUps.shapes).toContain(popUp(id).shape);
+      // One that comes by itself waits its turn with the controller.
+      if (!popUp(id).asked) expect(readFileSync(join(root, popUp(id).file), 'utf8'), id).toContain(`usePopUp('${id}'`);
+    }
+  });
+});
+
+describe('install', () => {
+  it('suggests YuhShi Lite on a weak device, and YuhShi when the device doesn’t tell', () => {
+    expect(fits({})).toBe('full');
+    expect(fits({ memoryGb: 8, network: '4g', downlinkMbps: 10, freeMb: 20_000 })).toBe('full');
+    for (const weak of [{ memoryGb: 2 }, { saveData: true }, { network: '2g' }, { downlinkMbps: 0.3 }, { freeMb: 200 }]) expect(fits(weak), JSON.stringify(weak)).toBe('lite');
+  });
+  it('is offered from the second useful visit, never to a teen or where it is installed', () => {
+    const o = { usefulVisits: 2, installed: false, able: true, teen: false, now: 0 };
+    expect(mayOfferInstall(o)).toBe(true);
+    for (const no of [{ usefulVisits: 1 }, { installed: true }, { able: false }, { teen: true }, { said: { at: 0, times: 1 } }]) expect(mayOfferInstall({ ...o, ...no }), JSON.stringify(no)).toBe(false);
+  });
+});

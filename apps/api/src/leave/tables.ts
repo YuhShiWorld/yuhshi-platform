@@ -132,6 +132,7 @@ export const plans: Record<string, Plan> = {
 
   // YuhSupport: the person's own cases go with them; a case also ends two years after it closes
   search_terms: none('The words of names and titles, for Search: they follow the name or video by themselves.'), search_waiting: none('Whose words changed, until Search has read them.'),
+  call_rings: del('user_id', { notGiven: 'That a call rang, kept for a day; the calls themselves are in your data.' }),
   push_devices: del('user_id', { notGiven: 'Only where your alerts go; giving it out would let others send to your device.' }), push_news: none('Until when Keep ups were told.'),
   post_log: del('user_id'), post_since: none('Until when each kind of email was looked for.'), post_paused: none('Which email staff paused for safety.', ['staff_id']), post_stopped: none('Fingerprints of addresses that bounced; never the address.'),
   support_cases: del('user_id', { others: ['taken_by', 'with_ids', 'avoid'] }), support_messages: none('Goes with its case.', ['staff_id']), support_looks: none('Which case staff opened, and when.', ['staff_id']), support_notes: none('Goes with its case; given with it in Download my data.', ['staff_id']),
