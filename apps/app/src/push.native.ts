@@ -6,6 +6,8 @@
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
+import type { Coming } from '@yuhshi/registers/notice';
+import { comingUrl } from './coming';
 import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
@@ -55,6 +57,7 @@ export async function pushOn(_key: string): Promise<PushAddress | null> {
 }
 export async function pushOff(): Promise<void> {
   off = true;
+  await Notifications.cancelAllScheduledNotificationsAsync();
   await Notifications.dismissAllNotificationsAsync();
 }
 export async function pushNow(): Promise<PushAddress | null> {
@@ -81,3 +84,30 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
     b.remove();
   };
 }
+
+/**
+ * Coming dates, kept by the phone itself: they ring with no internet and with YuhShi closed (NOTICE part 2). All are
+ * set again each time, so a moved or cancelled one goes. Says which it really keeps.
+ */
+export async function keepComing(list: readonly Coming[], sound: 'device' | 'vibrate' | 'quiet'): Promise<Coming[]> {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  if ((await pushState()) !== 'on') return [];
+  const kept: Coming[] = [];
+  for (const c of list) {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        identifier: `coming:${c.id}`,
+        content: { title: c.title, sound: sound === 'device' ? 'default' : false, data: { id: `coming:${c.id}`, url: comingUrl(c) } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(c.at), channelId: `yuhshi-${sound}` },
+      });
+      kept.push(c);
+    } catch {
+      // The phone holds no more (iPhone: 64): YuhShi's server sends that one.
+      break;
+    }
+  }
+  return kept;
+}
+/** The phone rings them itself. */
+export const showComing = async (_c: Coming, _silent: boolean): Promise<void> => undefined;
+export const RINGS_CLOSED = true;

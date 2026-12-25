@@ -21,6 +21,8 @@ import { setUnread } from '../dots';
 import { useKeptRoundUp } from '../components/KeptRoundUp';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { Quieter } from '../components/Quieter';
+import { NoticeTop } from '../components/NoticeTop';
+import { groupOf, type NoticeGroup } from '@yuhshi/registers/notice';
 import { NoticeMore } from '../components/NoticeMore';
 import { chooseNews, KEPT, onNote, takeMore, takeNote } from '../push-open';
 import type { Navigate } from './Shell';
@@ -55,6 +57,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
   const [more, setMore] = useState<Note | null>(null);
   // A business's answer to a question asked from its ad (YuhAds, Ask the business).
   const [answer, setAnswer] = useState<string | null>(null);
+  // One group of what came while you were away.
+  const [group, setGroup] = useState<NoticeGroup | null>(null);
   const load = useCallback(async () => {
     const r = await session.api.get<{ items: Note[]; unread: number }>('/v1/notifications');
     if (r.ok) {
@@ -100,7 +104,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
     // A new sign-in or a recovery: where that device can be signed out.
     else if (n.kind === 'new-sign-in' || n.kind === 'account-recovered') nav.open('settings.security');
-    else if (n.kind === 'turn') nav.open('world.yuhshi');
+    else if (n.kind === 'turn' || (n.kind as string) === 'turn-asked') nav.open('world.yuhshi');
     else if (n.kind === 'stamp') nav.open('world.passport');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
@@ -118,7 +122,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhMarket: your item was checked, something you have was updated, or an order moved on.
     else if (n.kind === 'market-answered') nav.open('discover.market-selling');
     else if (n.kind === 'market-update' || n.kind === 'market-harmful') nav.open('discover.market-library');
-    else if (n.kind === 'order-moved') openOrder(nav, n.subject);
+    else if (n.kind === 'order-moved' || (n.kind as string) === 'order-check' || (n.kind as string) === 'order-answer') openOrder(nav, n.subject);
     // YuhStore: an app you made was checked, or an app's access changed or was switched off.
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
     else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
@@ -210,6 +214,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             <Button size="sm" variant="ghost" icon="settings" label={w.t('notifications.choose')} onPress={() => nav.open('settings.notifications')} testID="notifications-settings" />
           </View>
         </Padded>
+        <NoticeTop<Note> nav={nav} items={items} at={items} group={group} onGroup={setGroup} go={go} />
         {items === null ? (
           error ? (
             <Padded>
@@ -223,7 +228,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
         ) : items.length === 0 ? (
           <EmptyState kind="first-use" icon="notifications" title={w.t('notifications.noneTitle')} body={w.t('notifications.noneBody')} testID="notifications-none" />
         ) : (
-          items.map((n) => {
+          items.filter((n) => !group || groupOf(n.kind) === group).map((n) => {
             const name = nameOf(n);
             const many = MANY[n.kind];
             // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".

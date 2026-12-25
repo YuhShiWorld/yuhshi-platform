@@ -3,6 +3,8 @@
  * same shape. Nothing is asked for until the person taps Turn on alerts.
  */
 import type { WordKey } from '@yuhshi/i18n';
+import type { Coming } from '@yuhshi/registers/notice';
+import { comingUrl } from './coming';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -86,3 +88,12 @@ export function onAlerts(tapped: (t: Tapped) => void, _acted: (id: string, actio
   navigator.serviceWorker.addEventListener('message', hear);
   return () => navigator.serviceWorker.removeEventListener('message', hear);
 }
+
+/** A closed browser can't ring by itself, so it keeps none: YuhShi's server sends them, and an open tab shows them when there is no internet. */
+export const keepComing = async (_list: readonly Coming[], _sound: 'device' | 'vibrate' | 'quiet'): Promise<Coming[]> => [];
+/** A coming date, with no internet and YuhShi open in a tab nobody is looking at. */
+export async function showComing(c: Coming, silent: boolean): Promise<void> {
+  if (preview || !able() || (await pushState()) !== 'on') return;
+  await (await registration())?.showNotification(c.title, { tag: c.id, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', silent, data: { id: `coming:${c.id}`, url: comingUrl(c) } });
+}
+export const RINGS_CLOSED = false;

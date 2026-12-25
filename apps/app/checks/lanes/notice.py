@@ -1,5 +1,6 @@
 """Screen checks of NOTICE: the Sounds screen, making a sound of your own, installing, and how much comes through (registers/notice.v1.json)."""
 import io
+from datetime import datetime, timedelta, timezone
 import math
 import struct
 import wave
@@ -9,6 +10,7 @@ P = 'notice-'
 STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file')]
 STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('mode', 'quiet')]
 STATES += [(P + 'install' + n, '/settings', True, P + 'install' + n) for n in ('', '-little', '-iphone', '-steps', '-none', '-here')]
+STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-coming', '-offline')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -28,6 +30,20 @@ def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
     if not setup.startswith(P):
         return None
+    if setup.startswith(P + 'top'):
+        who = lambda n, name, user: {'userId': 'usr_n' + n, 'displayName': name, 'username': user, 'country': None}
+        kofi, long = who('3', 'Kofi Boateng', 'kofi.b'), who('2', 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'amara.ngozi.ada.okafor.eze')
+        ago = lambda h: (datetime.now(timezone.utc) - timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+        note = lambda i, kind, h, person=None, unread=True, link=None: {'id': f'ntf_a{i}', 'kind': kind, 'subject': f's{i}', 'at': ago(h), 'unread': unread, 'others': 0, 'link': link or {}, 'person': person}
+        if path == '/v1/notifications':
+            return 200, {'ok': True, 'unread': 6, 'items': [note(1, 'chat', 1, kofi, link={'chatWith': 'usr_n3'}), note(2, 'reply', 2, long, link={'videoId': 'vid_V1', 'commentId': 'c'}), note(3, 'new-sign-in', 3), note(4, 'event-changed', 5, long, link={'eventId': 'evt_1'}), note(5, 'stamp', 6, link={'country': 'ZA'}), note(6, 'order-moved', 7), note(7, 'mention', 40, kofi, False, {'videoId': 'vid_V1', 'commentId': 'c'})]}
+        if path == '/v1/me/waiting':
+            return 200, {'ok': True, 'items': [note(20 + i, k, i * 9 + 1, p, False) for i, (k, p) in enumerate([('turn', kofi), ('space-request', long), ('duet-asked', kofi), ('order-check', None), ('comments-waiting', None), ('org-invite', long)])]}
+        if path == '/v1/me/coming':
+            ar = 'lang=ar' in req.url
+            say = lambda en, a: a if ar else en
+            date = lambda i, kind, h, title, o: {'id': f'{kind}|x{i}|{i}', 'kind': kind, 'subject': f'x{i}', 'at': ago(-h), 'starts': ago(-h - 1), 'title': title, 'open': o}
+            return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})]}
     if path == '/v1/me/push/tones':
         return 200, {'ok': True, 'tones': {}}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
@@ -46,6 +62,22 @@ def prepare(page, setup):
         page.reload()
         tid('push-on').wait_for()
         (tid('push-tones') if n == 'mode' else tid('push-calls-quiet-everyone')).last.scroll_into_view_if_needed()
+    elif n.startswith('top'):
+        page.add_init_script("window.__yuhPush = 'on'")
+        # Last here 20 hours ago: the kept dates and the away card come from that.
+        page.wait_for_function("(JSON.parse(localStorage.getItem('yuh_coming') || '{}').dates || []).length > 0")
+        page.add_init_script("if (!sessionStorage.getItem('away')) { sessionStorage.setItem('away', '1'); const k = JSON.parse(localStorage.getItem('yuh_coming')); if (k) localStorage.setItem('yuh_coming', JSON.stringify({ ...k, seen: k.seen - 20 * 3600000 })); }")
+        page.reload()
+        tid('notice-away').wait_for()
+        tid('open-waiting').wait_for()
+        if n == 'top-group':
+            tid('away-messages').click()
+        if n in ('top-waiting', 'top-coming'):
+            tid('open-' + n[4:]).click()
+            tid(n[4:] + '-sheet').first.wait_for()
+        if n == 'top-offline':
+            page.context.set_offline(True)
+            page.wait_for_timeout(600)
     elif n.startswith('install'):
         way = WAYS.get(n[7:])
         page.add_init_script(f"window.__yuhDevice = {'{ memoryGb: 2 }' if n.endswith('little') else '{ memoryGb: 8 }'};" + (f"window.__yuhInstall = '{way}';" if way else "window.__yuhInstall = 'button';"))
@@ -86,6 +118,12 @@ def check(page, name):
     out = []
     if name == P + 'made' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says that the sound was saved')
+    if name.startswith(P + 'top') and name[-1] != 'g':
+        rows = page.locator('[data-testid^=away-]').count() - 1
+        if rows != 3:
+            out.append(f'While you were away has {rows} lines, not 3')
+    if name == P + 'top-group' and page.get_by_test_id('note-ntf_a3').count():
+        out.append('one group was chosen but another still shows')
     if name.startswith(P + 'install') and page.get_by_test_id('install-go').count():
         a, b = page.get_by_test_id('install-go').bounding_box(), page.get_by_test_id('install-no').bounding_box()
         # At 200% text the longer label may take two lines, so the widths decide.

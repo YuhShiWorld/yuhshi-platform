@@ -20,4 +20,11 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX call_rings_on ON call_rings (at) WHERE stopped_at IS NULL;
     `,
   },
+  {
+    id: 'notice_002_coming',
+    sql: `
+      -- The coming dates this phone keeps and rings by itself: kind, thing and minute.
+      ALTER TABLE push_devices ADD COLUMN keeps jsonb NOT NULL DEFAULT '[]';
+    `,
+  },
 ];

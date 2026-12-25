@@ -83,3 +83,31 @@ export function fits(d: DeviceFacts): 'full' | 'lite' {
   return weak ? 'lite' : 'full';
 }
 export const mayOfferInstall = (o: { usefulVisits: number; installed: boolean; able: boolean; teen: boolean; said?: { at: number; times: number } | undefined; now: number }): boolean => o.able && !o.installed && !o.teen && o.usefulVisits >= register.install.usefulVisits && mayAskAgain(o.said, o.now);
+
+// Coming dates that ring without internet.
+export interface Coming { id: string; kind: string; subject: string; /** When it rings. */ at: string; /** When the thing itself starts. */ starts?: string; title: string; open: { event?: string; experience?: string; course?: string; day?: true; note?: string } }
+/** What a device says it keeps, so the same reminder isn't sent to it as well. */
+export const holdKey = (c: Pick<Coming, 'kind' | 'subject' | 'at'>): string => `${c.kind}|${c.subject}|${Math.round(Date.parse(c.at) / 60_000)}`;
+export function holds(kept: unknown, n: { kind: string; subject: string; at: number }): boolean {
+  if (!Array.isArray(kept)) return false;
+  return kept.some((k) => {
+    const [kind, subject, minute] = String(k).split('|');
+    return kind === n.kind && subject === n.subject && Math.abs(Number(minute) - n.at / 60_000) <= register.coming.sameWithinMinutes;
+  });
+}
+
+/** While you were away: the groups that have something new since then, what matters most first, with up to two names; never how many. */
+export interface AwayLine { group: NoticeGroup; names: string[]; more: boolean; first: string }
+export function whileAway(items: ReadonlyArray<{ id: string; kind: string; at: string; unread: boolean; name: string | null }>, since: number | undefined, now: number): AwayLine[] {
+  const A = register.away;
+  if (since === undefined || now - since < A.fromHours * 3_600_000) return [];
+  const fresh = items.filter((i) => i.unread && Date.parse(i.at) > since);
+  if (fresh.length < A.fromNew) return [];
+  const order: NoticeLevel[] = ['urgent', 'important', 'calm'];
+  const groups = [...new Set(fresh.map((i) => groupOf(i.kind)))].sort((a, b) => order.indexOf(register.groups[a].level as NoticeLevel) - order.indexOf(register.groups[b].level as NoticeLevel));
+  return groups.slice(0, A.lines).map((group) => {
+    const mine = fresh.filter((i) => groupOf(i.kind) === group);
+    const names = [...new Set(mine.map((i) => i.name).filter((n): n is string => !!n))];
+    return { group, names: names.slice(0, 1), more: names.length > 1, first: mine[0]!.id };
+  });
+}

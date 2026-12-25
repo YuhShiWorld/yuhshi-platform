@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import feedback from '../../../registers/feedback.v1.json';
 import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
-import { fits, groupOf, hasGroup, hiddenOutside, levelOf, mayAlert, mayAskAgain, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, toneFor, tones } from '../src/notice';
+import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, toneFor, tones, whileAway } from '../src/notice';
 
 const DAY = 86_400_000;
 
@@ -112,5 +112,36 @@ describe('install', () => {
     const o = { usefulVisits: 2, installed: false, able: true, teen: false, now: 0 };
     expect(mayOfferInstall(o)).toBe(true);
     for (const no of [{ usefulVisits: 1 }, { installed: true }, { able: false }, { teen: true }, { said: { at: 0, times: 1 } }]) expect(mayOfferInstall({ ...o, ...no }), JSON.stringify(no)).toBe(false);
+  });
+});
+
+describe('coming dates and While you were away', () => {
+  const c = { kind: 'event-reminder', subject: 'evt_1', at: '2026-12-25T18:00:00.000Z' };
+  const ms = Date.parse(c.at);
+  it('a device holds a date by kind, thing and moment, a little late included', () => {
+    const keeps = [holdKey(c)];
+    expect(holds(keeps, { ...c, at: ms })).toBe(true);
+    expect(holds(keeps, { ...c, at: ms + 5 * 60_000 })).toBe(true);
+    // The hour before and the ten minutes before are two reminders; a moved event is another.
+    expect(holds(keeps, { ...c, at: ms - 50 * 60_000 })).toBe(false);
+    expect(holds(keeps, { ...c, subject: 'evt_2', at: ms })).toBe(false);
+    expect(holds(null, { ...c, at: ms })).toBe(false);
+  });
+  const H = 3_600_000;
+  const n = (kind: string, ago: number, name: string | null = 'Kofi', unread = true) => ({ id: `${kind}${ago}`, kind, at: new Date(ms - ago * H).toISOString(), unread, name });
+  it('three lines at most, what matters first, names and never a number', () => {
+    const lines = whileAway([n('stamp', 1, null), n('chat', 2), n('chat', 3, 'Ama'), n('new-sign-in', 4, null), n('keep-up-new', 5), n('order-moved', 6, null)], ms - 20 * H, ms);
+    expect(lines).toHaveLength(notice.away.lines);
+    expect(lines[0]).toMatchObject({ group: 'safety', names: [] });
+    expect(lines.find((l) => l.group === 'messages')).toMatchObject({ names: ['Kofi'], more: true });
+    expect(JSON.stringify(lines.map((l) => [l.group, l.names]))).not.toMatch(/\d/);
+  });
+  it('says nothing after a short time, for a little news, or for what was read', () => {
+    const four = [n('chat', 1), n('chat', 2), n('stamp', 3), n('reply', 4)];
+    expect(whileAway(four, ms - 5 * H, ms)).toEqual([]);
+    expect(whileAway(four, undefined, ms)).toEqual([]);
+    expect(whileAway(four.slice(1), ms - 20 * H, ms)).toEqual([]);
+    expect(whileAway(four.map((x) => ({ ...x, unread: false })), ms - 20 * H, ms)).toEqual([]);
+    expect(whileAway(four, ms - 20 * H, ms)).not.toEqual([]);
   });
 });

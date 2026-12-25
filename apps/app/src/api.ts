@@ -15,6 +15,13 @@ export interface Api {
   upload<T>(path: string, file: Blob, type: string): Promise<ApiResult<T>>;
 }
 
+/** Hears which address something was just changed at, once the server said yes. */
+const changed = new Set<(path: string) => void>();
+export const onChanged = (f: (path: string) => void): (() => void) => {
+  changed.add(f);
+  return () => void changed.delete(f);
+};
+
 export function createApi(opts: { base: string; fetch: typeof fetch; token: () => string | null }): Api {
   async function call<T>(method: string, path: string, body?: unknown, file?: { blob: Blob; type: string }): Promise<ApiResult<T>> {
     const headers: Record<string, string> = { accept: 'application/json', 'yuhshi-request': '1' };
@@ -39,6 +46,7 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
     } catch {
       // Not JSON: an edge or proxy page. Handled by the status below.
     }
+    if (res.ok && method !== 'GET') changed.forEach((f) => f(path));
     if (res.ok) return { ok: true, status: res.status, data: data as T };
     const message = typeof data.message === 'string' ? data.message : null;
     const code = typeof data.code === 'string' ? data.code : undefined;

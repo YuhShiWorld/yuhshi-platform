@@ -2,8 +2,13 @@
 import { createDecipheriv, createECDH, createHmac } from 'node:crypto';
 import { newKeepUp } from '@yuhshi/registers/keepup';
 import { notify } from '../src/modules/notifications';
-import { notice } from '@yuhshi/registers/notice';
+import { notice, type Coming } from '@yuhshi/registers/notice';
 import { sendAlerts } from '../src/modules/push';
+import { comingFor } from '../src/modules/coming';
+import { sweepEventReminders } from '../src/modules/events';
+import { dayDate, momentIn } from '@yuhshi/registers/yuhshi-day';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { sendRings, sweepRings, tellSignIns } from '../src/modules/ring';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -246,5 +251,133 @@ describe('what alerts, and how', () => {
     expect(await tellSignIns(ctx)).toEqual({ told: 0 });
     await sendAlerts(ctx);
     expect(reads(b).map((x) => [x.title, x.group])).toEqual([['Something new in YuhShi', 'safety']]);
+  });
+});
+
+/** NOTICE part 2: dates that ring without internet, and what waits for an answer. */
+const at = (minutes: number) => new Date(clock.getTime() + minutes * 60_000).toISOString();
+const coming = async (w: Who, lang = 'en') => ((await call('GET', `/v1/me/coming?lang=${lang}`, w.token)).json() as { coming: Coming[] }).coming;
+const waits = async (w: Who) => ((await call('GET', '/v1/me/waiting', w.token)).json() as { items: { kind: string; person: { displayName: string } | null }[] }).items;
+const block = (a: Who, b: Who) => db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3)', [a.id, b.id, clock.toISOString()]);
+async function event(host: Who, going: Who, minutes: number, id = 'evt_1') {
+  await db.query("INSERT INTO yuh_events (id, host_id, title, topic, starts_at, minutes, audience, created_at, updated_at) VALUES ($1, $2, 'Highlife night', 'music', $3, 60, 'public', $4, $4)", [id, host.id, at(minutes), clock.toISOString()]);
+  await db.query('INSERT INTO yuh_event_people (event_id, user_id, going_at) VALUES ($1, $2, $3)', [id, going.id, clock.toISOString()]);
+}
+
+describe('coming dates', () => {
+  it('come with their moments and the words of the alert, soonest first, in the reader’s language', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await event(kofi, ama, 2 * 1440);
+    await db.query("INSERT INTO explore_experiences (id, host_id, title, kind, minutes, group_size, audience, created_at, updated_at) VALUES ('exp_1', $1, 'Market walk', 'walk', 45, 6, 'everyone', $2, $2)", [kofi.id, at(0)]);
+    await db.query("INSERT INTO explore_sessions (id, experience_id, starts_at, created_at) VALUES ('ses_1', 'exp_1', $1, $2)", [at(60), at(0)]);
+    await db.query("INSERT INTO explore_people (session_id, user_id, booked_at) VALUES ('ses_1', $1, $2)", [ama.id, at(0)]);
+    await db.query("INSERT INTO learn_courses (id, code, teacher_id, title, subject, created_at, updated_at) VALUES ('crs_1', 'abc', $1, 'Twi', 'languages', $2, $2)", [kofi.id, at(0)]);
+    await db.query("INSERT INTO learn_enrolments (course_id, user_id, at) VALUES ('crs_1', $1, $2)", [ama.id, at(0)]);
+    await db.query("INSERT INTO learn_classes (id, course_id, title, minutes, starts_at, created_at) VALUES ('cls_1', 'crs_1', 'Greetings', 30, $1, $2)", [at(300), at(0)]);
+    const list = await coming(ama);
+    expect(list.map((c) => [c.kind, c.at, c.open])).toEqual([
+      ['explore-reminder', at(50), { experience: 'exp_1' }],
+      ['class-reminder', at(290), { course: 'crs_1' }],
+      ['event-reminder', at(1440), { event: 'evt_1' }],
+      ['event-reminder', at(2 * 1440 - 10), { event: 'evt_1' }],
+    ]);
+    // Shown by when it starts, not by when it rings.
+    expect(list[2]!.starts).toBe(at(2 * 1440));
+    // Who and what kind, never the event's own words.
+    expect(list[2]!.title).toBe("Kofi's event is coming up");
+    expect((await coming(ama, 'ar'))[2]!.title).toMatch(/[\u0600-\u06ff]/);
+    // The host is never reminded of their own.
+    expect(await coming(kofi)).toEqual([]);
+  });
+  it('leave out what was cancelled, left, blocked, switched off, in quiet hours or on a shared device', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await event(kofi, ama, 60);
+    const one = async () => (await coming(ama)).length;
+    expect(await one()).toBe(1);
+    const off = async (sql: string, back: string) => {
+      await db.query(sql);
+      expect(await one(), sql).toBe(0);
+      await db.query(back);
+      expect(await one(), back).toBe(1);
+    };
+    await off('UPDATE yuh_events SET cancelled_at = now()', 'UPDATE yuh_events SET cancelled_at = NULL');
+    await off('UPDATE yuh_event_people SET going_at = NULL', 'UPDATE yuh_event_people SET going_at = now()');
+    await off("UPDATE users SET notify = '{\"event-reminder\": false}'", "UPDATE users SET notify = '{}'");
+    await off(`UPDATE users SET push_prefs = '{"quiet": {"from": 10, "to": 12}}', push_zone = 'UTC'`, "UPDATE users SET push_prefs = '{}'");
+    await off(`UPDATE users SET push_prefs = '{"mode": "calls"}'`, "UPDATE users SET push_prefs = '{}'");
+    await off('UPDATE sessions SET shared = true', 'UPDATE sessions SET shared = false');
+    await block(kofi, ama);
+    expect(await one()).toBe(0);
+  });
+  it('are never told twice: a phone that keeps one isn’t sent it, every other device is', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await event(kofi, ama, 60);
+    const phone = browser('one');
+    await on(ama, phone);
+    const keys = (await coming(ama)).map((c) => c.id);
+    // A browser can't promise to ring while it is closed, so it still gets the reminder.
+    expect((await call('POST', '/v1/me/coming/kept', ama.token, { keeps: keys })).statusCode).toBe(200);
+    expect((await db.query<{ keeps: unknown[] }>('SELECT keeps FROM push_devices'))[0]!.keeps).toEqual([]);
+    expect((await call('POST', '/v1/me/coming/kept', ama.token, { keeps: ['anything'] })).statusCode).toBe(422);
+    const second = browser('two');
+    const again = await signIn(ama.email);
+    await on(again, second);
+    await db.query('UPDATE push_devices SET keeps = $2 WHERE address = $1', [phone.address, JSON.stringify(keys)]);
+    later(50);
+    await sweepEventReminders(ctx);
+    await sendAlerts(ctx);
+    expect(reads(phone)).toHaveLength(0);
+    expect(reads(second)).toHaveLength(1);
+    // Telling YuhShi its address again keeps what the phone keeps.
+    await on(ama, phone);
+    expect((await db.query<{ keeps: unknown[] }>('SELECT keeps FROM push_devices WHERE address = $1', [phone.address]))[0]!.keeps).toEqual(keys);
+    // The event moved: that is news, and comes.
+    await notify(db, { userId: ama.id, kind: 'event-changed', subject: 'evt_1', actorId: kofi.id, link: { eventId: 'evt_1' }, now: clock });
+    await sendAlerts(ctx);
+    expect(reads(phone)).toHaveLength(1);
+  });
+  it('bring back a Remind me, and YuhShi Day for who asked', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await tell(ama, kofi, 'missed-call');
+    await db.query('UPDATE notifications SET remind_at = $1', [at(60)]);
+    const [n] = await coming(ama);
+    expect(n).toMatchObject({ kind: 'missed-call', at: at(60) });
+    expect(n!.open.note).toBeTruthy();
+    await db.query('DELETE FROM notifications');
+    const year = clock.getUTCFullYear();
+    const noon = momentIn(new Date(Date.parse(`${dayDate(year + 1)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10), 12, 'Africa/Accra');
+    await db.query("INSERT INTO day_people (user_id, year, time_zone, remind) VALUES ($1, $2, 'Africa/Accra', true)", [ama.id, year + 1]);
+    clock = new Date(noon.getTime() - 86_400_000);
+    await db.query("UPDATE sessions SET expires_at = expires_at + interval '3 years'").catch(() => undefined);
+    const day = await comingFor(db, ama.id, 'en', clock);
+    expect(day.map((c) => c.kind)).toEqual(['day-reminder', 'day-started']);
+    expect(day[0]!.at).toBe(noon.toISOString());
+  });
+});
+
+describe('Waiting on me', () => {
+  it('lists what each service still has open, and drops it once answered', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    await db.query("INSERT INTO yuh_spaces (id, founder_id, name, type, access, created_at, updated_at) VALUES ('spc_1', $1, 'Accra', 'culture', 'approval', $2, $2), ('spc_2', $3, 'Ama', 'culture', 'approval', $2, $2)", [kofi.id, at(0), ama.id]);
+    await db.query("INSERT INTO yuh_space_members (space_id, user_id, role, joined_at) VALUES ('spc_2', $1, 'founder', $2)", [ama.id, at(0)]);
+    await db.query("INSERT INTO yuh_space_asks (space_id, user_id, kind, by_id, at) VALUES ('spc_1', $1, 'invite', $2, $3), ('spc_2', $2, 'request', $2, $4)", [ama.id, kofi.id, at(1), at(2)]);
+    await db.query("INSERT INTO exchanges (id, asker_id, partner_id, status, length, matching, created_at, matched_at, due_at) VALUES ('exc_1', $1, $2, 'active', 'short', 'direct', $3, $3, $4)", [ama.id, kofi.id, at(0), at(1000)]);
+    await db.query("INSERT INTO pay_family (owner_id, member_id, state, at) VALUES ($1, $2, 'invited', $3)", [kofi.id, ama.id, at(3)]);
+    expect((await waits(ama)).map((x) => [x.kind, x.person?.displayName])).toEqual([['family-invite', 'Kofi'], ['space-request', 'Kofi'], ['space-invite', 'Kofi'], ['turn', 'Kofi']]);
+    // Not Kofi's turn yet; after Ama's it is, and only then.
+    expect(await waits(kofi)).toEqual([]);
+    await db.query("INSERT INTO exchange_turns (exchange_id, user_id, step, words, created_at, delete_after) VALUES ('exc_1', $1, 'share', 'Akwaaba', $2, $3)", [ama.id, at(5), at(9999)]);
+    expect((await waits(kofi)).map((x) => x.kind)).toEqual(['turn']);
+    await db.query("UPDATE yuh_space_asks SET answered_at = now()");
+    expect((await waits(ama)).map((x) => x.kind)).toEqual(['family-invite']);
+    await block(ama, kofi);
+    expect(await waits(ama)).toEqual([]);
+    expect((await call('GET', '/v1/me/waiting')).statusCode).toBe(401);
+  });
+  it('answers every service on the register without a mistake', async () => {
+    const ama = await person('ama', 'Ama');
+    expect(await waits(ama)).toEqual([]);
+    const src = readFileSync(join(__dirname, '../src/modules/coming.ts'), 'utf8');
+    for (const k of notice.waiting.kinds) expect(src).toContain(`'${k}'`);
   });
 });

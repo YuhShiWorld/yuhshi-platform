@@ -8,6 +8,7 @@ import type { KeepUpPreset } from '@yuhshi/registers/keepup';
 import { useApp } from '../context';
 import { setUnread } from '../dots';
 import type { NoticeGroup } from '@yuhshi/registers/notice';
+import { ComingHost, openComing } from './ComingHost';
 import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
 import { answerCall, declinePath } from '../calls/answer';
 import { ringFor, stopTone } from '../tones/play';
@@ -83,6 +84,8 @@ export function PushHost({ nav }: { nav: Navigate }) {
       (t) => {
         // A ringing call: Answer answers it, a tap on it opens YuhShi, where it is asked.
         if (t.id.startsWith('ring:')) return void (t.url.includes('answer=') && answerCall(t.id.slice(5)));
+        // A coming date this phone rang by itself.
+        if (t.id.startsWith('coming:')) return openComing(nav, t.url);
         if (!t.url.startsWith('/notifications')) return nav.open('settings.notifications');
         openNote(t.id, t.url.includes('more=1'));
         nav.open('notifications');
@@ -96,5 +99,5 @@ export function PushHost({ nav }: { nav: Navigate }) {
       () => void session.api.get<{ unread: number }>('/v1/notifications').then((r) => r.ok && setUnread(r.data.unread)),
     );
   }, [me, nav, session, lang]);
-  return null;
+  return me ? <ComingHost me={me} /> : null;
 }

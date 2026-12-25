@@ -5,7 +5,7 @@ import { LANGUAGES, words } from '@yuhshi/i18n';
 import type { KeepUpSetting } from '@yuhshi/registers/keepup';
 import { choiceOn, emailPrefs } from '@yuhshi/registers/emails';
 import { knownTimeZone } from '@yuhshi/registers/letter';
-import { groupOf, hiddenOutside, levelOf, mayAlert, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
+import { groupOf, hiddenOutside, holds, levelOf, mayAlert, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
 import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
 import { apns, fcm, said, type Alert, type ApnsKey, type FcmKey, type Sent } from '../push/phones';
@@ -21,7 +21,7 @@ import { people } from './posts';
  * kind of thing in the device's language, never a message's words, a count or a sum. In quiet hours nothing rings and
  * nothing is saved up to ring later: the list in YuhShi has it all.
  */
-export type Device = { session_id: string; tones: unknown; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
+export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
 type Waiting = { id: string; user_id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null };
 const LIVE: readonly string[] = P.liveKinds;
 const DEVICES = `SELECT d.* FROM push_devices d JOIN sessions s ON s.id = d.session_id AND s.user_id = d.user_id JOIN users u ON u.id = d.user_id
@@ -107,7 +107,7 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
   let sent = 0;
   for (const n of newest.values()) {
     // Whoever has just signed in there knows it: the other devices are told.
-    const to = devices.filter((d) => d.user_id === n.user_id && d.session_id !== n.subject);
+    const to = devices.filter((d) => d.user_id === n.user_id && d.session_id !== n.subject && !holds(d.keeps, { kind: n.kind, subject: n.subject, at: +new Date(n.at) }));
     if (!to.length || now.getTime() - new Date(n.at).getTime() > P.olderThanMinutes * 60_000) continue;
     // Read already in YuhShi. (One made read, for someone who chose alerts only, has the same time on both.)
     if (n.read_at && +new Date(n.read_at) !== +new Date(n.at)) continue;
@@ -197,9 +197,9 @@ export function pushModule(ctx: AppContext) {
       await db.transaction(async (tx) => {
         // One device belongs to whoever switched alerts on there last, and one sign-in to one device.
         // Told again for the same sign-in (the address changed, or YuhShi was opened): what rings here stays.
-        const was = (await tx.query<{ tones: unknown }>('SELECT tones FROM push_devices WHERE session_id = $1', [s.sessionId]))[0]?.tones;
+        const was = (await tx.query<{ tones: unknown; keeps: unknown }>('SELECT tones, keeps FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
         await tx.query('DELETE FROM push_devices WHERE address = $1 OR session_id = $2', [b.address, s.sessionId]);
-        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was))]);
+        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? [])]);
         await tx.query('DELETE FROM push_devices WHERE user_id = $1 AND id NOT IN (SELECT id FROM push_devices WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2)', [s.userId, P.devices.max]);
       });
       return reply.status(201).send(await view(s.userId, s.sessionId));
