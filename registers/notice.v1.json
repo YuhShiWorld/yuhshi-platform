@@ -95,7 +95,7 @@
     "yarn-reaction",
     "group-ready",
     "duet-asked",
-    "duet-answered", "card-asked", "card-agreed",
+    "duet-answered",
     "drop-ask",
     "kin-reply",
     "space-reply"
