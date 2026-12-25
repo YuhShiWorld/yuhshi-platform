@@ -17,7 +17,9 @@ type Item = {
   cards: Array<{ id: string; headline: string; link: string | null; thing: { kind: string; title: string } | null; picture: string | null; pictureHeld: boolean }>; button: string | null; fields: string[]; questions: string[]; privacyUrl: string | null;
 };
 type Loaded = { items: Item[]; running: number; reasons: string[]; steps: Array<{ id: string; did: 'approve' | 'decline' | 'stop'; reason: string | null; note: string | null; by: string | null; at: string }> };
-const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Promoted event', lesson: 'Promoted YuhLesson or YuhCourse', window: 'Country window', search: 'Search ad', break: 'Between YuhHop matches', glint: 'Sponsored YuhGlint', mission: 'Sponsored mission' };
+const FORMAT: Record<string, string> = { listing: 'Promoted listing', event: 'Promoted event', lesson: 'Promoted YuhLesson or YuhCourse', window: 'Country window', search: 'Search ad', break: 'Between YuhHop matches', glint: 'Sponsored YuhGlint', mission: 'Sponsored mission', vista: 'Promoted wide video', app: 'Promoted app', service: 'Promoted service', experience: 'Promoted experience', post: 'Promoted post', today: 'Phrase of the day sponsor', letter: 'YuhLetter sponsor',
+  photo: 'Photo ad', video: 'Video ad', carousel: 'Carousel', collection: 'Collection', slideshow: 'Slideshow', boost: 'Boosted YuhGlint', shop: 'Shop ad', lead: 'Form ad', message: 'Conversation ad', yarn: 'Between YuhYarns', instream: 'In a long video' };
+const FIELD: Record<string, string> = { name: 'name', email: 'email', phone: 'phone number', city: 'city', country: 'country', company: 'company', job: 'job title' };
 const BUTTON: Record<string, string> = { learnMore: 'Learn more', shopNow: 'Shop now', signUp: 'Sign up', book: 'Book', getApp: 'Get the app', watchMore: 'Watch more', sendMessage: 'Send a message', seeMenu: 'See the menu', contactUs: 'Contact us', download: 'Download' };
 const CHECK: Record<string, string> = { words: 'Kind Words', label: 'Says “Ad”', sizes: 'Sizes and lengths', scams: 'Scams', landing: 'What it opens', claims: 'Claims', countries: 'Country rules', audience: 'Audience' };
 const WHY: Record<string, string> = { first: 'the first ad of this business', language: 'the word lists don’t cover this language', picture: 'the picture has to be looked at', newPage: 'a page YuhShi hasn’t seen before', moved: 'the page now leads somewhere else', closed: 'the page didn’t open', other: 'its subject is “Something else”', brand: 'it may look as if it comes from YuhShi', claim: 'a claim', reward: 'the reward of a mission has to be read' };
@@ -130,7 +132,7 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
         <p dir="auto">{`Opens the ${i.thing.kind === 'listing' ? 'listing' : i.thing.kind} “${i.thing.title}”`}</p>
       ) : null}
       {i.cards?.length ? (
-        <ol className="stack" aria-label="Cards">
+        <ol className="stack" aria-label="Cards" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
           {i.cards.map((c, n) => (
             <li key={c.id} className="stack">
               <strong dir="auto">{`Card ${n + 1}: ${c.headline || c.thing?.title || 'no headline'}`}</strong>
@@ -143,8 +145,8 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
       ) : null}
       {i.fields?.length || i.questions?.length ? (
         <div className="stack">
-          <p>{`The form asks for: ${[...(i.fields ?? []), ...(i.questions ?? []).map((q) => `“${q}”`)].join(', ')}.`}</p>
-          {i.privacyUrl ? <a href={i.privacyUrl} target="_blank" rel="noopener noreferrer nofollow" className="break" dir="ltr">{`Privacy page: ${i.privacyUrl}`}</a> : <p className="message attention">No privacy page.</p>}
+          <p>{`The form asks for: ${[...(i.fields ?? []).map((f) => FIELD[f] ?? f), ...(i.questions ?? []).map((q) => `“${q}”`)].join(', ')}.`}</p>
+          {i.privacyUrl ? <p>Privacy page: <a href={i.privacyUrl} target="_blank" rel="noopener noreferrer nofollow" className="break" dir="ltr" style={{ display: 'block' }}>{i.privacyUrl.replace(/([/.-])/g, '$1\u200b')}</a></p> : <p className="message attention">No privacy page.</p>}
         </div>
       ) : null}
       {i.button ? <p className="muted">{`Button: ${BUTTON[i.button] ?? i.button}`}</p> : null}
