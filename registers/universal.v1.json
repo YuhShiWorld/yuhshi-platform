@@ -620,7 +620,7 @@
   },
   {
    "id": "control",
-   "rule": "YuhControl (`registers/control.v1.json`; staff only, an internal name): what YuhShi uses is counted only by `meter.ts`, as totals a day by country, never who; countries with fewer than 5 people only together. Over its budget a country's Free members get fewer new cloud translations and lose nothing else; safety and YuhSupport are never limited. A new thing that costs money for each use is a line in `things`."
+   "rule": "The staff page with growth, costs and safety (`registers/control.v1.json`; only staff see it, and its internal name is never written in a public register): what YuhShi uses is counted only by `meter.ts`, as totals a day by country, never who; countries with fewer than 5 people only together. Over its budget a country's Free members get fewer new cloud translations and lose nothing else; safety and YuhSupport are never limited. A new thing that costs money for each use is a line in `things`."
   }
  ]
 }
