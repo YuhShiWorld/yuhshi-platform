@@ -230,8 +230,12 @@ describe('what alerts, and how', () => {
     const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
     const b = browser('one');
     await on(ama, b);
-    for (let i = 0; i < notice.dailyMost + 5; i++) await notify(db, { userId: ama.id, kind: 'reply', subject: `c${i}`, actorId: kofi.id, now: clock });
-    await sendAlerts(ctx);
+    // Spread over the day: many in the same minutes are one line instead (kindly.test.ts, "very much at once").
+    for (let i = 0; i < notice.dailyMost + 5; i++) {
+      await notify(db, { userId: ama.id, kind: 'reply', subject: `c${i}`, actorId: kofi.id, now: clock });
+      await sendAlerts(ctx);
+      later(5);
+    }
     expect(calls).toHaveLength(notice.dailyMost);
     await tell(ama, null, 'market-harmful');
     await sendAlerts(ctx);
