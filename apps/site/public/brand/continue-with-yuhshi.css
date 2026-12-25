@@ -2,7 +2,7 @@
 .continue-with-yuhshi {
   position: relative; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; padding: 4px 20px; border-radius: 24px;
-  font: 600 16px/1.25 Figtree, "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", system-ui, sans-serif; text-decoration: none; cursor: pointer; max-width: 100%; text-align: center;
+  font: 600 16px/1.25 Figtree, "Noto Sans", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Thai", "Noto Sans Ethiopic", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", "Noto Sans Armenian", "Noto Sans Georgian", "Noto Sans Khmer", "Noto Sans Lao", "Noto Sans Myanmar", "Noto Sans Sinhala", "Noto Sans Thaana", "Noto Serif Tibetan", "Noto Sans Tifinagh", system-ui, sans-serif; text-decoration: none; cursor: pointer; max-width: 100%; text-align: center;
   color: #17192A; background: #FFFFFF; border: 1.5px solid #D5D9E5;
 }
 .continue-with-yuhshi img { width: 20px; height: 20px; flex: none; }
