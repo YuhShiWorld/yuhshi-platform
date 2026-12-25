@@ -379,11 +379,15 @@ export function Many({ label, all, every, value, options, search, onChange, test
   );
 }
 
-const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => (f === 'listing' ? groupName(w, t) : f === 'event' ? w.t(`events.topic.${t}` as WordKey) : f === 'post' ? w.t(`interest.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey));
+/** A YuhTopic's words by the place it comes from: kinds of ad that show in many places (photo, carousel and the rest) take the topics of each. */
+const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => {
+  const from = f === 'listing' ? 'market' : f === 'event' ? 'events' : f === 'post' ? 'kin' : f === 'lesson' ? 'learn' : (placesOf(f).find((p) => (R.places[p].topics as string[] | undefined)?.includes(t)) ?? 'learn');
+  return from === 'market' ? groupName(w, t) : from === 'events' ? w.t(`events.topic.${t}` as WordKey) : from === 'kin' || from === 'space' ? w.t(`interest.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey);
+};
 
 function Audience({ ad, onChange, error }: { ad: AdView; onChange: (body: object) => void; error: string | null }) {
   const { w } = useApp();
-  const topics = topicsOf(ad.format);
+  const topics = [...new Set(topicsOf(ad.format))];
   return (
     <View style={{ gap: space.lg }}>
       <Text variant="body.primary">{w.t('ads.whoSeesBody')}</Text>

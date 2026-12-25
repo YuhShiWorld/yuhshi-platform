@@ -112,3 +112,19 @@ describe('Ads and you', () => {
     await waitFor(() => expect(asked.some((a) => a.path === '/v1/me/ad-forms/ald_1' && a.method === 'DELETE')).toBe(true));
   });
 });
+
+describe('who sees it', () => {
+  it('opens Who sees it for a kind of ad that shows in many places, with each place\'s YuhTopics in words', async () => {
+    const api = fakeApi(); api.signedIn = true; api.ageChecked = true;
+    const VIEW = { id: 'adv_1', orgId: 'org_1', name: 'W', format: 'carousel', thing: null, link: null, headline: '', words: '', lang: 'en', subject: 'clothes', searchWords: [], countries: ['GH'], languages: ['en'], topics: [], payBy: 'clicks', bidCents: 40, dailyCents: 1000, startsOn: '2026-12-26', endsOn: null, state: 'draft', paused: false, checks: [], reason: null, note: null, mine: true, picture: null, pictureRefused: false, missing: [], video: null, tag: null, reward: '', results: { done: 0, views: 0, clicks: 0, reached: null, spentCents: 0, todayCents: 0 }, campaign: { id: 'acm_1', name: 'J', goal: 'leads', dailyCents: 2000 }, setId: 'ads_1', places: ['home', 'events', 'kin'], days: [1,2,3,4,5], hours: [18, 24], cap: 2, avoid: ['news'], button: 'signUp', fields: [], questions: [], privacyUrl: null, cards: [], shapes: {}, test: null };
+    const ans: Record<string, unknown> = { 'GET /v1/orgs': { orgs: [{ id: 'org_1', name: 'O', role: 'owner', asked: false, owner: { userId: 'u' } }] }, 'GET /v1/ads': { orgId: 'org_1', name: 'O', totals: { spentCents: 0, reached: null, clicks: 0, costPerResultCents: null }, money: { leftCents: 0, backCents: 0 }, leastDaily: 500, test: true, ads: [VIEW], campaigns: [] }, 'GET /v1/ads/adv_1': { ad: VIEW }, 'GET /v1/ads/adv_1/estimate': { people: 48000, most: 2500, payBy: 'clicks' }, 'GET /v1/ads/things': { things: [] } };
+    const real = api.handle.bind(api);
+    api.handle = async (input, init) => { const u = new URL(input, 'https://api.test'); const hit = ans[`${init?.method ?? 'GET'} ${u.pathname}`]; return hit ? new Response(JSON.stringify({ ok: true, ...(hit as object) }), { status: 200, headers: { 'content-type': 'application/json' } }) : real(input, init); };
+    render(<App platform={fakeDevice(api, { path: '/profile/business/ads', prefs: { yuh_lang: 'en' } })} />);
+    fireEvent.click(await screen.findByTestId('ad-row-adv_1'));
+    await screen.findByTestId('ad-name');
+    fireEvent.click(screen.getByTestId('ad-step-audience'));
+    expect(await screen.findByTestId('ad-where-when')).toBeTruthy();
+    expect(document.querySelector('[data-testid^="ad-topics"]')).toBeTruthy();
+  });
+});

@@ -100,8 +100,8 @@ export function Ads({ nav }: { nav: Navigate }) {
         if (c && !mine.length && show !== 'all') return null;
         return (
           <View key={c?.id ?? 'all'}>
-            {c ? <Padded><View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingTop: space.md }} testID={`ads-campaign-${c.id}`}>
-              <View style={{ flexShrink: 1, gap: space.xxs }}>
+            {c ? <Padded><View style={{ gap: space.sm, paddingTop: space.md }} testID={`ads-campaign-${c.id}`}>
+              <View style={{ gap: space.xxs }}>
                 <Text variant="heading.card" accessibilityRole="header">{isolate(c.name)}</Text>
                 <Text variant="meta.footnote" tone="secondary">{[w.t(`ads.goal.${c.goal}` as WordKey), c.dailyCents ? w.t('ads.campaignADay', { price: usd(w, c.dailyCents) }) : w.t('ads.campaignEach'), c.paused ? w.t('ads.state.paused') : null].filter(Boolean).join(' · ')}</Text>
               </View>

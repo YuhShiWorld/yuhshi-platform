@@ -69,7 +69,7 @@ export function CardsEditor({ ad, things, onAd }: { ad: AdView; things: Thing[] 
               if (v === 'link|') return;
               const [kk, id] = v.split('|');
               void took(session.api.put<{ ad: AdView }>(`/v1/ads/${ad.id}/cards/${c.id}`, { thing: { kind: kk, id } }));
-            }} options={[...mine.map((t) => ({ value: `${t.kind}|${t.id}`, label: isolate(t.title || w.t('learn.untitled')), hint: w.t(`ads.thing.${t.kind}` as WordKey) })), ...(c.link ? [{ value: 'link|', label: isolate(c.link) }] : [])]} testID={`ad-card-opens-${i}`} />
+            }} options={[...mine.map((t) => ({ value: `${t.kind}|${t.id}`, label: isolate(t.title || w.t('learn.untitled')), hint: w.t(`ads.thing.${t.kind}` as WordKey) })), ...(c.link ? [{ value: 'link|', label: w.t('ads.thing.link') }] : [])]} testID={`ad-card-opens-${i}`} />
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {f.items ? null : <Button size="sm" variant="secondary" icon="photo" label={w.t(c.picture ? 'ads.changePicture' : 'ads.addPicture')} loading={busy === c.id} onPress={() => void picture(c.id)} testID={`ad-card-picture-${i}`} />}

@@ -104,7 +104,7 @@ export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: Non
   const ref = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null);
   const cards = ad.cards ?? [];
   // A card is most of the row, so the next one shows at the edge and says there is more.
-  const card = Math.max(140, Math.min(320, Math.round((room || screen) * 0.78)));
+  const card = (room || screen) < 300 ? Math.round((room || screen) * 0.92) : Math.max(140, Math.min(320, Math.round((room || screen) * 0.78)));
   const step = card + space.sm;
   const to = (i: number) => {
     const n = Math.max(0, Math.min(cards.length - 1, i));
@@ -114,14 +114,14 @@ export function CarouselAd({ ad, openCard }: { ad: ShownAd; openCard: (card: Non
   return (
     <View style={{ gap: space.sm }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
       {ad.words ? <Text variant="body.secondary" {...dirOf(ad.lang)}>{ad.words}</Text> : null}
-      <ScrollView ref={ref as never} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / step))} contentContainerStyle={{ gap: space.sm }} testID="ad-carousel">
+      <ScrollView ref={ref as never} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" {...({ dataSet: { part: 'scroll-row' } } as object)} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / step))} contentContainerStyle={{ gap: space.sm }} testID="ad-carousel">
         {cards.map((c, i) => (
           <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={`${w.t('ads.cardOf', { n: w.number(i + 1), count: w.number(cards.length) })}. ${c.headline}. ${ad.by}`} onPress={() => openCard(c)} onFocus={() => setAt(i)} style={{ width: card, gap: space.xs }} testID={`ad-card-${i}`}>
             <View style={{ width: card, height: card, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
               {c.picture ? <PictureImage path={`${c.picture}?w=720`} /> : null}
             </View>
-            <Text variant="body.primary" style={{ fontWeight: '700' }} numberOfLines={2} {...dirOf(ad.lang)}>{c.headline}</Text>
-            <Text variant="meta.footnote" tone="secondary" numberOfLines={1}>{isolate(c.host ? breakable(c.host) : ad.by)}</Text>
+            <Text variant="body.primary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{c.headline}</Text>
+            <Text variant="meta.footnote" tone="secondary">{isolate(c.host ? breakable(c.host) : ad.by)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -139,20 +139,23 @@ export function CollectionAd({ ad, nav, open }: { ad: ShownAd; nav: Navigate; op
   const { w } = useApp();
   const { colors } = useTheme();
   const [page, setPage] = useState(false);
+  const [room, setRoom] = useState(0);
   const items = ad.cards ?? [];
+  // Two things side by side where there is room; one under the other on small screens and large text.
+  const basis = room && room < 320 ? '100%' : '45%';
   const openItem = (c: (typeof items)[number]) => {
     open();
     setPage(false);
     if (c.thing.kind === 'listing' && c.thing.id) openListing(nav, c.thing.id);
   };
   const tile = (c: (typeof items)[number], i: number) => (
-    <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={`${c.headline}. ${w.t(`ads.thing.${c.thing.kind}` as WordKey)}`} onPress={() => openItem(c)} style={{ flexGrow: 1, flexBasis: '45%', minHeight: touchTarget.min, padding: space.sm, gap: space.xxs, borderRadius: A.squareRadius, backgroundColor: colors.background.secondary }} testID={`ad-item-${i}`}>
-      <Text variant="body.secondary" style={{ fontWeight: '700' }} numberOfLines={2} {...dirOf(ad.lang)}>{c.headline}</Text>
+    <Pressable key={c.id} accessibilityRole="link" accessibilityLabel={`${c.headline}. ${w.t(`ads.thing.${c.thing.kind}` as WordKey)}`} onPress={() => openItem(c)} style={{ flexGrow: 1, flexBasis: basis, minHeight: touchTarget.min, padding: space.sm, gap: space.xxs, borderRadius: A.squareRadius, backgroundColor: colors.background.secondary }} testID={`ad-item-${i}`}>
+      <Text variant="body.secondary" style={{ fontWeight: '700' }} {...dirOf(ad.lang)}>{c.headline}</Text>
       <Text variant="meta.footnote" tone="secondary">{w.t(`ads.thing.${c.thing.kind}` as WordKey)}</Text>
     </Pressable>
   );
   return (
-    <View style={{ gap: space.sm }}>
+    <View style={{ gap: space.sm }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('ads.mark')}. ${ad.headline ?? ''}. ${w.t('ads.collectionOpen')}`} onPress={() => setPage(true)} testID="ad-collection-open">
         <View style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: A.squareRadius, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
           {ad.video ? <StillImage id={ad.video.id} cover /> : ad.picture ? <PictureImage path={`${ad.picture}&w=720`} testID="ad-picture" /> : null}
