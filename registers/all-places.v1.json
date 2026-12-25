@@ -139,6 +139,10 @@
      "art": "speaker"
     },
     {
+     "screen": "dev.home",
+     "art": "laptop"
+    },
+    {
      "screen": "partners.home",
      "art": "handshake"
     },

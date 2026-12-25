@@ -198,7 +198,12 @@ async function end(tx: Db, o: ClaimedOrder, now: Date): Promise<Map<string, numb
   } else if (o.kind === 'hours') await tx.query('DELETE FROM pub_hour_credits WHERE id = $1', [o.id]);
   else if (o.kind === 'org') await tx.query('UPDATE org_plans SET ends_at = $2 WHERE order_id = $1 AND ends_at > $2', [o.id, at]);
   else if (o.kind === 'trends') await tx.query('UPDATE insight_trends SET until = $2 WHERE order_id = $1 AND until > $2', [o.id, at]);
-  else if (o.kind === 'ads') await tx.query('UPDATE ad_money SET left_milli = 0 WHERE order_id = $1', [o.id]);
+  else if (o.kind === 'dev') {
+    await tx.query('UPDATE dev_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
+    await tx.query('UPDATE dev_accounts SET pro_until = $2 WHERE pro_order = $1 AND pro_until > $2', [o.id, at]);
+  } else if (o.kind === 'ads')
+    // Nothing of it is booked as used any more: every line of the order is undone below.
+    await tx.query('UPDATE ad_money SET left_milli = 0, posted_cents = paid_cents WHERE order_id = $1', [o.id]);
   else if (o.kind === 'gift') {
     await tx.query('UPDATE gift_lots SET left_qty = 0 WHERE order_id = $1', [o.id]);
     // Sent, but still in its safety hold: it doesn't arrive. What has arrived is the receiver's.

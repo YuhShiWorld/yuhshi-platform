@@ -522,7 +522,7 @@ export function continueModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
 
-    // ── Companies: app.yuhshi.com/developers ─────────────────────────────────────────────────────
+    // ── Companies: app.yuhshi.com/developers/continue ─────────────────────────────────────────────────────
     const mine = async (req: FastifyRequest, reply: FastifyReply, id: string) => {
       const s = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!s) return null;

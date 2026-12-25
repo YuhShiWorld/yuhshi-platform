@@ -4,7 +4,7 @@ import { darkTheme } from '@yuhshi/tokens';
 import { PublicPage } from '../../../../components/PublicPage';
 import { metadataFor } from '../../../../lib/seo';
 import { buttonHtml, buttonWords } from '../../../../lib/continue-button';
-import css from '../../../../components/developers.module.css';
+import css from '../../../../components/continue-guide.module.css';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;

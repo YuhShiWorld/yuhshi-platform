@@ -54,6 +54,11 @@
    "reason": "amounts"
   },
   {
+   "id": "dev-amounts",
+   "where": "app: screens/Developers.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "ad-states",
    "where": "app: screens/Ads.tsx",
    "reason": "steps"

@@ -333,8 +333,8 @@
   },
   {
    "id": "yuhapi",
-   "path": "/api",
-   "status": "planned",
+   "path": "/developers/api",
+   "status": "live",
    "indexable": true
   },
   {
@@ -358,6 +358,12 @@
   {
    "id": "facts",
    "path": "/facts",
+   "status": "live",
+   "indexable": true
+  },
+  {
+   "id": "developers-continue",
+   "path": "/developers/continue",
    "status": "live",
    "indexable": true
   },

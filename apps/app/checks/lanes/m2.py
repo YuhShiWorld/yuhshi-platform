@@ -59,7 +59,7 @@ STATES = [
     ('m2-continue-testing', '/continue?ask=cva_kumasikitchens00002', True, 'm2-continue-testing'),
     ('m2-continue-device', '/continue/device?code=BCDFGHJK', True, 'm2-continue-device'),
     ('m2-continue-companies', '/settings/apps', True, 'm2-continue-companies'),
-    ('m2-developers', '/developers', True, 'm2-developers'),
+    ('m2-developers', '/developers/continue', True, 'm2-developers'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')

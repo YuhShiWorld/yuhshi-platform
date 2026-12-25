@@ -413,9 +413,9 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
         </Section>
       ) : null}
       {items && !items.length && !family.length && !teams.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.noneYours')} body={w.t('store.noneYoursBody')} action={{ label: w.t('store.browse'), onPress: () => nav.open('discover.market') }} testID="store-connected-none" /> : null}
-      {/* Continue with YuhShi (M2): the way to a company's own apps, at app.yuhshi.com/developers. */}
+      {/* Continue with YuhShi (M2): the way to a company's own apps, at app.yuhshi.com/developers/continue. */}
       <Section>
-        <Row icon="link" title={w.t('dev.title')} onPress={() => nav.open('settings.developers')} testID="open-developers" />
+        <Row icon="link" title={w.t('continueDev.title')} onPress={() => nav.open('settings.developers')} testID="open-developers" />
       </Section>
       <UsesSheet app={asking} onClose={() => setAsking(null)} onDone={() => { setNote(w.t('store.changed', { name: appName(asking!) })); setAsking(null); void load(); }} />
     </Page>

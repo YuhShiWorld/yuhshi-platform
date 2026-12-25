@@ -10,5 +10,5 @@ export const m2: LaneScreens = {
   // Continue with YuhShi (registers/continue.v1.json).
   'continue.allow': { title: 'continue.title', show: (nav) => <Suspense fallback={null}><ContinueAllow nav={nav} /></Suspense> },
   'continue.device': { title: 'continue.deviceTitle', show: (nav) => <Suspense fallback={null}><ContinueDevice nav={nav} /></Suspense> },
-  'settings.developers': { title: 'dev.title', show: (nav) => <Suspense fallback={null}><Developers nav={nav} /></Suspense> },
+  'settings.developers': { title: 'continueDev.title', show: (nav) => <Suspense fallback={null}><Developers nav={nav} /></Suspense> },
 };

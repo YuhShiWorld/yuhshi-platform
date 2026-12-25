@@ -283,6 +283,26 @@
    "what": "A survey of your business was checked, or is finished"
   },
   {
+   "id": "dev-near",
+   "default": true,
+   "what": "Most of this month’s free YuhAPI part is used"
+  },
+  {
+   "id": "dev-out",
+   "default": true,
+   "what": "YuhAPI stopped answering: the free part is used and no money is left"
+  },
+  {
+   "id": "dev-key",
+   "default": true,
+   "what": "Someone in your business made a live YuhAPI key"
+  },
+  {
+   "id": "dev-answered",
+   "default": true,
+   "what": "YuhShi switched your developer account off or on"
+  },
+  {
    "id": "partner-answered",
    "default": true,
    "what": "A person answered what you asked YuhPartners, or your place in it changed"

@@ -103,7 +103,7 @@ describe('a company’s apps', () => {
 describe('words', () => {
   it('ask nothing of the never-reachable list and keep YuhShi’s names', async () => {
     const { en } = await import('@yuhshi/i18n');
-    const words = Object.entries(en).filter(([k]) => k.startsWith('continue.') || k.startsWith('dev.'));
+    const words = Object.entries(en).filter(([k]) => k.startsWith('continue.') || k.startsWith('continueDev.'));
     expect(words.length).toBeGreaterThan(100);
     expect(en['continue.title' as keyof typeof en]).toBe('Continue with YuhShi');
     expect(ASK.app.name).toBe('Kumasi Kitchens');

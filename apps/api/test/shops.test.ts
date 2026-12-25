@@ -5,6 +5,7 @@ import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { shopWordsProblem } from '@yuhshi/registers/shops';
+import { OPEN_THINGS } from '@yuhshi/registers/yuhdev';
 import { buildServer } from '../src/server';
 
 let db: Db;
@@ -206,5 +207,27 @@ describe('a shop on yuhshi.com', () => {
     expect((await get(null, lists[0][0])).items).toEqual([]);
     await call('PUT', '/v1/shops/mine/on-site', ama, { on: false });
     expect(await get(null, page)).toMatchObject({ private: true });
+  });
+  it('and YuhAPI says the same as yuhshi.com does, in the shapes it promises, and nothing more', async () => {
+    const [ama, kofi, staff] = [await person('ama'), await person('kofi'), await staffer('esi')];
+    await offers(ama, 0);
+    await offers(kofi, 1, false);
+    const code = await shop(ama, staff);
+    await call('PUT', '/v1/shops/mine/on-site', ama, { on: true });
+    const id = (await call('POST', '/v1/developers', ama, { what: 'A list of things to do.', rules: true })).json().accounts[0].id;
+    const { key } = (await call('POST', `/v1/developers/${id}/keys`, ama, { name: 'Server' })).json();
+    const api = async (url: string) => (await app.inject({ method: 'GET', url: `/v1/open${url}`, headers: { authorization: `Bearer ${key}` } })).json();
+    const codes: Record<string, string> = { apps: 'ma2345xy', courses: 'ra2345xy', market: 'ka2345xy', shops: code, work: 'pa2345xy' };
+    for (const t of OPEN_THINGS.filter((x) => x.id in codes)) {
+      const { items } = await api(`/${t.id}`);
+      expect([t.id, items.map((x: { code: string }) => x.code)]).toEqual([t.id, [codes[t.id]]]);
+      expect([t.id, Object.keys(items[0]).sort()]).toEqual([t.id, Object.keys(t.fields).sort()]);
+      const { item } = await api(`/${t.id}/${codes[t.id]}`);
+      expect(item).toMatchObject(items[0]);
+      expect([t.id, Object.keys(item).sort()]).toEqual([t.id, [...Object.keys(t.fields), 'about'].sort()]);
+      expect(JSON.stringify(item)).not.toMatch(/usr_|displayName|picture/);
+      // Kofi's are in YuhShi, not on yuhshi.com: a link to one doesn't open here.
+      if (t.id !== 'shops') expect((await api(`/${t.id}/${codes[t.id]!.replace(/^(.)a/, '$1b')}`)).code).toBe('notFound');
+    }
   });
 });

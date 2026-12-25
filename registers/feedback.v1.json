@@ -63,6 +63,7 @@
   { "id": "profile", "name": "Profile", "screens": ["tab.profile", "profile.yarns", "profile.replays", "profile.names", "profile.username", "profile.picture", "profile.cover", "profile.avatar"] },
   { "id": "yuhwallet", "name": "YuhWallet", "screens": ["profile.wallet", "profile.getting-paid", "profile.gifts"] },
   { "id": "yuhcart", "name": "YuhCart", "screens": ["profile.cart", "profile.receipts", "profile.paying"] },
+  { "id": "yuhdev", "name": "YuhDev", "screens": ["dev.home"] },
   { "id": "yuhpartners", "name": "YuhPartners", "screens": ["partners.home"] },
   { "id": "yuhcampaign", "name": "YuhCampaign", "screens": ["campaign.home", "campaign.brief", "campaign.place", "campaign.brand", "campaign.creators", "campaign.edit"] },
   { "id": "yuhinsights", "name": "YuhInsights", "screens": ["insights.home", "insights.report", "insights.results", "insights.edit", "insights.trends"] },

@@ -1,17 +1,13 @@
-/* yuhshi.com/developers: guides for Continue with YuhShi. Code wraps rather than scrolling sideways. */
-.guide { max-width: 46rem; }
-.guide > *, .sample > *, .buttons > * { min-width: 0; max-width: 100%; }
-.guide h2 { margin-block: var(--yh-space-lg) 0; }
-.guide p, .guide ol, .guide ul, .guide dl { margin: 0; }
-.guide ol, .guide ul { display: grid; gap: var(--yh-space-sm); padding-inline-start: var(--yh-space-xl); color: var(--yh-text-secondary); }
-.guide dl { display: grid; gap: var(--yh-space-xs) var(--yh-space-xl); grid-template-columns: minmax(0, 1fr); }
-.guide dt { font-weight: 600; }
-.guide dd { margin: 0 0 var(--yh-space-sm); color: var(--yh-text-secondary); min-width: 0; }
-@media (min-width: 40rem) { .guide dl { grid-template-columns: minmax(9rem, max-content) minmax(0, 1fr); } .guide dd { margin: 0; } }
-.code { margin: 0; width: 100%; box-sizing: border-box; min-width: 0; max-width: 100%; overflow-x: auto; padding: var(--yh-space-md); border-radius: var(--yh-card-radius); border: 1px solid var(--yh-border-subtle); background: var(--yh-background-secondary); white-space: pre; font: 0.875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; direction: ltr; text-align: left; }
-.guide code { direction: ltr; unicode-bidi: isolate; }
-.buttons { display: grid; gap: var(--yh-space-md); grid-template-columns: minmax(0, 1fr); }
-.sample { display: grid; gap: var(--yh-space-sm); padding: var(--yh-card-padding-fluid); border-radius: var(--yh-card-radius); border: 1px solid var(--yh-border-subtle); min-width: 0; }
-.rules { color: var(--yh-text-secondary); }
-.links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yh-space-sm) var(--yh-space-lg); }
-.guide :global(.button) { max-width: 100%; white-space: normal; text-align: center; }
+/* YuhDev on yuhshi.com, on top of learn.module.css's one column. */
+.code { margin: 0; padding: var(--yh-space-md); border: 1px solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); background: var(--yh-background-secondary); font-size: var(--yh-type-body-secondary-size); line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; direction: ltr; text-align: start; min-width: 0; }
+.steps { padding-inline-start: 1.25rem; display: grid; gap: var(--yh-space-md); }
+.steps > li { min-width: 0; }
+.steps > li > * + * { margin-block-start: var(--yh-space-sm); }
+dl.fields.fields { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--yh-space-sm); }
+.fields.fields > div { display: block; min-width: 0; padding: 0; border: 0; }
+.fields.fields dt { display: inline; font-weight: 700; }
+.fields.fields dd { display: inline; margin: 0; }
+.fields dt code, .fields dt { font-size: inherit; }
+.thing { display: grid; gap: var(--yh-space-sm); min-width: 0; }
+.thing > * { margin: 0; min-width: 0; }
+@media (max-width: 22.499em) { .code { padding: var(--yh-space-xs); font-size: var(--yh-type-meta-footnote-size); letter-spacing: -0.03em; } }

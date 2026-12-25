@@ -1,4 +1,4 @@
-"""Console screen checks of build session M5's Shops and YuhPartners tabs (registers/shops.v1.json, yuhpartners.v1.json), like m4.py: l20.py holds the rest.
+"""Console screen checks of build session M5's Shops, YuhPartners and YuhDev tabs (registers/shops.v1.json, yuhpartners.v1.json, yuhdev.v1.json), like m4.py: l20.py holds the rest.
 
     (cd apps/console && npx next start -p 3199 &)
     CONSOLE=http://127.0.0.1:3199/staff python3 apps/console/checks/m5.py [out-dir]
@@ -25,7 +25,11 @@ PARTNERS = {'ok': True, 'reasons': ['rules', 'misleading', 'spam', 'unclear', 'n
     ASK, {**ASK, 'id': 'ptr_2', 'programme': 'integration', 'words': 'Our museum in Oaxaca would like to hold live tours on YuhShi each month.', 'person': 'museo.textil', 'country': 'MX'}, {**ASK, 'id': 'ptr_3', 'person': 'esi.owusu', 'canAct': False},
     {**ASK, 'id': 'ptr_4', 'state': 'in', 'programme': 'reseller', 'business': 'Kwame and Partners Agency', 'person': 'kwame.partners', 'country': 'GH', 'paying': 12, 'addedMinor': 48250}, {**ASK, 'id': 'ptr_5', 'state': 'paused', 'person': 'kofi.sounds', 'country': 'GH', 'paying': 3, 'addedMinor': 747}],
     'steps': [{'id': 'ptr_5', 'did': 'pause', 'reason': 'misleading', 'by': 'esi.owusu', 'at': '2026-12-23T10:00:00.000Z'}, {'id': 'ptr_4', 'did': 'approve', 'reason': None, 'by': 'kofi.boateng', 'at': '2026-12-22T10:00:00.000Z'}]}
-TABS = {'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
+DEV = {'id': 'dev_01JDX4Q2M8N5P6R7S8T9V0W1Y2', 'business': None, 'person': 'amara.ngozi.ada.okafor.eze', 'country': 'NG', 'what': 'A map of cultural events for my town: https://amara-teaches.example/map', 'tier': 'free', 'keys': 1, 'calls': 48213, 'chars': 1200, 'since': '2026-12-20T08:00:00.000Z', 'off': None, 'canAct': True}
+DEVS = {'ok': True, 'reasons': ['rules', 'resale', 'tracking', 'load', 'unsafe'], 'items': [
+    DEV, {**DEV, 'id': 'dev_2', 'business': 'Kwame and Partners Agency', 'person': 'kwame.partners', 'country': 'GH', 'tier': 'pro', 'keys': 3, 'calls': 1402877}, {**DEV, 'id': 'dev_3', 'person': 'kofi.sounds', 'off': {'reason': 'resale', 'note': 'Your site sells our lists.'}}, {**DEV, 'id': 'dev_4', 'person': 'esi.owusu', 'canAct': False}],
+    'steps': [{'id': 'dev_3', 'did': 'off', 'reason': 'resale', 'by': 'esi.owusu', 'at': '2026-12-23T10:00:00.000Z'}]}
+TABS = {'YuhDev': ('yuhdev', DEVS), 'Shops': ('shops', DESK), 'YuhPartners': ('yuhpartners', PARTNERS)}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
@@ -54,8 +58,9 @@ with sync_playwright() as p:
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
             if state == 'waiting':
-                page.get_by_role('button', name='Decline').first.click()
-                page.get_by_role('button', name='Decline').first.click()
+                word = 'Switch off' if tab == 'YuhDev' else 'Decline'
+                page.get_by_role('button', name=word, exact=True).first.click()
+                page.get_by_role('button', name=word, exact=True).first.click()
                 page.locator('p.error').wait_for()
                 for s in page.locator('summary').all():
                     s.click()

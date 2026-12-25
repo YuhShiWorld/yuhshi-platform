@@ -1,7 +1,7 @@
 /**
  * Continue with YuhShi (registers/continue.v1.json): the screen a company's app sends people to, the same for a TV with
  * a short code, the companies listed in Connected apps with Change and Disconnect, and the company's own screen at
- * app.yuhshi.com/developers. A company gets only what the person switched on, and never anything on YuhStore's
+ * app.yuhshi.com/developers/continue. A company gets only what the person switched on, and never anything on YuhStore's
  * never-reachable list.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -315,7 +315,7 @@ function ChangeSheet({ c, onClose, onSave, busy }: { c: Company; onClose: () => 
 const STATE_TONE: Record<DevApp['state'], 'info' | 'success' | 'warning'> = { testing: 'info', waiting: 'info', checked: 'info', live: 'success', declined: 'warning', off: 'warning' };
 const lines = (s: string) => s.split(/\n+/).map((x) => x.trim()).filter(Boolean);
 
-/** app.yuhshi.com/developers: a company's apps for Continue with YuhShi. */
+/** app.yuhshi.com/developers/continue: a company's apps for Continue with YuhShi. */
 export function Developers({ nav }: { nav: Navigate }) {
   const { w, session, platform } = useApp();
   const [apps, setApps] = useState<DevApp[] | null>(null);
@@ -335,22 +335,22 @@ export function Developers({ nav }: { nav: Navigate }) {
     <Page testID="screen-settings.developers">
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.sm }}>
-          <Text variant="body.secondary" tone="secondary">{w.t('dev.intro')}</Text>
+          <Text variant="body.secondary" tone="secondary">{w.t('continueDev.intro')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Button size="sm" icon="add" label={w.t('dev.new')} onPress={() => setMaking(true)} testID="dev-new" />
-            <Button size="sm" variant="secondary" icon="link" label={w.t('dev.guides')} onPress={() => outside(`https://${new URL(platform.apiBase).hostname.replace(/^app\./, '')}${R.addresses.guides}`)} testID="dev-guides" />
+            <Button size="sm" icon="add" label={w.t('continueDev.new')} onPress={() => setMaking(true)} testID="dev-new" />
+            <Button size="sm" variant="secondary" icon="link" label={w.t('continueDev.guides')} onPress={() => outside(`https://${new URL(platform.apiBase).hostname.replace(/^app\./, '')}${R.addresses.guides}`)} testID="dev-guides" />
           </View>
           {note ? <Banner tone="success" icon="check" message={note} testID="dev-note" /> : null}
           {secret ? <SecretCard value={secret.value} onDone={() => setSecret(null)} /> : null}
           {problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="dev-problem" /> : null}
           {!apps && !problem ? <Skeleton shape="list" rows={2} /> : null}
-          {apps && !apps.length ? <Text variant="body.primary" testID="dev-none">{w.t('dev.none')}</Text> : null}
+          {apps && !apps.length ? <Text variant="body.primary" testID="dev-none">{w.t('continueDev.none')}</Text> : null}
           {apps?.map((a) => <DevAppCard key={a.id} a={a} onChanged={load} onSecret={(value) => setSecret({ id: a.id, value })} onNote={setNote} />)}
         </View>
       </Padded>
       {making ? <MakeSheet onClose={() => setMaking(false)} onMade={async (name, s) => {
         setMaking(false);
-        setNote(w.t('dev.made', { name: isolate(name) }));
+        setNote(w.t('continueDev.made', { name: isolate(name) }));
         if (s) setSecret({ id: '', value: s });
         await load();
       }} /> : null}
@@ -376,11 +376,11 @@ function SecretCard({ value, onDone }: { value: string; onDone: () => void }) {
   return (
     <Card testID="dev-secret">
       <View style={{ gap: space.sm }}>
-        <Text variant="heading.card" accessibilityRole="header">{w.t('dev.secret')}</Text>
-        <Text variant="body.secondary" tone="secondary">{w.t('dev.secretOnce')}</Text>
+        <Text variant="heading.card" accessibilityRole="header">{w.t('continueDev.secret')}</Text>
+        <Text variant="body.secondary" tone="secondary">{w.t('continueDev.secretOnce')}</Text>
         <Text variant="body.primary" selectable style={{ fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }} {...({ dir: 'ltr' } as object)} testID="dev-secret-value">{value}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <Button size="sm" label={copied ? w.t('dev.copied') : w.t('dev.copy')} onPress={() => setCopied(copy(value))} testID="dev-secret-copy" />
+          <Button size="sm" label={copied ? w.t('continueDev.copied') : w.t('continueDev.copy')} onPress={() => setCopied(copy(value))} testID="dev-secret-copy" />
           <Button size="sm" variant="secondary" label={w.t('common.close')} onPress={onDone} testID="dev-secret-done" />
         </View>
       </View>
@@ -393,8 +393,8 @@ function ScopeChecks({ on, setOn }: { on: string[]; setOn: (x: string[]) => void
   const label = (s: string) => (s === 'profile' ? w.t('continue.profile') : s === 'email' ? w.t('continue.email') : w.t('continue.adult'));
   return (
     <View style={{ gap: space.xxs }}>
-      <Text variant="label.control">{w.t('dev.asks')}</Text>
-      <Text variant="meta.footnote" tone="secondary">{w.t('dev.asksHint')}</Text>
+      <Text variant="label.control">{w.t('continueDev.asks')}</Text>
+      <Text variant="meta.footnote" tone="secondary">{w.t('continueDev.asksHint')}</Text>
       {['profile', 'email', 'adult'].map((s) => <Check key={s} flush label={label(s)} checked={on.includes(s)} onChange={(yes) => setOn(yes ? [...on, s] : on.filter((x) => x !== s))} testID={`dev-scope-${s}`} />)}
     </View>
   );
@@ -413,16 +413,16 @@ function MakeSheet({ onClose, onMade }: { onClose: () => void; onMade: (name: st
     setBusy(true);
     const r = await session.api.post<{ app: DevApp; secret: string | null }>('/v1/continue/apps', { name, site, returns: lines(returns), public: isPublic, scopes });
     setBusy(false);
-    if (!r.ok) return setProblem(r.code === 'ageCheckNeeded' ? w.t('dev.ageFirst') : problemOf(w, r));
+    if (!r.ok) return setProblem(r.code === 'ageCheckNeeded' ? w.t('continueDev.ageFirst') : problemOf(w, r));
     await onMade(r.data.app.name, r.data.secret);
   };
   return (
-    <AppSheet open title={w.t('dev.new')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('dev.make')} loading={busy} disabled={!name.trim() || !lines(returns).length} onPress={() => void make()} testID="dev-make" />} testID="dev-make-sheet">
+    <AppSheet open title={w.t('continueDev.new')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.make')} loading={busy} disabled={!name.trim() || !lines(returns).length} onPress={() => void make()} testID="dev-make" />} testID="dev-make-sheet">
       <View style={{ gap: space.md }}>
-        <TextField label={w.t('dev.name')} hint={w.t('dev.nameHint')} value={name} onChangeText={setName} maxLength={60} testID="dev-name" />
-        <TextField label={w.t('dev.site')} hint={w.t('dev.siteHint')} value={site} onChangeText={setSite} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-site" />
-        <TextField label={w.t('dev.returns')} hint={w.t('dev.returnsHint')} value={returns} onChangeText={setReturns} autoCapitalize="none" autoCorrect={false} multiline testID="dev-returns" />
-        <Check flush label={w.t('dev.public')} hint={w.t('dev.publicHint')} checked={isPublic} onChange={setPublic} testID="dev-public" />
+        <TextField label={w.t('continueDev.name')} hint={w.t('continueDev.nameHint')} value={name} onChangeText={setName} maxLength={60} testID="dev-name" />
+        <TextField label={w.t('continueDev.site')} hint={w.t('continueDev.siteHint')} value={site} onChangeText={setSite} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-site" />
+        <TextField label={w.t('continueDev.returns')} hint={w.t('continueDev.returnsHint')} value={returns} onChangeText={setReturns} autoCapitalize="none" autoCorrect={false} multiline testID="dev-returns" />
+        <Check flush label={w.t('continueDev.public')} hint={w.t('continueDev.publicHint')} checked={isPublic} onChange={setPublic} testID="dev-public" />
         <ScopeChecks on={scopes} setOn={setScopes} />
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID="dev-make-problem" /> : null}
       </View>
@@ -447,7 +447,7 @@ function DevAppCard({ a, onChanged, onSecret, onNote }: { a: DevApp; onChanged: 
     return r;
   };
   const name = isolate(a.name);
-  const why = a.state === 'declined' && a.declineReason ? w.t('dev.declined', { why: isolate(a.declineReason) }) : a.state === 'off' && a.offReason ? w.t('dev.off', { why: isolate(a.offReason) }) : null;
+  const why = a.state === 'declined' && a.declineReason ? w.t('continueDev.declined', { why: isolate(a.declineReason) }) : a.state === 'off' && a.offReason ? w.t('continueDev.off', { why: isolate(a.offReason) }) : null;
   return (
     <Card testID={`dev-app-${a.id}`}>
       <View style={{ gap: space.sm }}>
@@ -455,24 +455,24 @@ function DevAppCard({ a, onChanged, onSecret, onNote }: { a: DevApp; onChanged: 
           <Text variant="heading.card" {...({ dir: 'auto' } as object)}>{name}</Text>
           <Text variant="body.secondary" tone="secondary">{address(a.site)}</Text>
         </View>
-        <Banner tone={STATE_TONE[a.state]} icon={a.state === 'live' ? 'check' : 'safety'} message={why ?? w.t(`dev.state.${a.state}`)} testID={`dev-state-${a.id}`} />
-        {a.pending ? <Text variant="meta.footnote" tone="secondary">{w.t('dev.pending')}</Text> : null}
-        <Fact label={w.t('dev.clientId')} value={a.id} testID={`dev-client-${a.id}`} />
-        <Fact label={w.t('dev.discovery')} value={a.discovery} testID={`dev-discovery-${a.id}`} />
-        <Text variant="meta.footnote" tone="secondary">{[w.t('dev.domains'), a.domains.length ? a.domains.map(address).join(', ') : '—'].join(': ')}</Text>
+        <Banner tone={STATE_TONE[a.state]} icon={a.state === 'live' ? 'check' : 'safety'} message={why ?? w.t(`continueDev.state.${a.state}`)} testID={`dev-state-${a.id}`} />
+        {a.pending ? <Text variant="meta.footnote" tone="secondary">{w.t('continueDev.pending')}</Text> : null}
+        <Fact label={w.t('continueDev.clientId')} value={a.id} testID={`dev-client-${a.id}`} />
+        <Fact label={w.t('continueDev.discovery')} value={a.discovery} testID={`dev-discovery-${a.id}`} />
+        <Text variant="meta.footnote" tone="secondary">{[w.t('continueDev.domains'), a.domains.length ? a.domains.map(address).join(', ') : '—'].join(': ')}</Text>
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID={`dev-problem-${a.id}`} /> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {a.state !== 'off' && (a.state !== 'waiting' && a.state !== 'checked') && (a.state !== 'live' || a.pending) ? (
-            <Button size="sm" label={w.t('dev.send')} accessibilityHint={w.t('dev.sendHint')} loading={busy === 'send'} onPress={() => void run('send', () => session.api.post(`/v1/continue/apps/${a.id}/send`), w.t('dev.sent'))} testID={`dev-send-${a.id}`} />
+            <Button size="sm" label={w.t('continueDev.send')} accessibilityHint={w.t('continueDev.sendHint')} loading={busy === 'send'} onPress={() => void run('send', () => session.api.post(`/v1/continue/apps/${a.id}/send`), w.t('continueDev.sent'))} testID={`dev-send-${a.id}`} />
           ) : null}
-          <Button size="sm" variant="secondary" label={w.t('dev.edit')} onPress={() => setPanel('edit')} testID={`dev-edit-${a.id}`} />
-          <Button size="sm" variant="secondary" label={w.t('dev.domains')} onPress={() => setPanel('domains')} testID={`dev-domains-${a.id}`} />
-          <Button size="sm" variant="secondary" label={w.t('dev.testers')} onPress={() => setPanel('testers')} testID={`dev-testers-${a.id}`} />
-          {a.public ? null : <Button size="sm" variant="secondary" label={w.t('dev.newSecret')} accessibilityHint={w.t('dev.newSecretBody')} loading={busy === 'secret'} onPress={async () => {
+          <Button size="sm" variant="secondary" label={w.t('continueDev.edit')} onPress={() => setPanel('edit')} testID={`dev-edit-${a.id}`} />
+          <Button size="sm" variant="secondary" label={w.t('continueDev.domains')} onPress={() => setPanel('domains')} testID={`dev-domains-${a.id}`} />
+          <Button size="sm" variant="secondary" label={w.t('continueDev.testers')} onPress={() => setPanel('testers')} testID={`dev-testers-${a.id}`} />
+          {a.public ? null : <Button size="sm" variant="secondary" label={w.t('continueDev.newSecret')} accessibilityHint={w.t('continueDev.newSecretBody')} loading={busy === 'secret'} onPress={async () => {
             const r = await run('secret', () => session.api.post<{ secret: string }>(`/v1/continue/apps/${a.id}/secret`));
             if (r.ok) onSecret((r.data as { secret: string }).secret);
           }} testID={`dev-secret-${a.id}`} />}
-          <Button size="sm" variant="secondary" label={w.t('dev.delete')} onPress={() => setPanel('delete')} testID={`dev-delete-${a.id}`} />
+          <Button size="sm" variant="secondary" label={w.t('continueDev.delete')} onPress={() => setPanel('delete')} testID={`dev-delete-${a.id}`} />
         </View>
       </View>
       {panel === 'edit' ? <EditSheet a={a} onClose={() => setPanel(null)} onSaved={async () => {
@@ -481,11 +481,11 @@ function DevAppCard({ a, onChanged, onSecret, onNote }: { a: DevApp; onChanged: 
       }} /> : null}
       {panel === 'domains' ? <DomainsSheet a={a} onClose={() => setPanel(null)} onChanged={onChanged} /> : null}
       {panel === 'testers' ? <TestersSheet a={a} onClose={() => setPanel(null)} onChanged={onChanged} /> : null}
-      <AppSheet open={panel === 'delete'} title={w.t('dev.deleteTitle', { name })} onClose={() => setPanel(null)} footer={<Button fullWidth variant="destructive" label={w.t('dev.delete')} loading={busy === 'delete'} onPress={async () => {
-        const r = await run('delete', () => session.api.del(`/v1/continue/apps/${a.id}`), w.t('dev.deleted', { name }));
+      <AppSheet open={panel === 'delete'} title={w.t('continueDev.deleteTitle', { name })} onClose={() => setPanel(null)} footer={<Button fullWidth variant="destructive" label={w.t('continueDev.delete')} loading={busy === 'delete'} onPress={async () => {
+        const r = await run('delete', () => session.api.del(`/v1/continue/apps/${a.id}`), w.t('continueDev.deleted', { name }));
         if (r.ok) setPanel(null);
       }} testID={`dev-delete-go-${a.id}`} />} testID={`dev-delete-sheet-${a.id}`}>
-        <Text variant="body.primary">{w.t('dev.deleteBody')}</Text>
+        <Text variant="body.primary">{w.t('continueDev.deleteBody')}</Text>
       </AppSheet>
     </Card>
   );
@@ -501,7 +501,7 @@ function Fact({ label, value, testID }: { label: string; value: string; testID?:
         <Text variant="meta.footnote" tone="secondary">{label}</Text>
         <Text variant="body.secondary" {...({ dir: 'ltr' } as object)} style={{ flexShrink: 1 }} testID={testID}>{address(value)}</Text>
       </View>
-      <Button size="sm" variant="ghost" label={copied ? w.t('dev.copied') : w.t('dev.copy')} accessibilityLabel={`${w.t('dev.copy')}: ${label}`} onPress={() => setCopied(copy(value))} testID={testID ? `${testID}-copy` : undefined} />
+      <Button size="sm" variant="ghost" label={copied ? w.t('continueDev.copied') : w.t('continueDev.copy')} accessibilityLabel={`${w.t('continueDev.copy')}: ${label}`} onPress={() => setCopied(copy(value))} testID={testID ? `${testID}-copy` : undefined} />
     </View>
   );
 }
@@ -525,13 +525,13 @@ function EditSheet({ a, onClose, onSaved }: { a: DevApp; onClose: () => void; on
     await onSaved();
   };
   return (
-    <AppSheet open title={w.t('dev.edit')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('dev.saveDetails')} loading={busy} onPress={() => void save()} testID="dev-edit-save" />} testID="dev-edit-sheet">
+    <AppSheet open title={w.t('continueDev.edit')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.saveDetails')} loading={busy} onPress={() => void save()} testID="dev-edit-save" />} testID="dev-edit-sheet">
       <View style={{ gap: space.md }}>
-        <TextField label={w.t('dev.name')} hint={w.t('dev.nameHint')} value={name} onChangeText={setName} maxLength={60} testID="dev-edit-name" />
-        <TextField label={w.t('dev.site')} hint={w.t('dev.siteHint')} value={site} onChangeText={setSite} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-edit-site" />
-        <TextField label={w.t('dev.privacy')} hint={w.t('dev.privacyHint')} value={privacy} onChangeText={setPrivacy} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-edit-privacy" />
-        <TextField label={w.t('dev.returns')} hint={w.t('dev.returnsHint')} value={returns} onChangeText={setReturns} autoCapitalize="none" autoCorrect={false} multiline testID="dev-edit-returns" />
-        <TextField label={w.t('dev.logout')} hint={w.t('dev.logoutHint')} value={logout} onChangeText={setLogout} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-edit-logout" />
+        <TextField label={w.t('continueDev.name')} hint={w.t('continueDev.nameHint')} value={name} onChangeText={setName} maxLength={60} testID="dev-edit-name" />
+        <TextField label={w.t('continueDev.site')} hint={w.t('continueDev.siteHint')} value={site} onChangeText={setSite} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-edit-site" />
+        <TextField label={w.t('continueDev.privacy')} hint={w.t('continueDev.privacyHint')} value={privacy} onChangeText={setPrivacy} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-edit-privacy" />
+        <TextField label={w.t('continueDev.returns')} hint={w.t('continueDev.returnsHint')} value={returns} onChangeText={setReturns} autoCapitalize="none" autoCorrect={false} multiline testID="dev-edit-returns" />
+        <TextField label={w.t('continueDev.logout')} hint={w.t('continueDev.logoutHint')} value={logout} onChangeText={setLogout} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-edit-logout" />
         <ScopeChecks on={scopes} setOn={setScopes} />
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID="dev-edit-problem" /> : null}
       </View>
@@ -563,18 +563,18 @@ function DomainsSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
     }
   };
   return (
-    <AppSheet open title={w.t('dev.domains')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('dev.domainCheck')} loading={busy} disabled={!domain.trim()} onPress={() => void check()} testID="dev-domain-check" />} testID="dev-domains-sheet">
+    <AppSheet open title={w.t('continueDev.domains')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.domainCheck')} loading={busy} disabled={!domain.trim()} onPress={() => void check()} testID="dev-domain-check" />} testID="dev-domains-sheet">
       <View style={{ gap: space.md }}>
-        <Text variant="body.secondary" tone="secondary">{w.t('dev.domainsHint')}</Text>
+        <Text variant="body.secondary" tone="secondary">{w.t('continueDev.domainsHint')}</Text>
         {a.domains.length ? <Text variant="body.secondary" {...({ dir: 'ltr' } as object)}>{a.domains.map(address).join(', ')}</Text> : null}
-        <TextField label={w.t('dev.domain')} value={domain} onChangeText={(x) => {
+        <TextField label={w.t('continueDev.domain')} value={domain} onChangeText={(x) => {
           setDomain(x);
           setRecord(null);
         }} autoCapitalize="none" autoCorrect={false} keyboardType="url" testID="dev-domain" />
         <View style={{ alignItems: 'flex-start' }}>
-          <Button size="sm" variant="secondary" label={w.t('dev.domainShow')} disabled={!domain.trim()} onPress={() => void show()} testID="dev-domain-show" />
+          <Button size="sm" variant="secondary" label={w.t('continueDev.domainShow')} disabled={!domain.trim()} onPress={() => void show()} testID="dev-domain-show" />
         </View>
-        {record ? <Text variant="body.secondary" selectable testID="dev-domain-record">{w.t('dev.domainRecord', { name: address(record.name), value: address(record.value) })}</Text> : null}
+        {record ? <Text variant="body.secondary" selectable testID="dev-domain-record">{w.t('continueDev.domainRecord', { name: address(record.name), value: address(record.value) })}</Text> : null}
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID="dev-domain-problem" /> : null}
       </View>
     </AppSheet>
@@ -597,9 +597,9 @@ function TestersSheet({ a, onClose, onChanged }: { a: DevApp; onClose: () => voi
     }
   };
   return (
-    <AppSheet open title={w.t('dev.testers')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('dev.saveTesters')} loading={busy} onPress={() => void save()} testID="dev-testers-save" />} testID="dev-testers-sheet">
+    <AppSheet open title={w.t('continueDev.testers')} onClose={onClose} closesWithKeyboard={false} footer={<Button fullWidth label={w.t('continueDev.saveTesters')} loading={busy} onPress={() => void save()} testID="dev-testers-save" />} testID="dev-testers-sheet">
       <View style={{ gap: space.md }}>
-        <TextField label={w.t('dev.testers')} hint={w.t('dev.testersHint')} value={list} onChangeText={setList} autoCapitalize="none" autoCorrect={false} multiline testID="dev-testers-list" />
+        <TextField label={w.t('continueDev.testers')} hint={w.t('continueDev.testersHint')} value={list} onChangeText={setList} autoCapitalize="none" autoCorrect={false} multiline testID="dev-testers-list" />
         {problem ? <Banner tone="warning" icon="failed" message={problem} testID="dev-testers-problem" /> : null}
       </View>
     </AppSheet>

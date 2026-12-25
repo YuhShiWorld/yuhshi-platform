@@ -990,4 +990,74 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE pay_seller_credits ADD PRIMARY KEY (order_id, user_id, part);
     `,
   },
+  {
+    id: 'm5_022_yuhdev',
+    sql: `
+      -- YuhDev (registers/yuhdev.v1.json): someone's own account, or a business's (org_id). What the month used, and what is left of paid steps.
+      CREATE TABLE dev_accounts (
+        id text PRIMARY KEY,
+        user_id text NOT NULL REFERENCES users (id),
+        org_id text UNIQUE,
+        what text NOT NULL,
+        rules_at timestamptz NOT NULL,
+        month text NOT NULL,
+        calls integer NOT NULL DEFAULT 0,
+        chars integer NOT NULL DEFAULT 0,
+        minute timestamptz,
+        minute_n integer NOT NULL DEFAULT 0,
+        calls_left integer NOT NULL DEFAULT 0 CHECK (calls_left >= 0),
+        chars_left integer NOT NULL DEFAULT 0 CHECK (chars_left >= 0),
+        pro_until timestamptz,
+        pro_order text,
+        near_month text,
+        out_month text,
+        off_at timestamptz,
+        off_reason text,
+        off_note text,
+        created_at timestamptz NOT NULL
+      );
+      CREATE UNIQUE INDEX dev_accounts_own ON dev_accounts (user_id) WHERE org_id IS NULL;
+      -- Only a key's fingerprint is kept.
+      CREATE TABLE dev_keys (
+        id text PRIMARY KEY,
+        account_id text NOT NULL REFERENCES dev_accounts (id) ON DELETE CASCADE,
+        name text NOT NULL,
+        test boolean NOT NULL,
+        hash text NOT NULL UNIQUE,
+        last4 text NOT NULL,
+        made_by text,
+        created_at timestamptz NOT NULL,
+        used_on date
+      );
+      CREATE INDEX dev_keys_account ON dev_keys (account_id);
+      -- Added before, used after; what isn't used can go back.
+      CREATE TABLE dev_money (
+        order_id text PRIMARY KEY REFERENCES pay_orders (id),
+        account_id text NOT NULL,
+        user_id text NOT NULL REFERENCES users (id),
+        paid_cents integer NOT NULL CHECK (paid_cents > 0),
+        left_milli bigint NOT NULL CHECK (left_milli >= 0),
+        posted_cents integer NOT NULL DEFAULT 0,
+        back_cents integer NOT NULL DEFAULT 0,
+        at timestamptz NOT NULL
+      );
+      CREATE INDEX dev_money_account ON dev_money (account_id, at);
+      CREATE TABLE dev_days (
+        account_id text NOT NULL REFERENCES dev_accounts (id) ON DELETE CASCADE,
+        day date NOT NULL,
+        calls integer NOT NULL DEFAULT 0,
+        chars integer NOT NULL DEFAULT 0,
+        milli bigint NOT NULL DEFAULT 0,
+        PRIMARY KEY (account_id, day)
+      );
+      CREATE TABLE dev_decisions (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        account_id text NOT NULL,
+        did text NOT NULL CHECK (did IN ('off', 'on')),
+        reason text,
+        by_id text,
+        at timestamptz NOT NULL
+      );
+    `,
+  },
 ];

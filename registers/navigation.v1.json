@@ -693,7 +693,7 @@
    "id": "settings.developers",
    "kind": "screen",
    "tab": "profile",
-   "parent": "settings.apps",
+   "parent": "dev.home",
    "title": {
     "en": "Your apps for Continue with YuhShi"
    },
@@ -706,7 +706,7 @@
    ],
    "offline": "needs-connection",
    "status": "live",
-   "path": "/developers"
+   "path": "/developers/continue"
   },
   {
    "id": "discover.exchanges",
@@ -1603,10 +1603,26 @@
    "status": "live"
   },
   {
-   "id": "developers-button",
+   "id": "developers-continue",
    "kind": "public-page",
    "tab": null,
    "parent": "yuhdev",
+   "title": {
+    "en": "Continue with YuhShi"
+   },
+   "back": "parent",
+   "needs": [],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cache",
+   "status": "live"
+  },
+  {
+   "id": "developers-button",
+   "kind": "public-page",
+   "tab": null,
+   "parent": "developers-continue",
    "title": {
     "en": "The button"
    },
@@ -2547,6 +2563,25 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/surveys/survey"
+  },
+  {
+   "id": "dev.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhDev"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/developers"
   },
   {
    "id": "partners.home",
