@@ -300,7 +300,7 @@ export function LeadSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; o
             <TextField key={k} label={w.t(`ads.field.${k}` as WordKey)} value={answers[k] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [k]: t }))} maxLength={ADS.leads.answerMax}
               {...(k === 'email' ? { keyboardType: 'email-address' as const, autoCapitalize: 'none' as const, autoComplete: 'email' as const } : k === 'phone' ? { keyboardType: 'phone-pad' as const, autoComplete: 'tel' as const } : k === 'name' ? { autoComplete: 'name' as const } : {})} {...err(k)} testID={`ad-lead-${k}`} />
           ))}
-          {f.questions.map((q) => <TextField key={q.id} label={q.q} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
+          {f.questions.map((q) => <TextField key={q.id} label={isolate(q.q)} value={answers[q.id] ?? ''} onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))} maxLength={ADS.leads.answerMax} {...err(q.id)} testID={`ad-lead-${q.id}`} />)}
           <Text variant="body.secondary" tone="secondary" testID="ad-lead-sends">{w.t('ads.leadSends', { business: isolate(ad.by), days: w.number(ADS.leads.keepDays) })}</Text>
           {f.privacy ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="link" label={w.t('ads.leadPrivacy', { business: isolate(ad.by) })} onPress={() => openOutside(f.privacy!, 'page')} testID="ad-lead-privacy" /></View> : null}
           {problem && !problem.field ? <Banner tone="warning" icon="failed" message={problem.message} testID="ad-lead-problem" /> : null}
