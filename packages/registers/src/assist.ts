@@ -13,6 +13,12 @@ export type AssistWords = (key: string) => string;
 const wordsOf = (text: string) => foldForSearch(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const listOf = (text: string) => text.split(',').map((x) => wordsOf(x).join(' ')).filter(Boolean);
 
+/** How well a list of phrases (with commas between them) fits a text: longer phrases count for more; 0 when none is in it. */
+export function phraseScore(text: string, phrases: string): number {
+  const t = wordsOf(text).join(' ');
+  return t ? listOf(phrases).reduce((n, p) => n + (stands(t, p) ? p.split(' ').length ** 2 + 1 : 0), 0) : 0;
+}
+
 /**
  * The answers that fit a question, best first. A longer phrase counts for more than a single word, so "edit message"
  * wins over "message". A safety question always comes first, whatever else is in it.

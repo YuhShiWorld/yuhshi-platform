@@ -12,6 +12,6 @@ export async function POST(req: Request) {
     const r = await supportPost('/messages', { key, words: text('words') });
     return go('/case', { key, ...(r.ok ? { sent: '1' } : { problem: r.message }) });
   }
-  const r = await supportPost<{ key: string }>('', { topic: text('topic'), words: text('words'), email: text('email'), lang });
-  return r.ok ? go('/case', { key: r.data.key, sent: 'first' }) : go('', { problem: r.message });
+  const r = await supportPost<{ key: string }>('', { service: text('service'), area: text('area'), words: text('words'), email: text('email'), lang });
+  return r.ok ? go('/case', { key: r.data.key, sent: 'first' }) : go('', { service: text('service'), area: text('area'), problem: r.message });
 }

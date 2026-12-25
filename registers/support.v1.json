@@ -166,8 +166,8 @@
  },
  "assigning": {
   "source": "Owner, 2026-12-24: \"YuhSupport should have the live agent assigning system with the notification notes in between chats of such changes\" (21:59), \"John joined, transferred to Mercy\" (22:58), \"Apply all plus YuhAssist integration\" (23:04).",
-  "who": "Someone who is here, in the right team, with room and the fewest open chats; the same helper as in the last 7 days first, then one who speaks the person’s language, then whoever has waited longest for a chat. Never by plan, country, followers or spending.",
-  "order": "Words about danger first, then someone whose helper was lost or who was passed on, then whoever has waited longest.",
+  "who": "Someone who is here, in the right team, with room and the fewest open chats; the same helper as in the last 7 days first, then one who speaks the person’s language, then one who knows the service, then one who knows the country (routing.pick), then whoever has waited longest for a chat. Never by plan, followers or spending.",
+  "order": "Words about danger first, then someone whose helper was lost or who was passed on, then the fast areas (routing.fast), then whoever has waited longest.",
   "decided": "In the database under one lock, so two helpers never get the same chat, however many servers run.",
   "acceptSeconds": 45,
   "missesToAway": 2,
@@ -242,12 +242,672 @@
   ],
   "staffOnly": [
    "assistTried",
-   "assistSolved"
+   "assistSolved",
+   "sorted",
+   "sortedYou"
   ],
   "foldFrom": 5,
   "foldKeeps": 3,
   "name": {
    "maxChars": 20
   }
+ },
+ "routing": {
+  "source": "Owner, 2026-12-25: \"ticketing should route from service, area, etc and all that\" (02:40), \"Add all improvements to this to make it more better in addition to what already exist\" (02:42).",
+  "rule": "Every ticket says which service it is about and which area of it, and goes to that area's team by itself. The topic (above) follows from the service, so everything built on topics stays as it was. Leads change an area's team and backup in the Console; the lines below are where each one starts.",
+  "everyService": [
+   "broken",
+   "howTo",
+   "something"
+  ],
+  "fast": {
+   "areas": [
+    "charged",
+    "hacked",
+    "payout"
+   ],
+   "soonHours": 2,
+   "hours": 4,
+   "rule": "After danger, before the rest: someone got into the account, money that is wrong or missing, and an event of theirs that starts within soonHours or is on now. A senior helper sees it after `hours`."
+  },
+  "backup": {
+   "teams": {
+    "accessibility": "videos",
+    "calls": "videos",
+    "cart": "payments",
+    "learning": "videos",
+    "market": "cart",
+    "videos": "calls"
+   },
+   "afterMinutes": 5,
+   "rule": "When nobody of the team is here, or none of them has had room for afterMinutes, the backup team is asked too. Account, payments, privacy and safety never have a backup: their leads are (assigning.sensitiveRule). Leads set another backup for an area in the Console."
+  },
+  "pick": "Among the helpers who may take it: the same helper as before, then one who speaks the language, then one who knows the service, then one who knows the person's country (only if the person left their country in), then the fewest chats, then who has waited longest. A country only finds someone who knows it; it never puts a person ahead of or behind anyone (owner, 2026-12-25, in place of \"never by country\" for finding a helper).",
+  "items": {
+   "kinds": [
+    "order",
+    "payment",
+    "event",
+    "session"
+   ],
+   "show": 10,
+   "days": 180,
+   "rule": "The person may add the exact order, payment, YuhEvent or YuhExplore from their own list, and take it off again. Staff see its title, number and state, never more. The server checks that it is theirs."
+  },
+  "assist": {
+   "facts": {
+    "username": "account/username",
+    "names": "account/username",
+    "picture": "account/username",
+    "security": "account/signIn",
+    "signOut": "account/signIn",
+    "ageCheck": "account/ageCheck",
+    "leave": "account/leaving",
+    "data": "privacy/data",
+    "block": "privacy/blocked",
+    "report": "safety/report",
+    "video": "yuhvids/playback",
+    "myVideos": "yuhvids/upload",
+    "rights": "yuhvids/copyright",
+    "yarnReplies": "yuhvids/yarns",
+    "captions": "accessibility/captions",
+    "display": "accessibility/textSize",
+    "language": "language/language",
+    "notifications": "alerts/alerts",
+    "letter": "alerts/emails",
+    "wallet": "yuhwallet/points",
+    "hop": "yuhcalls/howTo",
+    "events": "yuhevents/howTo",
+    "spaces": "yuhspace/howTo",
+    "kin": "yuhspace/howTo",
+    "chat": "yuhchat/howTo",
+    "editMessage": "yuhchat/howTo",
+    "keepUp": "yuhchat/howTo",
+    "practise": "yuhlearn/howTo",
+    "countries": "yuhworld/howTo",
+    "passport": "yuhworld/howTo"
+   },
+   "rule": "YuhAssist, on the person's phone, suggests the service and the area from their words: a Yuh name they wrote, then the area's own words, then the answers it found. A tap takes it; nothing is chosen for them.",
+   "homes": {
+    "behaviour": "safety",
+    "camera": "yuhcalls",
+    "captions": "accessibility",
+    "charged": "yuhwallet",
+    "payFailed": "yuhpass",
+    "payout": "yuhwallet",
+    "receipt": "yuhwallet",
+    "selling": "yuhmarket"
+   },
+   "weak": [
+    "order",
+    "messages"
+   ],
+   "homesRule": "An area that several services have goes to its home when no service was named. A weak area gives way to another that fits as well."
+  },
+  "grows": {
+   "from": 5,
+   "times": 2,
+   "days": 7,
+   "rule": "An area is shown to leads as growing when its tickets of the last 24 hours are at least `from` and `times` as many as on a usual day of the last `days`."
+  },
+  "learns": {
+   "from": 5,
+   "share": 0.5,
+   "days": 30,
+   "rule": "When at least `from` tickets of one area, and at least `share` of them, were passed on to the same other team in `days`, leads see it as a suggestion. A lead decides; nothing changes by itself."
+  },
+  "services": [
+   {
+    "id": "accessibility",
+    "topic": "accessibility",
+    "team": "accessibility",
+    "screens": [],
+    "areas": [
+     {
+      "id": "captions"
+     },
+     {
+      "id": "screenReader"
+     },
+     {
+      "id": "textSize"
+     }
+    ]
+   },
+   {
+    "id": "account",
+    "topic": "account",
+    "team": "account",
+    "screens": [
+     "account",
+     "profile",
+     "settings"
+    ],
+    "areas": [
+     {
+      "id": "ageCheck"
+     },
+     {
+      "id": "code"
+     },
+     {
+      "id": "hacked"
+     },
+     {
+      "id": "leaving"
+     },
+     {
+      "id": "signIn"
+     },
+     {
+      "id": "username"
+     }
+    ]
+   },
+   {
+    "id": "alerts",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "notifications",
+     "yuhletter"
+    ],
+    "areas": [
+     {
+      "id": "alerts"
+     },
+     {
+      "id": "emails"
+     }
+    ]
+   },
+   {
+    "id": "language",
+    "topic": "other",
+    "team": "any",
+    "screens": [],
+    "areas": [
+     {
+      "id": "language"
+     },
+     {
+      "id": "translation"
+     }
+    ]
+   },
+   {
+    "id": "other",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "help",
+     "site",
+     "yuhshi",
+     "yuhblog",
+     "assist",
+     "yuhsupport"
+    ],
+    "areas": []
+   },
+   {
+    "id": "privacy",
+    "topic": "privacy",
+    "team": "privacy",
+    "screens": [],
+    "areas": [
+     {
+      "id": "blocked"
+     },
+     {
+      "id": "data"
+     },
+     {
+      "id": "personal"
+     }
+    ]
+   },
+   {
+    "id": "safety",
+    "topic": "privacy",
+    "team": "safety",
+    "screens": [
+     "safety"
+    ],
+    "areas": [
+     {
+      "id": "behaviour"
+     },
+     {
+      "id": "report"
+     }
+    ]
+   },
+   {
+    "id": "yuhads",
+    "topic": "payments",
+    "team": "payments",
+    "screens": [
+     "yuhads"
+    ],
+    "areas": [
+     {
+      "id": "adCheck"
+     },
+     {
+      "id": "adMoney",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhbusiness",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "yuhbusiness",
+     "yuhcampaign",
+     "yuhinsights",
+     "yuhsurvey"
+    ],
+    "areas": [
+     {
+      "id": "campaign"
+     },
+     {
+      "id": "charged",
+      "team": "payments",
+      "item": "payment"
+     },
+     {
+      "id": "survey"
+     },
+     {
+      "id": "teamPeople"
+     }
+    ]
+   },
+   {
+    "id": "yuhcalls",
+    "topic": "calls",
+    "team": "calls",
+    "screens": [
+     "calls"
+    ],
+    "areas": [
+     {
+      "id": "behaviour",
+      "team": "safety"
+     },
+     {
+      "id": "camera"
+     },
+     {
+      "id": "captions",
+      "team": "accessibility"
+     }
+    ]
+   },
+   {
+    "id": "yuhcart",
+    "topic": "cart",
+    "team": "cart",
+    "screens": [
+     "yuhcart"
+    ],
+    "areas": [
+     {
+      "id": "charged",
+      "team": "payments",
+      "item": "payment"
+     },
+     {
+      "id": "payFailed",
+      "team": "payments",
+      "item": "payment"
+     },
+     {
+      "id": "receipt",
+      "team": "payments",
+      "item": "payment"
+     },
+     {
+      "id": "refund",
+      "team": "payments",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhchat",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "keepups"
+    ],
+    "areas": [
+     {
+      "id": "behaviour",
+      "team": "safety"
+     },
+     {
+      "id": "messages"
+     }
+    ]
+   },
+   {
+    "id": "yuhevents",
+    "topic": "calls",
+    "team": "calls",
+    "screens": [
+     "yuhevents"
+    ],
+    "areas": [
+     {
+      "id": "booking",
+      "item": "event"
+     },
+     {
+      "id": "camera"
+     },
+     {
+      "id": "hosting",
+      "item": "event"
+     },
+     {
+      "id": "refund",
+      "team": "payments",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhexplore",
+    "topic": "calls",
+    "team": "calls",
+    "screens": [
+     "yuhexplore"
+    ],
+    "areas": [
+     {
+      "id": "booking",
+      "item": "session"
+     },
+     {
+      "id": "hosting"
+     },
+     {
+      "id": "refund",
+      "team": "payments",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhgifts",
+    "topic": "payments",
+    "team": "payments",
+    "screens": [],
+    "areas": [
+     {
+      "id": "charged",
+      "item": "payment"
+     },
+     {
+      "id": "gift"
+     }
+    ]
+   },
+   {
+    "id": "yuhlearn",
+    "topic": "learning",
+    "team": "learning",
+    "screens": [
+     "yuhlearn"
+    ],
+    "areas": [
+     {
+      "id": "certificate"
+     },
+     {
+      "id": "course"
+     },
+     {
+      "id": "refund",
+      "team": "payments",
+      "item": "payment"
+     },
+     {
+      "id": "teaching"
+     }
+    ]
+   },
+   {
+    "id": "yuhmarket",
+    "topic": "market",
+    "team": "market",
+    "screens": [
+     "yuhmarket"
+    ],
+    "areas": [
+     {
+      "id": "file",
+      "item": "order"
+     },
+     {
+      "id": "order",
+      "item": "order"
+     },
+     {
+      "id": "payout",
+      "team": "payments"
+     },
+     {
+      "id": "refund",
+      "item": "order"
+     },
+     {
+      "id": "selling"
+     }
+    ]
+   },
+   {
+    "id": "yuhpass",
+    "topic": "payments",
+    "team": "payments",
+    "screens": [
+     "yuhpass"
+    ],
+    "areas": [
+     {
+      "id": "charged",
+      "item": "payment"
+     },
+     {
+      "id": "payFailed",
+      "item": "payment"
+     },
+     {
+      "id": "plan"
+     },
+     {
+      "id": "refund",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhpub",
+    "topic": "calls",
+    "team": "calls",
+    "screens": [],
+    "areas": [
+     {
+      "id": "behaviour",
+      "team": "safety"
+     },
+     {
+      "id": "camera"
+     },
+     {
+      "id": "hours",
+      "team": "payments"
+     },
+     {
+      "id": "replay"
+     }
+    ]
+   },
+   {
+    "id": "yuhspace",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "yuhspace",
+     "yuhkin"
+    ],
+    "areas": [
+     {
+      "id": "behaviour",
+      "team": "safety"
+     },
+     {
+      "id": "joining"
+     },
+     {
+      "id": "running"
+     }
+    ]
+   },
+   {
+    "id": "yuhstore",
+    "topic": "market",
+    "team": "market",
+    "screens": [
+     "yuhstore"
+    ],
+    "areas": [
+     {
+      "id": "app"
+     },
+     {
+      "id": "making"
+     },
+     {
+      "id": "payout",
+      "team": "payments"
+     },
+     {
+      "id": "refund",
+      "team": "payments",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhvids",
+    "topic": "videos",
+    "team": "videos",
+    "screens": [
+     "discover",
+     "yuhspotlight"
+    ],
+    "areas": [
+     {
+      "id": "copyright"
+     },
+     {
+      "id": "editing"
+     },
+     {
+      "id": "playback"
+     },
+     {
+      "id": "takenDown"
+     },
+     {
+      "id": "upload"
+     },
+     {
+      "id": "yarns"
+     }
+    ]
+   },
+   {
+    "id": "yuhwallet",
+    "topic": "payments",
+    "team": "payments",
+    "screens": [
+     "yuhwallet"
+    ],
+    "areas": [
+     {
+      "id": "charged",
+      "item": "payment"
+     },
+     {
+      "id": "payout"
+     },
+     {
+      "id": "points"
+     },
+     {
+      "id": "receipt",
+      "item": "payment"
+     }
+    ]
+   },
+   {
+    "id": "yuhwork",
+    "topic": "market",
+    "team": "market",
+    "screens": [
+     "yuhwork"
+    ],
+    "areas": [
+     {
+      "id": "job",
+      "item": "order"
+     },
+     {
+      "id": "payout",
+      "team": "payments"
+     },
+     {
+      "id": "refund",
+      "item": "order"
+     },
+     {
+      "id": "selling"
+     }
+    ]
+   },
+   {
+    "id": "yuhworld",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "world",
+     "passport",
+     "exchanges",
+     "yuhmeet",
+     "missions",
+     "world-games",
+     "invites",
+     "yuhshi-day",
+     "yuhshi-turns"
+    ],
+    "areas": [
+     {
+      "id": "games"
+     },
+     {
+      "id": "meeting"
+     },
+     {
+      "id": "turns"
+     }
+    ]
+   }
+  ]
  }
 }

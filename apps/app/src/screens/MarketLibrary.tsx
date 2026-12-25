@@ -20,6 +20,7 @@ import { openEvent } from './Events';
 import { chosenOrder, isolate, money, openListing, openOrder, problemWords, sellerName, type LibraryItem, type MarketCard, type OrderView } from '../market';
 import { saveFile } from '../save/save-file';
 import { openApp } from '../store';
+import { writeToSupport } from '../support';
 import { breakable } from '../text-breaks';
 import { openPlace } from '../campaign';
 import { openWork } from '../work';
@@ -227,6 +228,7 @@ export function MarketOrder({ nav }: { nav: Navigate }) {
                 </>
               ) : null}
               {p?.canAppeal ? <Button fullWidth variant="secondary" label={w.t('market.order.appeal')} onPress={() => setAsking('appeal')} testID="market-appeal" /> : null}
+              <Button fullWidth variant="secondary" icon="text" label={w.t('support.getHelp')} onPress={() => writeToSupport(nav, { service: 'yuhmarket', area: 'order', item: o.id })} testID="market-order-help" />
               {o.way === 'campaign' ? <Button fullWidth variant="secondary" icon="mission" label={w.t('camp.seeCampaign')} onPress={() => openPlace(nav, o.listingId)} testID="market-order-campaign" /> : o.kind === 'service' ? <Button fullWidth variant="secondary" icon="services" label={w.t('work.seeWork')} onPress={() => openWork(nav, o.listingId)} testID="market-order-work" /> : o.kind === 'app' ? <Button fullWidth variant="secondary" label={w.t('store.seePage')} onPress={() => openApp(nav, o.listingId)} testID="market-order-app" /> : o.way === 'course' ? <Button fullWidth variant="secondary" icon="learn" label={w.t('learn.course')} onPress={() => openCourse(nav, o.listingId)} testID="market-order-course" /> : o.way === 'place' ? <Button fullWidth variant="secondary" icon="events" label={w.t('explore.page')} onPress={() => openExperience(nav, o.listingId)} testID="market-order-experience" /> : o.way === 'ticket' ? <Button fullWidth variant="secondary" icon="events" label={w.t('tickets.event')} onPress={() => openEvent(nav, o.listingId)} testID="market-order-event" /> : buyer ? <Button fullWidth variant="secondary" icon="download" label={w.t('market.openLibrary')} onPress={() => { keptTab = 'items'; nav.open('discover.market-library'); }} testID="market-order-library" /> : null}
             </>
           )}
