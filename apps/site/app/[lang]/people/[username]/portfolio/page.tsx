@@ -44,9 +44,9 @@ export default async function PortfolioPage({ params }: Props) {
               <li key={n} className="blog-card" data-part="card">
                 <h2 dir="auto">{x.title}</h2>
                 {x.part || x.year || x.on ? <p className="blog-meta"><bdi>{x.part}</bdi>{x.part && x.year ? ' · ' : ''}{x.year}{(x.part || x.year) && x.on ? ' · ' : ''}{x.on ? ON[x.on] : ''}</p> : null}
-                {x.pictures.map((pic, i) => (
+                {x.pictures.length ? <div className={styles.pictures}>{x.pictures.map((pic, i) => (
                   <img key={pic.id} src={`/api/portfolio/${username}/${pic.id}?w=1280`} width={pic.width} height={pic.height} alt={`${x.title}, picture ${i + 1} of ${x.pictures.length}`} loading={n ? 'lazy' : 'eager'} decoding="async" />
-                ))}
+                ))}</div> : null}
                 <About text={x.about || null} />
               </li>
             ))}
