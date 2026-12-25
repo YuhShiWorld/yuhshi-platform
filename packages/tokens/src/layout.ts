@@ -413,6 +413,8 @@ export const parts = {
    * the finger and a small picture of that moment, `preview` wide, rides above it with the time; the video moves there
    * when the finger lets go.
    */
+  /** The picture of a sound of your own (NOTICE): its height, and the room between its lines. */
+  tone: { wave: 72, gap: 2 },
   /** The mini player above the bottom bar (YouTube's): the picture's width; its height follows the video. */
   /**
    * The floating player (owner, 2026-12-23; registers/video.v1.json `floating`): a window over any YuhShi screen that

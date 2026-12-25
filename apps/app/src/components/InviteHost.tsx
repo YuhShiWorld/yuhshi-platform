@@ -9,6 +9,7 @@ import { Button, Flag, PassportArt, Text } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { useApp } from '../context';
 import { forgetInvite, readInvite, type InviteFrom } from '../invite';
+import { usePopUp } from '../popups';
 import { AppSheet } from './AppSheet';
 import { useKeepUpToggle } from './KeepUp';
 
@@ -34,7 +35,8 @@ export function InviteHost() {
     });
     return () => { live = false; };
   }, [platform, session, snap.connection]);
-  if (!from) return null;
+  const mine = usePopUp('invite', from !== null);
+  if (!from || !mine) return null;
   const name = from.invite.name ?? w.t('invite.someone');
   const close = () => {
     forgetInvite(platform.prefs);

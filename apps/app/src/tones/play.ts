@@ -1,0 +1,104 @@
+/**
+ * What rings while YuhShi is open, also in another tab (NOTICE): the sound chosen for the group, a call until it is
+ * answered. One sound at a time. It says whether it really played, so the alert keeps the device's own sound when it
+ * didn't: never silence by mistake. In a browser the device's own sound is the browser's to play, so for a call on the
+ * screen, where there is no alert, YuhShi's spare rings.
+ */
+import { notice, type NoticeGroup, type Tone, type YuhShiSound } from '@yuhshi/registers/notice';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { SOUND_FILES, stopSound } from '../alert-sounds';
+import { buzzPattern } from '../haptics';
+import { getSound, noteRang, readChoices, type Choice } from './store';
+
+let player: AudioPlayer | null = null;
+let url: string | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+let buzzing: ReturnType<typeof setInterval> | null = null;
+
+/** Browsers let a page make a sound only after the person has touched it once in this visit. */
+export const mayPlay = (): boolean => {
+  const a = (globalThis.navigator as (Navigator & { userActivation?: { hasBeenActive: boolean } }) | undefined)?.userActivation;
+  return a ? a.hasBeenActive : true;
+};
+
+export function stopTone(): void {
+  player?.remove();
+  player = null;
+  if (url) URL.revokeObjectURL(url);
+  url = null;
+  if (timer) clearTimeout(timer);
+  timer = null;
+  if (buzzing) clearInterval(buzzing);
+  buzzing = null;
+  buzzPattern(0);
+}
+
+function start(source: number | string, o: { times: number; pattern?: number[] | undefined; most: number }): void {
+  stopSound();
+  stopTone();
+  let left = o.times;
+  player = createAudioPlayer(source);
+  player.loop = o.times === 0;
+  if (o.times > 1) player.addListener('playbackStatusUpdate', (s) => {
+    if (!s.didJustFinish || --left <= 0) return;
+    void player?.seekTo(0);
+    player?.play();
+  });
+  player.play();
+  if (o.pattern?.length) {
+    const once = o.pattern.reduce((n, x) => n + x, 0);
+    buzzPattern(o.pattern);
+    if (o.times === 0) buzzing = setInterval(() => buzzPattern(o.pattern!), once + 600);
+  }
+  timer = setTimeout(stopTone, o.most * 1000);
+}
+const RING = [400, 200, 400, 1000];
+
+/** Heard on a tap, as it will ring. */
+export async function hearTone(owner: string, c: Choice): Promise<void> {
+  if (c.tone === 'silent') return stopTone();
+  if (c.tone === 'vibrate') return void (stopTone(), buzzPattern(RING));
+  const own = c.tone === 'own' && c.own ? await getSound(owner, c.own) : null;
+  if (own) return hearBlob(own.made, own.edit.vibrate ? own.beats : undefined);
+  start(SOUND_FILES[spare(c.tone)](), { times: 1, most: 10 });
+}
+export function hearBlob(b: Blob, pattern?: number[]): void {
+  const next = URL.createObjectURL(b);
+  start(next, { times: 1, pattern, most: notice.sounds.own.ringMaxSeconds });
+  url = next;
+}
+const spare = (t: Tone): YuhShiSound => (['device', 'own', 'vibrate', 'silent'].includes(t) ? 'live' : (t as YuhShiSound));
+
+/**
+ * A notice of this group has come while YuhShi is open. True when it was heard (or was meant to be silent), so the
+ * alert itself stays quiet; false leaves the sound to the device. `onScreen`: a call shown here, with no alert.
+ */
+export async function ringFor(owner: string, group: NoticeGroup, o: { onScreen?: boolean; sounds: boolean }): Promise<boolean> {
+  if (!o.sounds) return true;
+  const c: Choice = (await readChoices(owner))[group] ?? { tone: 'device' };
+  const note = () => void noteRang(owner, { group, ...c, at: Date.now() }).catch(() => undefined);
+  if (c.tone === 'silent') return true;
+  const call = group === 'calls';
+  if (c.tone === 'vibrate') {
+    stopTone();
+    buzzPattern(RING);
+    if (call) buzzing = setInterval(() => buzzPattern(RING), 2600);
+    if (call) timer = setTimeout(stopTone, notice.sounds.own.ringMaxSeconds * 1000);
+    note();
+    return true;
+  }
+  if (c.tone === 'device' && !o.onScreen) return note(), false;
+  if (!mayPlay()) return false;
+  try {
+    // The file is gone: YuhShi's spare rings.
+    const own = c.tone === 'own' && c.own ? await getSound(owner, c.own) : null;
+    const next = own ? URL.createObjectURL(own.made) : null;
+    start(next ?? SOUND_FILES[spare(c.tone)](), { times: call ? 0 : own ? own.edit.repeat || 1 : 1, pattern: own ? (own.edit.vibrate ? own.beats : undefined) : call ? RING : undefined, most: notice.sounds.own.ringMaxSeconds });
+    url = next;
+    note();
+    return true;
+  } catch {
+    stopTone();
+    return false;
+  }
+}

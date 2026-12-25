@@ -89,6 +89,7 @@ describe('pop-ups', () => {
   });
   it('keep what is showing, except for a call', () => {
     expect(nextPopUp(['install', 'invite'], { ...free, unasked: 1, showing: 'install' })).toBe('install');
+    expect(nextPopUp(['drop'], { ...free, busy: true, showing: 'drop' })).toBe('drop');
     expect(nextPopUp(['install', 'call'], { ...free, unasked: 1, showing: 'install' })).toBe('call');
   });
   it('never come over a payment, a call or filming, and one a visit at most', () => {

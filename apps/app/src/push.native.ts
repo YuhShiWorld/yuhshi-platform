@@ -37,6 +37,9 @@ async function address(): Promise<PushAddress | null> {
 export async function preparePush(say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {
   if (Platform.OS === 'android') {
     for (const s of ALERT_SOUNDS) await Notifications.setNotificationChannelAsync(`yuhshi-${s}`, { name: say(`push.sound.${s}` as WordKey), importance: Notifications.AndroidImportance.DEFAULT, sound: `yuhshi_${s}.wav` });
+    // The phone's own sound first (NOTICE, decision A), and only vibration.
+    await Notifications.setNotificationChannelAsync('yuhshi-device', { name: say('tones.device'), importance: Notifications.AndroidImportance.HIGH, sound: 'default', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
+    await Notifications.setNotificationChannelAsync('yuhshi-vibrate', { name: say('tones.vibrate'), importance: Notifications.AndroidImportance.DEFAULT, sound: null, enableVibrate: true, vibrationPattern: [0, 400, 200, 400], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
     await Notifications.setNotificationChannelAsync('yuhshi-quiet', { name: say('push.sound.none'), importance: Notifications.AndroidImportance.DEFAULT, sound: null });
   }
   for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say(`notice.do.${a}` as WordKey), options: { opensAppToForeground: true } })));
@@ -57,6 +60,8 @@ export async function pushOff(): Promise<void> {
 export async function pushNow(): Promise<PushAddress | null> {
   return (await Notifications.getPermissionsAsync()).granted ? address() : null;
 }
+/** On phones the system plays the sound of the channel that was chosen; nothing is asked of the app. */
+export const onRing = (_ring: (group: string) => Promise<boolean>, _over: () => void): (() => void) => () => undefined;
 export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
   const read = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;
@@ -64,6 +69,7 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
     const d = { ...((q.trigger as { payload?: Record<string, unknown> } | null)?.payload ?? {}), ...(q.content.data ?? {}) } as { id?: string; url?: string };
     if (!d.id || !d.url) return;
     if (r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER || r.actionIdentifier === 'join') tapped({ id: d.id, url: d.url });
+    else if (r.actionIdentifier === 'answer') tapped({ id: d.id, url: `/?answer=${encodeURIComponent(d.id.slice(5))}` });
     else acted(d.id, r.actionIdentifier);
   };
   // The alert that opened YuhShi, and those tapped while it is open.

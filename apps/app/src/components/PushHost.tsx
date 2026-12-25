@@ -7,7 +7,13 @@ import { useEffect, useRef } from 'react';
 import type { KeepUpPreset } from '@yuhshi/registers/keepup';
 import { useApp } from '../context';
 import { setUnread } from '../dots';
-import { onAlerts, preparePush, pushNow, pushOff } from '../push';
+import type { NoticeGroup } from '@yuhshi/registers/notice';
+import { onAlerts, onRing, preparePush, pushNow, pushOff } from '../push';
+import { answerCall, declinePath } from '../calls/answer';
+import { ringFor, stopTone } from '../tones/play';
+import { setRingPrefs, soundsOn } from '../tones/ring-prefs';
+import { forgetSounds } from '../tones/store';
+import type { PushPrefs } from '@yuhshi/registers/push';
 import { useRoundUpOffline } from '../round-up-offline';
 import { openNote } from '../push-open';
 import { onEveryKeepUp, onSpaceOf } from './KeepUp';
@@ -31,7 +37,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
     if (!me || !online) return;
     void session.api.post('/v1/me/push/here', { zone: Intl.DateTimeFormat().resolvedOptions().timeZone, lang, saver });
     // Your own start for new Keep ups, kept on the device so Keep up begins right without a connection too.
-    void session.api.get<{ prefs: { start: KeepUpPreset | null } }>('/v1/me/push').then((r) => r.ok && (r.data.prefs.start ?? undefined) !== start.current && setPrefs({ keepUpStart: r.data.prefs.start ?? undefined }));
+    void session.api.get<{ prefs: PushPrefs & { start: KeepUpPreset | null } }>('/v1/me/push').then((r) => r.ok && (setRingPrefs(r.data.prefs), true) && (r.data.prefs.start ?? undefined) !== start.current && setPrefs({ keepUpStart: r.data.prefs.start ?? undefined }));
     void pushNow().then(async (a) => {
       if (!a) return;
       const r = await session.api.get<{ devices: { here: boolean }[] }>('/v1/me/push');
@@ -62,18 +68,26 @@ export function PushHost({ nav }: { nav: Navigate }) {
   // Signed out here: this device forgets its address too, so nothing about anyone can show on it.
   const was = useRef<string | null>(null);
   useEffect(() => {
-    if (was.current && snap.status === 'signed-out') void pushOff().catch(() => undefined);
+    if (was.current && snap.status === 'signed-out') {
+      void pushOff().catch(() => undefined);
+      stopTone();
+      void forgetSounds(was.current).catch(() => undefined);
+    }
     was.current = me;
   }, [me, snap.status]);
+  // What was chosen rings here while YuhShi is open in any tab; otherwise the device does it.
+  useEffect(() => (me ? onRing((group) => ringFor(me, group as NoticeGroup, { sounds: soundsOn() }), stopTone) : undefined), [me]);
   useEffect(() => {
     if (!me) return;
     return onAlerts(
       (t) => {
+        // A ringing call: Answer answers it, a tap on it opens YuhShi, where it is asked.
+        if (t.id.startsWith('ring:')) return void (t.url.includes('answer=') && answerCall(t.id.slice(5)));
         if (!t.url.startsWith('/notifications')) return nav.open('settings.notifications');
         openNote(t.id, t.url.includes('more=1'));
         nav.open('notifications');
       },
-      (id, action) => void session.api.post(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
+      (id, action) => id.startsWith('ring:') ? void session.api.post(declinePath(id.slice(5))) : void session.api.post(`/v1/notifications/${encodeURIComponent(id)}/act`, { action, lang }).then((r) => {
         if (r.ok) return;
         // Not done: the notice opens with the same buttons, and says why when tapped there.
         openNote(id, true);

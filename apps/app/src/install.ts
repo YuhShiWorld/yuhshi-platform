@@ -1,0 +1,67 @@
+/**
+ * Putting YuhShi on this device, and which one fits it (NOTICE; registers/notice.v1.json install). Everything here is
+ * worked out on the device and never sent. The phone apps are installed already.
+ */
+import { Platform } from 'react-native';
+import type { DeviceFacts } from '@yuhshi/registers/notice';
+
+type Offer = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+let offer: Offer | null = null;
+const heard = new Set<() => void>();
+if (Platform.OS === 'web' && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  // The browser's own button to install is kept for YuhShi's, so it never pops up by itself.
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    offer = e as Offer;
+    heard.forEach((f) => f());
+  });
+  window.addEventListener('appinstalled', () => {
+    offer = null;
+    heard.forEach((f) => f());
+  });
+}
+export const onInstall = (f: () => void): (() => void) => {
+  heard.add(f);
+  return () => void heard.delete(f);
+};
+
+/** `button`: one tap. The others are two steps in that browser's own menu. `none`: this browser can't. */
+export type InstallWay = 'button' | 'ios' | 'mac' | 'firefox' | 'other' | 'none' | 'here';
+const fixed = () => (globalThis as { __yuhInstall?: InstallWay }).__yuhInstall;
+export function installWay(): InstallWay {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'here';
+  const f = fixed();
+  if (f) return f;
+  if (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return 'here';
+  if (offer) return 'button';
+  const ua = navigator.userAgent;
+  const touch = navigator.maxTouchPoints > 1;
+  if (/iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && touch)) return 'ios';
+  if (/Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrom|Firefox/.test(ua)) return 'mac';
+  if (/Android/.test(ua)) return /Firefox/.test(ua) ? 'firefox' : 'other';
+  return /Chrom/.test(ua) ? 'other' : 'none';
+}
+export async function installNow(): Promise<boolean> {
+  const o = offer;
+  if (!o) return false;
+  offer = null;
+  await o.prompt();
+  return (await o.userChoice).outcome === 'accepted';
+}
+
+/** What this device says about itself; what it doesn't say stays out. */
+export async function deviceFacts(): Promise<DeviceFacts> {
+  const pretend = (globalThis as { __yuhDevice?: DeviceFacts }).__yuhDevice;
+  if (pretend) return pretend;
+  if (Platform.OS !== 'web' || typeof navigator === 'undefined') return {};
+  const n = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string; downlink?: number } };
+  const room = await n.storage?.estimate?.().catch(() => null);
+  const free = room?.quota ? (room.quota - (room.usage ?? 0)) / 1024 / 1024 : undefined;
+  return {
+    ...(n.deviceMemory !== undefined ? { memoryGb: n.deviceMemory } : {}),
+    ...(n.connection?.saveData !== undefined ? { saveData: n.connection.saveData } : {}),
+    ...(n.connection?.effectiveType ? { network: n.connection.effectiveType } : {}),
+    ...(n.connection?.downlink !== undefined ? { downlinkMbps: n.connection.downlink } : {}),
+    ...(free !== undefined ? { freeMb: free } : {}),
+  };
+}

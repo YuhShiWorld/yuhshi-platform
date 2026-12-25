@@ -590,7 +590,14 @@
    "apps/app/src/components/ChatHost.tsx": "Opens a chat the person asked for.",
    "apps/app/src/stage.tsx": "The full screen a screen puts up itself.",
    "apps/app/src/save/save.native.tsx": "Draws a saved picture off screen."
-  }
+  },
+  "limited": [
+   "permission",
+   "update",
+   "install",
+   "tip"
+  ],
+  "limitedWhy": "At most one a visit of these. What waits for the person's answer takes its turn but is never dropped."
  },
  "install": {
   "usefulVisits": 2,
@@ -604,7 +611,6 @@
    "video-finished",
    "keep-up",
    "booked",
-   "course-begun",
    "message-sent",
    "ordered"
   ],

@@ -62,6 +62,20 @@ export async function pushNow(): Promise<PushAddress | null> {
 export async function preparePush(_say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {}
 
 /** A button on an alert is done by alerts.js here, so `acted` is for the phones. An alert that was tapped while YuhShi is open, and word that something new arrived. */
+/**
+ * A notice came while YuhShi is open in some tab: alerts.js asks whether YuhShi rings it itself, and keeps the
+ * browser's own sound when the answer is no or doesn't come. A call that stopped ringing stops here too.
+ */
+export function onRing(ring: (group: string) => Promise<boolean>, over: () => void): () => void {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
+  const hear = (e: MessageEvent) => {
+    const d = e.data as { yuhshi?: string; group?: string } | null;
+    if (d?.yuhshi === 'ring' && d.group) void ring(d.group).then((heard) => e.ports[0]?.postMessage({ heard }), () => e.ports[0]?.postMessage({ heard: false }));
+    if (d?.yuhshi === 'ring-over') over();
+  };
+  navigator.serviceWorker.addEventListener('message', hear);
+  return () => navigator.serviceWorker.removeEventListener('message', hear);
+}
 export function onAlerts(tapped: (t: Tapped) => void, _acted: (id: string, action: string) => void, arrived: () => void): () => void {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return () => undefined;
   const hear = (e: MessageEvent) => {

@@ -21,6 +21,7 @@ import { asPrice } from '../price-words';
 import { connectCart, onOpenCart } from '../cart';
 import { isFirstHost, onBuy, pricePath, type Ask, type BuyResult, type Missing, type PayOrder, type Price, type PricedItem, type SeveralPrice } from '../pay';
 import type { Navigate } from '../screens/Shell';
+import { useBusy, wasUseful } from '../popups';
 import { AppSheet } from './AppSheet';
 import { AddToCart } from './CartButton';
 import { WIDE } from './Chrome';
@@ -64,6 +65,7 @@ export function CheckoutHost({ nav }: { nav: Pick<Navigate, 'open'> }) {
       askRef.current?.done('closed');
     };
   }, [session, platform]);
+  useBusy('payment', ask !== null);
   const cart = panel ? (
     <Suspense fallback={null}>
       <CartPanel nav={nav} onClose={() => setPanel(false)} />
@@ -135,6 +137,10 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
     else void loadPrice();
   }, [ask, loadOrder, loadPrice]);
   // While the payment is being confirmed, YuhShi asks again every few seconds; the sheet changes by itself.
+  const paid = order?.status === 'paid';
+  useEffect(() => {
+    if (paid) wasUseful('ordered');
+  }, [paid]);
   const waiting = order?.status === 'waiting' ? order.orderId : null;
   useEffect(() => {
     if (!waiting) return;

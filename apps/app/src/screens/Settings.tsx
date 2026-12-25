@@ -7,6 +7,7 @@ import { Page, Section } from '../components/Chrome';
 import { AssistFace } from '../components/AssistFace';
 import { SupportFace } from '../components/SupportFace';
 import { SignsSheet } from '../components/SignsSheet';
+import { openInstall, useInstallWay } from '../components/InstallHost';
 import { Footer } from '../components/Footer';
 import type { Navigate } from './Shell';
 
@@ -15,6 +16,7 @@ export function Settings({ nav }: { nav: Navigate }) {
   const themeWord = { system: 'display.themeSystem', light: 'display.themeLight', dark: 'display.themeDark' } as const;
   const { prefs } = useApp();
   const [signs, setSigns] = useState(false);
+  const way = useInstallWay();
   return (
     <Page testID="settings">
       <Section>
@@ -25,6 +27,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="notifications" title={w.t('notifications.settingsTitle')} detail={w.t('notifications.settingsDetail')} onPress={() => nav.open('settings.notifications')} testID="open-notification-settings" />
         <Row icon="send" title={w.t('emails.title')} detail={w.t('emails.row')} onPress={() => nav.open('settings.emails')} testID="open-emails" />
         <Row icon="settings" title={w.t('perm.title')} detail={w.t('perm.row')} onPress={() => nav.open('settings.permissions')} testID="open-permissions" />
+        {platform.kind === 'web' ? <Row icon="download" title={w.t(way === 'here' ? 'install.rowOn' : 'install.row')} onPress={openInstall} testID="open-install" /> : null}
         <Row icon="safety" title={w.t('safety.title')} detail={w.t('safety.report')} onPress={() => nav.open('settings.safety')} testID="open-safety" />
         <Row icon="lock" title={w.t('settings.security')} onPress={() => nav.open('settings.security')} testID="open-security" />
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />

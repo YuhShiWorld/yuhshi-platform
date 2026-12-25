@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { usePopUp } from '../popups';
 import { AppSheet } from './AppSheet';
 
 export function LeaveHost() {
@@ -20,8 +21,9 @@ export function LeaveHost() {
       void session.refreshMe();
     });
   }, [session, me, online]);
+  const mine = usePopUp('welcome-back', back);
   return (
-    <AppSheet open={back} title={w.t('leave.welcome')} onClose={() => setBack(false)} footer={<Button fullWidth label={w.t('leave.welcomeOk')} onPress={() => setBack(false)} testID="leave-welcome-ok" />} testID="leave-welcome">
+    <AppSheet open={mine} title={w.t('leave.welcome')} onClose={() => setBack(false)} footer={<Button fullWidth label={w.t('leave.welcomeOk')} onPress={() => setBack(false)} testID="leave-welcome-ok" />} testID="leave-welcome">
       <Text variant="body.primary">{w.t('leave.welcomeBody')}</Text>
     </AppSheet>
   );

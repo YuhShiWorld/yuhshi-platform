@@ -6,6 +6,7 @@
  * "confirmNeeded", this sheet opens, and the action runs again once confirmed. Never used for Report, Block, Leave,
  * Quick hide or Get help now.
  */
+import { useBusy } from '../popups';
 import { useEffect, useState } from 'react';
 import { Modal, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,6 +82,7 @@ export function ConfirmHost() {
   const safe = useSafeAreaInsets();
   const standard = sheetMaxHeight({ line: sheetTopLine({ width: screen.width, height: screen.height, top: safe.top }), roomTop: 0, room: screen.height });
   const [ask, setAsk] = useState<Ask | null>(null);
+  useBusy('security', ask !== null);
   const [ways, setWays] = useState<ConfirmWays | null>(null);
   const [way, setWay] = useState<Picked>(null);
   const [password, setPassword] = useState('');

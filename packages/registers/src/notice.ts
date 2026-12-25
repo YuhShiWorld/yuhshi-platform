@@ -56,14 +56,14 @@ const place = (id: PopUpId) => register.popUps.order.indexOf(popUp(id).order);
 export interface PopUpNow {
   /** A payment, a password or passkey step, a ringing call, filming, typing, a call or a playing video. */
   busy: boolean;
-  /** How many pop-ups the person did not start have been shown since YuhShi was opened. */
+  /** How many offers (permission, update, install, tips) the person did not start have been shown since YuhShi was opened. */
   unasked: number;
   showing: PopUpId | null;
 }
-/** Which one shows now. What is showing stays, unless safety, security or a call comes. */
+/** Which one shows now. What is showing stays, also while the person types in it, unless safety, security or a call comes. */
 export function nextPopUp(waiting: readonly PopUpId[], now: PopUpNow): PopUpId | null {
   const over = (id: PopUpId) => register.popUps.over.includes(popUp(id).order);
-  const may = waiting.filter((id) => over(id) || popUp(id).asked || (!now.busy && (id === now.showing || now.unasked < register.popUps.mostUnasked)));
+  const may = waiting.filter((id) => over(id) || popUp(id).asked || id === now.showing || (!now.busy && ( !register.popUps.limited.includes(popUp(id).order) || now.unasked < register.popUps.mostUnasked)));
   if (!may.length) return null;
   const first = [...may].sort((a, b) => place(a) - place(b))[0]!;
   return now.showing && may.includes(now.showing) && !over(first) ? now.showing : first;
