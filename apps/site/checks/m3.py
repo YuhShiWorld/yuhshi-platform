@@ -62,6 +62,8 @@ class Api(BaseHTTPRequestHandler):
         path = self.path.split('?')[0].replace('/v1/public/', '')
         if '/pictures/' in path:
             return self.say(200, STILL, 'image/jpeg')
+        if path == 'basic-phones':
+            return self.say(200, {'ok': True, 'places': [{'country': 'NG', 'ways': [{'way': 'dial', 'number': '*384*98*2210#', 'cost': 'free'}, {'way': 'text', 'number': '20880', 'cost': 'usual'}, {'way': 'call', 'number': '+2341700000', 'cost': 'usual'}]}, {'country': 'CI', 'ways': [{'way': 'text', 'number': '+2250700000000', 'cost': 'usual'}]}]})
         m = re.match(r'^shop/(market|app|work)$', path)
         if m:
             empty = 'group=music-audio' in self.path or 'category=music' in self.path
@@ -83,6 +85,7 @@ class Api(BaseHTTPRequestHandler):
 
 
 PAGES = {
+    'basic-phones': '/basic-phones',
     'market': '/market', 'market-books': '/market/books', 'market-none': '/market/music-audio/beats', 'item': f"{BOOK['path']}", 'item-font': f"{FONT['path']}", 'item-closed': '/market/c9xz4tyw',
     'apps': '/apps', 'app': f"{GAME['path']}", 'app-paid': f"{TUTOR['path']}", 'work': '/work', 'work-none': '/work?category=music', 'service': f"{LOGOS['path']}",
 }

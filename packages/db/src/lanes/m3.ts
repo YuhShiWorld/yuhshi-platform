@@ -534,4 +534,80 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhShi on basic phones (registers/basic-phone.v1.json; owner approved, 2026-12-25). Numbers are sealed; they are
+    // found by a keyed hash. What someone typed in a report goes only into its case, a phone code only as a slow hash.
+    id: 'm3_011_basic_phones',
+    sql: `
+      CREATE TABLE basic_phones (
+        user_id      text        PRIMARY KEY REFERENCES users (id),
+        phone_hash   text        NOT NULL UNIQUE,
+        phone_sealed text        NOT NULL,
+        last2        text        NOT NULL,
+        country      text        NOT NULL,
+        lang         text        NOT NULL,
+        code_hash    text        NOT NULL,
+        tries        integer     NOT NULL DEFAULT 0,
+        locked_until timestamptz,
+        wants        jsonb       NOT NULL,
+        linked_at    timestamptz NOT NULL,
+        used_at      timestamptz NOT NULL,
+        -- Notices up to here were looked at for texts; and the last phrase sent.
+        looked_at    timestamptz NOT NULL,
+        phrase_day   text
+      );
+      -- Someone without an account who asked for the phrase each day and said they are 18 or older.
+      CREATE TABLE basic_daily (
+        phone_hash   text        PRIMARY KEY,
+        phone_sealed text        NOT NULL,
+        country      text        NOT NULL,
+        lang         text        NOT NULL,
+        started_at   timestamptz NOT NULL,
+        phrase_day   text
+      );
+      -- Where a number is in the menu, for minutes; its language, for next time.
+      CREATE TABLE basic_talks (
+        phone_hash text        NOT NULL,
+        way        text        NOT NULL CHECK (way IN ('dial', 'call')),
+        session    text        NOT NULL,
+        state      jsonb       NOT NULL,
+        typed      text        NOT NULL DEFAULT '',
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (phone_hash, way)
+      );
+      CREATE TABLE basic_choices (
+        phone_hash text        PRIMARY KEY,
+        lang       text,
+        stopped_at timestamptz,
+        at         timestamptz NOT NULL
+      );
+      -- What was sent to a number and when, to keep to the limits; days only. No words.
+      CREATE TABLE basic_sent (
+        id         text        PRIMARY KEY,
+        phone_hash text        NOT NULL,
+        kind       text        NOT NULL CHECK (kind IN ('text', 'answer', 'call', 'in')),
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX basic_sent_number ON basic_sent (phone_hash, kind, at);
+      CREATE TABLE basic_reports (
+        case_id      text        PRIMARY KEY REFERENCES cases (id) ON DELETE CASCADE,
+        number       text        NOT NULL,
+        phone_hash   text        NOT NULL,
+        phone_sealed text,
+        lang         text        NOT NULL,
+        at           timestamptz NOT NULL
+      );
+      -- YuhShi's own numbers and codes in each place, put in by staff once a partner gives them.
+      CREATE TABLE basic_lines (
+        country    text        NOT NULL,
+        way        text        NOT NULL CHECK (way IN ('dial', 'text', 'call')),
+        number     text        NOT NULL,
+        partner    text        NOT NULL,
+        cost       text        NOT NULL CHECK (cost IN ('free', 'usual')),
+        by_id      text        NOT NULL REFERENCES users (id),
+        at         timestamptz NOT NULL,
+        PRIMARY KEY (country, way)
+      );
+    `,
+  },
 ];

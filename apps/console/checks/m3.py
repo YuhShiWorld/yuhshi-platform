@@ -66,7 +66,11 @@ JOBS = [{'id': 'wjb_1', 'title': 'Logos with a story', 'problem': True, 'reasons
 JOB = {'id': 'wjb_1', 'title': 'Logos with a story', 'brief': 'A logo for my bakery in Kigali: warm colours, a loaf in it.', 'quoteNote': None, 'briefFiles': [{'id': 'fil_1', 'name': 'The shop front, seen from the other side of the road.jpg', 'bytes': 840000, 'check': 'clean'}], 'stages': [
     {'id': 'wst_1', 'n': 1, 'title': 'First ideas', 'what': 'Three sketches', 'amount': 5000, 'days': 4, 'revisions': 1, 'number': 'YS-7K2M9QXA', 'step': 'in-dispute', 'dueAt': '2026-12-22T10:00:00.000Z', 'late': True, 'deliveries': [{'id': 'wdl_1', 'n': 1, 'words': 'Here are the ideas.', 'changes': 'Could the loaf be rounder?', 'at': '2026-12-21T10:00:00.000Z', 'files': [{'id': 'fil_2', 'name': 'Three ideas.pdf', 'bytes': 2400000, 'check': 'harmful'}]}]}],
     'notes': [{'id': 'n1', 'by': 'buyer', 'event': 'asked', 'words': '', 'at': '2026-12-19T10:00:00.000Z'}, {'id': 'n2', 'by': 'seller', 'event': None, 'words': 'Lovely. Is the loaf a real one you bake?', 'at': '2026-12-19T11:00:00.000Z'}]}
-STATES = [('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
+BASIC = {'ok': True, 'lines': [{'country': 'NG', 'way': 'dial', 'number': '*384*98*2210#', 'partner': 'africas-talking', 'cost': 'free'}, {'country': 'CI', 'way': 'text', 'number': '+2250700000000', 'partner': 'africas-talking', 'cost': 'usual'}],
+         'addresses': [{'partner': 'africas-talking', 'way': 'dial', 'url': 'https://api.yuhshi.com/webhooks/africas-talking/basic/dial?key=sample-key-only-for-this-check'}, {'partner': 'infobip', 'way': 'text', 'url': 'https://api.yuhshi.com/webhooks/infobip/basic/text?key=sample-key-only-for-this-check'}],
+         'totals': {'linked': 128, 'daily': None}, 'waitsFor': ['a dial code, a text number or a call number for each country, put in here']}
+STATES = [('m3-basic-phones', 'Basic phones', 'addresses'), ('m3-basic-phones-empty', 'Basic phones', 'empty'), ('m3-basic-phones-error', 'Basic phones', 'error'),
+          ('m3-market', 'YuhMarket', None), ('m3-market-empty', 'YuhMarket', 'empty'), ('m3-market-error', 'YuhMarket', 'error'), ('m3-market-refused', 'YuhMarket', 'refused'),
           ('m3-market-safety', 'YuhMarket safety', None), ('m3-market-safety-empty', 'YuhMarket safety', 'empty'), ('m3-market-safety-find', 'YuhMarket safety', 'find'),
           ('m3-store', 'YuhStore', None), ('m3-store-empty', 'YuhStore', 'empty'), ('m3-store-error', 'YuhStore', 'error'), ('m3-store-try', 'YuhStore', 'try'), ('m3-store-safety', 'YuhStore safety', None), ('m3-store-safety-find', 'YuhStore safety', 'find'),
           ('m3-work', 'YuhWork', None), ('m3-work-empty', 'YuhWork', 'empty'), ('m3-work-error', 'YuhWork', 'error'), ('m3-work-safety', 'YuhWork safety', 'look'), ('m3-work-safety-find', 'YuhWork safety', 'find')]
@@ -79,12 +83,14 @@ def handler(state):
         def send(status, body):
             route.fulfill(status=status, content_type='application/json', body=json.dumps(body))
         if '/whoami' in url:
-            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety']})
+            return send(200, {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['content', 'safety', 'connections']})
         if '/preview/' in url or '/picture?' in url or '/picture/' in url:
             return route.fulfill(status=200, content_type='image/svg+xml', body='<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="orange"/></svg>')
         if url.endswith('/try'):
             return route.fulfill(status=200, content_type='text/html; charset=utf-8', body='<!doctype html><title>PhraseQuest</title><body style="font:18px system-ui;background:#EEF0FF;padding:20px"><h1>PhraseQuest</h1><p>What does “Medaase” mean?</p>')
-        if '/internal/v1/market' not in url and '/internal/v1/store' not in url and '/internal/v1/work' not in url:
+        if '/internal/v1/basic-phones' in url and state != 'error':
+            return send(200, {**BASIC, 'lines': []} if state == 'empty' else BASIC)
+        if '/internal/v1/basic-phones' not in url and '/internal/v1/market' not in url and '/internal/v1/store' not in url and '/internal/v1/work' not in url:
             return send(200, {'ok': True, 'items': [], 'reports': [], 'appeals': []})
         if method == 'POST':
             return send(409, {'ok': False, 'code': 'conflict', 'message': 'A preview is still being checked. Try again in a minute.'})
@@ -123,6 +129,8 @@ with sync_playwright() as p:
             if state == 'refused':
                 page.get_by_role('button', name='Approve', exact=True).first.click()
                 page.get_by_role('alert').first.wait_for()
+            if state == 'addresses':
+                page.get_by_role('button', name='Show the addresses').click()
             if state == 'try':
                 page.get_by_role('button', name='Try the app').first.click()
                 page.wait_for_timeout(300)

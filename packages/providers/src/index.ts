@@ -11,6 +11,7 @@ export * from './files';
 export * from './image-scan';
 export * from './identity';
 export * from './text-partners';
+export * from './basic-phone';
 export * from './identity-partners';
 export * from './translate';
 export * from './gifs';

@@ -58,6 +58,12 @@ STATES = [
     ('m3-together-ask', '/discover', True, 'group-m3-together-ask'),
     ('m3-together-joined', '/discover', True, 'group-m3-together-joined'),
     ('m3-store-connected', '/settings/apps', True, 'm3-store'),
+    # Settings › Basic phone (owner, 2026-12-25): nothing linked yet, the code, a linked phone, stopped and locked, no code here.
+    ('m3-basic', '/settings/basic-phone', True, 'm3-basic'),
+    ('m3-basic-code', '/settings/basic-phone', True, 'm3-basic-code'),
+    ('m3-basic-linked', '/settings/basic-phone', True, 'm3-basic-linked'),
+    ('m3-basic-locked', '/settings/basic-phone', True, 'm3-basic-locked'),
+    ('m3-basic-offline', '/settings/basic-phone', True, 'm3-basic-offline'),
     ('m3-store-remove', '/settings/apps', True, 'm3-store-remove'),
     ('m3-store-connected-none', '/settings/apps', True, 'm3-store-empty'),
     ('m3-store-allow', '/apps/allow?app=app_2&back=https%3A%2F%2Ftutorbridge.com%2Fback&want=name%20languages&state=s&challenge=' + 'a' * 43, True, 'm3-store'),
@@ -283,6 +289,17 @@ def work(setup, method, path, q):
 
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if path.startswith('/v1/me/basic-phone') and setup.startswith('m3-basic'):
+        if setup == 'm3-basic-offline':
+            return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now. Try again in a moment.'}
+        if path.endswith('/start'):
+            return 202, {'ok': True, 'codeId': 'cod_1', 'last2': '46'}
+        if path.endswith('/finish'):
+            return 422, {'ok': False, 'code': 'invalid', 'field': 'phoneCode', 'message': 'That is easy to guess. Choose 6 other digits.'}
+        locked = setup.endswith('locked')
+        phone = {'last2': '46', 'country': 'NG', 'linkedAt': '2026-12-12T10:00:00.000Z', 'lang': 'en', 'wants': ['phrase', 'messages', 'events'], 'stopped': locked, 'locked': locked}
+        ways = {'dial': {'number': '*384*98*2210#', 'cost': 'free'}, 'text': {'number': '20880', 'cost': 'usual'}, 'call': {'number': '+234 1 700 0000', 'cost': 'usual'}}
+        return 200, {'ok': True, 'country': 'NG', 'ways': ways if setup != 'm3-basic' else {'dial': None, 'text': None, 'call': None}, 'languages': [{'code': 'en', 'name': 'English'}, {'code': 'ar', 'name': 'العربية'}], 'phone': phone if setup.endswith(('linked', 'locked')) else None}
     if path == '/v1/market/home':
         # Long titles and names, with and without a picture, Free, once, a licence and each month.
         return 200, {'ok': True, 'items': CARDS if setup.startswith('home-m3') else []}
@@ -488,6 +505,19 @@ def prepare_call(page, setup):
 
 
 def prepare(page, setup):
+    if setup.startswith('m3-basic'):
+        page.get_by_test_id({'m3-basic-linked': 'basic-texts', 'm3-basic-locked': 'basic-stopped', 'm3-basic-offline': 'basic-problem'}.get(setup, 'basic-number')).wait_for()
+        if setup == 'm3-basic-code':
+            page.get_by_test_id('basic-number').fill('+234 803 123 4546')
+            page.get_by_test_id('basic-send').click()
+            page.get_by_test_id('basic-code').fill('402917')
+            page.get_by_test_id('basic-phone-code').fill('123456')
+            page.get_by_test_id('basic-finish').click()
+            page.get_by_text(re.compile('easy to guess')).first.wait_for()
+        if setup == 'm3-basic-linked':
+            page.get_by_test_id('basic-unlink').click()
+            page.get_by_test_id('basic-unlink-yes').wait_for()
+        return page.wait_for_timeout(400)
     if setup.startswith('group-m3'):
         return prepare_call(page, setup)
     if setup.startswith('home-m3'):
