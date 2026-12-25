@@ -57,6 +57,7 @@ import { requestCreate } from '../viewer-bus';
 import { watchPub } from '../calls/pub';
 import type { EndKind } from '../create/video/paint';
 import type { WordKey } from '@yuhshi/i18n';
+import { isolate } from '../text-breaks';
 import { CaptionLanguageChoice, CaptionLines } from './captions';
 import { BottomSheet, REACTION_ICONS, ReactionPicker, RowGroup, ShareOutSheet, StagePlayer, type Item } from './Discover';
 import { AskAnswers, AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, replyGuess, SentNote, useYarnReplies, WhoSheet, type YarnAsk } from '../components/YarnReplies';
@@ -67,6 +68,9 @@ import { ChatHost } from '../components/ChatHost';
 import { LeaveHost } from '../components/LeaveHost';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
+import { yarnAdDue } from '@yuhshi/registers/ads';
+import { useAd, useOpenAd, useSeen, WhySheet } from '../components/AdSlot';
+import { YarnAdStage } from '../components/AdKinds';
 import { addToTrail, firstUnwatched, laterInRound, nextInRound, onYarnRequest, openYarns, previousInRound, readTrail, roundFrom, shortAgo, tapZone, textSeconds, upNextNow, yarnOrder, yarnQuery, yarnsAhead, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest, type YarnTrail } from '../yarns';
 
 const Y = parts.yarn;
@@ -204,7 +208,10 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
   // YuhShi Lite and Data Saver show the still with Play and the size first (registers/video.v1.json yarns, "Light on data").
   const waitsForPlay = Boolean(plan && (lite || plan.tapFirst) && !go);
   const hiddenPicture = Boolean(item?.sensitive) && !shown;
-  const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture;
+  // An ad between people (registers/ads.v1.json places.yarns): after every 5 people, never twice in a row.
+  const [adBreak, setAdBreak] = useState(false);
+  const sinceAd = useRef(0);
+  const waiting = sheet !== null || held || stopped || scrubbing || waitsForPlay || hiddenPicture || adBreak;
 
   useEffect(() => {
     // The player hands itself over (and takes itself away) by its own effect, which runs before this one: clearing
@@ -260,6 +267,11 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       }
       arrive(place.person, to);
       setPlace({ person: to, at: firstUnwatched(next.items) });
+      sinceAd.current += 1;
+      if (yarnAdDue(sinceAd.current)) {
+        sinceAd.current = 0;
+        setAdBreak(true);
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [people, place, live, round, nextOf],
@@ -545,7 +557,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
       return say(w.t('save.cardFailedShort'), { said: w.t('save.cardFailed'), icon: 'rail-save' });
     }
     if (!canSaveVideo()) return say(w.t('save.videoCantShort'), { said: w.t('save.videoCant'), icon: 'rail-save' });
-    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], kind: 'yarns' as EndKind, rtl, lite, onProgress, signal }));
+    const r = await saver.run((signal, onProgress) => saveVideo({ uri: `${platform.apiBase}/v1/videos/${item.id}/save`, ...(authHeaders ? { headers: authHeaders } : {}), username: item.creator?.username ?? null, codes: [], kind: 'yarns' as EndKind, ...(item.paidBy ? { paid: w.t('camp.paidLabel', { brand: isolate(item.paidBy) }) } : {}), rtl, lite, onProgress, signal }));
     if (r === null || r === 'saved') return;
     say(w.t(r === 'unsupported' ? 'save.videoCantShort' : 'save.videoFailedShort'), { said: w.t(r === 'unsupported' ? 'save.videoCant' : 'save.videoFailed'), icon: 'rail-save' });
   };
@@ -1075,7 +1087,7 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           <Text variant="meta.footnote" tone="secondary">{w.t('yarnReply.likePrivate', { name: first })}</Text>
         </BottomSheet>
       ) : null}
-      {item.card ? null : <ShareOutSheet id={item.id} kind={'yarns' as EndKind} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mine} open={sheet === 'share'} onClose={() => setSheet(null)} />}
+      {item.card ? null : <ShareOutSheet id={item.id} kind={'yarns' as EndKind} seconds={item.seconds} captions={item.captions ?? null} credit={item.creator?.username ?? null} own={mine} open={sheet === 'share'} onClose={() => setSheet(null)} paidBy={item.paidBy ?? null} />}
       <SaveToSheet videoId={item.id} open={sheet === 'save'} onClose={() => setSheet(null)} onPhone={() => void save()} phoneOff={!item.saveable && !mine} onHolding={() => undefined} testID="yarn-save-to" />
       {sheet === 'captions' ? (
         <BottomSheet title={w.t('captions.short')} onClose={() => setSheet(null)} testID="yarn-sheet-captions">
@@ -1111,8 +1123,28 @@ export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; na
           <ReportForm nav={nav} about={{ from: { kind: 'post', id: item.id }, creator: item.creator && !mine ? { userId: item.creator.userId, username: item.creator.username, name: who } : null }} onDone={() => setSheet(null)} onCancel={() => setSheet(null)} testID="yarn-report" />
         </BottomSheet>
       ) : null}
+      {adBreak ? <YarnAdBreak nav={nav} onDone={() => setAdBreak(false)} /> : null}
     </View>
     </YarnLayer>
+  );
+}
+
+/** The ad that may come between people's YuhYarns: none means the next person goes on at once. */
+function YarnAdBreak({ nav, onDone }: { nav: Navigate; onDone: () => void }) {
+  const { ad, none } = useAd({ place: 'yarns' });
+  const openAd = useOpenAd(nav);
+  const ref = useSeen(ad);
+  const [why, setWhy] = useState(false);
+  useEffect(() => {
+    if (none) onDone();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [none]);
+  if (!ad) return null;
+  return (
+    <View ref={ref} collapsable={false} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 20 }}>
+      <YarnAdStage ad={ad} onOpen={() => { openAd(ad); onDone(); }} onSkip={onDone} onWhy={() => setWhy(true)} />
+      <WhySheet ad={ad} place="yarns" country={null} open={why} onClose={() => setWhy(false)} onHide={onDone} nav={nav} />
+    </View>
   );
 }
 

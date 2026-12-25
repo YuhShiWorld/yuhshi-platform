@@ -56,6 +56,21 @@
    "id": "basic-phone-menu",
    "where": "registers: basic-phone.v1.json",
    "reason": "by-heart"
+   },
+   {
+   "id": "ad-cap",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "amounts"
+  },
+  {
+   "id": "ad-days",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ad-hours",
+   "where": "app: components/AdEditParts.tsx",
+   "reason": "scale"
   },
   {
    "id": "ad-amounts",
@@ -462,7 +477,7 @@
   },
   {
    "id": "kin-item-reason",
-   "where": "app: screens/Kin.tsx",
+   "where": "app: components/KinTalk.tsx",
    "reason": "scale"
   },
   {
@@ -847,6 +862,12 @@
    "where": "app: screens/Continue.tsx",
    "reason": "pairs",
    "note": "Hide my email, then Share my email: the private choice comes first, as the default."
+  },
+  {
+   "id": "support-item",
+   "where": "app: components/SupportAbout.tsx",
+   "reason": "dates",
+   "note": "Your own orders, payments and events, the newest first, then None of these (YuhSupport, 2026-12-25)"
   }
  ],
  "notMenus": [

@@ -1401,7 +1401,7 @@ export const ar: Pack = {
   "places.world.countries": "صفحة لكل مكان",
   "places.world.daily": "الحياة اليومية",
   "places.discover.exchanges": "تبادل القصص",
-  "places.discover.kin": "مجموعات صغيرة",
+  "places.discover.kin": "مجموعات من كل العالم",
   "places.world.lingo": "اللغات",
   "places.discover.missions": "أشياء تجرّبها",
   "places.world.passport": "أختامك",

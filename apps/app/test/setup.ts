@@ -1,9 +1,10 @@
 import { configure, getConfig } from '@testing-library/react';
 
-// Screens load in parts (lazy chunks, the outbox, the sample server). On a busy machine running every package's tests at
-// once, a screen could take more than Testing Library's 1 second to appear (seen 2026-12-18: YuhEvents and YuhWallet
-// found nothing in a full run, then passed alone). Waiting up to 5 seconds keeps the checks about behaviour, not load.
-configure({ asyncUtilTimeout: 5000 });
+// Screens load in parts, and a test file that opens one first waits while its code is prepared. On a busy machine, with
+// every package's tests at once, that alone took more than 5 seconds: the screen said it was loading and the test gave up
+// (measured 2026-12-25: always the first opening, never a later one). A wait ends the moment the thing is there, so a long
+// limit costs nothing and keeps the checks about behaviour, not load.
+configure({ asyncUtilTimeout: 20000 });
 
 // A tap comes after the screen has settled, as a person's does. React attaches a button's newest action just after it is
 // drawn (setImmediate in Node), while Testing Library lets go after a timer of 0, and on a busy machine the timer can win:

@@ -15,7 +15,7 @@ import { hydrateKeepUps, onKeepUpSettings, openKeepUpSettings, setKnown, setting
 
 const OWN_HINTS: readonly string[] = ['essentials', 'live-only', 'daily', 'weekly', 'choice'];
 export function thingChoiceWords(t: ThingTarget, p: KeepUpPreset): { name: WordKey; hint: WordKey } {
-  return { name: (p === 'live-only' ? 'things.live-only' : `keepUpAlerts.${p}`) as WordKey, hint: (OWN_HINTS.includes(p) ? `things.hint.${p}` : `keepUpAlerts.hint.${p}`) as WordKey };
+  return { name: (p === 'live-only' ? 'things.live-only' : `keepUpAlerts.${p}`) as WordKey, hint: (t === 'kin' && p === 'essentials' ? 'things.hint.kinEssentials' : OWN_HINTS.includes(p) ? `things.hint.${p}` : `keepUpAlerts.hint.${p}`) as WordKey };
 }
 
 export function ThingAlerts({ target, details, onDetails, name, value, onChange, onClose, onStop }: { target: ThingTarget; /** My choice: every kind, where, and pause. */ details: boolean; onDetails: (on: boolean) => void; name: string; value: KeepUpSetting; onChange: (s: KeepUpSetting) => void; onClose: () => void; onStop: () => void }) {

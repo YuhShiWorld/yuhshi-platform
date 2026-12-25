@@ -33,7 +33,7 @@ async function open(path: string, answers: Record<string, unknown>) {
   render(<App platform={device} />);
   return { api, device };
 }
-const slow = { timeout: 5000 };
+const slow = {};
 
 describe('YuhMarket', () => {
   it('shows items with Free or a price, who made them and where from, and never a count or a rating', async () => {
@@ -43,13 +43,13 @@ describe('YuhMarket', () => {
     expect(free.textContent).toContain('Ghana');
     expect(screen.getByTestId('market-item-lst_2').textContent).toContain('From \u2068$2.99\u2069');
     expect(screen.getByTestId('market-items').textContent).not.toMatch(/sold|rating|stars|views|bestsell/i);
-  }, 15000);
+  });
 
   it('sends tickets to YuhEvents instead of selling them', async () => {
     await open('/market', { 'GET /v1/market': { items: [], more: false, elsewhere: 'YuhEvents' } });
     fireEvent.change(await screen.findByTestId('market-query', {}, slow), { target: { value: 'tickets' } });
     expect((await screen.findByTestId('market-elsewhere', {}, slow)).textContent).toContain('YuhEvents');
-  }, 15000);
+  });
 
   it('a free item goes to the library in one tap', async () => {
     const answers: Record<string, unknown> = { 'GET /v1/market': { items: [card()], more: false, elsewhere: null }, 'GET /v1/market/items/lst_1': { item: item() }, 'POST /v1/market/items/lst_1/get': {} };
@@ -60,7 +60,7 @@ describe('YuhMarket', () => {
     fireEvent.click(get);
     expect(await screen.findByTestId('market-open-yours', {}, slow)).toBeTruthy();
     expect(api.calls.some((c) => c.method === 'POST' && c.path === '/v1/market/items/lst_1/get')).toBe(true);
-  }, 15000);
+  });
 
   it('a priced item is bought in the one checkout with the licence chosen, or waits in YuhCart', async () => {
     const { api } = await open('/market', {
@@ -77,7 +77,7 @@ describe('YuhMarket', () => {
     fireEvent.click(screen.getByTestId('market-buy'));
     await waitFor(() => expect(api.calls.some((c) => c.path.startsWith('/v1/pay/price?kind=listing&id=lst_1%3Acommercial'))).toBe(true), slow);
     expect(screen.getByTestId('market-status-line').textContent).toContain('kofi.');
-  }, 15000);
+  });
 
   it('a monthly pack is bought on its own, and a seller at their limit can’t be bought from', async () => {
     const monthly = item({ free: false, clean: false, from: 300, monthly: true, ways: [{ way: 'monthly', amount: 300, saleId: 'lst_1:monthly' }] });
@@ -92,7 +92,7 @@ describe('YuhMarket', () => {
     fireEvent.click(await screen.findByTestId('market-item-lst_1', {}, slow));
     expect(await screen.findByTestId('market-cant-buy', {}, slow)).toBeTruthy();
     expect(screen.queryByTestId('market-buy')).toBeNull();
-  }, 15000);
+  });
 
   it('a problem is told with a kind and words, and the seller’s own order never speaks to the buyer', async () => {
     const order = { id: 'ord_1', number: 'YS-7K2M9QXA', kind: 'file', listingId: 'lst_1', title: 'Lagos nights', way: 'once', terms: null, amount: 499, currency: 'USD', role: 'buyer', step: 'delivered', money: 'held', steps: [{ step: 'placed', at: '2026-12-20T10:00:00.000Z' }], at: '2026-12-20T10:00:00.000Z', reviewUntil: '2026-12-28T10:00:00.000Z', problem: null };
@@ -103,7 +103,7 @@ describe('YuhMarket', () => {
     fireEvent.click(await screen.findByTestId('market-report-problem', {}, slow));
     expect(await screen.findByTestId('market-problem-kind', {}, slow)).toBeTruthy();
     expect(api.calls.some((c) => c.path.endsWith('/problem'))).toBe(false);
-  }, 15000);
+  });
 
   it('nobody sells before reading the rules', async () => {
     const { api } = await open('/market/selling', { 'GET /v1/market/selling': { seller: { ageChecked: true, rulesRead: false, asked: false, identity: false, payout: false, approved: false, paused: null }, listings: [] }, 'GET /v1/market/orders': { orders: [] }, 'POST /v1/market/selling/rules': {} });
@@ -113,7 +113,7 @@ describe('YuhMarket', () => {
     fireEvent.click(screen.getByTestId('market-rules-read'));
     fireEvent.click(screen.getByTestId('market-rules-go'));
     await waitFor(() => expect(api.calls.some((c) => c.path === '/v1/market/selling/rules')).toBe(true));
-  }, 15000);
+  });
 
   it('white words read on every group’s colour (4.5:1)', () => {
     const light = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i]!, 0);

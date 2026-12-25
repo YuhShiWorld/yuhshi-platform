@@ -1,6 +1,6 @@
 // YuhSupport, the Help centre and live help (registers/support.v1.json; build session M1).
 import register from '../../../registers/support.v1.json';
-import { assist, assistFind, type AssistFact, type AssistWords } from './assist';
+import { assist, assistFind, phraseScore, type AssistFact, type AssistWords } from './assist';
 import { findMatches } from './find';
 
 export const support = register;
@@ -74,4 +74,71 @@ export function supportLine(e: { kind: string; name: string | null; to: string |
   const team = e.team && support.assigning.teams.includes(e.team) ? t(`support.teamName.${e.team}`) : null;
   const key = !team && (e.kind === 'moved' || e.kind === 'passing') ? `${e.kind}Plain` : e.kind;
   return t(`support.line.${key}`, { name: e.name ?? 'YuhSupport', to: e.to ?? 'YuhSupport', team: team ?? '' });
+}
+
+// ---------- Which service and which area a ticket is about (registers/support.v1.json routing; owner, 2026-12-25) ----------
+export type SupportItemKind = 'order' | 'payment' | 'event' | 'session';
+export type SupportArea = { id: string; team?: string; item?: string };
+export type SupportService = { id: string; topic: string; team: string; screens: string[]; areas: SupportArea[] };
+/** What a ticket is about: "yuhmarket" and "refund". */
+export type About = { service: string; area: string };
+const R = support.routing;
+export const supportServices = R.services as SupportService[];
+const service = (id: string) => supportServices.find((s) => s.id === id);
+/** The areas of a service: its own, then the ones every service has. */
+export function areasOf(serviceId: string): SupportArea[] {
+  const s = service(serviceId);
+  return s ? [...s.areas, ...R.everyService.filter((id) => !s.areas.some((a) => a.id === id)).map((id) => ({ id }))] : [];
+}
+export const isAbout = (s: unknown, a: unknown): boolean => typeof s === 'string' && typeof a === 'string' && areasOf(s).some((x) => x.id === a);
+export const aboutKey = (a: About) => `${a.service}/${a.area}`;
+export function aboutOf(key: unknown): About | null {
+  const [s, a, more] = typeof key === 'string' ? key.split('/') : [];
+  return more === undefined && isAbout(s, a) ? { service: s!, area: a! } : null;
+}
+/** The kind of thing of their own the person can add in this area, if any. */
+export function itemKind(a: About): SupportItemKind | null {
+  return (areasOf(a.service).find((x) => x.id === a.area)?.item as SupportItemKind | undefined) ?? null;
+}
+/** Teams a lead chooses helpers for never have a backup: their leads are it. */
+export const mayBackUp = (team: string) => support.assigning.teams.includes(team) && team !== 'safety' && !support.assigning.sensitive.includes(team);
+/** Where a ticket goes: its topic, team and backup, as they start or as a lead set them (`set`). Danger always goes to safety. */
+export function routeOf(a: About, urgent = false, set?: { team: string; backup: string | null } | null): { topic: string; team: string; backup: string | null; fast: boolean } {
+  const s = service(a.service);
+  const team = set?.team ?? areasOf(a.service).find((x) => x.id === a.area)?.team ?? s?.team ?? 'any';
+  const backup = set ? set.backup : ((R.backup.teams as Record<string, string>)[team] ?? null);
+  return { topic: s?.topic ?? 'other', team: urgent ? 'safety' : team, backup: urgent || !mayBackUp(team) || backup === team ? null : backup, fast: R.fast.areas.includes(a.area) };
+}
+/** The service a YuhFeedback service (and so a screen) belongs to. */
+export const serviceFor = (feedbackService: string): string | null => supportServices.find((s) => s.screens.includes(feedbackService))?.id ?? null;
+
+/**
+ * What YuhAssist thinks a ticket is about, on the person's phone: a Yuh name they wrote, then an area's own words, then
+ * the answers it found. Only ever offered. With a service already chosen it only looks for the area.
+ */
+export function aboutGuess(text: string, w: AssistWords, also?: AssistWords, chosen?: string | null): { service: string; area: string | null } | null {
+  if (!text.trim()) return null;
+  const look = (words: AssistWords) => {
+    if (assistFind(text, words)[0]?.id === 'safety') return 'danger' as const;
+    const named = chosen ?? supportServices.map((s) => ({ s, n: phraseScore(text, words(`support.serviceWords.${s.id}`)) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)[0]?.s.id ?? null;
+    const scored = (named ? supportServices.filter((s) => s.id === named) : supportServices)
+      .flatMap((s) => areasOf(s.id).filter((a) => named || !R.everyService.includes(a.id)).map((a) => ({ service: s.id, area: a.id, n: phraseScore(text, words(`support.areaWords.${a.id}`)) })))
+      .filter((x) => x.n > 0)
+      .sort((a, b) => b.n - a.n || Number(R.assist.weak.includes(a.area)) - Number(R.assist.weak.includes(b.area)));
+    const best = scored[0];
+    if (named) return { service: named, area: best?.area ?? null };
+    // The same area in several services goes to its home, if it has one.
+    const home = best && ((R.assist.homes as Record<string, string>)[best.area] ?? (supportServices.filter((s) => s.areas.some((a) => a.id === best.area)).length === 1 ? best.service : null));
+    if (best && home) return { service: home, area: best.area };
+    for (const f of assistFind(text, words)) {
+      const a = aboutOf((R.assist.facts as Record<string, string>)[f.id]);
+      if (a) return a;
+    }
+    return null;
+  };
+  const own = look(w);
+  const found = own ?? (also ? look(also) : null);
+  if (found === 'danger') return null;
+  // The service is known in their language, what about it only in English.
+  return found && !found.area && also ? (aboutGuess(text, also, undefined, found.service) ?? found) : found;
 }

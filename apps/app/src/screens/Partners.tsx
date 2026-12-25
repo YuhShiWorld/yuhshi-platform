@@ -11,6 +11,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, Choice, EmptyState, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
+import { LinkWords } from '../components/MarketLink';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { shareInvite } from '../invite';
@@ -137,7 +138,7 @@ function PlaceCard({ p, onAsk, onLeave }: { p: PartnerPlace; onAsk: () => void; 
           <View style={{ gap: space.sm }}>
             <Text variant="label.control">{w.t('partners.link')}</Text>
             {/* Breaks only after a slash (rule 13). */}
-            <Text variant="body.primary" selectable testID="partners-link">{p.link.replace(/^https:\/\//, '').replace(/\//g, '/​')}</Text>
+            <Text variant="body.primary" selectable testID="partners-link"><LinkWords link={p.link} /></Text>
             <Text variant="body.secondary" tone="secondary">{w.t(p.programme === 'reseller' ? 'partners.linkReseller' : 'partners.linkAffiliate', { percent, days: w.number(linkDays) })}</Text>
             <Text variant="body.secondary" tone="secondary" testID="partners-paying">{p.paying === null ? w.t('partners.few', { n: w.number(R.few) }) : w.tn(p.programme === 'reseller' ? 'partners.businesses' : 'partners.people', p.paying, { count: w.number(p.paying) })}</Text>
             <View accessibilityLiveRegion="polite">{note ? <Text variant="body.secondary" testID="partners-copied">{note}</Text> : null}</View>

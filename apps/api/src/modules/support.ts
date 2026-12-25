@@ -6,7 +6,7 @@ import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
 import { siteLanguages, siteFolder } from '@yuhshi/registers';
 import { assistFind } from '@yuhshi/registers/assist';
 import { edits } from '@yuhshi/registers/edits';
-import { canReopen, helpGroups, isTopic, savedReplies, support as S, supportLine, teamGuess, type CaseState } from '@yuhshi/registers/support';
+import { areasOf, canReopen, helpGroups, isTopic, savedReplies, support as S, supportLine, supportServices, teamGuess, type CaseState } from '@yuhshi/registers/support';
 import { labelsForText, sizeFor } from '@yuhshi/scan';
 import { randomToken, requireUser } from '../auth';
 import { post } from '../post/send';
@@ -14,13 +14,14 @@ import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { notify } from './notifications';
 import { assignSupport, assistReads, eventsOf, helperName, join, liveState, nextAt, onWrote, release, say, someoneHere, SUPPORT_ROLE as ROLE, tellJoined, triedOf, unwant, type LiveCase } from './support-live';
+import { isKnown, knownNow, readAbout, setAbout, type Item } from './support-routing';
 import { removePhoto, sizeKey, uploadPicture, widths } from './photos';
 
 /**
  * YuhSupport and live help (registers/support.v1.json; build session M1): a case is a conversation with a person from
  * YuhShi. Live help is only that person being there now, switched on in the Console; nobody there is said plainly.
  */
-type Case = { id: string; number: string; user_id: string | null; open_key: string | null; email: string | null; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null; taken_by: string | null; taken_at: string | Date | null; merged_into: string | null; follows: string | null; first_answer_at: string | Date | null; solved_by: string | null } & LiveCase;
+type Case = { service: string | null; area: string | null; fast: boolean; item: Item | null; id: string; number: string; user_id: string | null; open_key: string | null; email: string | null; topic: string; lang: string; details: Record<string, string>; urgent: boolean; state: CaseState; created_at: string | Date; updated_at: string | Date; closed_at: string | Date | null; stars: number | null; mailed_at: string | Date | null; taken_by: string | null; taken_at: string | Date | null; merged_into: string | null; follows: string | null; first_answer_at: string | Date | null; solved_by: string | null } & LiveCase;
 type Message = { by_name: string | null; id: string; case_id: string; staff_id: string | null; words: string; translated: string | null; photo_id: string | null; at: string | Date; received_at: string | Date | null; read_at: string | Date | null };
 const DAY = 86_400_000;
 const iso = (d: string | Date) => new Date(d).toISOString();
@@ -90,7 +91,7 @@ export function supportModule(ctx: AppContext) {
     app.get<{ Querystring: { lang?: string } }>('/v1/public/help', async (req, reply) => {
       const w = wordsIn(siteLanguages.includes(req.query.lang ?? '') ? req.query.lang! : 'en');
       const t = (k: string) => w.t(k as never, { minutes: edits.words.editMinutes, times: edits.words.maxEdits, hours: edits.deleting.forEveryoneHours } as never);
-      return reply.send({ ok: true, topics: S.topics.map((id) => ({ id, name: t(`support.topic.${id}`) })), groups: helpGroups.map((g) => ({ id: g.id, title: t(`support.group.${g.id}`), answers: g.facts.map((f) => ({ id: f.id, question: t(`assist.q.${f.id}`), answer: t(`assist.a.${f.id}`), screen: f.screen ? t(`assist.screen.${f.id}`) : null })) })) });
+      return reply.send({ ok: true, topics: S.topics.map((id) => ({ id, name: t(`support.topic.${id}`) })), services: supportServices.map((s) => ({ id: s.id, name: t(`support.serviceName.${s.id}`), areas: areasOf(s.id).map((a) => ({ id: a.id, name: t(`support.areaName.${a.id}`) })) })), groups: helpGroups.map((g) => ({ id: g.id, title: t(`support.group.${g.id}`), answers: g.facts.map((f) => ({ id: f.id, question: t(`assist.q.${f.id}`), answer: t(`assist.a.${f.id}`), screen: f.screen ? t(`assist.screen.${f.id}`) : null })) })) });
     });
     /** The state and the changes in the person's own words: the website has no word packs of its own. */
     const saidOut = async (c: Case) => {
@@ -104,9 +105,11 @@ export function supportModule(ctx: AppContext) {
       const c = typeof key === 'string' && key.length >= 20 && key.length <= 200 ? (await db.query<Case>('SELECT * FROM support_cases WHERE open_key = $1', [key]))[0] : undefined;
       return c ?? (missing(reply), null);
     };
-    app.post<{ Body: { topic?: unknown; words?: unknown; lang?: unknown; email?: unknown } }>('/v1/public/support', async (req, reply) => {
+    app.post<{ Body: { topic?: unknown; service?: unknown; area?: unknown; words?: unknown; lang?: unknown; email?: unknown } }>('/v1/public/support', async (req, reply) => {
       const b = req.body ?? {};
-      if (!isTopic(b.topic)) return fail(reply, 'invalid', 'Choose what it is about.', { field: 'topic' });
+      const a = await readAbout(db, ctx.now(), null, b);
+      if (a && 'problem' in a) return fail(reply, 'invalid', a.problem, { field: a.field });
+      if (!a && !isTopic(b.topic)) return fail(reply, 'invalid', 'Choose what it is about.', { field: 'topic' });
       const m = await checked(reply, null, { words: b.words });
       if (!m) return reply;
       const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
@@ -118,7 +121,8 @@ export function supportModule(ctx: AppContext) {
       const urgent = looksUrgent(m.words, lang);
       const key = randomToken();
       const c = { id: newId('supportCase', now.getTime()), number: caseNumber(), lang };
-      await db.query("INSERT INTO support_cases (id, number, open_key, email, topic, lang, details, urgent, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, '{}', $7, 'open', $8, $8)", [c.id, c.number, key, email || null, b.topic, lang, urgent, now.toISOString()]);
+      await db.query("INSERT INTO support_cases (id, number, open_key, email, topic, lang, details, urgent, state, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, '{}', $7, 'open', $8, $8)", [c.id, c.number, key, email || null, a ? 'other' : b.topic, lang, urgent, now.toISOString()]);
+      if (a) await setAbout(db, now, { id: c.id, urgent }, a.about, null);
       await add(c, { staff: null, ...m });
       await onWrote(db, now, c.id);
       await assignSupport(ctx);
@@ -174,14 +178,17 @@ export function supportModule(ctx: AppContext) {
            FROM support_cases c LEFT JOIN LATERAL (SELECT COALESCE(CASE WHEN staff_id IS NOT NULL THEN translated END, words) AS words, staff_id FROM support_messages WHERE case_id = c.id ORDER BY at DESC, id DESC LIMIT 1) l ON true
           WHERE c.user_id = $1 AND c.merged_into IS NULL ORDER BY c.updated_at DESC LIMIT 100`, [me]);
       await db.query('UPDATE support_messages m SET received_at = $2 FROM support_cases c WHERE c.id = m.case_id AND c.user_id = $1 AND m.staff_id IS NOT NULL AND m.received_at IS NULL', [me, ctx.now().toISOString()]);
-      return reply.send({ ok: true, here: await someoneHere(db, ctx.now()), cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, state: c.state, at: iso(c.updated_at), unread: c.unread, last: c.words ?? '', theirs: c.theirs === true })) });
+      return reply.send({ ok: true, here: await someoneHere(db, ctx.now()), known: await knownNow(db), cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, service: c.service, area: c.area, state: c.state, at: iso(c.updated_at), unread: c.unread, last: c.words ?? '', theirs: c.theirs === true })) });
     });
 
-    app.post<{ Body: { topic?: unknown; words?: unknown; photo?: unknown; lang?: unknown; details?: unknown; follows?: unknown } }>('/v1/me/support', async (req, reply) => {
+    app.post<{ Body: { topic?: unknown; service?: unknown; area?: unknown; item?: unknown; words?: unknown; photo?: unknown; lang?: unknown; details?: unknown; follows?: unknown } }>('/v1/me/support', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
       const b = req.body ?? {};
-      if (!isTopic(b.topic)) return fail(reply, 'invalid', 'Choose what it is about.', { field: 'topic' });
+      const a = await readAbout(db, ctx.now(), me, b);
+      if (a && 'problem' in a) return fail(reply, 'invalid', a.problem, { field: a.field });
+      // Apps from before 2026-12-25 send a topic alone.
+      if (!a && !isTopic(b.topic)) return fail(reply, 'invalid', 'Choose what it is about.', { field: 'topic' });
       const m = await checked(reply, me, b);
       if (!m || (await busy(me, reply))) return reply;
       if ((await db.query("SELECT 1 FROM support_cases WHERE user_id = $1 AND state <> 'closed'", [me])).length >= S.limits.openCases) return fail(reply, 'conflict', `You have ${S.limits.openCases} open cases. Write in one of them, or close one first.`);
@@ -193,7 +200,8 @@ export function supportModule(ctx: AppContext) {
       const c = { id: newId('supportCase', ctx.now().getTime()), number: caseNumber(), lang };
       // A new conversation can follow one of the person's own old ones, so staff see both (desk.reopen).
       const follows = typeof b.follows === 'string' ? ((await db.query<{ id: string }>('SELECT id FROM support_cases WHERE id = $1 AND user_id = $2', [b.follows, me]))[0]?.id ?? null) : null;
-      await db.query("INSERT INTO support_cases (id, number, user_id, topic, lang, details, urgent, state, created_at, updated_at, follows) VALUES ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $8, $9)", [c.id, c.number, me, b.topic, lang, JSON.stringify(details), urgent, now, follows]);
+      await db.query("INSERT INTO support_cases (id, number, user_id, topic, lang, details, urgent, state, created_at, updated_at, follows) VALUES ($1, $2, $3, $4, $5, $6, $7, 'open', $8, $8, $9)", [c.id, c.number, me, a ? 'other' : b.topic, lang, JSON.stringify(details), urgent, now, follows]);
+      if (a) await setAbout(db, ctx.now(), { id: c.id, urgent }, a.about, a.item);
       await add(c, { staff: null, ...m });
       await onWrote(db, ctx.now(), c.id);
       await assignSupport(ctx);
@@ -223,9 +231,9 @@ export function supportModule(ctx: AppContext) {
       const waiting = new Set((await db.query<{ id: string }>("SELECT id FROM profile_photos WHERE user_id = $1 AND video_id = 'support' AND status = 'checking'", [p.me])).map((r) => r.id));
       const follows = p.c.follows ? ((await db.query<{ number: string }>('SELECT number FROM support_cases WHERE id = $1 AND user_id = $2', [p.c.follows, p.me]))[0]?.number ?? null) : null;
       return reply.send({
-        ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, state: p.c.state, stars: p.c.stars, here: await someoneHere(db, ctx.now()), writing: doing(p.c.id, 'staff'),
+        ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, service: p.c.service, area: p.c.area, item: p.c.item, state: p.c.state, stars: p.c.stars, here: await someoneHere(db, ctx.now()), writing: doing(p.c.id, 'staff'),
         reopen: canReopen({ state: p.c.state, closedAt: p.c.closed_at }, ctx.now()), solvedBy: p.c.solved_by, follows, merged: null,
-        live: await liveState(db, p.c), events: await eventsOf(db, p.c.id), known: p.c.state === 'open' && (await db.query('SELECT 1 FROM support_known WHERE topic = $1', [p.c.topic])).length > 0,
+        live: await liveState(db, p.c), events: await eventsOf(db, p.c.id), known: p.c.state === 'open' && isKnown(await knownNow(db), p.c),
         messages: list.map((m) => ({ id: m.id, mine: !m.staff_id, by: m.by_name, words: m.staff_id ? (m.translated ?? m.words) : m.words, translated: Boolean(m.staff_id && m.translated), ...(m.staff_id && m.translated ? { original: m.words } : {}), photo: m.photo_id, checking: m.photo_id ? waiting.has(m.photo_id) : false, at: iso(m.at), fresh: Boolean(m.staff_id && !m.read_at), ...(m.staff_id ? {} : { sign: m.read_at ? 'read' : m.received_at ? 'received' : 'sent' }) })),
       });
     });
@@ -316,21 +324,25 @@ export function supportModule(ctx: AppContext) {
     const looked = (staff: string, c: Case, what: 'case' | 'cart') => db.query('INSERT INTO support_looks (staff_id, case_id, what, at) SELECT $1, $2, $3, $4 WHERE NOT EXISTS (SELECT 1 FROM support_looks WHERE staff_id = $1 AND case_id = $2 AND what = $3 AND at > $5)', [staff, c.id, what, ctx.now().toISOString(), new Date(ctx.now().getTime() - 600_000).toISOString()]);
 
     // `view`: the cases taken by me, or closed ones rated low (desk.lowRatingFrom), besides the three states.
-    app.get<{ Querystring: { state?: string; view?: string } }>('/internal/v1/support', async (req, reply) => {
+    app.get<{ Querystring: { state?: string; view?: string; service?: string; area?: string; lang?: string; country?: string } }>('/internal/v1/support', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, ROLE);
       if (!staff) return reply;
       const state = ['open', 'answered', 'closed'].includes(req.query.state ?? '') ? req.query.state! : 'open';
       const view = req.query.view === 'mine' || req.query.view === 'low' ? req.query.view : null;
+      // Filters: service, area, language and country; each only narrows what the view shows.
+      const q = req.query;
+      const only = [q.service || null, q.area || null, q.lang || null, q.country || null];
+      const narrow = "AND ($2::text IS NULL OR service = $2) AND ($3::text IS NULL OR area = $3) AND ($4::text IS NULL OR lang = $4) AND ($5::text IS NULL OR details->>'country' = $5)";
       const rows = view === 'mine'
-        ? await db.query<Case>("SELECT * FROM support_cases WHERE taken_by = $1 AND state <> 'closed' AND merged_into IS NULL ORDER BY urgent DESC, state, updated_at LIMIT 200", [staff])
+        ? await db.query<Case>(`SELECT * FROM support_cases WHERE taken_by = $1 AND state <> 'closed' AND merged_into IS NULL ${narrow} ORDER BY urgent DESC, fast DESC, state, updated_at LIMIT 200`, [staff, ...only])
         : view === 'low'
-          ? await db.query<Case>('SELECT * FROM support_cases WHERE stars <= $1 AND merged_into IS NULL ORDER BY closed_at DESC LIMIT 200', [S.desk.lowRatingFrom])
-          : await db.query<Case>("SELECT * FROM support_cases WHERE state = $1 AND merged_into IS NULL ORDER BY urgent DESC, CASE WHEN $1 = 'open' THEN updated_at END, updated_at DESC LIMIT 200", [state]);
+          ? await db.query<Case>(`SELECT * FROM support_cases WHERE stars <= $1 AND merged_into IS NULL ${narrow} ORDER BY closed_at DESC LIMIT 200`, [S.desk.lowRatingFrom, ...only])
+          : await db.query<Case>(`SELECT * FROM support_cases WHERE state = $1 AND merged_into IS NULL ${narrow} ORDER BY urgent DESC, CASE WHEN $1 = 'open' THEN fast ELSE false END DESC, CASE WHEN $1 = 'open' THEN updated_at END, updated_at DESC LIMIT 200`, [state, ...only]);
       const totals = Object.fromEntries((await db.query<{ state: string; n: number }>('SELECT state, count(*)::int AS n FROM support_cases WHERE merged_into IS NULL GROUP BY state')).map((r) => [r.state, r.n]));
       const mineN = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM support_cases WHERE taken_by = $1 AND state <> 'closed' AND merged_into IS NULL", [staff]))[0]!.n;
       const stars = (await db.query<{ n: number; mean: number | null }>('SELECT count(stars)::int AS n, avg(stars)::float AS mean FROM support_cases'))[0]!;
       // The list holds no words: opening a case is what is logged.
-      return reply.send({ ok: true, here: (await db.query("SELECT 1 FROM support_helpers WHERE staff_id = $1 AND status <> 'away'", [staff])).length > 0, totals: { ...totals, mine: mineN }, rating: stars.n >= 5 ? { cases: stars.n, mean: stars.mean } : null, cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, lang: c.lang, urgent: c.urgent, signedIn: c.user_id !== null, state: c.state, at: iso(c.updated_at), taken: !c.taken_by ? null : c.taken_by === staff ? 'you' : 'other', stars: view === 'low' ? c.stars : null })) });
+      return reply.send({ ok: true, here: (await db.query("SELECT 1 FROM support_helpers WHERE staff_id = $1 AND status <> 'away'", [staff])).length > 0, totals: { ...totals, mine: mineN }, rating: stars.n >= 5 ? { cases: stars.n, mean: stars.mean } : null, cases: rows.map((c) => ({ id: c.id, number: c.number, topic: c.topic, service: c.service, area: c.area, team: c.team, fast: c.fast, country: c.details.country ?? null, lang: c.lang, urgent: c.urgent, signedIn: c.user_id !== null, state: c.state, at: iso(c.updated_at), taken: !c.taken_by ? null : c.taken_by === staff ? 'you' : 'other', stars: view === 'low' ? c.stars : null })) });
     });
     // How the desk is doing (desk.totals): waiting cases and how long, by topic, language and country, small groups as
     // Other; how quickly first answers came and how many YuhAssist solved in the last 30 days. Never per staff member.
@@ -339,7 +351,7 @@ export function supportModule(ctx: AppContext) {
       if (!staff) return reply;
       const now = ctx.now();
       const since = new Date(now.getTime() - S.desk.totals.days * DAY).toISOString();
-      const waiting = await db.query<{ topic: string; lang: string; country: string | null; urgent: boolean; taken: boolean; at: string | Date }>("SELECT topic, lang, details->>'country' AS country, urgent, taken_by IS NOT NULL AS taken, updated_at AS at FROM support_cases WHERE state = 'open' AND merged_into IS NULL");
+      const waiting = await db.query<{ topic: string; service: string | null; area: string | null; lang: string; country: string | null; urgent: boolean; taken: boolean; at: string | Date }>("SELECT topic, service, area, lang, details->>'country' AS country, urgent, taken_by IS NOT NULL AS taken, updated_at AS at FROM support_cases WHERE state = 'open' AND merged_into IS NULL");
       const group = (key: (r: (typeof waiting)[number]) => string | null) => {
         const n = new Map<string, number>();
         for (const r of waiting) n.set(key(r) ?? 'other', (n.get(key(r) ?? 'other') ?? 0) + 1);
@@ -357,7 +369,7 @@ export function supportModule(ctx: AppContext) {
         oldestMinutes: waiting.length ? Math.max(...waiting.map((r) => minutes(r.at))) : null,
         firstAnswerMinutes: firsts.length ? Math.round(firsts[Math.floor((firsts.length - 1) / 2)]!) : null,
         opened: month.opened, solvedByAssist: month.assist,
-        byTopic: group((r) => r.topic), byLang: group((r) => r.lang), byCountry: group((r) => r.country),
+        byTopic: group((r) => r.topic), byService: group((r) => r.service), byArea: group((r) => (r.service && r.area ? `${r.service}/${r.area}` : null)), byLang: group((r) => r.lang), byCountry: group((r) => r.country),
       });
     });
     app.get<{ Params: { id: string } }>('/internal/v1/support/:id', async (req, reply) => {
@@ -373,10 +385,10 @@ export function supportModule(ctx: AppContext) {
          UNION ALL SELECT id, number, state, 'followed' FROM support_cases WHERE follows = $2
          UNION ALL SELECT id, number, state, 'joined' FROM support_cases WHERE merged_into = $2`, [p.c.follows, p.c.id]);
       // Other open cases of the same person, which can be joined into this one.
-      const others = p.c.user_id ? await db.query<{ id: string; number: string; topic: string }>("SELECT id, number, topic FROM support_cases WHERE user_id = $1 AND id <> $2 AND merged_into IS NULL AND state <> 'closed' ORDER BY updated_at DESC LIMIT 10", [p.c.user_id, p.c.id]) : [];
+      const others = p.c.user_id ? await db.query<{ id: string; number: string; topic: string; service: string | null; area: string | null }>("SELECT id, number, topic, service, area FROM support_cases WHERE user_id = $1 AND id <> $2 AND merged_into IS NULL AND state <> 'closed' ORDER BY updated_at DESC LIMIT 10", [p.c.user_id, p.c.id]) : [];
       const reads = assistReads(list.filter((m) => !m.staff_id).map((m) => m.words).join(' '), p.c.lang);
       return reply.send({
-        ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, lang: p.c.lang, urgent: p.c.urgent, state: p.c.state, stars: p.c.stars, details: p.c.details, username, signedIn: p.c.user_id !== null, writing: doing(p.c.id, 'you'), translates: Boolean(T()), cart: p.c.topic === 'cart' && p.c.user_id !== null,
+        ok: true, id: p.c.id, number: p.c.number, topic: p.c.topic, service: p.c.service, area: p.c.area, item: p.c.item, team: p.c.team, fast: p.c.fast, lang: p.c.lang, urgent: p.c.urgent, state: p.c.state, stars: p.c.stars, details: p.c.details, username, signedIn: p.c.user_id !== null, writing: doing(p.c.id, 'you'), translates: Boolean(T()), cart: p.c.topic === 'cart' && p.c.user_id !== null,
         taken: !p.c.taken_by ? null : p.c.taken_by === p.staff ? 'you' : 'other', with: p.c.with_ids.includes(p.staff), helper: await helperName(db, p.c.taken_by), live: await liveState(db, p.c), events: await eventsOf(db, p.c.id, true),
         assist: reads ? { ...reads, team: teamGuess(reads.fact) } : null, tried: await triedOf(db, p.c.id), mergedInto: p.c.merged_into, solvedBy: p.c.solved_by,
         notes: notes.map((n) => ({ id: n.id, you: n.staff_id === p.staff, words: n.words, at: iso(n.at) })),

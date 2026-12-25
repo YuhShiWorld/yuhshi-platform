@@ -558,6 +558,16 @@
    "by": "finder"
   },
   {
+   "id": "dev-key",
+   "area": "business",
+   "send": "must",
+   "sender": "developers-sender",
+   "what": "A live YuhAPI key was made, told to whoever pays for it",
+   "when": "at-once",
+   "opens": "/developers",
+   "by": "finder"
+  },
+  {
    "id": "survey-decided",
    "area": "business",
    "send": "must",
@@ -663,7 +673,6 @@
   }
  ],
  "waitsFor": {
-  "api-keys": "API key created or revoked and service status come with YuhDev keys.",
   "keep-up-requests": "YuhShi has no Keep up requests; new Keep ups and replies are in the summary.",
   "partner": "Real sending waits for the owner's email company (SMTP settings) and its signed notices of bounces and complaints.",
   "emblem": "The emblem beside the sender (BIMI) waits for the domain records and a mark certificate."

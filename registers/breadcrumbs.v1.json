@@ -20,6 +20,7 @@
   "open-source": "home",
   "yuhletter": "home",
   "yuhevents": "home",
+  "yuhads": "home",
   "yuhlessons": "home",
   "courses": "home",
   "yuhmarket": "home",
@@ -27,6 +28,10 @@
   "yuhstore": "home",
   "yuhdev": "home",
   "yuhapi": "yuhdev",
+  "about": "home",
+  "careers": "home",
+  "press": "home",
+  "yuhsafe": "home",
   "yuhpartners": "home",
   "yuhshi-day": "home",
   "compare-plans": "home",
@@ -37,6 +42,18 @@
  "labels": {
   "home": {
    "en": "Home"
+  },
+  "about": {
+   "en": "About us"
+  },
+  "careers": {
+   "en": "Careers"
+  },
+  "press": {
+   "en": "Newsroom"
+  },
+  "yuhsafe": {
+   "en": "YuhSafe"
   },
   "facts": {
    "en": "Facts"
@@ -88,6 +105,9 @@
   },
   "yuhevents": {
    "en": "YuhEvents"
+  },
+  "yuhads": {
+   "en": "YuhAds library"
   },
   "yuhlessons": {
    "en": "YuhLessons"

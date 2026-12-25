@@ -5,7 +5,7 @@
  * person starts that again, at most once in 30 days. Nothing else in the app opens the camera or the microphone.
  */
 import { nextStep, type Said } from '@yuhshi/registers/permissions';
-import { askSystem, canOpenMedia, keepAsks, keepSafe, keptSafe, openStream, systemSays, type Kind } from './media-door';
+import { askSystem, canOpenMedia, canShowScreen, keepAsks, keepSafe, keptSafe, openScreen, openStream, systemSays, type Kind } from './media-door';
 
 /** What the camera or microphone is for: the words people read follow it. */
 export type Need = 'call' | 'stage' | 'film' | 'photo' | 'name' | 'voice' | 'keep';
@@ -126,6 +126,25 @@ export async function openMedia(need: 'call' | 'stage' | 'film', o: { video: Med
     return (await systemSays('microphone')) === 'granted' ? soundOnly('off') : { stream: null, camera: 'off' };
   } finally {
     asking?.done();
+  }
+}
+
+export { canShowScreen };
+/**
+ * Shows a screen in a call, after the call has said why (ScreenShare.tsx): the browser asks every time and the person
+ * picks a screen, a window or a tab. Null when they chose nothing, the browser said no, or it can't.
+ */
+export async function showScreen(): Promise<MediaStreamTrack | null> {
+  if (!canShowScreen()) return null;
+  try {
+    const s = await openScreen();
+    const t = s.getVideoTracks()[0] ?? null;
+    // Never the computer's sound, even where a browser adds it.
+    s.getAudioTracks().forEach((a) => a.stop());
+    if (t) t.contentHint = 'detail';
+    return t;
+  } catch {
+    return null;
   }
 }
 

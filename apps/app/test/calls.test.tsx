@@ -134,7 +134,7 @@ describe('YuhGo', () => {
     expect(plain((await screen.findByTestId('go-ringing')).textContent)).toContain('Calling Kofi Boateng');
     // Kofi answers.
     api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, ended: null, makesOffer: true };
-    await waitFor(() => expect(screen.queryByTestId('go-ringing')).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(screen.queryByTestId('go-ringing')).toBeNull());
     expect(plain(screen.getByTestId('now-call').getAttribute('aria-label'))).toBe('YuhGo with Kofi Boateng');
     expect(screen.queryByTestId('now-next')).toBeNull();
     expect(screen.queryByTestId('now-ready')).toBeNull();
@@ -163,7 +163,7 @@ describe('YuhGo', () => {
     await screen.findByTestId('go-ringing');
     api.callNow = { id: 'nwc_go1', kind: 'go', ringing: false, youCalled: true, answeredAt: new Date().toISOString(), startedAt: '2026-12-16T10:00:00.000Z', other: { ...kofi, languages: ['en'] }, youReady: true, theyReady: true, youBreak: false, theyBreak: false, videoSecondsLeft: 3600, wrapUntil: new Date(Date.now() + 5 * 60_000 + 20_000).toISOString(), ended: null, makesOffer: true };
     // A clock a little ahead on the other side still reads 5, never 6.
-    expect((await screen.findByTestId('call-wrap', {}, { timeout: 4000 })).textContent).toBe('Wrapping up · 5 min left');
+    expect((await screen.findByTestId('call-wrap')).textContent).toBe('Wrapping up · 5 min left');
     expect(screen.getByTestId('now-call')).toBeTruthy();
   });
 
@@ -175,7 +175,7 @@ describe('YuhGo', () => {
     await screen.findByTestId('go-ringing');
     api.callNow = null;
     api.lastCall = { id: 'nwc_go1', ended: true, kind: 'go', reason: 'declined', endedBy: 'them' };
-    expect((await screen.findByTestId('create-live-call-note', {}, { timeout: 4000 })).textContent).toContain("Kofi Boateng can't talk right now.");
+    expect((await screen.findByTestId('create-live-call-note')).textContent).toContain("Kofi Boateng can't talk right now.");
   });
 
   // A weak connection (registers/calls.v1.json weakConnection; open build list B6, 2026-12-17).
@@ -188,10 +188,10 @@ describe('YuhGo', () => {
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
     await screen.findByTestId('go-ringing');
     api.callNow = answered({ theyWeakFrom: new Date(Date.now() + 2000).toISOString(), youWeakFrom: null });
-    expect(plain((await screen.findByTestId('call-weak-soon', {}, { timeout: 4000 })).textContent)).toMatch(/^Kofi Boateng's connection is weak\. Sound only in [12] s$/);
+    expect(plain((await screen.findByTestId('call-weak-soon')).textContent)).toMatch(/^Kofi Boateng's connection is weak\. Sound only in [12] s$/);
     // Only the person whose connection was weak brings video back.
     expect(screen.queryByTestId('call-video-again')).toBeNull();
-    expect(plain((await screen.findByTestId('call-weak-on', {}, { timeout: 4000 })).textContent)).toBe("Sound only: Kofi Boateng's connection is weak");
+    expect(plain((await screen.findByTestId('call-weak-on')).textContent)).toBe("Sound only: Kofi Boateng's connection is weak");
     expect(screen.queryByTestId('call-weak-soon')).toBeNull();
     expect(screen.getByTestId('now-call')).toBeTruthy();
   });
@@ -203,7 +203,7 @@ describe('YuhGo', () => {
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
     await screen.findByTestId('go-ringing');
     api.callNow = answered({ theyWeakFrom: new Date(Date.now() + 4000).toISOString(), youWeakFrom: null });
-    const keep = await screen.findByTestId('call-keep-video', {}, { timeout: 4000 });
+    const keep = await screen.findByTestId('call-keep-video');
     expect(keep.getAttribute('aria-label')).toBe('Keep video on for both of you, even with the weak connection');
     fireEvent.click(keep);
     await waitFor(() => expect(screen.queryByTestId('call-weak-soon')).toBeNull());
@@ -220,7 +220,7 @@ describe('YuhGo', () => {
     fireEvent.click(await screen.findByTestId('go-call-usr_x1'));
     await screen.findByTestId('go-ringing');
     api.callNow = answered({ youWeakFrom: new Date(Date.now() - 1000).toISOString(), theyWeakFrom: null });
-    expect((await screen.findByTestId('call-weak-on', {}, { timeout: 4000 })).textContent).toBe('Sound only: your connection is weak');
+    expect((await screen.findByTestId('call-weak-on')).textContent).toBe('Sound only: your connection is weak');
     const again = screen.getByTestId('call-video-again');
     expect(again.getAttribute('aria-label')).toBe('Turn video back on for both of you');
     fireEvent.click(again);
@@ -275,7 +275,7 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     expect(screen.queryByTestId('now-next')).toBeNull();
     // Kofi joins: the room is on, his picture the same size as everyone's; the layout is your own choice.
     (api.room!.people as { userId: string; state: string }[])[1]!.state = 'in';
-    await waitFor(() => expect(screen.queryByTestId('group-ringing')).toBeNull(), { timeout: 4000 });
+    await waitFor(() => expect(screen.queryByTestId('group-ringing')).toBeNull());
     expect(screen.getByTestId('group-who').getAttribute('aria-label')).toBe('G-YuhGo, 2 in the call');
     // On small screens and large text Layout sits in More, with Small player (rule 63).
     if (!screen.queryByTestId('group-layout')) fireEvent.click(screen.getByTestId('group-more'));
@@ -295,7 +295,7 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     // You host; Kofi and Ana join. Nobody else is speaking.
     (api.room!.people as { userId: string; state: string }[])[1]!.state = 'in';
     (api.room!.people as { userId: string; state: string }[])[2]!.state = 'in';
-    fireEvent.click(await screen.findByTestId('group-gift', undefined, { timeout: 4000 }));
+    fireEvent.click(await screen.findByTestId('group-gift'));
     const sheet = await screen.findByTestId('group-gift-sheet');
     expect(within(sheet).getByTestId('group-gift-split').textContent).toBe('Choose who receives it. Nobody else is speaking.');
     fireEvent.click(within(sheet).getByTestId('group-gift-to-usr_x1'));
@@ -305,7 +305,7 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     expect(send.textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Send Wingmedal · 350 YuhPoints');
     fireEvent.click(within(sheet).getByTestId('gift-send'));
     // The note says "Getting the price…" while the server answers, then what was sent; under load the first can show first.
-    await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'), { timeout: 8000 });
+    await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'));
     expect(api.gifts.sent).toEqual([{ gift: 'wingmedal', place: 'group-call', placeId: 'rom_1', to: 'usr_x1' }]);
     // Send tapped before the price arrives: it says so, then sends by itself once the price comes (never stuck).
     let release: () => void = () => undefined;
@@ -316,13 +316,13 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
     expect(within(sheet).getByTestId('gift-send-note').textContent).toBe('Getting the price…');
     api.gifts.offerHold = null;
     release();
-    await waitFor(() => expect(api.gifts.sent).toHaveLength(2), { timeout: 4000 });
+    await waitFor(() => expect(api.gifts.sent).toHaveLength(2));
     // The server has the send a moment before the screen has its answer: wait for the note itself (it raced on a busy runner).
-    await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'), { timeout: 8000 });
+    await waitFor(() => expect(within(sheet).getByTestId('gift-send-note').textContent?.replace(/[\u2068\u2069]/g, '')).toBe('Sent Wingmedal to Kofi Boateng.'));
     // Everyone in the call sees the moment, never a value.
     api.room = { ...api.room!, gifts: [{ sendId: 'gsd_1', gift: 'wingmedal', from: 'usr_me', to: ['usr_x1'], room: false, at: new Date().toISOString() }] };
     // (Shown for the one prompt timing; read out through the shared announcer.)
-    await waitFor(() => expect(document.getElementById('yh-announce')?.textContent).toBe('You sent Kofi Boateng Wingmedal'), { timeout: 4000 });
+    await waitFor(() => expect(document.getElementById('yh-announce')?.textContent).toBe('You sent Kofi Boateng Wingmedal'));
   });
 
   it('Block someone takes you out of the room at once', async () => {

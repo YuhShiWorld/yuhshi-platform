@@ -445,5 +445,28 @@
     "minSecondsApart": 90,
     "perCall": 4,
     "off": "Tips from YuhAssist switched off, YuhShi Lite, or captions off: the phrasebook alone, as before."
+  },
+  "screenShare": {
+    "source": "registers/permissions.v1.json \"screen\" (build session M2, 2026-12-25)",
+    "rule": "Show your screen in a call: in a YuhGo, a G-YuhGo, and for people on stage in YuhEvents and YuhSpace rooms, on computers whose browser can (the browser asks every time and the person picks a screen, window or tab). Never in a YuhHop or a YuhPub. YuhShi says first that everything on it can be seen, notifications included. The screen takes the place of your camera's picture and your sound stays; never the computer's sound. Everyone sees who is showing a screen and you can stop at any time, also from the browser. It is never in a YuhDrop or a replay, and nothing of it is kept.",
+    "where": [
+      "yuhgo",
+      "gyuhgo",
+      "event",
+      "space"
+    ],
+    "never": [
+      "yuhhop",
+      "yuhpub",
+      "recordings",
+      "the computer's sound",
+      "phones until their builds"
+    ],
+    "repeatMs": 4000,
+    "forgetMs": 10000,
+    "frameRate": 15,
+    "waitsFor": {
+      "phones": "The iPhone and Android apps show a screen with their device builds (ReplayKit, MediaProjection)."
+    }
   }
 }

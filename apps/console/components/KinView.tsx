@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { call } from '../lib/api';
-import { interestWords, kinPostIdFrom } from '../lib/kin';
+import { interestWords, kinPostIdFrom, kinReplyIdFrom } from '../lib/kin';
+import { KinNews } from './KinNews';
 
 /**
  * YuhKin (MVP2; owner 2026-12-16: "YuhShi's list + proposals"): staff with the content role answer the groups members
@@ -42,11 +43,12 @@ export function KinView({ announce }: { announce: (words: string) => void }) {
   };
   const hide = async () => {
     const id = kinPostIdFrom(post);
-    if (!id) return setPostProblem('Paste the post’s id (it starts with kpo_), as it shows in the report.');
+    const answer = kinReplyIdFrom(post);
+    if (!id && !answer) return setPostProblem('Paste the id as it shows in the report: kpo_ for a post, krp_ for a reply.');
     setPostProblem('');
-    const r = await call('POST', `/internal/v1/kin/posts/${id}/hide`);
+    const r = await call('POST', answer ? `/internal/v1/kin/replies/${answer}/hide` : `/internal/v1/kin/posts/${id}/hide`);
     if (!r.ok) return setPostProblem(r.message);
-    announce('The post is hidden from everyone.');
+    announce(answer ? 'The reply is hidden from everyone.' : 'The post is hidden from everyone.');
     setPost('');
   };
 
@@ -108,6 +110,7 @@ export function KinView({ announce }: { announce: (words: string) => void }) {
           ))}
         </ul>
       )}
+      <KinNews announce={announce} />
       <form
         className="card review stack"
         data-part="card"
@@ -116,9 +119,9 @@ export function KinView({ announce }: { announce: (words: string) => void }) {
           void hide();
         }}
       >
-        <h2>Hide a reported post</h2>
+        <h2>Hide a reported post or reply</h2>
         <div className="field">
-          <label htmlFor={ids.post}>Post</label>
+          <label htmlFor={ids.post}>Post or reply</label>
           <input id={ids.post} value={post} onChange={(e) => setPost(e.target.value)} aria-describedby={ids.postHint} autoComplete="off" spellCheck={false} />
           <p id={ids.postHint} className="muted">
             Its id from the report. Needs the safety role.
@@ -131,7 +134,7 @@ export function KinView({ announce }: { announce: (words: string) => void }) {
         ) : null}
         <div>
           <button type="submit" className="button secondary">
-            Hide the post
+            Hide it
           </button>
         </div>
       </form>

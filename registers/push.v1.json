@@ -48,15 +48,15 @@
  "things": {
   "what": "Keep up with more than people (Keep up settings, section 1): what each can tell of today, and the ready choices offered for it. A YuhKin, a YuhSpace and a YuhCourse are kept up with by being in them; a shop, a YuhTopic, a place and a YuhBlog topic by choosing them. One line for each in a round-up, never how many.",
   "of": {
-   "kin": { "by": "member", "kinds": ["posts", "events"], "presets": ["everything", "daily", "weekly", "quiet", "nothing", "choice"] },
+   "kin": { "by": "member", "kinds": ["posts", "events", "replies", "announcements"], "presets": ["everything", "essentials", "daily", "weekly", "quiet", "nothing", "choice"] },
    "space": { "by": "member", "kinds": ["posts", "live", "announcements"], "presets": ["everything", "essentials", "live-only", "daily", "weekly", "quiet", "nothing", "choice"] },
    "course": { "by": "member", "kinds": ["lessons", "live-classes", "changes"], "presets": ["everything", "essentials", "live-only", "daily", "weekly", "quiet", "nothing", "choice"] },
    "shop": { "by": "choice", "kinds": ["listings", "price-drops"], "presets": ["everything", "daily", "weekly", "quiet", "nothing", "choice"] },
    "topic": { "by": "choice", "kinds": ["round-up"], "presets": ["daily", "weekly", "nothing"] },
-   "place": { "by": "choice", "kinds": ["daily", "blog-posts"], "presets": ["everything", "daily", "weekly", "quiet", "nothing", "choice"] },
+   "place": { "by": "choice", "kinds": ["daily", "culture-days", "blog-posts"], "presets": ["everything", "daily", "weekly", "quiet", "nothing", "choice"] },
    "blog-topic": { "by": "choice", "kinds": ["posts"], "presets": ["everything", "daily", "weekly", "quiet", "nothing"] }
   },
-  "waits": { "kin": { "replies": "YuhKin posts have no replies yet", "announcements": "YuhKin has no announcements yet" }, "place": { "culture-days": "YuhAtlas has no culture days yet" } },
+  "waits": {},
   "neverRightAway": ["topic"],
   "most": 200
  },

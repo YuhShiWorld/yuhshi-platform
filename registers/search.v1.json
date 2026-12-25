@@ -223,6 +223,18 @@
     }
    }
   },
+  "yuhads": {
+   "index": true,
+   "structuredData": [
+    "BreadcrumbList"
+   ],
+   "words": {
+    "en": {
+     "title": "YuhAds library: every ad on YuhShi",
+     "description": "Every ad running on YuhShi now or in the last 90 days: which business runs it, since when and where. Ads are never chosen by anything about a person."
+    }
+   }
+  },
   "yuhevents": {
    "index": true,
    "structuredData": [
@@ -296,7 +308,47 @@
      }
     }
    },
-  "yuhpartners": {
+  "about": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "About YuhShi: who we are, what we believe",
+      "description": "YuhShi helps people in different countries meet through short cultural exchanges. What we believe, what we never do, and who is behind it."
+     }
+    }
+   },
+   "careers": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "Careers at YuhShi: open roles",
+      "description": "The roles open at YuhShi now, what each one pays, and how to apply. YuhShi never asks for money to apply for a job."
+     }
+    }
+   },
+   "press": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhShi newsroom: news, facts and logos",
+      "description": "News from YuhShi, facts you can quote, the official logos to download, and how journalists reach us."
+     }
+    }
+   },
+   "yuhsafe": {
+    "index": true,
+    "structuredData": ["Organization", "BreadcrumbList"],
+    "words": {
+     "en": {
+      "title": "YuhSafe: the YuhShi safety centre",
+      "description": "Emergency and crisis numbers, how to report and block someone on YuhShi, what happens after a report, and how to appeal."
+     }
+    }
+   },
+   "yuhpartners": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],
     "words": {

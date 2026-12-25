@@ -19,6 +19,7 @@ import { Picker } from '../components/Picker';
 import { placeOptions } from '../lists';
 import type { TextItem } from './edits';
 import { readyItem } from './item-pictures';
+import { DayStudioButton, useDayStudio } from './DayStudio';
 import { COLOURS, COLOUR_IDS, SIZE_MAX, SIZE_MIN, WHEN, clamp, lookOf, newItem, nextLook, timesFor, turnTo, whenOf, type When } from './text-layer';
 
 export function TextPanel({
@@ -29,8 +30,8 @@ export function TextPanel({
   onEditing,
   video,
 }: {
-  edit: { texts: TextItem[] };
-  set: (p: { texts: TextItem[] }) => void;
+  edit: { texts: TextItem[]; dayFrame?: number | null };
+  set: (p: { texts?: TextItem[]; dayFrame?: number | null }) => void;
   selected: string | null;
   onSelect: (id: string | null) => void;
   onEditing: (id: string | null) => void;
@@ -42,6 +43,8 @@ export function TextPanel({
   const { colors } = useTheme();
   const [picking, setPicking] = useState(false);
   const [flagOpen, setFlagOpen] = useState(false);
+  // YuhShi Day's frame and stickers, only while it is the Day where this person is (L37).
+  const day = useDayStudio();
   const chosen = edit.texts.find((t) => t.id === selected) ?? null;
   const add = (fresh: TextItem) => {
     // Each new item takes the next free place down the middle, so a new one never lands on top of the last.
@@ -63,6 +66,7 @@ export function TextPanel({
         <Button size="sm" icon="text" label={w.t('editor.addText')} onPress={() => add(newItem('text'))} testID="editor-add-text" />
         <Button size="sm" variant="secondary" icon="sticker" label={w.t('editor.emojiStickers')} onPress={() => setPicking(true)} testID="editor-add-sticker" />
         <Button size="sm" variant="secondary" icon="world" label={w.t('editor.addFlag')} onPress={() => setFlagOpen(true)} testID="editor-add-flag" />
+        {day ? <DayStudioButton year={day} frame={!!edit.dayFrame} onFrame={(on) => set({ dayFrame: on ? day : null })} onSticker={(code) => add(newItem('sticker', { code, size: 0.3 }))} /> : null}
       </View>
       {chosen && look ? (
         <View style={{ gap: space.md }} testID="text-tools-chosen">

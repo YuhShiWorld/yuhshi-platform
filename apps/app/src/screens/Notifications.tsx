@@ -12,6 +12,7 @@ import type { AlertAction } from '@yuhshi/registers/push';
 import { borderWidth, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, EmptyState, IconButton, NewSpark, Row, Skeleton, Text, useTheme, type IconName } from '@yuhshi/ui';
 import { openAd } from '../ads';
+import { AdTalk } from '../components/AdKinds';
 import { AppSheet } from '../components/AppSheet';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -38,10 +39,10 @@ import { openKin } from './Kin';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes' }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; remindAt: string | null };
 
-const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'comments-waiting': 'pending', spotlight: 'play', 'missed-call': 'video', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 export function Notifications({ nav }: { nav: Navigate }) {
   const { w, session, snap, platform } = useApp();
@@ -132,6 +133,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhAds: an answer opens that ad, the money opens the home of the business's ads.
     else if (n.kind === 'ad-answered' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-asked' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-lead' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
     else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
@@ -148,6 +150,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'partner-answered' || n.kind === 'partner-share') nav.open('partners.home');
     // Your YuhFeedback moved on (B26): your own list in Settings.
     else if (n.kind === 'feedback-moved') nav.open('settings.feedback');
+    else if (n.kind === 'kin-reply' && n.link.kinId) openKin(nav, n.link.kinId, n.link.postId ?? null);
     else if (n.kind === 'kin-answered') n.link.kinId ? openKin(nav, n.link.kinId) : nav.open('discover.interests');
     else if (n.kind.startsWith('space-') && n.link.spaceId) openSpace(nav, n.link.spaceId, n.kind === 'space-request' ? 'membership' : n.kind === 'space-reply' ? 'discussions' : null);
   };
@@ -300,24 +303,13 @@ export function NotificationSettings() {
   );
 }
 
-/** What a business answered to a question asked from its ad; the business never saw who asked. */
+/** The conversation with a business that answered from its ad; the business never saw who asked. */
 function AskAnswer({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { w, session } = useApp();
-  const [got, setGot] = useState<{ words: string; answer: string | null; by: string } | null>(null);
-  useEffect(() => {
-    setGot(null);
-    if (id) void session.api.get<{ ask: { words: string; answer: string | null; by: string } }>(`/v1/ads/asks/${id}`).then((r) => r.ok && setGot(r.data.ask));
-  }, [id, session]);
+  const { w } = useApp();
+  const [by, setBy] = useState<string | null>(null);
   return (
-    <AppSheet open={id !== null} title={got ? w.t('ads.reply', { business: got.by }) : w.t('ads.asks')} onClose={onClose} testID="ad-reply-sheet">
-      {got ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="body.secondary" tone="secondary" {...({ dir: 'auto' } as object)}>{got.words}</Text>
-          <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="ad-reply-words">{got.answer ?? w.t('ads.replyWaiting')}</Text>
-        </View>
-      ) : (
-        <Skeleton shape="list" rows={2} />
-      )}
+    <AppSheet open={id !== null} title={by ? w.t('ads.reply', { business: by }) : w.t('ads.asks')} onClose={onClose} closesWithKeyboard={false} testID="ad-reply-sheet">
+      {id ? <AdTalk id={id} onOpen={setBy} /> : null}
     </AppSheet>
   );
 }

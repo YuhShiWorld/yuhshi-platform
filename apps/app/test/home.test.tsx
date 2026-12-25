@@ -156,11 +156,11 @@ describe('YuhHome', () => {
     fireEvent.click(screen.getByTestId('home-market-not-interested'));
     await waitFor(() => expect(screen.queryByTestId('home-market-lst_h1')).toBeNull());
     expect(screen.getByTestId('home-market-lst_h2')).toBeTruthy();
-    await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarketNo).toEqual(['lst_h1']), { timeout: 3000 });
+    await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarketNo).toEqual(['lst_h1']));
     await hold('home-market-lst_h2');
     fireEvent.click(await screen.findByTestId('home-market-hide'));
     await waitFor(() => expect(screen.queryByTestId('home-yuhmarket')).toBeNull());
-    await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarket).toBe(false), { timeout: 3000 });
+    await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarket).toBe(false));
   });
 
   it('fills the cards like the agreed design: the live picture, a glint\'s title and maker, YuhLessons once there are any (owner, 2026-12-19)', async () => {
@@ -248,7 +248,7 @@ describe('YuhHome', () => {
     fireEvent.click(await screen.findByTestId('home-live-all'));
     await screen.findByTestId('screen-home.live');
     expect(device.pathNow).toBe('/home/live');
-    expect((await screen.findByTestId('family-live', {}, { timeout: 5000 })).getAttribute('aria-selected')).toBe('true');
+    expect((await screen.findByTestId('family-live')).getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByTestId('family-lessons'));
     expect((await screen.findByTestId('learn-none')).textContent).toContain('No YuhLessons here yet');
     expect(device.pathNow).toBe('/home/lessons');

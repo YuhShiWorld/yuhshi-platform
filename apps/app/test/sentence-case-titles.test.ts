@@ -10,7 +10,7 @@ import { SMALL_WORDS, toSentenceCase } from '@yuhshi/registers';
 
 const small = new Set<string>(SMALL_WORDS);
 // "The Americas" is the name of a place (YuhShi Day).
-const NAMES = /^(day\.region\.americas\.|videoEditor\.track\.|videoEditor\.filter\.|editor\.filter\.|filter\.|sticker\.family\.|country\.name\.|language\.name\.)/;
+const NAMES = /^(cultureDays\.|day\.region\.americas\.|videoEditor\.track\.|videoEditor\.filter\.|editor\.filter\.|filter\.|sticker\.family\.|country\.name\.|language\.name\.)/;
 /** Written in Title Case: every word after the first that is not small starts with a capital. */
 const titled = (v: string) => {
   const words = v.replace(/\{[^}]*\}/g, ' ').split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(1).filter((w) => !small.has(w.toLowerCase()));

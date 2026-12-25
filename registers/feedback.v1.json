@@ -5,8 +5,7 @@
  "rule": "Every YuhShi service and screen has YuhFeedback: Suggest or tell us, and Rate this, through the shared Feedback part; seen only by YuhShi staff; always skippable.",
  "parts": ["suggest", "rate"],
  "notWorking": {
-  "rule": "\"Something’s not working\" opens Write to us in YuhSupport with what was already typed and the topic of the place it came from (registers/support.v1.json topics); the person checks it and sends it. Places not listed ask for the topic there.",
-  "topics": { "account": "account", "calls": "calls", "discover": "videos", "profile": "account", "safety": "privacy", "yuhcart": "cart", "yuhlearn": "learning", "yuhmarket": "market", "yuhpass": "payments", "yuhstore": "market", "yuhwallet": "payments", "yuhwork": "market" }
+  "rule": "\"Something’s not working\" opens Write to us in YuhSupport with what was already typed and the service of the place it came from (registers/support.v1.json routing); the person checks it and sends it."
  },
  "kinds": [
   { "id": "idea", "en": "An idea" },
@@ -68,7 +67,7 @@
   { "id": "yuhcampaign", "name": "YuhCampaign", "screens": ["campaign.home", "campaign.brief", "campaign.place", "campaign.brand", "campaign.creators", "campaign.edit"] },
   { "id": "yuhinsights", "name": "YuhInsights", "screens": ["insights.home", "insights.report", "insights.results", "insights.edit", "insights.trends"] },
   { "id": "yuhsurvey", "name": "YuhSurvey", "screens": ["survey.home", "survey.one"] },
-  { "id": "yuhads", "name": "YuhAds", "screens": ["ads.home", "ads.edit"] },
+  { "id": "yuhads", "name": "YuhAds", "screens": ["ads.home", "ads.edit", "ads.mine"] },
   { "id": "yuhbusiness", "name": "YuhBusiness", "screens": ["business.home", "business.team", "business.apps"] },
   { "id": "yuhpass", "name": "YuhPass", "screens": ["profile.plans"] },
   { "id": "account", "name": "Sign-in and account", "screens": ["signin", "signin.check-email", "settings.security", "settings.age-check", "settings.my-data", "settings.leave", "settings.sign-out", "settings.basic-phone"] },

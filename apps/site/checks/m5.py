@@ -1,5 +1,5 @@
 """
-Screen checks for the price pages (build session M5), with a small stand-in for YuhShi's server that answers with a
+Screen checks for the price pages and the YuhAds library (build session M5), with a small stand-in for YuhShi's server that answers with a
 country's money. Same sizes and checks as l20.py.
 
     pnpm --filter @yuhshi/site build
@@ -22,6 +22,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/l20-site-m5'
 os.makedirs(OUT, exist_ok=True)
 CHECK = open(os.path.join(HERE, '..', '..', 'app', 'checks', 'l20.py')).read().split('CHECK = r"""')[1].split('"""')[0].replace('#root *', 'body *')
+AD = {'id': 'adv_01J00000000000000000000001', 'by': 'Okafor and Daughters Textile Studio', 'format': 'carousel', 'headline': 'Learn adire from our weavers in Lagos', 'words': 'Three online workshops, cloth and dye sent to you before each one starts.', 'lang': 'en', 'since': '2026-12-20T08:00:00.000Z', 'running': True, 'countries': ['GB', 'GH', 'NG', 'US'], 'places': ['events', 'yarns', 'end'], 'picture': None, 'video': None, 'host': 'workshops.okafordaughters.example'}
+MISS = {**AD, 'id': 'adv_01J00000000000000000000002', 'by': 'مقهى النيل', 'format': 'photo', 'headline': 'قهوة من أسوان إلى بابك', 'words': 'نحمصها كل صباح.', 'lang': 'ar', 'running': False, 'countries': [], 'host': None}
 MONEY = {'ID': {'currency': 'IDR', 'rate': 16250}, 'NG': {'currency': 'NGN', 'rate': 1520.4}}
 
 
@@ -31,7 +33,8 @@ class Api(BaseHTTPRequestHandler):
 
     def do_GET(self):
         code = self.path.split('/')[-1]
-        data = json.dumps({'ok': True, **MONEY.get(code, {'currency': 'USD', 'rate': 1})}).encode()
+        ads = {'ads': [] if 'q=' in self.path else [AD, MISS], 'next': None if 'q=' in self.path else '2026-12-01T08:00:00.000Z'} if self.path.startswith('/v1/public/ads') else None
+        data = json.dumps({'ok': True, **ads} if ads else {'ok': True, **MONEY.get(code, {'currency': 'USD', 'rate': 1})}).encode()
         self.send_response(200)
         self.send_header('content-type', 'application/json')
         self.send_header('content-length', str(len(data)))
@@ -40,7 +43,7 @@ class Api(BaseHTTPRequestHandler):
 
 
 # Without a country, in long local amounts, with a long name, and where the money has no rate.
-PAGES = {'pricing': '/pricing', 'pricing-long': '/pricing?country=GS', 'personal': '/pricing/personal', 'personal-local': '/pricing/personal?country=id', 'business': '/pricing/business?country=ng', 'extras': '/pricing/extras?country=GH'}
+PAGES = {'pricing': '/pricing', 'pricing-long': '/pricing?country=GS', 'personal': '/pricing/personal', 'personal-local': '/pricing/personal?country=id', 'business': '/pricing/business?country=ng', 'extras': '/pricing/extras?country=GH', 'ads': '/ads', 'ads-none': '/ads?q=kente'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
