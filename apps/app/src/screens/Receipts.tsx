@@ -46,7 +46,7 @@ export function Receipts() {
       ) : list.length ? (
         <Section>
           {list.map((r) => (
-            <Row key={r.id} icon="check" title={nameOf(r)} detail={[money(r.amountMinor, r.currency), w.date(r.at)].join(' · ')} onPress={() => setOpen(r)} testID={`receipt-${r.id}`} />
+            <Row key={r.id} icon="pay-receipt" title={nameOf(r)} detail={[money(r.amountMinor, r.currency), w.date(r.at)].join(' · ')} onPress={() => setOpen(r)} testID={`receipt-${r.id}`} />
           ))}
         </Section>
       ) : (
