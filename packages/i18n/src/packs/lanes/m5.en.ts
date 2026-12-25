@@ -938,7 +938,6 @@ export const m5En = {
   'ads.thing.service': "YuhWork service",
   'ads.today': "Phrase of the day, brought to you by {business}",
   'ads.ask': "Ask the business",
-  'ads.askTitle': "Ask {business}",
   'ads.askHint': "Your question reaches the business without your name. Its answer comes back here as a notice.",
   'ads.askLabel': "Your question",
   'ads.askSend': "Send question",

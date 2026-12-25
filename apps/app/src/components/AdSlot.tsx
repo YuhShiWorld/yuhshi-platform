@@ -420,7 +420,7 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
     setSent(r.data.id);
   };
   return (
-    <AppSheet open={open} title={w.t('ads.askTitle', { business: isolate(ad.by) })} onClose={close} closesWithKeyboard={false} testID="ad-ask-sheet">
+    <AppSheet open={open} title={w.t('ads.ask')} onClose={close} closesWithKeyboard={false} testID="ad-ask-sheet">
       {sent ? (
         <View style={{ gap: space.md }}>
           <Text variant="body.secondary" tone="secondary" testID="ad-asked">{w.t('ads.asked', { business: isolate(ad.by) })}</Text>
@@ -428,8 +428,8 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
         </View>
       ) : (
         <View style={{ gap: space.md }}>
-          <Text variant="body.secondary" tone="secondary">{w.t('ads.askHint')}</Text>
-          <TextField label={w.t('ads.askLabel')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
+          {/* The hint goes with the field, so nothing above it is scrolled under the title when the keyboard takes the room. */}
+          <TextField label={w.t('ads.askLabel')} hint={w.t('ads.askHint')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline maxLength={ADS.ask.askMax} error={problem ?? undefined} testID="ad-ask-words" />
           <Button fullWidth label={w.t('ads.askSend')} disabled={[...words.trim()].length < 2} loading={busy} onPress={() => void send()} testID="ad-ask-send" />
         </View>
       )}

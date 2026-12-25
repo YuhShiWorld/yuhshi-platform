@@ -156,6 +156,8 @@ def prepare(page, setup):
             tid('ad-collection-open').click()
             tid('ad-collection-page').wait_for()
     elif s in MINE_S:
+        # Asked for again, so the saved ads' pictures come from the pretend server.
+        page.reload()
         tid('ads-mine-tabs').wait_for()
         if s != '-mine':
             tid('ads-mine-tabs-forms' if s == '-mine-forms' else 'ads-mine-tabs-talks').click()

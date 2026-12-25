@@ -1016,7 +1016,6 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'ads.thing.service': "خدمة في YuhWork",
   'ads.today': "عبارة اليوم برعاية {business}",
   'ads.ask': "اسأل النشاط التجاري",
-  'ads.askTitle': "اسأل {business}",
   'ads.askHint': "يصل سؤالك إلى النشاط التجاري بدون اسمك. ويصلك جوابه هنا كإشعار.",
   'ads.askLabel': "سؤالك",
   'ads.askSend': "أرسل السؤال",
