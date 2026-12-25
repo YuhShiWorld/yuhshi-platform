@@ -40,7 +40,7 @@ describe('what YuhHome decides', () => {
   });
 
   it('orders the page as locked, with Meet someone now at the top for someone new and at the end otherwise', () => {
-    expect(blocksFor({ newPerson: false, offline: false })).toEqual(['yarns', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'meet-end', 'end']);
+    expect(blocksFor({ newPerson: false, offline: false })).toEqual(['yarns', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'market', 'meet-end', 'end']);
     expect(blocksFor({ newPerson: true, offline: false })).toEqual(['yarns', 'meet-top', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'end']);
     // Offline: what is on the phone first, nothing that needs a connection.
     expect(blocksFor({ newPerson: true, offline: true })).toEqual(['yarns', 'save', 'finish', 'glints', 'vista', 'learn', 'end']);
@@ -85,7 +85,9 @@ const card = (id: string, extra: Record<string, unknown> = {}) => ({
   copies: { main: { bytes: 1, height: 720 }, small: null }, comments: 'everyone', topic: 'Street food', hashtags: [], ...extra,
 });
 
-async function home(opts: { keeping?: number; sets?: 'ok' | 'empty' | 'fail'; picture?: boolean; lessons?: boolean } = {}) {
+const MARKET = [1, 2].map((n) => ({ id: `lst_h${n}`, code: `k7m2p9h${n}`, category: 'recipe-books', title: `Jollof, ${n} ways`, from: n === 1 ? null : 299, currency: 'USD', licence: false, monthly: false, preview: 'pages', picture: null, seller: { userId: `usr_s${n}`, username: `seller.${n}`, displayName: null, country: 'NG' } }));
+
+async function home(opts: { keeping?: number; sets?: 'ok' | 'empty' | 'fail'; picture?: boolean; lessons?: boolean; market?: 'some' | 'fail'; prefs?: string } = {}) {
   const api = fakeApi();
   api.signedIn = true;
   api.keeping = Array.from({ length: opts.keeping ?? 6 }, (_, i) => ({ userId: `usr_k${i}`, displayName: `Friend ${i}`, username: `friend.${i}`, country: 'NG' }));
@@ -101,19 +103,66 @@ async function home(opts: { keeping?: number; sets?: 'ok' | 'empty' | 'fail'; pi
       return json(200, { ok: true, set: { format: 'glints', kind: 'fresh', size: 20, countries: 2, complete: false, items } });
     }
     if (u.pathname === '/v1/pub/live') return json(200, { ok: true, live: [{ id: 'pub_1', title: 'Kente weaving', startedAt: '2026-12-19T09:00:00.000Z', keepingUp: true, picture: opts.picture ?? false, host: { userId: 'usr_h', username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH' } }] });
+    if (u.pathname === '/v1/market/home') {
+      api.calls.push({ path: u.pathname + u.search, method: 'GET', body: null } as never);
+      return opts.market === 'fail' ? json(503, { ok: false, code: 'unavailable', message: 'Try again soon.' }) : json(200, { ok: true, items: opts.market ? MARKET : [] });
+    }
     if (u.pathname === '/v1/videos/hide') {
       api.calls.push({ path: u.pathname, method: 'POST', body: JSON.parse(String(init?.body ?? '{}')) } as never);
       return json(200, { ok: true });
     }
     return handle(url, init);
   };
-  const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG' } });
+  const device = fakeDevice(api, { path: '/', prefs: { yuh_lang: 'en', yuh_country: 'NG', ...(opts.prefs ? { yuh_prefs: opts.prefs } : {}) } });
   render(<App platform={device} />);
   await screen.findByTestId('home');
   return { api, device };
 }
 
 describe('YuhHome', () => {
+  it('shows YuhMarket as one row after YuhLearn, with the price and the seller, and leaves it out when there is nothing (owner, 2026-12-25)', async () => {
+    const { api } = await home({ market: 'some' });
+    const c = await screen.findByTestId('home-market-lst_h1');
+    expect(c.textContent).toContain('Jollof, 1 ways');
+    expect(c.textContent).toContain('Free');
+    expect(c.textContent).toContain('seller.1');
+    const row = screen.getByTestId('home-yuhmarket');
+    expect(screen.getByTestId('home-learn').compareDocumentPosition(row) & 4).toBeTruthy();
+    expect(row.compareDocumentPosition(screen.getByTestId('home-meet-hop')) & 4).toBeTruthy();
+    // The chips filter it like every row.
+    fireEvent.click(screen.getByTestId('home-chip-food'));
+    await waitFor(() => expect(api.calls.some((x) => x.path === '/v1/market/home?chip=food')).toBe(true));
+    cleanup();
+    const empty = await home();
+    await waitFor(() => expect(empty.api.calls.some((x) => x.path.startsWith('/v1/market/home'))).toBe(true));
+    await waitFor(() => expect(screen.queryByTestId('home-yuhmarket')).toBeNull());
+  });
+
+  it('never asks for YuhMarket for someone new, and says so in place when it can’t load', async () => {
+    const { api } = await home({ keeping: 2, market: 'some' });
+    await screen.findByTestId('home-card-G1');
+    expect(screen.queryByTestId('home-yuhmarket')).toBeNull();
+    expect(api.calls.some((x) => x.path.startsWith('/v1/market/home'))).toBe(false);
+    cleanup();
+    await home({ market: 'fail' });
+    expect(await screen.findByTestId('home-yuhmarket-problem')).toBeTruthy();
+  });
+
+  it('says why an item is there, takes one away, and takes the row off until it is wanted again', async () => {
+    const { device } = await home({ market: 'some' });
+    const hold = async (id: string) => { const e = await screen.findByTestId(id); fireEvent.contextMenu(e); fireEvent.mouseDown(e); await new Promise((r) => setTimeout(r, 700)); fireEvent.mouseUp(e); };
+    await hold('home-market-lst_h1');
+    expect((await screen.findByTestId('home-market-why')).textContent).toContain('Nobody can pay to be in this row');
+    fireEvent.click(screen.getByTestId('home-market-not-interested'));
+    await waitFor(() => expect(screen.queryByTestId('home-market-lst_h1')).toBeNull());
+    expect(screen.getByTestId('home-market-lst_h2')).toBeTruthy();
+    await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarketNo).toEqual(['lst_h1']), { timeout: 3000 });
+    await hold('home-market-lst_h2');
+    fireEvent.click(await screen.findByTestId('home-market-hide'));
+    await waitFor(() => expect(screen.queryByTestId('home-yuhmarket')).toBeNull());
+    await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarket).toBe(false), { timeout: 3000 });
+  });
+
   it('fills the cards like the agreed design: the live picture, a glint\'s title and maker, YuhLessons once there are any (owner, 2026-12-19)', async () => {
     await home({ picture: true, lessons: true });
     expect(await screen.findByTestId('home-live-pub_1-picture')).toBeTruthy();

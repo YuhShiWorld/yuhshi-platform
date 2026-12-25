@@ -383,7 +383,7 @@
    "owner": "app",
    "kind": "your_choice",
    "purpose": {
-    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, and what you answered about the camera, the microphone and keeping offline data on this device."
+    "en": "Your theme, sounds, Lite mode, data saver, Plain words first, your emoji skin tone and recently used emoji, what you answered about the camera, the microphone and keeping offline data, and whether YuhMarket shows on YuhHome."
    },
    "keepsFor": "until cleared",
    "sizeBudget": 4096,
@@ -1013,6 +1013,15 @@
    ],
    "change": {
     "en": "Added: a note that this device passed your two-step check (2FA), so you are not asked again here for 30 days. Never kept on a shared phone, and forgotten when you remove 2FA or recover your account."
+   }
+  },
+  {
+   "date": "2026-12-25",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
+    "en": "Added to your settings on this device: whether YuhMarket's row shows on YuhHome, and the last 20 items you said you're not interested in."
    }
   }
  ],

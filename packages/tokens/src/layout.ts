@@ -202,7 +202,7 @@ export const parts = {
    * 1 px see-through edge on every card (`edgeLight`, `edgeDark`), the label on a card (`label`, `labelBig` at large
    * text), the logo's height, how far a row rises into view, and when someone counts as new (`newDays`, `newKeepUps`).
    */
-  home: { tall: { width: 140, height: 236 }, wide: { width: 280, height: 158 }, yarn: { width: 94, height: 164 }, cardRadius: radius.lg, label: 14, labelBig: 20, logo: 32, rise: 8, newDays: 7, newKeepUps: 5, refreshMinutes: 5, clocks: 6, people: 6, edgeLight: 'rgba(23, 25, 42, 0.18)', edgeDark: 'rgba(255, 255, 255, 0.24)', mineLowLight: '#EEECFB', mineLowDark: '#2E2A5C' },
+  home: { tall: { width: 140, height: 236 }, wide: { width: 280, height: 158 }, yarn: { width: 94, height: 164 }, cardRadius: radius.lg, /** YuhMarket's card: the picture's height on the tall card, and the icon where there is none. */ marketPicture: 140, marketIcon: 44, label: 14, labelBig: 20, logo: 32, rise: 8, newDays: 7, newKeepUps: 5, refreshMinutes: 5, clocks: 6, people: 6, edgeLight: 'rgba(23, 25, 42, 0.18)', edgeDark: 'rgba(255, 255, 255, 0.24)', mineLowLight: '#EEECFB', mineLowDark: '#2E2A5C' },
   /**
    * The ＋ create button (NEW UPDATE, owner 2026-12-18): a Spirit tile with Human and Pulse edges peeking `edge` out on
    * each side, TikTok's structure in YuhShi's colours, with corners of `radius` and a bold ＋ of `icon`.

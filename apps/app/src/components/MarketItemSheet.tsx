@@ -17,7 +17,7 @@ import { useApp } from '../context';
 import { useShopWords } from './ShopWords';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
-import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem } from '../market';
+import { categoryName, groupColor, isolate, problemWords, sellerName, useSay, type MarketItem, takeReporting } from '../market';
 import { NoScreenshots } from '../no-screenshots';
 import { saveFile } from '../save/save-file';
 import type { Navigate } from '../screens/Shell';
@@ -57,7 +57,10 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
   const load = useCallback(async () => {
     if (!id) return;
     const r = await session.api.get<{ item: MarketItem }>(`/v1/market/items/${id}`);
-    if (r.ok) setItem(r.data.item);
+    if (r.ok) {
+      setItem(r.data.item);
+      if (takeReporting(id) && !r.data.item.mine) setPanel('report');
+    }
     else setProblem(problemWords(w, r));
   }, [id, session, w]);
   useEffect(() => {
