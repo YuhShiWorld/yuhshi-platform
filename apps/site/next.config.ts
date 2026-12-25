@@ -7,7 +7,7 @@ const open: string[] = permissions.pages.site;
 const policy = [...open.map((f) => `${f}=(self)`), ...permissions.pages.shut.filter((f) => !open.includes(f)).map((f) => `${f}=()`)].join(', ');
 
 const config: NextConfig = {
-  transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers', '@yuhshi/icons'],
+  transpilePackages: ['@yuhshi/tokens', '@yuhshi/geo', '@yuhshi/contracts', '@yuhshi/registers', '@yuhshi/icons', '@yuhshi/fonts'],
   poweredByHeader: false,
   // One "not found" screen with Back and Home for every unknown address (Navigation Framework L16).
   experimental: { globalNotFound: true },
@@ -19,6 +19,8 @@ const config: NextConfig = {
   },
   async headers() {
     return [
+      // The fonts carry a mark of their content in their names (packages/fonts), so they are kept for good.
+      { source: '/fonts/:piece(.*\\.woff2)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       {
         source: '/(.*)',
         headers: [

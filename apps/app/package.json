@@ -18,6 +18,7 @@
     "@react-native-community/netinfo": "12.1.2",
     "@yuhshi/brand": "workspace:*",
     "@yuhshi/contracts": "workspace:*",
+    "@yuhshi/fonts": "workspace:*",
     "@yuhshi/geo": "workspace:*",
     "@yuhshi/gifts": "workspace:*",
     "@yuhshi/i18n": "workspace:*",

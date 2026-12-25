@@ -2,6 +2,7 @@ import type { Viewport } from 'next';
 import localFont from 'next/font/local';
 import { notFound } from 'next/navigation';
 import { darkTheme, lightTheme, parts } from '@yuhshi/tokens';
+import { fontFor, fontStyles } from '@yuhshi/fonts';
 import { siteLanguages } from '@yuhshi/registers';
 import { DayBanner } from '../../components/DayBanner';
 import '@yuhshi/tokens/tokens.css';
@@ -53,8 +54,11 @@ export default async function LangLayout({ children, params }: { children: React
   const { lang } = await params;
   if (!siteLanguages.includes(lang)) notFound();
   return (
-    <html lang={lang} dir={rtl.has(lang.split('-')[0]!) ? 'rtl' : 'ltr'} className={figtree.variable} style={dayRing} suppressHydrationWarning>
+    <html lang={lang} dir={rtl.has(lang.split('-')[0]!) ? 'rtl' : 'ltr'} className={figtree.variable} style={{ ...dayRing, ...(fontFor(lang) ? { '--yh-font-own': `"${fontFor(lang)}"` } : {}) } as React.CSSProperties} suppressHydrationWarning>
       <body>
+        {fontStyles([lang]).map((href) => (
+          <link key={href} rel="stylesheet" href={href} precedence="default" />
+        ))}
         <DayBanner lang={lang} />
         {children}
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />

@@ -30,6 +30,7 @@ import { Shell } from './screens/Shell';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { statusBarStyle, useImmersive } from './mood';
 import { SaveHost } from './save/save';
+import { loadOwnFonts } from './own-fonts';
 import { startFlags } from './flags';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
@@ -77,6 +78,12 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
   // Pins are the person's own, at most 3 a menu, kept with their settings.
   const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;
+  // The person's own scripts in YuhShi's own Noto (web); the device's fonts on YuhShi Lite and with Data Saver.
+  const reads = [app.w.lang, ...(app.snap.me?.languages ?? [])].join(' ');
+  const light = app.lite || app.platform.reducedData();
+  useEffect(() => {
+    if (RNPlatform.OS === 'web') loadOwnFonts(reads.split(' '), light);
+  }, [reads, light]);
   return (
     <ThemeProvider preference={app.prefs.theme} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} menuPins={menuPins}>
       <Root ready={ready} />

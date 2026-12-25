@@ -13,6 +13,7 @@
   "dependencies": {
     "@yuhshi/brand": "workspace:*",
     "@yuhshi/contracts": "workspace:*",
+    "@yuhshi/fonts": "workspace:*",
     "@yuhshi/geo": "workspace:*",
     "@yuhshi/i18n": "workspace:*",
     "@yuhshi/icons": "workspace:*",
