@@ -248,6 +248,9 @@ export const BarOverVideo = createContext(0);
 export const useBarOverVideo = () => useContext(BarOverVideo);
 /** A screen under the Discover tab that is a page, not a video (a wide video's page), asks for the plain bar. */
 export const BarPlain = createContext<(plain: boolean) => void>(() => {});
+/** The bar's short names keep their own letter spacing with More space in text, so each stays one whole word on small phones. */
+const wholeNames = { letterSpacing: 0 };
+
 /**
  * A video playing on Discover's stage says so (owner, 2026-12-18: pass-through "is meant only for video play"): only
  * then does the bottom bar lie over the picture. The end of a set, loading, empty and error screens keep the plain bar.
@@ -343,7 +346,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : undefined} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }] : tiles ? [{ fontWeight: on ? '800' : '600' }] : undefined}>
+          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : undefined} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }, wholeNames] : tiles ? [{ fontWeight: on ? '800' : '600' }, wholeNames] : undefined}>
             {label}
           </Text>
         )}

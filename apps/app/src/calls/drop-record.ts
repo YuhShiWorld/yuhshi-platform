@@ -9,6 +9,7 @@
  *
  * Browsers record with MediaRecorder; the phone apps record with their device builds (rule 47: `canRecord` says so).
  */
+import { fromKept, toKept, type KeptFile } from '../kept-file';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { video as VIDEO } from '@yuhshi/registers/video';
 import type { Api, ApiResult } from '../api';
@@ -28,6 +29,8 @@ export type RecordState = { recording: { since: string; stopped: string | null; 
 
 /** What this phone keeps of one recorded call until it is dropped (or forgotten). */
 export type Kept = { key: string; kind: DropKind; ref: string; clear: Blob; cover: Blob; type: string; atMs: number; seconds: number; starter: boolean; keptAt: number };
+/** As it lies in the browser's database (kept-file.ts). */
+type Stored = Omit<Kept, 'clear' | 'cover'> & { clear: KeptFile | Blob; cover: KeptFile | Blob };
 
 export const keyOf = (kind: DropKind, ref: string) => `${kind}:${ref}`;
 
@@ -104,7 +107,8 @@ const told = () => listeners.forEach((l) => l());
 export async function keep(k: Kept): Promise<void> {
   memory.set(k.key, k);
   told();
-  await inStore('readwrite', (s) => s.put(k));
+  const stored = { ...k, clear: await toKept(k.clear), cover: await toKept(k.cover) };
+  await inStore('readwrite', (s) => s.put(stored));
 }
 export async function forget(key: string): Promise<void> {
   memory.delete(key);
@@ -113,8 +117,8 @@ export async function forget(key: string): Promise<void> {
 }
 /** Everything kept, the old ones (past keepUndroppedDays) forgotten on the way. */
 export async function allKept(now = Date.now()): Promise<Kept[]> {
-  const stored = ((await inStore('readonly', (s) => s.getAll() as IDBRequest<Kept[]>)) ?? []) as Kept[];
-  for (const k of stored) if (!memory.has(k.key)) memory.set(k.key, k);
+  const stored = (await inStore('readonly', (s) => s.getAll() as IDBRequest<Stored[]>)) ?? [];
+  for (const k of stored) if (!memory.has(k.key)) memory.set(k.key, { ...k, clear: fromKept(k.clear), cover: fromKept(k.cover) });
   const out: Kept[] = [];
   for (const k of [...memory.values()]) {
     if (now - k.keptAt > RULES.keepUndroppedDays * 86_400_000) await forget(k.key);

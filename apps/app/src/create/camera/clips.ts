@@ -3,6 +3,8 @@
  * a dead battery never loses it, and only leaves the device when the person posts. The web app keeps them in its own
  * offline database (yuh_camera_clips); a draft keeps them 30 days like every draft, and posting or Discard removes them.
  */
+import { fromKept, toKept, type KeptFile } from '../../kept-file';
+
 export type Clip = { id: string; seconds: number; type: string; uri: string | null };
 
 const DB = 'yuh_camera_clips';
@@ -36,7 +38,8 @@ const usable = () => typeof indexedDB !== 'undefined';
 export async function keepClip(id: string, blob: Blob | null): Promise<boolean> {
   if (!blob || !usable()) return false;
   try {
-    await run('readwrite', (s) => s.put(blob, id));
+    const stored = await toKept(blob);
+    await run('readwrite', (s) => s.put(stored, id));
     return true;
   } catch {
     return false;
@@ -47,7 +50,8 @@ export async function clipFile(c: Clip): Promise<Blob | null> {
   if (c.uri) return (await fetch(c.uri)).blob();
   if (!usable()) return null;
   try {
-    return ((await run('readonly', (s) => s.get(c.id))) as Blob | undefined) ?? null;
+    const stored = (await run('readonly', (s) => s.get(c.id))) as KeptFile | Blob | undefined;
+    return stored ? fromKept(stored) : null;
   } catch {
     return null;
   }
