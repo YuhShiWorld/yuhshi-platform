@@ -812,6 +812,12 @@
    "id": "work-ask-when",
    "where": "app: screens/WorkAsk.tsx",
    "reason": "amounts"
+  },
+  {
+   "id": "support-item",
+   "where": "app: components/SupportAbout.tsx",
+   "reason": "dates",
+   "note": "Your own orders, payments and events, the newest first, then None of these (YuhSupport, 2026-12-25)"
   }
  ],
  "notMenus": [
