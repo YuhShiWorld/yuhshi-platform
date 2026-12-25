@@ -16,7 +16,7 @@
   { "id": "save", "kinds": ["mini-app", "connected-app"], "gives": "a small place to keep its own progress for this person, deleted when they remove the app" },
   { "id": "market-sales", "kinds": ["connected-app"], "gives": "their own YuhMarket sales: item, amount, what they get and the day; never who bought" }
  ],
- "usesLater": ["who is in a G-YuhGo while it lasts, and showing something to everyone in it (session M2's calls)", "YuhOrg team names and YuhCampaign briefs (session M5's YuhBusiness)"],
+ "usesLater": ["YuhOrg team names and YuhCampaign briefs (session M5's YuhBusiness)"],
  "listing": { "nameMin": 2, "nameMax": 30, "lineMin": 10, "lineMax": 80, "aboutMin": 30, "aboutMax": 2000, "keepsMax": 200, "whatsNewMax": 300, "maxPictures": 5, "maxApps": 20, "ages": [18], "agesNote": "YuhShi is for adults (Master Blueprint 13)", "offline": ["yes", "partly", "no"] },
  "miniApp": { "maxBytes": 2097152, "type": "text/html", "saveMaxBytes": 65536, "asksPerMinute": 60, "policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'",
   "inner": "trusted-types default; require-trusted-types-for 'script'",
@@ -41,13 +41,26 @@
  "reviews": { "wordsMax": 600, "replyMax": 400, "stars": [1, 5] },
  "picksMax": 3,
  "checks": ["rules", "privacy", "accessibility", "works"],
+ "checkTogether": "together",
  "order": ["how well the words match", "the person's languages", "works on YuhShi Lite, for people on Lite", "stars, once there are enough reviews", "newest"],
  "never": ["selling visibility, ranking or matching", "gambling or loot boxes", "selling or sharing members' data", "dark patterns", "ads aimed with YuhShi data", "asking people to pay outside YuhShi"],
  "inCalls": {
   "where": "A Mini apps button in a G-YuhGo (owner, 2026-12-08) opens the person's own mini apps in a sheet over the call, through CallAppsSheet",
   "stays": "The call goes on and its pictures stay clear above or beside the sheet; opening an app never leaves the call",
-  "private": "Only the person who opened it sees it. An app in a call can use exactly what it can use anywhere else: it has no camera, microphone or network, and is never told that a call is on or who is in it",
+  "private": "Only the person who opened it sees it, unless they show it to everyone (together). An app in a call can use exactly what it can use anywhere else: it has no camera, microphone or network, and is never told who is in the call",
   "shows": "Only mini apps that person can open now; connected apps open their own site, so they stay out"
+ },
+ "together": {
+  "source": "Owner, 2026-12-25, 00:08: \"Yes go\" to claude/patches/build-brief-2026-12-25-mini-app-together.md.",
+  "what": "In a G-YuhGo anyone can show one of their mini apps to everyone, one at a time. The others see one line and choose Join or Not now; nobody is told who said Not now. Each person runs their own copy in the same sealed frame, in their own language and look; only what people do in the app travels between the copies",
+  "ways": ["no", "everyone", "owners"],
+  "waysMean": "The developer chooses: no; everyone in the call can join, also people who don't have the app (they use it while it is shown and keep nothing); or only people who have it",
+  "stops": "Whoever showed it, or the host, stops it for everyone. It also ends when that person leaves the call, when the last person closes it, and when the app is switched off or paused. Anyone closes their own copy at any time",
+  "learns": "Seats without a name (1, 2, 3) of the people who joined, and what they do in the app. Never pictures, sound, captions, countries, who else is in the call, or that someone said Not now. A name only as anywhere else: for a person who has the app and switched it on",
+  "travels": "Small messages between the phones of people who joined, through the call's own group server. The server keeps only which app is shown and who joined, deleted when it ends",
+  "limits": { "keys": 64, "keyMax": 40, "valueMaxBytes": 4096, "stateMaxBytes": 32768, "sayMaxBytes": 1024, "perSecond": 10, "heardPerSecond": 40, "chunkBytes": 12000 },
+  "topic": "yuh-app", "lookSeconds": 5,
+  "check": "A person at YuhShi tries it as two people before it is approved"
  },
  "waitsFor": ["the payment accounts (test mode until then)", "YuhDev's own site for developers (session M)"]
 }

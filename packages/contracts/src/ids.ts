@@ -91,6 +91,7 @@ export const idPrefixes = {
   kin: 'kin',
   kinPost: 'kpo',
   /** A YuhStore app, and a review of one (M3). */
+  shownApp: 'shn',
   app: 'app',
   appReview: 'arv',
   // YuhWork (session M3): a service, one piece of work between two people, its stages, words and deliveries.

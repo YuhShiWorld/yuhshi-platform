@@ -512,4 +512,26 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX shop_file_checks_next ON shop_file_checks (next_at) WHERE next_at IS NOT NULL;
     `,
   },
+  {
+    // A mini app shown to everyone in a G-YuhGo (registers/store.v1.json together): which app, who shows it and who
+    // joined, only while it lasts. Deleted when it ends; nothing of what people do in the app ever reaches the server.
+    id: 'm3_010_together',
+    sql: `
+      ALTER TABLE store_apps ADD COLUMN together text NOT NULL DEFAULT 'no' CHECK (together IN ('no', 'everyone', 'owners'));
+      CREATE TABLE store_shown (
+        id         text        PRIMARY KEY,
+        room_id    text        NOT NULL UNIQUE REFERENCES go_rooms (id) ON DELETE CASCADE,
+        app_id     text        NOT NULL REFERENCES store_apps (id) ON DELETE CASCADE,
+        by_id      text        NOT NULL REFERENCES users (id),
+        started_at timestamptz NOT NULL
+      );
+      CREATE TABLE store_shown_people (
+        shown_id text    NOT NULL REFERENCES store_shown (id) ON DELETE CASCADE,
+        user_id  text    NOT NULL REFERENCES users (id),
+        seat     integer NOT NULL,
+        PRIMARY KEY (shown_id, user_id),
+        UNIQUE (shown_id, seat)
+      );
+    `,
+  },
 ];

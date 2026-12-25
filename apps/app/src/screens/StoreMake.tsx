@@ -3,6 +3,7 @@
  * app and every new version; what people already have keeps running while a change waits. A price needs YuhMarket's
  * seller checks; free apps need nothing more.
  */
+import type { TogetherWay } from '@yuhshi/registers/together';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -92,8 +93,8 @@ export function StoreMaking({ nav }: { nav: Navigate }) {
   );
 }
 
-type Form = { kind: AppKind | null; category: string | null; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; family: boolean; offline: 'yes' | 'partly' | 'no'; free: 'free' | 'price'; way: AppWay; amount: string; trialDays: number; bands: Record<'B' | 'C' | 'D', string>; address: string; returns: string; whatsNew: string };
-const EMPTY: Form = { kind: null, category: null, name: '', line: '', about: '', uses: [], keeps: '', languages: [], lite: false, family: false, offline: 'no', free: 'free', way: 'once', amount: '', trialDays: 0, bands: { B: '', C: '', D: '' }, address: '', returns: '', whatsNew: '' };
+type Form = { together: TogetherWay; kind: AppKind | null; category: string | null; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; family: boolean; offline: 'yes' | 'partly' | 'no'; free: 'free' | 'price'; way: AppWay; amount: string; trialDays: number; bands: Record<'B' | 'C' | 'D', string>; address: string; returns: string; whatsNew: string };
+const EMPTY: Form = { together: 'no', kind: null, category: null, name: '', line: '', about: '', uses: [], keeps: '', languages: [], lite: false, family: false, offline: 'no', free: 'free', way: 'once', amount: '', trialDays: 0, bands: { B: '', C: '', D: '' }, address: '', returns: '', whatsNew: '' };
 /** Every place on the form where a problem from the server can be shown beside its field. */
 const SHOWN = ['kind', 'category', 'name', 'line', 'about', 'icon', 'pictures', 'data', 'code', 'address', 'returns', 'uses', 'keeps', 'languages', 'price', 'whatsNew'];
 
@@ -114,7 +115,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
     setMade(x);
     const bands = x.price.bands ?? {};
     setLower(Object.keys(bands).length > 0);
-    setF({ kind: x.kind, category: x.category, name: x.name, line: x.line, about: x.about, uses: x.uses, keeps: x.keeps, languages: x.languages, lite: x.lite, family: x.family, offline: x.offline, free: x.price.amount ? 'price' : 'free', way: x.price.way ?? 'once', amount: x.price.amount ? plain(w, x.price.amount) : '', trialDays: x.price.trialDays ?? 0, bands: { B: bands.B ? plain(w, bands.B) : '', C: bands.C ? plain(w, bands.C) : '', D: bands.D ? plain(w, bands.D) : '' }, address: x.address ?? '', returns: x.returns.join('\n'), whatsNew: x.whatsNew ?? '' });
+    setF({ kind: x.kind, category: x.category, name: x.name, line: x.line, about: x.about, uses: x.uses, keeps: x.keeps, languages: x.languages, lite: x.lite, together: x.together ?? 'no', family: x.family, offline: x.offline, free: x.price.amount ? 'price' : 'free', way: x.price.way ?? 'once', amount: x.price.amount ? plain(w, x.price.amount) : '', trialDays: x.price.trialDays ?? 0, bands: { B: bands.B ? plain(w, bands.B) : '', C: bands.C ? plain(w, bands.C) : '', D: bands.D ? plain(w, bands.D) : '' }, address: x.address ?? '', returns: x.returns.join('\n'), whatsNew: x.whatsNew ?? '' });
   }, [w]);
   useEffect(() => {
     if (!id.current) return;
@@ -147,7 +148,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
       price = { amount, way: f.way, trialDays: f.trialDays, bands };
     }
     const body = {
-      kind: f.kind, category: f.category, name: f.name, line: f.line, about: f.about, uses: f.uses, keeps: f.keeps, languages: f.languages, lite: f.lite, family: f.family, offline: f.offline, price, whatsNew: f.whatsNew,
+      kind: f.kind, category: f.category, name: f.name, line: f.line, about: f.about, uses: f.uses, keeps: f.keeps, languages: f.languages, lite: f.lite, family: f.family, together: f.kind === 'mini-app' ? f.together : 'no', offline: f.offline, price, whatsNew: f.whatsNew,
       ...(f.kind === 'connected-app' ? { address: f.address.trim(), returns: f.returns.split(/\s+/).filter(Boolean) } : {}),
     };
     const r = id.current ? await session.api.put<{ app: MadeApp }>(`/v1/store/making/apps/${id.current}`, body) : await session.api.post<{ app: MadeApp }>('/v1/store/making/apps', body);
@@ -267,7 +268,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                   {a?.codeBytes ? <Text variant="body.primary" testID="store-edit-file-ready">{w.t('store.fileReady', { size: w.size(a.codeBytes) })}</Text> : null}
                   {a?.codeBytes ? <FileCheckLine check={a.codeCheck} who="mine" id="code" /> : null}
                   <Button variant="secondary" fullWidth icon="add" label={w.t(a?.codeBytes ? 'store.changeFile' : 'store.addFile')} loading={busy === 'code'} disabled={busy !== null} onPress={() => void file()} testID="store-edit-file" />
-                  {a?.codeBytes ? <Button variant="secondary" fullWidth icon="play" label={w.t('store.tryIt')} disabled={busy !== null} loading={busy === 'try'} onPress={() => void run('try', async () => { const mine = await save(); if (mine) runApp(nav, { id: mine.id, name: mine.name || w.t('store.untitled') }, true); })} testID="store-edit-try" /> : null}
+                  {a?.codeBytes ? <Button variant="secondary" fullWidth icon="play" label={w.t('store.tryIt')} disabled={busy !== null} loading={busy === 'try'} onPress={() => void run('try', async () => { const mine = await save(); if (mine) runApp(nav, { id: mine.id, name: mine.name || w.t('store.untitled') }, true, mine.together !== undefined && mine.together !== 'no'); })} testID="store-edit-try" /> : null}
                   {wrong('code')}
                 </View>
               ) : (
@@ -308,6 +309,13 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
               </View>
               <Segmented label={w.t('store.field.offline')} value={f.offline} onChange={(offline) => set({ offline })} options={(['yes', 'partly', 'no'] as const).map((k) => ({ value: k, label: w.t(`store.off.${k}` as WordKey) }))} testID="store-edit-offline" />
               <Check flush label={w.t('store.field.lite')} checked={f.lite} onChange={(lite) => set({ lite })} testID="store-edit-lite" />
+              {f.kind === 'mini-app' ? (
+                <View style={{ gap: space.xs }}>
+                  {head('store.field.together')}
+                  <Text variant="meta.footnote" tone="secondary">{w.t('store.field.togetherHint')}</Text>
+                  <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('store.field.together')} value={f.together} onChange={(together) => set({ together })} options={(['no', 'owners', 'everyone'] as const).map((k) => ({ value: k, label: w.t(`store.together.way.${k}` as WordKey), hint: k === 'no' ? undefined : w.t(`store.together.wayHint.${k}` as WordKey) }))} flush testID="store-edit-together" />
+                </View>
+              ) : null}
               <View style={{ gap: space.md }}>
                 <Segmented label={w.t('market.fact.price')} value={f.free} onChange={(free) => set({ free })} options={[{ value: 'free', label: w.t('store.free') }, { value: 'price', label: w.t('store.withPrice') }]} testID="store-edit-free" />
                 {f.free === 'price' ? (

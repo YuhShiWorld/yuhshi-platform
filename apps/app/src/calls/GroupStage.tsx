@@ -27,7 +27,10 @@ import { CallCard, SelfCameraOff, SELF_ROOMY, VideoTile, WrapNote } from '../scr
 import { roomSender } from './peer-media';
 import { useCallMedia } from './use-media';
 import { MediaDot } from '../components/PermissionsHost';
+import { together as TOGETHER } from '@yuhshi/registers/together';
+import { AppTogetherNote } from '../components/AppTogetherNote';
 import { CallAppsSheet } from '../components/CallApps';
+import { useAppTogether } from '../together';
 import { CallCheck, sendWhenBack } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
@@ -35,6 +38,7 @@ import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
 import { heldGroupFloats } from './held';
 import { openStoreKind } from '../market';
+import { openApp } from '../store';
 import type { Navigate } from '../screens/Shell';
 
 export type RoomPerson = {
@@ -156,6 +160,9 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
   // Live captions (registers/calls.v1.json liveCaptions): words only, through the room, never kept.
   const [captionsOn, setCaptionsOn] = useState(prefs.captions);
   const [captionLink, setCaptionLink] = useState<CaptionLink | null>(null);
+  // A mini app shown to everyone travels the same way, on a topic of its own (session M3's part).
+  const [appLink, setAppLink] = useState<CaptionLink | null>(null);
+  const apps = useAppTogether(room.id, appLink);
   const [camOn, setCamOn] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [onBreak, setOnBreak] = useState(room.youBreak);
@@ -303,11 +310,13 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
       sender.current = roomSender(r);
       sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
+      setAppLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, TOGETHER.topic));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
       setCaptionLink(null);
+      setAppLink(null);
       sender.current = null;
       leave();
     };
@@ -503,6 +512,7 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
     </View>
   );
 
+  const appShower = (id: string) => nameOf(view.people.find((p) => p.userId === id));
   const inRoomNames = others.map((p) => ({ value: p.userId, label: nameOf(p) }));
   const targetPerson = view.people.find((p) => p.userId === target);
   // Who a gift reaches, said before sending (the split preview): never what anyone receives.
@@ -566,6 +576,14 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
                 <CallCheck kind={view.youAreHost ? 'group-host' : 'group-member'} since={since} deferred={sheet !== null || alone || onBreak || camera === 'asking'} onChoice={checkChoice} onShown={setCheckShown} />
               </>
             )}
+
+            <AppTogetherNote
+              apps={apps}
+              nameOf={appShower}
+              hidden={checkShown || alone || onBreak || sheet !== null}
+              onJoined={() => setSheet('apps')}
+              {...(nav ? { onGet: (id: string) => { setFloated(true); openApp(nav, id); } } : {})}
+            />
 
             {/* Live captions lie over the foot of the pictures, like a video's captions, so they never squeeze them. */}
             <View style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
@@ -699,10 +717,12 @@ export function GroupStage({ room, onDone, nav }: { room: RoomView; onDone: (how
             {canRecord && rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
           </View>
         </AppSheet>
-        {/* YuhStore's mini apps, over the call: only this person sees them (session M3's part). */}
+        {/* YuhStore's mini apps, over the call, for this person or shown to everyone (session M3's part). */}
         <CallAppsSheet
           open={sheet === 'apps'}
           onClose={() => setSheet(null)}
+          together={apps}
+          nameOf={appShower}
           // Looking for a new one leaves the stage, never the call: it goes on in the small player.
           {...(nav ? { onFind: () => { setSheet(null); setFloated(true); openStoreKind(nav, 'calls'); } } : {})}
         />

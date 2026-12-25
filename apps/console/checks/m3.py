@@ -43,7 +43,7 @@ PROBLEMS = [
 app = {'category': 'learning', 'line': 'A phrase game to play with your Phrasebook', 'about': 'Match phrases with their meaning, alone or with a friend beside you on a YuhGo. Each round takes about two minutes.', 'uses': ['languages', 'save'], 'newUses': [], 'keeps': 'Your game progress', 'languages': ['en', 'fr'], 'lite': True, 'offline': 'partly', 'price': {'free': True},
        'address': None, 'returns': [], 'codeBytes': 184000, 'icon': {'id': 'pho_i'}, 'pictures': [{'id': 'pho_1'}], 'whatsNew': None, 'own': False, 'isUpdate': False}
 APPS = [
-    {**app, 'id': 'app_1', 'code': 'a7m2p9q1', 'kind': 'mini-app', 'name': 'PhraseQuest', 'dev': 'LinguaWorks', 'by': 'lingua.works', 'isUpdate': True, 'newUses': ['save'], 'whatsNew': 'Rounds with a friend.'},
+    {**app, 'id': 'app_1', 'code': 'a7m2p9q1', 'kind': 'mini-app', 'name': 'PhraseQuest', 'dev': 'LinguaWorks', 'by': 'lingua.works', 'isUpdate': True, 'newUses': ['save'], 'whatsNew': 'Rounds with a friend.', 'together': 'everyone'},
     {**app, 'id': 'app_2', 'code': 'a7m2p9q2', 'kind': 'connected-app', 'name': 'TutorBridge', 'dev': 'Sofia Marchetti-Oyelaran Studio for Playful Things', 'by': LONG, 'price': {'amount': 499, 'way': 'monthly', 'trialDays': 7}, 'address': 'https://tutorbridge.com/', 'returns': ['https://tutorbridge.com/sign-in/return-from-yuhshi'], 'codeBytes': None},
     {**app, 'id': 'app_3', 'code': 'a7m2p9q3', 'kind': 'mini-app', 'name': 'Culture Cards', 'dev': 'Ama Mensah', 'by': 'ama.mensah', 'own': True, 'uses': []},
 ]

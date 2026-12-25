@@ -76,7 +76,7 @@ async function built(d: T, over: Record<string, unknown> = {}): Promise<string> 
   if ((over.kind ?? 'mini-app') === 'mini-app') expect((await send(d, `/v1/store/making/apps/${id}/code`, { page: PAGE })).json()).toMatchObject({ ok: true });
   return id;
 }
-const yes = (s: T, id: string) => send(s, `/internal/v1/store/apps/${id}`, { approve: true, checks: S.checks });
+const yes = (s: T, id: string) => send(s, `/internal/v1/store/apps/${id}`, { approve: true, checks: [...S.checks, S.checkTogether] });
 async function listed(d: T, s: T, over: Record<string, unknown> = {}): Promise<string> {
   const id = await built(d, over);
   if (over.price && !(over.price as { free?: boolean }).free) await db.query("INSERT INTO market_sellers (user_id, identity_at, approved_at) VALUES ($1, now(), now()) ON CONFLICT DO NOTHING", [d.userId]);
@@ -518,5 +518,109 @@ describe('YuhStore on yuhshi.com', () => {
     expect((await open('shop/app?category=tools')).json().items).toEqual([]);
     await db.query('UPDATE store_apps SET off_at = now() WHERE id = $1', [id]);
     expect((await open(`items/app/${code}`)).statusCode).toBe(410);
+  });
+});
+
+describe('a mini app shown to everyone in a G-YuhGo (registers/store.v1.json together)', () => {
+  const room = async (host: T, ...people: T[]) => {
+    await db.query("INSERT INTO go_rooms (id, host_id, started_at) VALUES ('rom_1', $1, now())", [host.userId]);
+    for (const p of [host, ...people]) await db.query("INSERT INTO go_room_people (room_id, user_id, state, invited_at) VALUES ('rom_1', $1, 'in', now())", [p.userId]);
+  };
+  const at = '/v1/store/together/rom_1';
+  const shown = async (w: T) => (await get(w, at)).json().shown;
+  const run = async (w: T, id: string) => (await get(w, `/v1/store/apps/${id}/run`)).statusCode;
+  const seats = async () => (await db.query<{ seat: number }>('SELECT seat FROM store_shown_people ORDER BY seat')).map((x) => x.seat);
+  async function set(way: string, over: Record<string, unknown> = {}) {
+    const [d, s, ama, kofi, esi, ben] = [await maker('dev.one'), await staffer('staff.one'), await member('ama'), await member('kofi'), await member('esi'), await member('ben')];
+    const id = await listed(d, s, { together: way, ...over });
+    await send(ama, `/v1/store/apps/${id}/add`);
+    await room(kofi, ama, esi);
+    return { id, d, s, ama, kofi, esi, ben };
+  }
+
+  it('is tried as two people before it is approved, is off unless its developer says so, and only for mini apps', async () => {
+    const [d, s] = [await maker('dev.one'), await staffer('staff.one')];
+    const id = await built(d, { together: 'everyone' });
+    await send(d, `/v1/store/making/apps/${id}/send`);
+    expect((await send(s, `/internal/v1/store/apps/${id}`, { approve: true, checks: S.checks })).statusCode).toBe(422);
+    expect((await yes(s, id)).json()).toEqual({ ok: true });
+    expect((await get(d, `/v1/store/apps/${id}`)).json().app.together).toBe('everyone');
+    const plain = await built(d, { name: 'Word cards' });
+    expect((await db.query<{ together: string }>('SELECT together FROM store_apps WHERE id = $1', [plain]))[0]!.together).toBe('no');
+    expect((await send(d, '/v1/store/making/apps', { kind: 'connected-app', category: 'learning', name: 'TutorBridge', together: 'everyone' })).json()).toMatchObject({ ok: false, field: 'together' });
+  });
+
+  it('everyone in the call can join and open it, nobody else, and someone without it gets nothing of theirs into it', async () => {
+    const { id, ama, kofi, esi, ben } = await set('everyone', { price: { free: true } });
+    expect(await shown(kofi)).toBeNull();
+    expect((await send(esi, at, { app: id })).statusCode).toBe(404);
+    expect((await send(ama, at, { app: id })).json().shown).toMatchObject({ app: { id, name: 'PhraseQuest' }, by: ama.userId, seat: 1, mayStop: true });
+    // Not joined: they read who shows what, never who joined.
+    expect(await shown(esi)).toMatchObject({ seat: null, people: [], mayStop: false, needsApp: false });
+    expect(await run(esi, id)).toBe(404);
+    expect((await send(esi, `${at}/join`)).json().shown).toMatchObject({ seat: 2, people: [{ userId: ama.userId, seat: 1 }, { userId: esi.userId, seat: 2 }] });
+    expect(await run(esi, id)).toBe(200);
+    expect((await use(esi, id, 'save', { a: 1 })).ok).toBe(false);
+    expect(await db.query('SELECT 1 FROM store_installs WHERE user_id = $1', [esi.userId])).toHaveLength(0);
+    // Not in the call: as if there were no such call.
+    expect((await get(ben, at)).statusCode).toBe(404);
+    expect((await send(ben, `${at}/join`)).statusCode).toBe(404);
+    expect(await run(ben, id)).toBe(404);
+    // One at a time.
+    expect((await send(ama, at, { app: id })).statusCode).toBe(409);
+    // Only who shows it, or the host, stops it for everyone.
+    expect((await send(esi, `${at}/stop`)).statusCode).toBe(403);
+    expect((await shown(kofi)).mayStop).toBe(true);
+    expect((await send(kofi, `${at}/stop`)).json()).toEqual({ ok: true, shown: null });
+    expect(await run(esi, id)).toBe(404);
+    expect(await seats()).toEqual([]);
+  });
+
+  it('for people who have it: anyone else reads that they need it', async () => {
+    const { id, ama, esi } = await set('owners');
+    await send(ama, at, { app: id });
+    expect((await shown(esi)).needsApp).toBe(true);
+    expect((await send(esi, `${at}/join`)).statusCode).toBe(403);
+    await send(esi, `/v1/store/apps/${id}/add`);
+    expect((await shown(esi)).needsApp).toBe(false);
+    expect((await send(esi, `${at}/join`)).json().shown.seat).toBe(2);
+  });
+
+  it('refuses an app that isn’t made for it', async () => {
+    const { id, ama } = await set('no');
+    expect((await send(ama, at, { app: id })).statusCode).toBe(403);
+  });
+
+  it('a free seat is given again; it ends when the person showing it leaves, the last one closes it, the app stops or the call ends', async () => {
+    const { id, d, ama, kofi, esi } = await set('everyone');
+    const show = async () => { expect((await send(ama, at, { app: id })).statusCode).toBe(200); await send(esi, `${at}/join`); await send(kofi, `${at}/join`); };
+    await show();
+    await send(esi, `${at}/leave`);
+    expect(await seats()).toEqual([1, 3]);
+    await send(esi, `${at}/join`);
+    expect(await seats()).toEqual([1, 2, 3]);
+    // Closing their own copy leaves it on for the others; the last one ends it.
+    await send(ama, `${at}/leave`);
+    expect((await shown(esi)).seat).toBe(2);
+    await send(esi, `${at}/leave`);
+    expect((await send(kofi, `${at}/leave`)).json().shown).toBeNull();
+    await show();
+    await db.query("UPDATE go_room_people SET state = 'left' WHERE user_id = $1", [esi.userId]);
+    expect((await shown(kofi)).people).toHaveLength(2);
+    expect(await run(esi, id)).toBe(404);
+    await db.query("UPDATE go_room_people SET state = 'left' WHERE user_id = $1", [ama.userId]);
+    expect(await run(kofi, id)).toBe(404);
+    expect(await shown(kofi)).toBeNull();
+    await db.query("UPDATE go_room_people SET state = 'in'");
+    await show();
+    await db.query('UPDATE store_apps SET off_at = now() WHERE id = $1', [id]);
+    expect(await shown(kofi)).toBeNull();
+    await db.query('UPDATE store_apps SET off_at = NULL WHERE id = $1', [id]);
+    await show();
+    await db.query('UPDATE go_rooms SET ended_at = now()');
+    expect((await get(kofi, at)).statusCode).toBe(404);
+    await sweepStore(ctx());
+    expect(await db.query('SELECT 1 FROM store_shown')).toHaveLength(0);
+    void d;
   });
 });

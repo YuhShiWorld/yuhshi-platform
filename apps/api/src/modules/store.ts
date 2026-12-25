@@ -14,6 +14,7 @@ import { findMatches } from '@yuhshi/registers/find';
 import { codeLength, isCode, newCode } from '@yuhshi/registers/links';
 import { bandOf } from '@yuhshi/registers/market';
 import { appKept, appPriceIn, appPriceProblem, appScore, openKinds, readUses, safeAddress, starsOf, store as S, usesFor, type AppPrice, type AppUse } from '@yuhshi/registers/store';
+import { isTogetherWay, type TogetherWay } from '@yuhshi/registers/together';
 import { cleanRebuild, decode, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { anyHarmful, approvalStop, checksOf, HARMFUL_WORDS } from '../market/file-check';
@@ -24,6 +25,7 @@ import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { framePage, holdsFrame } from '../store/frame';
 import { teamOffers, teamsFor } from '../store/team';
+import { mayOpenShown, sweepShown } from '../store/together';
 import { pausedForReview } from './exchanges';
 import { notify } from './notifications';
 import { decidePhoto } from './photos';
@@ -37,7 +39,7 @@ const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 export const hashOf = (key: string) => createHash('sha256').update(key).digest('hex');
 export const sameHash = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
-type Live = { kind: string; category: string; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: string; price: AppPrice; family: boolean; address: string | null; returns: string[]; code_key: string | null; code_bytes: number | null; icon: string | null; pictures: string[] };
+type Live = { kind: string; category: string; name: string; line: string; about: string; uses: AppUse[]; keeps: string; languages: string[]; lite: boolean; offline: string; price: AppPrice; family: boolean; /** Showing it to everyone in a G-YuhGo; not on versions from before 2026-12-25. */ together?: TogetherWay; address: string | null; returns: string[]; code_key: string | null; code_bytes: number | null; icon: string | null; pictures: string[] };
 export type App = Live & {
   id: string; owner_id: string; code: string; whats_new: string | null; state: 'draft' | 'waiting' | 'listed' | 'declined' | 'removed'; decline_reason: string | null; live: Live | null; version: number;
   secret_hash: string | null; picked_at: string | Date | null; paused_at: string | Date | null; off_at: string | Date | null; off_reason: string | null; listed_at: string | Date | null;
@@ -46,7 +48,7 @@ export type Install = { user_id: string; app_id: string; allowed: AppUse[]; aske
 type Picture = { id: string; app_id: string; status: string; storage_key: string; sizes: string; width: number; height: number };
 type Member = { id: string; age_checked_at: string | Date | null; country: string | null; languages: string[] };
 
-const LIVE: ReadonlyArray<keyof Live> = ['kind', 'category', 'name', 'line', 'about', 'uses', 'keeps', 'languages', 'lite', 'offline', 'price', 'family', 'address', 'returns', 'code_key', 'code_bytes', 'icon', 'pictures'];
+const LIVE: ReadonlyArray<keyof Live> = ['kind', 'category', 'name', 'line', 'about', 'uses', 'keeps', 'languages', 'lite', 'offline', 'price', 'family', 'together', 'address', 'returns', 'code_key', 'code_bytes', 'icon', 'pictures'];
 const workingCopy = (a: App): Live => Object.fromEntries(LIVE.map((k) => [k, a[k]])) as unknown as Live;
 /** People see an app while it is approved, not paused or switched off, and its developer is not paused. */
 export const SHOWN = "a.live IS NOT NULL AND a.paused_at IS NULL AND a.off_at IS NULL AND a.state <> 'removed' AND NOT EXISTS (SELECT 1 FROM store_developers d WHERE d.user_id = a.owner_id AND d.paused_at IS NOT NULL)";
@@ -199,6 +201,7 @@ export async function sweepStore(ctx: AppContext): Promise<{ warned: number; end
     const file = await ctx.files.get(`${p.storage_key}in`);
     if (file && (await scanPicture(ctx, scanner, p, p.owner_id, file.bytes)) !== 'checking') out.scanned += 1;
   }
+  await sweepShown(ctx.db);
   // Businesses that closed.
   for (const t of ['org_apps', 'org_app_places']) await ctx.db.query(`DELETE FROM ${t} t WHERE NOT EXISTS (SELECT 1 FROM orgs o WHERE o.id = t.org_id)`);
   await ctx.db.query("DELETE FROM store_calls WHERE slot < $1", [ago(2).slice(0, 10)]);
@@ -332,7 +335,7 @@ export function storeModule(ctx: AppContext) {
       return reply.send({
         ok: true,
         app: {
-          ...(await cards([a], m))[0]!, about: v.about, uses: v.uses, keeps: v.keeps, languages: v.languages, offline: v.offline, bytes: v.code_bytes, family: v.family, age: L.ages[0], version: a.version, whatsNew: a.version > 1 ? a.whats_new : null,
+          ...(await cards([a], m))[0]!, about: v.about, uses: v.uses, keeps: v.keeps, languages: v.languages, offline: v.offline, bytes: v.code_bytes, family: v.family, together: v.together ?? 'no', age: L.ages[0], version: a.version, whatsNew: a.version > 1 ? a.whats_new : null,
           site: v.kind === 'connected-app' && v.address ? new URL(v.address).hostname : null, priceCountry: v.price.free || a.owner_id === m.id ? null : m.country, running: await isRunning(ctx.db, a.id), offReason: a.off_at ? a.off_reason : null,
           pictures: v.pictures.map((id) => pics.find((p) => p.id === id)).filter((p): p is Picture => !!p).map((p) => ({ id: p.id, width: p.width, height: p.height })),
           install: i ? installView(a, i) : null,
@@ -442,7 +445,7 @@ export function storeModule(ctx: AppContext) {
         teams: await Promise.all((await teamOffers(ctx.db, m.id, ctx.now())).map(async (t) => ({ id: t.id, name: t.name, items: await cards(t.apps.filter((a) => a.owner_id !== m.id && !rows.some((r) => r.app_id === a.id)), m) }))).then((x) => x.filter((t) => t.items.length)),
         items: await Promise.all(rows.map(async (i) => {
           const a = apps.find((x) => x.id === i.app_id);
-          return a ? { ...list.find((c) => c.id === a.id)!, uses: a.live!.uses, keeps: a.live!.keeps, install: installView(a, i), running: await isRunning(ctx.db, a.id), offReason: a.off_at ? a.off_reason : null } : null;
+          return a ? { ...list.find((c) => c.id === a.id)!, uses: a.live!.uses, keeps: a.live!.keeps, together: a.live!.together ?? 'no', install: installView(a, i), running: await isRunning(ctx.db, a.id), offReason: a.off_at ? a.off_reason : null } : null;
         })).then((x) => x.filter(Boolean)),
       });
     });
@@ -453,7 +456,8 @@ export function storeModule(ctx: AppContext) {
       if (!m) return reply;
       const a = await appOf(ctx.db, req.params.id);
       const i = a && (await installOf(ctx.db, m.id, a.id, ctx.now()));
-      if (!a?.live?.code_key || !i || !mayUse(a, i, ctx.now()) || !(await isRunning(ctx.db, a.id))) return fail(reply, 'notFound', 'This app can’t be opened now.');
+      // Theirs to use, or shown to everyone in the G-YuhGo they are in.
+      if (!a?.live?.code_key || !(await isRunning(ctx.db, a.id)) || !((i && mayUse(a, i, ctx.now())) || (await mayOpenShown(ctx.db, ctx.now(), m.id, a.id)))) return fail(reply, 'notFound', 'This app can’t be opened now.');
       return sendPage(reply, a.live.code_key);
     });
     async function sendPage(reply: FastifyReply, key: string) {
@@ -567,7 +571,7 @@ export function storeModule(ctx: AppContext) {
       const see = (id: string) => pics.filter((p) => p.id === id).map((p) => ({ id: p.id, status: p.status, width: p.width, height: p.height }))[0];
       const n = (await ctx.db.query<{ n: string | number }>('SELECT count(*) AS n FROM store_installs WHERE app_id = $1 AND removed_at IS NULL', [a.id]))[0]!.n;
       return {
-        id: a.id, code: a.code, kind: a.kind, category: a.category, name: a.name, line: a.line, about: a.about, uses: a.uses, keeps: a.keeps, languages: a.languages, lite: a.lite, offline: a.offline, price: a.price, family: a.family, address: a.address, returns: a.returns,
+        id: a.id, code: a.code, kind: a.kind, category: a.category, name: a.name, line: a.line, about: a.about, uses: a.uses, keeps: a.keeps, languages: a.languages, lite: a.lite, offline: a.offline, price: a.price, family: a.family, together: a.together ?? 'no', address: a.address, returns: a.returns,
         codeBytes: a.code_bytes, codeCheck: (await checksOf(ctx, [a.code_key]))(a.code_key), icon: a.icon ? (see(a.icon) ?? null) : null, pictures: a.pictures.map(see).filter(Boolean), whatsNew: a.whats_new, state: a.state, reason: a.off_at ? a.off_reason : a.decline_reason, off: Boolean(a.off_at), paused: Boolean(a.paused_at), hasLive: Boolean(a.live), version: a.version,
         running: await isRunning(ctx.db, a.id), hasSecret: Boolean(a.secret_hash), missing: missing(a), keepsOfPrice: a.price.amount ? appKept(a.price.amount) : null,
         // Private to the developer, and only from 5 people, so a number never points at one of them.
@@ -627,6 +631,10 @@ export function storeModule(ctx: AppContext) {
       }
       if (b.lite !== undefined) set.lite = b.lite === true;
       if (b.family !== undefined) set.family = b.family === true;
+      if (b.together !== undefined) {
+        if (!isTogetherWay(b.together) || (b.together !== 'no' && kind !== 'mini-app')) return { field: 'together', message: 'Choose who can join when it is shown to everyone.' };
+        set.together = b.together;
+      }
       if (b.offline !== undefined) {
         if (!L.offline.includes(String(b.offline))) return { field: 'offline', message: 'Say whether it works offline.' };
         set.offline = b.offline;
@@ -799,7 +807,7 @@ export function storeModule(ctx: AppContext) {
         return reply.send({ ok: true });
       }
       const done = Array.isArray(req.body?.checks) ? req.body.checks : [];
-      if (!S.checks.every((c) => done.includes(c))) return fail(reply, 'invalid', 'Go through every check first.', { field: 'checks' });
+      if (![...S.checks, ...(a.together && a.together !== 'no' ? [S.checkTogether] : [])].every((c) => done.includes(c))) return fail(reply, 'invalid', 'Go through every check first.', { field: 'checks' });
       if ((await ctx.db.query("SELECT 1 FROM store_pictures WHERE app_id = $1 AND status = 'checking' AND (id = $2 OR id = ANY($3))", [a.id, a.icon, a.pictures])).length) return fail(reply, 'conflict', 'A picture is still being checked. Try again in a minute.');
       const stop = await approvalStop(ctx, [a.code_key]);
       if (stop) return fail(reply, 'conflict', stop);

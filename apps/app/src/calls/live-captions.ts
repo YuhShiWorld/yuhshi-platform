@@ -100,9 +100,8 @@ type RoomLike = {
   off(ev: string, fn: (...a: unknown[]) => void): unknown;
 };
 /** A group room's caption words: data messages on their own topic, to everyone in the room. */
-export function roomLink(room: RoomLike | null, dataReceived: string): CaptionLink | null {
+export function roomLink(room: RoomLike | null, dataReceived: string, /** Another kind of small message has a topic of its own (mini apps shown to everyone). */ topic: string = C.topic): CaptionLink | null {
   if (!room) return null;
-  const topic = C.topic;
   return {
     send: (raw) => void room.localParticipant.publishData(new TextEncoder().encode(raw), { reliable: true, topic }).catch(() => undefined),
     listen: (fn) => {

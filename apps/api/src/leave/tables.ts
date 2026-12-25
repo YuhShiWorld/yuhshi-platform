@@ -145,7 +145,7 @@ export const plans: Record<string, Plan> = {
   // Joined after M1 wrote this list (M, 2026-12-24): YuhDrop's recording, YuhStore, YuhWork, the Console's switches and payments desk.
   // YuhStore: the developer's own apps, and what each person has and lets an app use (M3's own wording, m3-leave-tables.patch).
   store_developers: del('user_id'), store_apps: special('owner_id', 'Switched off and emptied where someone has it; otherwise deleted.', { others: ['checked_by'], files: ['code_key', 'live'] }), store_pictures: { what: 'none', why: 'Goes with its app.', files: ['storage_key'] },
-  store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts an app’s requests for a day.' }),
+  store_installs: del('user_id'), store_saves: del('user_id'), store_reviews: del('user_id'), store_keys: del('user_id', { notGiven: SECRET }), store_calls: del('user_id', { notGiven: 'Counts an app’s requests for a day.' }), store_shown: del('by_id', { notGiven: 'Only which app is shown in a G-YuhGo, while it is.' }), store_shown_people: del('user_id', { notGiven: 'Only that you joined an app shown in a G-YuhGo, while it is.' }),
   shop_translations: del('owner_id', { notGiven: 'Made by YuhShi from the person’s own words, which are given.' }),
   org_apps: none('Which apps a business chose for its team; no person.'), org_app_places: none('How many places a business paid for; no person.'),
   // YuhWork: the other person keeps the work, its messages and what was handed over.

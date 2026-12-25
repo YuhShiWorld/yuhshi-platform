@@ -301,7 +301,7 @@ function ReviewSheet({ app, reply, open, onClose, onDone }: { app: AppView; repl
   );
 }
 
-function ReportSheet({ open, title, onClose, onSend }: { open: boolean; title: string; onClose: () => void; onSend: (reason: ReasonId) => void }) {
+export function ReportSheet({ open, title, onClose, onSend }: { open: boolean; title: string; onClose: () => void; onSend: (reason: ReasonId) => void }) {
   const { w } = useApp();
   const [reason, setReason] = useState<ReasonId | null>(null);
   useEffect(() => void (open && setReason(null)), [open]);

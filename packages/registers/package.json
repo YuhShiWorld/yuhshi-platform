@@ -38,6 +38,7 @@
     "./video": "./src/video.ts",
     "./market": "./src/market.ts",
     "./store": "./src/store.ts",
+    "./together": "./src/together.ts",
     "./work": "./src/work.ts",
     "./platforms": "./src/platforms.ts",
     "./topics": "./src/topics.ts",

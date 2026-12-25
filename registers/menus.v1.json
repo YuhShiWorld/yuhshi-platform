@@ -716,6 +716,11 @@
    "reason": "scale"
   },
   {
+   "id": "store-edit-together",
+   "where": "app: screens/StoreMake.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "store-edit-trial",
    "where": "app: screens/StoreMake.tsx",
    "reason": "amounts"
