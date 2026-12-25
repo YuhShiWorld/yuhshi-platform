@@ -192,7 +192,7 @@ export function SurveyEdit({ nav, kind = 'survey' }: { nav: Navigate; /** A user
           ))}
           {f.questions.length < S.questionsMax ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{test && f.questions.filter((q) => q.kind === 'task').length < R.test.tasksMax ? <Button size="sm" variant="secondary" icon="add" label={w.t('tst.addTask')} onPress={() => set({ questions: [...f.questions, { ...TASK }] })} testID="survey-add-task" /> : null}<Button size="sm" variant="secondary" icon="add" label={w.t('ins.addQuestion')} onPress={() => set({ questions: [...f.questions, { ...EMPTY }] })} testID="survey-add" /></View> : null}
           <Text variant="heading.section" accessibilityRole="header">{w.t('ins.whoTitle')}</Text>
-          <Many label={w.t('camp.f.countries')} all={w.t('camp.everyCountry')} value={f.countries} onChange={(countries) => set({ countries })} options={placeOptions(w, w.lang)} search={w.t('country.search')} testID="survey-countries" />
+          <Many label={w.t('ins.f.where')} all={w.t('camp.everyCountry')} value={f.countries} onChange={(countries) => set({ countries })} options={placeOptions(w, w.lang)} search={w.t('country.search')} testID="survey-countries" />
           <TextField label={w.t('ins.f.people')} hint={w.t('ins.f.peopleHint', { low: w.number(S.people.min), high: w.number(S.people.max) })} value={f.people} onChangeText={(p) => set({ people: p })} keyboardType="number-pad" maxLength={4} {...err('people')} testID="survey-people" />
           <View style={{ gap: space.sm }}>
             {label('ins.f.minutes')}
