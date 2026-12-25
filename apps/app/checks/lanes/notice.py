@@ -18,6 +18,7 @@ STATES += [(P + 'stopped', '/notifications', True, P + 'stopped')]
 STATES += [(P + 'kindly' + n, '/settings/safety', True, P + 'kindly' + n) for n in ('', '-empty', '-problem', '-key', '-lost')]
 STATES += [(P + 'kindly-chat', '/chat', True, P + 'kindly-chat')]
 STATES += [(P + 'discreet' + n, '/settings/safety', True, P + 'discreet' + n) for n in ('', '-offline')]
+STATES += [(P + 'cause' + n, '/notifications', True, P + 'cause' + n) for n in ('', '-sheet', '-calls', '-back')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -56,6 +57,12 @@ def answer(api, method, path, req):
             say = lambda en, a: a if ar else en
             date = lambda i, kind, h, title, o: {'id': f'{kind}|x{i}|{i}', 'kind': kind, 'subject': f'x{i}', 'at': ago(-h), 'starts': ago(-h - 1), 'title': title, 'open': o}
             return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})]}
+    if path == '/v1/notifications' and setup.startswith(P + 'cause'):
+        part, over = ('calls' if setup.endswith('-calls') else 'paying'), setup.endswith('-back')
+        amara = {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}
+        n = lambda i, kind, link=None, person=None, **more: {'id': f'ntf_c{i}', 'kind': kind, 'subject': f's{i}', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None, **more}
+        waits = [n(5, 'pub-live', {'pubId': 'pub_1'}, amara), n(6, 'class-live', {}, amara)] if part == 'calls' else [n(2, 'renew-failed'), n(3, 'payout-stopped')]
+        return 200, {'ok': True, 'unread': 1, 'items': [n(1, 'service-trouble', {'part': part, **({'back': '2026-12-25T09:30:00.000Z', 'needs': True} if over else {})}, held=[] if over else waits), *(waits if over else []), n(4, 'chat', {'chatWith': 'usr_n2'}, amara)]}
     if path == '/v1/me/kindly':
         if setup.endswith('-lost'):
             return 503, {'ok': False}
@@ -134,6 +141,11 @@ def prepare(page, setup):
                 tid('fix-notSeen-windows').scroll_into_view_if_needed()
             if n == 'health-held':
                 tid('health-saving').wait_for()
+    elif n.startswith('cause'):
+        tid('note-ntf_c1').wait_for()
+        if n != 'cause':
+            tid('note-ntf_c1').click()
+            tid('trouble').first.wait_for()
     elif n == 'kindly-chat':
         page.locator('[data-testid^=chat-row-], [data-testid^=chat-usr_]').first.click()
         tid('chat-person-more').click()
