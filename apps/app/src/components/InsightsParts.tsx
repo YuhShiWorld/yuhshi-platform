@@ -1,7 +1,7 @@
 /** YuhInsights' own parts (approved boards, 2026-12-08): the four numbers, orders over time, by country, a survey question's answers, and who a report is shared with. */
 import { useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
-import { insights as R, type Question, type Total } from '@yuhshi/registers/insights';
+import { taskAnswers, insights as R, type Question, type Total } from '@yuhshi/registers/insights';
 import { borderWidth, iconSize, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, Card, Flag, IconButton, Row, Text, threadHue, useSpacing, useTheme } from '@yuhshi/ui';
 import { dayWords } from '../ads';
@@ -163,7 +163,7 @@ export function Answers({ question: q, total: t, lang, onReport }: { question: Q
   const { colors } = useTheme();
   const [all, setAll] = useState(false);
   const big = useLittleRoom();
-  const names = q.kind === 'scale' ? t.counts.map((_, i) => w.number(i + 1)) : q.options;
+  const names = q.kind === 'scale' ? t.counts.map((_, i) => w.number(i + 1)) : q.kind === 'task' ? taskAnswers.map((a) => w.t(`tst.a.${a}`)) : q.options;
   const percent = (n: number) => w.t('ins.percent', { n: w.number(t.answered ? Math.round((n / t.answered) * 100) : 0) });
   const people = (n: number) => w.tn('ins.peopleN', n, { count: w.number(n) });
   const shown = all ? t.words : t.words.slice(0, 5);

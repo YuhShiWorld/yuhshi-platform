@@ -24,6 +24,9 @@ CHECK = open(os.path.join(HERE, '..', '..', 'app', 'checks', 'l20.py')).read().s
 
 WHO = {'k7fq2m9x': {'name': 'Amara Ngozi Adaeze Okafor-Eze', 'programme': 'affiliate', 'percent': 25}, 'r4tw8hzn': {'name': 'Kwame and Partners Communications Agency', 'programme': 'reseller', 'percent': 20}}
 
+CERTS = {'k7fq2m9xabcd': {'kind': 'course', 'name': 'Amara Ngozi Adaeze Okafor-Eze', 'title': 'Everyday Twi: greetings, the market, and asking an elder for the way', 'teacherName': 'Kofi Boateng', 'language': None, 'hours': None, 'lessons': 14, 'seconds': 13320, 'finishedAt': '2026-12-20T10:00:00.000Z', 'madeAt': '2026-12-21T10:00:00.000Z'},
+         'r4tw8hznabcd': {'kind': 'language', 'name': 'سارة العلمي', 'title': None, 'teacherName': None, 'language': 'sw', 'hours': 20, 'lessons': 63, 'seconds': 72000, 'finishedAt': '2026-12-20T10:00:00.000Z', 'madeAt': '2026-12-21T10:00:00.000Z'}}
+
 
 class Api(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -35,6 +38,8 @@ class Api(BaseHTTPRequestHandler):
         code = path.removeprefix('partners/')
         if code in WHO:
             return self.say(200, {'ok': True, 'partner': WHO[code]})
+        if path.removeprefix('certificates/') in CERTS:
+            return self.say(200, {'ok': True, 'certificate': CERTS[path.removeprefix('certificates/')]})
         self.say(404, {'ok': False, 'code': 'notFound'})
 
     def say(self, status, body, kind='application/json'):
@@ -46,7 +51,8 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'about': '/partners', 'developers': '/developers', 'api': '/developers/api', 'affiliate': '/partner/k7fq2m9x', 'reseller': '/partner/r4tw8hzn', 'gone': '/partner/zzzz2222'}
+PAGES = {'about': '/partners', 'developers': '/developers', 'api': '/developers/api', 'affiliate': '/partner/k7fq2m9x', 'reseller': '/partner/r4tw8hzn', 'gone': '/partner/zzzz2222',
+         'certificates': '/certificates', 'cert-course': '/certificate/k7fq2m9xabcd', 'cert-language': '/certificate/r4tw8hznabcd', 'cert-gone': '/certificate/zzzz2222abcd', 'extras': '/pricing/extras'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -79,7 +85,7 @@ try:
                     d.evaluate('(x) => { x.open = true; }')
                 problems = pg.evaluate(CHECK)
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name not in ('about', 'developers', 'api')):
+                if ('noindex' in robots) != (name not in ('about', 'developers', 'api', 'certificates', 'extras')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:

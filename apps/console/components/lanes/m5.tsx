@@ -8,6 +8,7 @@ import { PaymentsView } from '../PaymentsView';
 import { PayoutsView } from '../PayoutsView';
 import { ShopsView } from '../ShopsView';
 import { SurveysView } from '../SurveysView';
+import { TalentView } from '../TalentView';
 import { SwitchesView } from '../SwitchesView';
 import { YuhdevView } from '../YuhdevView';
 import { YuhpartnersView } from '../YuhpartnersView';
@@ -21,6 +22,7 @@ export const m5: LaneTab[] = [
   { id: 'm5-dev', label: 'YuhDev', role: 'content', area: 'Content', show: (announce) => <YuhdevView announce={announce} /> },
   { id: 'm5-partners', label: 'YuhPartners', role: 'content', area: 'Content', show: (announce) => <YuhpartnersView announce={announce} /> },
   { id: 'm5-surveys', label: 'YuhSurvey', role: 'content', area: 'Content', show: (announce) => <SurveysView announce={announce} /> },
+  { id: 'm5-talent', label: 'Projects', role: 'content', area: 'Content', show: (announce) => <TalentView announce={announce} /> },
   { id: 'm5-claims', label: 'Bank claims', role: 'connections', area: 'Connections', show: (announce) => <BankClaimsView announce={announce} /> },
   { id: 'm5-payments', label: 'Payments', role: 'connections', area: 'Connections', show: (announce) => <PaymentsView announce={announce} /> },
   { id: 'm5-payouts', label: 'Payouts', role: 'connections', area: 'Connections', show: (announce) => <PayoutsView announce={announce} /> },

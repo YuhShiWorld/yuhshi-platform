@@ -2,12 +2,14 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
-import { insights as R, minutesFor, payPerHour, surveyFee, surveyFeePercent, surveyPay, type Question, type QuestionKind } from '@yuhshi/registers/insights';
-import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, IconButton, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { insights as R, minutesFor, payPerHour, surveyFee, surveyFeePercent, surveyPay, type Question, type QuestionKind, type SurveyKind } from '@yuhshi/registers/insights';
+import { parts, radius, space } from '@yuhshi/tokens';
+import { Banner, Button, Card, Check, Choice, IconButton, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { usd } from '../ads';
 import type { ApiResult } from '../api';
 import { AppSheet } from '../components/AppSheet';
+import { PictureImage } from '../components/Still';
+import { pickPreviewPicture } from '../market-upload';
 import { Padded, Page } from '../components/Chrome';
 import { useApp } from '../context';
 import { chosenSurvey, insightsOrg, insightsProblem, keepSurvey, openInsights, openResults, type InsightsHome, type SurveyDraft } from '../insights';
@@ -19,19 +21,23 @@ import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
 
 const S = R.survey;
-type Fields = { title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; hour: string; people: string; openDays: number; registered: string };
+type Fields = { address: string; title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; hour: string; people: string; openDays: number; registered: string };
 const EMPTY: Question = { ask: '', kind: 'one', options: ['', ''], skip: false };
-const fresh = (w: Words): Fields => ({ title: '', purpose: '', lang: w.lang, countries: [], questions: [{ ...EMPTY }], minutes: 1, hour: plain(w, payPerHour.recommended), people: '100', openDays: 14, registered: '' });
+const TASK: Question = { ask: '', kind: 'task', options: [], skip: false };
+const fresh = (w: Words): Fields => ({ address: '', title: '', purpose: '', lang: w.lang, countries: [], questions: [{ ...EMPTY }], minutes: 1, hour: plain(w, payPerHour.recommended), people: '100', openDays: 14, registered: '' });
 const chosen = (k: QuestionKind) => k === 'one' || k === 'several';
-const from = (w: Words, s: SurveyDraft): Fields => ({ title: s.title, purpose: s.purpose, lang: s.lang, countries: s.countries, questions: s.questions.length ? s.questions.map((q) => (chosen(q.kind) ? { ...q, options: [...q.options, ...['', ''].slice(Math.min(2, q.options.length))] } : q)) : [{ ...EMPTY }], minutes: s.minutes, hour: plain(w, s.hourCents), people: String(s.people), openDays: s.openDays, registered: s.registered });
+const from = (w: Words, s: SurveyDraft): Fields => ({ address: s.address ?? '', title: s.title, purpose: s.purpose, lang: s.lang, countries: s.countries, questions: s.questions.length ? s.questions.map((q) => (chosen(q.kind) ? { ...q, options: [...q.options, ...['', ''].slice(Math.min(2, q.options.length))] } : q)) : [{ ...(s.kind === 'test' ? TASK : EMPTY) }], minutes: s.minutes, hour: plain(w, s.hourCents), people: String(s.people), openDays: s.openDays, registered: s.registered });
 
-export function SurveyEdit({ nav }: { nav: Navigate }) {
+export function SurveyEdit({ nav, kind = 'survey' }: { nav: Navigate; /** A user test: the same page, with something to try and tasks. */ kind?: SurveyKind }) {
   const { w, session, snap } = useApp();
+  const { colors } = useTheme();
+  const test = kind === 'test';
+  const screen = test ? 'screen-business.test' : 'screen-insights.edit';
   const org = insightsOrg();
   const [s, setSurvey] = useState<SurveyDraft | null>(null);
   const [low, setLow] = useState<{ may: boolean } | null>(null);
   const [loading, setLoading] = useState(chosenSurvey() !== null);
-  const [f, setF] = useState<Fields>(() => fresh(w));
+  const [f, setF] = useState<Fields>(() => (test ? { ...fresh(w), questions: [{ ...TASK }] } : fresh(w)));
   const [problem, setProblem] = useState<{ field?: string | undefined; message: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -57,16 +63,16 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
     // Once, for the survey that was opened.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
-  if (loading || !org || (chosenSurvey() && !s)) return <Page testID="screen-insights.edit"><Padded>{loading ? <Skeleton shape="record" /> : <Banner tone="info" icon="offline" message={problem?.message ?? w.t('ins.gone')} action={{ label: 'YuhInsights', onPress: () => openInsights(nav, null) }} testID="survey-gone" />}</Padded></Page>;
+  if (loading || !org || (chosenSurvey() && !s)) return <Page testID={screen}><Padded>{loading ? <Skeleton shape="record" /> : <Banner tone="info" icon="offline" message={problem?.message ?? w.t('ins.gone')} action={{ label: 'YuhInsights', onPress: () => openInsights(nav, null) }} testID="survey-gone" />}</Padded></Page>;
   // Once it is open nothing in it can change: this page only leads to its answers.
   if (s && (s.state === 'open' || s.state === 'closed'))
     return (
-      <Page testID="screen-insights.edit">
+      <Page testID={screen}>
         <Padded>
           <Card testID="survey-state">
             <View style={{ gap: space.sm }}>
               <Text variant="heading.card" accessibilityRole="header">{isolate(s.title)}</Text>
-              <Text variant="body.primary">{`${w.t(`ins.state.${s.state}`)}. ${w.t('ins.opened')}`}</Text>
+              <Text variant="body.primary">{`${w.t(`ins.state.${s.state}`)}. ${w.t(test ? 'tst.opened' : 'ins.opened')}`}</Text>
               <View style={{ alignItems: 'flex-start' }}><Button label={w.t('ins.seeResults')} onPress={() => openResults(nav, s.id)} testID="survey-results" /></View>
             </View>
           </Card>
@@ -87,12 +93,19 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
   const each = pay + surveyFee(pay, percent);
   const save = async (): Promise<SurveyDraft | null> => {
     if (hour === null) return setProblem({ field: 'hourCents', message: w.t('market.notAPrice') }), null;
-    const body = { title: f.title, purpose: f.purpose, lang: f.lang, countries: f.countries, questions: f.questions.map((q) => ({ ...q, options: chosen(q.kind) ? q.options.filter((o) => o.trim()) : [] })), minutes, hourCents: hour, people, openDays: f.openDays, registered: f.registered };
+    const body = { ...(test ? { kind, address: f.address } : {}), title: f.title, purpose: f.purpose, lang: f.lang, countries: f.countries, questions: f.questions.map((q) => ({ ...q, options: chosen(q.kind) ? q.options.filter((o) => o.trim()) : [] })), minutes, hourCents: hour, people, openDays: f.openDays, registered: f.registered };
     return took(s ? await session.api.put<{ survey: SurveyDraft }>(`/v1/surveys/${s.id}`, body) : await session.api.post<{ survey: SurveyDraft }>('/v1/surveys', { org, ...body }));
   };
   const run = (what: string, go: () => Promise<unknown>) => {
     setBusy(what);
     void go().finally(() => setBusy(null));
+  };
+  const addPicture = async () => {
+    const mine = await save();
+    const p = mine && (await pickPreviewPicture());
+    if (!mine || !p) return;
+    if (typeof p === 'string') return setProblem({ field: 'pictures', message: w.t(p === 'small' ? 'market.pictureSmall' : 'market.pictureUnreadable') });
+    took(await session.api.post<{ survey: SurveyDraft }>(`/v1/surveys/${mine.id}/pictures`, p));
   };
   const question = (i: number, x: Partial<Question>) => set({ questions: f.questions.map((q, n) => (n === i ? { ...q, ...x } : q)) });
   const move = (i: number, by: number) => {
@@ -102,10 +115,10 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
   };
   const label = (k: WordKey) => <Text variant="label.control" aria-hidden>{w.t(k)}</Text>;
   const offline = snap.connection === 'offline';
-  const known = ['title', 'purpose', 'hourCents', 'people', 'questions'];
+  const known = ['title', 'purpose', 'hourCents', 'people', 'questions', ...(test ? ['address', 'pictures', 'try'] : [])];
   const state = s?.state ?? null;
   return (
-    <Page key={state ?? 'new'} testID="screen-insights.edit">
+    <Page key={state ?? 'new'} testID={screen}>
       <Padded>
         <View style={{ gap: space.lg, paddingTop: space.sm }}>
           {s && state ? (
@@ -127,13 +140,33 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
             {label('ins.f.lang')}
             <Choice flush label={w.t('ins.f.lang')} layout="menu" value={f.lang} onChange={(lang) => set({ lang })} first={[w.lang]} options={languageOptions(w.lang)} search={{ label: w.t('ins.f.lang'), empty: (query) => w.t('country.noResults', { query }) }} testID="survey-lang" />
           </View>
-          <Text variant="heading.section" accessibilityRole="header">{w.t('ins.questions')}</Text>
+          {test ? (
+            <>
+              <Text variant="heading.section" accessibilityRole="header">{w.t('tst.tryTitle')}</Text>
+              <Text variant="body.secondary" tone="secondary">{w.t('tst.tryHint')}</Text>
+              {problem?.field === 'try' || problem?.field === 'pictures' ? <Banner tone="warning" icon="failed" message={problem.message} testID="survey-problem-try" /> : null}
+              <TextField label={w.t('tst.f.address')} hint={w.t('tst.f.addressHint')} value={f.address} onChangeText={(address) => set({ address })} keyboardType="url" autoCapitalize="none" autoCorrect={false} maxLength={R.test.addressMax} {...err('address')} testID="survey-address" />
+              {s?.pictures.length ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+                  {s.pictures.map((p, i) => (
+                    <View key={p.id} style={{ width: parts.talent.thumb, gap: space.xs }}>
+                      <View accessible accessibilityRole="image" accessibilityLabel={w.t('work.example', { n: w.number(i + 1), total: w.number(s.pictures.length) })} style={{ aspectRatio: p.width / p.height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.background.secondary }}><PictureImage path={`/v1/surveys/${s.id}/pictures/${p.id}?w=320`} /></View>
+                      {p.status === 'shown' ? null : <Text variant="meta.footnote" tone="secondary">{w.t('thumbnail.checking')}</Text>}
+                      <Button size="sm" variant="secondary" label={w.t('common.remove')} accessibilityLabel={w.t('market.removePicture', { n: w.number(i + 1) })} disabled={busy !== null} onPress={() => run('drop', async () => void took(await session.api.del<{ survey: SurveyDraft }>(`/v1/surveys/${s.id}/pictures/${p.id}`)))} testID={`survey-picture-${i}-remove`} />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {(s?.pictures.length ?? 0) < R.test.picturesMax ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || offline} onPress={() => run('picture', addPicture)} testID="survey-add-picture" /></View> : null}
+            </>
+          ) : null}
+          <Text variant="heading.section" accessibilityRole="header">{w.t(test ? 'tst.steps' : 'ins.questions')}</Text>
           {problem?.field === 'questions' ? <Banner tone="warning" icon="failed" message={problem.message} testID="survey-problem-questions" /> : null}
           {f.questions.map((q, i) => (
             <Card key={i} testID={`survey-q-${i}`}>
               <View style={{ gap: space.md }}>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.xs }}>
-                  <Text variant="heading.card" accessibilityRole="header">{w.t('ins.questionN', { n: w.number(i + 1) })}</Text>
+                  <Text variant="heading.card" accessibilityRole="header">{w.t(test ? 'tst.stepN' : 'ins.questionN', { n: w.number(i + 1) })}</Text>
                   {f.questions.length > 1 ? (
                     <View style={{ flexDirection: 'row' }}>
                       {i ? <IconButton icon="collapse" accessibilityLabel={w.t('ins.moveUp', { n: w.number(i + 1) })} onPress={() => move(i, -1)} testID={`survey-q-${i}-up`} /> : null}
@@ -142,24 +175,24 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
                     </View>
                   ) : null}
                 </View>
-                <TextField label={w.t('ins.f.ask')} value={q.ask} onChangeText={(ask) => question(i, { ask })} maxLength={S.askMax} multiline testID={`survey-q-${i}-ask`} />
+                <TextField label={w.t(q.kind === 'task' ? 'tst.f.task' : 'ins.f.ask')} {...(q.kind === 'task' ? { hint: w.t('tst.f.taskHint') } : {})} value={q.ask} onChangeText={(ask) => question(i, { ask })} maxLength={S.askMax} multiline testID={`survey-q-${i}-ask`} />
                 <View style={{ gap: space.sm }}>
                   {label('ins.f.kind')}
-                  <Choice<QuestionKind> flush label={w.t('ins.f.kind')} layout="menu" value={q.kind} onChange={(kind) => question(i, { kind, options: chosen(kind) && !q.options.length ? ['', ''] : q.options })} options={(S.kinds as QuestionKind[]).map((k) => ({ value: k, label: w.t(`ins.kind.${k}`) }))} testID={`survey-q-${i}-kind`} />
+                  <Choice<QuestionKind> flush label={w.t('ins.f.kind')} layout="menu" value={q.kind} onChange={(kind) => question(i, { kind, options: chosen(kind) && !q.options.length ? ['', ''] : q.options })} options={[...(test ? [{ value: 'task' as const, label: w.t('tst.kindTask') }] : []), ...(S.kinds as Array<Exclude<QuestionKind, 'task'>>).map((k) => ({ value: k, label: w.t(`ins.kind.${k}`) }))]} testID={`survey-q-${i}-kind`} />
                 </View>
                 {chosen(q.kind) ? (
                   <View style={{ gap: space.sm }}>
                     {q.options.map((o, n) => <TextField key={n} label={w.t('ins.optionN', { n: w.number(n + 1) })} value={o} onChangeText={(v) => question(i, { options: q.options.map((x, k) => (k === n ? v : x)) })} maxLength={S.optionMax} testID={`survey-q-${i}-option-${n}`} />)}
                     {q.options.length < S.optionsMax ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="add" label={w.t('ins.addOption')} onPress={() => question(i, { options: [...q.options, ''] })} testID={`survey-q-${i}-more`} /></View> : null}
                   </View>
-                ) : <Text variant="meta.footnote" tone="secondary">{w.t(q.kind === 'scale' ? 'ins.scaleHint' : 'ins.wordsHint', { n: w.number(q.kind === 'scale' ? S.scale : S.wordsMax) })}</Text>}
+                ) : q.kind === 'task' ? <Text variant="meta.footnote" tone="secondary">{w.t('tst.taskSaid')}</Text> : <Text variant="meta.footnote" tone="secondary">{w.t(q.kind === 'scale' ? 'ins.scaleHint' : 'ins.wordsHint', { n: w.number(q.kind === 'scale' ? S.scale : S.wordsMax) })}</Text>}
                 <Check flush label={w.t('ins.maySkip')} checked={q.skip} onChange={(skip) => question(i, { skip })} testID={`survey-q-${i}-skip`} />
               </View>
             </Card>
           ))}
-          {f.questions.length < S.questionsMax ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ins.addQuestion')} onPress={() => set({ questions: [...f.questions, { ...EMPTY }] })} testID="survey-add" /></View> : null}
+          {f.questions.length < S.questionsMax ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{test && f.questions.filter((q) => q.kind === 'task').length < R.test.tasksMax ? <Button size="sm" variant="secondary" icon="add" label={w.t('tst.addTask')} onPress={() => set({ questions: [...f.questions, { ...TASK }] })} testID="survey-add-task" /> : null}<Button size="sm" variant="secondary" icon="add" label={w.t('ins.addQuestion')} onPress={() => set({ questions: [...f.questions, { ...EMPTY }] })} testID="survey-add" /></View> : null}
           <Text variant="heading.section" accessibilityRole="header">{w.t('ins.whoTitle')}</Text>
-          <Many label={w.t('camp.f.countries')} all={w.t('camp.everyCountry')} value={f.countries} onChange={(countries) => set({ countries })} options={placeOptions(w, w.lang)} search={w.t('country.search')} testID="survey-countries" />
+          <Many label={w.t('ins.f.where')} all={w.t('camp.everyCountry')} value={f.countries} onChange={(countries) => set({ countries })} options={placeOptions(w, w.lang)} search={w.t('country.search')} testID="survey-countries" />
           <TextField label={w.t('ins.f.people')} hint={w.t('ins.f.peopleHint', { low: w.number(S.people.min), high: w.number(S.people.max) })} value={f.people} onChangeText={(p) => set({ people: p })} keyboardType="number-pad" maxLength={4} {...err('people')} testID="survey-people" />
           <View style={{ gap: space.sm }}>
             {label('ins.f.minutes')}
@@ -192,15 +225,15 @@ export function SurveyEdit({ nav }: { nav: Navigate }) {
               if (x) took(await session.api.post<{ survey: SurveyDraft }>(`/v1/surveys/${x.id}/send`, {}));
             })} testID="survey-send" />}
             <Button fullWidth variant="secondary" label={w.t(state === 'team' ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} disabled={offline} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="survey-save" />
-            <Text variant="meta.footnote" tone="secondary">{w.t('ins.never')}</Text>
+            <Text variant="meta.footnote" tone="secondary">{w.t(test ? 'tst.never' : 'ins.never')}</Text>
           </View>
-          {s ? <Row icon="delete" danger action title={w.t('ins.deleteSurvey')} onPress={() => setSure(true)} testID="survey-delete" /> : null}
+          {s ? <Row icon="delete" danger action title={w.t(test ? 'tst.delete' : 'ins.deleteSurvey')} onPress={() => setSure(true)} testID="survey-delete" /> : null}
         </View>
       </Padded>
-      <AppSheet open={sure} title={w.t('ins.deleteSurvey')} onClose={() => setSure(false)} testID="survey-delete-sheet">
+      <AppSheet open={sure} title={w.t(test ? 'tst.delete' : 'ins.deleteSurvey')} onClose={() => setSure(false)} testID="survey-delete-sheet">
         <View style={{ gap: space.md }}>
           <Text variant="body.primary">{w.t('ins.deleteSurveySure')}</Text>
-          <Button fullWidth variant="destructive" label={w.t('ins.deleteSurvey')} loading={busy === 'delete'} onPress={() => run('delete', async () => {
+          <Button fullWidth variant="destructive" label={w.t(test ? 'tst.delete' : 'ins.deleteSurvey')} loading={busy === 'delete'} onPress={() => run('delete', async () => {
             const r = await session.api.del(`/v1/surveys/${s!.id}`);
             setSure(false);
             if (r.ok) nav.back();

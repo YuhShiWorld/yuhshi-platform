@@ -45,6 +45,15 @@ export function zip(entries: Entry[], at: Date): Buffer {
 const html = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const plain = (name: string) => name.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
+/**
+ * A gift has two sides, and each sees only its own: the giver never learns what the receiver got, nor the receiver what
+ * was paid. Of a gift given together, nobody can work out who gave how much (registers/gift-circles.v1.json).
+ */
+function hideOtherSide(kept: Record<string, unknown>, row: Record<string, unknown>, me: string): void {
+  const hidden = row.giver_id === me ? ['received', 'arrives', 'cash_minor', 'cash_status', 'ready_at', 'released_at', 'payout_id'] : ['from_spending', 'from_cashable', 'value_minor', 'lot_id', 'paid_with', ...(row.circle_id ? ['received', 'cash_minor', 'arrives'] : [])];
+  for (const c of hidden) delete kept[c];
+}
+
 /** Everything about one person, by table. Other people's ids become their username, or "Deleted account". */
 export async function gather(db: Db, me: string): Promise<Record<string, Array<Record<string, unknown>>>> {
   const out: Record<string, Array<Record<string, unknown>>> = {};
@@ -55,6 +64,7 @@ export async function gather(db: Db, me: string): Promise<Record<string, Array<R
     const who = t === 'reports' ? ['reporter_id'] : t === 'cases' ? ['filed_by'] : t === 'blocks' ? ['blocker_id'] : t === 'keep_up' || t === 'keep_up_settings' || t === 'keep_in_touch' || t === 'notifications' || t === 'recovery_friends' || t === 'yarn_pauses' ? ['user_id'] : p.who;
     const rows = await db.query<Record<string, unknown>>(`SELECT * FROM ${t} WHERE ${who.map((c) => `${c} = $1`).join(' OR ')}`, [me]);
     const kept = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([c, v]) => v !== null && !NEVER_GIVEN.test(c) && !(p.others ?? []).includes(c) && !(p.files ?? []).includes(c))));
+    if (t === 'gifts_given') for (const [i, r] of rows.entries()) hideOtherSide(kept[i]!, r, me);
     if (!kept.length) continue;
     out[t] = kept;
     for (const id of JSON.stringify(kept).match(/usr_[0-9A-Z]{26}/g) ?? []) ids.add(id);

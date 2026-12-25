@@ -11,19 +11,20 @@ import { breakable } from './CasesView';
  * answers that need a person. Whose answers they are is never shown, and nobody decides about a business they are in.
  */
 type Item = {
-  id: string; at: string; state: 'team' | 'open'; business: string; businessKind: string; businessCountry: string | null; lowFee: boolean; registered: string; maker: string | null; title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; payCents: number; hourCents: number; people: number; sentAt: string | null;
+  id: string; kind: 'survey' | 'test'; address: string | null; pictures: Array<{ id: string; status: string; width: number; height: number }>; at: string; state: 'team' | 'open'; business: string; businessKind: string; businessCountry: string | null; lowFee: boolean; registered: string; maker: string | null; title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; payCents: number; hourCents: number; people: number; sentAt: string | null;
   flags: string[]; reports: Array<{ reason: string; note: string | null }>; canAct: boolean;
 };
 type AnswerSet = { id: string; title: string; business: string; state: 'look' | 'appealed'; signs: string[]; seconds: number; minutes: number; payCents: number; reason: string | null; appeal: string | null; answers: Array<{ ask: string; said: string | null }>; canAct: boolean };
 type Loaded = { items: Item[]; answers: AnswerSet[]; reasons: string[]; refuse: string[]; steps: Array<{ id: string; did: keyof typeof DID; reason: string | null; note: string | null; by: string | null; at: string }> };
 const DID = { approve: 'Survey approved', decline: 'Survey declined', stop: 'Survey stopped', pay: 'Answers paid', refuse: 'Answers refused' } as const;
-const FLAG: Record<string, string> = { identity: 'a question may ask who or where someone is', sensitive: 'health, sex, politics or religion' };
+const FLAG: Record<string, string> = { unsafe: 'a task may ask people to sign in, pay, install something or say who they are', identity: 'a question may ask who or where someone is', sensitive: 'health, sex, politics or religion' };
 const SIGN: Record<string, string> = { fast: 'Sent much faster than the questions can be read', same: 'The same answer to every question', reported: 'The business asked us to look' };
 const REASON: Record<string, string> = {
+  unsafe: 'Asks people to sign in, pay, install something or say who they are',
   identity: 'Asks who or where someone is', sensitive: 'Health, sex, politics or religion', misleading: 'What it is for isn’t clear or true', length: 'Takes longer than it says', unclear: 'Questions are hard to understand', words: 'Breaks Kind Words',
   notRead: 'The questions weren’t read', nonsense: 'The words don’t answer the questions', unkind: 'Breaks Kind Words in the answers',
 };
-const KIND: Record<string, string> = { one: 'choose one', several: 'choose several', scale: '1 to 5', words: 'their own words' };
+const KIND: Record<string, string> = { one: 'choose one', several: 'choose several', scale: '1 to 5', words: 'their own words', task: 'a task to do' };
 const usd = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -47,7 +48,7 @@ export function SurveysView({ announce }: { announce: (words: string) => void })
     <div className="stack">
       <div className="intro">
         <h1>Surveys</h1>
-        <p className="muted">New surveys from businesses, open ones people reported, and answers that need a person. Answer within 24 hours.</p>
+        <p className="muted">New surveys and user tests from businesses, open ones people reported, and answers that need a person. Answer within 24 hours.</p>
       </div>
       {error ? (
         <div className="message attention" role="alert">
@@ -140,6 +141,7 @@ function SurveyCard({ item: i, reasons, onChange, announce }: { item: Item; reas
           {i.title}
         </h2>
         <p className="muted">
+          {i.kind === 'test' ? 'User test. ' : ''}
           {`In ${language(i.lang)}, for `}
           <strong dir="auto">{i.business}</strong>
           {i.businessCountry ? ` (${place(i.businessCountry)})` : ''}
@@ -148,6 +150,21 @@ function SurveyCard({ item: i, reasons, onChange, announce }: { item: Item; reas
         </p>
       </div>
       <p dir="auto" style={{ whiteSpace: 'pre-line' }}>{i.purpose}</p>
+      {i.address ? (
+        <p>
+          {'People try this page. Open it and go through every task first: '}
+          <a href={i.address} target="_blank" rel="noopener noreferrer nofollow" dir="ltr" className="break">
+            {i.address}
+          </a>
+        </p>
+      ) : null}
+      {i.pictures.length ? (
+        <div className="row">
+          {i.pictures.map((p, n) => (
+            <img key={p.id} src={`/internal/v1/surveys/${encodeURIComponent(i.id)}/pictures/${encodeURIComponent(p.id)}?w=1280`} alt={`Picture ${n + 1} of ${i.pictures.length} people try`} style={{ maxWidth: '100%', maxHeight: 480, objectFit: 'contain' }} />
+          ))}
+        </div>
+      ) : null}
       <ol dir="auto">
         {i.questions.map((q, n) => (
           <li key={n}>

@@ -12,6 +12,7 @@ import { dropAds } from './ads';
 import { dropDev } from './yuhdev';
 import { closeCampaigns } from './campaigns';
 import { closeSurveys } from './surveys';
+import { closeProjects } from './talent';
 import { settlePass } from './pass';
 
 const DAY = 86_400_000;
@@ -144,6 +145,7 @@ export async function closeOrg(tx: Db, orgId: string, now: Date): Promise<void> 
   await dropDev(tx, { orgId }, now);
   await closeCampaigns(tx, orgId, now);
   await closeSurveys(tx, orgId, now);
+  await closeProjects(tx, orgId, now);
   await tx.query("DELETE FROM pay_renewals WHERE kind = 'trends' AND item_id = $1", [orgId]);
   await tx.query('DELETE FROM orgs WHERE id = $1', [orgId]);
   for (const p of people) await settlePass(tx, p.user_id, now);

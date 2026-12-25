@@ -1323,4 +1323,170 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+    // Gift Circles, thank-you notes and the album of thanks (registers/gift-circles.v1.json).
+    id: 'm5_028_gift_circles',
+    sql: `
+      CREATE TABLE gift_circles (
+        id           text        PRIMARY KEY,
+        starter_id   text        NOT NULL REFERENCES users (id),
+        receiver_id  text        NOT NULL REFERENCES users (id),
+        gift_id      text        NOT NULL,
+        reason       text        NOT NULL,
+        parts        integer     NOT NULL CHECK (parts > 1),
+        state        text        NOT NULL CHECK (state IN ('open', 'given', 'ended')),
+        at           timestamptz NOT NULL,
+        ends_at      timestamptz NOT NULL,
+        done_at      timestamptz,
+        CHECK (starter_id <> receiver_id)
+      );
+      CREATE INDEX gift_circles_open ON gift_circles (ends_at) WHERE state = 'open';
+      CREATE TABLE gift_circle_people (
+        circle_id    text        NOT NULL REFERENCES gift_circles (id) ON DELETE CASCADE,
+        user_id      text        NOT NULL REFERENCES users (id),
+        state        text        NOT NULL CHECK (state IN ('asked', 'in', 'no')),
+        at           timestamptz NOT NULL,
+        in_at        timestamptz,
+        PRIMARY KEY (circle_id, user_id)
+      );
+      CREATE INDEX gift_circle_people_user ON gift_circle_people (user_id, at);
+      -- What someone put in. Only they ever see it. Paid with YuhPoints, or with money (its lot).
+      CREATE TABLE gift_circle_parts (
+        id            text        PRIMARY KEY,
+        circle_id     text        NOT NULL REFERENCES gift_circles (id) ON DELETE CASCADE,
+        user_id       text        NOT NULL REFERENCES users (id),
+        parts         integer     NOT NULL CHECK (parts > 0),
+        lot_id        text        UNIQUE REFERENCES gift_lots (order_id),
+        from_spending integer     NOT NULL DEFAULT 0,
+        from_cashable integer     NOT NULL DEFAULT 0,
+        value_minor   integer     NOT NULL DEFAULT 0,
+        state         text        NOT NULL CHECK (state IN ('in', 'given', 'back')),
+        at            timestamptz NOT NULL
+      );
+      CREATE INDEX gift_circle_parts_circle ON gift_circle_parts (circle_id);
+      ALTER TABLE gift_lots ADD COLUMN circle_id text REFERENCES gift_circles (id);
+      ALTER TABLE gifts_given ADD COLUMN circle_id text REFERENCES gift_circles (id);
+      -- A written thank-you for a gift (its circle, or its sending), and what someone took out of their album.
+      CREATE TABLE gift_thanks (
+        id           text        PRIMARY KEY,
+        moment       text        NOT NULL,
+        writer_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        words        text        NOT NULL,
+        at           timestamptz NOT NULL,
+        UNIQUE (moment, writer_id)
+      );
+      CREATE TABLE gift_album_out (
+        user_id      text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        moment       text        NOT NULL,
+        PRIMARY KEY (user_id, moment)
+      );
+    `,
+  },
+  {
+    // YuhAddon Certificate (registers/certificates.v1.json). What it says is written down when it is made, so nothing
+    // here points at the course or its teacher's account.
+    id: 'm5_029_certificates',
+    sql: `
+      ALTER TABLE learn_lessons ADD COLUMN teaches text;
+      CREATE INDEX learn_lessons_teaches ON learn_lessons (teaches) WHERE teaches IS NOT NULL;
+      CREATE TABLE certificates (
+        id           text        PRIMARY KEY,
+        user_id      text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        kind         text        NOT NULL,
+        -- The YuhCourse's id, or "sw:20" for 20 hours of Swahili.
+        item         text        NOT NULL,
+        state        text        NOT NULL DEFAULT 'draft',
+        name         text        NOT NULL,
+        name_fixes   integer     NOT NULL DEFAULT 0,
+        code         text        UNIQUE,
+        shown        boolean     NOT NULL DEFAULT true,
+        title        text,
+        teacher_name text,
+        language     text,
+        hours        integer,
+        lessons      integer,
+        seconds      integer,
+        finished_at  timestamptz NOT NULL,
+        order_id     text,
+        made_at      timestamptz,
+        created_at   timestamptz NOT NULL
+      );
+      CREATE UNIQUE INDEX certificates_once ON certificates (user_id, kind, item) WHERE state <> 'ended';
+    `,
+  },
+  {
+    // Finding talent (registers/talent.v1.json) and user tests, which are surveys with something to try.
+    id: 'm5_030_talent_and_tests',
+    sql: `
+      CREATE TABLE talent_projects (
+        id          text        PRIMARY KEY,
+        org_id      text        REFERENCES orgs (id) ON DELETE SET NULL,
+        maker_id    text        REFERENCES users (id),
+        brand       text        NOT NULL,
+        title       text        NOT NULL DEFAULT '',
+        brief       text        NOT NULL DEFAULT '',
+        lang        text        NOT NULL,
+        category    text        NOT NULL,
+        languages   text[]      NOT NULL DEFAULT '{}',
+        people      integer     NOT NULL,
+        budget      integer     NOT NULL,
+        wanted_days integer,
+        open_days   integer     NOT NULL,
+        state       text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'team', 'declined', 'open', 'closed', 'gone')),
+        reason      text,
+        note        text,
+        sent_at     timestamptz,
+        decided_at  timestamptz,
+        opened_at   timestamptz,
+        closes_at   timestamptz,
+        closed_at   timestamptz,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX talent_projects_org ON talent_projects (org_id, created_at);
+      CREATE INDEX talent_projects_open ON talent_projects (opened_at) WHERE state = 'open';
+      CREATE INDEX talent_projects_team ON talent_projects (sent_at) WHERE state = 'team';
+      CREATE INDEX talent_projects_maker ON talent_projects (maker_id);
+      -- One person's answer to a project, with the YuhWork service it stands for. Deleted some time after the project ends.
+      CREATE TABLE talent_answers (
+        id          text        PRIMARY KEY,
+        project_id  text        NOT NULL REFERENCES talent_projects (id),
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        service_id  text        NOT NULL REFERENCES work_services (id) ON DELETE CASCADE,
+        words       text        NOT NULL,
+        state       text        NOT NULL DEFAULT 'sent' CHECK (state IN ('sent', 'asked', 'no', 'closed', 'withdrawn')),
+        job_id      text        REFERENCES work_jobs (id) ON DELETE SET NULL,
+        is_new      boolean     NOT NULL DEFAULT true,
+        created_at  timestamptz NOT NULL,
+        moved_at    timestamptz NOT NULL,
+        UNIQUE (project_id, user_id)
+      );
+      CREATE INDEX talent_answers_user ON talent_answers (user_id, moved_at);
+      CREATE INDEX talent_answers_service ON talent_answers (service_id);
+      CREATE TABLE talent_decisions (
+        id         bigserial   PRIMARY KEY,
+        project_id text        NOT NULL,
+        did        text        NOT NULL CHECK (did IN ('approve', 'decline', 'stop')),
+        reason     text,
+        note       text,
+        by_id      text        REFERENCES users (id),
+        at         timestamptz NOT NULL
+      );
+      ALTER TABLE surveys ADD COLUMN kind text NOT NULL DEFAULT 'survey' CHECK (kind IN ('survey', 'test'));
+      ALTER TABLE surveys ADD COLUMN address text;
+      ALTER TABLE surveys ADD COLUMN pictures text[] NOT NULL DEFAULT '{}';
+      CREATE TABLE survey_pictures (
+        id          text        PRIMARY KEY,
+        survey_id   text        NOT NULL REFERENCES surveys (id),
+        status      text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason      text,
+        storage_key text        NOT NULL,
+        sizes       text        NOT NULL,
+        width       integer     NOT NULL,
+        height      integer     NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX survey_pictures_survey ON survey_pictures (survey_id);
+      CREATE INDEX survey_pictures_checking ON survey_pictures (created_at) WHERE status = 'checking';
+    `,
+  },
 ];

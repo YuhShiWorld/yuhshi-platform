@@ -15,7 +15,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { Charts, NumberTiles, ShareSheet } from '../components/InsightsParts';
 import { useApp } from '../context';
-import { editSurvey, insightsOrg, insightsProblem, keepPeriod, keptPeriod, openListed, openReport, openTrends, periodQuery, periodWords, underWords, type InsightsHome, type Listed, type Period, type Report } from '../insights';
+import { editSurvey, editTest, insightsOrg, insightsProblem, keepPeriod, keptPeriod, openListed, openReport, openTrends, periodQuery, periodWords, underWords, type InsightsHome, type Listed, type Period, type Report } from '../insights';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
@@ -93,6 +93,7 @@ export function Insights({ nav }: { nav: Navigate }) {
       {manage ? (
         <Section>
           <Row icon="add" title={w.t('ins.newSurvey')} detail={w.t('ins.newSurveyHint')} onPress={() => editSurvey(nav, data.orgId, null)} testID="ins-new-survey" />
+          <Row icon="add" title={w.t('tst.make')} detail={w.t('tst.makeHint')} onPress={() => editTest(nav, data.orgId, null)} testID="ins-new-test" />
           <Row icon="rising" title={ecosystemNames.insights.trends} detail={w.t(data.trends?.included ? 'ins.trendsIncluded' : 'ins.trendsHint')} onPress={() => openTrends(nav, data.orgId)} testID="ins-trends" />
         </Section>
       ) : null}
@@ -124,7 +125,7 @@ function ReportList({ data, open, share }: { data: InsightsHome; open: (x: Liste
   const table = width >= parts.insights.tableFrom && PixelRatio.getFontScale() <= 1.4;
   const who = (x: Listed) => (x.sharedWith === null ? w.t('ins.withYou') : x.sharedWith.length ? x.sharedWith.slice(0, 2).map((u) => orgPersonName(w, data.team.find((p) => p.userId === u))).join(', ') + (x.sharedWith.length > 2 ? ` ${w.t('ins.andMore', { n: w.number(x.sharedWith.length - 2) })}` : '') : w.t('ins.nobodyYet'));
   const name = (x: Listed) => isolate(x.name || w.t('ins.untitled'));
-  const kind = (x: Listed) => (x.kind === 'report' ? w.t('ins.aReport') : `${w.t('ins.aSurvey')}, ${w.t(`ins.state.${x.state}` as WordKey)}`);
+  const kind = (x: Listed) => (x.kind === 'report' ? w.t('ins.aReport') : `${w.t(x.kind === 'test' ? 'tst.one' : 'ins.aSurvey')}, ${w.t(`ins.state.${x.state}` as WordKey)}`);
   const line = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: space.md, paddingHorizontal: rowInline, paddingVertical: space.sm, minHeight: touchTarget.min };
   const cols = [2, 1, 1.4];
   return (
@@ -142,7 +143,7 @@ function ReportList({ data, open, share }: { data: InsightsHome; open: (x: Liste
                 <Text variant="body.secondary" style={{ flex: cols[1], minWidth: 0 }}>{dayWords(w, x.at.slice(0, 10))}</Text>
               </Pressable>
               <View style={{ flex: cols[2], minWidth: 0, alignItems: 'flex-start' }}>
-                {x.sharedWith === null || (x.kind === 'survey' && x.state !== 'open' && x.state !== 'closed') ? <Text variant="body.secondary" tone="secondary">{x.sharedWith === null ? who(x) : ''}</Text> : (
+                {x.sharedWith === null || (x.kind !== 'report' && x.state !== 'open' && x.state !== 'closed') ? <Text variant="body.secondary" tone="secondary">{x.sharedWith === null ? who(x) : ''}</Text> : (
                   <Pressable accessibilityRole="button" accessibilityLabel={`${w.t('ins.shareWith')}: ${x.name || w.t('ins.untitled')}. ${who(x)}`} onPress={() => share(x)} style={({ pressed }) => ({ alignSelf: 'stretch', minHeight: touchTarget.min, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })} testID={`ins-shared-${x.id}`}>
                     <Text variant="body.secondary" tone="link">{who(x)}</Text>
                   </Pressable>

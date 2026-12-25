@@ -1,0 +1,7 @@
+/* A certificate on yuhshi.com: one quiet sheet, the name and what was finished standing out. */
+.paper { display: grid; gap: var(--yh-space-sm); justify-items: center; text-align: center; padding: var(--yh-space-lg) var(--yh-card-padding-fluid); border: var(--yh-card-border) solid var(--yh-border-subtle); border-radius: var(--yh-card-radius); background: var(--yh-background-card); overflow-wrap: anywhere; }
+.paper > * { margin: 0; min-width: 0; }
+.quiet { color: var(--yh-text-secondary); }
+.what { font-weight: 700; font-size: var(--yh-type-heading-card-size); }
+.note { color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); border-block-start: 1px solid var(--yh-border-subtle); padding-block-start: var(--yh-space-sm); justify-self: stretch; }
+@media print { .print { display: none; } .paper { break-inside: avoid; } }
