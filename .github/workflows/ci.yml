@@ -314,8 +314,11 @@ jobs:
           ask http://127.0.0.1:8081/home 200
           ask http://127.0.0.1:8081/staff 200
           ask http://127.0.0.1:8081/v1/me 502
-          ask http://127.0.0.1:8082/en 200
-          ask http://127.0.0.1:8083/en 401
+          ask http://127.0.0.1:8081/fonts/latin.css 200
+          ask http://127.0.0.1:8082/pricing 200
+          ask http://127.0.0.1:8082/en/pricing 301
+          ask http://127.0.0.1:8082/fonts/latin.css 200
+          ask http://127.0.0.1:8083/ 401
 
   # The one check main requires keeps its name: it passes only when every job above passed (a skipped or cancelled
   # job counts as a failure here), so main still accepts only changes that pass everything.
