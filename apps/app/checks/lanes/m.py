@@ -46,6 +46,18 @@ def answer(api, method, path, req):
     return None
 
 
+def settled(page, el):
+    """Wait until an element has stopped moving: the same place on three frames running (at most 2 seconds)."""
+    last, same = None, 0
+    for _ in range(40):
+        box = el.bounding_box()
+        same = same + 1 if box and box == last else 0
+        if same >= 2:
+            return
+        last = box
+        page.wait_for_timeout(50)
+
+
 def prepare(page, setup):
     if not setup or not setup.startswith(P):
         return
@@ -66,6 +78,9 @@ def prepare(page, setup):
         tid('yuhcheck-failed').wait_for()
     if n.startswith('link-'):
         tid('yuhcheck-address').fill('hello' if n == 'link-wrong' else ADDRESS.get(n.split('-')[-1], LONG))
+        # Focusing the box brings it and its button to the top of the page at the next frame: wait for that move to end,
+        # or a click can land while the button is still moving and do nothing (Firefox on CI, 2026-12-25).
+        settled(page, tid('yuhcheck-look'))
         tid('yuhcheck-look').click()
         what = n[5:]
         if what == 'wrong':
