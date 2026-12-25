@@ -199,6 +199,17 @@ describe('news from more than people', () => {
     later(60 * 25);
     expect(await sweepThings(ctx)).toEqual({ gone: 1 });
   });
+  it('a culture day of a place is in the round-up a few days before it, once', async () => {
+    const ama = await person('Ama');
+    await set(ama, 'place', 'GH');
+    // Farmers' Day in Ghana is on 4 December 2026: told on the 1st.
+    clock = new Date('2026-12-01T10:00:00.000Z');
+    expect((await roundUp(ama, '2026-12-01T18:01:00.000Z'))![0]).toMatchObject({ target: 'place', kinds: ['culture-days'] });
+    const before = (await notes(ama)).length;
+    clock = new Date('2026-12-02T18:01:00.000Z');
+    await sendRoundUps(ctx);
+    expect(await notes(ama)).toHaveLength(before);
+  });
   it('In YuhLetter: its line is in Sunday’s email and nowhere else', async () => {
     const [ama, kofi] = [await person('Ama'), await person('Kofi')];
     await kin([ama, kofi]);
