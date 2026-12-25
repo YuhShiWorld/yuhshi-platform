@@ -38,7 +38,8 @@
       },
       "clock": "Its processor stays awake between requests (--no-cpu-throttling): reminders, checks and payments run on the API's own clock.",
       "host": "api.yuhshi.com",
-      "hostIs": "Partners' notices only (registers/connectors.v1.json webhookBase); people reach the API through app.yuhshi.com"
+      "hostIs": "For other companies' servers only: partners' notices (registers/connectors.v1.json webhookBase), YuhAPI (registers/yuhdev.v1.json) and connected apps. People reach the API through app.yuhshi.com; anything else on this address answers that there is nothing here",
+      "opens": ["/health", "/webhooks/", "/v1/open/", "/v1/apps/", "/internal/v1/rooms/notices", "/internal/v1/mail/inbound", "/internal/v1/email/notices", "/internal/v1/relay/route"]
     },
     {
       "id": "web",

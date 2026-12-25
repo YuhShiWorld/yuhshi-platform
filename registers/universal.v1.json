@@ -545,6 +545,14 @@
   {
    "id": "continue",
    "rule": "Continue with YuhShi (registers/continue.v1.json): any company's app signs people in only through `/v1/continue` with PKCE; it gets only what the person switched on, a sign-in ID different for every company, a forwarding address on relay.yuhshi.com unless the person shares their email, and Verified adult yes or no. Until a person at YuhShi checked it and a second approved it, it signs in only its test accounts. Disconnecting or deleting the account ends its keys at once and tells it. Nothing on YuhStore's never-reachable list has a name to ask by. Tests: apps/api/test/continue.test.ts."
+  },
+  {
+   "id": "yuhdev",
+   "rule": "YuhDev and YuhAPI (registers/yuhdev.v1.json): YuhAPI answers only what yuhshi.com shows everyone, asked of the public pages themselves, plus translation; it has no address for people, messages, calls or counts, and what one member allows one app goes through YuhStore's connected apps. A key is shown once and kept as a fingerprint. Money is added before and never charged after. A new thing is a line in `things` with its fields and example, and a test. api.yuhshi.com opens only what `opens` in registers/hosting.v1.json says, for other companies' servers; people's own addresses answer only on app.yuhshi.com. yuhshi.com/developers is YuhDev's; Continue with YuhShi's guide and apps are at /developers/continue. Tests: apps/api/test/yuhdev.test.ts."
+  },
+  {
+   "id": "live-classes",
+   "rule": "Live classes in YuhCourses (registers/learn.v1.json `classes`): a teacher plans them in an open YuhCourse, nobody books and nothing more is paid. The room is a YuhEvent's (`apps/api/src/stage-room.ts`, shared with YuhExplore): only the teacher on stage, anyone else seen or heard only after saying yes, never recorded, never across a block; only the teacher sees how many are in the room. Its notices follow the course's Keep up settings. Tests: apps/api/test/live-classes.test.ts."
   }
  ]
 }

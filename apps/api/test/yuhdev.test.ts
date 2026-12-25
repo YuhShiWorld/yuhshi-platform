@@ -333,3 +333,16 @@ describe('The Console', () => {
     expect((await call(s, 'POST', `/internal/v1/yuhdev/${own.id}`, { on: false, reason: 'rules' })).statusCode).toBe(403);
   });
 });
+
+describe('api.yuhshi.com is for other companies’ servers only (registers/hosting.v1.json opens)', () => {
+  it('answers YuhAPI there, and nothing of a person’s, on test and on live', async () => {
+    const anna = await member('anna');
+    for (const host of ['api.yuhshi.com', 'api.staging.yuhshi.com']) {
+      const at = (url: string, h: Record<string, string> = {}) => app.inject({ method: 'GET', url, headers: { host, ...h } });
+      expect((await at('/v1/open/openapi')).statusCode, host).toBe(200);
+      expect((await at('/health')).statusCode).toBe(200);
+      for (const url of ['/v1/me', '/v1/developers', '/internal/v1/yuhdev', '/v1/openapi', '/v1/open']) expect((await at(url, anna.h)).statusCode, url).toBe(404);
+    }
+    expect((await app.inject({ method: 'GET', url: '/v1/developers', headers: { host: 'app.yuhshi.com', ...anna.h } })).statusCode).toBe(200);
+  });
+});
