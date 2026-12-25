@@ -871,7 +871,9 @@ SCREEN_CHECK = r"""
   if (name === 'm2-screen-ask') {
     const sheet = q('call-screen-sheet');
     if (!sheet) return ['the why-first sheet did not open'];
-    if (!/notifications/i.test(sheet.innerText)) problems.push('the sheet does not say notifications can be seen');
+    // The warning in the reader's own words (call.screen.why, every language): at least two full sentences before the way on.
+    const said = sheet.innerText.replace(/\s+/g, ' ');
+    if (said.length < 120) problems.push('the sheet does not say first what the others will see');
     if (!q('call-screen-go')) problems.push('there is no way on to the browser\'s picker');
     return problems;
   }
