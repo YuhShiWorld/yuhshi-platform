@@ -1262,6 +1262,8 @@ export const m1En = {
   "support.serviceWords.yuhpub": "YuhPub, go live, went live, live stream",
   "support.serviceName.yuhspace": "YuhSpace and YuhKin",
   "support.serviceWords.yuhspace": "YuhSpace, YuhSpaces, YuhKin",
+  "support.serviceName.yuhdev": "YuhDev and YuhAPI",
+  "support.serviceWords.yuhdev": "YuhDev, YuhAPI, developer, API",
   "support.serviceName.yuhstore": "YuhStore and mini apps",
   "support.serviceWords.yuhstore": "YuhStore, mini app, mini apps",
   "support.serviceName.yuhvids": "Videos: YuhVids, YuhYarns and YuhStudio",

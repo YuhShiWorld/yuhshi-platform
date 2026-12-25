@@ -560,7 +560,7 @@ export async function creditCreators(ctx: AppContext): Promise<number> {
     await ctx.db.transaction(async (tx) => {
       if (cents < 1) return void (await tx.query('UPDATE ad_earnings SET credited = true WHERE creator_id = $1 AND order_id = $2 AND month = $3::date', [e.creator_id, e.order_id, e.month]));
       // Added to what is still ready from the same payment; a payment already paid out to them is credited again next time.
-      const done = await tx.query("INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at) VALUES ($1, $2, $3, 'USD', $4) ON CONFLICT (order_id, user_id) DO UPDATE SET amount_minor = pay_seller_credits.amount_minor + EXCLUDED.amount_minor WHERE pay_seller_credits.status = 'ready' RETURNING order_id", [e.order_id, e.creator_id, cents, now.toISOString()]);
+      const done = await tx.query("INSERT INTO pay_seller_credits (order_id, user_id, amount_minor, currency, at) VALUES ($1, $2, $3, 'USD', $4) ON CONFLICT (order_id, user_id, part) DO UPDATE SET amount_minor = pay_seller_credits.amount_minor + EXCLUDED.amount_minor WHERE pay_seller_credits.status = 'ready' RETURNING order_id", [e.order_id, e.creator_id, cents, now.toISOString()]);
       if (!done.length) return;
       await post(tx, `${e.order_id}:creator-${e.creator_id}-${e.month}`, e.order_id, [
         { account: accountName('yuhshi', 'ads'), amount: money(cents, 'USD') },

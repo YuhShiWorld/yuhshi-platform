@@ -754,8 +754,11 @@ export const KeyboardScroll = forwardRef<ComponentRef<typeof ScrollView>, Scroll
     const end = act ? Math.max(fieldEnd, act.y + act.height) : fieldEnd;
     // Its label stays above the box wherever everything fits; in less room the box and its button come first.
     const above = Math.max(area.y, v.top);
-    const named = label?.height && label.y < start && end - label.y <= bottom - above - 2 * K.gap ? label.y : start;
-    const d = revealDelta({ fieldTop: named, fieldBottom: end, viewTop: above, viewBottom: bottom });
+    // Where only the space round them is short, that space gives way, so the label is never cut in half.
+    const spare = label?.height && label.y < start ? Math.floor((bottom - above - (end - label.y)) / 2) : -1;
+    let d = revealDelta(spare >= 0 && label ? { fieldTop: label.y, fieldBottom: end, viewTop: above, viewBottom: bottom, gap: Math.min(K.gap, spare) } : { fieldTop: start, fieldBottom: end, viewTop: above, viewBottom: bottom });
+    // And where it can't fit, it leaves the room whole.
+    if (label?.height && label.y - d < above - 1 && label.y + label.height - d > above) d = Math.ceil(label.y + label.height - above);
     // No animation of its own: it moves with the keyboard, not after it.
     if (d) scroll.current?.scrollTo({ y: Math.max(0, offset() + d), animated: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -507,6 +507,7 @@
      "yuhbusiness",
      "yuhcampaign",
      "yuhinsights",
+     "yuhpartners",
      "yuhsurvey"
     ],
     "areas": [
@@ -591,6 +592,26 @@
      },
      {
       "id": "messages"
+     }
+    ]
+   },
+   {
+    "id": "yuhdev",
+    "topic": "other",
+    "team": "any",
+    "screens": [
+     "yuhdev"
+    ],
+    "areas": [
+     {
+      "id": "charged",
+      "team": "payments",
+      "item": "payment"
+     },
+     {
+      "id": "refund",
+      "team": "payments",
+      "item": "payment"
      }
     ]
    },

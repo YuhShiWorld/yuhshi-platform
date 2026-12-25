@@ -147,8 +147,8 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await waitFor(() => expect(panel.scrollTop).toBe(548 + G - 300));
   });
 
-  it('keeps the words above a field in view with it where both fit, and the box alone where they do not (2026-12-25)', async () => {
-    for (const [height, to] of [[300, 40 - G], [90, 100 - G]] as const) {
+  it('keeps the words above a field in view with it where both fit, and wholly out of the way where they do not (2026-12-25)', async () => {
+    for (const [height, to] of [[300, 40 - G], [90, Math.max(100 - G, 64)]] as const) {
       rects.ask = { top: 0, height };
       // Scrolled past: the label is 40 above the area and the box 20 of its own height above it.
       rects.question = { top: 100 - 200, height: 48 };

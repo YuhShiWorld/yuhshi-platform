@@ -1260,6 +1260,8 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "support.serviceWords.yuhpub": "YuhPub, بث مباشر",
   "support.serviceName.yuhspace": "YuhSpace وYuhKin",
   "support.serviceWords.yuhspace": "YuhSpace, YuhSpaces, YuhKin",
+  "support.serviceName.yuhdev": "YuhDev وYuhAPI",
+  "support.serviceWords.yuhdev": "YuhDev, YuhAPI, مطور, مطورون, مفتاح, مفاتيح",
   "support.serviceName.yuhstore": "YuhStore والتطبيقات المصغّرة",
   "support.serviceWords.yuhstore": "YuhStore, تطبيق مصغر, تطبيقات مصغرة",
   "support.serviceName.yuhvids": "الفيديو: YuhVids وYuhYarns وYuhStudio",
