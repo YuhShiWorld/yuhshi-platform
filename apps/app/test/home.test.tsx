@@ -43,6 +43,8 @@ describe('what YuhHome decides', () => {
     expect(blocksFor({ newPerson: false, offline: false })).toEqual(['yarns', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'market', 'meet-end', 'end']);
     expect(blocksFor({ newPerson: true, offline: false })).toEqual(['yarns', 'meet-top', 'turn', 'live', 'finish', 'world', 'drops', 'glints', 'vista', 'save', 'learn', 'end']);
     // Offline: what is on the phone first, nothing that needs a connection.
+    // Simple mode: fewer rows, in the same order.
+    expect(blocksFor({ newPerson: false, offline: false, simple: true })).toEqual(['yarns', 'turn', 'live', 'finish', 'glints', 'vista', 'save', 'meet-end', 'end']);
     expect(blocksFor({ newPerson: true, offline: true })).toEqual(['yarns', 'save', 'finish', 'glints', 'vista', 'learn', 'end']);
   });
 

@@ -7,6 +7,7 @@ import { canOpen, capacityFor, endsBy, events as E, remindersDue, startAllowed, 
 import { now as NOW } from '@yuhshi/registers/now';
 import { can, type SpaceAccess } from '@yuhshi/registers/spaces';
 import { requireSession } from '../auth';
+import { noRoomFor } from '../kept-files';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { clearBetween, notify } from './notifications';
@@ -75,7 +76,7 @@ async function blockedEither(db: Db, a: string, b: string): Promise<boolean> {
  * Whether this person may see the event: the host; a YuhSpace's members for its events; anyone for public; mutual Keep
  * ups for keep-ups; never across a block.
  */
-async function maySee(db: Db, ev: Ev, userId: string): Promise<boolean> {
+export async function maySee(db: Db, ev: Ev, userId: string): Promise<boolean> {
   if (ev.host_id === userId) return true;
   if (await blockedEither(db, ev.host_id, userId)) return false;
   // Someone with a ticket still sees it, whatever they or the host changed since.
@@ -693,6 +694,9 @@ export function eventsModule(ctx: AppContext) {
       if (!ev) return reply;
       if (ev.recording_status !== 'ready') return fail(reply, 'conflict', 'This recording isn’t ready.');
       if (req.body?.shared === true && (await soundSections(ctx.db, ev.id)).length) return fail(reply, 'conflict', 'Part of the sound matched a registered song, so this recording can’t be shared.', { field: 'shared' });
+      // Kept for good, it counts as storage (registers/kept-files.v1.json).
+      const full = req.body?.keep === true ? await noRoomFor(ctx, m.id, Number((await ctx.db.query<{ n: number | string | null }>('SELECT CASE WHEN recording_until IS NULL THEN 0 ELSE recording_bytes END AS n FROM yuh_events WHERE id = $1', [ev.id]))[0]?.n ?? 0)) : null;
+      if (full) return fail(reply, 'conflict', full, { field: 'storage' });
       if (typeof req.body?.shared === 'boolean') await ctx.db.query('UPDATE yuh_events SET recording_shared = $2 WHERE id = $1', [ev.id, req.body.shared]);
       if (req.body?.keep === true) await ctx.db.query('UPDATE yuh_events SET recording_until = NULL WHERE id = $1', [ev.id]);
       return reply.send({ ok: true, event: await eventView(ctx, (await getEvent(ctx.db, ev.id))!, m.id) });

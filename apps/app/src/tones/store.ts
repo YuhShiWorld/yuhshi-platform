@@ -1,0 +1,93 @@
+/**
+ * Your own sounds and what rings for what, on this device alone (storage item yuh_sounds; registers/notice.v1.json):
+ * the file you chose, your edit of it, the finished sound, and the last ten that rang. Each account on a shared phone
+ * has its own; signing out takes them away. YuhShi's server only learns the word "own", never a sound.
+ */
+import { storageItem } from '@yuhshi/registers';
+import { isTone, notice, type NoticeGroup, type Tone } from '@yuhshi/registers/notice';
+import type { ToneEdit } from './edit';
+import { fromKept, keptSize, toKept, type KeptFile } from '../kept-file';
+
+export type OwnSound = { id: string; owner: string; name: string; seconds: number; at: number; edit: ToneEdit; beats: number[]; shape: number[]; /** The chosen file, to edit again; not kept when the space is short. */ file: Blob | null; made: Blob };
+/** As it lies in the browser's database (kept-file.ts). */
+type Stored = Omit<OwnSound, 'file' | 'made'> & { file: KeptFile | Blob | null; made: KeptFile | Blob };
+const whole = (s: Stored): OwnSound => ({ ...s, file: s.file && fromKept(s.file), made: fromKept(s.made) });
+/** For each group: a word, or a sound of your own by its id. */
+export type Choice = { tone: Tone; own?: string };
+export type Choices = Partial<Record<NoticeGroup, Choice>>;
+export type Rang = { group: NoticeGroup; tone: Tone; own?: string; at: number };
+
+const DB = 'yuh_sounds';
+export const soundsSupported = (): boolean => typeof indexedDB !== 'undefined' && typeof OfflineAudioContext !== 'undefined';
+const canKeep = () => typeof indexedDB !== 'undefined';
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((done, fail) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('sounds', { keyPath: 'id' });
+      r.result.createObjectStore('kept');
+    };
+    r.onsuccess = () => done(r.result);
+    r.onerror = () => fail(r.error);
+  });
+}
+async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await open();
+  try {
+    return await new Promise<T>((done, fail) => {
+      const t = db.transaction(store, mode);
+      const req = fn(t.objectStore(store));
+      t.oncomplete = () => done(req.result);
+      t.onerror = () => fail(t.error);
+      t.onabort = () => fail(t.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export const listSounds = async (owner: string): Promise<OwnSound[]> => (canKeep() && owner ? (await run<Stored[]>('sounds', 'readonly', (s) => s.getAll())).filter((x) => x.owner === owner).map(whole).sort((a, b) => b.at - a.at) : []);
+const bytes = (s: OwnSound | Stored) => keptSize(s.made) + (s.file ? keptSize(s.file) : 0);
+/** Keeps a sound within its space (registers/storage.v1.json); the chosen file goes first. False: no room for it. */
+export async function keepSound(s: OwnSound, lite: boolean): Promise<boolean> {
+  const item = storageItem('yuh_sounds')!;
+  const most = lite ? item.sizeBudgetLite : item.sizeBudget;
+  const used = (await run<Stored[]>('sounds', 'readonly', (x) => x.getAll())).filter((x) => x.id !== s.id).reduce((n, x) => n + bytes(x), 0);
+  if (used + s.made.size > most) return false;
+  const stored: Stored = { ...s, made: await toKept(s.made), file: s.file && used + bytes(s) <= most ? await toKept(s.file) : null };
+  await run('sounds', 'readwrite', (x) => x.put(stored));
+  return true;
+}
+export const getSound = async (owner: string, id: string): Promise<OwnSound | null> => {
+  const s = canKeep() ? await run<Stored | undefined>('sounds', 'readonly', (x) => x.get(id)) : undefined;
+  return s?.owner === owner ? whole(s) : null;
+};
+export const mostSounds = (lite: boolean): number => (lite ? notice.sounds.own.mostLite : notice.sounds.own.most);
+
+const read = async <T>(key: string): Promise<T | null> => (canKeep() ? ((await run<T | undefined>('kept', 'readonly', (s) => s.get(key))) ?? null) : null);
+const write = (key: string, v: unknown) => (canKeep() ? run('kept', 'readwrite', (s) => s.put(v, key)) : Promise.resolve());
+
+export async function readChoices(owner: string): Promise<Choices> {
+  const all = (await read<Choices>(`choices:${owner}`).catch(() => null)) ?? {};
+  return Object.fromEntries(Object.entries(all).filter(([, c]) => c && isTone(c.tone)));
+}
+export const keepChoices = (owner: string, c: Choices): Promise<unknown> => write(`choices:${owner}`, c);
+
+/** A sound taken away: whatever rang with it rings with the device's own again, never with nothing. */
+export async function removeSound(owner: string, id: string): Promise<Choices> {
+  await run('sounds', 'readwrite', (s) => s.delete(id));
+  const next = Object.fromEntries(Object.entries(await readChoices(owner)).filter(([, c]) => c?.own !== id)) as Choices;
+  await keepChoices(owner, next);
+  return next;
+}
+
+export const readDiary = async (owner: string): Promise<Rang[]> => (await read<Rang[]>(`diary:${owner}`).catch(() => null)) ?? [];
+export const noteRang = async (owner: string, r: Rang): Promise<unknown> => write(`diary:${owner}`, [r, ...(await readDiary(owner))].slice(0, notice.sounds.diary));
+
+/** Signed out here: nothing of this account's sounds stays. */
+export async function forgetSounds(owner: string): Promise<void> {
+  if (!canKeep()) return;
+  for (const s of await listSounds(owner)) await run('sounds', 'readwrite', (x) => x.delete(s.id));
+  for (const k of [`choices:${owner}`, `diary:${owner}`]) await run('kept', 'readwrite', (x) => x.delete(k));
+}

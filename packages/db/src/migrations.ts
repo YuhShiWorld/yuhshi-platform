@@ -4,6 +4,7 @@ import { m2Migrations } from './lanes/m2';
 import { m3Migrations } from './lanes/m3';
 import { m4Migrations } from './lanes/m4';
 import { m5Migrations } from './lanes/m5';
+import { noticeMigrations } from './lanes/notice';
 
 /**
  * Migrations run in order, once each, recorded in schema_migrations.
@@ -2103,6 +2104,63 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE video_posts ADD COLUMN skin real;
     `,
   },
+  {
+    id: 'm_006_search_everything',
+    sql: `
+      -- One search for everything (owner's list, 2026-12-25): the words of what each service offers, read like people's and videos'.
+      ALTER TABLE search_terms DROP CONSTRAINT search_terms_kind_check;
+      CREATE FUNCTION search_course() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('course', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_courses AFTER INSERT OR DELETE OR UPDATE OF title, about, status, deleted_at ON learn_courses FOR EACH ROW EXECUTE FUNCTION search_course();
+      INSERT INTO search_waiting SELECT 'course', id FROM learn_courses ON CONFLICT DO NOTHING;
+      CREATE FUNCTION search_event() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('event', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_events AFTER INSERT OR DELETE OR UPDATE OF title, topic, cancelled_at, ended_at ON yuh_events FOR EACH ROW EXECUTE FUNCTION search_event();
+      INSERT INTO search_waiting SELECT 'event', id FROM yuh_events ON CONFLICT DO NOTHING;
+      CREATE FUNCTION search_experience() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('experience', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_experiences AFTER INSERT OR DELETE OR UPDATE OF title, closed_at ON explore_experiences FOR EACH ROW EXECUTE FUNCTION search_experience();
+      INSERT INTO search_waiting SELECT 'experience', id FROM explore_experiences ON CONFLICT DO NOTHING;
+      CREATE FUNCTION search_item() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('item', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_items AFTER INSERT OR DELETE OR UPDATE OF live, state ON market_listings FOR EACH ROW EXECUTE FUNCTION search_item();
+      INSERT INTO search_waiting SELECT 'item', id FROM market_listings ON CONFLICT DO NOTHING;
+      CREATE FUNCTION search_service() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('service', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_services AFTER INSERT OR DELETE OR UPDATE OF live, state ON work_services FOR EACH ROW EXECUTE FUNCTION search_service();
+      INSERT INTO search_waiting SELECT 'service', id FROM work_services ON CONFLICT DO NOTHING;
+      CREATE FUNCTION search_shop() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('shop', CASE WHEN TG_OP = 'DELETE' THEN OLD.user_id ELSE NEW.user_id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_shops AFTER INSERT OR DELETE OR UPDATE OF live ON shops FOR EACH ROW EXECUTE FUNCTION search_shop();
+      INSERT INTO search_waiting SELECT 'shop', user_id FROM shops ON CONFLICT DO NOTHING;
+      CREATE FUNCTION search_space() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        INSERT INTO search_waiting VALUES ('space', CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END) ON CONFLICT DO NOTHING;
+        RETURN NULL;
+      END $$;
+      CREATE TRIGGER search_spaces AFTER INSERT OR DELETE OR UPDATE OF name, access, deleted_at ON yuh_spaces FOR EACH ROW EXECUTE FUNCTION search_space();
+      INSERT INTO search_waiting SELECT 'space', id FROM yuh_spaces ON CONFLICT DO NOTHING;
+    `,
+  },
+  ...noticeMigrations,
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

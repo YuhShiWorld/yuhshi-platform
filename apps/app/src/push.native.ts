@@ -6,6 +6,8 @@
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
+import type { Coming } from '@yuhshi/registers/notice';
+import { comingUrl } from './coming';
 import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
@@ -37,6 +39,9 @@ async function address(): Promise<PushAddress | null> {
 export async function preparePush(say: (key: WordKey, vars?: Record<string, string>) => string): Promise<void> {
   if (Platform.OS === 'android') {
     for (const s of ALERT_SOUNDS) await Notifications.setNotificationChannelAsync(`yuhshi-${s}`, { name: say(`push.sound.${s}` as WordKey), importance: Notifications.AndroidImportance.DEFAULT, sound: `yuhshi_${s}.wav` });
+    // The phone's own sound first (NOTICE, decision A), and only vibration.
+    await Notifications.setNotificationChannelAsync('yuhshi-device', { name: say('tones.device'), importance: Notifications.AndroidImportance.HIGH, sound: 'default', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
+    await Notifications.setNotificationChannelAsync('yuhshi-vibrate', { name: say('tones.vibrate'), importance: Notifications.AndroidImportance.DEFAULT, sound: null, enableVibrate: true, vibrationPattern: [0, 400, 200, 400], lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
     await Notifications.setNotificationChannelAsync('yuhshi-quiet', { name: say('push.sound.none'), importance: Notifications.AndroidImportance.DEFAULT, sound: null });
   }
   for (const set of actionSets()) await Notifications.setNotificationCategoryAsync(actionSet(set), set.map((a) => ({ identifier: a, buttonTitle: say(`notice.do.${a}` as WordKey), options: { opensAppToForeground: true } })));
@@ -52,11 +57,14 @@ export async function pushOn(_key: string): Promise<PushAddress | null> {
 }
 export async function pushOff(): Promise<void> {
   off = true;
+  await Notifications.cancelAllScheduledNotificationsAsync();
   await Notifications.dismissAllNotificationsAsync();
 }
 export async function pushNow(): Promise<PushAddress | null> {
   return (await Notifications.getPermissionsAsync()).granted ? address() : null;
 }
+/** On phones the system plays the sound of the channel that was chosen; nothing is asked of the app. */
+export const onRing = (_ring: (group: string) => Promise<boolean>, _over: () => void): (() => void) => () => undefined;
 export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action: string) => void, arrived: () => void): () => void {
   const read = (r: Notifications.NotificationResponse | null) => {
     if (!r) return;
@@ -64,6 +72,7 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
     const d = { ...((q.trigger as { payload?: Record<string, unknown> } | null)?.payload ?? {}), ...(q.content.data ?? {}) } as { id?: string; url?: string };
     if (!d.id || !d.url) return;
     if (r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER || r.actionIdentifier === 'join') tapped({ id: d.id, url: d.url });
+    else if (r.actionIdentifier === 'answer') tapped({ id: d.id, url: `/?answer=${encodeURIComponent(d.id.slice(5))}` });
     else acted(d.id, r.actionIdentifier);
   };
   // The alert that opened YuhShi, and those tapped while it is open.
@@ -75,3 +84,30 @@ export function onAlerts(tapped: (t: Tapped) => void, acted: (id: string, action
     b.remove();
   };
 }
+
+/**
+ * Coming dates, kept by the phone itself: they ring with no internet and with YuhShi closed (NOTICE part 2). All are
+ * set again each time, so a moved or cancelled one goes. Says which it really keeps.
+ */
+export async function keepComing(list: readonly Coming[], sound: 'device' | 'vibrate' | 'quiet'): Promise<Coming[]> {
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  if ((await pushState()) !== 'on') return [];
+  const kept: Coming[] = [];
+  for (const c of list) {
+    try {
+      await Notifications.scheduleNotificationAsync({
+        identifier: `coming:${c.id}`,
+        content: { title: c.title, sound: sound === 'device' ? 'default' : false, data: { id: `coming:${c.id}`, url: comingUrl(c) } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(c.at), channelId: `yuhshi-${sound}` },
+      });
+      kept.push(c);
+    } catch {
+      // The phone holds no more (iPhone: 64): YuhShi's server sends that one.
+      break;
+    }
+  }
+  return kept;
+}
+/** The phone rings them itself. */
+export const showComing = async (_c: Coming, _silent: boolean): Promise<void> => undefined;
+export const RINGS_CLOSED = true;

@@ -5,7 +5,8 @@
  * where you started it.
  */
 import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { isRoom, useAnswer } from './answer';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { calls as CALLS } from '@yuhshi/registers/calls';
 import { space } from '@yuhshi/tokens';
@@ -16,6 +17,9 @@ import { AppSheet } from '../components/AppSheet';
 import type { HopCallView } from '../components/HopChoices';
 import type { RoomView } from './GroupStage';
 import type { Navigate } from '../screens/Shell';
+import { useBusy, usePopUp } from '../popups';
+import { ringFor, stopTone } from '../tones/play';
+import { soundsOn } from '../tones/ring-prefs';
 // The call screen loads only when a call is answered, never with the app's first screen.
 const CallStage = lazy(() => import('../screens/Now').then((m) => ({ default: m.CallStage })));
 const GroupStage = lazy(() => import('./GroupStage').then((m) => ({ default: m.GroupStage })));
@@ -27,7 +31,7 @@ type Invite = { roomId: string; host: { userId: string; username: string | null;
 const visible = () => Platform.OS !== 'web' || typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
 export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
-  const { w, session, snap } = useApp();
+  const { w, session, snap, platform } = useApp();
   const [ringing, setRinging] = useState<HopCallView | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
   const [call, setCall] = useState<HopCallView | null>(null);
@@ -63,6 +67,36 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     if (snap.status === 'signed-in' && snap.connection !== 'offline') void startSafety(session);
   }, [session, snap.status, snap.connection]);
 
+  // Answer was pressed on the alert: answered at once, without asking again here.
+  const byAlert = useCallback((id: string) => {
+    if (inCall.current) return;
+    void session.api.post<{ call?: HopCallView; room?: RoomView }>(isRoom(id) ? `/v1/go/rooms/${id}/join` : `/v1/now/calls/${id}/answer`).then((r) => {
+      if (!r.ok) return;
+      setRinging(null);
+      setInvite(null);
+      if (r.data.call) setCall(r.data.call);
+      if (r.data.room) holdGroup({ room: r.data.room, onDone: () => undefined });
+    });
+  }, [session]);
+  useAnswer(byAlert);
+  const signedIn = snap.status === 'signed-in';
+  useEffect(() => {
+    if (!signedIn) return;
+    const id = platform.location.takeQuery('answer');
+    if (id && /^[a-z]+_[A-Za-z0-9]+$/.test(id)) byAlert(id);
+  }, [signedIn, platform, byAlert]);
+
+  const rings = (ringing !== null || invite !== null) && call === null && room === null;
+  const mine = usePopUp('call', rings);
+  useBusy('call', call !== null || room !== null || hop !== null || heldRoom !== null);
+  // It rings with what the person chose for calls, until it is answered, declined or over.
+  const me = snap.me?.userId ?? '';
+  useEffect(() => {
+    if (!rings) return;
+    void ringFor(me, 'calls', { onScreen: true, sounds: soundsOn() });
+    return stopTone;
+  }, [rings, me]);
+
   const answer = async (yes: boolean) => {
     if (invite) return answerRoom(yes);
     if (!ringing) return;
@@ -86,7 +120,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   const name = other?.displayName ?? (other?.username ? `@${other.username}` : w.t('video.someone'));
   return (
     <>
-      <AppSheet open={(ringing !== null || invite !== null) && call === null && room === null} title={w.t(invite ? 'group.incoming' : 'go.incoming', { name })} onClose={() => void answer(false)} testID="go-incoming">
+      <AppSheet open={mine} title={w.t(invite ? 'group.incoming' : 'go.incoming', { name })} onClose={() => void answer(false)} testID="go-incoming">
         <View style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             {other?.country ? <Flag code={other.country} size={24} /> : null}

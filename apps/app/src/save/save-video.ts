@@ -1,3 +1,4 @@
+import { placesAroundFaces } from './faces';
 import { startVideoEdit } from '../create/video/timeline';
 import type { EndKind } from '../create/video/paint';
 
@@ -42,13 +43,15 @@ export async function saveVideo(req: SaveVideoRequest): Promise<SaveVideoResult>
     if (!res.ok) return 'failed';
     // The encoder loads only now, never with the screen.
     const { readOriginal, renderVideo } = await import('../create/video/encode');
-    const read = await readOriginal(await res.blob());
+    const copy = await res.blob();
+    const read = await readOriginal(copy);
     if (stopped()) return 'stopped';
     if (typeof read === 'string') return read === 'unsupported' ? 'unsupported' : 'failed';
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const places = req.lite ? null : await placesAroundFaces(copy, read.info.seconds, stopped);
     const out = await renderVideo(read, startVideoEdit(read.info.seconds), {
       lite: req.lite,
-      mark: { username: req.username, ...(req.codes ? { codes: req.codes } : {}), ...(req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}), lite: req.lite, rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
+      mark: { places, username: req.username, ...(req.codes ? { codes: req.codes } : {}), ...(req.kind ? { kind: req.kind } : {}), ...(req.paid ? { paid: req.paid } : {}), lite: req.lite, rtl: req.rtl, reduced, pictureUri: req.pictureUri ?? null, ...(req.picture ? { picture: req.picture } : {}) },
       ...(req.onProgress ? { onProgress: req.onProgress } : {}),
       ...(req.signal ? { signal: req.signal } : {}),
     });

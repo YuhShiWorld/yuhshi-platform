@@ -6,10 +6,17 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { iconSize, radius, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, handleText, Icon, Row, Skeleton, Text, threadHue, useTheme } from '@yuhshi/ui';
+import { Avatar, Banner, Button, handleText, Icon, Row, Skeleton, Text, threadHue, useTheme, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { openLesson } from '../learn-bus';
-import type { Found, FoundPerson, FoundVideo } from '../search';
+import type { WordKey } from '@yuhshi/i18n';
+import { menuSort } from '@yuhshi/registers/menu-order';
+import { openEvent } from '../event-bus';
+import { openExperience } from '../explore-bus';
+import { openCourse, openLesson } from '../learn-bus';
+import { openListing } from '../market';
+import { openShop } from '../shop';
+import { openService } from '../work';
+import type { Found, FoundPerson, FoundVideo, ThingKind } from '../search';
 import type { Navigate } from '../screens/Shell';
 import { openApp } from '../store';
 import { requestWatch } from '../viewer-bus';
@@ -19,11 +26,22 @@ import { PersonSheet } from './Mentions';
 import { StillImage } from './Still';
 import { AppIcon } from './StoreParts';
 
+/** What the services offer, each opened on its own page. Under their own names, A–Z. */
+const THINGS: ReadonlyArray<{ kind: ThingKind; title: WordKey; icon: IconName; open: (nav: Navigate, id: string) => void }> = [
+  { kind: 'course', title: 'search.course', icon: 'yuh-courses', open: openCourse },
+  { kind: 'event', title: 'world.section.events', icon: 'events', open: openEvent },
+  { kind: 'experience', title: 'explore.title', icon: 'yuh-explore', open: openExperience },
+  { kind: 'item', title: 'search.item', icon: 'market', open: openListing },
+  { kind: 'kin', title: 'search.kin', icon: 'yuh-kin', open: (nav, id) => void import('../screens/Kin').then((m) => m.openKin(nav, id)) },
+  { kind: 'service', title: 'search.service', icon: 'services', open: openService },
+  { kind: 'shop', title: 'search.shop', icon: 'market', open: openShop },
+  { kind: 'space', title: 'world.section.space', icon: 'yuh-space', open: (nav, id) => void import('../screens/Spaces').then((m) => m.openSpace(nav, id)) },
+];
 /** Shown of each kind until "Show more". */
 const FIRST = 5;
 const FACE = 40;
 
-function Kind<T>({ id, title, all, more = false, row }: { id: 'people' | 'videos' | 'apps'; title: string; all: T[]; more?: boolean; row: (x: T) => ReactNode }) {
+function Kind<T>({ id, title, all, more = false, row }: { id: 'people' | 'videos' | 'apps' | ThingKind; title: string; all: T[]; more?: boolean; row: (x: T) => ReactNode }) {
   const { w } = useApp();
   const [open, setOpen] = useState(false);
   if (!all.length) return null;
@@ -32,7 +50,7 @@ function Kind<T>({ id, title, all, more = false, row }: { id: 'people' | 'videos
       <Padded><Text variant="label.control" tone="secondary" accessibilityRole="header">{title}</Text></Padded>
       {(open ? all : all.slice(0, FIRST)).map(row)}
       {!open && all.length > FIRST ? (
-        <Padded><View style={{ alignItems: 'flex-start', paddingTop: space.sm }}><Button size="sm" variant="secondary" label={w.t(`search.more.${id}`)} onPress={() => setOpen(true)} testID={`search-more-${id}`} /></View></Padded>
+        <Padded><View style={{ alignItems: 'flex-start', paddingTop: space.sm }}><Button size="sm" variant="secondary" label={id === 'people' || id === 'videos' || id === 'apps' ? w.t(`search.more.${id}`) : w.t('search.moreOf', { what: title })} onPress={() => setOpen(true)} testID={`search-more-${id}`} /></View></Padded>
       ) : null}
       {open && more ? <Padded><Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.sm }}>{w.t('search.typeMore')}</Text></Padded> : null}
     </View>
@@ -50,7 +68,7 @@ export function SearchResults({ found, onGo, onClose, again }: { found: Found; o
     onClose();
     requestWatch({ kind: 'video', id: v.id });
   };
-  const none = found.state === 'looking' && !found.people.length && !found.videos.length && !found.apps.length;
+  const none = found.state === 'looking' && !found.people.length && !found.videos.length && !found.apps.length && !found.things.length;
   // The waiting shape only when the answer takes a moment, so quick answers never flash.
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -80,6 +98,11 @@ export function SearchResults({ found, onGo, onClose, again }: { found: Found; o
       <Kind id="apps" title={w.t('search.apps')} all={found.apps} row={(a) => (
         <Row key={a.id} leading={<AppIcon app={a} size={FACE} />} title={a.name} match={found.words} detail={a.line} onPress={() => openApp(nav, a.id)} testID={`search-app-${a.id}`} />
       )} />
+      {menuSort(THINGS, (t) => w.t(t.title), w.lang).map((t) => (
+        <Kind key={t.kind} id={t.kind} title={w.t(t.title)} all={found.things.filter((x) => x.kind === t.kind)} more={found.more.things?.includes(t.kind)} row={(x) => (
+          <Row key={x.id} icon={t.icon} title={x.name} match={found.words} detail={[x.by, x.place ? w.country(x.place) : null, x.at ? w.date(x.at) : null].filter(Boolean).join(' · ') || undefined} onPress={() => t.open(nav, x.id)} testID={`search-${t.kind}-${x.id}`} />
+        )} />
+      ))}
       {person ? <PersonSheet username={person} onClose={() => setPerson(null)} /> : null}
     </View>
   );

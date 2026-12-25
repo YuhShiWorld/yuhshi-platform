@@ -11,9 +11,10 @@ import { m2 } from './m2';
 import { m3 } from './m3';
 import { m4 } from './m4';
 import { m5 } from './m5';
+import { noticeScreens } from './notice';
 
 export type LaneScreens = Record<string, { title: WordKey; show: (nav: Navigate) => ReactNode }>;
 
-export const laneScreens: LaneScreens = { ...m1, ...m2, ...m3, ...m4, ...m5 };
+export const laneScreens: LaneScreens = { ...m1, ...m2, ...m3, ...m4, ...m5, ...noticeScreens };
 
 export const laneTitles: Record<string, WordKey> = Object.fromEntries(Object.entries(laneScreens).map(([id, s]) => [id, s.title]));

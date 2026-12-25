@@ -19,6 +19,7 @@ import { refreshRates } from '../rates';
 import { endOrgPlans } from '../orgs';
 import { orgsModule } from '../modules/orgs';
 import { adsModule } from '../modules/ads';
+import { adsBringModule } from '../modules/ads-bring';
 import { sweepAds } from '../ads';
 import { campaignsModule } from '../modules/campaigns';
 import { sweepCampaigns } from '../campaigns';
@@ -32,11 +33,19 @@ import { yuhdevModule } from '../modules/yuhdev';
 import { sweepDev } from '../yuhdev';
 import { shopsModule } from '../modules/shops';
 import { companyPagesModule } from '../modules/company-pages';
+import { extrasModule } from '../modules/extras';
+import { sweepGiftPasses } from '../gift-pass';
+import { controlModule } from '../modules/control';
+import { sweepControl } from '../control';
+import { flushMeter } from '../meter';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule],
   jobs: [
+    // The staff page's totals: what was counted since the last minute, and once an hour which countries are over budget.
+    { name: 'meter', every: 60_000, run: flushMeter },
+    { name: 'control', every: 60 * 60_000, run: sweepControl },
     // YuhDev: money that was used is booked as used.
     { name: 'yuhdev', every: 60 * 60_000, run: sweepDev },
     // YuhPartners: a month's shares, once each payment is old enough; nothing to do on most hours.
@@ -55,6 +64,8 @@ export const m5: Lane = {
     { name: 'pay-claims', every: 60 * 60_000, run: sweepClaims },
     // YuhGifts paid with money reach their receivers when the safety hold is over.
     { name: 'pay-gifts', every: 60 * 60_000, run: releaseGifts },
+    // Gift Passes nobody used in time: the money goes back.
+    { name: 'gift-passes', every: 60 * 60_000, run: sweepGiftPasses },
     // Tickets of events that happened, and the money back for those that didn't.
     { name: 'pay-tickets', every: 60_000, run: sweepTickets },
     // Event recordings: fetched, checked, and removed after their days.

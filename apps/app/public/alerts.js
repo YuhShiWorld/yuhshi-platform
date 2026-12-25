@@ -19,11 +19,28 @@ self.addEventListener('push', (e) => {
     try { a = e.data.json(); } catch { return; }
     const pages = await shown();
     pages.forEach((p) => p.postMessage({ yuhshi: 'new' }));
+    if (a.ring === 'off') pages.forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));
     // Someone looking at YuhShi sees it there: nothing rings on top. A test is always shown.
     if (a.id !== 'test' && !mustShow && pages.some((p) => p.visibilityState === 'visible' && p.focused)) return;
-    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent ? { silent: true } : {}), ...buttons(a.actions), data: { id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    const heard = a.silent ? false : await rung(pages, a.group);
+    await self.registration.showNotification(a.title, { tag: a.tag, lang: a.lang, dir: a.dir, icon: '/alerts/icon-192.png', badge: '/alerts/badge.png', ...(a.silent || heard ? { silent: true } : a.ring === 'on' ? { vibrate: [400, 200, 400, 1000, 400, 200, 400] } : {}), ...(a.ring === 'on' ? { requireInteraction: true, renotify: true } : {}), ...buttons(a.actions), data: { ring: a.ring, id: a.id, url: a.url, lang: a.lang, tag: a.tag, dir: a.dir } });
+    // It stopped ringing: said for a moment, then gone. A missed call takes this place and stays.
+    if (a.ring === 'off') {
+      await new Promise((go) => setTimeout(go, 4000));
+      for (const n of await self.registration.getNotifications({ tag: a.tag })) if (n.data && n.data.ring === 'off') n.close();
+    }
   })());
 });
+
+/** Asks YuhShi, open in some tab, to ring with the person's own choice. No answer in time: the browser rings. */
+const rung = (pages, group) => group && pages.length ? Promise.race([
+  Promise.all(pages.slice(0, 1).map((p) => new Promise((done) => {
+    const c = new MessageChannel();
+    c.port1.onmessage = (e) => done(e.data && e.data.heard === true);
+    p.postMessage({ yuhshi: 'ring', group }, [c.port2]);
+  }))).then((x) => x.some(Boolean)),
+  new Promise((done) => setTimeout(() => done(false), 700)),
+]) : Promise.resolve(false);
 
 const act = async (id, action, lang) => {
   try {
@@ -36,11 +53,22 @@ const act = async (id, action, lang) => {
 
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const { id, url, lang, tag, dir } = e.notification.data || {};
+  const { id, lang, tag, dir, ring } = e.notification.data || {};
+  let { url } = e.notification.data || {};
   e.waitUntil((async () => {
     let more = '';
+    // A ringing call. Decline needs no screen; Answer opens YuhShi, which answers at once.
+    if (ring === 'on') {
+      const call = id.slice(5);
+      (await shown()).forEach((p) => p.postMessage({ yuhshi: 'ring-over' }));
+      if (e.action === 'decline') {
+        await fetch(call.startsWith('rom_') ? `/v1/go/rooms/${encodeURIComponent(call)}/decline` : `/v1/now/calls/${encodeURIComponent(call)}/decline`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'yuhshi-request': '1' }, body: '{}' }).catch(() => null);
+        return;
+      }
+      if (e.action === 'answer') url = `/?answer=${encodeURIComponent(call)}`;
+    }
     // A button that needs no screen: done here with this device's own sign-in, and a quiet line says what was done.
-    if (e.action && e.action !== 'join') {
+    if (e.action && e.action !== 'join' && e.action !== 'answer') {
       const said = await act(id, e.action, lang);
       if (said) {
         (await shown()).forEach((p) => p.postMessage({ yuhshi: 'new' }));

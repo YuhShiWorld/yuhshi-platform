@@ -4,6 +4,7 @@
  * connection it stays "Waiting to send" and goes by itself later. It carries the ID made here, so one sent twice after
  * a dropped connection is never doubled (the server knows it).
  */
+import { wasUseful } from './popups';
 import { useSyncExternalStore } from 'react';
 import { newId } from '@yuhshi/contracts';
 import { edits } from '@yuhshi/registers/edits';
@@ -76,6 +77,7 @@ export function sendChat(session: AppSession, to: string, body: ChatBody): strin
   const now = Date.now();
   const o: Outgoing = { id: newId('message'), to, body, at: new Date(now).toISOString(), goAt: now + UNDO_MS, state: 'holding' };
   put([...list, o]);
+  wasUseful('message-sent');
   void session.saveDraft(o.id, KIND, o as unknown as Record<string, unknown>);
   plan(session);
   return o.id;

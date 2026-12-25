@@ -4,16 +4,19 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import { push as P, type AlertSound, type PushPrefs } from '@yuhshi/registers/push';
+import { CALLS_QUIET, NOTICE_MODES, type CallsQuiet, type NoticeMode } from '@yuhshi/registers/notice';
+import { push as P, type PushPrefs } from '@yuhshi/registers/push';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
-import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { pushOff, pushOn, pushState, type PushState } from '../push';
 import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
 import { useOnce } from '../use-once';
+import { setRingPrefs } from '../tones/ring-prefs';
+import { readChoices } from '../tones/store';
+import { tellTones } from '../tones/tell';
 
 declare module '../settings' {
   interface Prefs {
@@ -25,7 +28,8 @@ type View_ = { key: string; shared: boolean; prefs: PushPrefs; devices: { id: st
 
 /** What is switched on, and switching it, shared by Settings and the card in Notifications. */
 export function usePush() {
-  const { session, lang, w } = useApp();
+  const { session, lang, w, snap } = useApp();
+  const me = snap.me?.userId ?? '';
   const [state, setState] = useState<PushState | null>(null);
   const [data, setData] = useState<View_ | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -40,7 +44,10 @@ export function usePush() {
   const here = data?.devices.find((d) => d.here) ?? null;
   const send = async (path: string, body: object) => {
     const r = await session.api.post<View_>(path, body);
-    if (r.ok) setData(r.data);
+    if (r.ok) {
+      setData(r.data);
+      setRingPrefs(r.data.prefs);
+    }
     setProblem(r.ok ? null : (r.message ?? w.t('push.failed')));
     return r.ok;
   };
@@ -54,6 +61,8 @@ export function usePush() {
       try {
         const a = await pushOn(data.key);
         const ok = a ? await send('/v1/me/push/devices', { ...a, lang }) : false;
+        // What was chosen before alerts were on rings from the first one.
+        if (ok) void readChoices(me).then((c) => tellTones(session, c));
         if (!a) setProblem((await pushState()) === 'blocked' ? null : w.t('push.failed'));
         setState(await pushState());
         return ok;
@@ -76,15 +85,15 @@ export function usePush() {
   };
 }
 
-export function PushSettings() {
+export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const { w, session } = useApp();
   const once = useOnce();
   const push = usePush();
   const [tested, setTested] = useState<string | null>(null);
   const { state, data } = push;
-  useEffect(() => stopSound, []);
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
+  const mode = p.mode ?? 'everything';
   const set = (x: object) => void push.send('/v1/me/push/prefs', x);
   const time = (h: number) => new Intl.DateTimeFormat(w.lang, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, h)));
   const hours = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: time(h) }));
@@ -122,15 +131,16 @@ export function PushSettings() {
           const name = d.name ?? w.t('push.device');
           return <Row key={d.id} icon={d.kind === 'web' ? 'world' : 'notifications'} title={name} trailing={<Button size="sm" variant="ghost" label={w.t('push.stop')} accessibilityLabel={w.t('push.removeFrom', { name })} onPress={() => void push.send('/v1/me/push/devices/remove', { id: d.id })} testID={`push-remove-${d.id}`} />} testID={`push-device-${d.id}`} />;
         })}
+        <Padded>
+          <View style={{ gap: space.xs, paddingVertical: space.md }}>
+            <Text variant="label.control" aria-hidden>{w.t('notice.mode')}</Text>
+            <Choice flush layout="list" order={{ fixed: 'scale' }} label={w.t('notice.mode')} options={NOTICE_MODES.map((m) => ({ value: m, label: w.t(`notice.mode.${m}`), hint: w.t(`notice.modeHint.${m}`) }))} value={mode} onChange={(m: NoticeMode) => set({ mode: m })} testID="push-mode" />
+            <Text variant="meta.footnote" tone="secondary">{w.t('notice.modeNote')}</Text>
+          </View>
+        </Padded>
         <Check label={w.t('push.names')} hint={w.t('push.namesHint')} checked={p.names} onChange={(names) => set({ names })} testID="push-names" />
         <Check label={w.t('push.sounds')} hint={w.t('push.soundsHint')} checked={p.sounds} onChange={(sounds) => set({ sounds })} testID="push-sounds" />
-        {p.sounds ? (
-          <Padded>
-            <View accessibilityRole="toolbar" accessibilityLabel={w.t('push.soundsHear')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md }}>
-              {(P.sounds.kinds as AlertSound[]).map((s) => <Button key={s} size="sm" variant="secondary" icon="play" label={w.t(`push.sound.${s}` as WordKey)} accessibilityLabel={w.t('push.soundPlay', { sound: w.t(`push.sound.${s}` as WordKey) })} onPress={() => hearSound(s)} testID={`push-hear-${s}`} />)}
-            </View>
-          </Padded>
-        ) : null}
+        {p.sounds && onSounds ? <Row icon="sound" title={w.t('tones.title')} detail={w.t('tones.row')} onPress={onSounds} testID="push-tones" /> : null}
         <Check label={w.t('push.quiet')} hint={w.t('push.quietHint')} checked={!!p.quiet} onChange={(on) => set({ quiet: on ? P.quietHours.suggested : null })} testID="push-quiet" />
         {p.quiet ? (
           <Padded>
@@ -141,6 +151,10 @@ export function PushSettings() {
                   <Choice flush order={{ fixed: 'scale' }} label={w.t(k === 'from' ? 'push.quietFrom' : 'push.quietTo')} options={hours.filter((h) => h.value !== String(p.quiet![k === 'from' ? 'to' : 'from']))} value={String(p.quiet![k])} onChange={(h) => set({ quiet: { ...p.quiet!, [k]: Number(h) } })} testID={`push-quiet-${k}`} />
                 </View>
               ))}
+            </View>
+            <View style={{ gap: space.xs, paddingBottom: space.md }}>
+              <Text variant="label.control" aria-hidden>{w.t('notice.callsQuiet')}</Text>
+              <Choice flush layout="list" order={{ fixed: 'scale' }} label={w.t('notice.callsQuiet')} options={CALLS_QUIET.map((c) => ({ value: c, label: w.t(`notice.callsQuiet.${c}`) }))} value={p.callsQuiet ?? 'chosen'} onChange={(c: CallsQuiet) => set({ callsQuiet: c })} testID="push-calls-quiet" />
             </View>
           </Padded>
         ) : null}

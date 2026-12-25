@@ -3,6 +3,7 @@ import { m2En } from './lanes/m2.en';
 import { m3En } from './lanes/m3.en';
 import { m4En } from './lanes/m4.en';
 import { m5En } from './lanes/m5.en';
+import { noticeEn } from './lanes/notice.en';
 
 /**
  * English: the source pack. Every other pack has exactly these keys and the same {placeholders}.
@@ -741,6 +742,20 @@ export const en = {
   "meet.covered.signed": "A video in sign language",
   "meet.show": "Show",
   "meet.coverAgain": "Cover again",
+  "display.easier": "Easier to read and use",
+  "display.contrast": "High contrast",
+  "display.contrastAuto": "Follows your device.",
+  "display.roomy": "More space in text",
+  "display.roomyHint": "More room between lines, words and letters.",
+  "display.simple": "Simple mode",
+  "display.simpleHint": "Fewer things on YuhHome and YuhWorld. Everything stays in Search.",
+  "simple.all": "Show everything",
+  "search.course": "YuhCourses",
+  "search.item": "YuhMarket",
+  "search.service": "YuhWork",
+  "search.shop": "Shops",
+  "search.kin": "YuhKin",
+  "search.moreOf": "More in {what}",
   'passport.title': "Your passport",
   'passport.hint': "A stamp for each country you have exchanged or talked with: a YuhShi you both said was good, or a YuhHop or YuhGo call of at least 3 minutes. Every country counts the same.",
   'passport.none': "No stamps yet. Finish a YuhShi, or talk for 3 minutes on YuhHop or YuhGo, to get your first.",
@@ -1384,7 +1399,7 @@ export const en = {
   "yarnReply.askQuestionWrong": "Write a question of up to {n} characters.",
   "yarnReply.askOptionsWrong": "Write 2 to 4 different answers, each up to {n} characters.",
   "settings.appearance": "Appearance",
-  "jump.also.display": "dark, light, theme, night, appearance, Lite, text size",
+  "jump.also.display": "dark, light, theme, night, appearance, Lite, text size, high contrast, spacing, simple mode",
   "tabs.keepups": "Keep ups",
   "tabs.endSet": "End set",
   "tabs.endSetLong": "End this set and see your choices",
@@ -4071,6 +4086,7 @@ export const en = {
   ...m3En,
   ...m4En,
   ...m5En,
+  ...noticeEn,
 } as const;
 
 export type WordKey = keyof typeof en;

@@ -1,6 +1,6 @@
 import { Switch, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
-import { Choice, Text, useTheme } from '@yuhshi/ui';
+import { Check, Choice, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { LiteChoice, ThemeChoice } from '../settings';
@@ -22,6 +22,22 @@ export function Display() {
             { value: 'dark', label: w.t('display.themeDark') },
           ]}
         />
+      </Section>
+      <Section title={w.t('display.easier')}>
+        <Padded><Text variant="body.primary" style={{ paddingTop: space.md }}>{w.t('display.contrast')}</Text></Padded>
+        <Choice<'auto' | 'on' | 'off'> order={{ fixed: 'pairs' }}
+          label={w.t('display.contrast')}
+          value={prefs.contrast ?? 'auto'}
+          onChange={(contrast) => setPrefs({ contrast })}
+          testID="contrast"
+          options={[
+            { value: 'auto', label: w.t('common.automatic'), hint: w.t('display.contrastAuto') },
+            { value: 'on', label: w.t('common.on') },
+            { value: 'off', label: w.t('common.off') },
+          ]}
+        />
+        <Check label={w.t('display.roomy')} hint={w.t('display.roomyHint')} checked={prefs.roomy === true} onChange={(roomy) => setPrefs({ roomy })} testID="roomy" />
+        <Check label={w.t('display.simple')} hint={w.t('display.simpleHint')} checked={prefs.simple === true} onChange={(simple) => setPrefs({ simple })} testID="simple" />
       </Section>
       <Section title={w.t('display.lite')} hint={w.t('display.liteHint')}>
         <Choice<LiteChoice> order={{ fixed: 'pairs' }}

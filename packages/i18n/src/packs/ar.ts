@@ -4,6 +4,7 @@ import { m2Ar } from './lanes/m2.ar';
 import { m3Ar } from './lanes/m3.ar';
 import { m4Ar } from './lanes/m4.ar';
 import { m5Ar } from './lanes/m5.ar';
+import { noticeAr } from './lanes/notice.ar';
 
 /**
  * Arabic (right to left). DRAFT: written by the build session for right-to-left checks. Shown only in
@@ -756,6 +757,20 @@ export const ar: Pack = {
   "meet.covered.signed": "فيديو بلغة الإشارة",
   "meet.show": "عرض",
   "meet.coverAgain": "إخفاء من جديد",
+  "display.easier": "أسهل في القراءة والاستخدام",
+  "display.contrast": "تباين عالٍ",
+  "display.contrastAuto": "يتبع جهازك.",
+  "display.roomy": "مسافات أوسع في النص",
+  "display.roomyHint": "مساحة أكبر بين الأسطر والكلمات.",
+  "display.simple": "الوضع البسيط",
+  "display.simpleHint": "أشياء أقل في YuhHome وYuhWorld. يبقى كل شيء في البحث.",
+  "simple.all": "عرض كل شيء",
+  "search.course": "YuhCourses",
+  "search.item": "YuhMarket",
+  "search.service": "YuhWork",
+  "search.shop": "المتاجر",
+  "search.kin": "YuhKin",
+  "search.moreOf": "المزيد في {what}",
   'passport.title': "جوازك",
   'passport.hint': "ختم لكل بلد تبادلت أو تحدثت معه: YuhShi قال كلاكما إنه كان جيدًا، أو مكالمة YuhHop أو YuhGo لا تقل عن 3 دقائق. كل البلدان متساوية.",
   'passport.none': 'لا توجد أختام بعد. أكمل YuhShi، أو تحدث 3 دقائق عبر YuhHop أو YuhGo، لتحصل على أول ختم.',
@@ -1423,7 +1438,7 @@ export const ar: Pack = {
   "yarnReply.askQuestionWrong": "اكتب سؤالاً لا يزيد على {n} حرفاً.",
   "yarnReply.askOptionsWrong": "اكتب من 2 إلى 4 إجابات مختلفة، لا تزيد كل منها على {n} حرفاً.",
   "settings.appearance": "المظهر",
-  "jump.also.display": "داكن، فاتح، سمة، ليلي، المظهر، Lite، حجم النص, dark, light, theme",
+  "jump.also.display": "داكن، فاتح، سمة، ليلي، المظهر، Lite، حجم النص، تباين، مسافات، الوضع البسيط, dark, light, theme",
   "tabs.keepups": "المتابَعون",
   "tabs.endSet": "إنهاء المجموعة",
   "tabs.endSetLong": "أنهِ هذه المجموعة واطّلع على خياراتك",
@@ -4274,4 +4289,5 @@ export const ar: Pack = {
   ...m3Ar,
   ...m4Ar,
   ...m5Ar,
+  ...noticeAr,
 };

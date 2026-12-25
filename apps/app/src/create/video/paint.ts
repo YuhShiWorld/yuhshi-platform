@@ -9,7 +9,7 @@ import { drawFinish, drawText } from '../render';
 import { drawLens } from '../lens';
 import { drawDayFrame } from '../day-studio';
 import { logoParts, logoSvgs, logoWidth, luma, markLayout, type MarkLayout } from '../../save/mark';
-import { signaturePose } from './signature';
+import { signaturePose, type Place } from './signature';
 import type { VideoEdit } from './timeline';
 import { captionRows, cueAt, wordStarts, type CaptionPiece, type CaptionTrack } from '@yuhshi/registers/video';
 
@@ -57,6 +57,8 @@ export interface MarkDraw {
   reduced: boolean;
   /** How long the video plays (without the end card): one loop of the mark takes this long. */
   seconds?: number;
+  /** Where the moving mark goes when it steps aside from faces. */
+  places?: readonly Place[] | null;
   /**
    * What kind of video this is, for its end screen (owner, 2026-12-22: "build the end screens for all" the video
    * types; registers/create.v1.json mark.endCard.kinds). Its YuhShi name sits in one quiet line under the Creator Label.
@@ -526,7 +528,7 @@ export class FramePainter {
     const G = create.mark.endCard.lite.word.markGrow;
     const liteRoom = mark.lite ? this.liteTagRoom(lh, G) : 0;
     const block = { width: Math.max(lw + liteRoom, nameWidth, paidWidth), height: lh + lines.length * size * 1.3 + (paid ? paidSize * 1.4 : 0) };
-    const pose = signaturePose(t, { width: w, height: h, block, seconds: mark.seconds ?? 0 });
+    const pose = signaturePose(t, { width: w, height: h, block, seconds: mark.seconds ?? 0, places: mark.places });
     const top = pose.y - block.height / 2;
     // The logo and name colours follow the picture under the logo, read about once a second; a margin on either side
     // of the threshold keeps it from flicking between the two versions.

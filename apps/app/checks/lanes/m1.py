@@ -73,6 +73,7 @@ STATES = [
     ('m1-perm-beside', '/now', True, 'm1-perm-beside'),
     ('m1-find-me', '/settings/safety', True, 'm1-find-me'),
     ('m1-search', '/settings', True, 'm1-search'),
+    ('m1-search-things', '/settings', True, 'm1-search-things'),
     ('m1-search-more', '/settings', True, 'm1-search-more'),
     ('m1-search-none', '/settings', True, 'm1-search-none'),
     ('m1-search-offline', '/settings', True, 'm1-search-offline'),
@@ -274,7 +275,7 @@ def answer(api, method, path, req):
     if path == '/v1/search':
         if setup == 'm1-search-offline':
             return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now.'}
-        if setup not in ('m1-search', 'm1-search-more'):
+        if setup not in ('m1-search', 'm1-search-things', 'm1-search-more'):
             return 200, {'ok': True, 'people': [], 'videos': [], 'more': {'people': False, 'videos': False}}
         who = lambda n, name, username, country, keep=False, script=None: {'userId': f'usr_s{n}', 'username': username, 'displayName': name, 'nameScript': script, 'country': country, 'keepingUp': keep}
         clip = lambda n, title, by, country, wide=False, **more: {'id': f'vid_s{n}', 'format': 'glints', 'title': title, 'topic': None, 'hashtags': [], 'seconds': 34, 'wide': wide, 'country': country, 'by': by, **more}
@@ -283,7 +284,12 @@ def answer(api, method, path, req):
             who(4, 'Cullen Ortega', 'cullen.o', 'MX'), who(5, 'Cula Tavares', 'cula', 'CV'), who(6, 'Culver Lindqvist', 'culver', 'SE')],
             'videos': [clip(1, 'Cultivating yams with my grandmother in the hills above Bafoussam', 'Kwame Mensah', 'CM'), clip(2, 'Culture night in Accra', 'Efua Sarpong', 'GH', True),
                        clip(3, None, 'Lucía Torres', 'ES', topic='Cultures'), clip(4, 'Cultivo de café paso a paso', 'Mateo Rojas', 'CO', format='lessons')],
-            'more': {'people': True, 'videos': False}}
+            'things': [{'kind': k, 'id': f'{k}_1', 'name': n, 'by': b, 'place': p, 'at': a} for k, n, b, p, a in (
+                ('course', 'Cultures at the table: cooking from six kitchens', 'Amara Okafor', None, None), ('event', 'Culture swap: greetings and good manners', 'Mateo Rojas', 'CO', '2027-01-09T17:00:00.000Z'),
+                ('item', 'Cultivating indigo, a dyer’s notebook', 'Efua Sarpong', None, None), ('space', 'Culture keepers of the Grassfields', None, None, None), ('shop', 'Culture cloth by Efua', 'Efua Sarpong', None, None))],
+            'more': {'people': True, 'videos': False, 'things': ['item']}}
+    if path == '/v1/kin':
+        return 200, {'ok': True, 'groups': [{'id': 'kin_1', 'interest': 'food', 'core': False, 'name': 'Cultural dances', 'about': None, 'joined': False}]}
     if path == '/v1/me/leaving':
         parts = [{'name': 'YuhShi-1.zip', 'bytes': 18_400_000, 'kind': 'data'}, {'name': 'Harvest day in Bafoussam with my grandmother and all her sisters.mp4', 'bytes': 62_000_000, 'kind': 'video'}, {'name': 'Market morning.mp4', 'bytes': 9_800_000, 'kind': 'video'}]
         d = {'m1-data-making': {'id': 'adl_1', 'status': 'making', 'until': None, 'again': False, 'parts': []}, 'm1-data-ready': {'id': 'adl_1', 'status': 'ready', 'until': '2026-12-30T08:00:00.000Z', 'again': False, 'parts': parts}}.get(setup)
@@ -409,7 +415,7 @@ def prepare(page, setup):
         if setup == 'm1-push-more':
             page.get_by_test_id('push-holiday-until').scroll_into_view_if_needed()
         if setup == 'm1-push-sounds':
-            page.get_by_test_id('push-hear-message').scroll_into_view_if_needed()
+            page.get_by_test_id('push-tones').scroll_into_view_if_needed()
         page.wait_for_timeout(300)
         return
     if setup.startswith('m1-perm'):
@@ -628,6 +634,8 @@ def prepare(page, setup):
         page.get_by_test_id('jump-query').fill('zzzz' if setup == 'm1-search-none' else 'cul')
         page.get_by_test_id({'m1-search-none': 'jump-assist', 'm1-search-offline': 'search-offline'}.get(setup, 'search-people')).wait_for()
         page.locator('[data-testid=search-videos], [data-testid=search-offline], [data-testid=jump-assist]').first.wait_for()
+        if setup == 'm1-search-things':
+            page.get_by_test_id('search-space').scroll_into_view_if_needed()
         if setup == 'm1-search-more':
             page.get_by_test_id('search-more-people').click()
             page.get_by_test_id('search-apps').scroll_into_view_if_needed()

@@ -174,6 +174,16 @@
     "two marks at once"
    ],
    "reducedMotion": "the same: it only fades, never moves",
+   "faces": {
+    "rule": "A middle place where someone's face sits is passed over and the mark goes on to its next place (owner, 2026-12-08). Found on the person's own device only, by the finder that says where a person is, never who; nothing is kept. Where a device can't, and on YuhShi Lite, the usual places stay.",
+    "blockWidth": 0.4,
+    "blockHeight": 0.12,
+    "sure": 0.6,
+    "headHeight": 1.35,
+    "covers": 0.12,
+    "looks": [0.15, 0.5, 0.85],
+    "waitMs": 5000
+   },
    "cycle": [
     "bottom-left",
     "middle-right",

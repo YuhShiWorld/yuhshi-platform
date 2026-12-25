@@ -4,6 +4,7 @@
  * own screen; YuhHop (instant 1:1 video, owner 2026-12-09) sits above the exchanges. Only real things are shown: an empty part says what comes next instead of inventing content, and
  * nothing is ranked or counted for others. The people you keep up with live in Keep Ups.
  */
+import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
@@ -36,12 +37,15 @@ export function passportCountries(stamps: Stamp[]): Stamp[] {
 }
 
 export function World({ nav }: { nav: Navigate }) {
-  const { w, snap, session } = useApp();
+  const { w, snap, prefs } = useApp();
   const { colors } = useTheme();
   const { edge, cardPadding } = useSpacing();
   const reduced = useReducedMotion();
   const largeTitle = useLargeTitle();
   const { list } = useExchanges();
+  // Simple mode (registers/simple.v1.json): fewer services on the page, all of them one tap away.
+  const [whole, setWhole] = useState(false);
+  const less = prefs.simple === true && !whole;
   const { data: passport, failed } = usePassport();
   const stamps = passport?.stamps ?? null;
 
@@ -83,21 +87,33 @@ export function World({ nav }: { nav: Navigate }) {
       {/* World's sections in the MVP2 order (5.1 to 5.8); YuhSpace joins when it is built. */}
       <Section title={w.t('world.explore')}>
         <MenuGroup order={{ fixed: 'locked' }}>
-        <Row icon="yuh-atlas" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
-        <Row icon="yuh-roots" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
-        <Row icon="yuh-lingo" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
-        <Row icon="yuh-daily" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
-        <Row icon="yuh-space" title={w.t('world.section.space')} detail={w.t('world.spaceHint')} onPress={() => nav.open('world.spaces')} testID="open-spaces" />
-        <Row icon="events" title={w.t('world.section.events')} detail={w.t('world.eventsHint')} onPress={() => nav.open('world.events')} testID="open-events" />
-        <Row icon="yuh-explore" title={w.t('explore.title')} detail={w.t('explore.about')} onPress={() => openExplore(nav)} testID="open-explore" />
-        {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
-        <View testID="world-missions">
-          <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
-        </View>
-        <Row icon="yuh-discoveries" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
-        <Row icon="friends" title={w.t('round.title')} detail={w.t('places.world.group')} onPress={() => nav.open('world.group')} testID="open-group" />
-        <Row icon="world" title={w.t('spin.title')} detail={w.t('places.world.spin')} onPress={() => nav.open('world.spin')} testID="open-spin" />
-        <Row icon="idea" title={w.t('quiz.title')} detail={w.t('places.world.quiz')} onPress={() => nav.open('world.quiz')} testID="open-quiz" />
+        {less ? (
+          <>
+            <Row icon="yuh-atlas" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
+            <Row icon="yuh-lingo" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
+            <Row icon="events" title={w.t('world.section.events')} detail={w.t('world.eventsHint')} onPress={() => nav.open('world.events')} testID="open-events" />
+            <Row icon="yuh-discoveries" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
+            <Row icon="more" title={w.t('simple.all')} onPress={() => setWhole(true)} testID="world-show-all" />
+          </>
+        ) : (
+          <>
+            <Row icon="yuh-atlas" title={w.t('world.section.atlas')} detail={w.t('world.atlasHint')} onPress={() => nav.open('world.countries')} testID="open-countries" />
+            <Row icon="yuh-roots" title={w.t('world.section.roots')} detail={w.t('world.rootsHint')} onPress={() => nav.open('world.roots')} testID="open-roots" />
+            <Row icon="yuh-lingo" title={w.t('world.section.lingo')} detail={w.t('world.lingoHint')} onPress={() => nav.open('world.lingo')} testID="open-lingo" />
+            <Row icon="yuh-daily" title={w.t('world.section.daily')} detail={w.t('world.dailyHint')} onPress={() => nav.open('world.daily')} testID="open-daily" />
+            <Row icon="yuh-space" title={w.t('world.section.space')} detail={w.t('world.spaceHint')} onPress={() => nav.open('world.spaces')} testID="open-spaces" />
+            <Row icon="events" title={w.t('world.section.events')} detail={w.t('world.eventsHint')} onPress={() => nav.open('world.events')} testID="open-events" />
+            <Row icon="yuh-explore" title={w.t('explore.title')} detail={w.t('explore.about')} onPress={() => openExplore(nav)} testID="open-explore" />
+            {/* One mission system (MVP2 5.7): the same YuhMissions as in Discover, never a copy. */}
+            <View testID="world-missions">
+              <Row icon="mission" title={w.t('discover.section.missions')} detail={w.t('world.missionsNow')} onPress={() => nav.open('discover.missions')} testID="open-missions" />
+            </View>
+            <Row icon="yuh-discoveries" title={w.t('world.section.discoveries')} detail={w.t('world.discoveriesHint')} onPress={() => nav.open('world.discoveries')} testID="open-discoveries" />
+            <Row icon="friends" title={w.t('round.title')} detail={w.t('places.world.group')} onPress={() => nav.open('world.group')} testID="open-group" />
+            <Row icon="world" title={w.t('spin.title')} detail={w.t('places.world.spin')} onPress={() => nav.open('world.spin')} testID="open-spin" />
+            <Row icon="idea" title={w.t('quiz.title')} detail={w.t('places.world.quiz')} onPress={() => nav.open('world.quiz')} testID="open-quiz" />
+          </>
+        )}
         </MenuGroup>
       </Section>
 

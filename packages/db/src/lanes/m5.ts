@@ -1210,4 +1210,117 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // YuhAddon Storage and YuhAddon Gift Pass (registers/kept-files.v1.json, registers/gift-pass.v1.json): how big a kept
+    // replay or recording is, and every YuhPass given to someone else.
+    id: 'm5_025_storage_and_gift_pass',
+    sql: `
+      ALTER TABLE pub_streams ADD COLUMN replay_bytes bigint;
+      ALTER TABLE yuh_events ADD COLUMN recording_bytes bigint;
+      CREATE TABLE gift_passes (
+        order_id     text        PRIMARY KEY REFERENCES pay_orders (id),
+        giver_id     text        NOT NULL REFERENCES users (id),
+        receiver_id  text        NOT NULL REFERENCES users (id),
+        tier         text        NOT NULL CHECK (tier IN ('plus', 'pro', 'max')),
+        period       text        NOT NULL CHECK (period IN ('monthly', 'yearly')),
+        state        text        NOT NULL CHECK (state IN ('waiting', 'used', 'no', 'back')),
+        at           timestamptz NOT NULL,
+        open_until   timestamptz NOT NULL,
+        ended_at     timestamptz
+      );
+      CREATE INDEX gift_passes_giver ON gift_passes (giver_id, at);
+      CREATE INDEX gift_passes_receiver ON gift_passes (receiver_id, at);
+      CREATE INDEX gift_passes_waiting ON gift_passes (open_until) WHERE state = 'waiting';
+    `,
+  },
+  {
+    // The staff page with growth, costs and safety (registers/control.v1.json): totals a day by country, never who.
+    id: 'm5_026_control',
+    sql: `
+      -- The last day someone used YuhShi; earlier days are not kept.
+      ALTER TABLE users ADD COLUMN active_on date;
+      CREATE TABLE control_days (
+        day     date   NOT NULL,
+        -- Empty: it can't be put on one country.
+        country text   NOT NULL DEFAULT '',
+        who     text   NOT NULL CHECK (who IN ('free', 'paid', 'shared')),
+        thing   text   NOT NULL,
+        amount  bigint NOT NULL,
+        PRIMARY KEY (day, country, who, thing)
+      );
+      -- The price of one unit, and what a Free member may cost, as staff set them; the newest counts from its day on.
+      CREATE TABLE control_prices (
+        id    bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        thing text        NOT NULL,
+        usd   numeric     NOT NULL CHECK (usd >= 0),
+        note  text        NOT NULL,
+        by_id text        NOT NULL REFERENCES users (id),
+        at    timestamptz NOT NULL
+      );
+      CREATE TABLE control_budgets (
+        id    bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        place text        NOT NULL,
+        usd   numeric     NOT NULL CHECK (usd >= 0),
+        note  text        NOT NULL,
+        by_id text        NOT NULL REFERENCES users (id),
+        at    timestamptz NOT NULL
+      );
+      -- What the bills really said.
+      CREATE TABLE control_bills (
+        id         text        PRIMARY KEY,
+        month      date        NOT NULL,
+        name       text        NOT NULL,
+        usd_minor  bigint      NOT NULL CHECK (usd_minor > 0),
+        by_id      text        NOT NULL REFERENCES users (id),
+        at         timestamptz NOT NULL,
+        removed_at timestamptz,
+        removed_by text        REFERENCES users (id)
+      );
+      -- Countries over their budget this month.
+      CREATE TABLE control_nets (
+        country text        PRIMARY KEY,
+        month   date        NOT NULL,
+        step    integer     NOT NULL,
+        since   timestamptz NOT NULL
+      );
+      -- Only while a country is over its budget: how much someone had translated that day. Gone the next day.
+      CREATE TABLE control_use (
+        user_id    text    NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        day        date    NOT NULL,
+        characters integer NOT NULL,
+        PRIMARY KEY (user_id, day)
+      );
+    `,
+  },
+  {
+    // Bring it to people (registers/ads.v1.json bring, areas, second).
+    id: 'm5_027_ads_bring',
+    sql: `
+      -- One ad over several formats: its campaign holds the shared amount and what it brings to people.
+      ALTER TABLE ad_campaigns ADD COLUMN bring_kind text;
+      ALTER TABLE ad_campaigns ADD COLUMN bring_thing text;
+      ALTER TABLE ads ADD COLUMN bring_id text;
+      CREATE INDEX ads_bring ON ads (bring_id) WHERE bring_id IS NOT NULL;
+      -- How often an area could show an ad, and did: totals only. Spread over slots so busy areas don't wait for one row.
+      CREATE TABLE ad_area_days (
+        day         date        NOT NULL,
+        place       text        NOT NULL,
+        slot        smallint    NOT NULL,
+        could       bigint      NOT NULL DEFAULT 0,
+        shown       bigint      NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, place, slot)
+      );
+      -- A second person for a big daily amount: a business's own choice. No row: never switched on.
+      CREATE TABLE ad_second (
+        org_id      text        PRIMARY KEY REFERENCES orgs (id) ON DELETE CASCADE,
+        from_cents  integer     CHECK (from_cents IS NULL OR from_cents > 0),
+        ok_cents    integer,
+        ok_by       text,
+        ask_cents   integer,
+        ask_by      text,
+        ask_at      timestamptz,
+        raisers     text[]      NOT NULL DEFAULT '{}'
+      );
+    `,
+  },
 ];

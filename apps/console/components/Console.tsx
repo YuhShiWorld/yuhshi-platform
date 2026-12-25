@@ -22,7 +22,7 @@ import { laneTabs, type LaneTab } from './lanes/index';
 
 type Phase = 'loading' | Gate | 'ready';
 type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights' | LaneTab['id'];
-export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation' | 'culture';
+export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation' | 'culture' | 'control';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -43,7 +43,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   ...laneTabs,
 ];
 /** Where someone starts: the first of these their roles open, so nobody lands on a tab they may not see. */
-const FIRST: Role[] = ['safety', 'legal', 'support', 'blog', 'feedback', 'content', 'translation'];
+const FIRST: Role[] = ['safety', 'legal', 'support', 'blog', 'feedback', 'content', 'translation', 'control'];
 
 /**
  * The private side (L21): staff paste keys once, test, switch countries on and go live with a second

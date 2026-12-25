@@ -1,0 +1,26 @@
+/* The staff page with growth, costs and safety: numbers side by side where there is room, and thin bars for days. */
+.tiles { display: grid; gap: var(--yh-space-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); margin: 0; }
+.tiles > div { display: flex; flex-direction: column; gap: var(--yh-space-xxs); min-inline-size: 0; }
+.tiles dt { color: var(--yh-text-secondary); font-size: var(--yh-type-body-secondary-size); }
+.tiles dd { margin: 0; font-size: var(--yh-type-heading-card-size); font-weight: 600; }
+.tiles .under { font-size: var(--yh-type-meta-footnote-size); font-weight: 400; color: var(--yh-text-secondary); }
+.chart { margin: 0; display: grid; gap: var(--yh-space-xs); }
+.bars { display: flex; align-items: flex-end; gap: 2px; block-size: 7rem; border-block-end: 1px solid var(--yh-border-default); direction: ltr; }
+.bar { flex: 1 1 0; min-inline-size: 0; block-size: 100%; display: flex; align-items: flex-end; }
+.bar > span { display: block; inline-size: 100%; background: var(--yh-brand-text); border-start-start-radius: 3px; border-start-end-radius: 3px; }
+.bar:hover > span { opacity: 0.7; }
+.ends { display: flex; justify-content: space-between; gap: var(--yh-space-sm); direction: ltr; color: var(--yh-text-secondary); font-size: var(--yh-type-meta-footnote-size); }
+.table { inline-size: 100%; border-collapse: collapse; font-size: var(--yh-type-body-secondary-size); }
+.table th, .table td { text-align: start; padding: var(--yh-space-xs) var(--yh-space-sm) var(--yh-space-xs) 0; border-block-end: 1px solid var(--yh-border-subtle); font-variant-numeric: tabular-nums; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; }
+.list > li { padding-block: var(--yh-space-md); border-block-start: 1px solid var(--yh-border-subtle); display: grid; gap: var(--yh-space-xs); min-inline-size: 0; }
+.list > li:first-child { border-block-start: 0; padding-block-start: 0; }
+/* In a list too, what it is for and its amount share a line where they fit. */
+.line, .list > li.line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--yh-space-xxs) var(--yh-space-md); }
+.line > :last-child { font-variant-numeric: tabular-nums; }
+@media (min-width: 48rem) { .tiles { gap: var(--yh-space-md) var(--yh-space-lg); grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); } }
+.sum { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--yh-space-sm); }
+.name { font-weight: 600; }
+/* Very large text on a small phone: the page's one-word title stays whole. */
+.title { font-size: min(var(--yh-type-heading-screen-size), 11.5vw); }
+@media (max-width: 22rem) { .table { font-size: var(--yh-type-meta-footnote-size); } .table th, .table td { padding-inline-end: var(--yh-space-xxs); } }

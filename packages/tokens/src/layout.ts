@@ -147,6 +147,8 @@ export const parts = {
   card: { radius: radius.card, padding: space.lg, gap: space.sm, border: borderWidth.hairline },
   /** Hero panels and media on clean screens (the Start card, Passport, video tiles): a step rounder than cards. */
   hero: { radius: radius.xl, padding: space.xl, gap: space.md },
+  /** Easier reading (Settings › Display): lines, letters and words get this much more room (WCAG 1.4.12 sets the direction). */
+  roomy: { line: 1.2, letter: 0.03, word: 0.12 },
   /**
    * YuhPassport (registers/passport.v1.json): the size of a stamp on its page and in its sheet, the Fusion Moment's, the
    * sky's height, how near a tap must be to a star, and the map's and the sky's own colours in each theme. A place of up
@@ -425,6 +427,8 @@ export const parts = {
    * the finger and a small picture of that moment, `preview` wide, rides above it with the time; the video moves there
    * when the finger lets go.
    */
+  /** The picture of a sound of your own (NOTICE): its height, and the room between its lines. */
+  tone: { wave: 72, gap: 2 },
   /** The mini player above the bottom bar (YouTube's): the picture's width; its height follows the video. */
   /**
    * The floating player (owner, 2026-12-23; registers/video.v1.json `floating`): a window over any YuhShi screen that

@@ -16,6 +16,7 @@ import { Button, Choice, Text, TextField, useSpacing } from '@yuhshi/ui';
 import { promptMs, space } from '@yuhshi/tokens';
 import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
+import { usePopUp } from '../popups';
 import { DROP_KIND_NAMES, onDropAsk, onDropRequest, type DropKind, type DropSummary } from '../drops';
 import { DropPlayer } from '../components/Drops';
 import { allKept, forget, kept, keyOf, onKeptChange, sendDropFile, type Kept } from './drop-record';
@@ -138,6 +139,7 @@ export function DropHost() {
     };
   }, [snap.status, session, show]);
 
+  const offering = usePopUp('drop', offer !== null);
   const drop = async () => {
     if (!offer) return;
     const k = offer;
@@ -195,7 +197,7 @@ export function DropHost() {
   const name = ask?.starter?.displayName ?? (ask?.starter?.username ? `@${ask.starter.username}` : '');
   return (
     <>
-      <AppSheet open={offer !== null} title={w.t('drops.offerTitle')} onClose={notNow} testID="drop-offer">
+      <AppSheet open={offering} title={w.t('drops.offerTitle')} onClose={notNow} testID="drop-offer">
         <View style={{ gap: space.md, paddingBottom: space.sm }}>
           <Text variant="body.secondary" tone="secondary">{w.t('drops.offerLine')}</Text>
           <TextField label={w.t('drops.titleLabel')} hint={w.t('drops.titleHint')} value={title} onChangeText={(t: string) => setTitle(t.slice(0, 100))} maxLength={100} testID="drop-title" />

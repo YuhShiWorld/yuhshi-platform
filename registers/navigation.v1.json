@@ -1939,6 +1939,25 @@
    "path": "/settings/notifications/keep-ups"
   },
   {
+   "id": "settings.sounds",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings.notifications",
+   "title": {
+    "en": "Sounds"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/settings/notifications/sounds"
+  },
+  {
    "id": "settings.emails",
    "kind": "screen",
    "tab": "profile",
@@ -2297,6 +2316,44 @@
    "offline": "device",
    "status": "live",
    "path": "/profile/cart"
+  },
+  {
+   "id": "profile.kept",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Your storage"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/storage"
+  },
+  {
+   "id": "profile.gift-pass",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.wallet",
+   "title": {
+    "en": "Gift Pass"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/gift-pass"
   },
   {
    "id": "profile.receipts",

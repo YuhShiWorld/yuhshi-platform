@@ -5,7 +5,7 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import type { AlertSound } from '@yuhshi/registers/push';
 
-const FILES: Record<AlertSound, () => number> = {
+export const SOUND_FILES: Record<AlertSound, () => number> = {
   live: () => require('./sounds/yuhshi_live.wav'),
   video: () => require('./sounds/yuhshi_video.wav'),
   event: () => require('./sounds/yuhshi_event.wav'),
@@ -20,7 +20,7 @@ let player: AudioPlayer | null = null;
 /** Plays it once; a second tap starts again, and only one is ever heard. */
 export function hearSound(sound: AlertSound): void {
   player?.remove();
-  player = createAudioPlayer(FILES[sound]());
+  player = createAudioPlayer(SOUND_FILES[sound]());
   player.play();
 }
 export function stopSound(): void {
