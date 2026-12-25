@@ -56,6 +56,8 @@ export const idPrefixes = {
   partner: 'ptr',
   devAccount: 'dev',
   devKey: 'dvk',
+  /** An open role or a newsroom story on yuhshi.com (registers/company-pages.v1.json). */
+  companyPage: 'cpg',
   surveyTake: 'svt',
   insightReport: 'irp',
   event: 'evt',

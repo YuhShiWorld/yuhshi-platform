@@ -31,10 +31,11 @@ import { sweepShares } from '../partner-shares';
 import { yuhdevModule } from '../modules/yuhdev';
 import { sweepDev } from '../yuhdev';
 import { shopsModule } from '../modules/shops';
+import { companyPagesModule } from '../modules/company-pages';
 import type { Lane } from './index';
 
 export const m5: Lane = {
-  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule],
+  modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsModule, campaignsModule, insightsModule, surveysModule, shopsModule, yuhpartnersModule, yuhdevModule, companyPagesModule],
   jobs: [
     // YuhDev: money that was used is booked as used.
     { name: 'yuhdev', every: 60 * 60_000, run: sweepDev },
