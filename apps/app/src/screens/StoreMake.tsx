@@ -290,7 +290,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                       {/* The ID alone on its line: chosen by hand, nothing invisible comes with it. */}
                       <View>
                         <Text variant="body.secondary" tone="secondary">{w.t('store.appId')}</Text>
-                        <Text variant="body.primary" selectable style={{ writingDirection: 'ltr' }} testID="store-edit-app-id">{a.id}</Text>
+                        <Text variant="body.primary" selectable style={{ writingDirection: 'ltr', alignSelf: 'flex-start' }} testID="store-edit-app-id">{a.id}</Text>
                       </View>
                       {secret ? (
                         <Card testID="store-edit-secret">
