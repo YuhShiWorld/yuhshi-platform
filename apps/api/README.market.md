@@ -46,5 +46,6 @@ Public pages for YuhMarket, YuhStore and YuhWork (`src/modules/shop-public.ts`, 
 | Private words of a piece of work reach someone else | Only its two people can ask, and each gets only what the other wrote; the translation is deleted with its writer's account | The translator (Google Cloud, once connected) reads the words to translate them |
 | A bad or offensive translation stays | One low rating (work) or five (public things) has it made again, and only a version that passes the checks is used; five people calling it offensive hides it for everyone | |
 | A writer doesn't want it | Their choice in Settings, Translating your words, and their kept words, count here too | |
+| The YuhMarket row on YuhHome pushes people to buy, favours a seller, or learns from what someone looks at | One row, late on the page, newest first, one item from each seller; never paid for, no counts or sales. The server is asked only for the topic chip chosen. Not interested and Don’t show stay on the device. Never for someone new, where YuhMarket is off, or across a block | `apps/api/test/market.test.ts`, `apps/app/test/home.test.tsx` |
 
 No counts, ratings or bestseller lists are shown to anyone (rule 31).

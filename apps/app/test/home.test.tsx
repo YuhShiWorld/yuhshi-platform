@@ -126,7 +126,7 @@ describe('YuhHome', () => {
     expect(c.textContent).toContain('Jollof, 1 ways');
     expect(c.textContent).toContain('Free');
     expect(c.textContent).toContain('seller.1');
-    const row = screen.getByTestId('home-market');
+    const row = screen.getByTestId('home-yuhmarket');
     expect(screen.getByTestId('home-learn').compareDocumentPosition(row) & 4).toBeTruthy();
     expect(row.compareDocumentPosition(screen.getByTestId('home-meet-hop')) & 4).toBeTruthy();
     // The chips filter it like every row.
@@ -135,17 +135,17 @@ describe('YuhHome', () => {
     cleanup();
     const empty = await home();
     await waitFor(() => expect(empty.api.calls.some((x) => x.path.startsWith('/v1/market/home'))).toBe(true));
-    await waitFor(() => expect(screen.queryByTestId('home-market')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('home-yuhmarket')).toBeNull());
   });
 
   it('never asks for YuhMarket for someone new, and says so in place when it can’t load', async () => {
     const { api } = await home({ keeping: 2, market: 'some' });
     await screen.findByTestId('home-card-G1');
-    expect(screen.queryByTestId('home-market')).toBeNull();
+    expect(screen.queryByTestId('home-yuhmarket')).toBeNull();
     expect(api.calls.some((x) => x.path.startsWith('/v1/market/home'))).toBe(false);
     cleanup();
     await home({ market: 'fail' });
-    expect(await screen.findByTestId('home-market-problem')).toBeTruthy();
+    expect(await screen.findByTestId('home-yuhmarket-problem')).toBeTruthy();
   });
 
   it('says why an item is there, takes one away, and takes the row off until it is wanted again', async () => {
@@ -159,7 +159,7 @@ describe('YuhHome', () => {
     await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarketNo).toEqual(['lst_h1']), { timeout: 3000 });
     await hold('home-market-lst_h2');
     fireEvent.click(await screen.findByTestId('home-market-hide'));
-    await waitFor(() => expect(screen.queryByTestId('home-market')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('home-yuhmarket')).toBeNull());
     await waitFor(() => expect(JSON.parse(device.prefsMap.get('yuh_prefs')!).homeMarket).toBe(false), { timeout: 3000 });
   });
 

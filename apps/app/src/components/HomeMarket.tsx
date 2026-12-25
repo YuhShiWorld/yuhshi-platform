@@ -46,13 +46,13 @@ export function HomeMarket({ nav, active, chip, round, onRetry, say, Row, Edge }
   const place = snap.me?.country ?? null;
   return (
     <>
-      <Row id="market" name="YuhMarket" about={w.t('home.marketAbout')} all={w.t('home.allMarket')} onAll={() => nav.open('discover.market')} problem={problem} onRetry={onRetry} loading={items === null && !problem} tall>
+      <Row id="yuhmarket" name="YuhMarket" about={w.t('home.marketAbout')} all={w.t('home.allMarket')} onAll={() => nav.open('discover.market')} problem={problem} onRetry={onRetry} loading={items === null && !problem} tall>
         {shown.map((it) => <MarketTall key={it.id} item={it} Edge={Edge} onPress={() => openListing(nav, it.id)} onMore={() => setWhy(it)} />)}
       </Row>
       <AppSheet open={why !== null} title={w.t('home.why')} onClose={() => setWhy(null)} testID="home-market-why">
         {why ? (
           <View style={{ gap: space.xs, paddingBottom: space.md }}>
-            <Text variant="body.primary" style={{ fontWeight: '700' }} {...({ dir: 'auto' } as object)}>{isolate(why.title)}</Text>
+            <Text variant="body.primary" style={{ fontWeight: '700' }}>{isolate(why.title)}</Text>
             <Text variant="body.secondary" tone="secondary">{chip === 'country' && place ? w.t('home.whyMarketCountry', { country: w.country(place) }) : w.t('home.whyMarket')}</Text>
             <Button variant="ghost" fullWidth label={w.t('home.notInterested')} onPress={() => {
               setPrefs({ homeMarketNo: [...no.filter((x) => x !== why.id), why.id].slice(-M.home.keepNo) });

@@ -492,17 +492,19 @@ def prepare(page, setup):
         return prepare_call(page, setup)
     if setup.startswith('home-m3'):
         page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
-        row = page.get_by_test_id('home-market')
-        row.wait_for()
+        page.reload()
+        page.get_by_test_id('home-yuhmarket').wait_for()
         page.wait_for_timeout(500)
-        page.evaluate("(() => { const s = document.querySelector('[data-testid=home-scroll]'), r = document.querySelector('[data-testid=home-market]'); s.scrollTop += r.getBoundingClientRect().top - 150; })()")
+        page.evaluate("(() => { const s = document.querySelector('[data-testid=home-scroll]'), r = document.querySelector('[data-testid=home-yuhmarket]'); s.scrollTop += r.getBoundingClientRect().top - 150; })()")
         page.wait_for_timeout(500)
         if setup.endswith('-why'):
             page.locator('[data-testid^="home-market-lst"]').first.click(delay=900)
             page.get_by_test_id('home-market-hide').wait_for()
         return page.wait_for_timeout(400)
     if setup == 'm3-home-off':
-        page.evaluate("localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), homeMarket: false }))")
+        page.route('**/v1/market/items/*/pictures/**', lambda route: route.fulfill(status=200, content_type='image/png', body=picture()))
+        # After the checks' own set-up, which writes the settings afresh on every load.
+        page.add_init_script("try { localStorage.setItem('yuh_prefs', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuh_prefs') || '{}'), homeMarket: false })) } catch {}")
         page.reload()
         page.get_by_test_id('market-home-show').scroll_into_view_if_needed()
         return page.wait_for_timeout(400)
