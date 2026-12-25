@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { meeting } from '@yuhshi/registers/meeting';
 import { call } from '../lib/api';
 
@@ -20,6 +20,8 @@ function Card({ x, reasons, act }: { x: Item; reasons: Board['reasons']; act: (i
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const name = (i: number) => (x.people[i]?.username ? `@${x.people[i]!.username}` : 'Deleted account');
+  /** A long username breaks only at a full stop or an underscore. */
+  const named = (i: number) => <bdi>{name(i).split(/(?<=[._])/).map((part, n) => <Fragment key={n}>{n ? <wbr /> : null}{part}</Fragment>)}</bdi>;
   const run = async (body: object, done: string) => {
     setBusy(true);
     setProblem((await act(x.id, { turns: x.turns.length, ...body }, done)) ?? '');
@@ -27,12 +29,12 @@ function Card({ x, reasons, act }: { x: Item; reasons: Board['reasons']; act: (i
   };
   return (
     <li className="card review stack" data-part="card">
-      <h2><bdi>{name(0)}</bdi> and <bdi>{name(1)}</bdi></h2>
+      <h2>{named(0)} and {named(1)}</h2>
       <p className="muted">Started {new Date(x.at).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</p>
       <ul>
         {x.turns.map((t, i) => (
           <li key={i} className="stack-sm">
-            <p><strong><bdi>{name(t.by)}</bdi></strong>{t.read ? '' : ' · new'}{t.has.length ? ` · with a ${t.has.join(' and a ')}` : ''}</p>
+            <p><strong>{named(t.by)}</strong>{t.read ? '' : ' · new'}{t.has.length ? ` · with a ${t.has.map((h) => (h === 'sound' ? 'sound file' : h)).join(' and a ')}` : ''}</p>
             <p dir="auto">{t.removed ? 'Turn removed by its writer' : (t.words ?? (t.card ? `Card: ${t.card}` : 'No words'))}</p>
           </li>
         ))}

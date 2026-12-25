@@ -589,6 +589,10 @@
   {
    "id": "yuhpassport",
    "rule": "YuhPassport (`registers/passport.v1.json`): only its owner sees it. A stamp for a YuhShi comes once both people have said it was good, and nobody is told why one didn't come; calls stamp after 3 minutes. Every place counts the same: no counts of places shown as a score, no next milestone, only what has been reached. The map is dots without borders, and a place's stamp is letters and shapes, never a flag. A finished YuhShi becomes a fusion moment in both people's colours, always the same drawing. A fusion card shows two countries and one word, never a person, and can be shared only while both say yes; a no is never told. Drawn only by the parts in `packages/ui/src/components/Passport.tsx`; read only through `usePassport()`, which keeps it on the device."
+  },
+  {
+   "id": "first-meetings",
+   "rule": "First meetings (`registers/meeting.v1.json`): video is never first contact. Between two people who don't know each other it goes only in the YuhShi where both said yes, and not before each has finished 3 YuhShis (`videoStep`, `videoIn`); a no, or no answer, is never told. A video in sign language is a person's words and can always go, covered until its reader taps it. A YuhShi between two new people is read by a person at YuhShi (Console, First meetings), both are told on it before they write, and every look is recorded. Comfort choices (Settings › Safety: covered photos and videos, modest videos only, only people of my gender, subjects to skip) are private both ways, change only what that person sees and who they are matched with, and are never told, shown or used for anything else; the same gender is open only where counsel cleared it (switch `yuhshi-gender`)."
   }
  ]
 }
