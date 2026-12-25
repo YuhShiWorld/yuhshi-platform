@@ -2812,6 +2812,25 @@
    "path": "/profile/business/insights/trends"
   },
   {
+   "id": "opportunity.home",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "YuhOpportunity"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/profile/opportunities"
+  },
+  {
    "id": "survey.home",
    "kind": "screen",
    "tab": "profile",
