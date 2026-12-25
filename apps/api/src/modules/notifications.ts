@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { notice as NOTICE } from '@yuhshi/registers/notice';
 import { newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { grouped, notifications as N, NOTIFICATION_KINDS, wants, type NotificationKind } from '@yuhshi/registers/notifications';
@@ -6,7 +7,7 @@ import { deliveryFor, type KeepUpSetting } from '@yuhshi/registers/keepup';
 import { eventStart, push as P, pushPrefs, startSetting } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
-import { actionsFor } from './notice-actions';
+import { actionsFor, lessFor } from './notice-actions';
 import { people } from './posts';
 
 /**
@@ -94,6 +95,13 @@ export async function sweepNotifications(ctx: AppContext): Promise<{ removed: nu
   return { removed: (await ctx.db.query('DELETE FROM notifications WHERE at < $1 RETURNING id', [before])).length };
 }
 
+/** Alerts this person has opened or put away elsewhere, so other devices can take them off the screen: the newest first. */
+export async function goneFor(db: Db, userId: string, now: Date): Promise<string[]> {
+  const rows = await db.query<{ id: string }>('SELECT id FROM notifications WHERE user_id = $1 AND alerted_at IS NOT NULL AND read_at > alerted_at AND read_at > $2 ORDER BY read_at DESC, id LIMIT $3', [userId, new Date(now.getTime() - NOTICE.everywhere.forDays * 86_400_000).toISOString(), NOTICE.everywhere.most]);
+  // "Several are Live" is one alert for all of them.
+  const live = await db.query("SELECT 1 FROM notifications n JOIN pub_streams p ON p.id = n.link->>'pubId' AND p.ended_at IS NULL WHERE n.user_id = $1 AND n.kind = 'pub-live' AND n.read_at IS NULL LIMIT 1", [userId]);
+  return [...rows.map((r) => r.id), ...(live.length ? [] : [SEVERAL])];
+}
 export function notificationsModule(ctx: AppContext) {
   return async (app: FastifyInstance) => {
     app.get('/v1/notifications', async (req, reply) => {
@@ -113,13 +121,16 @@ export function notificationsModule(ctx: AppContext) {
       const live = items.filter((i) => i.kind === 'pub-live' && i.live);
       if (live.length > 1) items = items.filter((i) => i === live[0] || !live.includes(i));
       const may = await actionsFor(ctx.db, userId, items.map((i) => ({ id: i.id, kind: i.kind, actor: i.actor, link: i.link, live: i.live })));
+      const less = await lessFor(ctx.db, userId, items.map((i) => ({ id: i.id, kind: i.kind, actor: i.actor, link: i.link, why: i.why })));
       const who = await people(ctx.db, [...new Set(items.map((i) => i.actor).filter((x): x is string => !!x))], now);
       return reply.send({
         ok: true,
+        // Opened on another device: this one takes their alerts off its screen.
+        gone: await goneFor(ctx.db, userId, now),
         unread: items.filter((i) => i.unread).length,
         items: items.map((i) => (live.length > 1 && i === live[0]
           ? { id: SEVERAL, kind: i.kind, subject: SEVERAL, at: i.at, unread: live.some((x) => x.unread), others: 0, several: true, link: {}, person: null, actions: [], why: null, remindAt: null }
-          : { id: i.id, kind: i.kind, subject: i.subject, at: i.at, unread: i.unread, others: i.others, link: i.link, person: i.actor ? (who.get(i.actor) ?? null) : null, actions: may.get(i.id) ?? [], why: i.why, remindAt: i.remindAt })),
+          : { id: i.id, kind: i.kind, subject: i.subject, at: i.at, unread: i.unread, others: i.others, link: i.link, person: i.actor ? (who.get(i.actor) ?? null) : null, actions: may.get(i.id) ?? [], why: i.why, fewer: less.has(i.id), remindAt: i.remindAt })),
       });
     });
 

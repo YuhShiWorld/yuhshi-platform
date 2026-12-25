@@ -1065,6 +1065,15 @@
    "change": {
     "en": "The screen you were on now also remembers what was open on it (a YuhLesson, an event), so YuhShi opens exactly where you left off. Still 30 minutes, and still never for safety, help or age-check screens."
    }
+  },
+  {
+   "date": "2026-12-25",
+   "items": [
+    "yuh_prefs"
+   ],
+   "change": {
+    "en": "Added to your settings on this device: that alerts were on here, whether you were told that they stopped, and when you last saw a test alert. Kept on this device only and never sent."
+   }
   }
  ],
  "sharedPhone": {

@@ -100,19 +100,21 @@ function worker(pages: { visibilityState: string; focused: boolean; answers?: bo
   const posted: Record<string, unknown>[] = [];
   const opened: string[] = [];
   const fetched: string[] = [];
+  /** Alerts already on this screen. */
+  const there: { data: { id: string } | null; close: () => void }[] = [];
   const on: Record<string, (e: unknown) => void> = {};
   const clients = pages.map((p) => ({ ...p, focus: async () => undefined, postMessage: (m: Record<string, unknown>, ports?: MessagePort[]) => {
     posted.push(m);
     if (m.yuhshi === 'ring' && p.answers !== undefined) ports![0]!.postMessage({ heard: p.answers });
   } }));
-  const self = { navigator: { userAgent: 'Chrome' }, Notification: { maxActions: 2 }, location: { origin: 'https://app.yuhshi.com' }, addEventListener: (n: string, f: (e: unknown) => void) => (on[n] = f), clients: { matchAll: async () => clients, openWindow: async (u: string) => opened.push(u) }, registration: { showNotification: async (title: string, o: never) => void shown.push({ title, o }), getNotifications: async () => [] } };
+  const self = { navigator: { userAgent: 'Chrome' }, Notification: { maxActions: 2 }, location: { origin: 'https://app.yuhshi.com' }, addEventListener: (n: string, f: (e: unknown) => void) => (on[n] = f), clients: { matchAll: async () => clients, openWindow: async (u: string) => opened.push(u) }, registration: { showNotification: async (title: string, o: never) => void shown.push({ title, o }), getNotifications: async (o?: { tag?: string }) => (o?.tag ? [] : there) } };
   runInNewContext(readFileSync(join(__dirname, '../public/alerts.js'), 'utf8'), { self, URL, Promise, setTimeout: (f: () => void, ms: number) => setTimeout(f, ms === 4000 ? 0 : ms / 10), MessageChannel, Array, encodeURIComponent, fetch: async (u: string) => (fetched.push(u), { ok: true, json: async () => ({}) }), JSON });
   const fire = async (name: string, e: object) => {
     let done: Promise<unknown> = Promise.resolve();
     on[name]!({ ...e, waitUntil: (p: Promise<unknown>) => (done = p) });
     await done;
   };
-  return { shown, posted, opened, fetched, push: (a: object) => fire('push', { data: { json: () => a } }), tap: (data: object, action = '') => fire('notificationclick', { action, notification: { close: () => undefined, data } }) };
+  return { there, shown, posted, opened, fetched, push: (a: object) => fire('push', { data: { json: () => a } }), tap: (data: object, action = '') => fire('notificationclick', { action, notification: { close: () => undefined, data } }) };
 }
 const RING = { id: 'ring:cal_1', title: 'Kofi is calling', tag: 'missed-call:cal_1', url: '/', ring: 'on', group: 'calls', actions: [{ id: 'answer', title: 'Answer' }, { id: 'decline', title: 'Decline' }] };
 
@@ -123,6 +125,15 @@ describe('alerts.js', () => {
       await w.push({ id: 'n', title: 'x', tag: 't', url: '/', group: 'messages' });
       expect(w.shown[0]!.o.silent, String(answers)).toBe(silent);
     }
+  });
+  it('takes away what was opened on another device, and only that', async () => {
+    const w = worker([]);
+    const gone: string[] = [];
+    for (const id of ['ntf_1', 'ntf_2']) w.there.push({ data: { id }, close: () => void gone.push(id) });
+    w.there.push({ data: null, close: () => void gone.push('other') });
+    await w.push({ id: 'ntf_3', title: 'x', tag: 't', url: '/', group: 'messages', gone: ['ntf_1'] });
+    expect(gone).toEqual(['ntf_1']);
+    expect(w.shown).toHaveLength(1);
   });
   it('rings a call that stays, and lets it go when it is over', async () => {
     const w = worker([]);

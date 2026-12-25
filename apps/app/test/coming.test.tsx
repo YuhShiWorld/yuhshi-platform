@@ -3,11 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { holdKey, type Coming } from '@yuhshi/registers/notice';
 import type { Platform } from '../src/platform';
 
+const tasks = new Map<string, (x: { data: unknown; error: null }) => Promise<void>>();
+vi.mock('expo-task-manager', () => ({ defineTask: (n: string, f: (x: { data: unknown; error: null }) => Promise<void>) => void tasks.set(n, f) }));
+const screen: { request: { identifier: string; content: { data: object }; trigger: object } }[] = [];
 const phone = { granted: true, scheduled: [] as { identifier: string; content: { title: string; sound: unknown; data: { id: string; url: string } }; trigger: { channelId: string; date: Date } }[], cleared: 0, most: 64 };
 vi.mock('expo-notifications', () => ({
   setNotificationHandler: () => undefined,
   getPermissionsAsync: async () => ({ granted: phone.granted, canAskAgain: true }),
   cancelAllScheduledNotificationsAsync: async () => { phone.cleared++; phone.scheduled = []; },
+  getPresentedNotificationsAsync: async () => [...screen],
+  dismissNotificationAsync: async (id: string) => void screen.splice(screen.findIndex((n) => n.request.identifier === id), 1),
   dismissAllNotificationsAsync: async () => undefined,
   scheduleNotificationAsync: async (n: (typeof phone.scheduled)[number]) => { if (phone.scheduled.length >= phone.most) throw new Error('full'); phone.scheduled.push(n); },
   SchedulableTriggerInputTypes: { DATE: 'date' },
@@ -91,5 +96,24 @@ describe('what a date opens', () => {
       openComing(nav, comingUrl({ open: o }));
       expect(open.mock.calls[0]?.[0]).toBe(screen);
     }
+  });
+});
+
+describe('opened on another device', () => {
+  it('goes from this phone, however its system hands the list over, and nothing else does', async () => {
+    const { goneIn, GONE_TASK } = await import('../src/alert-task.native');
+    const run = (data: unknown) => tasks.get(GONE_TASK)!({ data, error: null });
+    const show = (id: string, where: 'data' | 'payload') => screen.push({ request: { identifier: `x-${id}`, content: { data: where === 'data' ? { id } : {} }, trigger: where === 'payload' ? { payload: { id } } : {} } });
+    show('ntf_1', 'data');
+    show('ntf_2', 'payload');
+    show('ntf_3', 'data');
+    // Google's words inside body, then Apple's list beside aps.
+    await run({ data: { body: JSON.stringify({ gone: ['ntf_1'] }) } });
+    await run({ aps: { 'content-available': 1 }, gone: ['ntf_2'] });
+    expect(screen.map((n) => n.request.identifier)).toEqual(['x-ntf_3']);
+    await run({ data: { title: 'Kofi wrote to you', body: '{"id":"ntf_9"}' } });
+    expect(screen).toHaveLength(1);
+    expect(goneIn('{not json')).toEqual([]);
+    expect(goneIn(null)).toEqual([]);
   });
 });

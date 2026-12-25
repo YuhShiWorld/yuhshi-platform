@@ -111,3 +111,37 @@ export function whileAway(items: ReadonlyArray<{ id: string; kind: string; at: s
     return { group, names: names.slice(0, 1), more: names.length > 1, first: mine[0]!.id };
   });
 }
+
+// Fewer like this.
+/** Kinds that may stop alerting and stay in the list: never calls, money, safety, YuhSupport or a change to something planned. */
+export const mayCalm = (kind: string): boolean => hasGroup(kind) && !(register.fewer.neverGroups as string[]).includes(groupOf(kind)) && !(register.fewer.never as string[]).includes(kind);
+export type Step = 'daily' | 'weekly' | 'off';
+/** One step less often for one kind of thing: right away, the round-up, once a week, not at all. Null: it comes no less already. */
+export function stepDown<S extends { level: string; kinds: Record<string, string>; roundUp: string }>(s: S, kind: string, live: readonly string[]): { setting: S; to: Step } | null {
+  if (s.level === 'nothing') return null;
+  // A ready choice becomes the same thing kind by kind, so nothing else changes.
+  const kinds: Record<string, string> = s.level === 'everything' ? Object.fromEntries(Object.keys(s.kinds).map((k) => [k, 'now'])) : s.level === 'live-only' ? Object.fromEntries(Object.keys(s.kinds).map((k) => [k, live.includes(k) ? 'now' : 'off'])) : { ...s.kinds };
+  const was = kinds[kind];
+  if (!was || was === 'off') return null;
+  const to: Step = was === 'now' ? (s.roundUp === 'weekly' ? 'weekly' : 'daily') : was === 'daily' ? 'weekly' : 'off';
+  return { setting: { ...s, level: 'choice', kinds: { ...kinds, [kind]: to } }, to };
+}
+
+// Alert health.
+export type BlockedWay = keyof typeof register.health.blocked;
+export type NotSeenWay = keyof typeof register.health.notSeen;
+export type FixPicture = 'address' | 'menu' | 'list' | 'switch' | 'switch-off';
+/**
+ * Whose steps to show. The name of the browser is read only to give the right instructions, never to decide what works.
+ */
+export function fixFor(ua: string, touchPoints = 0): { blocked: BlockedWay; notSeen: NotSeenWay } {
+  // An iPad says it is a Mac; it has a touch screen and Macs don't.
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1)) return { blocked: 'ios', notSeen: 'ios' };
+  if (/Android/.test(ua)) return { blocked: /SamsungBrowser\//.test(ua) ? 'samsung' : /Firefox\//.test(ua) ? 'android-firefox' : 'android-chrome', notSeen: 'android' };
+  const notSeen: NotSeenWay = /Windows/.test(ua) ? 'windows' : /Macintosh/.test(ua) ? 'mac' : 'computer';
+  if (/Edg\//.test(ua)) return { blocked: 'edge', notSeen };
+  if (/Firefox\//.test(ua)) return { blocked: 'firefox', notSeen };
+  if (/Chrome\/|Chromium\//.test(ua)) return { blocked: 'chrome', notSeen };
+  return { blocked: /Macintosh/.test(ua) && /Safari\//.test(ua) ? 'safari' : 'other', notSeen };
+}
+export const fixPictures = (kind: 'blocked' | 'notSeen', way: BlockedWay | NotSeenWay): FixPicture[] => (register.health[kind] as Record<string, string[]>)[way] as FixPicture[];

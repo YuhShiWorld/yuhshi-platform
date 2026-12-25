@@ -94,11 +94,11 @@ export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
     for (const r of await db.query<Reader>(`${READERS} WHERE k.creator_id = $1`, [t.owner])) {
       const p = pushPrefs(r.prefs);
       if (onHoliday(p, now)) continue;
-      let timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(r.zone, now).hour), now);
+      let timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(r.zone, now)), now);
       if (!timing) continue;
       let first = false;
       // The first new thing from someone you just kept up with comes right away, so you feel the Keep up worked.
-      if (timing !== 'now' && !away(r, now) && !saves(p, r.saver, t.kind) && !isQuiet(p, clockIn(r.zone, now).hour)) {
+      if (timing !== 'now' && !away(r, now) && !saves(p, r.saver, t.kind) && !isQuiet(p, clockIn(r.zone, now))) {
         first = (await things(db, new Date(r.since).toISOString(), t.at, [t.owner]))[0]?.id === t.id;
         if (first) timing = 'now';
       }
@@ -151,7 +151,7 @@ async function roundUp(db: Db, u: { id: string; zone: string | null }, p: PushPr
     // Only in YuhLetter: the week's email has it.
     if (r.setting && !r.setting.where.some((x) => x !== 'letter')) continue;
     // What came in quiet hours didn't ring, so it is here instead.
-    const timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(u.zone, new Date(t.at)).hour), now);
+    const timing = timingOf(r, p, t.kind, isQuiet(p, clockIn(u.zone, new Date(t.at))), now);
     const fits = timing === 'weekly' ? weekly : timing === 'daily' && now.getTime() - Date.parse(t.at) <= DAY;
     if (fits && news.length < push.roundUp.most && (await maySeeThing(db, u.id, t, now))) news.push([t.what, t.id]);
   }
@@ -258,7 +258,7 @@ export async function sendRoundUps(ctx: AppContext): Promise<{ sent: number }> {
   for (const u of due) {
     const p = pushPrefs(u.prefs);
     const local = clockIn(u.zone, now);
-    if (local.hour !== roundUpAt(p)) continue;
+    if (local.hour !== roundUpAt(p, local.weekday)) continue;
     if (!(await db.query('UPDATE users SET push_round_up_at = $2 WHERE id = $1 AND push_round_up_at IS NOT DISTINCT FROM $3 RETURNING id', [u.id, now.toISOString(), u.last === null ? null : new Date(u.last).toISOString()])).length || onHoliday(p, now)) continue;
     const news = await roundUp(db, u, p, now);
     if (news.length && (await notify(db, { userId: u.id, kind: 'keep-up-round-up', subject: `round-up:${local.date}`, link: { news }, why: { because: 'round-up' }, now }))) sent += 1;
@@ -330,7 +330,7 @@ export function keepUpNewsModule(ctx: AppContext) {
       if (!e) return fail(reply, 'notFound', 'This event isn’t available.');
       const starts = new Date(e.starts_at);
       const host = e.host_id === me ? null : ((await people(db, [e.host_id], ctx.now())).get(e.host_id) ?? null);
-      return reply.send({ ok: true, title: e.title, about: e.about, startsAt: starts.toISOString(), minutes: e.minutes, link: `${appOrigin(ctx.siteOrigin)}/world/events/${req.params.id}`, recorded: e.record, spaceId: e.space_id, ticket: e.paid, quiet: isQuiet(pushPrefs(e.prefs), clockIn(e.zone, starts).hour), host, keepsUp: e.kept });
+      return reply.send({ ok: true, title: e.title, about: e.about, startsAt: starts.toISOString(), minutes: e.minutes, link: `${appOrigin(ctx.siteOrigin)}/world/events/${req.params.id}`, recorded: e.record, spaceId: e.space_id, ticket: e.paid, quiet: isQuiet(pushPrefs(e.prefs), clockIn(e.zone, starts)), host, keepsUp: e.kept });
     });
     /** Answered, whichever way: nothing more for a month. The choice itself goes the usual way, with the settings. */
     app.post('/v1/me/keep-ups/quieter', async (req, reply) => {

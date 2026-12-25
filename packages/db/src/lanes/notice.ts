@@ -27,4 +27,26 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE push_devices ADD COLUMN keeps jsonb NOT NULL DEFAULT '[]';
     `,
   },
+  {
+    id: 'notice_003_everywhere',
+    sql: `
+      -- Whether the phones were told that a notice was opened somewhere, so its alert goes from their screens.
+      ALTER TABLE notifications ADD COLUMN closed boolean NOT NULL DEFAULT false;
+      CREATE INDEX notifications_to_close ON notifications (read_at) WHERE alerted_at IS NOT NULL AND NOT closed;
+    `,
+  },
+  {
+    id: 'notice_004_undo',
+    sql: `
+      -- What the last button on this notice did, so Undo can put it back for a few seconds.
+      ALTER TABLE notifications ADD COLUMN undo jsonb;
+    `,
+  },
+  {
+    id: 'notice_005_health',
+    sql: `
+      -- When this device's own alert service last took an alert from YuhShi, for "Do alerts reach this device?".
+      ALTER TABLE push_devices ADD COLUMN reached_at timestamptz;
+    `,
+  },
 ];

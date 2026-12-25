@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import feedback from '../../../registers/feedback.v1.json';
 import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
-import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, toneFor, tones, whileAway } from '../src/notice';
+import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, stepDown, toneFor, tones, whileAway } from '../src/notice';
+import { keepUp, newKeepUp } from '../src/keepup';
+import { isQuiet, pushPrefs, roundUpAt } from '../src/push';
 
 const DAY = 86_400_000;
 
@@ -143,5 +145,64 @@ describe('coming dates and While you were away', () => {
     expect(whileAway(four.slice(1), ms - 20 * H, ms)).toEqual([]);
     expect(whileAway(four.map((x) => ({ ...x, unread: false })), ms - 20 * H, ms)).toEqual([]);
     expect(whileAway(four, ms - 20 * H, ms)).not.toEqual([]);
+  });
+});
+
+describe('quiet hours by day, and class or work', () => {
+  const p = (x: object) => pushPrefs({ quiet: { from: 22, to: 7 }, ...x });
+  const at = (weekday: string, hour: number) => ({ weekday, hour });
+  it('a night belongs to the day it begins', () => {
+    const q = p({ quietDays: { friday: { from: 23, to: 10 }, saturday: null } });
+    expect(isQuiet(q, at('friday', 22))).toBe(false);
+    expect(isQuiet(q, at('saturday', 9))).toBe(true);
+    expect(isQuiet(q, at('saturday', 23))).toBe(false);
+    expect(isQuiet(q, at('sunday', 3))).toBe(false);
+    expect(isQuiet(q, at('monday', 6))).toBe(true);
+    expect(isQuiet(q, at('monday', 7))).toBe(false);
+  });
+  it('class or work counts on its days, also without quiet hours at night', () => {
+    const b = { busy: { days: ['monday', 'sunday'], from: 8, to: 16 } };
+    for (const q of [p(b), p({ ...b, quiet: null })]) expect([at('monday', 8), at('monday', 16), at('tuesday', 9), at('sunday', 15)].map((x) => isQuiet(q, x))).toEqual([true, false, false, true]);
+    // A night shift runs into the next day.
+    const night = pushPrefs({ quiet: null, busy: { days: ['sunday'], from: 20, to: 4 } });
+    expect([at('sunday', 21), at('monday', 3), at('monday', 21)].map((x) => isQuiet(night, x))).toEqual([true, true, false]);
+  });
+  it('keeps only what makes sense, and what it had', () => {
+    const was = p({ quietDays: { monday: null }, busy: { days: ['friday', 'monday', 'someday'], from: 8, to: 12 }, calm: ['stamp', 'chat', 'new-sign-in', 'order-moved', 'nonsense', 'stamp'] });
+    expect(was.busy!.days).toEqual(['monday', 'friday']);
+    expect(was.calm).toEqual(['stamp', 'chat']);
+    expect(pushPrefs({ quietDays: { monday: { from: 5, to: 5 }, x: null }, busy: { days: [], from: 1, to: 2 } }, was)).toMatchObject({ quietDays: {}, busy: was.busy });
+    expect(pushPrefs({ names: false }, was)).toEqual({ ...was, names: false });
+  });
+  it('moves a round-up to the first hour that is not quiet', () => {
+    expect(roundUpAt(p({}), 'monday')).toBe(18);
+    expect(roundUpAt(p({ busy: { days: ['monday'], from: 17, to: 20 } }), 'monday')).toBe(20);
+    expect(roundUpAt(p({ busy: { days: ['monday'], from: 17, to: 20 } }), 'tuesday')).toBe(18);
+    expect(roundUpAt(p({ roundUpHour: 23 }), 'monday')).toBe(7);
+  });
+});
+
+describe('Fewer like this', () => {
+  it('goes one step at a time and leaves every other kind as it was', () => {
+    let s = newKeepUp('person');
+    const kind = Object.keys(s.kinds).find((k) => s.kinds[k] === 'now')!;
+    for (const to of ['daily', 'weekly', 'off']) {
+      const r = stepDown(s, kind, keepUp.liveKinds)!;
+      expect(r.to).toBe(to);
+      expect({ ...r.setting.kinds, [kind]: 'x' }).toEqual({ ...s.kinds, [kind]: 'x' });
+      s = r.setting;
+    }
+    expect(stepDown(s, kind, keepUp.liveKinds)).toBeNull();
+  });
+  it('turns a ready choice into the same thing kind by kind', () => {
+    const live = stepDown({ ...newKeepUp('person'), level: 'live-only' }, 'live', keepUp.liveKinds)!.setting;
+    expect(live.kinds.live).toBe('daily');
+    expect(Object.entries(live.kinds).filter(([k]) => !(keepUp.liveKinds as string[]).includes(k)).every(([, t]) => t === 'off')).toBe(true);
+    const all = stepDown({ ...newKeepUp('person'), level: 'everything' }, 'live', keepUp.liveKinds)!.setting;
+    expect(Object.values(all.kinds).filter((t) => t !== 'now')).toEqual(['daily']);
+  });
+  it('is never offered for calls, money, safety, YuhSupport or a change to something planned', () => {
+    for (const k of ['missed-call', 'order-moved', 'new-sign-in', 'support', 'event-changed', 'drop-ask', 'unknown']) expect(mayCalm(k), k).toBe(false);
+    for (const k of ['stamp', 'reply', 'keep-up-round-up']) expect(mayCalm(k), k).toBe(true);
   });
 });

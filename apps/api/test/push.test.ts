@@ -151,11 +151,11 @@ describe('the standards', () => {
   });
   it('knows quiet hours over midnight, each person’s clock and the browsers’ own push services', () => {
     const p = pushPrefs({ quiet: { from: 22, to: 7 }, roundUpHour: 23 });
-    expect([21, 22, 3, 6, 7].map((h) => isQuiet(p, h))).toEqual([false, true, true, true, false]);
-    expect(roundUpAt(p)).toBe(7);
+    expect([21, 22, 3, 6, 7].map((hour) => isQuiet(p, { weekday: 'monday', hour }))).toEqual([false, true, true, true, false]);
+    expect(roundUpAt(p, 'monday')).toBe(7);
     expect(clockIn('Asia/Tokyo', new Date('2026-12-24T16:30:00Z'))).toEqual({ date: '2026-12-25', weekday: 'friday', hour: 1 });
     expect(clockIn('Nowhere/Land', new Date('2026-12-24T16:30:00Z')).hour).toBe(16);
-    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, names: true, sounds: true, roundUpHour: 18, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: 'everything', callsQuiet: 'chosen' });
+    expect(pushPrefs({ quiet: { from: 5, to: 5 }, roundUpHour: 99, names: 'x' })).toEqual({ quiet: null, quietDays: {}, busy: null, calm: [], names: true, sounds: true, roundUpHour: 18, start: null, saverRoundUps: false, week: 'off', holidayUntil: null, mode: 'everything', callsQuiet: 'chosen' });
     expect(['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://db5p.notify.windows.com/w/?token=x'].every(isPushAddress)).toBe(true);
     expect(['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.com/x', 'https://a@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8080/x', 'https://169.254.169.254/x'].some(isPushAddress)).toBe(false);
   });
@@ -245,6 +245,30 @@ describe('alerts', () => {
     expect((await call('POST', '/v1/me/push/test', ama.token, {})).json()).toEqual({ ok: true });
     expect((await call('POST', '/v1/me/push/devices/remove', ama.token, {})).json().devices).toEqual([]);
     expect((await call('POST', '/v1/me/push/test', ama.token, {})).statusCode).toBe(409);
+  });
+  it('says whether alerts reach this device: when one last got through, and what holds them back', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const health = async () => (await call('GET', '/v1/me/push/health', ama.token)).json();
+    expect(await health()).toMatchObject({ here: false, reachedAt: null });
+    const b = browser('one');
+    await on(ama, b);
+    await call('POST', '/v1/me/push/here', ama.token, { zone: 'Africa/Douala' });
+    answer = 503;
+    await call('POST', '/v1/me/push/test', ama.token, {});
+    expect(await health()).toMatchObject({ here: true, reachedAt: null, quiet: false, quietUntil: null, full: false });
+    answer = 201;
+    await call('POST', '/v1/me/push/test', ama.token, {});
+    const at = clock.toISOString();
+    later(5);
+    expect(await health()).toMatchObject({ reachedAt: at });
+    // Switched on again on the same device: what is known stays. Nobody else's sign-in learns it.
+    await on(ama, b);
+    expect(await health()).toMatchObject({ reachedAt: at });
+    expect((await call('GET', '/v1/me/push/health', kofi.token)).json()).toMatchObject({ here: false, reachedAt: null });
+    expect((await call('GET', '/v1/me/push/health')).statusCode).toBe(401);
+    // 11:05 in Douala; quiet from 11 to 14 there ends at 13:00 UTC.
+    await call('POST', '/v1/me/push/prefs', ama.token, { quiet: { from: 11, to: 14 }, mode: 'calls' });
+    expect(await health()).toMatchObject({ quiet: true, quietUntil: '2026-12-01T13:00:00.000Z', mode: 'calls' });
   });
   it('one browser belongs to whoever switched alerts on there last', async () => {
     const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
@@ -366,6 +390,91 @@ describe('buttons on alerts, why a notice came, and the sounds', () => {
     await db.query("INSERT INTO pub_streams (id, host_id, audience, except_ids, invited_ids, keep_replay, started_at, counted_at) VALUES ($3, $1, 'everyone', '{}', '{}', false, $2, $2)", [host.id, clock.toISOString(), id]);
   };
   const told = (to: Who, host: Who, id: string) => notify(db, { userId: to.id, kind: 'pub-live', subject: id, actorId: host.id, link: { pubId: id }, now: clock });
+
+  const undo = (w: Who, id: string) => call('POST', `/v1/notifications/${id}/undo`, w.token, { lang: 'en' });
+  const settings = () => db.query<{ setting: { kinds: Record<string, string>; pausedUntil: string | null } }>('SELECT setting FROM keep_up_settings');
+  const inLater = () => db.query('SELECT video_id FROM saved_list_items');
+  async function glint(ama: Who, kofi: Who, setting?: object) {
+    await tellKeepUps(ctx);
+    await keepUp(ama, kofi, setting);
+    later(1);
+    await video(kofi);
+    later(1);
+    await tellKeepUps(ctx);
+    return (await items(ama))[0]! as Item & { fewer: boolean };
+  }
+  it('Undo puts back what a button did, once, for its own reader and only for a few seconds', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const n = await glint(ama, kofi, {});
+    expect((await act(ama, n.id, 'watch-later')).json()).toMatchObject({ undo: 10 });
+    expect((await undo(kofi, n.id)).statusCode).toBe(409);
+    expect((await undo(ama, n.id)).json()).toEqual({ ok: true, said: 'Put back as it was' });
+    expect([await inLater(), (await items(ama))[0]!.unread]).toEqual([[], true]);
+    expect((await undo(ama, n.id)).statusCode).toBe(409);
+    // A video that was there before stays.
+    await act(ama, n.id, 'watch-later');
+    await act(ama, n.id, 'watch-later');
+    await undo(ama, n.id);
+    expect(await inLater()).toHaveLength(1);
+    // A pause: the setting is as it was. A reminder: gone.
+    const before = (await settings())[0]!.setting;
+    await act(ama, n.id, 'pause');
+    expect((await settings())[0]!.setting.pausedUntil).toBeTruthy();
+    await undo(ama, n.id);
+    expect((await settings())[0]!.setting).toEqual(before);
+    await act(ama, n.id, 'remind-1h');
+    await undo(ama, n.id);
+    expect((await items(ama))[0]!.remindAt).toBeNull();
+    // Changed again since: that stays.
+    await act(ama, n.id, 'pause');
+    await db.query("UPDATE keep_up_settings SET setting = setting || '{\"level\": \"nothing\"}'");
+    await undo(ama, n.id);
+    expect((await settings())[0]!.setting).toMatchObject({ level: 'nothing' });
+    await act(ama, n.id, 'remind-1h');
+    later(1);
+    expect((await undo(ama, n.id)).statusCode).toBe(409);
+    expect((await items(ama))[0]!.remindAt).toBeTruthy();
+  });
+  it('Fewer like this: one kind from one person a step less, then every step, and Undo where nothing was set', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const n = await glint(ama, kofi, {});
+    await db.query('DELETE FROM keep_up_settings');
+    expect(n.fewer).toBe(true);
+    expect((await act(ama, n.id, 'fewer')).json()).toMatchObject({ undo: 10, said: expect.stringMatching(/YuhGlints.*once a day/) });
+    expect((await settings())[0]!.setting.kinds.glints).toBe('daily');
+    await undo(ama, n.id);
+    expect(await settings()).toEqual([]);
+    for (const step of ['daily', 'weekly', 'off']) {
+      await act(ama, n.id, 'fewer');
+      expect((await settings())[0]!.setting.kinds.glints).toBe(step);
+    }
+    expect((await act(ama, n.id, 'fewer')).statusCode).toBe(409);
+    expect(((await items(ama))[0] as Item & { fewer: boolean }).fewer).toBe(false);
+  });
+  it('Fewer like this for any other kind: it stays in the list without an alert, and safety and orders never do', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const b = browser('one');
+    await on(ama, b);
+    const send = async (kind: string, subject: string) => {
+      await notify(db, { userId: ama.id, kind: kind as never, subject, actorId: kind === 'reply' ? kofi.id : null, now: clock });
+      await sendAlerts(ctx);
+      return ((await items(ama)) as (Item & { fewer: boolean })[]).find((i) => i.kind === kind)!;
+    };
+    const one = await send('reply', 'a');
+    expect((await act(ama, one.id, 'fewer')).json().said).toMatch(/in YuhShi only/);
+    const was = calls.length;
+    const two = await send('reply', 'b');
+    expect([calls.length - was, two.unread, two.fewer]).toEqual([0, true, false]);
+    // Another kind still alerts; Undo brings this one back.
+    await send('stamp', 'c');
+    expect(calls.length - was).toBe(1);
+    await undo(ama, one.id);
+    await send('reply', 'd');
+    expect(calls.length - was).toBe(2);
+    const safe = await send('new-sign-in', 'e');
+    expect(safe.fewer).toBe(false);
+    expect((await act(ama, safe.id, 'fewer')).statusCode).toBe(409);
+  });
 
   it('a new YuhGlint: Save to Watch later and Pause, each done without opening YuhShi, by its own reader only', async () => {
     const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];

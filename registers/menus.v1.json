@@ -134,7 +134,7 @@
   },
   {
    "id": "push-quiet-hours",
-   "where": "app: components/PushSettings.tsx",
+   "where": "app: components/QuietWeek.tsx",
    "reason": "scale"
   },
   {
@@ -670,6 +670,16 @@
   {
    "id": "push-mode",
    "where": "app: components/PushSettings.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "quiet-class-or-work-days",
+   "where": "app: components/QuietWeek.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "quiet-week",
+   "where": "app: components/QuietWeek.tsx",
    "reason": "scale"
   },
   {
