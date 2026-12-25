@@ -53,9 +53,21 @@ STATES = [
     ('m2-share-connect', '/discover/mine', True, 'm2-share-connect'),
     ('m2-share-tiktok', '/discover/mine', True, 'm2-share-tiktok'),
     ('m2-share-screen', '/discover/mine', True, 'm2-share-screen'),
+    # Continue with YuhShi (owner, 2026-12-24): the screen a company sends people to, the same while the app is still
+    # being made, a TV's code, the companies in Connected apps, and a company's own apps at /developers.
+    ('m2-continue-allow', '/continue?ask=cva_kumasikitchens00001', True, 'm2-continue-allow'),
+    ('m2-continue-testing', '/continue?ask=cva_kumasikitchens00002', True, 'm2-continue-testing'),
+    ('m2-continue-device', '/continue/device?code=BCDFGHJK', True, 'm2-continue-device'),
+    ('m2-continue-companies', '/settings/apps', True, 'm2-continue-companies'),
+    ('m2-developers', '/developers', True, 'm2-developers'),
 ]
 LIKE = {'m2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
+CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers')
+_KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
+def _ask(testing=False, device=False):
+    return {'ask': 'cva_kumasikitchens00001', 'app': dict(_KK, live=not testing), 'testing': testing, 'wants': ['openid', 'profile', 'email', 'adult'], 'had': None, 'realEmail': 'ama.mensah@example.com', 'adult': True, 'device': device, 'reported': False}
+_DEV_APP = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'returns': ['https://kumasikitchens.com/auth/back', 'com.kumasikitchens.app:/auth'], 'domains': ['kumasikitchens.com'], 'logoutUrl': 'https://kumasikitchens.com/auth/logout', 'public': False, 'hasSecret': True, 'scopes': ['openid', 'profile', 'email', 'adult'], 'testers': ['kofi.boateng'], 'state': 'live', 'declineReason': None, 'offReason': None, 'pending': None, 'domainTokens': {}, 'issuer': 'https://app.yuhshi.com', 'discovery': 'https://app.yuhshi.com/.well-known/openid-configuration'}
 _ACCOUNTS = ['tiktok', 'instagram', 'facebook', 'youtube', 'x', 'linkedin', 'threads']
 _ACCOUNT_NAMES = {'tiktok': 'TikTok', 'instagram': 'Instagram', 'facebook': 'Facebook', 'youtube': 'YouTube', 'x': 'X', 'linkedin': 'LinkedIn', 'threads': 'Threads'}
 DROP_SETUPS = ('m2-drops-side', 'm2-drop-player', 'm2-drop-cut', 'm2-drop-offer', 'm2-drop-ask')
@@ -115,6 +127,17 @@ def answer(api, method, path, req):
         return (200, {'doing': None, 'sign': None})
     if getattr(api, 'setup', None) == 'm2-live-fam' and path == '/v1/pub/me':
         return (200, {'plan': 'ok', 'ageChecked': True, 'minutesLeft': 4, 'shared': True, 'live': None, 'roomsOpen': True})
+    if getattr(api, 'setup', None) in CONTINUE_SETUPS:
+        st = api.setup
+        if path.startswith('/v1/continue/asks/'):
+            return (200, _ask(testing=st == 'm2-continue-testing', device=st == 'm2-continue-device'))
+        if path == '/v1/continue/connected':
+            return (200, {'companies': [
+                {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'siteHost': 'kumasikitchens.com', 'sees': ['profile', 'email', 'adult'], 'email': 'relay', 'relay': 'k7m2qxp4rd@relay.yuhshi.com', 'relayOn': True, 'since': '2026-12-20T10:00:00.000Z', 'lastUsed': '2026-12-24T18:30:00.000Z', 'off': False},
+                {'id': 'cvc_fufuclub', 'name': 'Fufu Club of Kumasi and Accra, Tuesday Evenings', 'siteHost': 'fufuclub.example', 'sees': ['email'], 'email': 'real', 'relay': None, 'relayOn': False, 'since': '2026-11-02T10:00:00.000Z', 'lastUsed': '2026-12-01T09:00:00.000Z', 'off': False},
+            ]})
+        if path == '/v1/continue/apps':
+            return (200, {'apps': [_DEV_APP, dict(_DEV_APP, id='cvc_fufuclub', name='Fufu Club', site='https://fufuclub.example', domains=[], state='declined', declineReason='Your privacy page doesn’t say what you do with email addresses.', testers=[])], 'limit': 10})
     if mine in SHARE_SETUPS:
         if path == '/v1/share/links':
             on = mine == 'm2-share-tiktok'
@@ -208,6 +231,11 @@ def _text_photo(page):
 
 
 def prepare(page, setup):
+    if setup in CONTINUE_SETUPS:
+        first = {'m2-continue-allow': 'continue-go', 'm2-continue-testing': 'continue-testing', 'm2-continue-device': 'continue-go', 'm2-continue-companies': 'continue-company-cvc_kumasikitchens', 'm2-developers': 'dev-app-cvc_kumasikitchens'}[setup]
+        page.get_by_test_id(first).wait_for(timeout=15000)
+        page.wait_for_timeout(400)
+        return
     if setup in SHARE_SETUPS:
         # As l20.py's mine-share: Manage first, then Share out in its sheet.
         page.get_by_test_id('mine-manage-vid_M2').scroll_into_view_if_needed()
@@ -516,6 +544,8 @@ QUICK = """(name) => {
 
 
 def check(page, name):
+    if name in CONTINUE_SETUPS:
+        return page.evaluate(CONTINUE_CHECK, name)
     if name in SHARE_SETUPS:
         return page.evaluate(SHARE_CHECK, name)
     if name in ('m2-post-rows', 'm2-post-who'):
@@ -580,5 +610,35 @@ SHARE_CHECK = r"""
     }
   }
   return problems;
+}
+"""
+
+
+# Continue with YuhShi: the app and its site are named, the sign-in ID is said (never a box), what it never gets is
+# said, and each company card is whole on the screen.
+CONTINUE_CHECK = r"""
+(name) => {
+  const q = (id) => document.querySelector(`[data-testid="${id}"]`);
+  // Addresses carry break points (zero-width spaces) and direction marks; the words are read without them.
+  const said = (id) => (q(id)?.textContent ?? '').replace(/[\u200B\u2066-\u2069]/g, '');
+  const out = [];
+  const vw = document.documentElement.clientWidth;
+  if (name === 'm2-continue-allow' || name === 'm2-continue-testing' || name === 'm2-continue-device') {
+    if (!/Kumasi Kitchens/.test(said('continue-intro'))) out.push('the app is not named');
+    if (!said('continue-site').includes('kumasikitchens.com')) out.push('the site is not named');
+    if (!q('continue-id') || !q('continue-never')) out.push('the sign-in ID or what it never gets is missing');
+    if (!q('continue-go') || !q('continue-no')) out.push('Continue or Cancel is missing');
+    if (name === 'm2-continue-testing' && !q('continue-testing')) out.push('it does not say the app is still being made');
+  }
+  if (name === 'm2-continue-companies') {
+    for (const id of ['continue-company-cvc_kumasikitchens', 'continue-company-cvc_fufuclub', 'continue-disconnect-cvc_kumasikitchens', 'continue-relay-cvc_kumasikitchens']) if (!q(id)) out.push(`${id} is missing`);
+    if (q('continue-relay-cvc_fufuclub')) out.push('a forwarding switch shows for a company given the real email');
+  }
+  if (name === 'm2-developers' && !q('dev-state-cvc_fufuclub')) out.push('the declined app has no state');
+  for (const el of document.querySelectorAll('[data-testid^="continue-company-"], [data-testid^="dev-app-"]')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && (r.left < -1 || r.right > vw + 1)) out.push(`${el.getAttribute('data-testid')} runs off the screen`);
+  }
+  return out;
 }
 """

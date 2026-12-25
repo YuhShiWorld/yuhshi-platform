@@ -654,10 +654,10 @@
    "note": "World's sections in the owner's MVP2 order (2026-12-16)"
   },
   {
-  "id": "thumbnail-choice",
-  "where": "app: components/Thumbnail.tsx",
-  "reason": "steps",
-  "note": "Automatic, A moment, Your photo: from least to most effort (YuhStudio, 2026-12-18)"
+   "id": "thumbnail-choice",
+   "where": "app: components/Thumbnail.tsx",
+   "reason": "steps",
+   "note": "Automatic, A moment, Your photo: from least to most effort (YuhStudio, 2026-12-18)"
   },
   {
    "id": "keepup-alerts",
@@ -817,6 +817,12 @@
    "id": "work-ask-when",
    "where": "app: screens/WorkAsk.tsx",
    "reason": "amounts"
+  },
+  {
+   "id": "continue-email-way",
+   "where": "app: screens/Continue.tsx",
+   "reason": "pairs",
+   "note": "Hide my email, then Share my email: the private choice comes first, as the default."
   }
  ],
  "notMenus": [

@@ -38,7 +38,7 @@
  "services": [
   { "id": "discover", "name": "YuhVids", "screens": ["tab.home", "tab.discover", "home.live", "home.save", "home.lessons", "discover.post", "discover.mine", "discover.duets"] },
   { "id": "yuhmarket", "name": "YuhMarket", "screens": ["discover.market", "discover.market-library", "discover.market-order", "discover.market-selling", "discover.market-edit", "discover.shop", "discover.shop-edit"] },
-  { "id": "yuhstore", "name": "YuhStore", "screens": ["discover.store-app", "discover.store-run", "discover.store-try", "discover.store-making", "discover.store-edit", "discover.store-allow", "settings.apps"] },
+  { "id": "yuhstore", "name": "YuhStore", "screens": ["discover.store-app", "discover.store-run", "discover.store-try", "discover.store-making", "discover.store-edit", "discover.store-allow", "settings.apps", "continue.allow", "continue.device", "settings.developers"] },
   { "id": "yuhwork", "name": "YuhWork", "screens": ["discover.work", "discover.work-service", "discover.work-ask", "discover.work-mine", "discover.work-job", "discover.work-quote", "discover.work-offers", "discover.work-edit"] },
   { "id": "exchanges", "name": "Exchanges", "screens": ["discover.exchanges", "discover.exchange", "discover.invites"] },
   { "id": "yuhmeet", "name": "YuhMeet", "screens": ["discover.connect", "discover.meet", "discover.meet-profile", "discover.interests"] },

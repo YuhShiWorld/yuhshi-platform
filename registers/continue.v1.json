@@ -1,0 +1,53 @@
+{
+ "id": "continue",
+ "version": 1,
+ "what": "Continue with YuhShi (owner, 2026-12-24: \"Best practice and it should be Continue with YuhShi\"; addresses \"Your recommendation\" and relay.yuhshi.com \"Ok approved\"). Any company's app or site lets people sign up or sign in with their YuhShi account through standard OpenID Connect. A company is checked before it goes live; free at launch. YuhStore's connected apps keep their own door (registers/store.v1.json connectedApp).",
+ "rule": "A company gets only what the person switched on, one item at a time, a sign-in ID that is different for every company, a forwarding address on relay.yuhshi.com unless the person shares their real email, and \"Verified adult: yes or no\", never a birth date or ID. Nothing on YuhStore's never-reachable list can be asked for. Until a person at YuhShi has checked a company and a second person approved it, its app signs in only its own test accounts. Disconnecting or deleting the account ends everything at once and tells the company.",
+ "button": { "words": "Continue with YuhShi", "shapes": ["full", "round"], "themes": ["light", "dark"], "rules": "Only the official button from yuhshi.com/developers/button, with the official emblem; never redrawn, renamed, recoloured, mirrored or made to look like YuhShi itself. In the reader's language." },
+ "addresses": {
+  "guides": "/developers",
+  "button": "/developers/button",
+  "manage": "app:/developers",
+  "allow": "app:/continue",
+  "relay": "relay.yuhshi.com",
+  "relayWhat": "Email only: forwarding addresses that hide people's real email from companies. Its own signing keys and sending, never shared with mail.yuhshi.com or news.yuhshi.com."
+ },
+ "scopes": [
+  { "id": "openid", "always": true, "gives": "a sign-in ID for this company only" },
+  { "id": "profile", "gives": "name as shown, @username, picture" },
+  { "id": "email", "gives": "a forwarding address on relay.yuhshi.com, or the real email if the person chooses" },
+  { "id": "adult", "gives": "Verified adult: yes or no" }
+ ],
+ "limits": {
+  "askMinutes": 10,
+  "codeSeconds": 60,
+  "accessMinutes": 60,
+  "idTokenMinutes": 60,
+  "refreshUnusedDays": 90,
+  "maxReturnAddresses": 10,
+  "maxDomains": 5,
+  "maxTestAccounts": 20,
+  "appsPerDeveloper": 10,
+  "signInsPerAppPerMinute": 600,
+  "asksPerPersonPerHour": 60,
+  "keyRotateDays": 90,
+  "keyKeepDays": 30,
+  "logoutTries": 5,
+  "relayMaxBytes": 10485760
+ },
+ "proof": "Authorization code with PKCE (S256) always. Apps with a server also use their secret; apps without one (phones, TVs, single pages) use PKCE alone and an exact return address.",
+ "signing": "ES256, keys made and kept sealed by YuhShi's server, a new one every keyRotateDays, the old one kept keyKeepDays after.",
+ "review": {
+  "checks": ["who-it-is", "domains", "privacy-page", "asks-only-what-it-needs", "no-look-alike", "button-used-right"],
+  "two": "A person at YuhShi checks it; a second, different person approves it. Never the company's own staff, never the one who checked."
+ },
+ "relay": {
+  "from": "Only mail from the company's verified domains is passed on; everything else is refused.",
+  "keeps": "Nothing: mail is passed on and deleted at once, never read, and scanned like every file.",
+  "reply": "Replies go back through a reply address, so the real email stays hidden both ways.",
+  "off": "The person can stop one address in Connected apps; it then refuses mail."
+ },
+ "never": ["the never-reachable list of YuhStore (registers/store.v1.json, yuhstoreRules.neverReachable)", "a birth date, an ID or how the age check was done", "the real email unless the person chose it", "anything across a block", "teen accounts (YuhShi is adults only)"],
+ "price": { "free": true, "note": "Free at launch for companies and people (owner, 2026-12-24). Any later fee is the owner's decision." },
+ "waitsFor": ["the email partner and relay.yuhshi.com's DNS records (MX, SPF, DKIM, DMARC), before forwarding addresses receive mail"]
+}

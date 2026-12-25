@@ -94,6 +94,8 @@ export const plans: Record<string, Plan> = {
   // YuhStore (M3), recording and cuts (M2), switches (M5)
   drop_recordings: shared('started_by', { notGiven: 'Only that a call was recorded for a YuhDrop, and when.' }), drop_record_wants: del('user_id'), drop_cuts: none('Goes with its video; a cut that shows the person clearly is taken down, as Remove me does.'),
   share_links: del('user_id', { notGiven: 'Which platforms you connected and their names there; the keys to them are never given.' }), share_asks: del('user_id'), share_posts: del('user_id', { notGiven: 'Which of your videos you posted where, the platform and the address it got.' }),
+  continue_clients: del('owner_id', { others: ['checked_by', 'approved_by'], notGiven: 'The app’s secret is never given; only its fingerprint is kept.' }), continue_grants: del('user_id'), continue_asks: del('user_id', { notGiven: 'One-time asks to continue, gone within 10 minutes.' }), continue_keys: del('user_id', { notGiven: 'The keys a company holds; giving them out would let someone in.' }),
+  continue_signing: none('YuhShi’s own signing keys.'), continue_relay: del('user_id'), continue_reports: del('user_id'), continue_logouts: none('Tells a company someone stopped continuing with it; no person’s id.'), continue_staff_log: none('Which staff member checked a company’s app.', ['staff_id']),
   feature_switches: none('Which features are open where.'), feature_switch_asks: none('Staff steps.', ['asked_by']), feature_switch_steps: none('Staff steps.', ['by_id']),
 
   // Money

@@ -9,7 +9,7 @@ export const PLACES: Place[] = placesRegister.places;
 
 /** The address word: the English name in plain letters ("Côte d’Ivoire" is cote-divoire). It never changes with the reader's language. */
 export const placeSlug = (p: Place): string =>
-  p.name.replace(/ SAR China$/, '').normalize('NFD').replace(/[\u0300-\u036f’'.()]/g, '').replace(/&/g, ' and ').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  p.name.replace(/ SAR China$/, '').normalize('NFKD').replace(/[\u0300-\u036f’'.()]/g, '').replace(/&/g, ' and ').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const bySlug = new Map(PLACES.map((p) => [placeSlug(p), p]));
 const byCode = new Map(PLACES.map((p) => [p.code, p]));
 /** The place of an address, also by its two-letter code (yuhshi.com/countries/gh). */
@@ -39,7 +39,7 @@ export function placesByLetter(lang: string): Array<{ letter: string; places: Ar
   const sort = new Intl.Collator(lang, { sensitivity: 'base' });
   const out: Array<{ letter: string; places: Array<{ name: string; path: string }> }> = [];
   for (const x of PLACES.map((p) => ({ name: placeName(p, lang), path: placePath(p.code) })).sort((a, b) => sort.compare(a.name, b.name))) {
-    const letter = x.name.normalize('NFD')[0]!.toUpperCase();
+    const letter = x.name.normalize('NFKD')[0]!.toUpperCase();
     if (out.at(-1)?.letter !== letter) out.push({ letter, places: [] });
     out.at(-1)!.places.push(x);
   }

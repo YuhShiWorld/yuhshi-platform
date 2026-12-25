@@ -436,7 +436,7 @@
   },
   {
    "id": "yuhstore",
-   "rule": "YuhStore (`registers/store.v1.json`): an app can use only what a member switched on, one by one, through `useFor`; what is never reachable has no name to ask by. Mini apps run only through `framePage` and `MiniAppFrame`. A person approves every version. Ranking is never sold and YuhShi picks are labelled. Sharing with a family is the buyer's choice for each app, and never says who. A business allows apps and pays for places; it sees how many are taken, never by whom, and never changes anyone's own account. `apps/app/checks/m3_frame.py` must pass.  Over a call, apps open only through `CallAppsSheet`, never leave the call and learn nothing about it. Files are given to people only through YuhCheck's virus check (`apps/api/src/market/file-check.ts`); a harmful one is never given to anyone, staff included."
+   "rule": "YuhStore (`registers/store.v1.json`): an app can use only what a member switched on, one by one, through `useFor`; what is never reachable has no name to ask by. Mini apps run only through `framePage` and `MiniAppFrame`. A person approves every version. Ranking is never sold and YuhShi picks are labelled. Sharing with a family is the buyer's choice for each app, and never says who. A business allows apps and pays for places; it sees how many are taken, never by whom, and never changes anyone's own account. `apps/app/checks/m3_frame.py` must pass.  Over a call, apps open only through `CallAppsSheet`, never leave the call and learn nothing about the call; one may be shown to everyone in a G-YuhGo (`together`): people choose Join themselves, nobody is told who didn't, and the app gets seats, never who they are. Files are given to people only through YuhCheck's virus check (`apps/api/src/market/file-check.ts`); a harmful one is never given to anyone, staff included."
   },
   {
    "id": "leaving",
@@ -541,6 +541,10 @@
   {
    "id": "country-pages",
    "rule": "Country pages and public trails: yuhshi.com/countries has one page for each of the 248, all made the same way from `registers/places.v1.json` (`apps/site/lib/places.ts`), without ranks or numbers. An address is the English name in plain letters and never changes. Every public page below Home has Back and its whole trail (`inside` on `PublicPage` for one thing inside a page), and every wrong address shows `NotFoundPage`. Tests: apps/site/test/places.test.ts."
+  },
+  {
+   "id": "continue",
+   "rule": "Continue with YuhShi (registers/continue.v1.json): any company's app signs people in only through `/v1/continue` with PKCE; it gets only what the person switched on, a sign-in ID different for every company, a forwarding address on relay.yuhshi.com unless the person shares their email, and Verified adult yes or no. Until a person at YuhShi checked it and a second approved it, it signs in only its test accounts. Disconnecting or deleting the account ends its keys at once and tells it. Nothing on YuhStore's never-reachable list has a name to ask by. Tests: apps/api/test/continue.test.ts."
   }
  ]
 }

@@ -1,0 +1,17 @@
+/* yuhshi.com/developers: guides for Continue with YuhShi. Code wraps rather than scrolling sideways. */
+.guide { max-width: 46rem; }
+.guide > *, .sample > *, .buttons > * { min-width: 0; max-width: 100%; }
+.guide h2 { margin-block: var(--yh-space-lg) 0; }
+.guide p, .guide ol, .guide ul, .guide dl { margin: 0; }
+.guide ol, .guide ul { display: grid; gap: var(--yh-space-sm); padding-inline-start: var(--yh-space-xl); color: var(--yh-text-secondary); }
+.guide dl { display: grid; gap: var(--yh-space-xs) var(--yh-space-xl); grid-template-columns: minmax(0, 1fr); }
+.guide dt { font-weight: 600; }
+.guide dd { margin: 0 0 var(--yh-space-sm); color: var(--yh-text-secondary); min-width: 0; }
+@media (min-width: 40rem) { .guide dl { grid-template-columns: minmax(9rem, max-content) minmax(0, 1fr); } .guide dd { margin: 0; } }
+.code { margin: 0; width: 100%; box-sizing: border-box; min-width: 0; max-width: 100%; overflow-x: auto; padding: var(--yh-space-md); border-radius: var(--yh-card-radius); border: 1px solid var(--yh-border-subtle); background: var(--yh-background-secondary); white-space: pre; font: 0.875rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; direction: ltr; text-align: left; }
+.guide code { direction: ltr; unicode-bidi: isolate; }
+.buttons { display: grid; gap: var(--yh-space-md); grid-template-columns: minmax(0, 1fr); }
+.sample { display: grid; gap: var(--yh-space-sm); padding: var(--yh-card-padding-fluid); border-radius: var(--yh-card-radius); border: 1px solid var(--yh-border-subtle); min-width: 0; }
+.rules { color: var(--yh-text-secondary); }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yh-space-sm) var(--yh-space-lg); }
+.guide :global(.button) { max-width: 100%; white-space: normal; text-align: center; }

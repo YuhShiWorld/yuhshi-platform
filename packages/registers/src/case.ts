@@ -48,7 +48,7 @@ const KEPT_NAMES = [
   'YuhShi', 'World Exchange Day', 'Google', 'Google Cloud', 'Google Play', 'Apple', 'App Store', 'Microsoft', 'Android', 'iPhone', 'iPad', 'Mac', 'Windows',
   'Safari', 'Chrome', 'Firefox', 'Edge', 'Samsung', 'KLIPY', 'Epidemic Sound', 'Pixabay', 'Wi-Fi', 'Bluetooth', 'Bing', 'English', 'Arabic', 'French',
   'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December', 'Orbit Mark', 'Kind Words', 'Language Bridge', 'CruxOmni Group', 'M-Pesa', 'Watch later', 'Community Guidelines', 'Privacy Policy', 'Terms of Service', 'Cookie Policy', 'I',
+  'August', 'September', 'October', 'November', 'December', 'Orbit Mark', 'Continue with YuhShi', 'Kind Words', 'Language Bridge', 'CruxOmni Group', 'M-Pesa', 'Watch later', 'Community Guidelines', 'Privacy Policy', 'Terms of Service', 'Cookie Policy', 'I',
   'Americas',
 ];
 // Places, languages and every registered name keep their capitals in sentence case.

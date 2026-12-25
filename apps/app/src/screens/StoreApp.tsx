@@ -27,6 +27,7 @@ import { allowAsk, appName, appPriceWords, chosenApp, daysFrom, forgetAsk, kindW
 import { buy } from '../pay';
 import type { Navigate } from './Shell';
 import { TeamAppSheet } from './StoreTeam';
+import { ContinueCompanies } from './Continue';
 import { openOutside } from '../outside';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
@@ -366,6 +367,8 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="info" icon="safety" message={note} testID="store-connected-note" /> : null}
           {problem ? <Banner tone="info" icon="offline" message={problem} action={{ label: w.t('common.tryAgain'), onPress: () => void load() }} testID="store-connected-problem" /> : null}
           {!items && !problem ? <Skeleton shape="list" rows={3} /> : null}
+          {/* Continue with YuhShi (M2): companies' apps and sites people signed in to, with Change and Disconnect. */}
+          <ContinueCompanies />
           {items?.map((a) => {
             const said = state(a);
             const can = a.install.allowed;
@@ -410,6 +413,10 @@ export function ConnectedApps({ nav }: { nav: Navigate }) {
         </Section>
       ) : null}
       {items && !items.length && !family.length && !teams.length ? <EmptyState kind="first-use" icon="link" title={w.t('store.noneYours')} body={w.t('store.noneYoursBody')} action={{ label: w.t('store.browse'), onPress: () => nav.open('discover.market') }} testID="store-connected-none" /> : null}
+      {/* Continue with YuhShi (M2): the way to a company's own apps, at app.yuhshi.com/developers. */}
+      <Section>
+        <Row icon="link" title={w.t('dev.title')} onPress={() => nav.open('settings.developers')} testID="open-developers" />
+      </Section>
       <UsesSheet app={asking} onClose={() => setAsking(null)} onDone={() => { setNote(w.t('store.changed', { name: appName(asking!) })); setAsking(null); void load(); }} />
     </Page>
   );
