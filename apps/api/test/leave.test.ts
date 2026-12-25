@@ -147,7 +147,8 @@ describe('leaving', () => {
     const again = await signIn(ama.email);
     expect(again.id).toBe(ama.id);
     expect((await call('POST', '/v1/me/leaving/back', again.token)).json().back).toBe(true);
-    expect(await rows('SELECT * FROM users WHERE id = $1', ama.id)).toEqual(before);
+    // Only the last day they were here has moved on (registers/control.v1.json).
+    expect(await rows('SELECT * FROM users WHERE id = $1', ama.id)).toEqual(before.map((u) => ({ ...u, active_on: expect.anything() })));
     expect((await rows('SELECT owner_id, status FROM usernames WHERE name = $1', 'ama_test'))[0]).toEqual({ owner_id: ama.id, status: 'current' });
     expect((await rows('SELECT visibility FROM video_posts WHERE id = $1', mine))[0]).toEqual({ visibility: 'everyone' });
     expect((await rows('SELECT status FROM video_comments WHERE id = $1', c1))[0]).toEqual({ status: 'shown' });
