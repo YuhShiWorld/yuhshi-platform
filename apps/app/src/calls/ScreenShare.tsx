@@ -43,7 +43,8 @@ export function ScreenLine({ mine, names, onStop }: { mine: boolean; names: stri
   if (!mine && !names.length) return null;
   const words = mine ? w.t('call.screen.yours') : names.length === 1 ? w.t('call.screen.theirs', { name: names[0]! }) : w.t('call.screen.someone');
   return (
-    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'center', maxWidth: '100%' }} testID="call-screen-line">
+    // One row where it fits; at large text Stop goes under the words rather than squeezing them.
+    <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.sm, alignSelf: 'stretch' }} testID="call-screen-line">
       <PassThroughPill icon="share" label={words} testID="call-screen-words" />
       {mine ? <PassThroughPill icon="close" label={w.t('call.screen.stop')} accessibilityLabel={w.t('call.screen.stopLabel')} onPress={onStop} bold testID="call-screen-stop" /> : null}
     </View>
