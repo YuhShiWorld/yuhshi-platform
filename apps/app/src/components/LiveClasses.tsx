@@ -121,9 +121,13 @@ export function LiveClasses({ course }: { course: CourseView }) {
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   return (
     <>
+      {said || now ? (
+        <Padded>
+          {said ? <Banner tone={said.ok ? 'success' : 'info'} icon={said.ok ? 'check' : 'live'} message={said.words} testID="class-said" /> : null}
+          {now ? <Button fullWidth icon="live" label={nowWords(now)} accessibilityLabel={`${nowWords(now)}. ${now.title}`} loading={busy === `enter-${now.id}`} onPress={() => void enter(now)} testID={`class-now-${now.id}`} /> : null}
+        </Padded>
+      ) : null}
       <Section title={w.t('learn.class.title')} hint={list.length ? w.t('explore.timesZone', { zone: zoneName() }) : mayPlan ? w.t('learn.class.none') : undefined}>
-        {said ? <Padded><Banner tone={said.ok ? 'success' : 'info'} icon={said.ok ? 'check' : 'live'} message={said.words} testID="class-said" /></Padded> : null}
-        {now ? <Padded><Button fullWidth icon="live" label={nowWords(now)} accessibilityLabel={`${nowWords(now)}. ${now.title}`} loading={busy === `enter-${now.id}`} onPress={() => void enter(now)} testID={`class-now-${now.id}`} /></Padded> : null}
         {list.map((x) => (
           <Row key={x.id} icon={x.cancelled || x.removed ? 'close' : x.live ? 'live' : 'events'} title={x.title} detail={facts([stateOf(x), whenSaid(w, x.startsAt), w.t('learn.minutes', { n: w.number(x.minutes) })])} onPress={() => open(x)} testID={`class-${x.id}`} />
         ))}
@@ -172,7 +176,12 @@ export function LiveClasses({ course }: { course: CourseView }) {
       </AppSheet>
       <AppSheet open={sheet === 'cancel' && Boolean(k)} title={w.t('learn.class.cancel')} onClose={() => setSheet(null)} testID="class-cancel-sheet">
         <View style={{ gap: space.md }}>
-          {k ? <Text variant="body.primary" {...AUTO}>{facts([k.title, whenSaid(w, k.startsAt)])}</Text> : null}
+          {k ? (
+            <View>
+              <Text variant="body.primary" style={{ fontWeight: '600' }} {...AUTO}>{k.title}</Text>
+              <Text variant="body.primary">{whenSaid(w, k.startsAt)}</Text>
+            </View>
+          ) : null}
           <Text variant="body.secondary" tone="secondary">{w.t('learn.class.cancelSure')}</Text>
           <Button fullWidth variant="destructive" icon="close" label={w.t('learn.class.cancel')} loading={busy === 'cancel'} onPress={() => void cancel()} testID="class-cancel-yes" />
         </View>
