@@ -107,6 +107,7 @@ export const plans: Record<string, Plan> = {
   // The staff page with growth, costs and safety
   control_days: none('Totals for a day by country; nobody’s id.'), control_prices: none('A price staff wrote in.', ['by_id']), control_budgets: none('A budget staff wrote in.', ['by_id']), control_bills: none('A bill staff wrote in.', ['by_id', 'removed_by']), control_nets: none('Countries, not people.'),
   control_use: del('user_id', { notGiven: 'How many characters were translated today; gone tomorrow.' }),
+  gift_circles: shared(['starter_id', 'receiver_id']), gift_circle_people: shared('user_id'), gift_circle_parts: money('user_id', 'at'), gift_thanks: del('writer_id'), gift_album_out: del('user_id', { notGiven: 'What you took out of your album.' }),
   gift_passes: money(['giver_id', 'receiver_id'], 'at'), gift_lots: money('user_id', 'at'), gift_waits: del('user_id'),
   // YuhBusiness (M5): a business goes to its next admin or closes, in its own step.
   orgs: special('owner_id', 'Handed to the longest-serving admin; without one it closes (leaveAllOrgs).'), org_people: del('user_id'), org_plans: none('A business’s plan: its payments are in pay_orders.'),
