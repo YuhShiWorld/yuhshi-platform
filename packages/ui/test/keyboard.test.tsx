@@ -531,6 +531,39 @@ describe('on a page (the Live panel, sheets, pop-ups)', () => {
     await new Promise((done) => setTimeout(done, 120));
     expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/);
   });
+  it('a button pressed right after typing stays under the finger until it is let go', async () => {
+    // M1, 2026-12-25: the press took the focus, the room closed, the button moved away and the press was lost.
+    const media = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q === '(pointer: coarse)', media: q })) as unknown as typeof window.matchMedia;
+    try {
+      rects.press = { top: 0, height: window.innerHeight };
+      const done = vi.fn();
+      render(
+        <ThemeProvider preference="light">
+          <KeyboardRoom testID="press">
+            <TextField label="Web address" testID="press-field" />
+            <Button label="Check it" onPress={done} testID="press-button" />
+          </KeyboardRoom>
+        </ThemeProvider>,
+      );
+      const room = screen.getByTestId('press');
+      const button = screen.getByTestId('press-button');
+      act(() => void fireEvent.focus(screen.getByTestId('press-field')));
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toBe('300px'));
+      act(() => void fireEvent(button, new Event('pointerdown', { bubbles: true })));
+      act(() => void fireEvent.blur(screen.getByTestId('press-field')));
+      await act(async () => new Promise<void>((r) => setTimeout(r, 150)));
+      expect(getComputedStyle(room).paddingBottom).toBe('300px');
+      act(() => {
+        fireEvent(button, new Event('pointerup', { bubbles: true }));
+        fireEvent.click(button);
+      });
+      expect(done).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(getComputedStyle(room).paddingBottom).toMatch(/^(0px|)$/));
+    } finally {
+      window.matchMedia = media;
+    }
+  });
   it('a page never told about the keyboard (inside another app) still ends above it while a field is typed in, and gets its room back after', async () => {
     // Owner's screenshot, 2026-12-11: "The input field is cut. Adjust it so the suggested emojis show ... over and over".
     // The keyboard seen last (300 high, in the tests above) is where it is expected; the page reports nothing.

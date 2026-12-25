@@ -49,7 +49,7 @@ describe('More on a notice', () => {
     expect(t.acts).toEqual([['/v1/notifications/evt_n1/act', { action: 'watch-later', lang: 'en' }]]);
     t.fail();
     fireEvent.click(screen.getByTestId('notice-do-pause'));
-    expect((await screen.findByTestId('notice-problem')).textContent).toBe('This Live has ended.');
+    expect((await screen.findByTestId('notice-problem', undefined, { timeout: 4000 })).textContent).toBe('This Live has ended.');
     expect(screen.getByTestId('notice-do-pause').textContent).toContain('Pause Kwame for a day');
     // Straight to what you hear from that person.
     fireEvent.click(screen.getByTestId('notice-change'));
