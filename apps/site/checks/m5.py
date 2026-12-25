@@ -40,7 +40,7 @@ class Api(BaseHTTPRequestHandler):
 
 
 # Without a country, in long local amounts, with a long name, and where the money has no rate.
-PAGES = {'pricing': '/en/pricing', 'pricing-long': '/en/pricing?country=GS', 'personal': '/en/pricing/personal', 'personal-local': '/en/pricing/personal?country=id', 'business': '/en/pricing/business?country=ng', 'extras': '/en/pricing/extras?country=GH'}
+PAGES = {'pricing': '/pricing', 'pricing-long': '/pricing?country=GS', 'personal': '/pricing/personal', 'personal-local': '/pricing/personal?country=id', 'business': '/pricing/business?country=ng', 'extras': '/pricing/extras?country=GH'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -53,7 +53,7 @@ report = []
 try:
     for _ in range(60):
         try:
-            urllib.request.urlopen(f'{BASE}/en', timeout=2)
+            urllib.request.urlopen(f'{BASE}/', timeout=2)
             break
         except Exception:
             time.sleep(0.5)
@@ -70,7 +70,7 @@ try:
         return r.status, re.sub(r'^https?://[^/]+', '', r.headers.get('location') or '')
 
     # The old names of these pages lead here for good; a page without a language opens in the reader's.
-    for path, want in {'/en/plans/pass': (308, '/en/pricing/personal'), '/en/plans/org': (308, '/en/pricing/business'), '/en/plans/addon': (308, '/en/pricing/extras'), '/en/plans/solo': (308, '/en/pricing/personal'), '/pricing': (302, '/en/pricing'), '/pricing/personal': (302, '/en/pricing/personal')}.items():
+    for path, want in {'/en/plans/pass/?utm_source=x': (301, '/pricing/personal'), '/en': (301, '/'), '/en/pricing': (301, '/pricing'), '/ar/pricing': (302, '/pricing'), '/llms.txt': (200, ''), '/plans/pass': (301, '/pricing/personal'), '/plans/org': (301, '/pricing/business'), '/plans/addon': (301, '/pricing/extras'), '/plans/solo': (301, '/pricing/personal'), '/pricing': (200, ''), '/pricing/personal': (200, '')}.items():
         if where(path) != want:
             report.append({'state': path, 'problems': [f'answered {where(path)}, not {want}']})
     with sync_playwright() as p:
@@ -92,7 +92,7 @@ try:
         # Choosing a country and pressing the button shows its prices, and the country goes along to the next page.
         c = b.new_context(viewport={'width': 390, 'height': 844})
         pg = c.new_page()
-        pg.goto(f'{BASE}/en/pricing')
+        pg.goto(f'{BASE}/pricing')
         pg.get_by_label('Your country').select_option('NG')
         pg.get_by_role('button', name='Show prices').click()
         pg.wait_for_url('**/pricing?country=NG')

@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { PublicPage } from '../../../../components/PublicPage';
 import { LetterForm } from '../../../../components/LetterForm';
@@ -23,7 +24,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
   const gone = (
     <>
       <p className="notice" role="status">{done === 'stopped' ? 'You’re unsubscribed. Your address has been deleted from YuhLetter.' : 'This address isn’t on YuhLetter.'}</p>
-      <p className="note"><a href={`/${lang}/letter`}>Get YuhLetter</a></p>
+      <p className="note"><a href={`${siteFolder(lang)}/letter`}>Get YuhLetter</a></p>
     </>
   );
   return (
@@ -35,7 +36,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
         <>
           <p className="lead">Your address is deleted from YuhLetter straight away.</p>
           {stopForm}
-          <p className="note"><a href={`/${lang}/letter/settings?key=${encodeURIComponent(key)}`}>Change topics or day instead</a></p>
+          <p className="note"><a href={`${siteFolder(lang)}/letter/settings?key=${encodeURIComponent(key)}`}>Change topics or day instead</a></p>
         </>
       ) : (
         <>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { iconSvg } from '@yuhshi/icons';
-import { href, ORIGIN, trail } from '@yuhshi/registers';
+import { href, ORIGIN, trail, siteFolder, siteHome } from '@yuhshi/registers';
 import { blocksOf, blog, isOutside, type Inline } from '@yuhshi/registers/blog';
 import { dateOf, type BlogBrief, type BlogTopic } from '../lib/blog';
 import { Footer } from './Footer';
@@ -25,14 +25,14 @@ export function BlogFrame({ lang, title, children }: { lang: string; title: stri
       </header>
       <main id="main">
         <section className="facts blog-page" aria-labelledby="blog-title">
-          <a className="back" href={`/${lang}/blog`}>
+          <a className="back" href={`${siteFolder(lang)}/blog`}>
             <span className="back-icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: iconSvg('back') }} />
             <span>{blog.name.product}</span>
           </a>
           <nav aria-label="Breadcrumb" className="crumbs">
             <ol>
               <li><a href={href('home', lang)}>{trail('blog', lang)[0]?.label ?? 'Home'}</a></li>
-              <li><a href={`/${lang}/blog`}>{blog.name.product}</a></li>
+              <li><a href={`${siteFolder(lang)}/blog`}>{blog.name.product}</a></li>
               <li><span aria-current="page">{title}</span></li>
             </ol>
           </nav>
@@ -46,7 +46,7 @@ export function BlogFrame({ lang, title, children }: { lang: string; title: stri
 }
 
 /** Links to other sites go through YuhShi's outside-link notice (F1); YuhShi's own stay as they are. */
-const hrefFor = (href: string, lang: string) => (href.startsWith('/') ? `/${lang}${href}` : isOutside(href) ? `/${lang}/outside?to=${encodeURIComponent(href)}` : href);
+const hrefFor = (href: string, lang: string) => (href.startsWith('/') ? `${siteFolder(lang)}${href}` : isOutside(href) ? `${siteFolder(lang)}/outside?to=${encodeURIComponent(href)}` : href);
 
 function Words({ parts, lang }: { parts: Inline[]; lang: string }) {
   return (
@@ -80,7 +80,7 @@ export function BlogWords({ words, lang }: { words: string; lang: string }) {
           case 'picture':
             return <img key={k} src={`/api/blog/pictures/${b.id}?w=800`} alt={b.alt} loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', borderRadius: 'var(--yh-card-radius)' }} />;
           case 'video':
-            return <p key={k}><a className="button" href={`/${lang}/glint/${b.code}`}>Watch on YuhShi</a></p>;
+            return <p key={k}><a className="button" href={`${siteFolder(lang)}/glint/${b.code}`}>Watch on YuhShi</a></p>;
         }
       })}
     </div>
@@ -92,9 +92,9 @@ export function TopicChips({ topics, lang, current }: { topics: BlogTopic[]; lan
   return (
     <nav aria-label="Topics">
       <ul className="blog-chips">
-        <li><a href={`/${lang}/blog`} aria-current={current ? undefined : 'page'}>All</a></li>
+        <li><a href={`${siteFolder(lang)}/blog`} aria-current={current ? undefined : 'page'}>All</a></li>
         {topics.map((t) => (
-          <li key={t.id}><a href={`/${lang}/blog/topics/${t.id}`} aria-current={current === t.id ? 'page' : undefined}>{t.name}</a></li>
+          <li key={t.id}><a href={`${siteFolder(lang)}/blog/topics/${t.id}`} aria-current={current === t.id ? 'page' : undefined}>{t.name}</a></li>
         ))}
       </ul>
     </nav>
@@ -107,7 +107,7 @@ export function PostCard({ p, lang, big = false, topics }: { p: BlogBrief; lang:
   return (
     <article className="blog-card" data-part="card">
       {p.cover ? <img src={`/api/blog/pictures/${p.cover.id}?w=800`} alt={p.cover.alt} loading={big ? 'eager' : 'lazy'} decoding="async" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 'var(--yh-card-radius)' }} /> : null}
-      <H><a href={`/${lang}/blog/${p.slug}`}>{p.title}</a></H>
+      <H><a href={`${siteFolder(lang)}/blog/${p.slug}`}>{p.title}</a></H>
       <p>{p.summary}</p>
       <p className="blog-meta">{[names.join(', '), dateOf(p.publishedAt, lang), `${p.minutes} min read`].filter(Boolean).join(' · ')}</p>
     </article>
@@ -116,10 +116,10 @@ export function PostCard({ p, lang, big = false, topics }: { p: BlogBrief; lang:
 
 /** Structured data for a post (BlogPosting with YuhShi / CruxOmni Group as publisher, and its breadcrumbs). */
 export function postData(p: BlogBrief, lang: string): object[] {
-  const url = `${ORIGIN}/${lang}/blog/${p.slug}`;
+  const url = `${ORIGIN}${siteFolder(lang)}/blog/${p.slug}`;
   return [
-    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.summary, url, inLanguage: lang, datePublished: p.publishedAt, dateModified: p.updatedAt ?? p.publishedAt, author: { '@type': 'Person', name: p.author }, publisher: { '@type': 'Organization', name: 'YuhShi', parentOrganization: { '@type': 'Organization', name: 'CruxOmni Group' } }, isPartOf: { '@type': 'Blog', name: blog.name.product, url: `${ORIGIN}/${lang}/blog` } },
-    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YuhShi', item: `${ORIGIN}/${lang}` }, { '@type': 'ListItem', position: 2, name: blog.name.product, item: `${ORIGIN}/${lang}/blog` }, { '@type': 'ListItem', position: 3, name: p.title, item: url }] },
+    { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.summary, url, inLanguage: lang, datePublished: p.publishedAt, dateModified: p.updatedAt ?? p.publishedAt, author: { '@type': 'Person', name: p.author }, publisher: { '@type': 'Organization', name: 'YuhShi', parentOrganization: { '@type': 'Organization', name: 'CruxOmni Group' } }, isPartOf: { '@type': 'Blog', name: blog.name.product, url: `${ORIGIN}${siteFolder(lang)}/blog` } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'YuhShi', item: `${ORIGIN}${siteHome(lang)}` }, { '@type': 'ListItem', position: 2, name: blog.name.product, item: `${ORIGIN}${siteFolder(lang)}/blog` }, { '@type': 'ListItem', position: 3, name: p.title, item: url }] },
   ];
 }
 

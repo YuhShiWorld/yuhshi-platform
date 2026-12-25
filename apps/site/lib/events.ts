@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import { publicFetch } from './addresses';
 
 /**
@@ -37,7 +38,7 @@ export function slugOf(title: string): string {
   const words = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) ?? [];
   return words.slice(0, 6).join('-') || 'event';
 }
-export const eventPath = (e: Pick<PublicEvent, 'id' | 'title'>, lang: string) => `/${lang}/events/${slugOf(e.title)}-${e.id.replace(/^yev_/, '').toLowerCase()}`;
+export const eventPath = (e: Pick<PublicEvent, 'id' | 'title'>, lang: string) => `${siteFolder(lang)}/events/${slugOf(e.title)}-${e.id.replace(/^yev_/, '').toLowerCase()}`;
 /** The event in the YuhShi app, where going, reminders and the room are. */
 export const inApp = (e: Pick<PublicEvent, 'id'>) => `/world/events/${e.id}`;
 

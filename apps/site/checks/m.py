@@ -54,7 +54,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'status-good': '/en/status', 'status-bad': '/en/status', 'status-silent': '/en/status', 'country': '/en/countries/nigeria'}
+PAGES = {'status-good': '/status', 'status-bad': '/status', 'status-silent': '/status', 'country': '/countries/nigeria'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -67,7 +67,7 @@ report = []
 try:
     for _ in range(60):
         try:
-            urllib.request.urlopen(f'{BASE}/en', timeout=2)
+            urllib.request.urlopen(f'{BASE}/', timeout=2)
             break
         except Exception:
             time.sleep(0.5)

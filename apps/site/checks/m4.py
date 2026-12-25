@@ -77,7 +77,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'invite': '/en/invite/k7m2p9qa', 'invite-closed': '/en/invite/k7m2p9qb', 'day': '/en/yuhshi-day', 'lessons': '/en/lessons', 'lessons-none': '/en/lessons?subject=music', 'courses': '/en/courses', 'lesson': f"/en{ONE['path']}", 'course': f"/en{COURSE['path']}", 'course-paid': f"/en{PAID['path']}", 'private': '/en/lessons/x3ad6pqe'}
+PAGES = {'invite': '/invite/k7m2p9qa', 'invite-closed': '/invite/k7m2p9qb', 'day': '/yuhshi-day', 'lessons': '/lessons', 'lessons-none': '/lessons?subject=music', 'courses': '/courses', 'lesson': f"{ONE['path']}", 'course': f"{COURSE['path']}", 'course-paid': f"{PAID['path']}", 'private': '/lessons/x3ad6pqe'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -90,7 +90,7 @@ report = []
 try:
     for _ in range(60):
         try:
-            urllib.request.urlopen(f'{BASE}/en', timeout=2)
+            urllib.request.urlopen(f'{BASE}/', timeout=2)
             break
         except Exception:
             time.sleep(0.5)
@@ -107,7 +107,7 @@ try:
         return r.status, re.sub(r'^https?://[^/]+', '', r.headers.get('location') or '')
 
     # Old names go on for good, a paid course's lesson leads to its course, a removed one says it is gone.
-    for path, want in {'/en/lessons/old-name-k7fq2m9x': (301, f"/en{ONE['path']}"), '/en/lessons/anything-q8vh3kre': (301, f"/en{PAID['path']}"), '/en/lessons/b8nq4tyw': (410, ''), '/invite/k7m2p9qa': (302, '/en/invite/k7m2p9qa'), '/yuhshi-day': (302, '/en/yuhshi-day'), '/yuhshi-day.ics': (200, ''), '/lessons': (302, '/en/lessons'), '/en/lessons/zzzz2222': (404, '')}.items():
+    for path, want in {'/lessons/old-name-k7fq2m9x': (301, f"{ONE['path']}"), '/lessons/anything-q8vh3kre': (301, f"{PAID['path']}"), '/lessons/b8nq4tyw': (410, ''), '/invite/k7m2p9qa': (200, ''), '/yuhshi-day': (200, ''), '/yuhshi-day.ics': (200, ''), '/lessons': (200, ''), '/lessons/zzzz2222': (404, '')}.items():
         if where(path) != want:
             report.append({'state': path, 'problems': [f'answered {where(path)}, not {want}']})
     with sync_playwright() as p:

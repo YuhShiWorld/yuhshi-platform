@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder, siteHome } from '@yuhshi/registers';
 import { flagSvg, loadFlags } from '@yuhshi/icons/src/flags/index';
 import { PlaceTime } from '../../../../components/PlaceTime';
 import { PublicPage } from '../../../../components/PublicPage';
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const p = placeAt(place);
   if (!p) return { metadataBase: new URL(ORIGIN), title: company.name, robots: { index: false } };
   const name = placeName(p, lang);
-  const url = `${ORIGIN}/${lang}${placePath(p.code)}`;
+  const url = `${ORIGIN}${siteFolder(lang)}${placePath(p.code)}`;
   const says = spoken(p, lang).map((l) => l.name);
   const description = `${name} on YuhShi: ${says.length ? `${new Intl.ListFormat(lang).format(says.slice(0, 4))}, ` : ''}the time there now, and what people there share.`;
   return { metadataBase: new URL(ORIGIN), title: `${name}: people, languages and culture`, description, alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: name, description, url, locale: lang } };
@@ -31,11 +31,11 @@ async function sharedFrom(code: string, lang: string): Promise<Shared[]> {
   const few = <T,>(all: T[] | undefined, country: (x: T) => string | null | undefined, as: (x: T) => Shared) => (all ?? []).filter((x) => country(x) === code).slice(0, 4).map(as);
   return [
     ...few(events?.data?.events, (e) => e.host?.country, (e) => ({ title: e.title, path: eventPath(e, lang), what: 'YuhEvent' })),
-    ...few(courses?.data?.courses, (c) => c.teacher?.country, (c) => ({ title: c.title, path: `/${lang}${c.path}`, what: 'YuhCourse' })),
-    ...few(lessons?.data?.lessons, (l) => l.teacher?.country, (l) => ({ title: l.title, path: `/${lang}${l.path}`, what: 'YuhLesson' })),
-    ...few(market?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `/${lang}${x.path}`, what: 'YuhMarket' })),
-    ...few(apps?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `/${lang}${x.path}`, what: 'YuhStore' })),
-    ...few(work?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `/${lang}${x.path}`, what: 'YuhWork' })),
+    ...few(courses?.data?.courses, (c) => c.teacher?.country, (c) => ({ title: c.title, path: `${siteFolder(lang)}${c.path}`, what: 'YuhCourse' })),
+    ...few(lessons?.data?.lessons, (l) => l.teacher?.country, (l) => ({ title: l.title, path: `${siteFolder(lang)}${l.path}`, what: 'YuhLesson' })),
+    ...few(market?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `${siteFolder(lang)}${x.path}`, what: 'YuhMarket' })),
+    ...few(apps?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `${siteFolder(lang)}${x.path}`, what: 'YuhStore' })),
+    ...few(work?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `${siteFolder(lang)}${x.path}`, what: 'YuhWork' })),
   ].filter((x) => x.title);
 }
 
@@ -45,7 +45,7 @@ export default async function PlacePage({ params }: Params) {
   const p = placeAt(place);
   if (!p) notFound();
   // One address for each place: a code or capitals go to it.
-  if (`/countries/${place}` !== placePath(p.code)) permanentRedirect(`/${lang}${placePath(p.code)}`);
+  if (`/countries/${place}` !== placePath(p.code)) permanentRedirect(`${siteFolder(lang)}${placePath(p.code)}`);
   const name = placeName(p, lang);
   const [shared] = await Promise.all([sharedFrom(p.code, lang), loadFlags()]);
   const languages = spoken(p, lang);
@@ -55,7 +55,7 @@ export default async function PlacePage({ params }: Params) {
   const data = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [{ name: 'Home', item: `${ORIGIN}/${lang}` }, { name: 'Countries and territories', item: `${ORIGIN}/${lang}/countries` }, { name, item: `${ORIGIN}/${lang}${placePath(p.code)}` }].map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })),
+    itemListElement: [{ name: 'Home', item: `${ORIGIN}${siteHome(lang)}` }, { name: 'Countries and territories', item: `${ORIGIN}${siteFolder(lang)}/countries` }, { name, item: `${ORIGIN}${siteFolder(lang)}${placePath(p.code)}` }].map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })),
   };
   return (
     <PublicPage pageId="countries" lang={lang} title={name} inside>
@@ -96,8 +96,8 @@ export default async function PlacePage({ params }: Params) {
       <h2>{open ? 'YuhShi is open here' : 'Bring YuhShi here'}</h2>
       <p>{open ? 'Meet people there, share something from your world and discover something from theirs.' : `YuhShi opens country by country, when it is ready to be safe there. It isn’t open there yet.`}</p>
       <p className={styles.ways}>
-        {open ? <a className="primary" href={app}>Open in YuhShi</a> : <a className="primary" href={`/${lang}#pledge`}>Get your free passport</a>}
-        <a className="secondary" href={`/${lang}/pricing?country=${p.code}`}>Prices there</a>
+        {open ? <a className="primary" href={app}>Open in YuhShi</a> : <a className="primary" href={`${siteHome(lang)}#pledge`}>Get your free passport</a>}
+        <a className="secondary" href={`${siteFolder(lang)}/pricing?country=${p.code}`}>Prices there</a>
       </p>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
     </PublicPage>

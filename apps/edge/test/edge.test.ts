@@ -94,10 +94,10 @@ describe('app.yuhshi.com', () => {
 });
 it('yuhshi.com is the public site alone', async () => {
   const at = await start({ serve: 'site' });
-  for (const p of ['/en', '/v1/me']) expect(await (await fetch(at + p)).text()).toBe(`next ${p}`);
+  for (const p of ['/pricing', '/v1/me']) expect(await (await fetch(at + p)).text()).toBe(`next ${p}`);
   expect(await (await fetch(`${at}/health`)).json()).toEqual({ ok: true });
   const named = (host: string) => new Promise<string | undefined>((r) => request({ host: '127.0.0.1', port: new URL(at).port, headers: { host } }, (x) => (x.resume(), r(x.headers.location))).end());
-  expect([await named('status.yuhshi.com'), await named('partners.staging.yuhshi.com'), await named('yuhshi.com')]).toEqual(['https://yuhshi.com/en/status', 'https://staging.yuhshi.com/en/partners', undefined]);
+  expect([await named('status.yuhshi.com'), await named('partners.staging.yuhshi.com'), await named('yuhshi.com')]).toEqual(['https://yuhshi.com/status', 'https://staging.yuhshi.com/partners', undefined]);
 });
 describe('the test address’s private door', () => {
   const post = (at: string, password: string) => fetch(`${at}/private-door`, { method: 'POST', body: new URLSearchParams({ password }), redirect: 'manual' });

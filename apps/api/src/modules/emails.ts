@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { FastifyInstance } from 'fastify';
 import { LANGUAGES, words } from '@yuhshi/i18n';
 import { choiceOn, emailKind, emailPrefs, emails as E, safetyWord } from '@yuhshi/registers/emails';
@@ -136,7 +137,7 @@ export function emailsModule(ctx: AppContext) {
       const c = kind ? contentOf(ctx, kind, sampleOf(kind.id), lang) : null;
       // Words another part of YuhShi writes have no sample here.
       if (!kind || !c || c.subject.startsWith('post.')) return fail(reply, 'notFound', 'This email has no preview here.');
-      const laid = layOut(c, { lang, siteOrigin: ctx.siteOrigin, appOrigin: appOrigin(ctx.siteOrigin), from: senderAddress(kind.sender), why: w.t(kind.send === 'must' ? (`post.why.${kind.area}` as never) : (`post.why.choice.${kind.choice}` as never)), word: 'mango river', now: ctx.now(), again: `${appOrigin(ctx.siteOrigin)}/settings/emails`, ...(kind.send === 'choose' ? { stop: `${ctx.siteOrigin}/${lang}/emails/stop` } : {}) });
+      const laid = layOut(c, { lang, siteOrigin: ctx.siteOrigin, appOrigin: appOrigin(ctx.siteOrigin), from: senderAddress(kind.sender), why: w.t(kind.send === 'must' ? (`post.why.${kind.area}` as never) : (`post.why.choice.${kind.choice}` as never)), word: 'mango river', now: ctx.now(), again: `${appOrigin(ctx.siteOrigin)}/settings/emails`, ...(kind.send === 'choose' ? { stop: `${ctx.siteOrigin}${siteFolder(lang)}/emails/stop` } : {}) });
       return reply.send({ ok: true, ...laid, langs: LANGUAGES.map((l) => ({ code: l.code, name: l.autonym })) });
     });
   };

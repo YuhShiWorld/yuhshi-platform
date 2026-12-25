@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { PublicPage } from '../../../components/PublicPage';
 import { LetterForm } from '../../../components/LetterForm';
@@ -27,7 +28,7 @@ export default async function Letter({ params, searchParams }: { params: Promise
       ) : (
         <p className="notice" role="status">{NOT_NOW}</p>
       )}
-      <p className="note">Prefer to read on the web? It’s all in <a href={`/${lang}/blog`}>YuhBlog</a>.</p>
+      <p className="note">Prefer to read on the web? It’s all in <a href={`${siteFolder(lang)}/blog`}>YuhBlog</a>.</p>
     </PublicPage>
   );
 }

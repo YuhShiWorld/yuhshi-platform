@@ -1,6 +1,7 @@
 /** The server modules and timed jobs of M, the master session, that stand on several sessions' work. */
 import { status } from '@yuhshi/registers/status';
 import { lookAtStatus, statusModule } from '../modules/status';
+import { tellSearchEngines } from '../search-news';
 import { sweepYuhcheck, yuhcheckModule } from '../modules/yuhcheck';
 import type { Lane } from './index';
 
@@ -9,5 +10,6 @@ export const m: Lane = {
   jobs: [
     { name: 'yuhcheck', every: 60 * 60_000, run: sweepYuhcheck },
     { name: 'status', every: status.looks.everySeconds * 1000, run: lookAtStatus },
+    { name: 'search-news', every: 60 * 60_000, run: async (ctx) => void (await tellSearchEngines(ctx)) },
   ],
 };

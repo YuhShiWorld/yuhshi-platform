@@ -2,7 +2,7 @@
  "version": 1,
  "source": "YuhReach section 2 (addresses); Framework V1 address map",
  "host": "yuhshi.com",
- "languagePrefix": "Every language sits in a fixed path prefix (/en/, /fr/ ...); / is x-default and sends people to their language.",
+ "languagePrefix": "English at the root, every other language in a folder (/fr/pricing, /pt-br/help); never an automatic jump to another language, a bar offers the reader's. Profiles, saved lists, videos, lives, invitations and partner links never have a folder (Address Framework, owner 2026-12-09).",
  "siteLanguages": [
   "en"
  ],
@@ -500,6 +500,12 @@
    "indexable": true
   }
  ],
+ "searchNews": {
+  "about": "New, changed and removed pages of the sitemap are told to search engines once an hour (IndexNow: Bing, Yandex, Naver, Seznam, Yep; Google reads the sitemap). Only on the live service. The key is public by design: it only proves that the site at {host}/{key}.txt asked.",
+  "to": "https://api.indexnow.org/indexnow",
+  "key": "7b67dc9f8401ad9fa53652e5395d3959",
+  "atOnce": 1000
+ },
  "redirects": [
   {
    "from": "/shop",

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { PublicPage } from '../../../../components/PublicPage';
 import { eventLine, hostName, priceLine } from '../../../../components/Events';
 import { LocalTime } from '../../../../components/LocalTime';
@@ -36,7 +36,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
   if (r?.status === 410) {
     return (
       <PublicPage pageId="yuhevents" lang={lang} title="This event was cancelled" inside>
-        <p className="notice" role="status">The host cancelled this event. <a href={`/${lang}/events`}>See other events</a>.</p>
+        <p className="notice" role="status">The host cancelled this event. <a href={`${siteFolder(lang)}/events`}>See other events</a>.</p>
       </PublicPage>
     );
   }
@@ -62,7 +62,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
     eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
     eventStatus: 'https://schema.org/EventScheduled',
     location: { '@type': 'VirtualLocation', url },
-    organizer: { '@type': 'Person', name: hostName(e), ...(e.host?.username ? { url: `${ORIGIN}/${lang}/@${e.host.username}` } : {}) },
+    organizer: { '@type': 'Person', name: hostName(e), ...(e.host?.username ? { url: `${ORIGIN}/@${e.host.username}` } : {}) },
     isAccessibleForFree: !e.priceCents,
     offers: { '@type': 'Offer', url, price: ((e.priceCents ?? 0) / 100).toFixed(2), priceCurrency: 'USD', ...(e.ended ? { availability: 'https://schema.org/SoldOut' } : {}) },
     inLanguage: e.language ?? undefined,
@@ -74,7 +74,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
         {e.live ? <p className="notice" role="status"><strong>Live now.</strong> Open it in YuhShi to join.</p> : e.ended ? <p className="notice" role="status">This event has ended.</p> : null}
         <p className="lead"><LocalTime iso={e.startsAt} minutes={e.minutes} lang={lang} /></p>
         <p className="blog-meta">{eventLine(e, lang)} · {priceLine(e, lang)}</p>
-        <p>Hosted by {e.host?.username ? <a href={`/${lang}/@${e.host.username}`}>{hostName(e)}</a> : hostName(e)}</p>
+        <p>Hosted by {e.host?.username ? <a href={`/@${e.host.username}`}>{hostName(e)}</a> : hostName(e)}</p>
         {e.about ? e.about.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>) : null}
         {e.ended ? null : (
           <div className="row">
@@ -88,7 +88,7 @@ export default async function EventPublicPage({ params }: { params: Promise<{ la
             : 'Going is free with a YuhShi account (adults who finished the age check).'}{' '}
           Only the host sees how many are going.
         </p>
-        <p><a href={`/${lang}/events`}>More events</a></p>
+        <p><a href={`${siteFolder(lang)}/events`}>More events</a></p>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
       </div>
     </PublicPage>

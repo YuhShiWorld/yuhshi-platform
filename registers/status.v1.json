@@ -14,5 +14,5 @@
   "looks": { "everySeconds": 60, "badAfter": 3, "goodAfter": 2, "keptFromMinutes": 5, "staleAfterMinutes": 5 },
   "notes": { "wordsMin": 10, "wordsMax": 500, "states": ["slow", "trouble", "planned"], "role": "connections" },
   "history": { "days": 90, "shown": 20 },
-  "hosts": { "status.yuhshi.com": "/en/status", "partners.yuhshi.com": "/en/partners" }
+  "hosts": { "status.yuhshi.com": "/status", "partners.yuhshi.com": "/partners" }
 }

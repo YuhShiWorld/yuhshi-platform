@@ -102,7 +102,7 @@ describe('ID-check partners (decision F): only yes or no', () => {
       {
         sandbox: true,
         callbackUrl: 'https://api.yuhshi.com/webhooks/smile-id',
-        privacyUrl: 'https://yuhshi.com/en/privacy',
+        privacyUrl: 'https://yuhshi.com/privacy',
         idTypes: [
           { country: 'NG', id_type: 'NIN_V2', verification_method: 'biometric_kyc' },
           { country: 'ZA', id_type: 'NATIONAL_ID', verification_method: 'biometric_kyc' },

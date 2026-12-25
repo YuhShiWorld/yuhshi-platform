@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { feedback as F } from '@yuhshi/registers/feedback';
 import { PublicPage } from '../../../components/PublicPage';
@@ -42,7 +43,7 @@ export default async function Feedback({ params, searchParams }: { params: Promi
         </form>
       )}
       <p className="note">
-        Something not working? <a href={`/${lang}/help`}>Help</a>. A safety matter? Use Report in the YuhShi app so the safety team sees it at once.
+        Something not working? <a href={`${siteFolder(lang)}/help`}>Help</a>. A safety matter? Use Report in the YuhShi app so the safety team sees it at once.
       </p>
     </PublicPage>
   );

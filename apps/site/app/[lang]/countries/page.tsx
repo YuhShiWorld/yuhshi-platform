@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { PublicPage } from '../../../components/PublicPage';
 import styles from '../../../components/places.module.css';
@@ -22,7 +23,7 @@ export default async function Countries({ params }: { params: Promise<{ lang: st
         <section key={l.letter} aria-labelledby={`letter-${l.letter}`}>
           <h2 id={`letter-${l.letter}`}>{l.letter}</h2>
           <ul className={styles.list}>
-            {l.places.map((p) => <li key={p.path}><a href={`/${lang}${p.path}`}>{p.name}</a></li>)}
+            {l.places.map((p) => <li key={p.path}><a href={`${siteFolder(lang)}${p.path}`}>{p.name}</a></li>)}
           </ul>
         </section>
       ))}

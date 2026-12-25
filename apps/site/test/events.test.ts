@@ -12,20 +12,19 @@ describe('YuhEvents public pages', () => {
   it('gives each event one lower-case address and reads the event back from it', () => {
     expect(slugOf(e.title)).toBe('language-cafe-twi-sunday-edition');
     const path = eventPath(e, 'en');
-    expect(path).toBe('/en/events/language-cafe-twi-sunday-edition-01jdx4q2m8n5p6r7s8t9v0w1y2');
+    expect(path).toBe('/events/language-cafe-twi-sunday-edition-01jdx4q2m8n5p6r7s8t9v0w1y2');
     expect(eventIdFrom(path.split('/').pop()!)).toBe(e.id);
     expect(eventIdFrom('no-id-here')).toBeNull();
-    expect(stepFor(path, '')).toBeNull();
-    expect(stepFor('/events', '')).toEqual({ redirect: '/en/events', status: 302 });
+    for (const p of [path, '/events']) expect(stepFor(p, '')).toEqual({ page: { path: `/en${p}` } });
   });
 
   it('makes an Add to calendar file in UTC with the page address and nothing about the reader', () => {
-    const ics = calendarFile(e, 'https://yuhshi.com/en/events/x', new Date('2026-12-18T10:00:00Z'));
+    const ics = calendarFile(e, 'https://yuhshi.com/events/x', new Date('2026-12-18T10:00:00Z'));
     expect(ics).toContain('DTSTART:20270110T150000Z');
     expect(ics).toContain('DTEND:20270110T163000Z');
     expect(ics).toContain('SUMMARY:Language café: Twi\\, Sunday edition!');
     expect(ics).toContain('Practise Twi\\; bring a friend\\, a song and questions.');
-    expect(ics).toContain('URL:https://yuhshi.com/en/events/x');
+    expect(ics).toContain('URL:https://yuhshi.com/events/x');
     expect(ics.endsWith('\r\n')).toBe(true);
   });
 

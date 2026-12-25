@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { EventCard } from '../../../../../components/Events';
 import { About, LearnCard, PAGE } from '../../../../../components/Learn';
@@ -35,7 +35,7 @@ export default async function ShopPage({ params }: Props) {
       <PublicPage pageId="yuhmarket" className={PAGE} lang={lang} title="A shop on YuhShi">
         <div className={page.page}>
           <p className="notice" role="status">{r?.data ? 'This shop isn’t open to everyone right now.' : 'This shop can’t be reached right now. Try again in a moment.'}</p>
-          <p><a href={`/${lang}/market`}>See YuhMarket</a></p>
+          <p><a href={`${siteFolder(lang)}/market`}>See YuhMarket</a></p>
         </div>
       </PublicPage>
     );
@@ -61,7 +61,7 @@ export default async function ShopPage({ params }: Props) {
       <div className={page.page}>
         <div className={`${page.group} ${page.links}`}>
           {s.line ? <p className="lead" dir="auto">{s.line}</p> : null}
-          <p>Shop by {s.by?.username ? <a href={`/${lang}/@${s.by.username}`}><bdi>{makerName(s.by)}</bdi></a> : <bdi>{makerName(s.by)}</bdi>}{country ? ` · ${country}` : ''}</p>
+          <p>Shop by {s.by?.username ? <a href={`/@${s.by.username}`}><bdi>{makerName(s.by)}</bdi></a> : <bdi>{makerName(s.by)}</bdi>}{country ? ` · ${country}` : ''}</p>
         </div>
         <div className={page.group}>
           <a className="button primary" href={`${inApp('market').replace(/\/market$/, '/market/shop')}?id=${code}`}>Open in YuhShi</a>
@@ -70,8 +70,8 @@ export default async function ShopPage({ params }: Props) {
         <About text={s.about} />
         {things.length ? things : missing ? null : <p className="notice">Nothing here yet. People choose what shows on yuhshi.com.</p>}
         {missing ? <p className="notice" role="status">Some of this shop can’t be reached right now. Try again in a moment.</p> : null}
-        <p><a href={`/${lang}/market`}>See YuhMarket</a></p>
-        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ '@context': 'https://schema.org', '@type': 'OnlineStore', name: s.name, description: s.line || s.about || undefined, url: `${ORIGIN}/${lang}${r!.data!.canonical}`, founder: { '@type': 'Person', name: makerName(s.by) } })} />
+        <p><a href={`${siteFolder(lang)}/market`}>See YuhMarket</a></p>
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ '@context': 'https://schema.org', '@type': 'OnlineStore', name: s.name, description: s.line || s.about || undefined, url: `${ORIGIN}${siteFolder(lang)}${r!.data!.canonical}`, founder: { '@type': 'Person', name: makerName(s.by) } })} />
       </div>
     </PublicPage>
   );

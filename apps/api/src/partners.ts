@@ -110,7 +110,7 @@ export async function smilePartner(p: PartnerContext) {
     {
       sandbox: p.environment === 'test',
       callbackUrl: `${connectors.webhookBase}/smile-id`,
-      privacyUrl: `${p.siteOrigin}/en/privacy`,
+      privacyUrl: `${p.siteOrigin}/privacy`,
       idTypes: smileConfig.idTypes,
       passCodes: smileConfig.passCodes,
     },

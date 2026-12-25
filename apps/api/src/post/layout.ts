@@ -3,6 +3,7 @@
  * message, its facts, one button, why it came, and a plain copy that carries everything. No open pixels and no tracked
  * links: the only picture is the logo, the same address for everyone.
  */
+import { siteFolder } from '@yuhshi/registers';
 import { copyrightLine } from '@yuhshi/contracts';
 import { languageInfo, words } from '@yuhshi/i18n';
 import { darkTheme, lightTheme } from '@yuhshi/tokens';
@@ -40,7 +41,7 @@ export function layOut(c: PostContent, f: PostFrame): { subject: string; text: s
   const l = lightTheme;
   const d = darkTheme;
   const never = `${c.button ? `${w.t('post.opens', { place: new URL(c.button.url).host })} ` : ''}${w.t('post.never')} ${w.t(f.word ? 'post.checkWord' : 'post.check')}`;
-  const links = [[w.t('post.settings'), `${f.appOrigin}/settings/emails`], [w.t('post.help'), `${f.siteOrigin}/${f.lang}/help`], ...(f.stop ? [[w.t('post.stop'), f.stop]] : []), ...(f.again ? [[w.t('post.again'), f.again]] : [])] as Array<[string, string]>;
+  const links = [[w.t('post.settings'), `${f.appOrigin}/settings/emails`], [w.t('post.help'), `${f.siteOrigin}${siteFolder(f.lang)}/help`], ...(f.stop ? [[w.t('post.stop'), f.stop]] : []), ...(f.again ? [[w.t('post.again'), f.again]] : [])] as Array<[string, string]>;
   if (c.button) ours(c.button.url, f);
   for (const [, url] of links) ours(url, f);
   const year = copyrightLine(f.now.getUTCFullYear());

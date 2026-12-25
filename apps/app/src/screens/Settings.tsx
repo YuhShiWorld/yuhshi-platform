@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { languageInfo } from '@yuhshi/i18n';
-import { isLive, ORIGIN } from '@yuhshi/registers';
+import { isLive, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { Row, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Page, Section } from '../components/Chrome';
@@ -29,7 +29,7 @@ export function Settings({ nav }: { nav: Navigate }) {
         <Row icon="lock" title={w.t('settings.security')} onPress={() => nav.open('settings.security')} testID="open-security" />
         <Row icon="storage" title={w.t('settings.storage')} detail={snap.outbox.waiting ? w.tn('sync.waiting', snap.outbox.waiting) : w.t('sync.allSent')} onPress={() => nav.open('settings.storage')} testID="open-storage" />
         {/* YuhBlog (B25): YuhShi's own news, shown once its address is live; opens on yuhshi.com in the person's language. */}
-        {isLive('blog') ? <Row icon="text" title="YuhBlog" detail={w.t('settings.blogDetail')} onPress={() => platform.location.open(`${ORIGIN}/${lang}/blog`)} testID="open-blog" /> : null}
+        {isLive('blog') ? <Row icon="text" title="YuhBlog" detail={w.t('settings.blogDetail')} onPress={() => platform.location.open(`${ORIGIN}${siteFolder(lang)}/blog`)} testID="open-blog" /> : null}
         <Row leading={<AssistFace size={24} />} title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />
         <Row icon="link" title={w.t('store.connected')} detail={w.t('settings.appsDetail')} onPress={() => nav.open('settings.apps')} testID="open-apps" />
         <Row icon="send" title={w.t('letter.title')} detail={w.t('settings.letterDetail')} onPress={() => nav.open('profile.letter')} testID="open-letter" />

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteHome } from '@yuhshi/registers';
 import { ItemFrame } from '../../../../components/ItemFrame';
 import { publicFetch, type PublicPerson } from '../../../../lib/addresses';
 
@@ -17,9 +17,9 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   return {
     metadataBase: new URL(ORIGIN),
     title: `${name} (@${username}) · ${company.name}`,
-    alternates: { canonical: `${ORIGIN}/${lang}/@${username}` },
+    alternates: { canonical: `${ORIGIN}/@${username}` },
     robots: { index: false, follow: false },
-    openGraph: { type: 'profile', siteName: company.name, title: `${name} on ${company.name}`, url: `${ORIGIN}/${lang}/@${username}`, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
+    openGraph: { type: 'profile', siteName: company.name, title: `${name} on ${company.name}`, url: `${ORIGIN}/@${username}`, locale: lang, images: [{ url: '/brand/yuhshi-logo-light.svg', alt: company.name }] },
   };
 }
 
@@ -36,7 +36,7 @@ export default async function Person({ params }: { params: Promise<{ lang: strin
         <a className="button" href={`https://app.${new URL(ORIGIN).host}/@${username}`}>
           Open in {company.name}
         </a>{' '}
-        <a href={`/${lang}`}>Get {company.name}</a>
+        <a href={siteHome(lang)}>Get {company.name}</a>
       </p>
     </ItemFrame>
   );

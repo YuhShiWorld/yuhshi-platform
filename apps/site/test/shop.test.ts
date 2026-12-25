@@ -5,18 +5,15 @@ import { describe, expect, it } from 'vitest';
 import { addresses, pageHead } from '@yuhshi/registers';
 import { market as M } from '@yuhshi/registers/market';
 import { store as S } from '@yuhshi/registers/store';
-import { GET } from '../app/market/[...shelf]/route';
 import { stepFor } from '../lib/addresses';
 import { categoryLabel, GROUPS, inApp, readShelf, SHOPS, tabsFor, USES } from '../lib/shop';
 
 describe('YuhMarket’s, YuhStore’s and YuhWork’s public pages', () => {
-  it('reads an item, an app and a service from their addresses, and the lists open in the reader’s language', () => {
-    expect(stepFor('/en/market/lagos-nights-k7fq2m9x', '')).toMatchObject({ item: { kind: 'market', code: 'k7fq2m9x' } });
-    expect(stepFor('/en/apps/phrasequest-w5nk9tdq', '')).toMatchObject({ item: { kind: 'app', code: 'w5nk9tdq' } });
-    expect(stepFor('/en/work/logos-with-a-story-r4tw8hzn', '')).toMatchObject({ item: { kind: 'work', code: 'r4tw8hzn' } });
-    for (const p of ['/market', '/apps', '/work']) expect(stepFor(p, '')).toEqual({ redirect: `/en${p}`, status: 302 });
-    const r = GET(new Request('https://yuhshi.com/market/books', { headers: { 'accept-language': 'en-GB' } }));
-    expect([r.status, r.headers.get('location')]).toEqual([302, '/en/market/books']);
+  it('reads an item, an app and a service from their addresses, and the lists by theirs', () => {
+    expect(stepFor('/market/lagos-nights-k7fq2m9x', '')).toMatchObject({ item: { kind: 'market', code: 'k7fq2m9x' } });
+    expect(stepFor('/apps/phrasequest-w5nk9tdq', '')).toMatchObject({ item: { kind: 'app', code: 'w5nk9tdq' } });
+    expect(stepFor('/work/logos-with-a-story-r4tw8hzn', '')).toMatchObject({ item: { kind: 'work', code: 'r4tw8hzn' } });
+    for (const p of ['/market', '/apps', '/work', '/market/books', '/market/templates/spreadsheets']) expect(stepFor(p, '')).toEqual({ page: { path: `/en${p}` } });
   });
   it('knows only the register’s kinds, A–Z, each with words', () => {
     expect(readShelf(undefined)).toEqual({});

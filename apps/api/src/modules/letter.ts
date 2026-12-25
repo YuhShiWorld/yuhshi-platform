@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { FastifyInstance } from 'fastify';
 import { switches } from '@yuhshi/registers/switches';
 import { offFor } from '../switches';
@@ -42,7 +43,7 @@ const topicsOf = async (db: Db) => {
 const topicIds = async (db: Db) => new Set([...(blog.topics.starter as string[]), ...(await topicsOf(db)).map((t) => t.id)]);
 const langOf = (v: unknown) => (typeof v === 'string' && /^[a-z]{2,3}$/.test(v) ? v : 'en');
 /** Links in an email or a page: the site's own pages, in the person's language, with nothing that follows them. */
-const page = (ctx: AppContext, lang: string, path: string) => `${ctx.siteOrigin}/${lang}/letter${path}`;
+const page = (ctx: AppContext, lang: string, path: string) => `${ctx.siteOrigin}${siteFolder(lang)}/letter${path}`;
 
 /** The issue's posts as they are now, in one language: a correction shows corrected, an unpublished post is gone. */
 async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: string): Promise<Post[]> {
@@ -64,7 +65,7 @@ async function postsOf(ctx: AppContext, issue: Pick<Issue, 'post_ids'>, lang: st
 export function letterText(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'lang' | 'manage_key'>, posts: Post[], word: string | null = null, sponsor: Sponsor | null = null): { subject: string; text: string } {
   const w = words(s.lang);
   const note = issue.notes[s.lang] ?? issue.note;
-  const blocks = posts.map((p) => [p.title, ...(p.translated ? [] : [w.t('letter.english')]), ...(p.inShort.length ? p.inShort.map((x) => `• ${x}`) : [p.summary]), w.t('letter.read', { url: `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}` })].join('\n'));
+  const blocks = posts.map((p) => [p.title, ...(p.translated ? [] : [w.t('letter.english')]), ...(p.inShort.length ? p.inShort.map((x) => `• ${x}`) : [p.summary]), w.t('letter.read', { url: `${ctx.siteOrigin}${siteFolder(s.lang)}/blog/${p.slug}` })].join('\n'));
   return {
     subject: w.t('letter.subject', { title: posts[0]!.title }),
     text: [
@@ -95,7 +96,7 @@ export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
   /** A line of the plain version whose address becomes the link itself. */
   const line = (text: string, url: string) => link(url, text.replace(url, '').replace(/[\s:：]+$/u, '').trim());
   const post = (p: Post) => {
-    const url = `${ctx.siteOrigin}/${s.lang}/blog/${p.slug}`;
+    const url = `${ctx.siteOrigin}${siteFolder(s.lang)}/blog/${p.slug}`;
     return `<tr><td class="card"${p.translated ? '' : ' lang="en"'} style="background:${c.background.card};border-radius:20px;padding:20px">${p.cover ? `<img src="${safe(`${ctx.siteOrigin}/api/blog/pictures/${p.cover.id}?w=800`)}" alt="${safe(p.cover.alt)}" width="520" class="t" style="color:${c.text.primary};font-size:16px;display:block;width:100%;height:auto;border-radius:14px;margin:0 0 16px">` : ''}<h2 dir="auto" class="t" style="margin:0 0 8px;font-size:20px;line-height:1.3;color:${c.text.primary}">${safe(p.title)}</h2>${p.translated ? '' : `<p class="s" style="margin:0 0 8px;font-size:14px;color:${c.text.secondary}">${safe(w.t('letter.english'))}</p>`}${p.inShort.length ? `<ul class="t" style="margin:0 0 12px;padding-inline-start:20px;font-size:16px;line-height:1.5;color:${c.text.primary}">${p.inShort.map((x) => `<li dir="auto">${safe(x)}</li>`).join('')}</ul>` : `<p dir="auto" class="t" style="margin:0 0 12px;font-size:16px;line-height:1.5;color:${c.text.primary}">${safe(p.summary)}</p>`}<p style="margin:0;font-size:16px;font-weight:700">${line(w.t('letter.read', { url }), url)}</p></td></tr><tr><td style="height:12px"></td></tr>`;
   };
   // The sponsor block: says "Ad" and who pays; its link is the business's own address, never a tracked one.
@@ -108,7 +109,7 @@ export function letterHtml(ctx: AppContext, issue: Issue, s: Pick<Subscriber, 'l
 
 /** Where the sponsor block goes: the business's web page, or the event's public page on yuhshi.com. */
 function sponsorUrl(ctx: AppContext, lang: string, s: Sponsor): string | null {
-  return s.link ?? (s.eventId ? `${ctx.siteOrigin}/${lang}/events/${s.eventId}` : null);
+  return s.link ?? (s.eventId ? `${ctx.siteOrigin}${siteFolder(lang)}/events/${s.eventId}` : null);
 }
 
 /** Leaves at once: the address and what it chose are deleted; only the issue's total remains. */

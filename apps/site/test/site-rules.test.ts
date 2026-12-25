@@ -16,6 +16,9 @@ const root = join(__dirname, '..');
 const source = ['app', 'components', 'lib'].flatMap((d) => files(join(root, d))).map((p) => ({ p, text: readFileSync(p, 'utf8') }));
 
 describe('site source', () => {
+  it('never writes a language into an address: href(), siteFolder() or siteHome() do it (rule "addresses")', () => {
+    for (const { p, text } of source.filter((f) => !/lib\/addresses\.ts$/.test(f.p))) expect(text, p).not.toMatch(/(?<![\w.])["'`]\/en(?=[\/"'`?#])|["'`}]\/\$\{(\w+\.)?(lang|l)\}/);
+  });
   it('never shows an internal name', () => {
     for (const { p, text } of source) expect(findInternalNames(text), p).toEqual([]);
   });

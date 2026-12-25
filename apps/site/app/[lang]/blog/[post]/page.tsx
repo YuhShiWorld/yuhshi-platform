@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { BlogFrame } from '../../../../components/Blog';
 import { PostBody } from '../../../../components/BlogPost';
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, post } = await params;
   const r = await load(post, lang);
   const p = r?.data?.post;
-  const url = `${ORIGIN}/${lang}/blog/${post}`;
+  const url = `${ORIGIN}${siteFolder(lang)}/blog/${post}`;
   if (!p) return { metadataBase: new URL(ORIGIN), title: company.name, robots: { index: false } };
   return {
     metadataBase: new URL(ORIGIN),

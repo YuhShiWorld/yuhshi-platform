@@ -1,4 +1,4 @@
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { blog } from '@yuhshi/registers/blog';
 import { blogList } from '../../../../lib/blog';
 
@@ -12,7 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ lang: st
   const topic = new URL(req.url).searchParams.get('topic');
   const r = await blogList({ topic: topic && /^[a-z0-9-]{1,40}$/.test(topic) ? topic : undefined });
   if (!r?.data) return new Response('Unavailable', { status: 503 });
-  const self = `${ORIGIN}/${lang}/blog/feed${topic ? `?topic=${topic}` : ''}`;
+  const self = `${ORIGIN}${siteFolder(lang)}/blog/feed${topic ? `?topic=${topic}` : ''}`;
   const posts = r.data.posts.slice(0, blog.feeds.size);
   const updated = posts[0]?.updatedAt ?? posts[0]?.publishedAt ?? new Date(0).toISOString();
   const xml = `<?xml version="1.0" encoding="utf-8"?>
@@ -20,13 +20,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ lang: st
   <title>${esc(blog.name.product)}</title>
   <id>${esc(self)}</id>
   <link rel="self" href="${esc(self)}"/>
-  <link href="${esc(`${ORIGIN}/${lang}/blog`)}"/>
+  <link href="${esc(`${ORIGIN}${siteFolder(lang)}/blog`)}"/>
   <updated>${esc(updated)}</updated>
 ${posts
   .map((p) => `  <entry>
     <title>${esc(p.title)}</title>
-    <id>${esc(`${ORIGIN}/${lang}/blog/${p.slug}`)}</id>
-    <link href="${esc(`${ORIGIN}/${lang}/blog/${p.slug}`)}"/>
+    <id>${esc(`${ORIGIN}${siteFolder(lang)}/blog/${p.slug}`)}</id>
+    <link href="${esc(`${ORIGIN}${siteFolder(lang)}/blog/${p.slug}`)}"/>
     <published>${esc(p.publishedAt ?? updated)}</published>
     <updated>${esc(p.updatedAt ?? p.publishedAt ?? updated)}</updated>
     <author><name>${esc(p.author)}</name></author>

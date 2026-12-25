@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { support as S } from '@yuhshi/registers/support';
 import { PublicPage } from '../../../components/PublicPage';
@@ -19,7 +20,7 @@ export default async function Support({ params, searchParams }: { params: Promis
     <PublicPage pageId="yuhsupport" lang={lang} title="YuhSupport">
       <p className="lead">Write to a person from YuhShi, even when you can’t sign in. Signed in? Write from the app, so we know it’s you.</p>
       <p className="notice">In danger, or worried about someone? Don’t wait for us: call your local emergency number first.</p>
-      <p className="note">Your question may be answered already in the <a href={`/${lang}/help`}>Help centre</a>.</p>
+      <p className="note">Your question may be answered already in the <a href={`${siteFolder(lang)}/help`}>Help centre</a>.</p>
       {!help?.data ? <p className="notice" role="status">{NOT_NOW}</p> : (
         <form className="pledge" method="post" action="/api/support">
           <input type="hidden" name="lang" value={lang} />

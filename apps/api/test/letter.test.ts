@@ -174,9 +174,9 @@ describe('YuhLetter', () => {
     const mailText = to('lagos@example.com').at(-1)!;
     expect(mailText.subject).toBe('New from YuhShi: Music of the coast');
     expect(mailText.text).toContain('Happy December.');
-    expect(mailText.text).toContain('Unsubscribe: https://yuhshi.com/en/letter/settings?key=');
+    expect(mailText.text).toContain('Unsubscribe: https://yuhshi.com/letter/settings?key=');
     // Links to posts carry nothing about the person.
-    expect(mailText.text).toMatch(/https:\/\/yuhshi\.com\/en\/blog\/post-\d+\n/);
+    expect(mailText.text).toMatch(/https:\/\/yuhshi\.com\/blog\/post-\d+\n/);
   });
   it('sends Safety to everyone and leaves out a post taken down since', async () => {
     const [a, b] = [await staff('a@yuhshi.test'), await staff('b@yuhshi.test')];

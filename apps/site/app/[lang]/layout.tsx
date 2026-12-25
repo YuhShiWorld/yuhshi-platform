@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { darkTheme, lightTheme, parts } from '@yuhshi/tokens';
 import { fontFor, fontStyles } from '@yuhshi/fonts';
 import { siteLanguages } from '@yuhshi/registers';
+import { LanguageBar } from '../../components/LanguageBar';
+import languages from '../../../../registers/languages.v1.json';
 import { DayBanner } from '../../components/DayBanner';
 import '@yuhshi/tokens/tokens.css';
 import './globals.css';
@@ -31,6 +33,9 @@ const R = parts.day.ring;
 const dayRing = { '--day-ring': R.size, '--day-ring-ms': `${R.ms}ms`, '--day-ring-image': `conic-gradient(${[...R.colours, R.colours[0]].join(', ')})` } as React.CSSProperties;
 
 const rtl = new Set(['ar', 'fa', 'he', 'ur', 'ps', 'dv', 'yi', 'ckb', 'sd', 'ug']);
+
+/** The site's languages in their own words, for the bar that offers the reader's. */
+const OFFERED = languages.languages.filter((l) => siteLanguages.includes(l.code)).map((l) => ({ code: l.code, name: l.native, dir: rtl.has(l.code) ? ('rtl' as const) : ('ltr' as const) }));
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -61,6 +66,7 @@ export default async function LangLayout({ children, params }: { children: React
         ))}
         <DayBanner lang={lang} />
         {children}
+        {OFFERED.length > 1 ? <LanguageBar lang={lang} languages={OFFERED} close="Close" /> : null}
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />
       </body>
     </html>

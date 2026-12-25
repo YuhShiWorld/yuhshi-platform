@@ -83,8 +83,8 @@ class Api(BaseHTTPRequestHandler):
 
 
 PAGES = {
-    'market': '/en/market', 'market-books': '/en/market/books', 'market-none': '/en/market/music-audio/beats', 'item': f"/en{BOOK['path']}", 'item-font': f"/en{FONT['path']}", 'item-closed': '/en/market/c9xz4tyw',
-    'apps': '/en/apps', 'app': f"/en{GAME['path']}", 'app-paid': f"/en{TUTOR['path']}", 'work': '/en/work', 'work-none': '/en/work?category=music', 'service': f"/en{LOGOS['path']}",
+    'market': '/market', 'market-books': '/market/books', 'market-none': '/market/music-audio/beats', 'item': f"{BOOK['path']}", 'item-font': f"{FONT['path']}", 'item-closed': '/market/c9xz4tyw',
+    'apps': '/apps', 'app': f"{GAME['path']}", 'app-paid': f"{TUTOR['path']}", 'work': '/work', 'work-none': '/work?category=music', 'service': f"{LOGOS['path']}",
 }
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
@@ -98,7 +98,7 @@ report = []
 try:
     for _ in range(60):
         try:
-            urllib.request.urlopen(f'{BASE}/en', timeout=2)
+            urllib.request.urlopen(f'{BASE}/', timeout=2)
             break
         except Exception:
             time.sleep(0.5)
@@ -115,7 +115,7 @@ try:
         return r.status, re.sub(r'^https?://[^/]+', '', r.headers.get('location') or '')
 
     # Old names go on for good, a removed one says it is gone, a kind nobody has is Not found.
-    for path, want in {'/en/market/old-name-k7fq2m9x': (301, f"/en{BOOK['path']}"), '/en/market/b8nq4tyw': (410, ''), '/market': (302, '/en/market'), '/market/books/comics': (302, '/en/market/books/comics'), '/apps': (302, '/en/apps'), '/work': (302, '/en/work'), '/en/market/zzzz2222': (404, ''), '/en/market/nothing': (404, ''), '/en/market/books/beats': (404, ''), f"/market/{BOOK['code']}": (302, f"/en/market/{BOOK['code']}")}.items():
+    for path, want in {'/market/old-name-k7fq2m9x': (301, f"{BOOK['path']}"), '/market/b8nq4tyw': (410, ''), '/market': (200, ''), '/market/books/comics': (200, ''), '/apps': (200, ''), '/work': (200, ''), '/market/zzzz2222': (404, ''), '/market/nothing': (404, ''), '/market/books/beats': (404, ''), f"/market/{BOOK['code']}": (301, BOOK['path'])}.items():
         if where(path) != want:
             report.append({'state': path, 'problems': [f'answered {where(path)}, not {want}']})
     with sync_playwright() as p:

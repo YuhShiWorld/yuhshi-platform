@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PublicPage } from '../../../../../components/PublicPage';
@@ -22,13 +23,13 @@ export default async function Issue({ params }: { params: Promise<{ lang: string
           <ul className="blog-list">
             {issue.posts.map((p) => (
               <li key={p.slug} className="blog-card" data-part="card">
-                <a href={`/${lang}/blog/${p.slug}`}>{p.title}</a>
+                <a href={`${siteFolder(lang)}/blog/${p.slug}`}>{p.title}</a>
                 {p.translated ? null : <p className="blog-meta">Not yet in your language</p>}
                 {p.inShort.length ? <ul>{p.inShort.map((x) => <li key={x}>{x}</li>)}</ul> : <p>{p.summary}</p>}
               </li>
             ))}
           </ul>
-          <p className="note"><a href={`/${lang}/letter`}>Get YuhLetter by email</a></p>
+          <p className="note"><a href={`${siteFolder(lang)}/letter`}>Get YuhLetter by email</a></p>
         </>
       )}
     </PublicPage>

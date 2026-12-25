@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { status, statusLine, STATUS_PARTS, type StatusNote, type StatusNow } from '@yuhshi/registers/status';
 import { PublicPage } from '../../../components/PublicPage';
@@ -61,7 +62,7 @@ export default async function Status({ params }: { params: Promise<{ lang: strin
           </ul>
         </>
       ) : null}
-      <p className="note">Something else isn’t working? <a href={`/${lang}/support`}>Write to YuhSupport</a>.</p>
+      <p className="note">Something else isn’t working? <a href={`${siteFolder(lang)}/support`}>Write to YuhSupport</a>.</p>
     </PublicPage>
   );
 }

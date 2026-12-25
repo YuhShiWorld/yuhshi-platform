@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'rea
 import { Keyboard, Linking, Platform, View } from 'react-native';
 import type { ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { assist as A, assistFind, assistPosts, type AssistFact } from '@yuhshi/registers/assist';
 import { keepRequest } from '@yuhshi/registers/assist-keep';
 import { edits } from '@yuhshi/registers/edits';
@@ -116,7 +116,7 @@ export function Assist({ nav }: { nav: Navigate }) {
   }, [lastId]);
 
   const openPost = (slug: string) => {
-    const url = `${ORIGIN}/${w.lang}/blog/${slug}`;
+    const url = `${ORIGIN}${siteFolder(w.lang)}/blog/${slug}`;
     if (Platform.OS === 'web' && typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
     else void Linking.openURL(url).catch(() => undefined);
   };

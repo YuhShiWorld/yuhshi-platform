@@ -72,7 +72,7 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-PAGES = {'shop': f'/en{PATH}', 'shop-empty': f"/en{PATH.replace(CODE, 'e3ptyshp')}", 'shop-partly': f"/en{PATH.replace(CODE, 'pkrtysh2')}", 'shop-closed': '/en/shop/c9xz4tyw'}
+PAGES = {'shop': f'{PATH}', 'shop-empty': f"{PATH.replace(CODE, 'e3ptyshp')}", 'shop-partly': f"{PATH.replace(CODE, 'pkrtysh2')}", 'shop-closed': '/shop/c9xz4tyw'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -85,7 +85,7 @@ report = []
 try:
     for _ in range(60):
         try:
-            urllib.request.urlopen(f'{BASE}/en', timeout=2)
+            urllib.request.urlopen(f'{BASE}/', timeout=2)
             break
         except Exception:
             time.sleep(0.5)
@@ -102,7 +102,7 @@ try:
         return r.status, re.sub(r'^https?://[^/]+', '', r.headers.get('location') or '')
 
     # Old names go on for good, a removed one says it is gone, a kind nobody has is Not found.
-    for path, want in {f'/en/shop/old-name-{CODE}': (301, f'/en{PATH}'), '/en/shop/zzzz2222': (404, ''), f'/shop/{CODE}': (302, f'/en/shop/{CODE}')}.items():
+    for path, want in {f'/shop/old-name-{CODE}': (301, f'{PATH}'), '/shop/zzzz2222': (404, ''), f'/shop/{CODE}': (301, PATH)}.items():
         if where(path) != want:
             report.append({'state': path, 'problems': [f'answered {where(path)}, not {want}']})
     with sync_playwright() as p:

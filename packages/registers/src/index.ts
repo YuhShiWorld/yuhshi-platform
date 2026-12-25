@@ -58,10 +58,18 @@ export function isLive(pageId: string): boolean {
   return page(pageId).status === 'live';
 }
 
-/** The address of a page in a language: the language sits in a fixed path prefix. */
+/**
+ * What stands in front of an address on yuhshi.com for a language (Address Framework, owner 2026-12-09): nothing for
+ * English, `/fr` for a language the site is in, and English for one it isn't in yet, so no link leads nowhere.
+ */
+export const siteFolder = (lang: Language = 'en'): string => (lang !== 'en' && siteLanguages.includes(lang) ? `/${lang}` : '');
+/** The home page in a language. */
+export const siteHome = (lang: Language = 'en'): string => siteFolder(lang) || '/';
+
+/** The address of a page in a language. */
 export function href(pageId: string, lang: Language = 'en'): string {
   const path = page(pageId).path;
-  return path === '/' ? `/${lang}` : `/${lang}${path}`;
+  return path === '/' ? siteHome(lang) : `${siteFolder(lang)}${path}`;
 }
 
 /** Text for an item: a Yuh name carries its plain word in brackets ("YuhWork (Services)"). */
@@ -114,7 +122,7 @@ export function pageHead(pageId: string, lang: Language = 'en') {
   const words = entry.words[lang];
   if (!words) throw new Error(`No ${lang} words for "${pageId}" (rule "seo")`);
   const languages: Record<string, string> = Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${href(pageId, l)}`]));
-  if (pageId === 'home') languages['x-default'] = `${ORIGIN}/`;
+  languages['x-default'] = `${ORIGIN}${href(pageId)}`;
   return { ...words, canonical: `${ORIGIN}${href(pageId, lang)}`, languages, index: entry.index, structuredData: entry.structuredData };
 }
 
@@ -124,7 +132,7 @@ export function sitemapEntries(): Array<{ url: string; languages: Record<string,
     .filter((p) => p.status === 'live' && p.indexable)
     .map((p) => {
       const languages: Record<string, string> = Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${href(p.id, l)}`]));
-      if (p.id === 'home') languages['x-default'] = `${ORIGIN}/`;
+      languages['x-default'] = `${ORIGIN}${href(p.id)}`;
       return siteLanguages.map((l) => ({ url: `${ORIGIN}${href(p.id, l)}`, languages }));
     })
     .flat();

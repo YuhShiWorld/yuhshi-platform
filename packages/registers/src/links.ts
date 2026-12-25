@@ -1,5 +1,6 @@
 // The web address system (owner, 2026-12-09; registers/addresses.v1.json "items"): yuhshi.com/<kind>/<name>-<code>.
 // The code alone finds the item; the readable name is decoration, so renames never break links.
+import { siteFolder } from './index';
 import addressesRegister from '../../../registers/addresses.v1.json';
 
 export const links = addressesRegister.items;
@@ -96,7 +97,7 @@ export function itemPath(kind: ItemKind, o: { code: string; title?: string | nul
 
 /** Full share link on yuhshi.com (never app.yuhshi.com), optionally in a language. */
 export function shareLink(kind: ItemKind, o: { code: string; title?: string | null; lang?: string }): string {
-  return `${PUBLIC_ORIGIN}${o.lang ? `/${o.lang}` : ''}${itemPath(kind, o)}`;
+  return `${PUBLIC_ORIGIN}${o.lang ? siteFolder(o.lang) : ''}${itemPath(kind, o)}`;
 }
 
 /**

@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import { words as wordsIn } from '@yuhshi/i18n';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
-import { siteLanguages } from '@yuhshi/registers';
+import { siteLanguages, siteFolder } from '@yuhshi/registers';
 import { assistFind } from '@yuhshi/registers/assist';
 import { edits } from '@yuhshi/registers/edits';
 import { canReopen, helpGroups, isTopic, savedReplies, support as S, supportLine, teamGuess, type CaseState } from '@yuhshi/registers/support';
@@ -517,7 +517,7 @@ export async function sweepSupport(ctx: AppContext): Promise<{ mailed: number; c
       WHERE c.state = 'answered' AND c.mailed_at IS NULL AND EXISTS (SELECT 1 FROM support_messages m WHERE m.case_id = c.id AND m.staff_id IS NOT NULL AND m.read_at IS NULL AND m.at < $1) LIMIT 200`, [ago(S.unreadEmailMinutes * 60_000)])) {
     if (c.email) {
       // The answer itself is never in the email: it may be private. One that can't go now is tried again by itself.
-      const path = c.open_key ? `${ctx.siteOrigin}/${siteLanguages.includes(c.lang) ? c.lang : 'en'}/support/case?key=${c.open_key}` : '/support';
+      const path = c.open_key ? `${ctx.siteOrigin}${siteFolder(c.lang)}/support/case?key=${c.open_key}` : '/support';
       if ((await post(ctx, { kind: 'case-answered', key: `${c.id}:${now.toISOString()}`, userId: c.user_id, ...(c.user_id ? {} : { to: c.email }), lang: c.lang, said: { vars: { number: c.number }, facts: [['post.fact.case', c.number]], path } })) === 'sent') mailed++;
     }
     await db.query('UPDATE support_cases SET mailed_at = $2 WHERE id = $1', [c.id, now.toISOString()]);

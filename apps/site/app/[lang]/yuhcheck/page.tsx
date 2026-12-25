@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { checksIn, yuhcheck, type CheckId } from '@yuhshi/registers/yuhcheck';
 import { PublicPage } from '../../../components/PublicPage';
@@ -52,7 +53,7 @@ export default async function YuhCheckPage({ params }: { params: Promise<{ lang:
       <section className="help-group" aria-labelledby="yuhcheck-owners">
         <h2 id="yuhcheck-owners">If this is your site</h2>
         <p>When someone on YuhShi opens an address, YuhCheck may ask that site where the address goes. It calls itself YuhShiCheck, sends no cookies and reads no more than it needs.</p>
-        <p>Did YuhCheck stop your site or file by mistake? <a href={`/${lang}/support`}>Write to YuhSupport</a>. A person looks at it.</p>
+        <p>Did YuhCheck stop your site or file by mistake? <a href={`${siteFolder(lang)}/support`}>Write to YuhSupport</a>. A person looks at it.</p>
       </section>
     </PublicPage>
   );

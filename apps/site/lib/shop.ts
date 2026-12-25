@@ -1,4 +1,4 @@
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { market as M } from '@yuhshi/registers/market';
 import { store as S } from '@yuhshi/registers/store';
 import { work as W } from '@yuhshi/registers/work';
@@ -41,7 +41,7 @@ export type Tab = { id: string; label: string; href: string };
 export const categoryLabel = (kind: ShopKind, id: string): string => (kind === 'market' ? M.groups.flatMap((g) => g.categories).find((c) => c.id === id)?.label.en : kind === 'app' ? APP_KINDS[id] : W.categories.find((c) => c.id === id)?.label.en) ?? id;
 /** The kinds to choose from, A–Z by the words shown (rule "menu-order"). */
 export function tabsFor(kind: ShopKind, lang: string): Tab[] {
-  const base = `/${lang}${SHOPS[kind].base}`;
+  const base = `${siteFolder(lang)}${SHOPS[kind].base}`;
   const all = kind === 'market' ? GROUPS.map((g) => ({ id: g.id, label: g.label.en, href: `${base}/${g.id}` })) : (kind === 'app' ? [...S.categories] : W.categories.map((c) => c.id)).map((id) => ({ id, label: categoryLabel(kind, id), href: `${base}?category=${id}` }));
   return all.sort((a, b) => a.label.localeCompare(b.label, lang));
 }

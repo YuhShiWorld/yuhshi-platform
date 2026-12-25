@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { company, ORIGIN } from '@yuhshi/registers';
+import { company, ORIGIN, siteFolder } from '@yuhshi/registers';
 import { events as E } from '@yuhshi/registers/events';
 import { PublicPage } from '../../../components/PublicPage';
 import { EventCard, TopicLinks } from '../../../components/Events';
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  const url = `${ORIGIN}/${lang}/events`;
+  const url = `${ORIGIN}${siteFolder(lang)}/events`;
   return { metadataBase: new URL(ORIGIN), title: `YuhEvents · ${company.name}`, description: 'Public online events hosted by people on YuhShi, shown in your own time zone.', alternates: { canonical: url }, openGraph: { type: 'website', siteName: company.name, title: 'YuhEvents', url, locale: lang } };
 }
 

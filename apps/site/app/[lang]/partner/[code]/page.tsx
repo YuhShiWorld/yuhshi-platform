@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ORIGIN } from '@yuhshi/registers';
+import { ORIGIN, siteFolder } from '@yuhshi/registers';
 import { isCode } from '@yuhshi/registers/links';
 import { linkDays } from '@yuhshi/registers/yuhpartners';
 import { ItemFrame } from '../../../../components/ItemFrame';
@@ -41,7 +41,7 @@ export default async function PartnerPage({ params }: Props) {
           <a className="button primary" href={`${app}?partner=${code}`}>Join through this link</a>
           <a className="button secondary" href={app}>Join without it</a>
         </div>
-        <p className="blog-meta">YuhShi is for adults and free to join. Something wrong with this link? <a href={`/${lang}/contact`}>Tell us</a></p>
+        <p className="blog-meta">YuhShi is for adults and free to join. Something wrong with this link? <a href={`${siteFolder(lang)}/contact`}>Tell us</a></p>
       </div>
     </ItemFrame>
   );

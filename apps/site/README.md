@@ -2,7 +2,7 @@
 
 Homepage, facts page, "Bring YuhShi to my country" pledge and waitlist. Every title, description, address, breadcrumb, footer link and structured-data block is built from `@yuhshi/registers`; the tagline and copyright line come from `@yuhshi/contracts`.
 
-Addresses: every language sits in a fixed path prefix (`/en/...`); `/` is the x-default and sends people to their language (only English is live). `pnpm --filter @yuhshi/site dev`.
+Addresses (Address Framework): English at the root, every other language in a folder (`/fr/pricing`), never an automatic jump. Inside the site the pages live under `app/[lang]`; `proxy.ts` shows them without `/en`. Build every link with `href()`, `siteFolder()` or `siteHome()` from `@yuhshi/registers`, never `/${lang}`. `pnpm --filter @yuhshi/site dev`.
 
 ## Status
 - Pledges are stored only when `PLEDGE_STORE_URL` is set. Until then the form says plainly "Sign-ups open soon. Nothing was saved."

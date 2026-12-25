@@ -2069,6 +2069,13 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX status_notes_open ON status_notes (ended_at, opened_at);
     `,
   },
+  {
+    id: 'm_003_search_told',
+    sql: `
+      -- The public pages search engines were told about (registers/addresses.v1.json searchNews). Nothing about people.
+      CREATE TABLE search_told (url text PRIMARY KEY, changed text NOT NULL);
+    `,
+  },
 ];
 
 export async function migrate(db: Db): Promise<string[]> {

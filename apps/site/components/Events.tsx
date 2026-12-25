@@ -1,3 +1,4 @@
+import { siteFolder } from '@yuhshi/registers';
 import { events as E } from '@yuhshi/registers/events';
 import { countryName } from '@yuhshi/geo';
 import { LocalTime } from './LocalTime';
@@ -37,9 +38,9 @@ export function TopicLinks({ lang, chosen }: { lang: string; chosen?: string }) 
   return (
     <nav aria-label="Kinds of event">
       <ul className="blog-chips">
-        <li><a href={`/${lang}/events`} aria-current={chosen ? undefined : 'page'}>All</a></li>
+        <li><a href={`${siteFolder(lang)}/events`} aria-current={chosen ? undefined : 'page'}>All</a></li>
         {[...E.topics].sort((a, b) => (TOPIC_WORDS[a] ?? a).localeCompare(TOPIC_WORDS[b] ?? b, lang)).map((t) => (
-          <li key={t}><a href={`/${lang}/events?topic=${t}`} aria-current={chosen === t ? 'page' : undefined}>{TOPIC_WORDS[t] ?? t}</a></li>
+          <li key={t}><a href={`${siteFolder(lang)}/events?topic=${t}`} aria-current={chosen === t ? 'page' : undefined}>{TOPIC_WORDS[t] ?? t}</a></li>
         ))}
       </ul>
     </nav>

@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { GET } from '../app/lessons/route';
 import { stepFor } from '../lib/addresses';
 import { clock, duration, inApp, jsonLd } from '../lib/learn';
 import { itemMetadata } from '../lib/learn-meta';
@@ -10,19 +9,17 @@ import { itemMetadata } from '../lib/learn-meta';
 const item = { ok: true as const, kind: 'lesson', code: 'k7fq2m9x', private: false, title: 'Greetings in Twi', canonical: '/lessons/greetings-in-twi-k7fq2m9x' };
 
 describe('YuhLearn’s public pages', () => {
-  it('reads a lesson, a course and a lesson inside a course from their addresses; the lists open in the reader’s language', () => {
-    expect(stepFor('/en/lessons/greetings-in-twi-k7fq2m9x', '')).toMatchObject({ item: { kind: 'lesson', code: 'k7fq2m9x' } });
-    expect(stepFor('/en/courses/twi-w5nk9tdq', '')).toMatchObject({ item: { kind: 'course', code: 'w5nk9tdq' } });
-    expect(stepFor('/en/courses/twi-w5nk9tdq/greetings-k7fq2m9x', '')).toMatchObject({ item: { kind: 'course-lesson', code: 'k7fq2m9x' } });
-    expect(stepFor('/en/lessons', '')).toBeNull();
-    const r = GET(new Request('https://yuhshi.com/lessons?subject=music', { headers: { 'accept-language': 'en-GB' } }));
-    expect([r.status, r.headers.get('location')]).toEqual([302, '/en/lessons?subject=music']);
+  it('reads a lesson, a course and a lesson inside a course from their addresses, and the lists', () => {
+    expect(stepFor('/lessons/greetings-in-twi-k7fq2m9x', '')).toMatchObject({ item: { kind: 'lesson', code: 'k7fq2m9x' } });
+    expect(stepFor('/courses/twi-w5nk9tdq', '')).toMatchObject({ item: { kind: 'course', code: 'w5nk9tdq' } });
+    expect(stepFor('/courses/twi-w5nk9tdq/greetings-k7fq2m9x', '')).toMatchObject({ item: { kind: 'course-lesson', code: 'k7fq2m9x' } });
+    expect(stepFor('/lessons', '?subject=music')).toEqual({ page: { path: '/en/lessons' } });
   });
   it('is out of search until its teacher turns it on, and a private one says nothing of itself', () => {
     const of = (x: object) => itemMetadata({ lang: 'en', what: 'YuhLesson', item: { ...item, ...x }, about: null, by: null, picture: null });
     expect(of({}).robots).toMatchObject({ index: false });
     expect(of({ index: true }).robots).toMatchObject({ index: true });
-    expect(of({ index: true }).alternates?.canonical).toBe('https://yuhshi.com/en/lessons/greetings-in-twi-k7fq2m9x');
+    expect(of({ index: true }).alternates?.canonical).toBe('https://yuhshi.com/lessons/greetings-in-twi-k7fq2m9x');
     expect(of({ private: true, index: true })).toMatchObject({ title: 'A YuhLesson · YuhShi', robots: { index: false } });
   });
   it('writes times and data safely', () => {

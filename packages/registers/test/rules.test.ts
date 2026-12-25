@@ -316,7 +316,7 @@ describe('rule "navigation" (Navigation Framework, L16)', () => {
     }
   });
   it('says where Back goes and how it is read aloud', () => {
-    expect(backTarget('facts')).toEqual({ id: 'home', label: 'Home', href: '/en' });
+    expect(backTarget('facts')).toEqual({ id: 'home', label: 'Home', href: '/' });
     expect(backTarget('home')).toBeNull();
     expect(backWords().backTo('Home')).toBe('Back to Home');
     expect(navigation.targets.backControlMinPt).toBeGreaterThanOrEqual(48);
