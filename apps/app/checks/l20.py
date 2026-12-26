@@ -1484,15 +1484,18 @@ CHECK = r"""
     const el = node.parentElement;
     if (!el || el.closest('[aria-hidden="true"]') || el.getClientRects().length === 0 || el.closest('details:not([open]) > :not(summary)') || getComputedStyle(el).visibility === 'hidden') continue;
     // Punctuation is not part of a word, the Arabic comma and the direction marks round a name included (Firefox may put
-    // a comma after a Latin name in Arabic on the next line, as it does after any word).
-    const re = /[^\s·/@.,،()\-_\u200B\u2060\u2066-\u2069]{4,}/g;
+    // a comma after a Latin name in Arabic on the next line, as it does after any word). A soft hyphen is a place where a
+    // very long name may be divided, with a hyphen drawn.
+    const re = /[^\s·/@.,،()\-_\u00AD\u200B\u2060\u2066-\u2069]{4,}/g;
     let m;
     while ((m = re.exec(node.textContent))) {
       const range = document.createRange();
       range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
       // On two lines, not only measured apart: in Firefox the Arabic and the Latin letters of one word (وYuhGlints) have
       // tops a pixel or two from each other on the same line. A real second line starts at least half a letter lower.
-      const bits = [...range.getClientRects()].filter((q) => q.width > 0);
+      let bits = [...range.getClientRects()].filter((q) => q.width > 0);
+      // The hyphen drawn at the end of the line above belongs to a soft hyphen, not to this part of the word.
+      if (bits.length > 1 && node.textContent[m.index - 1] === '\u00AD' && bits[0].width < bits[0].height / 2) bits = bits.slice(1);
       const high = Math.min(...bits.map((q) => q.top)), low = Math.max(...bits.map((q) => q.top));
       if (bits.length > 1 && low - high > Math.min(...bits.map((q) => q.height)) / 2) problems.push('word broken: ' + m[0].slice(0, 30) + ' ' + bits.map((q) => `${Math.round(q.left)},${Math.round(q.top)} ${Math.round(q.width)}x${Math.round(q.height)}`).join(' | '));
     }
@@ -1629,6 +1632,14 @@ def open_details(page):
 
 
 YARN_SETUPS = ('strip-person', 'strip-text', 'strip-text-long', 'yarn-wide', 'yarn-held', 'yarn-more', 'yarn-comments', 'yarn-end', 'yarn-up-next', 'yarn-hop', 'strip-rings')
+
+
+SHEETS_STILL = '''() => new Promise((done) => {
+  const where = () => [...document.querySelectorAll('[data-part="sheet"]')].map((e) => { const q = e.getBoundingClientRect(); return [q.top, q.height].map(Math.round).join() }).join(';');
+  if (!where()) return done();
+  let last = where(), still = 0, left = 40;
+  const t = setInterval(() => { const now = where(); still = now === last ? still + 1 : 0; last = now; if (still >= 6 || !--left) { clearInterval(t); done(); } }, 50);
+})'''
 
 
 def settled(page, test_id):
@@ -3404,6 +3415,9 @@ def run():
                 for lane in LANES:
                     if any(name == st[0] for st in lane.STATES):
                         lane.prepare(page, setup)
+                # A sheet still opening or making room for the keyboard is not yet where it will stand (m5-ga-say in WebKit,
+                # CI, 2026-12-26: measured above the line on its way): every sheet stands still before anything is measured.
+                page.evaluate(SHEETS_STILL)
                 problems = page.evaluate(CHECK)
                 for lane in LANES:
                     if any(name == st[0] for st in lane.STATES):

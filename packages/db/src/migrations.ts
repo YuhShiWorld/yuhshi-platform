@@ -2232,6 +2232,33 @@ export const migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm_011_world_days',
+    sql: `
+      -- Days the world shares (registers/world-days.v1.json): two cities paired for a day, and who heard that their country opened.
+      CREATE TABLE twin_days (
+        id          text        PRIMARY KEY,
+        a_city      text        NOT NULL,
+        a_country   text        NOT NULL,
+        b_city      text        NOT NULL,
+        b_country   text        NOT NULL,
+        day         date        NOT NULL,
+        state       text        NOT NULL,
+        made_by     text        NOT NULL REFERENCES users (id),
+        made_at     timestamptz NOT NULL,
+        decided_by  text        REFERENCES users (id),
+        decided_at  timestamptz
+      );
+      CREATE INDEX twin_days_day ON twin_days (day) WHERE state = 'approved';
+      CREATE TABLE opening_told (
+        user_id     text        NOT NULL REFERENCES users (id),
+        country     text        NOT NULL,
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (user_id, country)
+      );
+      ALTER TABLE exchanges ADD COLUMN twin text;
+    `,
+  },
   ...noticeMigrations,
 ];
 

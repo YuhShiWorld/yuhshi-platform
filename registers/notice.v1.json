@@ -238,6 +238,7 @@
     "card-agreed",
     "capsule-open",
     "quilt-finished",
+    "country-open",
     "welcomed",
     "welcome-ask",
     "welcome-thanks",
@@ -308,6 +309,9 @@
   ],
   "world": [
    "keep-ups"
+  ],
+  "world-days": [
+   "own"
   ],
   "welcome-circle": [
    "own",

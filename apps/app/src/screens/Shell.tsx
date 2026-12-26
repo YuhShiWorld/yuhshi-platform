@@ -79,6 +79,7 @@ const NotificationSettings = lazy(() => import('./Notifications').then((m) => ({
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
 const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
+const WorldDays = lazy(() => import('./WorldDays').then((m) => ({ default: m.WorldDays })));
 const Voices = lazy(() => import('./Voices').then((m) => ({ default: m.Voices })));
 const Quilt = lazy(() => import('./Quilt').then((m) => ({ default: m.Quilt })));
 const WelcomeCircle = lazy(() => import('./WelcomeCircle').then((m) => ({ default: m.WelcomeCircle })));
@@ -158,6 +159,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.welcome': 'welcome.title',
   'discover.quilt': 'quilt.title',
   'discover.voices': 'voices.title',
+  'world.days': 'days.title',
   'world.countries': 'world.section.atlas',
   'world.country': 'world.section.country',
   'world.roots': 'world.section.roots',
@@ -222,6 +224,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <World nav={nav} />;
     case 'tab.keepups':
       return <KeepUps nav={nav} />;
+    case 'world.days':
+      return <WorldDays nav={nav} />;
     case 'discover.voices':
       return <Voices nav={nav} />;
     case 'discover.quilt':

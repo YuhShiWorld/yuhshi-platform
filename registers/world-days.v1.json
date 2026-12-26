@@ -1,0 +1,21 @@
+{
+ "id": "world-days",
+ "version": 1,
+ "rule": "Days the world shares (Master Blueprint D3 and D6). Country opening day: when a country opens, YuhShi celebrates it for a week and people everywhere can start a YuhShi with someone there. City twin day: two cities in different countries are paired for one day; people who know either city meet someone who knows the other.",
+ "opening": {
+  "days": 7,
+  "opened": {},
+  "openedRule": "The day a country opened, by its code. Added in the same change that makes its status open in countries.v1.json, never before; a test compares the two.",
+  "tells": "Everyone whose country it is hears once that it is open, because YuhShi said it would tell them."
+ },
+ "twin": {
+  "showDaysBefore": 14,
+  "cityMax": 40,
+  "who": "Staff with the content role pair two cities; a second person from YuhShi approves before anyone sees it.",
+  "side": "Each person says themselves which of the two cities they know. YuhShi never asks or looks where they are, and nobody else is told which they chose.",
+  "when": "The date in each person's own time zone.",
+  "after": "Whoever wasn't paired on the day meets someone from the other city's country the usual way.",
+  "topic": "{a} and {b}"
+ },
+ "never": ["a country or city ranked or compared", "how many people take part", "asking where someone is", "a day that is sold or sponsored"]
+}

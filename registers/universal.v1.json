@@ -665,6 +665,10 @@
   {
    "id": "voices",
    "rule": "One word, fifty voices (`registers/voices.v1.json`): one word said in up to fifty languages, played as one film from the videos themselves, never copied into a new file. A voice is put in only by its maker's own tap, in a language they speak, one for each language, and is out the moment the video is taken out, deleted or closed. Each viewer gets only voices whose videos they may see. Never a made or cloned voice, a race, a last day or a number of people."
+  },
+  {
+   "id": "world-days",
+   "rule": "Days the world shares (`registers/world-days.v1.json`): a country's opening is celebrated for a week from the day in `opening.opened`, added in the same change that opens it, and everyone who lives there is told once. A city twin day is made by one person from YuhShi and approved by another. Which of the two cities someone knows is their own word, shown to nobody; YuhShi never asks where someone is. No ranking, no numbers, never sold or sponsored."
   }
  ]
 }

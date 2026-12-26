@@ -342,6 +342,11 @@
    "what": "A world quilt you have a patch in is finished"
   },
   {
+   "id": "country-open",
+   "default": true,
+   "what": "YuhShi has opened in your country (once)"
+  },
+  {
    "id": "gift-pass",
    "default": true,
    "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"

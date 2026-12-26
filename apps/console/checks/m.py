@@ -42,11 +42,12 @@ WELCOME = {'ok': True, 'people': [
     {'userId': 'usr_1', 'username': 'amara.ngozi.ada.okafor.eze', 'state': 'asked', 'held': False, 'note': 'I was new once and nobody answered for three days. I would like the first day to feel different for others.', 'country': 'NG', 'languages': ['en', 'ig'], 'askedAt': AT, 'reports': [], 'reason': None},
     {'userId': 'usr_2', 'username': 'mariana.quispe', 'state': 'active', 'held': True, 'note': None, 'country': 'BO', 'languages': ['es'], 'askedAt': AT, 'reports': ['harassment'], 'reason': None},
     {'userId': 'usr_3', 'username': 'jonas.berg', 'state': 'stopped', 'held': False, 'note': None, 'country': 'NO', 'languages': ['no'], 'askedAt': AT, 'reports': [], 'reason': 'Asked two new people for their phone number'}]}
+TWINS = {'ok': True, 'twins': [{'id': 't1', 'a_city': 'Douala', 'a_country': 'CM', 'b_city': 'Osaka', 'b_country': 'JP', 'day': '2027-03-06', 'state': 'waiting', 'mine': False, 'past': False}, {'id': 't2', 'a_city': 'San Miguel de Tucumán', 'a_country': 'AR', 'b_city': 'Thiruvananthapuram', 'b_country': 'IN', 'day': '2027-04-10', 'state': 'approved', 'mine': True, 'past': False}]}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty'):
+        for state in ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -55,13 +56,15 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'content']}
                 elif '/internal/v1/status' in url:
                     data = {'ok': False, 'code': 'invalid', 'message': 'Choose what it is about.', 'field': 'parts'} if request.method == 'POST' else {'ok': True, 'status': STATUS}
                 elif '/internal/v1/first-meetings' in url:
                     data = {**MEETINGS, 'items': [] if state == 'meetings-empty' else MEETINGS['items']}
                 elif '/internal/v1/welcome-circle' in url:
                     data = {**WELCOME, 'people': [] if state == 'welcome-empty' else WELCOME['people']}
+                elif '/internal/v1/twin-days' in url:
+                    data = {'ok': False, 'code': 'invalid', 'message': 'Choose the second city’s country, a different one.', 'field': 'bCountry'} if request.method == 'POST' else {**TWINS, 'twins': [] if state == 'twins-empty' else TWINS['twins']}
                 elif '/internal/v1/yuhcheck' in url:
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else desk(state)
                 else:
@@ -82,6 +85,12 @@ with sync_playwright() as p:
                 if state == 'meetings-report':
                     page.get_by_role('button', name='Report…').click()
                     page.get_by_role('button', name='Send the report').wait_for()
+            elif state.startswith('twins'):
+                page.get_by_role('tab', name='City twin days').click()
+                page.get_by_text('No city twin days yet.' if state == 'twins-empty' else 'Douala and Osaka').first.wait_for()
+                if state == 'twins-wrong':
+                    page.get_by_role('button', name='Make it').click()
+                    page.get_by_text('a different one').wait_for()
             elif state.startswith('welcome'):
                 page.get_by_role('tab', name='Welcome circle').click()
                 page.get_by_text('Nobody has asked yet.' if state == 'welcome-empty' else 'Asks to join').first.wait_for()

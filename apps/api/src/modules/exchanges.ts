@@ -3,6 +3,7 @@ import { isId, newId } from '@yuhshi/contracts';
 import { appendToStream, type Db } from '@yuhshi/db';
 import { isCountryCode } from '@yuhshi/geo';
 import { countryPack, exchanges, languageCodes } from '@yuhshi/registers';
+import { endTwinDays, twinToday } from './world-days';
 import { welcomeCircle } from '@yuhshi/registers/welcome-circle';
 import { sunriseMeetsSunset } from '@yuhshi/registers/sky';
 import { topicName } from '@yuhshi/registers/topics';
@@ -75,6 +76,7 @@ interface Row {
   opens_at: string | Date | null;
   welcome: boolean;
   welcome_thanked_at: string | Date | null;
+  twin: string | null;
 }
 
 export const EXCHANGE_OPS = new Set(['exchange.requested', 'exchange.accepted', 'exchange.left', 'exchange.turn', 'turn.reacted', 'exchange.feedback', 'consent.given', 'consent.withdrawn']);
@@ -145,6 +147,10 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     const capsule = payload.capsule === true;
     if (capsule && matching !== 'passport-friends') return { refused: refused(opId, 'invalid', 'A Time Capsule is for someone you keep in touch with.') };
     if (matching === 'welcome-circle' && !(await newHere(tx as unknown as Db, userId))) return { refused: refused(opId, 'invalid', 'The welcome circle is for people who are new to YuhShi.') };
+    // A city twin day (world-days.v1.json): which of the two cities they know is their own word.
+    const asked = payload.twin && typeof payload.twin === 'object' ? (payload.twin as { day?: unknown; side?: unknown }) : null;
+    const twin = asked && (asked.side === 'a' || asked.side === 'b') && (await twinToday(tx as unknown as Db, String(asked.day ?? ''), now)) ? `${String(asked.day)}:${asked.side}` : null;
+    if (asked && !twin) return { refused: refused(opId, 'invalid', 'This city twin day is over, or hasn’t begun.') };
     if (matching === 'shared-curiosity' && !topic) return { refused: refused(opId, 'invalid', 'Choose a YuhTopic first, so you can meet someone who likes it too.') };
     const country = await countryOf(tx, userId);
     if (!country) return { refused: { opId, state: 'needs-attention', code: 'countryNeeded', message: 'Choose the country you live in first, in Language and country.' } };
@@ -167,8 +173,8 @@ export async function applyExchangeOp(ctx: AppContext, tx: Tx, userId: string, o
     }
     const due = new Date(now.getTime() + (askedTo ? M.offerHours : M.matchingHours) * HOUR);
     await tx.query(
-      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at, wanted_country, topic, camera_off, capsule) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString(), askedTo ? null : wanted, topic, cameraOff, capsule],
+      `INSERT INTO exchanges (id, asker_id, status, length, matching, prompt, asked_to, created_at, due_at, wanted_country, topic, camera_off, capsule, twin) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+      [subject, userId, askedTo ? 'asked' : 'matching', length, matching, prompt, askedTo, now.toISOString(), due.toISOString(), askedTo ? null : wanted, topic, cameraOff, capsule, askedTo ? null : twin],
     );
     return { payload: { length, matching, ...(prompt ? { prompt } : {}), ...(askedTo ? { to: askedTo } : {}), ...(wanted && !askedTo ? { country: wanted } : {}), ...(topic ? { topic } : {}), ...(cameraOff ? { cameraOff } : {}), ...(capsule ? { capsule } : {}) } };
   }
@@ -395,6 +401,7 @@ export async function openCapsules(ctx: AppContext): Promise<number> {
  */
 export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }> {
   const now = ctx.now();
+  await endTwinDays(ctx);
   // Nobody from the Welcome Circle could within a day: found the usual way.
   await ctx.db.query("UPDATE exchanges SET matching = 'surprise-me' WHERE status = 'matching' AND matching = 'welcome-circle' AND created_at <= $1", [new Date(now.getTime() - welcomeCircle.newPerson.waitHours * HOUR).toISOString()]);
   const waiting = await ctx.db.query<Row & { country: string | null; languages: string[] }>(
@@ -426,6 +433,8 @@ export async function pairExchanges(ctx: AppContext): Promise<{ paired: number }
       if (never.length) continue;
       // A chosen country: each side that chose one only meets someone living there.
       if ((r.wanted_country && s.country !== r.wanted_country) || (s.wanted_country && r.country !== s.wanted_country)) continue;
+      // A city twin day: someone who knows one city meets someone who knows the other, on the same day's pairing.
+      if ((r.twin || s.twin) && !(r.twin && s.twin && r.twin !== s.twin && r.twin.split(':')[0] === s.twin.split(':')[0])) continue;
       // Shared language: whoever asked for it needs a language both people show.
       if ((r.matching === 'shared-language' || s.matching === 'shared-language') && !r.languages.some((l) => s.languages.includes(l))) continue;
       // Shared curiosity: whoever asked for it meets someone who asked about the same YuhTopic.

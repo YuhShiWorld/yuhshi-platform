@@ -25,6 +25,7 @@
     "./sky": "./src/sky.ts",
     "./welcome-circle": "./src/welcome-circle.ts",
     "./quilt": "./src/quilt.ts",
+    "./world-days": "./src/world-days.ts",
     "./voices": "./src/voices.ts",
     "./chat": "./src/chat.ts",
     "./assist": "./src/assist.ts",

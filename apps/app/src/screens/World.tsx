@@ -9,6 +9,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { gradients, parts, space, toCssGradient } from '@yuhshi/tokens';
 import { Button, cardLift, Flag, Icon, pressStyle, Row, Skeleton, Text, useReducedMotion, useSpacing, useTheme, MenuGroup } from '@yuhshi/ui';
 import { DayCard } from '../components/DayCard';
+import { WorldDaysCard } from './WorldDays';
 import { useApp } from '../context';
 import { Page, Section, useLargeTitle } from '../components/Chrome';
 import { useExchanges, type ExchangeView } from './Yuhshi';
@@ -65,6 +66,8 @@ export function World({ nav }: { nav: Navigate }) {
 
       {/* YuhShi Day (L37). */}
       <DayCard nav={nav} always />
+      {/* A country that has just opened, or two cities sharing a day (rule "world-days"); nothing otherwise. */}
+      <WorldDaysCard nav={nav} />
 
       {/* YuhHop (owner, 2026-12-09): instant 1:1 video with someone in another country; free on every plan. */}
       <View

@@ -2205,6 +2205,25 @@
    "path": "/world/welcome"
   },
   {
+   "id": "world.days",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "Days the world shares"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/days"
+  },
+  {
    "id": "settings.yuhcheck",
    "kind": "screen",
    "tab": "profile",
