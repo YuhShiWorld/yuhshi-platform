@@ -59,17 +59,22 @@
    },
    {
    "id": "ad-cap",
-   "where": "app: components/AdEditParts.tsx",
+   "where": "app: components/AdWhere.tsx",
    "reason": "amounts"
   },
   {
    "id": "ad-days",
-   "where": "app: components/AdEditParts.tsx",
+   "where": "app: components/AdWhere.tsx",
    "reason": "scale"
   },
   {
    "id": "ad-hours",
-   "where": "app: components/AdEditParts.tsx",
+   "where": "app: components/AdWhere.tsx",
+   "reason": "scale"
+  },
+  {
+   "id": "ad-hours-own",
+   "where": "app: components/AdWhere.tsx",
    "reason": "scale"
   },
   {

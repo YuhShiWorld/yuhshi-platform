@@ -14,6 +14,8 @@ export type LibraryAd = {
   since: string;
   running: boolean;
   countries: string[];
+  /** Left out, when it shows everywhere else. */
+  countriesOut?: string[];
   places: string[];
   picture: string | null;
   video: string | null;

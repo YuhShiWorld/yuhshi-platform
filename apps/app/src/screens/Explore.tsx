@@ -152,7 +152,7 @@ export function ExploreHome({ nav }: { nav: Navigate }) {
       ) : null}
       {list?.length ? <Padded><View>{list.map((x, k) => [
         // One promoted experience after the first (registers/ads.v1.json places.explore).
-        adSpots('explore', list.length).includes(k) ? <View key="ad" style={{ paddingVertical: space.sm, width: '100%', minWidth: 0 }}><AdSlot nav={nav} place="explore" /></View> : null,
+        adSpots('explore', list.length).includes(k) ? <View key="ad" style={{ paddingVertical: space.sm, width: '100%', minWidth: 0 }}><AdSlot nav={nav} place="explore" near={list[k - 1]?.title ?? null} /></View> : null,
         <ExperienceCard key={x.id} x={x} nav={nav} />,
       ])}</View></Padded> : null}
       <AppSheet open={filtering} title={w.t('learn.filter')} onClose={() => setFiltering(false)} testID="explore-filter-sheet">

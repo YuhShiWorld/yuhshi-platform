@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 }
 
 function AdCard({ a, lang }: { a: LibraryAd; lang: string }) {
-  const where = a.countries.length ? new Intl.ListFormat(lang).format(a.countries.map((c) => countryName(c, lang)).sort(new Intl.Collator(lang).compare)) : 'Every country YuhAds is open in';
+  const where = a.countries.length ? new Intl.ListFormat(lang).format(a.countries.map((c) => countryName(c, lang)).sort(new Intl.Collator(lang).compare)) : `Every country YuhAds is open in${a.countriesOut?.length ? `, except ${new Intl.ListFormat(lang).format(a.countriesOut.map((c) => countryName(c, lang)).sort(new Intl.Collator(lang).compare))}` : ''}`;
   const places = placeWords(a.places);
   return (
     <article className="blog-card" data-part="card" lang={a.lang}>

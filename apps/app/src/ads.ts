@@ -1,9 +1,10 @@
 /** YuhAds in the app (registers/ads.v1.json): what the server sends, which ad is open, and its words. */
+import { Dimensions, Platform } from 'react-native';
 import { idPrefixes } from '@yuhshi/contracts';
 import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { visitAllows, visitApart, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { visitAllows, visitApart, type AdDevice, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -18,7 +19,7 @@ export type AdView = {
   results: { done: number; views: number; clicks: number; reached: number | null; spentCents: number; todayCents: number; /** Sales inside YuhShi after a tap, from 5 on. */ sales?: number | null; /** Questions not answered yet. */ asks?: number;
     leads?: number; messages?: number; installs?: number; /** From 5 on. */ saves?: number | null; byPlace?: Array<{ place: string; views: number; clicks: number }> };
   campaign?: { id: string; name: string; goal: AdGoal; dailyCents: number | null } | null; setId?: string | null;
-  places?: string[]; days?: number[]; hours?: number[]; cap?: number; avoid?: string[]; button?: string | null; fields?: string[]; questions?: Array<{ id: string; q: string }>; privacyUrl?: string | null;
+  places?: string[]; days?: number[]; hours?: number[]; cap?: number; avoid?: string[]; countriesOut?: string[]; towns?: string[]; devices?: string[]; /** The saved choices it uses, and whether it was changed by hand since. */ choice?: { id: string; name: string; changed: boolean } | null; button?: string | null; fields?: string[]; questions?: Array<{ id: string; q: string }>; privacyUrl?: string | null;
   cards?: Array<{ id: string; n: number; headline: string; thing: { kind: AdThing; id: string | null } | null; link: string | null; picture: string | null }>;
   /** One photo in every shape: the shapes that have their own picture. */ shapes?: Record<string, string>;
   test?: { other: string; isB: boolean; keep: boolean; won: string | null } | null;
@@ -31,7 +32,7 @@ export type AdsHome = {
 export type ShownAd = {
   show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
   /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; aspect: number; copies: Copies }; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
-  why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean };
+  why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean; device?: boolean; town?: boolean };
   /** Its picture in the shape of this place (one photo, every shape). */ picture?: string | null; shape?: string;
   /** A carousel's cards, a collection's items, a slideshow's photos. */ cards?: Array<{ id: string; headline: string; thing: { kind: AdThing | null; id: string | null }; host: string | null; picture: string | null }>;
   /** A shop's YuhMarket items. */ items?: string[]; secondsEach?: number;
@@ -95,3 +96,11 @@ export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'>, today
 export const adProblem = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** A day without its clock, said in the reader's language. */
 export const dayWords = (w: Words, day: string) => w.date(`${day}T12:00:00.000Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+/** Phone, tablet or computer: only the kind, for ads made for one. A TV counts as a computer: a large screen without touch. */
+export function deviceKind(): AdDevice {
+  const touch = Platform.OS === 'web' ? typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)')?.matches : Platform.isTV !== true;
+  if (!touch) return 'computer';
+  const { width, height } = Dimensions.get('screen');
+  return Math.min(width, height) >= 600 ? 'tablet' : 'phone';
+}

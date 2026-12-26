@@ -122,7 +122,7 @@ export function YuhEvents({ nav }: { nav: Navigate }) {
         </Padded>
       ) : list.length ? (
         <>
-        {view === 'upcoming' ? <Padded><AdSlot nav={nav} place="events" country={where === EVERYWHERE ? null : where} /></Padded> : null}
+        {view === 'upcoming' ? <Padded><AdSlot nav={nav} place="events" near={list[0]!.title} country={where === EVERYWHERE ? null : where} /></Padded> : null}
         <Section>
           {list.map((e) => (
             <Row

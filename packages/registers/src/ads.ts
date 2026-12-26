@@ -220,3 +220,98 @@ export const bringBid = lowestCents('clicks') * register.bring.bidTimes;
 export const secondLimit = (fromCents: number | null, okCents: number | null): number | null => (fromCents === null ? null : Math.max(fromCents, okCents ?? 0));
 /** Whether this person may say yes: never the one who asked, nor the only one who raised it. */
 export const maySecond = (me: string, askedBy: string | null, raisers: readonly string[]): boolean => me !== askedBy && !(raisers.length > 0 && raisers.every((r) => r === me));
+
+// ---- Where and when (registers/ads.v1.json where, chances, choices) ----
+
+export type AdDevice = 'phone' | 'tablet' | 'computer';
+export const adDevices = register.where.devices as AdDevice[];
+export const isAdDevice = (d: unknown): d is AdDevice => typeof d === 'string' && (adDevices as string[]).includes(d);
+/** Everything that says where and when an ad shows. An empty list means everything. */
+export interface WhereChoice { countries: string[]; countriesOut: string[]; languages: string[]; topics: string[]; avoid: string[]; places: string[]; towns: string[]; days: number[]; hours: number[]; devices: string[] }
+export type WhereKey = keyof WhereChoice;
+export const whereKeys = register.where.keys as WhereKey[];
+export const wherePart = (a: Partial<WhereChoice>): WhereChoice => Object.fromEntries(whereKeys.map((k) => [k, a[k] ?? []])) as unknown as WhereChoice;
+/** Two choices say the same, whatever order their lists are in (hours have an order: from and to). */
+export const sameWhere = (a: Partial<WhereChoice>, b: Partial<WhereChoice>): boolean =>
+  whereKeys.every((k) => {
+    const [x, y] = [a, b].map((o) => (k === 'hours' ? (o[k] ?? []) : [...((o[k] ?? []) as Array<string | number>)].sort()));
+    return JSON.stringify(x) === JSON.stringify(y);
+  });
+/** The part of saved choices a kind of ad can use: its own places and topics. */
+export function whereFor(f: AdFormat, c: Partial<WhereChoice>): WhereChoice {
+  const all = wherePart(c);
+  const [places, topics] = [placesOf(f) as string[], topicsOf(f)];
+  return { ...all, places: all.places.filter((p) => places.includes(p)), topics: all.topics.filter((t) => topics.includes(t)) };
+}
+
+const wordsOf = (t: string): string => ` ${foldForSearch(t).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+/** Whether the title of what is open names one of the towns, as whole words. Nothing about where anyone is. */
+export const townFits = (near: string | null, towns: readonly string[]): boolean => !!near && towns.some((t) => wordsOf(t).trim().length > 1 && wordsOf(near).includes(wordsOf(t)));
+/** A search about something private (health, faith, politics…): no ad shows for it and no business can choose it. */
+export const privateSearch = (words: string): string | null => {
+  const t = wordsOf(words);
+  return register.where.searchPrivate.words.find((p) => t.includes(wordsOf(p))) ?? null;
+};
+/** Whether a country may see the ad: chosen (or none chosen) and never one left out. */
+export const countryFits = (country: string | null, a: { countries: readonly string[]; countriesOut: readonly string[] }): boolean => (!a.countries.length || (!!country && a.countries.includes(country))) && (!a.countriesOut.length || (!!country && !a.countriesOut.includes(country)));
+
+/** What is counted of each area: all of its chances a day, and of those how many had each country, language, topic, device and hour. Whole thousands. */
+export type ChanceKind = 'country' | 'language' | 'topic' | 'device' | 'hour';
+export type ChanceTable = { /** Enough whole days counted. */ ready: boolean; places: Record<string, { all: number } & Partial<Record<ChanceKind, Record<string, number>>>> };
+const thousands = (n: number) => Math.floor(n / register.estimate.round) * register.estimate.round;
+const sumOf = (m: Record<string, number> | undefined, ok: (k: string) => boolean): number => Object.entries(m ?? {}).reduce((n, [k, v]) => n + (ok(k) ? v : 0), 0);
+/**
+ * About how many chances a day an ad with these choices has to be seen, in whole thousands: each area's chances, times
+ * the share of them each choice keeps. Null without enough whole days. Towns and search words are never counted, so the
+ * number is before them (`before`).
+ */
+export function chancesOf(t: ChanceTable, f: AdFormat, c: Partial<WhereChoice>): { n: number | null; before: Array<'towns' | 'words'> } {
+  const w = wherePart(c);
+  const before = [...(w.towns.length ? (['towns'] as const) : []), ...(f === 'search' ? (['words'] as const) : [])];
+  if (!t.ready) return { n: null, before };
+  let n = 0;
+  for (const p of placesOf(f)) {
+    const a = t.places[p];
+    if (!a?.all || (w.places.length && !w.places.includes(p)) || w.avoid.includes(p)) continue;
+    const share = (kind: ChanceKind, on: boolean, ok: (k: string) => boolean) => (on ? Math.min(1, sumOf(a[kind], ok) / a.all) : 1);
+    // Left out counts from the whole, so a country too small to be said takes nothing away.
+    const without = (kind: ChanceKind, out: readonly string[]) => (out.length ? Math.max(0, 1 - sumOf(a[kind], (k) => out.includes(k)) / a.all) : 1);
+    n += a.all
+      * (w.countries.length ? share('country', true, (k) => w.countries.includes(k) && !w.countriesOut.includes(k)) : without('country', w.countriesOut))
+      * share('language', w.languages.length > 0, (k) => w.languages.includes(k))
+      * (w.topics.length ? share('topic', true, (k) => w.topics.includes(k) && !w.avoid.includes(k)) : without('topic', w.avoid))
+      * share('device', w.devices.length > 0, (k) => w.devices.includes(k))
+      * share('hour', w.hours.length === 2, (k) => scheduleAllows([], w.hours, null, Number(k)))
+      * (w.days.length ? new Set(w.days).size / 7 : 1);
+  }
+  return { n: thousands(Math.round(n)), before };
+}
+export type ChanceWord = 'narrow' | 'good' | 'wide';
+/** How many views a day an amount and a price could buy. */
+export const viewsWanted = (pay: AdPay, bidCents: number, dailyCents: number): number => (bidCents > 0 ? Math.ceil((pay === 'views' ? (dailyCents / bidCents) * 1000 : (dailyCents / bidCents) * register.chances.viewsFor[pay])) : 0);
+/** Too narrow: fewer chances than the amount could buy. Too wide: so many that the amount is spread thin. */
+export const chanceWord = (n: number, wanted: number): ChanceWord => (n < Math.max(wanted, register.estimate.round) ? 'narrow' : n > wanted * register.chances.wideTimes ? 'wide' : 'good');
+/** Too narrow: the one choice that brings the most when it is taken out, if any does. */
+export function widen(t: ChanceTable, f: AdFormat, c: Partial<WhereChoice>): { key: WhereKey; n: number } | null {
+  const now = chancesOf(t, f, c).n;
+  if (now === null) return null;
+  const all = whereKeys.filter((k) => k !== 'towns' && (c[k]?.length ?? 0) > 0).map((key) => ({ key, n: chancesOf(t, f, { ...c, [key]: [] }).n! }));
+  const best = all.sort((a, b) => b.n - a.n)[0];
+  return best && best.n > now ? best : null;
+}
+/** Names from a pasted list (commas, new lines, semicolons or tabs), each found by its name or code; the rest are said back. */
+export function readPasted(text: string, options: ReadonlyArray<{ value: string; label: string; keywords?: string }>): { found: string[]; not: string[] } {
+  const by = new Map<string, string>();
+  for (const o of options) for (const n of [o.keywords, o.label]) if (n) by.set(wordsOf(n), o.value);
+  const codes = new Set(options.map((o) => o.value.toUpperCase()));
+  const found: string[] = [];
+  const not: string[] = [];
+  for (const raw of text.slice(0, register.where.pasteMax).split(/[,،;؛\n\r\t]+/)) {
+    const x = raw.trim();
+    if (!x) continue;
+    const v = by.get(wordsOf(x)) ?? (codes.has(x.toUpperCase()) ? options.find((o) => o.value.toUpperCase() === x.toUpperCase())!.value : null);
+    if (v) found.push(v);
+    else not.push(x);
+  }
+  return { found: [...new Set(found)], not: [...new Set(not)] };
+}

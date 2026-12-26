@@ -13,7 +13,7 @@ import { breakable } from './CasesView';
 type Check = { id: string; state: 'ok' | 'fix' | 'team'; why?: string; said?: string };
 type Item = {
   id: string; business: string; maker: string | null; name: string; format: string; headline: string; words: string; video: string | null; tag: string | null; reward: string; lang: string; subject: string | null; searchWords: string[]; link: string | null; thing: { kind: string; title: string } | null;
-  countries: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean; /** One ad over several formats: how many of them wait here, this one included. */ together?: number;
+  countries: string[]; /** Left out, whatever was chosen. */ countriesOut?: string[]; towns?: string[]; devices?: string[]; topics: string[]; checks: Check[]; state: 'team' | 'running'; sentAt: string | null; picture: string | null; pictureHeld: boolean; reports: Array<{ reason: string; note: string | null }>; canAct: boolean; /** One ad over several formats: how many of them wait here, this one included. */ together?: number;
   cards: Array<{ id: string; headline: string; link: string | null; thing: { kind: string; title: string } | null; picture: string | null; pictureHeld: boolean }>; button: string | null; fields: string[]; questions: string[]; privacyUrl: string | null;
 };
 type Areas = { days: number; areas: Array<{ place: string; could: number; shown: number }> };
@@ -186,7 +186,7 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
         </div>
       ) : null}
       {i.button ? <p className="muted">{`Button: ${BUTTON[i.button] ?? i.button}`}</p> : null}
-      <p className="muted">{`${i.countries.length ? i.countries.map(place).join(', ') : 'Everywhere YuhAds is open'}. Subject: ${i.subject ?? 'its own'}.${i.searchWords.length ? ` Search words: ${i.searchWords.join(', ')}.` : ''}`}</p>
+      <p className="muted">{`${i.countries.length ? i.countries.map(place).join(', ') : 'Everywhere YuhAds is open'}${i.countriesOut?.length ? `, but not ${i.countriesOut.map(place).join(', ')}` : ''}.${i.towns?.length ? ` Only beside something about ${i.towns.join(', ')}.` : ''}${i.devices?.length ? ` Only on: ${i.devices.join(', ')}.` : ''} Subject: ${i.subject ?? 'its own'}.${i.searchWords.length ? ` Search words: ${i.searchWords.join(', ')}.` : ''}`}</p>
       {unsure.length ? (
         <div className="message attention">
           <p>A person is asked because of:</p>

@@ -5,8 +5,8 @@ import { languageCodes } from '@yuhshi/registers';
 import { meet } from '@yuhshi/registers/meet';
 import { topicKey, topicName } from '@yuhshi/registers/topics';
 import { TestImageScanner, type ImageScanner } from '@yuhshi/providers';
-import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, roundReach, shapeAt, shapeOf, shapesOf, tapShare, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
-import { raised } from '../ad-limits';
+import { ads as R, adFormat, adPlaces, highestCents, instreamBreaks, isAdFormat, isAdGoal, isAdPlace, leastDaily, missionFrom, lowestCents, MILLI, paysFor, placesOf, privateSearch, sameWhere, isAdDevice, whereFor, wherePart, shapeAt, shapeOf, shapesOf, topicsOf, unitMilli, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdThing, type WhereChoice } from '@yuhshi/registers/ads';
+import { chanceTable, raised } from '../ad-limits';
 import { AD, adById, adPicture, cardsOf, whoCode as whoOf, checkAd, countResult, countShow, dayOf, giveBackUnused, houseCard, missing, moneyOf, newKey, pickAd, settleAd, thingOf, videoOf, type Ad, type Card } from '../ads';
 import { labelsForText } from '@yuhshi/scan';
 const offPlatform = (text: string) => labelsForText(text).some((l) => l === 'contact-details' || l === 'payment-details' || l === 'sensitive-numbers');
@@ -31,6 +31,8 @@ import { cleanText } from './spaces';
 const ROLE = 'content';
 const L = R.limits;
 const DAY = 86_400_000;
+/** Where and when an ad shows, as saved choices keep it. */
+const whereOf = (a: Ad): WhereChoice => ({ countries: a.countries, countriesOut: a.countries_out, languages: a.languages, topics: a.topics, avoid: a.avoid, places: a.places, towns: a.towns, days: a.days, hours: a.hours, devices: a.devices });
 const REASONS = R.reasons as string[];
 const few = (n: number) => (n === 0 || n >= R.few ? n : null);
 /** The goal that fits a kind of ad made on its own. */
@@ -73,6 +75,8 @@ export function adsModule(ctx: AppContext) {
       const saves = Number((await db.query<{ n: string | number }>('SELECT count(*) AS n FROM ad_saved WHERE ad_id = $1', [a.id]))[0]?.n ?? 0);
       const twin = (await db.query<{ id: string }>('SELECT id FROM ads WHERE (test_of = $1 OR id = $2) AND id <> $1 AND state <> \'gone\' LIMIT 1', [a.id, a.test_of]))[0]?.id ?? null;
       const camp = a.campaign_id ? (await db.query<{ id: string; name: string; goal: AdGoal; daily_cents: number | null }>('SELECT id, name, goal, daily_cents FROM ad_campaigns WHERE id = $1', [a.campaign_id]))[0] ?? null : null;
+      const saved = a.choice_id ? (await db.query<{ id: string; name: string; what: WhereChoice }>('SELECT id, name, what FROM ad_choices WHERE id = $1', [a.choice_id]))[0] : undefined;
+      const choice = saved ? { id: saved.id, name: saved.name, /** Changed by hand since. */ changed: !sameWhere(whereFor(a.format, saved.what), whereOf(a)) } : null;
       const reached = Number((await db.query<{ n: string | number }>('SELECT count(DISTINCT who) AS n FROM ad_reach WHERE ad_id = $1', [a.id]))[0]?.n ?? 0);
       return {
         id: a.id, orgId: a.org_id, name: a.name, format: a.format, thing: a.thing_kind ? { kind: a.thing_kind, id: a.thing_id, title: thing?.title ?? null, live: a.thing_kind === 'link' ? true : (thing?.live ?? false) } : null, link: a.link,
@@ -82,6 +86,7 @@ export function adsModule(ctx: AppContext) {
         picture: pic && pic.status !== 'refused' && pic.status !== 'escalated' ? pic.id : null, pictureRefused: pic?.status === 'refused',
         missing: missing(a, !!pic && pic.status !== 'refused', cards.map((c, i) => ({ ...c, pictured: !!cardPics[i] && cardPics[i]!.status !== 'refused' }))),
         campaign: camp ? { id: camp.id, name: camp.name, goal: camp.goal, dailyCents: camp.daily_cents } : null, bring: a.bring_id, setId: a.set_id,
+        countriesOut: a.countries_out, towns: a.towns, devices: a.devices, choice,
         places: a.places, days: a.days, hours: a.hours, cap: a.cap, avoid: a.avoid, button: a.button, fields: a.fields, questions: a.questions, privacyUrl: a.privacy_url,
         cards: cards.map((c, i) => ({ id: c.id, n: c.n, headline: c.headline, thing: c.thing_kind ? { kind: c.thing_kind, id: c.thing_id } : null, link: c.link, picture: cardPics[i] && cardPics[i]!.status !== 'refused' && cardPics[i]!.status !== 'escalated' ? cardPics[i]!.id : null })),
         shapes, test: twin ? { other: twin, isB: !!a.test_of, keep: a.test_keep, won: a.test_won } : null,
@@ -270,6 +275,7 @@ export function adsModule(ctx: AppContext) {
       const list = (v: unknown, ok: (s: string) => boolean, max: number): string[] | null => (Array.isArray(v) && v.length <= max && v.every((s) => typeof s === 'string' && ok(s)) ? [...new Set(v as string[])] : null);
       for (const [key, col, ok, words] of [
         ['countries', 'countries', isCountryCode, 'Choose countries from the list.'],
+        ['countriesOut', 'countries_out', isCountryCode, 'Choose countries from the list.'],
         ['languages', 'languages', (s: string) => (languageCodes as readonly string[]).includes(s), 'Choose languages from the list.'],
         ['topics', 'topics', (s: string) => topicsOf(a.format).includes(s), 'Choose topics from the list.'],
       ] as const) {
@@ -278,9 +284,25 @@ export function adsModule(ctx: AppContext) {
         if (!v) return bad(words, key);
         again[col] = v;
       }
+      const [inside, outside] = [(again.countries ?? a.countries) as string[], (again.countries_out ?? a.countries_out) as string[]];
+      if ((b.countries !== undefined || b.countriesOut !== undefined) && inside.length && inside.every((c) => outside.includes(c))) return bad('Every country you chose is also left out. Keep at least one.', 'countriesOut');
+      if (b.towns !== undefined) {
+        const T = R.where.towns;
+        const v = Array.isArray(b.towns) ? [...new Map(b.towns.map((t) => cleanText(t, T.nameMax + 1).replace(/\s+/g, ' ').trim()).filter(Boolean).map((t) => [t.toLowerCase(), t])).values()] : null;
+        if (!v || v.length > T.max || v.some((t) => [...t].length > T.nameMax || [...t].length < 2)) return bad(`Use up to ${T.max} names of towns or regions, each up to ${T.nameMax} characters.`, 'towns');
+        again.towns = v;
+      }
+      if (b.devices !== undefined) {
+        if (!Array.isArray(b.devices) || !b.devices.every(isAdDevice)) return bad('Choose phones, tablets or computers.', 'devices');
+        // All three is the same as none chosen.
+        const v = R.where.devices.filter((d) => (b.devices as string[]).includes(d));
+        set.devices = v.length === R.where.devices.length ? [] : v;
+      }
       if (b.searchWords !== undefined && f.searchWords) {
         const v = Array.isArray(b.searchWords) ? [...new Set(b.searchWords.map((s) => cleanText(s, L.searchWordMax).replace(/\s+/g, ' ')).filter(Boolean))] : null;
         if (!v || v.length > f.searchWords || v.some((s) => s.length > L.searchWordMax || s.length < 2)) return bad(`Use up to ${f.searchWords} words or short phrases.`, 'searchWords');
+        const hidden = v.map(privateSearch).find(Boolean);
+        if (hidden) return bad(`Ads never show for private searches, such as “${hidden}”. Choose other words.`, 'searchWords');
         again.search_words = v;
       }
       const payBy = (b.payBy === undefined ? a.pay_by : b.payBy) as AdPay;
@@ -306,7 +328,7 @@ export function adsModule(ctx: AppContext) {
       }
       if (b.avoid !== undefined) {
         if (!Array.isArray(b.avoid) || b.avoid.length > 30 || !b.avoid.every((t) => typeof t === 'string' && t.length <= 40)) return bad('Choose YuhTopics and places to keep away from.', 'avoid');
-        set.avoid = [...new Set((b.avoid as string[]).map((t) => (adPlaces as readonly string[]).includes(t) ? t : topicName(t.replace(/#/g, ''))).filter(Boolean))];
+        set.avoid = [...new Set((b.avoid as string[]).map((t) => (adPlaces as readonly string[]).includes(t) || topicsOf(a.format).includes(t) ? t : topicName(t.replace(/#/g, ''))).filter(Boolean))];
       }
       if (b.button !== undefined) {
         if (b.button !== null && !(R.buttons as string[]).includes(b.button as string)) return bad('Choose what the button says.', 'button');
@@ -353,6 +375,90 @@ export function adsModule(ctx: AppContext) {
       await db.query(`UPDATE ads SET ${cols.map(([k], i) => `${k} = $${i + 2}`).join(', ')}, updated_at = $${cols.length + 2} WHERE id = $1`, [a.id, ...cols.map(([, v]) => v), ctx.now().toISOString()]);
       return null;
     }
+    /** A running ad whose audience changed goes through the checks again by itself. */
+    async function resend(before: Ad): Promise<void> {
+      const now = await adById(db, before.id);
+      if (now?.state !== 'draft' || before.state === 'draft') return;
+      await db.query("UPDATE ads SET state = 'checking', sent_at = $2, updated_at = $2 WHERE id = $1", [before.id, ctx.now().toISOString()]);
+      await settleAd(ctx, (await adById(db, before.id))!);
+    }
+
+    // ---- Where and when, saved to use again (registers/ads.v1.json choices) ----
+
+    type Choice = { id: string; org_id: string; name: string; what: WhereChoice };
+    const choiceName = (v: unknown) => cleanText(v, R.choices.nameMax + 1).replace(/\s+/g, ' ').trim();
+    const badName = (n: string) => !n || [...n].length > R.choices.nameMax;
+    const sayName = `Give it a name of up to ${R.choices.nameMax} characters. Only your business sees it.`;
+    /** The ads that use saved choices as they stand; one changed by hand keeps its own. */
+    const users = async (c: Choice) => (await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.choice_id = $1 AND a.state <> 'gone' ORDER BY a.created_at, a.id`, [c.id])).filter((a) => sameWhere(whereFor(a.format, c.what), whereOf(a)));
+    async function forChoice(req: FastifyRequest, reply: FastifyReply) {
+      const c = (await db.query<Choice>('SELECT id, org_id, name, what FROM ad_choices WHERE id = $1', [(req.params as { id: string }).id]))[0];
+      const m = await forOrg(req, reply, c?.org_id ?? 'none');
+      return m && c ? { ...m, choice: c } : null;
+    }
+    app.get<{ Querystring: { org?: string } }>('/v1/ads/choices', async (req, reply) => {
+      const m = await forOrg(req, reply, req.query.org);
+      if (!m) return reply;
+      const rows = await db.query<Choice>('SELECT id, org_id, name, what FROM ad_choices WHERE org_id = $1 ORDER BY lower(name), id', [m.orgId]);
+      return reply.send({ ok: true, choices: await Promise.all(rows.map(async (c) => ({ id: c.id, name: c.name, what: wherePart(c.what), ads: (await users(c)).length }))) });
+    });
+    app.post<{ Body: { from?: unknown; name?: unknown } }>('/v1/ads/choices', async (req, reply) => {
+      const a = typeof req.body?.from === 'string' ? await adById(db, req.body.from) : null;
+      const m = await forOrg(req, reply, a?.org_id ?? 'none');
+      if (!m || !a) return reply;
+      const name = choiceName(req.body?.name);
+      if (badName(name)) return fail(reply, 'invalid', sayName, { field: 'name' });
+      if ((await db.query('SELECT 1 FROM ad_choices WHERE org_id = $1', [m.orgId])).length >= R.choices.perBusiness) return fail(reply, 'conflict', `A business can keep up to ${R.choices.perBusiness} saved choices. Delete one first.`);
+      const now = ctx.now();
+      const id = newId('adChoice', now.getTime());
+      await db.query('INSERT INTO ad_choices (id, org_id, name, what, created_at, updated_at) VALUES ($1, $2, $3, $4::jsonb, $5, $5)', [id, m.orgId, name, JSON.stringify(whereOf(a)), now.toISOString()]);
+      await db.query('UPDATE ads SET choice_id = $2 WHERE id = $1', [a.id, id]);
+      return send(reply, a.id, m.userId);
+    });
+    /** Another name, or the choices of an ad put in their place. What a change touches is said first; only with `sure` it is made. */
+    app.put<{ Params: { id: string }; Body: { name?: unknown; from?: unknown; sure?: unknown } }>('/v1/ads/choices/:id', async (req, reply) => {
+      const x = await forChoice(req, reply);
+      if (!x) return reply;
+      const b = req.body ?? {};
+      if (b.name !== undefined) {
+        const name = choiceName(b.name);
+        if (badName(name)) return fail(reply, 'invalid', sayName, { field: 'name' });
+        await db.query('UPDATE ad_choices SET name = $2, updated_at = $3 WHERE id = $1', [x.choice.id, name, ctx.now().toISOString()]);
+      }
+      if (b.from === undefined) return reply.send({ ok: true });
+      const a = typeof b.from === 'string' ? await adById(db, b.from) : null;
+      if (!a || a.org_id !== x.orgId) return none(reply) ?? reply;
+      const touched = (await users(x.choice)).filter((o) => o.id !== a.id);
+      const running = touched.filter((o) => o.state === 'running' || o.state === 'team' || o.state === 'checking');
+      if (b.sure !== true) return reply.send({ ok: true, touches: running.map((o) => ({ id: o.id, name: o.name })) });
+      const what = whereOf(a);
+      await db.query('UPDATE ad_choices SET what = $2::jsonb, updated_at = $3 WHERE id = $1', [x.choice.id, JSON.stringify(what), ctx.now().toISOString()]);
+      await db.query('UPDATE ads SET choice_id = $2 WHERE id = $1', [a.id, x.choice.id]);
+      for (const o of touched) {
+        const said = await change({ userId: x.userId, ad: o, band: x.band }, { ...whereFor(o.format, what) });
+        if (said) return fail(reply, 'invalid', said.message, { field: said.field });
+        await resend(o);
+      }
+      return send(reply, a.id, x.userId);
+    });
+    // The ads that used them keep what they have.
+    app.delete<{ Params: { id: string } }>('/v1/ads/choices/:id', async (req, reply) => {
+      const x = await forChoice(req, reply);
+      if (!x) return reply;
+      await db.query('DELETE FROM ad_choices WHERE id = $1', [x.choice.id]);
+      return reply.send({ ok: true });
+    });
+    app.post<{ Params: { id: string }; Body: { choice?: unknown } }>('/v1/ads/:id/choice', async (req, reply) => {
+      const x = await forAd(req, reply);
+      if (!x) return reply;
+      const c = typeof req.body?.choice === 'string' ? (await db.query<Choice>('SELECT id, org_id, name, what FROM ad_choices WHERE id = $1 AND org_id = $2', [req.body.choice, x.ad.org_id]))[0] : undefined;
+      if (!c) return none(reply) ?? reply;
+      const said = await change(x, { ...whereFor(x.ad.format, c.what) });
+      if (said) return fail(reply, 'invalid', said.message, { field: said.field });
+      await db.query('UPDATE ads SET choice_id = $2 WHERE id = $1', [x.ad.id, c.id]);
+      return send(reply, x.ad.id, x.userId);
+    });
+
     app.put<{ Params: { id: string }; Body: Record<string, unknown> }>('/v1/ads/:id', async (req, reply) => {
       const x = await forAd(req, reply);
       if (!x) return reply;
@@ -509,17 +615,13 @@ export function adsModule(ctx: AppContext) {
       if (!m || !st) return reply;
       const b = req.body ?? {};
       if (typeof b.name === 'string' && cleanText(b.name, L.nameMax)) await db.query('UPDATE ad_sets SET name = $2 WHERE id = $1', [st.id, cleanText(b.name, L.nameMax).replace(/\s+/g, ' ')]);
-      const keys = ['countries', 'languages', 'topics', 'places', 'days', 'hours', 'cap', 'avoid', 'startsOn', 'endsOn'];
+      const keys = [...R.where.keys, 'cap', 'startsOn', 'endsOn'];
       const body = Object.fromEntries(Object.entries(b).filter(([k]) => keys.includes(k)));
       for (const a of await db.query<Ad>(`SELECT ${AD} FROM ads a WHERE a.set_id = $1 AND a.state <> 'gone'`, [st.id])) {
         const said = await change({ userId: m.userId, ad: a, band: m.band }, { ...body, ...(body.places && Array.isArray(body.places) ? { places: (body.places as string[]).filter((p) => (placesOf(a.format) as string[]).includes(p)) } : {}), ...(body.topics && Array.isArray(body.topics) ? { topics: (body.topics as string[]).filter((t) => topicsOf(a.format).includes(t)) } : {}) });
         if (said) return fail(reply, 'invalid', said.message, { field: said.field });
         // A running ad whose audience changed goes through the checks again by itself.
-        const now = await adById(db, a.id);
-        if (now?.state === 'draft' && a.state !== 'draft') {
-          await db.query("UPDATE ads SET state = 'checking', sent_at = $2, updated_at = $2 WHERE id = $1", [a.id, ctx.now().toISOString()]);
-          await settleAd(ctx, (await adById(db, a.id))!);
-        }
+        await resend(a);
       }
       return reply.send({ ok: true });
     });
@@ -613,9 +715,9 @@ export function adsModule(ctx: AppContext) {
       const id = newId('ad', now.getTime());
       // Version B starts as a copy of the words, cards and choices; its picture or video is chosen anew, to be tested.
       await db.query(`INSERT INTO ads (id, org_id, maker_id, name, format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, key, created_at, updated_at,
-                        campaign_id, set_id, places, days, hours, cap, avoid, test_of, test_keep, button, fields, questions, privacy_url)
+                        campaign_id, set_id, places, days, hours, cap, avoid, countries_out, towns, devices, choice_id, test_of, test_keep, button, fields, questions, privacy_url)
                       SELECT $2, org_id, $3, left(name || ' · B', ${L.nameMax}), format, thing_kind, thing_id, link, headline, words, lang, subject, search_words, countries, languages, topics, pay_by, bid_cents, daily_cents, video_id, tag, reward, starts_on, ends_on, $4, $5, $5,
-                        campaign_id, set_id, places, days, hours, cap, avoid, id, $6, button, fields, questions, privacy_url FROM ads WHERE id = $1`, [a.id, id, x.userId, newKey(), now.toISOString(), req.body?.keep === true]);
+                        campaign_id, set_id, places, days, hours, cap, avoid, countries_out, towns, devices, choice_id, id, $6, button, fields, questions, privacy_url FROM ads WHERE id = $1`, [a.id, id, x.userId, newKey(), now.toISOString(), req.body?.keep === true]);
       for (const c of await cardsOf(db, a.id)) await db.query('INSERT INTO ad_cards (id, ad_id, n, headline, thing_kind, thing_id, link, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [newId('adCard', now.getTime()), id, c.n, c.headline, c.thing_kind, c.thing_id, c.link, now.toISOString()]);
       await db.query('UPDATE ads SET test_keep = $2 WHERE id = $1', [a.id, req.body?.keep === true]);
       return send(reply, id, x.userId);
@@ -624,16 +726,10 @@ export function adsModule(ctx: AppContext) {
       const x = await forAd(req, reply);
       if (!x) return reply;
       const a = x.ad;
-      const now = ctx.now();
-      // Members who could see an ad: Free, past their first week, active in the last 7 days, in its countries and languages.
-      const n = Number((await db.query<{ n: string | number }>(
-        `SELECT count(*) AS n FROM users u WHERE u.pass_plan = 'free' AND u.created_at < $1 AND EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id AND s.revoked_at IS NULL AND (s.created_at > $2 OR s.expires_at > $6)) AND (cardinality($3::text[]) = 0 OR u.country = ANY($3)) AND (cardinality($4::text[]) = 0 OR u.languages && $4)
-           AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = $5 AND p.user_id = u.id)`,
-        [new Date(now.getTime() - R.newMemberDays * DAY).toISOString(), new Date(now.getTime() - 7 * DAY).toISOString(), a.countries, a.languages, a.org_id, now.toISOString()]))[0]?.n ?? 0);
-      const share = 1;
-      const unit = unitMilli(a.pay_by, a.bid_cents, share);
-      const most = unit ? Math.floor((a.daily_cents * MILLI) / unit) * (a.pay_by === 'views' ? 1000 : 1) : 0;
-      return reply.send({ ok: true, people: roundReach(n), most, payBy: a.pay_by, tapRate: tapShare(0, 0) });
+      // Totals of chances, never people; the app works out every choice from them at once (chancesOf).
+      const unit = unitMilli(a.pay_by, a.bid_cents, 1);
+      const most = unit ? Math.floor((a.daily_cents * MILLI) / unit) : 0;
+      return reply.send({ ok: true, table: await chanceTable(db, ctx.now(), placesOf(a.format)), most, payBy: a.pay_by });
     });
 
     // ---- Lead forms (registers/ads.v1.json leads) ----
@@ -815,7 +911,7 @@ export function adsModule(ctx: AppContext) {
       const rows = await db.query<Ad & { org: string }>(
         `SELECT ${AD}, o.name AS org FROM ads a JOIN orgs o ON o.id = a.org_id
           WHERE a.decided_at IS NOT NULL AND (a.state = 'running' OR (a.state = 'ended' AND a.updated_at > $1)) AND ($2 = '' OR o.name ILIKE '%' || $2 || '%' OR a.headline ILIKE '%' || $2 || '%')
-            AND ($3::text IS NULL OR a.countries = '{}' OR $3 = ANY(a.countries)) AND ($4::timestamptz IS NULL OR a.decided_at < $4)
+            AND ($3::text IS NULL OR ((a.countries = '{}' OR $3 = ANY(a.countries)) AND NOT $3 = ANY(a.countries_out))) AND ($4::timestamptz IS NULL OR a.decided_at < $4)
           ORDER BY a.decided_at DESC LIMIT 30`,
         [new Date(now.getTime() - R.library.keepDays * DAY).toISOString(), q.replace(/[%_\\]/g, ''), country, before]);
       const items = await Promise.all(rows.map(async (a) => {
@@ -823,7 +919,7 @@ export function adsModule(ctx: AppContext) {
         const thing = a.thing_kind && a.thing_kind !== 'link' && a.thing_id && !['form', 'talk', 'shop'].includes(a.thing_kind) ? await thingOf(db, a.thing_kind, a.thing_id, now) : null;
         return {
           id: a.id, by: a.org, format: a.format, headline: a.headline || thing?.title || '', words: a.words, lang: a.lang, since: new Date(a.decided_at!).toISOString(), running: a.state === 'running' && !a.paused,
-          countries: a.countries, places: a.places.length ? a.places : placesOf(a.format), picture: pic && pic.status === 'shown' ? `/v1/public/ads/${a.id}/picture` : null, video: a.video_id, host: a.link_host,
+          countries: a.countries.filter((c) => !a.countries_out.includes(c)), countriesOut: a.countries.length ? [] : a.countries_out, places: a.places.length ? a.places : placesOf(a.format), picture: pic && pic.status === 'shown' ? `/v1/public/ads/${a.id}/picture` : null, video: a.video_id, host: a.link_host,
         };
       }));
       return reply.header('cache-control', 'public, max-age=300').send({ ok: true, ads: items, next: rows.length === 30 ? new Date(rows.at(-1)!.decided_at!).toISOString() : null });
@@ -866,17 +962,17 @@ export function adsModule(ctx: AppContext) {
         ...(cards.length ? { cards: cardOut } : {}), ...(items.length ? { items } : {}), ...(f.photos ? { secondsEach: f.photos.secondsEach } : {}),
         ...(boosted ? { boosted: { id: boosted.id, title: boosted.title ?? '', seconds: boosted.seconds, aspect: boosted.width / boosted.height, copies: { main: size(boosted.copies.main), small: size(boosted.copies.small) } } } : {}),
         ...(a.button ? { button: a.button } : {}), ...(f.form ? { form: { fields: a.fields, questions: a.questions, privacy: a.privacy_url, sent } } : {}), ...(f.skipAfter ? { skipAfter: f.skipAfter } : {}), saved,
-        why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? (ask?.topic ?? null) : null, search: a.format === 'search', hour: a.hours.length > 0 || a.days.length > 0 },
+        why: { country: a.countries.length > 0, language: a.languages.length > 0, topic: a.topics.length > 0 ? (ask?.topic ?? null) : null, search: a.format === 'search', hour: a.hours.length > 0 || a.days.length > 0, device: a.devices.length > 0, town: a.towns.length > 0 },
       };
     }
-    app.post<{ Body: { place?: unknown; country?: unknown; topic?: unknown; query?: unknown; lang?: unknown; space?: unknown; hour?: unknown; weekday?: unknown; video?: unknown } }>('/v1/ads/one', async (req, reply) => {
+    app.post<{ Body: { place?: unknown; country?: unknown; topic?: unknown; query?: unknown; lang?: unknown; space?: unknown; hour?: unknown; weekday?: unknown; video?: unknown; device?: unknown; near?: unknown } }>('/v1/ads/one', async (req, reply) => {
       const userId = await requireUser(db, ctx.now(), req, reply);
       if (!userId) return reply;
       const b = req.body ?? {};
       if (!isAdPlace(b.place)) return fail(reply, 'invalid', 'This place has no ads.');
       const text = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
       const int = (v: unknown, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : null);
-      const ask = { place: b.place, country: typeof b.country === 'string' && isCountryCode(b.country) ? b.country : null, topic: text(b.topic, 40), query: text(b.query, 80), lang: text(b.lang, 12) ?? 'en', space: typeof b.space === 'string' && isId(b.space, 'space') ? b.space : null, hour: int(b.hour, 0, 23), weekday: int(b.weekday, 0, 6), video: typeof b.video === 'string' && isId(b.video, 'video') ? b.video : null };
+      const ask = { place: b.place, country: typeof b.country === 'string' && isCountryCode(b.country) ? b.country : null, topic: text(b.topic, 40), query: text(b.query, 80), lang: text(b.lang, 12) ?? 'en', space: typeof b.space === 'string' && isId(b.space, 'space') ? b.space : null, hour: int(b.hour, 0, 23), weekday: int(b.weekday, 0, 6), device: isAdDevice(b.device) ? b.device : null, near: text(b.near, 200), video: typeof b.video === 'string' && isId(b.video, 'video') ? b.video : null };
       const got = await pickAd(ctx, userId, ask);
       // No paid ad: a list place may show one of YuhShi's own, never to someone who has no ads (registers/ads.v1.json house).
       if (!got) return reply.send({ ok: true, ad: null, house: await houseCard(ctx, userId, ask.place) });
@@ -988,7 +1084,7 @@ export function adsModule(ctx: AppContext) {
           cards.push({ id: c.id, headline: c.headline, link: c.link, thing: t ? { kind: c.thing_kind, title: t.title } : null, picture: cp && cp.status !== 'escalated' && cp.status !== 'refused' ? cp.id : null, pictureHeld: cp?.status === 'held' });
         }
         items.push({
-          id: a.id, business: a.org, maker: a.maker_id ? (who.get(a.maker_id)?.username ?? null) : null, name: a.name, format: a.format, headline: a.headline, words: a.words, video: a.video_id, tag: a.tag, reward: a.reward, lang: a.lang, subject: a.subject, searchWords: a.search_words, link: a.link, thing: thing ? { kind: a.thing_kind, title: thing.title } : null,
+          id: a.id, business: a.org, maker: a.maker_id ? (who.get(a.maker_id)?.username ?? null) : null, name: a.name, format: a.format, headline: a.headline, words: a.words, video: a.video_id, tag: a.tag, reward: a.reward, lang: a.lang, subject: a.subject, searchWords: a.search_words, countriesOut: a.countries_out, towns: a.towns, devices: a.devices, link: a.link, thing: thing ? { kind: a.thing_kind, title: thing.title } : null,
           countries: a.countries, topics: a.topics, checks: a.checks, state: a.state, sentAt: a.sent_at ? new Date(a.sent_at).toISOString() : null, picture: pic && pic.status !== 'escalated' && pic.status !== 'refused' ? pic.id : null, pictureHeld: pic?.status === 'held', reports, canAct: !role, together: a.bring_id ? rows.filter((r) => r.bring_id === a.bring_id && r.state === 'team').length : 0,
           cards, button: a.button, fields: a.fields ?? [], questions: (a.questions ?? []).map((q) => q.q), privacyUrl: a.privacy_url,
         });

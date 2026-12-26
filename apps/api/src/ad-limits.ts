@@ -3,7 +3,7 @@
  * much all of a business's ads may use in a day until a second person has said yes to more (second).
  */
 import type { Db } from '@yuhshi/db';
-import { ads as R, adPlaces, MILLI, roundReach, secondLimit, type AdPlace } from '@yuhshi/registers/ads';
+import { ads as R, adPlaces, MILLI, roundReach, secondLimit, type AdPlace, type ChanceKind, type ChanceTable } from '@yuhshi/registers/ads';
 
 const DAY = 86_400_000;
 const day = (d: Date) => d.toISOString().slice(0, 10);
@@ -29,6 +29,39 @@ export async function areaDays(db: Db, now: Date): Promise<Array<{ place: AdPlac
 /** What a business is told: about how many times a day each area could show an ad, in whole thousands, or null while that is too early to say. */
 export async function areaWords(db: Db, now: Date): Promise<Partial<Record<AdPlace, number | null>>> {
   return Object.fromEntries((await areaDays(db, now)).map((a) => [a.place, roundReach(a.could)]));
+}
+
+// ---- Chances to be seen (registers/ads.v1.json chances): the same totals, by one thing at a time ----
+
+/** One chance: the area could have shown an ad, and which country, language, topic, device and hour it was, each counted apart. */
+export async function countChance(db: Db, place: AdPlace, now: Date, of: Record<ChanceKind, string | null>): Promise<void> {
+  // Always in the register's order, so two at once never wait for each other.
+  const keys = (R.chances.kinds as ChanceKind[]).flatMap((kind) => (of[kind] ? [[kind, of[kind]!.slice(0, R.chances.keyMax)] as const] : []));
+  if (!keys.length) return;
+  await db.query(
+    `INSERT INTO ad_chance_days (day, place, kind, key, slot, could) SELECT $1::date, $2, x.kind, x.key, $5, 1 FROM unnest($3::text[], $4::text[]) WITH ORDINALITY x (kind, key, n) ORDER BY x.n
+      ON CONFLICT (day, place, kind, key, slot) DO UPDATE SET could = ad_chance_days.could + 1`,
+    [day(now), place, keys.map((k) => k[0]), keys.map((k) => k[1]), Math.floor(Math.random() * R.chances.slots)]);
+}
+/** What a business is told of some areas: a day's average over the last whole days, in whole thousands; what is smaller is left out. */
+export async function chanceTable(db: Db, now: Date, places: readonly AdPlace[]): Promise<ChanceTable> {
+  const from = day(new Date(now.getTime() - R.chances.days * DAY));
+  const args = [from, day(now), places];
+  const rows = await db.query<{ place: string; kind: string | null; key: string | null; n: string | number }>(
+    `SELECT place, NULL AS kind, NULL AS key, sum(could) AS n FROM ad_area_days WHERE day >= $1::date AND day < $2::date AND place = ANY($3) GROUP BY place
+      UNION ALL SELECT place, kind, key, sum(could) FROM ad_chance_days WHERE day >= $1::date AND day < $2::date AND place = ANY($3) GROUP BY place, kind, key`, args);
+  // Whole days since this began to be counted; an area nobody opened on one of them had none that day.
+  const days = Number((await db.query<{ n: string | number }>('SELECT count(DISTINCT day) AS n FROM ad_chance_days WHERE day >= $1::date AND day < $2::date', [from, day(now)]))[0]?.n ?? 0);
+  const out: ChanceTable = { ready: days >= R.chances.minDays, places: {} };
+  if (!out.ready) return out;
+  for (const r of rows) {
+    const n = Math.floor(Number(r.n) / days / R.estimate.round) * R.estimate.round;
+    if (!n) continue;
+    const p = (out.places[r.place] ??= { all: 0 });
+    if (r.kind === null) p.all = n;
+    else ((p[r.kind as ChanceKind] ??= {}) as Record<string, number>)[r.key!] = n;
+  }
+  return out;
 }
 
 // ---- A second person for a big daily amount ----

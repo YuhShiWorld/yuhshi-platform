@@ -8,7 +8,7 @@ C = 'm5-fb'
 ADS = '/profile/business/ads'
 EVENTS = '/world/events'
 MINE = '/profile/ads'
-OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-budget', '-results', '-results-foot']
+OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-results', '-results-foot']
 SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo']
 MINE_S = ['-mine', '-mine-forms', '-mine-talks']
 STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
@@ -32,11 +32,18 @@ def ad(i, name, **more):
             'campaign': {k: CAMPAIGN[k] for k in ('id', 'name', 'goal', 'dailyCents')}, 'setId': 'ads_1', 'places': [], 'days': [], 'hours': [], 'cap': 3, 'avoid': [], 'button': 'signUp', 'fields': [], 'questions': [], 'privacyUrl': None, 'cards': CARDS, 'shapes': {}, 'test': None, **more}
 
 
+SAVED = {'id': 'awc_1', 'name': 'West and Central Africa, evenings', 'changed': False}
+# About how many chances a day, in whole thousands, as the server says them.
+AREA = {'all': 640000, 'country': {'GH': 96000, 'NG': 180000, 'DE': 22000, 'CM': 41000, 'GA': 6000, 'SN': 18000}, 'language': {'en': 410000, 'fr': 120000}, 'topic': {'music': 60000, 'food': 45000}, 'device': {'phone': 520000, 'tablet': 30000, 'computer': 90000}, 'hour': {str(h): 27000 for h in range(24)}}
+
+
 def the_ad(st):
     if st.startswith(C + '-lead-edit'):
         return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150, fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy', button='signUp', shapes={'1:1': 'pho_l1', '9:16': 'pho_l2'})
+    if st == C + '-audience-narrow':
+        return ad('1', 'Workshop sign-ups, carousel', countries=['GA'], hours=[8, 13], days=[1, 3, 6], dailyCents=5000, choice=SAVED)
     if st.startswith(C + '-audience'):
-        return ad('1', 'Workshop sign-ups, carousel', places=['home', 'events', 'kin'], days=[1, 2, 3, 4, 5], hours=[18, 24], cap=2, avoid=['news'])
+        return ad('1', 'Workshop sign-ups, carousel', places=['home', 'events', 'kin'], days=[1, 2, 3, 4, 5], hours=[18, 24], cap=2, avoid=['news', 'music'], countriesOut=['SN', 'CI'], devices=['phone', 'tablet'], towns=['Douala', 'Port Harcourt'], choice={**SAVED, 'changed': True})
     if st.startswith(C + '-results') or st == C + '-budget':
         return ad('1', 'Workshop sign-ups, form', format='lead', cards=[], picture='pho_l1', state='running', checks=[{'id': c, 'state': 'ok'} for c in CHECKS], thing={'kind': 'form', 'id': None, 'title': None, 'live': True}, payBy='leads', bidCents=150,
                   fields=['name', 'email', 'country'], questions=[{'id': 'q1', 'q': 'Which workshop would you like first?'}], privacyUrl='https://okafordaughters.example/privacy',
@@ -95,7 +102,11 @@ def said(st, method, path):
     if not path.startswith('/v1/ads'):
         return None
     if path == '/v1/ads/adv_1/estimate':
-        return 200, {'ok': True, 'people': 48000, 'most': 2500, 'payBy': the_ad(st)['payBy']}
+        return 200, {'ok': True, 'table': {'ready': False, 'places': {}} if st == C + '-audience-none' else {'ready': True, 'places': {p: AREA for p in ('home', 'events', 'kin')}}, 'most': 2500, 'payBy': the_ad(st)['payBy']}
+    if path == '/v1/ads/choices':
+        return 200, {'ok': True, 'choices': [{'id': 'awc_1', 'name': SAVED['name'], 'ads': 3}, {'id': 'awc_2', 'name': 'Germany, weekends', 'ads': 1}]}
+    if path == '/v1/ads/choices/awc_1':
+        return 200, {'ok': True, 'touches': [{'id': 'adv_2', 'name': 'Kente and kitenge patterns, shop'}, {'id': 'adv_3', 'name': 'Harmattan sale, slideshow'}]}
     if path == '/v1/ads/adv_1/leads':
         return 200, {'ok': True, 'fields': ['name', 'email', 'country'], 'questions': [{'id': 'q1', 'q': 'Which workshop would you like first?'}], 'leads': [
             {'id': 'ald_1', 'answers': {'name': 'Ama Mensah', 'email': 'ama.mensah@example.com', 'country': 'Ghana', 'q1': 'Indigo dye, please'}, 'at': '2026-12-23T10:00:00.000Z'},
@@ -129,9 +140,22 @@ def prepare(page, setup):
     elif s in OWNER:
         tid('ad-row-adv_1').click()
         tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
-        for step in {'-audience': ['ad-next'], '-budget': ['ad-step-budget']}.get(s, []):
+        for step in {**{a: ['ad-next'] for a in OWNER if a.startswith('-audience')}, '-budget': ['ad-step-budget']}.get(s, []):
             tid(step).click()
             page.wait_for_timeout(300)
+        if s == '-audience-more':
+            tid('ad-more').scroll_into_view_if_needed()
+        if s == '-audience-menu':
+            tid('ad-hours-menu').click()
+        if s == '-audience-paste':
+            tid('ad-paste').click()
+            tid('ad-paste-text').fill('Cameroon, Gabon, TD, Central African Republic, Atlantis')
+        if s == '-audience-save':
+            tid('ad-choice-save').click()
+            tid('ad-choice-name').fill('Central Africa, evenings on phones')
+        if s == '-audience-update':
+            tid('ad-choice-update').click()
+            tid('ad-choice-touches').wait_for()
         if s == '-carousel-foot':
             tid('ad-places-preview').scroll_into_view_if_needed()
         if s == '-results-foot':

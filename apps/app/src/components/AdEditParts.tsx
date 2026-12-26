@@ -1,8 +1,7 @@
 /**
  * The parts of Create an ad that Facebook's Ads Manager has, YuhShi's way (registers/ads.v1.json, owner 2026-12-25):
- * cards, collection items and slideshow photos; the lead form; one photo in every shape; a preview in every place;
- * where, when and how often, and what to keep away from; the reach before it runs; lead forms sent; the A/B test; and
- * results by place.
+ * cards, collection items and slideshow photos; the lead form; one photo in every shape; a preview in every place; lead
+ * forms sent; the A/B test; and results by place. Where and when is AdWhere.tsx.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -20,7 +19,6 @@ import type { Navigate } from '../screens/Shell';
 
 type Thing = { kind: string; id: string; title: string };
 type Took = (r: { ok: boolean; data?: unknown; kind?: string; message?: string | null; field?: string }) => boolean;
-const EVERY = '*';
 
 /** Cards (a carousel), items (a collection) or photos (a slideshow): added, ordered, changed and taken out one by one. */
 export function CardsEditor({ ad, things, onAd }: { ad: AdView; things: Thing[] | null; onAd: (a: AdView) => void }) {
@@ -182,68 +180,6 @@ export function PlacesPreview({ ad, business, words, nav }: { ad: AdView; busine
         </View>
       </Card>
     </View>
-  );
-}
-
-const DAYS = { all: [], weekdays: [1, 2, 3, 4, 5], weekends: [0, 6] } as const;
-const HOURS = { all: [], morning: [6, 12], work: [9, 17], afternoon: [12, 18], evening: [18, 24], night: [0, 6] } as const;
-const keyOf = <T extends Record<string, readonly number[]>>(all: T, v: readonly number[] | undefined) => (Object.entries(all).find(([, x]) => JSON.stringify(x) === JSON.stringify(v ?? []))?.[0] ?? 'all') as keyof T & string;
-
-/** Where (automatic or chosen), when (days and hours by the person's own clock), how often, and what to keep away from. */
-export function WhereWhen({ ad, onChange }: { ad: AdView; onChange: (body: object) => void }) {
-  const { w } = useApp();
-  const fit = placesOf(ad.format);
-  const [topic, setTopic] = useState('');
-  const avoid = ad.avoid ?? [];
-  return (
-    <View style={{ gap: space.lg }} testID="ad-where-when">
-      {fit.length > 1 ? (
-        <View style={{ gap: space.sm }}>
-          <Text variant="label.control" aria-hidden>{w.t('ads.a.places')}</Text>
-          <Choice flush label={w.t('ads.a.places')} layout="menu" value={null} onChange={(v) => onChange({ places: v === EVERY ? [] : [...(ad.places ?? []), v] })} first={[EVERY]} options={[...((ad.places ?? []).length ? [{ value: EVERY, label: w.t('ads.placesAuto') }] : []), ...fit.filter((p) => !(ad.places ?? []).includes(p)).map((p) => ({ value: p, label: w.t(`ads.place.${p}` as WordKey) }))]} testID="ad-places" />
-          <Text variant="meta.footnote" tone="secondary">{(ad.places ?? []).length ? (ad.places ?? []).map((p) => w.t(`ads.place.${p}` as WordKey)).join(', ') : w.t('ads.placesAutoHint')}</Text>
-        </View>
-      ) : null}
-      <View style={{ gap: space.sm }}>
-        <Text variant="label.control" aria-hidden>{w.t('ads.a.days')}</Text>
-        <Choice flush label={w.t('ads.a.days')} layout="menu" order={{ fixed: 'scale' }} value={keyOf(DAYS, ad.days)} onChange={(k) => onChange({ days: DAYS[k as keyof typeof DAYS] })} options={Object.keys(DAYS).map((k) => ({ value: k, label: w.t(`ads.days.${k}` as WordKey) }))} testID="ad-days" />
-      </View>
-      <View style={{ gap: space.sm }}>
-        <Text variant="label.control" aria-hidden>{w.t('ads.a.hours')}</Text>
-        <Choice flush label={w.t('ads.a.hours')} layout="menu" order={{ fixed: 'scale' }} value={keyOf(HOURS, ad.hours)} onChange={(k) => onChange({ hours: HOURS[k as keyof typeof HOURS] })} options={Object.keys(HOURS).map((k) => ({ value: k, label: w.t(`ads.hours.${k}` as WordKey) }))} testID="ad-hours" />
-        <Text variant="meta.footnote" tone="secondary">{w.t('ads.a.clockHint')}</Text>
-      </View>
-      <View style={{ gap: space.sm }}>
-        <Text variant="label.control" aria-hidden>{w.t('ads.a.cap')}</Text>
-        <Choice flush label={w.t('ads.a.cap')} layout="list" order={{ fixed: 'amounts' }} value={String(ad.cap ?? R.limits.perPersonADay)} onChange={(v) => onChange({ cap: Number(v) })} options={Array.from({ length: R.limits.perPersonADay }, (_, i) => ({ value: String(i + 1), label: w.tn('ads.a.capN', i + 1, { count: w.number(i + 1) }) }))} testID="ad-cap" />
-      </View>
-      <View style={{ gap: space.sm }}>
-        <Text variant="label.control" accessibilityRole="header">{w.t('ads.a.avoid')}</Text>
-        <Text variant="meta.footnote" tone="secondary">{w.t('ads.a.avoidHint')}</Text>
-        <TextField label={w.t('ads.a.avoidAdd')} value={topic} onChangeText={setTopic} maxLength={40} testID="ad-avoid-topic" />
-        <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ads.a.avoidAddButton')} disabled={!topic.trim()} onPress={() => { onChange({ avoid: [...avoid, topic.trim()] }); setTopic(''); }} testID="ad-avoid-add" /></View>
-        {avoid.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{avoid.map((t) => <Button key={t} size="sm" variant="secondary" icon="close" label={(fit as string[]).includes(t) ? w.t(`ads.place.${t}` as WordKey) : `#${t}`} accessibilityLabel={w.t('market.removeName', { name: t })} onPress={() => onChange({ avoid: avoid.filter((x) => x !== t) })} testID={`ad-avoid-${t}`} />)}</View> : null}
-      </View>
-    </View>
-  );
-}
-
-/** About how many people its choices reach, rounded down to thousands, and what its daily amount buys. */
-export function Estimate({ ad }: { ad: AdView }) {
-  const { w, session } = useApp();
-  const [e, setE] = useState<{ people: number | null; most: number; payBy: string } | null>(null);
-  useEffect(() => {
-    void session.api.get<{ people: number | null; most: number; payBy: string }>(`/v1/ads/${ad.id}/estimate`).then((r) => r.ok && setE(r.data));
-  }, [ad.id, ad.countries, ad.languages, ad.dailyCents, ad.bidCents, ad.payBy, session]);
-  if (!e) return <Skeleton shape="list" rows={1} />;
-  return (
-    <Card testID="ad-estimate">
-      <View style={{ gap: space.xs }}>
-        <Text variant="heading.card" accessibilityRole="header">{w.t('ads.est')}</Text>
-        <Text variant="body.primary">{e.people === null ? w.t('ads.estFew') : w.t('ads.estPeople', { people: w.number(e.people) })}</Text>
-        {e.most ? <Text variant="body.secondary" tone="secondary">{w.tn(`ads.estMost.${e.payBy}` as never, e.most, { count: w.number(e.most) })}</Text> : null}
-      </View>
-    </Card>
   );
 }
 
