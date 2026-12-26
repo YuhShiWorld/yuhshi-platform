@@ -339,6 +339,7 @@ export function YuhMissions({ nav }: { nav: Navigate }) {
       </Padded>
       <Section>
         <Row icon="mission" title={w.t('quilt.title')} detail={w.t('quilt.short')} onPress={() => nav.open('discover.quilt')} testID="open-quilt" />
+        <Row icon="sound" title={w.t('voices.title')} detail={w.t('voices.short')} onPress={() => nav.open('discover.voices')} testID="open-voices" />
       </Section>
       <Padded>
         <View style={{ gap: space.md, paddingBottom: space.md }}>

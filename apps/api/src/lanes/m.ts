@@ -4,11 +4,12 @@ import { lookAtStatus, statusModule } from '../modules/status';
 import { tellSearchEngines } from '../search-news';
 import { sweepYuhcheck, yuhcheckModule } from '../modules/yuhcheck';
 import type { Lane } from './index';
+import { voicesModule } from '../modules/voices';
 import { quiltModule } from '../modules/quilt';
 import { askWelcomers, welcomeCircleModule } from '../modules/welcome-circle';
 
 export const m: Lane = {
-  modules: [quiltModule, welcomeCircleModule, yuhcheckModule, statusModule],
+  modules: [voicesModule, quiltModule, welcomeCircleModule, yuhcheckModule, statusModule],
   jobs: [
     { name: 'welcome-circle', every: 60 * 60_000, run: askWelcomers },
     { name: 'yuhcheck', every: 60 * 60_000, run: sweepYuhcheck },

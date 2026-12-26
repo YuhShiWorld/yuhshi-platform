@@ -1032,6 +1032,25 @@
    "path": "/discover/quilt"
   },
   {
+   "id": "discover.voices",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.missions",
+   "title": {
+    "en": "One word, fifty voices"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/voices"
+  },
+  {
    "id": "discover.spotlight",
    "kind": "screen",
    "tab": "discover",

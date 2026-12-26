@@ -2218,6 +2218,20 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX quilt_patches_video ON quilt_patches (video_id);
     `,
   },
+  {
+    id: 'm_010_voices',
+    sql: `
+      -- One word, fifty voices (registers/voices.v1.json): one word in up to fifty languages, played from the videos themselves.
+      CREATE TABLE voice_clips (
+        word        text        NOT NULL,
+        lang        text        NOT NULL,
+        video_id    text        NOT NULL UNIQUE REFERENCES video_posts (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id),
+        added_at    timestamptz NOT NULL,
+        PRIMARY KEY (word, lang)
+      );
+    `,
+  },
   ...noticeMigrations,
 ];
 

@@ -661,6 +661,10 @@
   {
    "id": "quilt",
    "rule": "World quilt (`registers/quilt.v1.json`): everyone's finished missions fill one shared picture. A patch is added only by its maker's own tap, for a video for a mission that everyone can watch, one for each mission in one quilt, and can be taken out at any time. Who made it shows only while that video is open to whoever looks, never across a block. Drawn only by `quiltSvg`. Never a number of patches, people or countries, a country's share, a last day, a reminder, or a sponsored or bought patch."
+  },
+  {
+   "id": "voices",
+   "rule": "One word, fifty voices (`registers/voices.v1.json`): one word said in up to fifty languages, played as one film from the videos themselves, never copied into a new file. A voice is put in only by its maker's own tap, in a language they speak, one for each language, and is out the moment the video is taken out, deleted or closed. Each viewer gets only voices whose videos they may see. Never a made or cloned voice, a race, a last day or a number of people."
   }
  ]
 }
