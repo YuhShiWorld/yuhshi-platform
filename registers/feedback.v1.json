@@ -42,7 +42,7 @@
   { "id": "exchanges", "name": "Exchanges", "screens": ["discover.exchanges", "discover.exchange", "discover.invites"] },
   { "id": "yuhmeet", "name": "YuhMeet", "screens": ["discover.connect", "discover.meet", "discover.meet-profile", "discover.interests"] },
   { "id": "yuhkin", "name": "YuhKin", "screens": ["discover.kin", "discover.kin-propose"] },
-  { "id": "missions", "name": "Missions", "screens": ["discover.missions"] },
+  { "id": "missions", "name": "Missions", "screens": ["discover.missions", "discover.quilt"] },
   { "id": "yuhspotlight", "name": "YuhSpotlight", "screens": ["discover.spotlight"] },
   { "id": "world", "name": "World", "screens": ["tab.world", "world.countries", "world.country", "world.roots", "world.lingo", "world.daily", "world.discoveries", "world.phrasebook"] },
   { "id": "passport", "name": "Passport", "screens": ["world.passport"] },

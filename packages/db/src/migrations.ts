@@ -2195,6 +2195,29 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE exchanges ADD COLUMN welcome_thanked_at timestamptz;
     `,
   },
+  {
+    id: 'm_009_quilt',
+    sql: `
+      -- World quilt (registers/quilt.v1.json): finished missions fill one shared picture, a patch each.
+      CREATE TABLE quilts (
+        number      integer     PRIMARY KEY,
+        began_at    timestamptz NOT NULL,
+        finished_at timestamptz
+      );
+      CREATE TABLE quilt_patches (
+        quilt       integer     NOT NULL REFERENCES quilts (number),
+        place       integer     NOT NULL,
+        user_id     text        REFERENCES users (id),
+        video_id    text        REFERENCES video_posts (id) ON DELETE SET NULL,
+        mission     text        NOT NULL,
+        hue         integer     NOT NULL,
+        added_at    timestamptz NOT NULL,
+        PRIMARY KEY (quilt, place)
+      );
+      CREATE UNIQUE INDEX quilt_patches_mine ON quilt_patches (quilt, user_id, mission);
+      CREATE UNIQUE INDEX quilt_patches_video ON quilt_patches (video_id);
+    `,
+  },
   ...noticeMigrations,
 ];
 

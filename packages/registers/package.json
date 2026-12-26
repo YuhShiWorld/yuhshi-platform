@@ -24,6 +24,7 @@
     "./partners": "./src/partners.ts",
     "./sky": "./src/sky.ts",
     "./welcome-circle": "./src/welcome-circle.ts",
+    "./quilt": "./src/quilt.ts",
     "./chat": "./src/chat.ts",
     "./assist": "./src/assist.ts",
     "./assist-keep": "./src/assist-keep.ts",

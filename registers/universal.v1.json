@@ -657,6 +657,10 @@
   {
    "id": "tutoring",
    "rule": "Tutoring (`registers/tutoring.v1.json`): one-to-one lessons at the times a tutor is free, worked out only by `openTimes`, in the tutor's own time zone. A time is given once, held by the tutor's row; a paid lesson is theirs only after a confirmed payment. The room is `stage-room.ts`'s with `both`, for the two of them only, never recorded, and the page says beforehand that they will be seen and heard. The money back is YuhExplore's. No stars, counts or rankings of tutors, and never the words qualified or certified."
+  },
+  {
+   "id": "quilt",
+   "rule": "World quilt (`registers/quilt.v1.json`): everyone's finished missions fill one shared picture. A patch is added only by its maker's own tap, for a video for a mission that everyone can watch, one for each mission in one quilt, and can be taken out at any time. Who made it shows only while that video is open to whoever looks, never across a block. Drawn only by `quiltSvg`. Never a number of patches, people or countries, a country's share, a last day, a reminder, or a sponsored or bought patch."
   }
  ]
 }

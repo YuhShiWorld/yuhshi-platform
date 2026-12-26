@@ -337,6 +337,11 @@
    "what": "YuhShi answered about your place in the Welcome Circle"
   },
   {
+   "id": "quilt-finished",
+   "default": true,
+   "what": "A world quilt you have a patch in is finished"
+  },
+  {
    "id": "gift-pass",
    "default": true,
    "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"

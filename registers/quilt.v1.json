@@ -1,0 +1,18 @@
+{
+ "id": "quilt",
+ "version": 1,
+ "rule": "World quilt (Master Blueprint C8; plain name): everyone's finished missions fill one shared picture. Each patch has its maker's own colour and the mark of their mission; together the patches draw one picture that nobody could make alone. Never by country, never a number, a rank or a deadline.",
+ "rings": 8,
+ "designs": ["sunrise", "rosette", "waves", "star"],
+ "patch": {
+  "how": "Someone posts a video for a mission that everyone can watch, then taps Add my patch. Nothing is added by itself.",
+  "each": "One patch from each person for each mission in one quilt.",
+  "place": "The free place nearest the middle, so the picture grows outwards.",
+  "takeOut": "Whoever made it can take it out at any time. The place is free again; in a finished quilt it stays plain."
+ },
+ "seen": "The colours and marks are seen by everyone. Who made a patch shows only while their video is open to whoever looks, never across a block.",
+ "finished": "When the last place is filled the quilt is kept for good, everyone in it is told once, and the next one begins with another picture.",
+ "earlier": 12,
+ "sponsored": "Sponsored missions never have a place in it.",
+ "never": ["how many patches, people or countries", "a country's share", "a day it must be finished", "reminders", "patches that can be bought"]
+}

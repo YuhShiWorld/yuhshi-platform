@@ -237,6 +237,7 @@
     "portfolio-answered",
     "card-agreed",
     "capsule-open",
+    "quilt-finished",
     "welcomed",
     "welcome-ask",
     "welcome-thanks",
@@ -299,7 +300,9 @@
    "groups",
    "keep-ups"
   ],
-  "missions": "Nothing: a mission is found when someone looks for one.",
+  "missions": [
+   "own"
+  ],
   "yuhspotlight": [
    "own"
   ],
