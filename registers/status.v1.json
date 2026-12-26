@@ -6,7 +6,7 @@
     { "id": "app", "name": "YuhShi app and signing in", "looks": "database" },
     { "id": "media", "name": "Videos and pictures", "looks": "files" },
     { "id": "calls", "name": "Calls and lives", "looks": "rooms" },
-    { "id": "paying", "name": "Paying", "looks": null },
+    { "id": "paying", "name": "Paying", "looks": "partners" },
     { "id": "emails", "name": "Emails and codes", "looks": null }
   ],
   "states": { "works": "Works", "slow": "Slow", "trouble": "Not working", "planned": "Planned work", "not-open": "Not open yet" },

@@ -182,6 +182,7 @@
    "default": true,
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
+  { "id": "service-trouble", "default": true, "what": "Something you use isn't working right now, said once in place of a notice for each thing it touches, and once more when it works again" },
   { "id": "call-back", "default": true, "what": "You said you would call someone back, at the time you chose (with Call back)" },
   { "id": "new-sign-in", "default": true, "what": "Someone signed in to your account on a new device; comes through quiet hours and can be softer, never silent in YuhShi" },
   { "id": "account-recovered", "default": true, "what": "Your account was recovered; comes through quiet hours" },

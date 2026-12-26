@@ -6,6 +6,7 @@
  * ask carries its own number, and it is only ever sent under a new number after the partner clearly said the last one
  * was not done. No answer means asking again under the same number, never another.
  */
+import { touched } from './cause';
 import { accountName, money, newId, type LedgerLine, type Money } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { PartnerRefused, type PayoutPartner } from '@yuhshi/providers';
@@ -196,9 +197,13 @@ export async function held(ctx: AppContext, userId: string): Promise<'recovered'
 /** Every minute. */
 export async function sweepPayouts(ctx: AppContext): Promise<{ asked: number; failed: number }> {
   const out = { asked: 0, failed: 0 };
-  for (const p of await ctx.db.query<{ id: string }>("SELECT id FROM pay_payouts WHERE status = 'sending' AND next_at <= $1 ORDER BY next_at LIMIT 100", [ctx.now().toISOString()])) {
+  for (const p of await ctx.db.query<{ id: string; user_id: string }>("SELECT id, user_id FROM pay_payouts WHERE status = 'sending' AND next_at <= $1 ORDER BY next_at LIMIT 100", [ctx.now().toISOString()])) {
     out.asked += 1;
-    await carryOn(ctx, p.id).catch(() => void (out.failed += 1));
+    await carryOn(ctx, p.id).catch(async () => {
+      out.failed += 1;
+      // Paying isn't working: they hear it once, and it is tried again by itself.
+      await touched(ctx.db, p.user_id, 'paying', ctx.now()).catch(() => undefined);
+    });
   }
   return out;
 }

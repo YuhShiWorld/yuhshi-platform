@@ -2,6 +2,10 @@
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { isStatusPart, status, STATUS_PARTS, worse, type StatusNote, type StatusNow, type StatusPart, type StatusState } from '@yuhshi/registers/status';
+import { connectionTesters, testConnection } from '@yuhshi/providers';
+import { connectors } from '@yuhshi/registers/partners';
+import { creds } from '../partners';
+import { PAY_PARTNERS } from '../pay-partners';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { roomServer } from './rooms';
@@ -12,7 +16,7 @@ const PROBE = 'status/probe';
 const iso = (v: string | Date) => new Date(v).toISOString();
 
 /** True: works. False: doesn't. Null: not switched on yet. */
-const LOOKS: Record<'database' | 'files' | 'rooms', (ctx: AppContext) => Promise<boolean | null>> = {
+const LOOKS: Record<'database' | 'files' | 'rooms' | 'partners', (ctx: AppContext) => Promise<boolean | null>> = {
   database: async (ctx) => (await ctx.db.query('SELECT 1')).length === 1,
   files: async (ctx) => {
     if (await ctx.files.has(PROBE)) return true;
@@ -26,6 +30,21 @@ const LOOKS: Record<'database' | 'files' | 'rooms', (ctx: AppContext) => Promise
     let wait: NodeJS.Timeout | undefined;
     const late = new Promise<{ status: number }>((done) => (wait = setTimeout(() => done({ status: 504 }), 5000)));
     return (await Promise.race([ctx.fetch(at.api), late]).finally(() => clearTimeout(wait))).status < 500;
+  },
+  // Paying: the same free, harmless question as the partners' own test in the Console, to each one switched on somewhere.
+  // Not working only when none of them answers well; one that has no such test says nothing about it.
+  partners: async (ctx) => {
+    const on = (await ctx.db.query<{ connector_id: string }>('SELECT connector_id FROM connections WHERE environment = $1 AND last_test_ok = true AND cardinality(countries) > 0', [ctx.environment])).map((r) => r.connector_id).filter((id) => (PAY_PARTNERS as readonly string[]).includes(id));
+    if (!on.length) return null;
+    const answers = await Promise.all(on.map(async (id) => {
+      const test = connectors.connectors.find((c) => c.id === id)?.test ?? '';
+      const keys = await creds(ctx, id);
+      if (!connectionTesters[test] || !keys) return null;
+      let wait: NodeJS.Timeout | undefined;
+      const late = new Promise<{ ok: boolean }>((done) => (wait = setTimeout(() => done({ ok: false }), 5000)));
+      return (await Promise.race([testConnection(test, keys, ctx.fetch).catch(() => ({ ok: false })), late]).finally(() => clearTimeout(wait))).ok;
+    }));
+    return answers.some((x) => x !== false);
   },
 };
 

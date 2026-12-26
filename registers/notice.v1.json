@@ -240,7 +240,8 @@
     "welcomed",
     "welcome-ask",
     "welcome-thanks",
-    "welcome-answered"
+    "welcome-answered",
+    "service-trouble"
    ]
   },
   "business": {
@@ -914,5 +915,44 @@
    "YuhShi already on a Home Screen keeps its name and picture.",
    "The phone apps' name and picture wait for the phone builds."
   ]
+ },
+ "levelOf": {
+  "what": "A kind that matters more than the rest of its group.",
+  "service-trouble": "important"
+ },
+ "cause": {
+  "what": "One cause, one line: while a part of YuhShi isn't working (registers/status.v1.json: seen by YuhShi's own clock or written by a person), a person it touches gets one line about it, never one for each thing. What it holds back stands under that line in Notifications, so nothing is lost. When it works again the same line says so, once, and what waited is in the list again. Only what is really known is said: never who or what caused it, never when it is fixed.",
+  "of": {
+   "paying": [
+    "renew-failed",
+    "payout-stopped"
+   ],
+   "calls": [
+    "pub-live",
+    "pub-guest",
+    "event-live",
+    "explore-live",
+    "class-live",
+    "hop-open"
+   ],
+   "media": [
+    "keep-up-new",
+    "keep-up-round-up",
+    "keep-up-week"
+   ]
+  },
+  "needs": [
+   "paying"
+  ],
+  "needsWhy": "What waited may still need the person, so the line says so when it works again.",
+  "sameWithinMinutes": 60,
+  "sameWhy": "Down again soon after it worked: the same line changes back without another alert.",
+  "address": "/status"
+ },
+ "tryOut": {
+  "what": "Try it before you switch it on: how an alert looks and sounds, and which of the person's own last week would have come with the choices on the screen. Nothing is kept or sent until they tap, and the phone or browser is asked nothing. Worked out on the device by the same rules as real alerts. Never a number, never a message's words; people someone doesn't want to be reminded of stay out.",
+  "days": 7,
+  "most": 200,
+  "show": 5
  }
 }

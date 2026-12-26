@@ -1,4 +1,5 @@
 /** The server work of NOTICE (claude/patches/build-brief-2026-12-25-notice.md): calls that ring on closed devices, and new sign-ins. */
+import { tellWorksAgain } from '../cause';
 import { comingModule } from '../modules/coming';
 import { kindlyModule } from '../modules/kindly';
 import { closeElsewhere } from '../modules/push';
@@ -13,6 +14,7 @@ export const noticeLane: Lane = {
     { name: 'rings', every: 1000, run: sendRings },
     { name: 'call-backs', every: 15_000, run: sendCallBacks },
     { name: 'new-sign-ins', every: 15_000, run: tellSignIns },
+    { name: 'works-again', every: 30_000, run: tellWorksAgain },
     { name: 'rings-kept', every: 60 * 60_000, run: sweepRings },
   ],
 };

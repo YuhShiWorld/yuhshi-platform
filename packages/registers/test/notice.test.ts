@@ -5,7 +5,7 @@ import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
 import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, stepDown, toneFor, tones, whileAway } from '../src/notice';
 import { keepUp, newKeepUp } from '../src/keepup';
-import { isQuiet, pushPrefs, roundUpAt } from '../src/push';
+import { isQuiet, pushPrefs, roundUpAt, tryOut } from '../src/push';
 
 const DAY = 86_400_000;
 
@@ -204,5 +204,25 @@ describe('Fewer like this', () => {
   it('is never offered for calls, money, safety, YuhSupport or a change to something planned', () => {
     for (const k of ['missed-call', 'order-moved', 'new-sign-in', 'support', 'event-changed', 'drop-ask', 'unknown']) expect(mayCalm(k), k).toBe(false);
     for (const k of ['stamp', 'reply', 'keep-up-round-up']) expect(mayCalm(k), k).toBe(true);
+  });
+});
+
+describe('try it before you switch it on', () => {
+  const at = (h: number, m = 0) => `2026-12-22T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00.000Z`;
+  const n = (id: string, kind: string, when: string, more = {}) => ({ id, kind, at: when, ...more });
+  const ends = (items: Parameters<typeof tryOut>[0], p = {}, zone: string | null = 'UTC') => Object.fromEntries(tryOut(items, pushPrefs(p), zone));
+  it('follows the rules of real alerts, on the person’s own clock', () => {
+    const quiet = { quiet: { from: 22, to: 7 } };
+    expect(ends([n('a', 'chat', at(23)), n('b', 'chat', at(12)), n('c', 'new-sign-in', at(23)), n('d', 'pub-live', at(23), { chosen: true }), n('e', 'pub-live', at(23, 30))], quiet)).toEqual({ a: 'quiet', b: 'comes', c: 'comes', d: 'comes', e: 'quiet' });
+    expect(ends([n('a', 'chat', at(23))], quiet, 'America/New_York')).toEqual({ a: 'comes' });
+    expect(ends([n('a', 'stamp', at(12)), n('b', 'chat', at(12)), n('c', 'missed-call', at(13))], { mode: 'calls' })).toEqual({ a: 'mode', b: 'mode', c: 'comes' });
+    expect(ends([n('a', 'stamp', at(12))], { calm: ['stamp'] })).toEqual({ a: 'fewer' });
+  });
+  it('very much at once, and more than a day takes, waits; calls and safety never do', () => {
+    const burst = ends([...Array.from({ length: 12 }, (_, i) => n(`a${i}`, 'chat', at(12, 0).replace(':00.000', `:${String(i).padStart(2, '0')}.000`))), n('call', 'missed-call', at(12, 1)), n('later', 'chat', at(13))]);
+    expect([burst.a0, burst.a6, burst.a7, burst.a11, burst.call, burst.later]).toEqual(['comes', 'comes', 'much', 'much', 'comes', 'comes']);
+    const day = tryOut(Array.from({ length: 23 }, (_, i) => n(`d${i}`, 'chat', at(i))), pushPrefs({}), 'UTC');
+    expect([...day.values()].filter((x) => x === 'comes')).toHaveLength(notice.dailyMost);
+    expect(day.get('d22')).toBe('much');
   });
 });

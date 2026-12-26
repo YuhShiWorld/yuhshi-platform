@@ -678,6 +678,11 @@
    "reason": "scale"
   },
   {
+   "id": "try-mode",
+   "where": "app: components/TryOut.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "quiet-class-or-work-days",
    "where": "app: components/QuietWeek.tsx",
    "reason": "scale"

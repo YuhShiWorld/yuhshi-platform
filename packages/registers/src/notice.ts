@@ -16,7 +16,7 @@ const GROUP_OF = new Map(NOTICE_GROUPS.flatMap((g) => register.groups[g].kinds.m
 /** Anything new starts quiet and private: a kind nobody has answered for is a calm one of your own things. */
 export const groupOf = (kind: string): NoticeGroup => GROUP_OF.get(kind) ?? 'own';
 export const hasGroup = (kind: string): boolean => GROUP_OF.has(kind);
-export const levelOf = (kind: string): NoticeLevel => register.groups[groupOf(kind)].level as NoticeLevel;
+export const levelOf = (kind: string): NoticeLevel => ((register.levelOf as Record<string, string>)[kind] ?? register.groups[groupOf(kind)].level) as NoticeLevel;
 /** Money, safety and YuhSupport never say more than "Something new in YuhShi" outside YuhShi. */
 export const hiddenOutside = (kind: string): boolean => register.groups[groupOf(kind)].lock === 'hidden';
 export const throughQuiet = (kind: string): boolean => register.quietThrough.kinds.includes(kind);
@@ -152,3 +152,9 @@ export function fixFor(ua: string, touchPoints = 0): { blocked: BlockedWay; notS
   return { blocked: /Macintosh/.test(ua) && /Safari\//.test(ua) ? 'safari' : 'other', notSeen };
 }
 export const fixPictures = (kind: 'blocked' | 'notSeen', way: BlockedWay | NotSeenWay): FixPicture[] => (register.health[kind] as Record<string, string[]>)[way] as FixPicture[];
+
+// One cause, one line.
+export type CausePart = keyof typeof register.cause.of;
+export const CAUSE_PARTS = Object.keys(register.cause.of) as CausePart[];
+/** The part of YuhShi that a notice of this kind can't do without. */
+export const causeOf = (kind: string): CausePart | null => CAUSE_PARTS.find((p) => (register.cause.of[p] as string[]).includes(kind)) ?? null;

@@ -6,6 +6,7 @@
  * Plans are known here through `pay_plans`; anything else that is paid for a time says `renews: true` and its `period`
  * from `onPrice`, and gets `order.until` in `onPaid`, at the first payment and at every renewal alike.
  */
+import { touched } from './cause';
 import { money, newId, type Money } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import type { PaymentIntent } from '@yuhshi/providers';
@@ -189,6 +190,9 @@ export async function sweepRenewals(ctx: AppContext, how: RenewWith): Promise<{ 
         await run(r);
       } catch {
         out.problems += 1;
+        // Paying isn't working: they hear it once, and it is tried again by itself.
+        const userId = (r as { user_id?: string }).user_id;
+        if (userId) await touched(ctx.db, userId, 'paying', now).catch(() => undefined);
       }
   };
   const key = (r: Renewal) => [r.user_id, r.kind, r.item_id];
@@ -252,7 +256,7 @@ export async function sweepRenewals(ctx: AppContext, how: RenewWith): Promise<{ 
   });
 
   // Asked, and no answer came: asked again with the same key, which never charges twice. After a day a person looks.
-  await each(await ctx.db.query<{ id: string; created_at: string | Date }>("SELECT id, created_at FROM pay_orders WHERE by_itself AND status = 'waiting' AND partner_ref IS NULL AND created_at < $1", [iso]), async (o) => {
+  await each(await ctx.db.query<{ id: string; user_id: string; created_at: string | Date }>("SELECT id, user_id, created_at FROM pay_orders WHERE by_itself AND status = 'waiting' AND partner_ref IS NULL AND created_at < $1", [iso]), async (o) => {
     if (now.getTime() - at(o.created_at) > 23 * HOUR) await ctx.db.query("UPDATE pay_orders SET status = 'needs-attention' WHERE id = $1 AND status = 'waiting' AND partner_ref IS NULL", [o.id]);
     else await chargeOrder(ctx, how, o.id);
   });
