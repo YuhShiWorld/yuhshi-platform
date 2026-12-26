@@ -53,8 +53,8 @@ def stays_for_fonts(page):
     as an error of the page (CI, 2026-12-25 and 26)."""
     coming = set()
     page.on('request', lambda r: coming.add(r) if r.resource_type == 'script' else None)
-    page.on('requestfinished', coming.discard)
-    page.on('requestfailed', coming.discard)
+    for done in ('requestfinished', 'requestfailed'):
+        page.on(done, lambda r: coming.discard(r))
     def first(go):
         def gone(*args, **kw):
             try:
