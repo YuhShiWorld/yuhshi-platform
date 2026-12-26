@@ -23,9 +23,9 @@ def answer(setup, method, path, req):
         if n == 'form':
             return 200, {'ok': True, 'exchanges': [], 'newHere': True}
         mine = {'by': 'me', 'step': 'share', 'words': 'Hello! I just arrived. I bake bread on Sundays.', 'card': None, 'at': AT, 'sign': 'read'}
-        theirs = {'by': 'them', 'step': 'try', 'words': 'Welcome! I tried your bread song while kneading.', 'card': None, 'at': AT}
+        theirs = {'by': 'them', 'step': 'share', 'words': 'Welcome! In my street we knock on the wall when the bread is ready.', 'card': None, 'at': AT}
         x = {'id': 'xch_1', 'status': 'active', 'role': 'invited' if n == 'yours' else 'asker', 'length': 'mini', 'matching': 'welcome-circle', 'prompt': None, 'dueAt': '2027-01-07T10:00:00.000Z', 'partner': WHO, 'turns': [mine, theirs],
-             'next': 'celebrate', 'keepInTouch': {'mine': False, 'mutual': False}, 'games': [], 'videoStep': 'cards', 'welcome': {'mine': n == 'yours', 'thanked': n == 'thanked'}}
+             'next': 'try', 'keepInTouch': {'mine': False, 'mutual': False}, 'games': [], 'videoStep': 'new', 'welcome': {'mine': n == 'yours', 'thanked': n == 'thanked'}}
         return 200, {'ok': True, 'exchanges': [x]}
     return None
 

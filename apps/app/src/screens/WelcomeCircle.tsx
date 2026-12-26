@@ -69,7 +69,7 @@ export function WelcomeCircle({ nav }: { nav: Navigate }) {
       {data?.askAgainAt ? <Padded><Text variant="body.secondary" tone="secondary">{w.t('welcome.again', { date: w.date(data.askAgainAt, { dateStyle: 'long' }) })}</Text></Padded> : null}
       {problem ? <Padded><Banner tone="warning" icon="failed" message={problem} testID="welcome-problem" /></Padded> : null}
       {s === 'active' && !data!.held ? (
-        <Section title={w.t('welcome.people')} hint={w.t('welcome.peopleHint')}>
+        <Section flat title={w.t('welcome.people')} hint={w.t('welcome.peopleHint')}>
           <Padded>
             <View style={{ gap: space.sm }}>
               {data!.full ? <Banner tone="info" icon="pending" message={w.t('welcome.full')} testID="welcome-full" /> : null}
@@ -91,7 +91,7 @@ export function WelcomeCircle({ nav }: { nav: Navigate }) {
       ) : null}
       <Section title={w.t('welcome.rules')}>
         <Padded>
-          <View style={{ gap: space.sm }}>
+          <View style={{ gap: space.sm, paddingVertical: space.md }}>
             {R.rules.map((r) => <Text key={r} variant="body.secondary">{w.t(`welcome.rule.${r}` as WordKey)}</Text>)}
           </View>
         </Padded>
@@ -99,6 +99,7 @@ export function WelcomeCircle({ nav }: { nav: Navigate }) {
       {canAsk ? (
         <Section title={w.t('welcome.join')} hint={w.t('welcome.joinHint')}>
           <Padded>
+            <View style={{ paddingVertical: space.md }}>
             {needs.length ? (
               <View style={{ gap: space.sm }} testID="welcome-needs">
                 {needs.map((n) => <Text key={n} variant="body.secondary">{w.t(`welcome.need.${n}`, { n: String(n === 'days' ? R.volunteer.needs.days : R.volunteer.needs.finished) })}</Text>)}
@@ -106,6 +107,7 @@ export function WelcomeCircle({ nav }: { nav: Navigate }) {
               </View>
             ) : joining ? <Joining onDone={(d) => { setData(d); setJoining(false); }} />
               : <View style={{ flexDirection: 'row' }}><Button variant="primary" label={w.t('welcome.start')} onPress={() => setJoining(true)} testID="welcome-join" /></View>}
+            </View>
           </Padded>
         </Section>
       ) : null}
@@ -152,7 +154,8 @@ function Joining({ onDone }: { onDone: (d: State) => void }) {
       <Text variant="body.primary">{w.t('welcome.questions')}</Text>
       {R.questions.map((q) => (
         <View key={q.id} style={{ gap: space.xs }}>
-          <Choice order={{ fixed: 'pairs' }} label={w.t(`welcome.q.${q.id}` as WordKey)} value={answers[q.id] ?? ''} onChange={(v) => { setAnswers((a) => ({ ...a, [q.id]: v as 'yes' | 'no' })); if (wrong === q.id) setWrong(null); }} options={[{ value: 'yes', label: w.t('welcome.yes') }, { value: 'no', label: w.t('welcome.no') }]} testID={`welcome-q-${q.id}`} />
+          <Text variant="body.primary">{w.t(`welcome.q.${q.id}` as WordKey)}</Text>
+          <Choice flush order={{ fixed: 'pairs' }} label={w.t(`welcome.q.${q.id}` as WordKey)} value={answers[q.id] ?? ''} onChange={(v) => { setAnswers((a) => ({ ...a, [q.id]: v as 'yes' | 'no' })); if (wrong === q.id) setWrong(null); }} options={[{ value: 'yes', label: w.t('welcome.yes') }, { value: 'no', label: w.t('welcome.no') }]} testID={`welcome-q-${q.id}`} />
           {wrong === q.id ? <Banner tone="warning" icon="safety" message={w.t(`welcome.why.${q.id}` as WordKey)} testID="welcome-wrong" /> : null}
         </View>
       ))}
