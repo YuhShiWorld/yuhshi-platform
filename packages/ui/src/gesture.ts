@@ -72,6 +72,8 @@ function watchInput() {
     lastInput = v;
     inputListeners.forEach((l) => l());
   };
+  // A key pressed after a tap wins over the tap's late switch back.
+  const waiting = new Set<ReturnType<typeof setTimeout>>();
   document.addEventListener(
     'keydown',
     (e) => {
@@ -80,7 +82,11 @@ function watchInput() {
       // after a comment was typed, so the section no longer stood as it did before (owner, 2026-12-23). Tab and
       // Escape still count there: no on-screen keyboard sends them.
       if (writingIn(e.target) && e.key !== 'Tab' && e.key !== 'Escape') return;
-      if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) set('keyboard');
+      if (['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) {
+        waiting.forEach(clearTimeout);
+        waiting.clear();
+        set('keyboard');
+      }
     },
     true,
   );
@@ -88,7 +94,10 @@ function watchInput() {
   // the arrows go), and a change between down and up moves the button from under the finger or the mouse, so the
   // press is lost (a touch laptop or a tablet with a keyboard, after the arrow keys). A tap or a click switches just
   // after it lands; a swipe or a drag, which has no click, a moment after it ends.
-  const later = (ms: number) => () => setTimeout(() => set('pointer'), ms);
+  const later = (ms: number) => () => {
+    const t = setTimeout(() => { waiting.delete(t); set('pointer'); }, ms);
+    waiting.add(t);
+  };
   // Enter or Space on a button makes a click too (`detail` 0): that is still the keyboard, and the buttons it needs stay.
   document.addEventListener('click', (e) => { if (e.detail !== 0) later(0)(); }, true);
   document.addEventListener('pointerup', later(G.pointerSettleMs), true);

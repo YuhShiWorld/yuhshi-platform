@@ -19,4 +19,9 @@ it('Enter on a button is still the keyboard; a tap or a click is not', () => {
   fireEvent.click(k, { detail: 1 });
   act(() => void vi.runAllTimers());
   expect(k.textContent).toBe('pointer');
+  // A key just after a tap is the last thing they did.
+  fireEvent.pointerUp(k);
+  fireEvent.keyDown(k, { key: 'Tab' });
+  act(() => void vi.runAllTimers());
+  expect(k.textContent).toBe('keyboard');
 });
