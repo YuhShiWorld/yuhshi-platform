@@ -43,6 +43,8 @@ export type StageRoom = {
   mayEnter: (r: Here, me: Visit | null) => Promise<string | null>;
   /** A lesson for two: both are on stage from the start, and the app says so before anyone comes in. */
   both?: boolean;
+  /** Who can be reported or blocked from it although they never came into the room. */
+  known?: (id: string) => Promise<string[]>;
   /** The most in the room at once; none for a group that is already limited. */
   most?: number;
   /** Once, when the host opens it. */
@@ -207,7 +209,7 @@ export function stageRoom(app: FastifyInstance, ctx: AppContext, o: StageRoom) {
   /** Report the host or someone on stage; in the room, you leave it at once. `id` null: from the page, about `about`. */
   async function report(r: { userId: string; hostId: string; id: string | null; about: string }, body: Record<string, unknown> | undefined, reply: FastifyReply) {
     const target = typeof body?.target === 'string' && body.target ? body.target : r.hostId;
-    const onStage = target === r.hostId || Boolean(r.id && (await visitOf(r.id, target))?.on_stage);
+    const onStage = target === r.hostId || Boolean(r.id && ((await visitOf(r.id, target))?.on_stage || (await o.known?.(r.id))?.includes(target)));
     if (target === r.userId || !onStage) return fail(reply, 'invalid', 'Choose who you are reporting.', { field: 'target' });
     const reason = reportReason(String(body?.reason ?? ''));
     if (!reason) return fail(reply, 'invalid', 'Choose why you are reporting this.', { field: 'reason' });
@@ -245,7 +247,7 @@ export function stageRoom(app: FastifyInstance, ctx: AppContext, o: StageRoom) {
     const r = await o.at(req, reply);
     if (!r) return reply;
     const target = typeof req.body?.target === 'string' && req.body.target ? req.body.target : r.hostId;
-    const known = target === r.hostId || Boolean(await visitOf(r.id, target));
+    const known = target === r.hostId || Boolean(await visitOf(r.id, target)) || Boolean((await o.known?.(r.id))?.includes(target));
     if (target === r.userId || !known) return fail(reply, 'invalid', 'Choose who you want to block.', { field: 'target' });
     await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [r.userId, target, ctx.now().toISOString()]);
     await clearBetween(db, r.userId, target);

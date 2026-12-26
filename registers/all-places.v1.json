@@ -106,6 +106,10 @@
      "art": "yuhshi-day"
     },
     {
+     "screen": "learn.tutoring",
+     "art": "owl"
+    },
+    {
      "screen": "explore.home",
      "art": "lantern"
     },

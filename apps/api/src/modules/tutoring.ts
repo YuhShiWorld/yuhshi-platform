@@ -15,6 +15,7 @@ import { hostedTimes, isOn, isOver, overAt, stageRoom } from '../stage-room';
 import { sellTickets } from '../tickets';
 import { mutualsOf } from './calls-shared';
 import { notify } from './notifications';
+import { readLang, sayIn } from '../market/words';
 import { offPlatform, people } from './posts';
 import { tellRoomServer } from './rooms';
 import { blockedEitherWay } from './safety';
@@ -397,6 +398,23 @@ export function tutoringModule(ctx: AppContext) {
       return sendLesson(reply, r.l.id, r.m.id);
     });
 
+    // What the other person wrote, in the reader's language (rule 40); the title is a name and stays as written.
+    app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/tutoring/offers/:id/translate', async (req, reply) => {
+      const r = await offer(req, reply);
+      if (!r) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      return reply.send({ ok: true, said: r.o.about ? await sayIn(ctx, r.m.id, to, [{ kind: 'market-listings', id: r.o.id, texts: { about: r.o.about }, keep: [r.o.title], owner: r.o.tutor_id }]) : [] });
+    });
+    app.post<{ Params: { id: string }; Body: { to?: unknown } }>('/v1/tutoring/lessons/:id/translate', async (req, reply) => {
+      const r = await lesson(req, reply);
+      if (!r) return reply;
+      const to = readLang(req.body?.to);
+      if (!to) return fail(reply, 'invalid', 'Choose a language.', { field: 'to' });
+      const [words, by] = r.l.tutor_id === r.m.id ? [r.l.wish, r.l.learner_id] : [r.l.after, r.l.tutor_id];
+      return reply.send({ ok: true, said: words ? await sayIn(ctx, r.m.id, to, [{ kind: 'messages', id: r.l.id, texts: { words }, keep: [r.o.title], owner: by }]) : [] });
+    });
+
     // ---- The room, for the two of them (../stage-room.ts) ----
     const { report } = stageRoom(app, ctx, {
       base: '/v1/tutoring/lessons',
@@ -407,6 +425,10 @@ export function tutoringModule(ctx: AppContext) {
       reportKind: 'tutoring',
       roomOf,
       both: true,
+      known: async (id) => {
+        const l = await lessonOf(db, id);
+        return l ? [l.tutor_id, l.learner_id] : [];
+      },
       at: async (req, reply, hosting) => {
         const r = await lesson(req, reply, hosting);
         return r && { userId: r.m.id, ageChecked: Boolean(r.m.age_checked_at), id: r.l.id, hostId: r.l.tutor_id, title: r.o.title, minutes: r.l.minutes, starts_at: r.l.starts_at, started_at: r.l.started_at, ended_at: r.l.ended_at, cancelled_at: r.l.cancelled_at };

@@ -7,9 +7,11 @@ import { business } from '@yuhshi/registers/business';
 import { campaign } from '@yuhshi/registers/campaign';
 import { insights } from '@yuhshi/registers/insights';
 import { portfolios as P } from '@yuhshi/registers/portfolios';
+import { explore } from '@yuhshi/registers/explore';
+import { tutoring } from '@yuhshi/registers/tutoring';
 import { talent } from '@yuhshi/registers/talent';
 
-export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios';
+export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios' | 'tutoring';
 export type ServicePage = {
   title: string; lead: string;
   cards: ReadonlyArray<{ title: string; big?: string; words: string; points: readonly string[] }>;
@@ -118,6 +120,21 @@ export const services: Record<ServiceId, ServicePage> = {
       { title: 'Never here', points: ['A promise of what you could earn.', 'Places that someone paid for.', 'Unpaid work for a business.', 'How many others answered.'] },
     ],
     beside: [{ page: 'projects', label: 'Projects' }, { page: 'yuhsurvey', label: 'YuhSurvey' }, { page: 'yuhcampaign', label: 'YuhCampaign' }, { page: 'courses', label: 'YuhCourses' }, { page: 'yuhevents', label: 'YuhEvents' }],
+  },
+  tutoring: {
+    title: 'Tutoring',
+    lead: 'Lessons for two, live on YuhShi. You learn from someone who knows it, or teach what you know, at a time that suits you both.',
+    cards: [
+      { title: 'Learn', words: 'A language, maths, a dish, a song. You see when a tutor is free on your own clock, and say what you would like to learn.', points: ['Some lessons, and some first lessons, are free', 'Choose another time if yours no longer suits you'] },
+      { title: 'Teach', big: `You keep ${Math.round(creatorShares.market.learnThroughYuhshi * 100)}%`, words: `You choose what you teach, your hours and your price, free or from ${usd(tutoring.paid.minCents)} to ${usd(tutoring.paid.maxCents)} a lesson.`, points: ['Your hours stay in your own time zone', `Lessons of ${Math.min(...tutoring.minutes)} to ${Math.max(...tutoring.minutes)} minutes`] },
+      { title: 'Meet', words: 'In a room on YuhShi that only the two of you can enter.', points: ['Live captions where your device has them', 'Nothing is recorded'] },
+    ],
+    door: { to: `${APP}/home/lessons/tutoring`, label: 'Find a tutor', note: 'For adults who have checked their age.' },
+    parts: [
+      { title: 'Your money', points: ['It is held until the lesson has happened.', `You get all of it back if your tutor cancels or doesn’t come, or if you cancel at least ${explore.paid.moneyBackHoursBefore} hours before.`, 'You see the price in your own money, at the price level of your country.'] },
+      { title: 'Good to know', points: ['Tutors are people like you. YuhShi doesn’t say that someone is a qualified teacher.', 'No stars and no ranking: whoever is free soonest comes first.', 'Report and Block are always one tap away.', 'Never pay or write to a tutor outside YuhShi.'] },
+    ],
+    beside: [{ page: 'courses', label: 'YuhCourses' }, { page: 'certificates', label: 'Certificates' }, { page: 'yuhwork', label: 'Services on YuhWork' }],
   },
   portfolios: {
     title: 'Portfolios',

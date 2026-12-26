@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { requestCreate } from '../viewer-bus';
 import { openEvent } from '../event-bus';
 import { openExperience } from '../explore-bus';
+import { openTutorLesson } from '../tutoring';
 import { openCourse } from '../learn-bus';
 import { keepComing, RINGS_CLOSED, showComing } from '../push';
 import { openNote } from '../push-open';
@@ -28,6 +29,7 @@ export function openComing(nav: Navigate, url: string): void {
   const id = decodeURIComponent(raw ?? '');
   if (kind === 'event') openEvent(nav, id);
   else if (kind === 'experience') openExperience(nav, id);
+  else if (kind === 'lesson') openTutorLesson(nav, id);
   else if (kind === 'course') openCourse(nav, id);
   else if (kind === 'day') nav.open('day.home');
   // A call you said you'd make: ＋ opens on Live with the YuhGo list.

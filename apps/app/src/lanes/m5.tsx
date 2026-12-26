@@ -43,6 +43,11 @@ const ProjectOne = lazy(() => import('../screens/Projects').then((m) => ({ defau
 const Portfolio = lazy(() => import('../screens/Portfolio').then((m) => ({ default: m.Portfolio })));
 const PortfolioHome = lazy(() => import('../screens/PortfolioEdit').then((m) => ({ default: m.PortfolioHome })));
 const PieceEdit = lazy(() => import('../screens/PortfolioEdit').then((m) => ({ default: m.PieceEdit })));
+const TutoringHome = lazy(() => import('../screens/Tutoring').then((m) => ({ default: m.TutoringHome })));
+const TutorPage = lazy(() => import('../screens/Tutoring').then((m) => ({ default: m.TutorPage })));
+const TutorLesson = lazy(() => import('../screens/Tutoring').then((m) => ({ default: m.TutorLesson })));
+const OfferEdit = lazy(() => import('../screens/TutoringEdit').then((m) => ({ default: m.OfferEdit })));
+const TutorWeek = lazy(() => import('../screens/TutoringEdit').then((m) => ({ default: m.TutorWeek })));
 const Opportunities = lazy(() => import('../screens/Opportunities').then((m) => ({ default: m.Opportunities })));
 const SurveyHome = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyHome })));
 const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyOne })));
@@ -56,6 +61,11 @@ const PartnersHome = lazy(() => import('../screens/Partners').then((m) => ({ def
 export const m5: LaneScreens = {
   'dev.home': { title: 'dev.title', show: (nav) => <DevelopersHome nav={nav} /> },
   'partners.home': { title: 'partners.title', show: (nav) => <PartnersHome nav={nav} /> },
+  'learn.tutoring': { title: 'tutor.word', show: (nav) => <TutoringHome nav={nav} /> },
+  'learn.tutor': { title: 'tutor.word', show: (nav) => <TutorPage nav={nav} /> },
+  'learn.tutor-lesson': { title: 'tutor.lessonTitle', show: (nav) => <TutorLesson nav={nav} /> },
+  'learn.tutor-edit': { title: 'tutor.editTitle', show: (nav) => <OfferEdit nav={nav} /> },
+  'learn.tutor-week': { title: 'tutor.week', show: (nav) => <TutorWeek nav={nav} /> },
   'discover.shop': { title: 'shop.word', show: (nav) => <Shop nav={nav} /> },
   'discover.shop-edit': { title: 'shop.yours', show: (nav) => <ShopEdit nav={nav} /> },
   'ads.home': { title: 'ads.title', show: (nav) => <Ads nav={nav} /> },

@@ -2,7 +2,7 @@ import register from '../../../registers/shops.v1.json';
 
 /** The rules of a shop (registers/shops.v1.json): one page with everything one person offers. */
 export const shops = register;
-export type ShopSection = 'market' | 'app' | 'work' | 'course' | 'experience' | 'event';
+export type ShopSection = 'market' | 'app' | 'work' | 'course' | 'lessons' | 'experience' | 'event';
 export const SHOP_SECTIONS = register.sections as ShopSection[];
 export type ShopReason = 'misleading' | 'contact' | 'not-theirs' | 'unkind' | 'unclear';
 export type ShopDraft = { name: string; line: string; about: string };
