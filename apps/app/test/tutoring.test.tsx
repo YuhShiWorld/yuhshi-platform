@@ -1,6 +1,8 @@
 /** Tutoring in the app: a free time is chosen and booked, a paid one goes to the checkout, and a tutor says when they are free. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { words, type WordKey } from '@yuhshi/i18n';
+import { SHOP_SECTIONS } from '@yuhshi/registers/shops';
 import { App } from '../src/App';
 import '../src/lanes/m5';
 import { byDay, openTutor, openTutorLesson } from '../src/tutoring';
@@ -59,6 +61,9 @@ describe('tutoring', () => {
     fireEvent.click(screen.getByTestId('week-weekdays'));
     fireEvent.click(await screen.findByTestId('week-save'));
     await waitFor(() => expect(asked.find((a) => a.key === 'PUT /v1/tutoring/week')?.body).toEqual({ zone: 'Africa/Nairobi', paused: false, week: [1, 2, 3, 4, 5].map((day) => ({ day, from: '09:00', to: '12:00' })) }));
+  });
+  it('has words for every part of a shop, lessons among them', () => {
+    for (const lang of ['en', 'ar']) for (const k of SHOP_SECTIONS) expect(words(lang).t(`shop.in.${k}` as WordKey)).toBeTruthy();
   });
   it('puts times under the day they are on here', () => {
     expect([...byDay([T1, '2027-01-06T12:00:00.000Z', '2027-01-08T12:00:00.000Z']).values()].map((x) => x.length)).toEqual([2, 1]);

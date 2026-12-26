@@ -557,6 +557,8 @@ def shop(st, method, path):
         return 200, {'ok': True, 'items': [] if bare else [{**s, 'person': own} for s in m3.SERVICES[:3]], 'more': True, 'yours': False, 'offers': False}
     if who == '/v1/learn/courses':
         return 200, {'ok': True, 'courses': [] if bare else [{**m4.course(True), 'teacher': own}]}
+    if who == '/v1/tutoring/offers':
+        return 200, {'ok': True, 'offers': [] if bare else [tut.offer(freeNow=False, tutor=own)]}
     if who == '/v1/explore/experiences':
         return 200, {'ok': True, 'experiences': [] if bare else [m4.experience(host=own, priceCents=1200)]}
     if who == '/v1/events':

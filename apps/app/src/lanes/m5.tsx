@@ -62,7 +62,7 @@ export const m5: LaneScreens = {
   'dev.home': { title: 'dev.title', show: (nav) => <DevelopersHome nav={nav} /> },
   'partners.home': { title: 'partners.title', show: (nav) => <PartnersHome nav={nav} /> },
   'learn.tutoring': { title: 'tutor.word', show: (nav) => <TutoringHome nav={nav} /> },
-  'learn.tutor': { title: 'tutor.word', show: (nav) => <TutorPage nav={nav} /> },
+  'learn.tutor': { title: 'tutor.pageTitle', show: (nav) => <TutorPage nav={nav} /> },
   'learn.tutor-lesson': { title: 'tutor.lessonTitle', show: (nav) => <TutorLesson nav={nav} /> },
   'learn.tutor-edit': { title: 'tutor.editTitle', show: (nav) => <OfferEdit nav={nav} /> },
   'learn.tutor-week': { title: 'tutor.week', show: (nav) => <TutorWeek nav={nav} /> },
