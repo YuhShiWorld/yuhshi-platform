@@ -91,9 +91,14 @@ def prepare(page, setup):
             tid('go-full').click()
             tid('go-actions').wait_for()
         if n == 'look':
+            # WebKit has no camera on the check machines, and YuhShi saying so (rightly) ends the hold: a drawn one for this step.
+            page.evaluate("""() => { navigator.mediaDevices.getUserMedia = async () => {
+              const c = document.createElement('canvas'); c.width = 360; c.height = 450;
+              const x = c.getContext('2d'); const draw = () => { x.fillStyle = '#1FA69A'; x.fillRect(0, 0, 360, 450); }; draw(); setInterval(draw, 100);
+              return c.captureStream(10); }; }""")
             tid('go-look').hover()
             page.mouse.down()
-            tid('go-myself').wait_for()
+            tid('go-myself-picture').wait_for()
         if n == 'second':
             tid('go-answer').click()
             tid('now-call').wait_for(timeout=10000)
