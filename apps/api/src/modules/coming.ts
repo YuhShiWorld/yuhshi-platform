@@ -33,7 +33,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
   if (!u) return [];
   const until = new Date(now.getTime() + N.coming.days * DAY).toISOString();
   const from = now.toISOString();
-  const [settings, events, sessions, classes, days, asked, backs] = await Promise.all([
+  const [settings, events, sessions, classes, days, asked, backs, lessons] = await Promise.all([
     db.query<{ target_kind: string; target_id: string; setting: KeepUpSetting }>("SELECT target_kind, target_id, setting FROM keep_up_settings WHERE user_id = $1 AND target_kind IN ('event', 'course')", [userId]),
     db.query<{ id: string; host_id: string; starts_at: string | Date; paid: boolean }>(`SELECT e.id, e.host_id, e.starts_at, p.paid FROM yuh_event_people p JOIN yuh_events e ON e.id = p.event_id WHERE p.user_id = $1 AND p.going_at IS NOT NULL AND p.removed_at IS NULL AND e.cancelled_at IS NULL AND e.started_at IS NULL AND e.ended_at IS NULL AND e.starts_at > $2 AND e.starts_at <= $3 AND e.host_id <> $1 AND ${NOT_BLOCKED('e.host_id')}`, [userId, from, until]),
     db.query<{ id: string; experience_id: string; host_id: string; starts_at: string | Date; paid: boolean }>(`SELECT s.id, s.experience_id, x.host_id, s.starts_at, p.paid FROM explore_people p JOIN explore_sessions s ON s.id = p.session_id JOIN explore_experiences x ON x.id = s.experience_id WHERE p.user_id = $1 AND p.booked_at IS NOT NULL AND p.removed_at IS NULL AND s.cancelled_at IS NULL AND s.started_at IS NULL AND s.starts_at > $2 AND s.starts_at <= $3 AND x.host_id <> $1 AND ${NOT_BLOCKED('x.host_id')}`, [userId, from, until]),
@@ -42,6 +42,8 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     // "Remind me in 1 hour". A Live may be over by then, so only YuhShi itself can say it.
     db.query<{ id: string; kind: string; subject: string; actor_id: string | null; link: Link; remind_at: string | Date }>("SELECT id, kind, subject, actor_id, link, remind_at FROM notifications WHERE user_id = $1 AND remind_at > $2 AND kind NOT LIKE '%-live'", [userId, from]),
     db.query<{ call_id: string; with_id: string; at: string | Date }>(`SELECT call_id, with_id, at FROM call_backs WHERE user_id = $1 AND told_at IS NULL AND at > $2 AND ${NOT_BLOCKED('with_id')}`, [userId, from]),
+    // Lessons with a tutor, for both of them.
+    db.query<{ id: string; other: string; starts_at: string | Date; paid: boolean }>(`SELECT id, other, starts_at, paid FROM (SELECT id, CASE WHEN tutor_id = $1 THEN learner_id ELSE tutor_id END AS other, starts_at, order_id IS NOT NULL AS paid FROM tutor_lessons WHERE (tutor_id = $1 OR learner_id = $1) AND booked_at IS NOT NULL AND cancelled_at IS NULL AND started_at IS NULL AND starts_at > $2 AND starts_at <= $3) l WHERE ${NOT_BLOCKED('l.other')}`, [userId, from, until]),
   ]);
   const chosen = (kind: string, id: string) => settings.find((s) => s.target_kind === kind && s.target_id === id)?.setting;
   const rings = (s: KeepUpSetting, what: string) => deliveryFor(s, what, { now, quietHours: false, teen: false }) === 'now';
@@ -57,6 +59,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
     }
   }
   for (const x of sessions) for (const m of before) due.push({ kind: 'explore-reminder', subject: x.id, at: ms(x.starts_at) - m * MIN, starts: ms(x.starts_at), host: x.host_id, paid: x.paid, link: { experienceId: x.experience_id }, open: { experience: x.experience_id } });
+  for (const l of lessons) for (const m of before) due.push({ kind: 'tutoring-reminder', subject: l.id, at: ms(l.starts_at) - m * MIN, starts: ms(l.starts_at), host: l.other, paid: l.paid, link: {}, open: { lesson: l.id } });
   for (const k of classes) {
     const s = chosen('course', k.course_id);
     if (s && (!rings(s, 'live-classes') || !s.where.includes('phone'))) continue;

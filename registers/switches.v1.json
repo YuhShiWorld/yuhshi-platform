@@ -208,12 +208,16 @@
   {
    "id": "yuhlearn",
    "name": "YuhLearn",
-   "what": "Making, joining and buying YuhCourses, and certificates. Off: people keep the YuhCourses and certificates they have.",
+   "what": "Making, joining and buying YuhCourses, lessons with a tutor, and certificates. Off: people keep the YuhCourses and certificates they have, and booked lessons happen.",
    "places": true,
    "on": true,
    "screens": [
     "learn.course",
     "learn.course-edit",
+    "learn.tutoring",
+    "learn.tutor",
+    "learn.tutor-edit",
+    "learn.tutor-week",
     "profile.certificates"
    ],
    "stops": [
@@ -221,10 +225,13 @@
     "POST /v1/learn/courses/:id/open",
     "POST /v1/learn/courses/:id/join",
     "POST /v1/learn/courses/:id/classes",
+    "POST /v1/tutoring/offers",
+    "POST /v1/tutoring/offers/:id/lessons",
     "POST /v1/certificates"
    ],
    "kinds": [
     "course",
+    "ticket:tls_",
     "certificate"
    ]
   },

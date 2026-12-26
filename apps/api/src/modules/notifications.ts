@@ -41,6 +41,7 @@ async function eventKind(db: Db, kind: string, eventId: string, now: Date): Prom
 async function paidPlace(db: Db, userId: string, kind: string, subject: string, link?: Link): Promise<boolean> {
   if (link?.eventId && kind.startsWith('event-')) return (await db.query('SELECT 1 FROM yuh_event_people WHERE event_id = $1 AND user_id = $2 AND paid', [link.eventId, userId])).length > 0;
   if (kind.startsWith('explore-')) return (await db.query('SELECT 1 FROM explore_people WHERE session_id = $1 AND user_id = $2 AND paid', [subject, userId])).length > 0;
+  if (kind.startsWith('tutoring-')) return (await db.query('SELECT 1 FROM tutor_lessons WHERE id = $1 AND (learner_id = $2 OR tutor_id = $2) AND order_id IS NOT NULL', [subject, userId])).length > 0;
   return kind.startsWith('class-') && (await db.query('SELECT 1 FROM learn_classes k JOIN learn_enrolments e ON e.course_id = k.course_id WHERE k.id = $1 AND e.user_id = $2 AND e.order_id IS NOT NULL', [subject, userId])).length > 0;
 }
 

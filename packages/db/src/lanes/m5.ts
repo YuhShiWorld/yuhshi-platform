@@ -1549,4 +1549,72 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    id: 'm5_032_tutoring',
+    sql: `
+      -- Tutoring: one-to-one lessons at the times a tutor is free (registers/tutoring.v1.json).
+      CREATE TABLE tutor_weeks (
+        user_id    text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        zone       text        NOT NULL,
+        week       jsonb       NOT NULL DEFAULT '[]',
+        -- A break: nothing new can be booked; what was agreed goes on.
+        paused     boolean     NOT NULL DEFAULT false,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE TABLE tutor_offers (
+        id          text        PRIMARY KEY,
+        tutor_id    text        NOT NULL REFERENCES users (id),
+        title       text        NOT NULL,
+        about       text        NOT NULL DEFAULT '',
+        subject     text        NOT NULL,
+        level       text        NOT NULL,
+        teaches     text,
+        speaks      text[]      NOT NULL,
+        minutes     integer     NOT NULL,
+        price_cents integer,
+        first_free  boolean     NOT NULL DEFAULT false,
+        audience    text        NOT NULL CHECK (audience IN ('keep-ups', 'public')),
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL,
+        closed_at   timestamptz
+      );
+      CREATE INDEX tutor_offers_tutor ON tutor_offers (tutor_id) WHERE closed_at IS NULL;
+      CREATE INDEX tutor_offers_subject ON tutor_offers (subject) WHERE closed_at IS NULL;
+      CREATE TABLE tutor_lessons (
+        id           text        PRIMARY KEY,
+        offer_id     text        NOT NULL REFERENCES tutor_offers (id),
+        tutor_id     text        NOT NULL REFERENCES users (id),
+        learner_id   text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        minutes      integer     NOT NULL,
+        starts_at    timestamptz NOT NULL,
+        wish         text        NOT NULL DEFAULT '',
+        after        text,
+        -- Kept for the learner while they pay; booked once it is theirs.
+        held_until   timestamptz,
+        booked_at    timestamptz,
+        order_id     text,
+        back_until   timestamptz,
+        reminded     text[]      NOT NULL DEFAULT '{}',
+        started_at   timestamptz,
+        ended_at     timestamptz,
+        cancelled_at timestamptz,
+        cancelled_by text        CHECK (cancelled_by IN ('tutor', 'learner', 'yuhshi')),
+        created_at   timestamptz NOT NULL
+      );
+      CREATE INDEX tutor_lessons_tutor ON tutor_lessons (tutor_id, starts_at);
+      CREATE INDEX tutor_lessons_learner ON tutor_lessons (learner_id, starts_at);
+      CREATE INDEX tutor_lessons_order ON tutor_lessons (order_id) WHERE order_id IS NOT NULL;
+      CREATE TABLE tutor_lesson_people (
+        lesson_id  text        NOT NULL REFERENCES tutor_lessons (id) ON DELETE CASCADE,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        joined_at  timestamptz,
+        left_at    timestamptz,
+        on_stage   boolean     NOT NULL DEFAULT false,
+        invited_at timestamptz,
+        hand_at    timestamptz,
+        removed_at timestamptz,
+        PRIMARY KEY (lesson_id, user_id)
+      );
+    `,
+  },
 ];

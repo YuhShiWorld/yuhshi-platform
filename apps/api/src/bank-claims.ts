@@ -160,6 +160,7 @@ async function undo(tx: Db, o: ClaimedOrder, now: Date): Promise<boolean> {
     await tx.query("UPDATE pay_seller_credits SET status = 'back' WHERE order_id = $1 AND status IN ('ready', 'asked-back')", [o.id]);
     // The order beside it goes the way of every order whose money went back (market/orders.ts sweepOrders).
     await tx.query("UPDATE market_orders SET money = 'refund', review_until = NULL, fix_by = NULL, updated_at = $2 WHERE payment_ref = $1 AND money NOT IN ('refund', 'refunded')", [o.id, at]);
+    await tx.query("UPDATE tutor_lessons SET cancelled_at = $2, cancelled_by = 'yuhshi' WHERE started_at IS NULL AND cancelled_at IS NULL AND order_id IN (SELECT id FROM market_orders WHERE payment_ref = $1)", [o.id, at]);
     await tx.query('UPDATE explore_people SET booked_at = NULL, paid = false, order_id = NULL, back_until = NULL WHERE order_id IN (SELECT id FROM market_orders WHERE payment_ref = $1) AND session_id IN (SELECT id FROM explore_sessions WHERE started_at IS NULL)', [o.id]);
     await tx.query('UPDATE yuh_event_people SET going_at = NULL, paid = false, order_id = NULL, back_until = NULL WHERE order_id IN (SELECT id FROM market_orders WHERE payment_ref = $1) AND event_id IN (SELECT id FROM yuh_events WHERE started_at IS NULL)', [o.id]);
   }

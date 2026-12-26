@@ -117,6 +117,7 @@ export const plans: Record<string, Plan> = {
   dev_accounts: special('user_id', 'Their own ends with its keys, and unused money goes back (dropDev). A business’s stays with the business.'), dev_keys: none('Only fingerprints; they end with the account.', ['made_by']), dev_money: money('user_id', 'at'), dev_days: none('Totals of an account.'), dev_decisions: none('What staff decided about a developer account.', ['by_id']),
   // Shops (M5).
   company_pages: none('YuhShi’s own open roles and news, by staff.', ['sent_by']), company_page_steps: none('Staff steps.', ['by_id']),
+  tutor_weeks: del('user_id'), tutor_offers: special('tutor_id', 'Closed and unnamed where someone had a lesson; otherwise deleted.'), tutor_lessons: del('learner_id', { others: ['tutor_id'] }), tutor_lesson_people: del('user_id'),
   portfolios: del('user_id'), portfolio_pieces: del('user_id'), portfolio_pictures: del('user_id', { files: ['storage_key'] }), portfolio_decisions: none('What staff decided about a portfolio.', ['by_id']),
   shops: del('user_id'), shop_decisions: none('What staff decided about a shop’s words.', ['by_id']),
   // YuhAds (M5).
