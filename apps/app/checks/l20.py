@@ -2038,7 +2038,7 @@ def run():
                     page.wait_for_timeout(400)
                 if setup in ('languages', 'languages-add'):
                     open_menu(page, 'yuhshi-meet')
-                    page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
+                    page.get_by_test_id('yuhshi-meet-shared-language').click()  # by its id: the list is A-Z in each language
                     page.wait_for_timeout(300)
                     page.get_by_test_id('languages').scroll_into_view_if_needed()
                 if setup in ('country-page', 'territory-page'):
