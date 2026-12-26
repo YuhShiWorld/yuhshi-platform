@@ -669,6 +669,10 @@
   {
    "id": "world-days",
    "rule": "Days the world shares (`registers/world-days.v1.json`): a country's opening is celebrated for a week from the day in `opening.opened`, added in the same change that opens it, and everyone who lives there is told once. A city twin day is made by one person from YuhShi and approved by another. Which of the two cities someone knows is their own word, shown to nobody; YuhShi never asks where someone is. No ranking, no numbers, never sold or sponsored."
+  },
+  {
+   "id": "screen-help",
+   "rule": "What's this? and Listen to this screen (`registers/screen-help.v1.json`): every screen of the app says in a sentence or two what it is for, itself or through the nearest screen above it (`helpOf`), so a new screen without words is refused by a test. It opens from the first row of Search, the button at the top on wide screens and ? on a keyboard, never by itself. Listening reads what is on the screen with the device's own voice (`read-aloud.ts`), sends nothing, never reads a hidden detail or a box, and stops when the person leaves, plays a video or takes a call."
   }
  ]
 }

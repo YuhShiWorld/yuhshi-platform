@@ -134,6 +134,7 @@ export function TopBar({
   onQuickHide,
   onSearch,
   onNotifications,
+  onAbout,
   crumbs,
   titleHidden = false,
 }: {
@@ -147,6 +148,8 @@ export function TopBar({
   onSearch?: (() => void) | undefined;
   /** The bell (owner, 2026-12-09): a dot when something is new, never a number. */
   onNotifications?: (() => void) | undefined;
+  /** What's this? on wide screens; on phones it is the first row of Search (rule "screen-help"). */
+  onAbout?: (() => void) | undefined;
   crumbs?: Crumb[] | undefined;
 }) {
   const unread = useUnread();
@@ -188,10 +191,13 @@ export function TopBar({
               {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
             </View>
           </View>
-          <View style={{ paddingBottom: space.sm }}>
-            <Text variant="heading.card" testID="screen-title" style={titleLook}>
+          <View style={{ paddingBottom: space.sm, flexDirection: 'row', alignItems: 'center' }}>
+            <Text variant="heading.card" testID="screen-title" style={[titleLook, { flex: 1, minWidth: 0 }]}>
               {title}
             </Text>
+            {/* Search has no room here, and with it What's this? and Listen to this screen: large text needs them most. */}
+            {/* The longest Yuh names (YuhDiscoveries) need the whole row. */}
+            {onAbout && !title.split(/\s/).some((x) => x.length > 12) ? <IconButton icon="idea" accessibilityLabel={w.t('help.what')} onPress={onAbout} testID="open-about" /> : null}
           </View>
         </View>
       ) : (
@@ -206,6 +212,7 @@ export function TopBar({
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: gap, flexShrink: 0 }}>
             {/* Narrow phones keep room for the title: the bell gives way there, and the Profile dot and row stay. */}
+            {onAbout && wide ? <IconButton icon="idea" accessibilityLabel={w.t('help.what')} onPress={onAbout} testID="open-about" /> : null}
             {onNotifications && roomForBell ? <Bell unread={unread > 0} onPress={onNotifications} /> : null}
             {onSearch ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
             {onSync ? <SyncPill onPress={onSync} /> : null}

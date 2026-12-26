@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { parts, space } from '@yuhshi/tokens';
-import { KeyboardGroup, Row, Text, TextField, useTheme, KeyboardScroll, useInputKind } from '@yuhshi/ui';
+import { KeyboardGroup, Row, Text, TextField, useTheme, KeyboardScroll, useInputKind, writingIn } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { jumpTargets } from '../nav';
 import { countries } from '@yuhshi/registers';
@@ -13,7 +13,7 @@ import { openAssist } from '../assist';
 import { askHardToFind } from '../hard-to-find';
 import { useFound } from '../search';
 import { AllPlaces } from './AllPlaces';
-import { CONTENT_MAX, HomeBar, Padded, TopBar } from './Chrome';
+import { CONTENT_MAX, HomeBar, Padded, Section, TopBar } from './Chrome';
 import { SearchResults } from './SearchResults';
 
 /**
@@ -22,24 +22,24 @@ import { SearchResults } from './SearchResults';
  * of videos from there. Esc closes it and never counts toward Quick hide. People, videos and apps come from the server
  * (`SearchResults`; blocked people never show, and finding someone never opens a message).
  */
-export function useJumpKeys(open: () => void) {
+export function useJumpKeys(open: () => void, about?: () => void) {
   useEffect(() => {
     if (RNPlatform.OS !== 'web' || typeof document === 'undefined') return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         open();
-      }
+      } else if (about && e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !writingIn(e.target) && !document.querySelector('[aria-modal="true"], video')) about();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, about]);
 }
 
 /** Other words people use for a screen (owner 2026-12-03: someone typing "dark" finds Appearance). */
 const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display', 'tab.discover': 'jump.also.vids' };
 
-export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<string, WordKey>; onGo: (id: string) => void; onCountry: (code: string) => void; onClose: () => void }) {
+export function JumpTo({ titles, onGo, onCountry, onClose, about, onAbout }: { /** The screen Search was opened from, by its name. */ about?: string | undefined; onAbout?: (() => void) | undefined; titles: Record<string, WordKey>; onGo: (id: string) => void; onCountry: (code: string) => void; onClose: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
@@ -143,6 +143,7 @@ export function JumpTo({ titles, onGo, onCountry, onClose }: { titles: Record<st
             ))}
           </View>
         ) : null}
+        {!typed && about && onAbout ? <Section><Row icon="idea" title={w.t('help.row', { screen: about })} onPress={onAbout} testID="jump-about" /></Section> : null}
         {/* All of YuhShi, until someone types (owner, 2026-12-23). */}
         {typed ? null : <AllPlaces titles={titles} onGo={onGo} />}
         {typed && found.length ? <Padded>
