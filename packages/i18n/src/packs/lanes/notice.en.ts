@@ -422,7 +422,7 @@ export const noticeEn = {
   'try.use': "Use these choices",
   'try.comes': "These would have come as alerts",
   'try.noneComes': "None. Everything would have waited in Notifications.",
-  'try.waits': "These would have waited in Notifications",
+  'try.waits': "These would have waited in your list",
   'try.why.fewer': "Fewer like this",
   'try.why.quiet': "Quiet hours",
   'try.why.mode': "Not in what may alert you",

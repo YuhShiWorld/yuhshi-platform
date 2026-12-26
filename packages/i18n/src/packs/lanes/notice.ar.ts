@@ -420,7 +420,7 @@ export const noticeAr: Record<keyof typeof noticeEn, string> = {
   'try.use': "استخدم هذه الاختيارات",
   'try.comes': "هذه كانت ستصل كتنبيهات",
   'try.noneComes': "لا شيء. كل شيء كان سينتظر في الإشعارات.",
-  'try.waits': "هذه كانت ستنتظر في الإشعارات",
+  'try.waits': "هذه كانت ستنتظر في قائمتك",
   'try.why.fewer': "أقل من هذا",
   'try.why.quiet': "ساعات الهدوء",
   'try.why.mode': "ليس ضمن ما قد ينبهك",
