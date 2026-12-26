@@ -1614,6 +1614,7 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
         hand_at    timestamptz,
         removed_at timestamptz,
         PRIMARY KEY (lesson_id, user_id)
+      );
     `,
   },
   {
