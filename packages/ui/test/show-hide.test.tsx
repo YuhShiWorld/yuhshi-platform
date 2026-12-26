@@ -48,4 +48,10 @@ describe('the eye', () => {
     fireEvent.click(screen.getByTestId('c-eye'));
     for (const v of ['AB12', 'C3', 'D4']) expect(screen.getByText(v)).toBeTruthy();
   });
+  it('a code with dashes keeps each group whole, and is the same code when copied by hand', () => {
+    render(<ThemeProvider><HiddenDetails what="Codes" groups={[{ values: ['KQ7MP-4XN2R-3CVJD'], testID: 'v' }]} testID="c" /></ThemeProvider>);
+    fireEvent.click(screen.getByTestId('c-eye'));
+    expect(screen.getByTestId('v').textContent).toBe('KQ7MP-4XN2R-3CVJD');
+    expect([...screen.getByTestId('v').children].map((e) => e.textContent)).toEqual(['KQ7MP-', '4XN2R-', '3CVJD']);
+  });
 });
