@@ -33,6 +33,7 @@ import { openChat } from '../chat';
 import { openCase } from '../support';
 import { openThing, thingName, type Thing } from '../things';
 import { openExperience } from '../explore-bus';
+import { openTutorLesson } from '../tutoring';
 import { openOrder } from '../market';
 import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
@@ -42,13 +43,14 @@ import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openDiscussion, openSpace } from './Spaces';
 import { openKin } from './Kin';
+import { troubleKey, TroubleSheet } from '../components/TroubleSheet';
 import { requestCreate, requestWatch } from '../viewer-bus';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
-export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; link: { chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
+export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; /** What waits because of one cause. */ held?: Note[]; link: { part?: string; back?: string; needs?: boolean; chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -62,6 +64,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
   const [more, setMore] = useState<Note | null>(null);
   // A business's answer to a question asked from its ad (YuhAds, Ask the business).
   const [answer, setAnswer] = useState<string | null>(null);
+  // A part of YuhShi that isn't working, with what waits because of it (NOTICE 96).
+  const [trouble, setTrouble] = useState<Note | null>(null);
   // One group of what came while you were away.
   const [group, setGroup] = useState<NoticeGroup | null>(null);
   const known = useRef<number | null>(null);
@@ -118,12 +122,17 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
     // A new sign-in or a recovery: where that device can be signed out.
     else if (n.kind === 'new-sign-in' || n.kind === 'account-recovered') nav.open('settings.security');
-    else if (n.kind === 'capsule-open' || n.kind === 'turn' || (n.kind as string) === 'turn-asked') nav.open('world.yuhshi');
+    else if (n.kind === 'country-open') nav.open('world.days');
+    else if (n.kind === 'quilt-finished') nav.open('discover.quilt');
+    else if (n.kind === 'welcome-ask' || n.kind === 'welcome-answered') nav.open('world.welcome');
+    else if (n.kind === 'capsule-open' || n.kind === 'welcomed' || n.kind === 'welcome-thanks' || n.kind === 'turn' || (n.kind as string) === 'turn-asked') nav.open('world.yuhshi');
+    else if (n.kind === 'service-trouble') setTrouble(n);
     else if (n.kind === 'stamp') nav.open('world.passport');
     // Your Fusion Card: a word waits for your yes, or yours was agreed to.
     else if (n.kind === 'card-asked' || n.kind === 'card-agreed') openMoment(nav, n.subject ?? '');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
+    else if (n.kind.startsWith('tutoring-')) openTutorLesson(nav, n.subject);
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
@@ -181,6 +190,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
+    else if (n.kind === 'portfolio-answered') nav.open('profile.portfolio');
     else if (n.kind.startsWith('dev-')) nav.open('dev.home');
     else if (n.kind === 'partner-answered' || n.kind === 'partner-share') nav.open('partners.home');
     // Your YuhFeedback moved on (B26): your own list in Settings.
@@ -262,7 +272,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
             const many = MANY[n.kind];
             // A mention in a video's own words says so ("mentioned you in a video"), not "in a comment".
             const inVideo = n.kind === 'mention' && !n.link.commentId;
-            const title = n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : n.kind === 'keep-up-thing' && n.link.thing ? w.t(n.link.live ? 'notice.thingLive' : 'notifications.keep-up-thing', { name: thingName(w, n.link.thing) }) : n.kind === 'pub-live' && n.link.country ? w.t('notice.liveFrom', { name, place: w.country(n.link.country) }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
+            const title = n.kind === 'service-trouble' ? w.t(troubleKey(n)) : n.several ? w.t('notice.severalLive') : inVideo ? w.t('notifications.mentionVideo', { name }) : n.others && many ? w.tn(many, n.others, { name }) : n.kind === 'keep-up-thing' && n.link.thing ? w.t(n.link.live ? 'notice.thingLive' : 'notifications.keep-up-thing', { name: thingName(w, n.link.thing) }) : n.kind === 'pub-live' && n.link.country ? w.t('notice.liveFrom', { name, place: w.country(n.link.country) }) : w.t(`notifications.${n.kind}` as WordKey, { name, country: n.link.country ? w.country(n.link.country) : '' });
             const when = w.date(n.at, { dateStyle: 'medium', timeStyle: 'short' });
             return (
               <View key={n.id} style={{ flexDirection: 'row', alignItems: 'stretch' }}>
@@ -293,6 +303,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
       {thread ? (
         <CommentsSheet videoId={thread} owner={false} onClose={() => { setThread(null); void load(); }} testID="notifications-thread" />
       ) : null}
+      {trouble ? <TroubleSheet note={trouble} titleOf={(n) => w.t(`notifications.${n.kind}` as WordKey, { name: nameOf(n), country: '' } as never)} onOpen={(n) => { setTrouble(null); go(n); }} onClose={() => setTrouble(null)} /> : null}
       <AskAnswer id={answer} onClose={() => setAnswer(null)} />
     </Page>
   );

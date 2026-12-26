@@ -16,7 +16,7 @@ const GROUP_OF = new Map(NOTICE_GROUPS.flatMap((g) => register.groups[g].kinds.m
 /** Anything new starts quiet and private: a kind nobody has answered for is a calm one of your own things. */
 export const groupOf = (kind: string): NoticeGroup => GROUP_OF.get(kind) ?? 'own';
 export const hasGroup = (kind: string): boolean => GROUP_OF.has(kind);
-export const levelOf = (kind: string): NoticeLevel => register.groups[groupOf(kind)].level as NoticeLevel;
+export const levelOf = (kind: string): NoticeLevel => ((register.levelOf as Record<string, string>)[kind] ?? register.groups[groupOf(kind)].level) as NoticeLevel;
 /** Money, safety and YuhSupport never say more than "Something new in YuhShi" outside YuhShi. */
 export const hiddenOutside = (kind: string): boolean => register.groups[groupOf(kind)].lock === 'hidden';
 export const throughQuiet = (kind: string): boolean => register.quietThrough.kinds.includes(kind);
@@ -85,7 +85,7 @@ export function fits(d: DeviceFacts): 'full' | 'lite' {
 export const mayOfferInstall = (o: { usefulVisits: number; installed: boolean; able: boolean; teen: boolean; said?: { at: number; times: number } | undefined; now: number }): boolean => o.able && !o.installed && !o.teen && o.usefulVisits >= register.install.usefulVisits && mayAskAgain(o.said, o.now);
 
 // Coming dates that ring without internet.
-export interface Coming { id: string; kind: string; subject: string; /** When it rings. */ at: string; /** When the thing itself starts. */ starts?: string; title: string; open: { call?: boolean; event?: string; experience?: string; course?: string; day?: true; note?: string } }
+export interface Coming { id: string; kind: string; subject: string; /** When it rings. */ at: string; /** When the thing itself starts. */ starts?: string; title: string; open: { call?: boolean; event?: string; experience?: string; course?: string; /** A lesson with a tutor. */ lesson?: string; day?: true; note?: string } }
 /** What a device says it keeps, so the same reminder isn't sent to it as well. */
 export const holdKey = (c: Pick<Coming, 'kind' | 'subject' | 'at'>): string => `${c.kind}|${c.subject}|${Math.round(Date.parse(c.at) / 60_000)}`;
 export function holds(kept: unknown, n: { kind: string; subject: string; at: number }): boolean {
@@ -152,3 +152,9 @@ export function fixFor(ua: string, touchPoints = 0): { blocked: BlockedWay; notS
   return { blocked: /Macintosh/.test(ua) && /Safari\//.test(ua) ? 'safari' : 'other', notSeen };
 }
 export const fixPictures = (kind: 'blocked' | 'notSeen', way: BlockedWay | NotSeenWay): FixPicture[] => (register.health[kind] as Record<string, string[]>)[way] as FixPicture[];
+
+// One cause, one line.
+export type CausePart = keyof typeof register.cause.of;
+export const CAUSE_PARTS = Object.keys(register.cause.of) as CausePart[];
+/** The part of YuhShi that a notice of this kind can't do without. */
+export const causeOf = (kind: string): CausePart | null => CAUSE_PARTS.find((p) => (register.cause.of[p] as string[]).includes(kind)) ?? null;

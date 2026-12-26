@@ -140,7 +140,7 @@ export function MarketHome({ nav }: { nav: Navigate }) {
                 {/* One ad after the first item, or a search ad above what was found (YuhAds, registers/ads.v1.json). */}
                 {found.items.map((c, i) => [
                   <MarketCardView key={c.id} card={c} width={cell || undefined} onPress={() => setOpen(c.id)} />,
-                  i === 0 && !q.trim() ? <AdSlot key="ad" nav={nav} place="market" topic={tab === 'all' ? null : tab} width={cell || undefined} /> : null,
+                  i === 0 && !q.trim() ? <AdSlot key="ad" nav={nav} place="market" topic={tab === 'all' ? null : tab} near={c.title} width={cell || undefined} /> : null,
                 ])}
               </View>
               {found.more ? (

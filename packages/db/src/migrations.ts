@@ -2169,6 +2169,96 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX exchanges_sealed ON exchanges (opens_at) WHERE status = 'sealed';
     `,
   },
+  {
+    id: 'm_008_welcome_circle',
+    sql: `
+      -- Welcome Circle (registers/welcome-circle.v1.json): volunteers who welcome new people with a first YuhShi.
+      CREATE TABLE welcomers (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        state       text        NOT NULL,
+        note        text,
+        reason      text,
+        asked_at    timestamptz NOT NULL,
+        decided_at  timestamptz,
+        cleared_at  timestamptz,
+        told_at     timestamptz
+      );
+      CREATE TABLE welcomer_steps (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        staff_id    text        NOT NULL REFERENCES users (id),
+        step        text        NOT NULL,
+        reason      text,
+        at          timestamptz NOT NULL
+      );
+      ALTER TABLE exchanges ADD COLUMN welcome boolean NOT NULL DEFAULT false;
+      ALTER TABLE exchanges ADD COLUMN welcome_thanked_at timestamptz;
+    `,
+  },
+  {
+    id: 'm_009_quilt',
+    sql: `
+      -- World quilt (registers/quilt.v1.json): finished missions fill one shared picture, a patch each.
+      CREATE TABLE quilts (
+        number      integer     PRIMARY KEY,
+        began_at    timestamptz NOT NULL,
+        finished_at timestamptz
+      );
+      CREATE TABLE quilt_patches (
+        quilt       integer     NOT NULL REFERENCES quilts (number),
+        place       integer     NOT NULL,
+        user_id     text        REFERENCES users (id),
+        video_id    text        REFERENCES video_posts (id) ON DELETE SET NULL,
+        mission     text        NOT NULL,
+        hue         integer     NOT NULL,
+        added_at    timestamptz NOT NULL,
+        PRIMARY KEY (quilt, place)
+      );
+      CREATE UNIQUE INDEX quilt_patches_mine ON quilt_patches (quilt, user_id, mission);
+      CREATE UNIQUE INDEX quilt_patches_video ON quilt_patches (video_id);
+    `,
+  },
+  {
+    id: 'm_010_voices',
+    sql: `
+      -- One word, fifty voices (registers/voices.v1.json): one word in up to fifty languages, played from the videos themselves.
+      CREATE TABLE voice_clips (
+        word        text        NOT NULL,
+        lang        text        NOT NULL,
+        video_id    text        NOT NULL UNIQUE REFERENCES video_posts (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id),
+        added_at    timestamptz NOT NULL,
+        PRIMARY KEY (word, lang)
+      );
+    `,
+  },
+  {
+    id: 'm_011_world_days',
+    sql: `
+      -- Days the world shares (registers/world-days.v1.json): two cities paired for a day, and who heard that their country opened.
+      CREATE TABLE twin_days (
+        id          text        PRIMARY KEY,
+        a_city      text        NOT NULL,
+        a_country   text        NOT NULL,
+        b_city      text        NOT NULL,
+        b_country   text        NOT NULL,
+        day         date        NOT NULL,
+        state       text        NOT NULL,
+        made_by     text        NOT NULL REFERENCES users (id),
+        made_at     timestamptz NOT NULL,
+        decided_by  text        REFERENCES users (id),
+        decided_at  timestamptz
+      );
+      CREATE INDEX twin_days_day ON twin_days (day) WHERE state = 'approved';
+      CREATE TABLE opening_told (
+        user_id     text        NOT NULL REFERENCES users (id),
+        country     text        NOT NULL,
+        at          timestamptz NOT NULL,
+        PRIMARY KEY (user_id, country)
+      );
+      ALTER TABLE exchanges ADD COLUMN twin text;
+    `,
+  },
   ...noticeMigrations,
 ];
 

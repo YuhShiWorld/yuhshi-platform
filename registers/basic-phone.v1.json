@@ -18,7 +18,7 @@
     "rule": "A text is sent only when something is still unread after waitMinutes, all of it in one text. STOP ends everything at once, also for a number with no account."
   },
   "daily": { "hour": 8 },
-  "wants": { "phrase": ["phrase"], "messages": ["chat", "turn", "yarn-reaction", "missed-call"], "events": ["event-changed", "explore-changed", "class-changed"] },
+  "wants": { "phrase": ["phrase"], "messages": ["chat", "turn", "yarn-reaction", "missed-call"], "events": ["event-changed", "explore-changed", "class-changed", "tutoring-changed"] },
   "lost": { "holdHours": 24 },
   "reports": [
     { "id": "someone", "urgent": false },

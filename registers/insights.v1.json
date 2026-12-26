@@ -22,6 +22,7 @@
   { "route": "/v1/work/services/:id", "table": "work_services", "owner": "owner_id" },
   { "route": "/v1/learn/lessons/:id", "table": "video_posts", "owner": "owner_id" },
   { "route": "/v1/learn/courses/:id", "table": "learn_courses", "owner": "teacher_id" },
+  { "route": "/v1/tutoring/offers/:id", "table": "tutor_offers", "owner": "tutor_id" },
   { "route": "/v1/explore/experiences/:id", "table": "explore_experiences", "owner": "host_id" },
   { "route": "/v1/events/:id", "table": "yuh_events", "owner": "host_id" }
  ],

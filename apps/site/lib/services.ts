@@ -6,9 +6,13 @@ import { creatorShares, ecosystemPrices } from '@yuhshi/contracts';
 import { business } from '@yuhshi/registers/business';
 import { campaign } from '@yuhshi/registers/campaign';
 import { insights } from '@yuhshi/registers/insights';
+import { portfolios as P } from '@yuhshi/registers/portfolios';
+import { explore } from '@yuhshi/registers/explore';
+import { tutoring } from '@yuhshi/registers/tutoring';
 import { talent } from '@yuhshi/registers/talent';
+import { welcomeCircle } from '@yuhshi/registers/welcome-circle';
 
-export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects';
+export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'portfolios' | 'tutoring' | 'welcome-circle';
 export type ServicePage = {
   title: string; lead: string;
   cards: ReadonlyArray<{ title: string; big?: string; words: string; points: readonly string[] }>;
@@ -118,6 +122,36 @@ export const services: Record<ServiceId, ServicePage> = {
     ],
     beside: [{ page: 'projects', label: 'Projects' }, { page: 'yuhsurvey', label: 'YuhSurvey' }, { page: 'yuhcampaign', label: 'YuhCampaign' }, { page: 'courses', label: 'YuhCourses' }, { page: 'yuhevents', label: 'YuhEvents' }],
   },
+  tutoring: {
+    title: 'Tutoring',
+    lead: 'Lessons for two, live on YuhShi. You learn from someone who knows it, or teach what you know, at a time that suits you both.',
+    cards: [
+      { title: 'Learn', words: 'A language, maths, a dish, a song. You see when a tutor is free on your own clock, and say what you would like to learn.', points: ['Some lessons, and some first lessons, are free', 'Choose another time if yours no longer suits you'] },
+      { title: 'Teach', big: `You keep ${Math.round(creatorShares.market.learnThroughYuhshi * 100)}%`, words: `You choose what you teach, your hours and your price, free or from ${usd(tutoring.paid.minCents)} to ${usd(tutoring.paid.maxCents)} a lesson.`, points: ['Your hours stay in your own time zone', `Lessons of ${Math.min(...tutoring.minutes)} to ${Math.max(...tutoring.minutes)} minutes`] },
+      { title: 'Meet', words: 'In a room on YuhShi that only the two of you can enter.', points: ['Live captions where your device has them', 'Nothing is recorded'] },
+    ],
+    door: { to: `${APP}/home/lessons/tutoring`, label: 'Find a tutor', note: 'For adults who have checked their age.' },
+    parts: [
+      { title: 'Your money', points: ['It is held until the lesson has happened.', `You get all of it back if your tutor cancels or doesn’t come, or if you cancel at least ${explore.paid.moneyBackHoursBefore} hours before.`, 'You see the price in your own money, at the price level of your country.'] },
+      { title: 'Good to know', points: ['Tutors are people like you. YuhShi doesn’t say that someone is a qualified teacher.', 'No stars and no ranking: whoever is free soonest comes first.', 'Report and Block are always one tap away.', 'Never pay or write to a tutor outside YuhShi.'] },
+    ],
+    beside: [{ page: 'courses', label: 'YuhCourses' }, { page: 'certificates', label: 'Certificates' }, { page: 'yuhwork', label: 'Services on YuhWork' }],
+  },
+  portfolios: {
+    title: 'Portfolios',
+    lead: 'A page of your best work, on YuhShi. You choose every piece, and who can see it.',
+    cards: [
+      { title: 'Something you made', words: 'A poster, a song’s cover, a repaired chair, a lesson plan: up to six pictures, its story, and which part was yours.', points: [`Up to ${P.piecesMax} pieces, in the order you like`, 'Write it with no connection, and save it later'] },
+      { title: 'Something on YuhShi', words: 'Your public videos and YuhCourses, and what you offer on YuhMarket, YuhStore and YuhWork.', points: ['One tap adds it', 'It opens in its own place'] },
+      { title: 'Free', words: 'On every plan, for adults who have checked their age.', points: ['Beside your shop and your services', 'Businesses see it when you answer their project, if you let them'] },
+    ],
+    door: { to: `${APP}/profile/portfolio`, label: 'Make your portfolio', note: 'Only you see it until you choose who else may.' },
+    parts: [
+      { title: 'You decide', points: ['Only you, the people you keep up with who keep up with you, or everyone on YuhShi.', 'It is on yuhshi.com only if you turn that on. Then it has an address of its own, and search engines are asked to leave it out.', 'It never shows your country there, and never a price.', 'People you blocked, or who blocked you, never see it.'] },
+      { title: 'Fair to everyone', points: ['Show your own work, and say which part was yours.', 'Ask first when someone is in a picture, or when you made it for a customer.', 'Every picture is checked. Anyone can report a piece, and a person at YuhShi decides.', 'No ratings, no counts, no list of the best.'] },
+    ],
+    beside: [{ page: 'yuhwork', label: 'Services on YuhWork' }, { page: 'projects', label: 'Projects' }, { page: 'yuhopportunity', label: 'YuhOpportunity' }],
+  },
   projects: {
     title: 'Projects',
     lead: 'Businesses say what they need done and what they have set aside for it. You answer with a service of yours and a few words.',
@@ -131,5 +165,19 @@ export const services: Record<ServiceId, ServicePage> = {
       { title: 'Your answer', points: ['Only that business reads it. You can take it back until they answer.', `It is deleted ${talent.keptDays} days after the project ends.`] },
     ],
     beside: [{ page: 'yuhwork', label: 'Services on YuhWork' }, { page: 'yuhopportunity', label: 'YuhOpportunity' }],
+  },
+  'welcome-circle': {
+    title: 'Welcome circle',
+    lead: 'The first day somewhere new is easier when someone says hello. The welcome circle is people on YuhShi who do.',
+    cards: [
+      { title: 'New on YuhShi?', words: 'Start a YuhShi and choose someone from the welcome circle.', points: ['You set the pace, and a short answer is fine', 'You are told that they are a volunteer', `If nobody can within ${welcomeCircle.newPerson.waitHours} hours, you meet someone else`] },
+      { title: 'Like to welcome people?', words: 'Volunteer when it suits you. Pause or stop at any time.', points: [`After ${welcomeCircle.volunteer.needs.finished} finished YuhShis and ${welcomeCircle.volunteer.needs.days} days on YuhShi`, 'You read the rules and answer five questions about them', 'A person at YuhShi reads what you sent and answers'] },
+    ],
+    door: { to: `${APP}/world/welcome`, label: 'Open the welcome circle', note: 'For adults with a YuhShi account.' },
+    parts: [
+      { title: 'How people welcome', points: ['They never ask for private things: a surname, an address, a school, work or money.', 'They stay on YuhShi, and never ask for a phone number or another app.', 'No flirting, no selling, and no pressing anyone to believe or join something.'] },
+      { title: 'Kept safe', points: ['Until a YuhShi starts, a volunteer sees only your country and your languages.', 'Report and Block are on every YuhShi. A report puts a volunteer’s welcoming on hold until a person has looked.', 'Volunteers are not paid, counted or ranked. You can say thank you, and only they see it.'] },
+    ],
+    beside: [{ page: 'countries', label: 'Countries and places' }],
   },
 };

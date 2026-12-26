@@ -28,7 +28,7 @@ export async function priceHere(db: Db, userId: string, cents: number): Promise<
 }
 
 /** Why this person can't sell right now, or null. With real money their identity and payout account are checked first. */
-async function sellerProblem(ctx: AppContext, sellerId: string): Promise<{ refuse: string; code: ErrorCode } | null> {
+export async function sellerProblem(ctx: AppContext, sellerId: string): Promise<{ refuse: string; code: ErrorCode } | null> {
   const s = (await ctx.db.query<{ identity_at: unknown; payout_at: unknown; paused_at: unknown }>('SELECT identity_at, payout_at, paused_at FROM market_sellers WHERE user_id = $1', [sellerId]))[0];
   if (s?.paused_at) return { refuse: 'This can’t be bought right now.', code: 'conflict' };
   if (ctx.environment !== 'test' && !(s?.identity_at && s.payout_at)) return { refuse: 'This can’t be bought yet. The person selling it is still being checked.', code: 'notOpenYet' };

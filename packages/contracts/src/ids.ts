@@ -49,6 +49,7 @@ export const idPrefixes = {
   adCampaign: 'acm',
   adSet: 'ads',
   adCard: 'acd',
+  adChoice: 'awc',
   adLead: 'ald',
   adLine: 'aln',
   /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */
@@ -67,6 +68,12 @@ export const idPrefixes = {
   /** Finding talent: a business's project, and one person's answer to it. */
   talentProject: 'tpr',
   talentAnswer: 'tan',
+  /** One piece in someone's portfolio. */
+  portfolioPiece: 'pfp',
+  /** What a tutor helps with, one-to-one. */
+  tutorOffer: 'tut',
+  /** One lesson with a tutor. */
+  tutorLesson: 'tls',
   insightReport: 'irp',
   event: 'evt',
   operation: 'op',

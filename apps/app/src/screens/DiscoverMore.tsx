@@ -337,6 +337,10 @@ export function YuhMissions({ nav }: { nav: Navigate }) {
       <Padded>
         <Text variant="body.secondary" tone="secondary">{w.t('missions.intro')}</Text>
       </Padded>
+      <Section>
+        <Row icon="mission" title={w.t('quilt.title')} detail={w.t('quilt.short')} onPress={() => nav.open('discover.quilt')} testID="open-quilt" />
+        <Row icon="sound" title={w.t('voices.title')} detail={w.t('voices.short')} onPress={() => nav.open('discover.voices')} testID="open-voices" />
+      </Section>
       <Padded>
         <View style={{ gap: space.md, paddingBottom: space.md }}>
           {/* A sponsored mission, when there is one: it says "Ad" and who pays (registers/ads.v1.json). */}

@@ -20,6 +20,8 @@ from . import m5_circles as together
 from . import m5_cert as cert
 from . import m5_talent as talent
 from . import m5_opportunity as opp
+from . import m5_portfolio as pf
+from . import m5_tutoring as tut
 
 PAY = 'm5-pay-'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -254,7 +256,7 @@ STATES += [(n, p, True, s) for n, p, s, f in (
 ) if shows(f)]
 
 # YuhCampaign keeps its own answers and pictures beside this file.
-STATES += camp.STATES + ins.STATES + fb.STATES + extra.STATES + br.STATES + together.STATES + cert.STATES + talent.STATES + opp.STATES
+STATES += camp.STATES + ins.STATES + fb.STATES + extra.STATES + br.STATES + together.STATES + cert.STATES + talent.STATES + opp.STATES + pf.STATES + tut.STATES
 
 CART = [
     {'kind': 'listing', 'id': 'lst_1', 'qty': 1, 'state': 'in', 'at': '2026-12-23T10:00:00.000Z', 'title': 'Kente and kitenge cloth patterns, 48 seamless designs', 'option': 'Personal licence', 'picture': None, 'seller': {'username': 'kofi.b', 'displayName': 'Kofi Boateng'}, 'unitMinor': 1999, 'amountMinor': 1999, 'maxQty': 1},
@@ -477,6 +479,14 @@ def answer(api, method, path, req):
         r = talent.said(st, method, path)
         if r:
             return r
+    if st.startswith('m5-tut'):
+        r = tut.said(st, method, path)
+        if r:
+            return r
+    if st.startswith('m5-pf'):
+        r = pf.said(st, method, path)
+        if r:
+            return r
     if st.startswith('m5-opp'):
         r = opp.said(st, method, path)
         if r:
@@ -547,6 +557,8 @@ def shop(st, method, path):
         return 200, {'ok': True, 'items': [] if bare else [{**s, 'person': own} for s in m3.SERVICES[:3]], 'more': True, 'yours': False, 'offers': False}
     if who == '/v1/learn/courses':
         return 200, {'ok': True, 'courses': [] if bare else [{**m4.course(True), 'teacher': own}]}
+    if who == '/v1/tutoring/offers':
+        return 200, {'ok': True, 'offers': [] if bare else [tut.offer(freeNow=False, tutor=own)]}
     if who == '/v1/explore/experiences':
         return 200, {'ok': True, 'experiences': [] if bare else [m4.experience(host=own, priceCents=1200)]}
     if who == '/v1/events':
@@ -984,6 +996,10 @@ def prepare(page, setup):
         setup = 'm5-slot-learn'
     if setup.startswith('m5-tal'):
         return talent.prepare(page, setup)
+    if setup.startswith('m5-tut'):
+        return tut.prepare(page, setup)
+    if setup.startswith('m5-pf'):
+        return pf.prepare(page, setup)
     if setup.startswith('m5-opp'):
         return opp.prepare(page, setup)
     if setup.startswith('m5-cert'):

@@ -30,6 +30,7 @@ import { SaveToSheet } from '../components/Lists';
 import { ReportForm } from '../components/Report';
 import { languageOptions } from '../lists';
 import { cameBy, chosenCourse, chosenLesson, editCourse, editLesson, onLessonChange, openCourse, openLesson, saveProgress, sendWaiting, type CourseView, type LessonCardView, type LessonView, type Ratings } from '../learn-bus';
+import { openTutoring } from '../tutoring';
 import { openCertificates } from '../certificates';
 import { openOrder } from '../market';
 import { creatorShares } from '@yuhshi/contracts';
@@ -153,6 +154,9 @@ export function LearnHome({ nav }: { nav: Navigate }) {
         {browsing && !loading && !empty ? <AdSlot nav={nav} place="learn" topic={filters.subject === ANY ? null : filters.subject} /> : null}
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
+      <Section>
+        <Row icon="friends" title={w.t('tutor.word')} detail={w.t('tutor.row')} onPress={() => openTutoring(nav, view === 'teaching' ? 'teach' : view === 'started' ? 'lessons' : 'find')} testID="learn-tutoring" />
+      </Section>
       {view === 'started' ? <Padded><Row icon="learn" title={w.t('cert.title')} detail={w.t('cert.row')} onPress={() => openCertificates(nav)} testID="learn-certificates" /></Padded> : null}
       {browsing ? null : <NextClasses nav={nav} teaching={view === 'teaching'} />}
       {empty && !problem ? (

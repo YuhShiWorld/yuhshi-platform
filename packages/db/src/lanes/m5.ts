@@ -1490,4 +1490,162 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX survey_pictures_checking ON survey_pictures (created_at) WHERE status = 'checking';
     `,
   },
+  {
+    id: 'm5_031_portfolios',
+    sql: `
+      -- Portfolios: a page of someone's best work, chosen by them piece by piece (registers/portfolios.v1.json).
+      CREATE TABLE portfolios (
+        user_id    text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        line       text        NOT NULL DEFAULT '',
+        about      text        NOT NULL DEFAULT '',
+        kinds      text[]      NOT NULL DEFAULT '{}',
+        audience   text        NOT NULL DEFAULT 'me' CHECK (audience IN ('me', 'connected', 'everyone')),
+        on_site    boolean     NOT NULL DEFAULT false,
+        -- Its line and about were taken down by a person at YuhShi, and why.
+        words_off  text,
+        decided_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE TABLE portfolio_pieces (
+        id         text        PRIMARY KEY,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        title      text        NOT NULL,
+        about      text        NOT NULL DEFAULT '',
+        part       text        NOT NULL DEFAULT '',
+        year       integer,
+        thing_kind text        CHECK (thing_kind IN ('video', 'listing', 'app', 'service', 'course')),
+        thing_id   text,
+        pictures   text[]      NOT NULL DEFAULT '{}',
+        place      integer     NOT NULL,
+        off_reason text,
+        decided_at timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE INDEX portfolio_pieces_user ON portfolio_pieces (user_id, place);
+      CREATE UNIQUE INDEX portfolio_pieces_thing ON portfolio_pieces (user_id, thing_kind, thing_id) WHERE thing_id IS NOT NULL;
+      CREATE TABLE portfolio_pictures (
+        id          text        PRIMARY KEY,
+        piece_id    text        NOT NULL,
+        user_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        status      text        NOT NULL CHECK (status IN ('checking', 'shown', 'held', 'refused', 'escalated')),
+        reason      text,
+        storage_key text        NOT NULL,
+        sizes       text        NOT NULL,
+        width       integer     NOT NULL,
+        height      integer     NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX portfolio_pictures_piece ON portfolio_pictures (piece_id);
+      CREATE INDEX portfolio_pictures_waiting ON portfolio_pictures (created_at) WHERE status IN ('checking', 'held');
+      CREATE TABLE portfolio_decisions (
+        id      bigserial   PRIMARY KEY,
+        subject text        NOT NULL,
+        did     text        NOT NULL CHECK (did IN ('keep', 'take-down', 'show-picture', 'refuse-picture')),
+        reason  text,
+        by_id   text        REFERENCES users (id),
+        at      timestamptz NOT NULL
+      );
+    `,
+  },
+  {
+    id: 'm5_032_tutoring',
+    sql: `
+      -- Tutoring: one-to-one lessons at the times a tutor is free (registers/tutoring.v1.json).
+      CREATE TABLE tutor_weeks (
+        user_id    text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        zone       text        NOT NULL,
+        week       jsonb       NOT NULL DEFAULT '[]',
+        -- A break: nothing new can be booked; what was agreed goes on.
+        paused     boolean     NOT NULL DEFAULT false,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE TABLE tutor_offers (
+        id          text        PRIMARY KEY,
+        tutor_id    text        NOT NULL REFERENCES users (id),
+        title       text        NOT NULL,
+        about       text        NOT NULL DEFAULT '',
+        subject     text        NOT NULL,
+        level       text        NOT NULL,
+        teaches     text,
+        speaks      text[]      NOT NULL,
+        minutes     integer     NOT NULL,
+        price_cents integer,
+        first_free  boolean     NOT NULL DEFAULT false,
+        audience    text        NOT NULL CHECK (audience IN ('keep-ups', 'public')),
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL,
+        closed_at   timestamptz
+      );
+      CREATE INDEX tutor_offers_tutor ON tutor_offers (tutor_id) WHERE closed_at IS NULL;
+      CREATE INDEX tutor_offers_subject ON tutor_offers (subject) WHERE closed_at IS NULL;
+      CREATE TABLE tutor_lessons (
+        id           text        PRIMARY KEY,
+        offer_id     text        NOT NULL REFERENCES tutor_offers (id),
+        tutor_id     text        NOT NULL REFERENCES users (id),
+        learner_id   text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        minutes      integer     NOT NULL,
+        starts_at    timestamptz NOT NULL,
+        wish         text        NOT NULL DEFAULT '',
+        after        text,
+        -- Kept for the learner while they pay; booked once it is theirs.
+        held_until   timestamptz,
+        booked_at    timestamptz,
+        order_id     text,
+        back_until   timestamptz,
+        reminded     text[]      NOT NULL DEFAULT '{}',
+        started_at   timestamptz,
+        ended_at     timestamptz,
+        cancelled_at timestamptz,
+        cancelled_by text        CHECK (cancelled_by IN ('tutor', 'learner', 'yuhshi')),
+        created_at   timestamptz NOT NULL
+      );
+      CREATE INDEX tutor_lessons_tutor ON tutor_lessons (tutor_id, starts_at);
+      CREATE INDEX tutor_lessons_learner ON tutor_lessons (learner_id, starts_at);
+      CREATE INDEX tutor_lessons_order ON tutor_lessons (order_id) WHERE order_id IS NOT NULL;
+      CREATE TABLE tutor_lesson_people (
+        lesson_id  text        NOT NULL REFERENCES tutor_lessons (id) ON DELETE CASCADE,
+        user_id    text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        joined_at  timestamptz,
+        left_at    timestamptz,
+        on_stage   boolean     NOT NULL DEFAULT false,
+        invited_at timestamptz,
+        hand_at    timestamptz,
+        removed_at timestamptz,
+        PRIMARY KEY (lesson_id, user_id)
+      );
+    `,
+  },
+  {
+    // YuhAds, where and when (registers/ads.v1.json where, chances, choices).
+    id: 'm5_033_ads_where',
+    sql: `
+      ALTER TABLE ads ADD COLUMN countries_out text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN towns text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN devices text[] NOT NULL DEFAULT '{}';
+      -- Where and when, saved under a name for all of a business's ads.
+      CREATE TABLE ad_choices (
+        id          text        PRIMARY KEY,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        name        text        NOT NULL,
+        what        jsonb       NOT NULL,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX ad_choices_org ON ad_choices (org_id, created_at);
+      ALTER TABLE ads ADD COLUMN choice_id text REFERENCES ad_choices (id) ON DELETE SET NULL;
+      CREATE INDEX ads_choice ON ads (choice_id) WHERE choice_id IS NOT NULL;
+      -- Chances to be seen: how often an area could show an ad, by one thing at a time. Totals only, never two things together.
+      CREATE TABLE ad_chance_days (
+        day         date        NOT NULL,
+        place       text        NOT NULL,
+        kind        text        NOT NULL,
+        key         text        NOT NULL,
+        slot        smallint    NOT NULL,
+        could       bigint      NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, place, kind, key, slot)
+      );
+    `,
+  },
 ];

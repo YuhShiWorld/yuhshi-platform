@@ -10,8 +10,8 @@ import { people } from './modules/posts';
 import { roomPass, roomServer, tellRoomServer } from './modules/rooms';
 
 /**
- * The one room behind everything live at a planned time that isn't a YuhEvent: a YuhExplore session and a YuhCourse's
- * live class (build session M4). The app draws all of them with the YuhEvent's stage. The host opens it from 15 minutes
+ * The one room behind everything live at a planned time that isn't a YuhEvent: a YuhExplore session, a YuhCourse's
+ * live class (build session M4) and a lesson with a tutor (M5). The app draws all of them with the YuhEvent's stage. The host opens it from 15 minutes
  * before; the others watch and listen, raise a hand, and are seen and heard only after the host asks and they say yes.
  * Report and Block are always one tap away. Each keeps its own tables with the same columns.
  */
@@ -31,9 +31,9 @@ export type StageRoom = {
   base: string;
   /** Said when the room server isn't there: "{name} rooms are not open yet". */
   name: string;
-  sessions: 'explore_sessions' | 'learn_classes';
-  people: 'explore_people' | 'learn_class_people';
-  key: 'session_id' | 'class_id';
+  sessions: 'explore_sessions' | 'learn_classes' | 'tutor_lessons';
+  people: 'explore_people' | 'learn_class_people' | 'tutor_lesson_people';
+  key: 'session_id' | 'class_id' | 'lesson_id';
   reportKind: string;
   roomOf: (id: string) => string;
   /** The person and the meeting they may see, or null after the problem was sent. `hosting`: only its host. */
@@ -41,6 +41,10 @@ export type StageRoom = {
   age: string;
   /** Why this guest may not come in, or null. */
   mayEnter: (r: Here, me: Visit | null) => Promise<string | null>;
+  /** A lesson for two: both are on stage from the start, and the app says so before anyone comes in. */
+  both?: boolean;
+  /** Who can be reported or blocked from it although they never came into the room. */
+  known?: (id: string) => Promise<string[]>;
   /** The most in the room at once; none for a group that is already limited. */
   most?: number;
   /** Once, when the host opens it. */
@@ -84,8 +88,8 @@ export function stageRoom(app: FastifyInstance, ctx: AppContext, o: StageRoom) {
 
   async function enter(r: Here, reply: FastifyReply) {
     await db.query(
-      `INSERT INTO ${o.people} (${o.key}, user_id, joined_at, on_stage) VALUES ($1, $2, $3, $4) ON CONFLICT (${o.key}, user_id) DO UPDATE SET joined_at = $3, left_at = NULL`,
-      [r.id, r.userId, ctx.now().toISOString(), r.hostId === r.userId],
+      `INSERT INTO ${o.people} (${o.key}, user_id, joined_at, on_stage) VALUES ($1, $2, $3, $4) ON CONFLICT (${o.key}, user_id) DO UPDATE SET joined_at = $3, left_at = NULL${o.both ? ', on_stage = $4' : ''}`,
+      [r.id, r.userId, ctx.now().toISOString(), Boolean(o.both) || r.hostId === r.userId],
     );
     return room(reply, r);
   }
@@ -205,7 +209,7 @@ export function stageRoom(app: FastifyInstance, ctx: AppContext, o: StageRoom) {
   /** Report the host or someone on stage; in the room, you leave it at once. `id` null: from the page, about `about`. */
   async function report(r: { userId: string; hostId: string; id: string | null; about: string }, body: Record<string, unknown> | undefined, reply: FastifyReply) {
     const target = typeof body?.target === 'string' && body.target ? body.target : r.hostId;
-    const onStage = target === r.hostId || Boolean(r.id && (await visitOf(r.id, target))?.on_stage);
+    const onStage = target === r.hostId || Boolean(r.id && ((await visitOf(r.id, target))?.on_stage || (await o.known?.(r.id))?.includes(target)));
     if (target === r.userId || !onStage) return fail(reply, 'invalid', 'Choose who you are reporting.', { field: 'target' });
     const reason = reportReason(String(body?.reason ?? ''));
     if (!reason) return fail(reply, 'invalid', 'Choose why you are reporting this.', { field: 'reason' });
@@ -243,7 +247,7 @@ export function stageRoom(app: FastifyInstance, ctx: AppContext, o: StageRoom) {
     const r = await o.at(req, reply);
     if (!r) return reply;
     const target = typeof req.body?.target === 'string' && req.body.target ? req.body.target : r.hostId;
-    const known = target === r.hostId || Boolean(await visitOf(r.id, target));
+    const known = target === r.hostId || Boolean(await visitOf(r.id, target)) || Boolean((await o.known?.(r.id))?.includes(target));
     if (target === r.userId || !known) return fail(reply, 'invalid', 'Choose who you want to block.', { field: 'target' });
     await db.query('INSERT INTO blocks (blocker_id, blocked_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [r.userId, target, ctx.now().toISOString()]);
     await clearBetween(db, r.userId, target);
@@ -254,13 +258,14 @@ export function stageRoom(app: FastifyInstance, ctx: AppContext, o: StageRoom) {
 }
 
 /**
- * Every live time someone hosts that is still ahead or on: YuhExplore sessions and live classes. Nobody can host two at
+ * Every live time someone hosts that is still ahead or on: YuhExplore sessions, live classes and lessons they give as a tutor. Nobody can host two at
  * once, whichever they are.
  */
 export async function hostedTimes(db: Db, hostId: string, since: Date): Promise<{ id: string; of: string; startsAt: Date; minutes: number }[]> {
   const rows = await db.query<{ id: string; of: string; starts_at: string | Date; minutes: number }>(
     `SELECT s.id, s.experience_id AS of, s.starts_at, x.minutes FROM explore_sessions s JOIN explore_experiences x ON x.id = s.experience_id WHERE x.host_id = $1 AND s.cancelled_at IS NULL AND s.ended_at IS NULL AND s.starts_at > $2
-     UNION ALL SELECT k.id, k.course_id, k.starts_at, k.minutes FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id WHERE c.teacher_id = $1 AND k.cancelled_at IS NULL AND k.ended_at IS NULL AND k.starts_at > $2`,
+     UNION ALL SELECT k.id, k.course_id, k.starts_at, k.minutes FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id WHERE c.teacher_id = $1 AND k.cancelled_at IS NULL AND k.ended_at IS NULL AND k.starts_at > $2
+     UNION ALL SELECT id, offer_id, starts_at, minutes FROM tutor_lessons WHERE tutor_id = $1 AND booked_at IS NOT NULL AND cancelled_at IS NULL AND ended_at IS NULL AND starts_at > $2`,
     [hostId, since.toISOString()],
   );
   return rows.map((r) => ({ id: r.id, of: r.of, startsAt: new Date(r.starts_at), minutes: r.minutes }));

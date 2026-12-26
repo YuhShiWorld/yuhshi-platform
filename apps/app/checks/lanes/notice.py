@@ -18,6 +18,9 @@ STATES += [(P + 'stopped', '/notifications', True, P + 'stopped')]
 STATES += [(P + 'kindly' + n, '/settings/safety', True, P + 'kindly' + n) for n in ('', '-empty', '-problem', '-key', '-lost')]
 STATES += [(P + 'kindly-chat', '/chat', True, P + 'kindly-chat')]
 STATES += [(P + 'discreet' + n, '/settings/safety', True, P + 'discreet' + n) for n in ('', '-offline')]
+STATES += [(P + 'cause' + n, '/notifications', True, P + 'cause' + n) for n in ('', '-sheet', '-calls', '-back')]
+STATES += [(P + 'try' + n, '/settings/notifications', True, P + 'try' + n) for n in ('', '-quiet', '-waits', '-none', '-missing')]
+STATES += [(P + 'try-' + n, '/notifications', True, P + 'try-' + n) for n in ('card', 'first')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -56,12 +59,28 @@ def answer(api, method, path, req):
             say = lambda en, a: a if ar else en
             date = lambda i, kind, h, title, o: {'id': f'{kind}|x{i}|{i}', 'kind': kind, 'subject': f'x{i}', 'at': ago(-h), 'starts': ago(-h - 1), 'title': title, 'open': o}
             return 200, {'ok': True, 'shared': False, 'coming': [date(1, 'event-reminder', 3, say("Kofi Boateng's event is coming up", 'فعالية Kofi Boateng تقترب'), {'event': 'evt_1'}), date(2, 'class-reminder', 27, say('Your live class with Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos is coming up', 'درسك المباشر مع Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos يقترب'), {'course': 'crs_1'}), date(3, 'day-reminder', 60, say('YuhShi Day is tomorrow', 'يوم YuhShi غدًا'), {'day': True})]}
+    if path == '/v1/notifications' and setup.startswith(P + 'cause'):
+        part, over = ('calls' if setup.endswith('-calls') else 'paying'), setup.endswith('-back')
+        amara = {'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}
+        n = lambda i, kind, link=None, person=None, **more: {'id': f'ntf_c{i}', 'kind': kind, 'subject': f's{i}', 'at': '2026-12-25T09:30:00.000Z', 'unread': True, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None, **more}
+        waits = [n(5, 'pub-live', {'pubId': 'pub_1'}, amara), n(6, 'class-live', {}, amara)] if part == 'calls' else [n(2, 'renew-failed'), n(3, 'payout-stopped')]
+        return 200, {'ok': True, 'unread': 1, 'items': [n(1, 'service-trouble', {'part': part, **({'back': '2026-12-25T09:30:00.000Z', 'needs': True} if over else {})}, held=[] if over else waits), *(waits if over else []), n(4, 'chat', {'chatWith': 'usr_n2'}, amara)]}
     if path == '/v1/me/kindly':
         if setup.endswith('-lost'):
             return 503, {'ok': False}
         if req.method == 'POST' and setup.endswith('-problem'):
             return 404, {'ok': False, 'code': 'notFound', 'message': ''}
         return 200, {'ok': True, 'people': [] if setup.endswith(('-empty', '-chat')) else [{'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, {'userId': 'usr_n3', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': None}]}
+    if path == '/v1/me/push/last-week':
+        if setup.endswith('-missing'):
+            return 503, {'ok': False}
+        ar = 'lang=ar' in req.url
+        say = lambda en, a: a if ar else en
+        long = 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos'
+        one = lambda i, kind, at, title: {'id': f'n{i}', 'kind': kind, 'at': f'2026-12-{at}:00.000Z', 'chosen': False, 'title': title}
+        chat = lambda name: say(f'{name} wrote to you in YuhChat', f'كتب لك {name} في YuhChat')
+        items = [one(1, 'chat', '24T12:10', chat(long)), one(2, 'chat', '24T23:30', chat('Kofi Boateng')), one(3, 'order-moved', '23T14:00', say('Something new in YuhShi', 'جديد في YuhShi')), one(4, 'stamp', '23T10:00', say('You have a new stamp', 'لديك ختم جديد')), one(5, 'chat', '22T18:20', chat('Efe Adeyemi')), one(6, 'missed-call', '22T09:00', say('You missed a call from Kofi Boateng', 'فاتتك مكالمة من Kofi Boateng')), one(7, 'chat', '21T16:00', chat('Lina Haddad')), one(8, 'chat', '20T11:00', chat('Kofi Boateng')), one(9, 'chat', '20T08:00', chat(long))]
+        return 200, {'ok': True, 'zone': 'Africa/Douala', 'items': [] if setup.endswith('-none') else items}
     if path == '/v1/me/push/health':
         if setup.endswith('-offline'):
             return 503, {'ok': False}
@@ -72,7 +91,7 @@ def answer(api, method, path, req):
     if path == '/v1/me/push/tones':
         return 200, {'ok': True, 'tones': {}}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
-        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped')) else [],
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped', 'try-card', 'try-first')) else [],
                      'prefs': {'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
     return None
 
@@ -134,6 +153,26 @@ def prepare(page, setup):
                 tid('fix-notSeen-windows').scroll_into_view_if_needed()
             if n == 'health-held':
                 tid('health-saving').wait_for()
+    elif n.startswith('try'):
+        page.add_init_script(f"window.__yuhPush = '{'off' if n in ('try-card', 'try-first') else 'on'}';")
+        page.reload()
+        if n == 'try-card':
+            tid('push-card-try').wait_for()
+        else:
+            tid('push-card-try' if n == 'try-first' else 'push-try').click()
+            tid('try-out').first.wait_for()
+            tid({'try-none': 'try-none', 'try-missing': 'try-missing'}.get(n, 'try-comes')).wait_for()
+            if n == 'try-quiet':
+                tid('try-names').click()
+                tid('try-go').wait_for()
+                tid('try-quiet-from-menu').scroll_into_view_if_needed()
+            if n in ('try-waits', 'try-none', 'try-missing'):
+                tid('try-waits' if n == 'try-waits' else n).scroll_into_view_if_needed()
+    elif n.startswith('cause'):
+        tid('note-ntf_c1').wait_for()
+        if n != 'cause':
+            tid('note-ntf_c1').click()
+            tid('trouble').first.wait_for()
     elif n == 'kindly-chat':
         page.locator('[data-testid^=chat-row-], [data-testid^=chat-usr_]').first.click()
         tid('chat-person-more').click()

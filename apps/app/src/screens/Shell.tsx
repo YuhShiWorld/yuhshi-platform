@@ -28,6 +28,7 @@ import { floatsOver, setFloatFoot, setFloatPictureOk, setMini, useMini } from '.
 import { openYarns } from '../yarns';
 import { MyPhrases } from '../components/Phrases';
 import { back as goBack, current, initialNav, keepsPlace, navForPath, open, placeToReturn, screen, screenForPath, switchTab, TABS, type NavState, type Tab } from '../nav';
+import { AboutScreen, ReadingBar } from '../components/AboutScreen';
 import { JumpTo, useJumpKeys } from '../components/JumpTo';
 import { EditorHost } from '../create/host';
 import { Create } from '../create/camera/Create';
@@ -79,6 +80,10 @@ const NotificationSettings = lazy(() => import('./Notifications').then((m) => ({
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
 const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
+const WorldDays = lazy(() => import('./WorldDays').then((m) => ({ default: m.WorldDays })));
+const Voices = lazy(() => import('./Voices').then((m) => ({ default: m.Voices })));
+const Quilt = lazy(() => import('./Quilt').then((m) => ({ default: m.Quilt })));
+const WelcomeCircle = lazy(() => import('./WelcomeCircle').then((m) => ({ default: m.WelcomeCircle })));
 const YuhCheck = lazy(() => import('./YuhCheck').then((m) => ({ default: m.YuhCheck })));
 const ReportSomeone = lazy(() => import('./Safety').then((m) => ({ default: m.ReportSomeone })));
 const BlockedPeople = lazy(() => import('./Safety').then((m) => ({ default: m.BlockedPeople })));
@@ -152,6 +157,10 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.now': 'now.title',
   'world.yuhshi': 'tabs.yuhshi',
   'world.passport': 'world.passport',
+  'world.welcome': 'welcome.title',
+  'discover.quilt': 'quilt.title',
+  'discover.voices': 'voices.title',
+  'world.days': 'days.title',
   'world.countries': 'world.section.atlas',
   'world.country': 'world.section.country',
   'world.roots': 'world.section.roots',
@@ -216,6 +225,14 @@ function body(id: string, nav: Navigate): ReactNode {
       return <World nav={nav} />;
     case 'tab.keepups':
       return <KeepUps nav={nav} />;
+    case 'world.days':
+      return <WorldDays nav={nav} />;
+    case 'discover.voices':
+      return <Voices nav={nav} />;
+    case 'discover.quilt':
+      return <Quilt nav={nav} />;
+    case 'world.welcome':
+      return <WelcomeCircle nav={nav} />;
     case 'world.passport':
       return <Passport nav={nav} />;
     case 'world.countries':
@@ -419,7 +436,14 @@ export function Shell() {
   // Each open, sign-in or sign-up shows the Data Saver tip once (the Shell mounts on each of them).
   useEffect(() => appOpened(), []);
   const openJump = useCallback(() => setJumping(true), []);
-  useJumpKeys(openJump);
+  // What's this? (rule "screen-help"): the screen someone is on, said in a sentence, and read aloud when they ask.
+  const [about, setAbout] = useState(false);
+  const openAbout = useCallback(() => {
+    setJumping(false);
+    setAbout(true);
+  }, []);
+  const hereNow = state.stacks[state.tab][state.stacks[state.tab].length - 1]!;
+  useJumpKeys(openJump, openAbout);
   const visited = useRef(new Set<Tab>([state.tab]));
   // YuhVids, the video viewer, is the immersive mood: the status bar and the browser's theme colour follow it (decision 15).
   const discoverTop = state.stacks.discover[state.stacks.discover.length - 1];
@@ -623,6 +647,7 @@ export function Shell() {
           onSync={() => nav.open('settings.storage')}
           onQuickHide={() => setHidden(true)}
           onSearch={() => setJumping(true)}
+          onAbout={openAbout}
           onNotifications={id === 'notifications' || id === 'settings.notifications' ? undefined : () => nav.open('notifications')}
           crumbs={stack.map((sid, i) => ({
             label: screenTitle(w, sid),
@@ -736,6 +761,8 @@ export function Shell() {
         {jumping ? (
           <JumpTo
             titles={TITLE_KEYS}
+            about={screenTitle(w, hereNow)}
+            onAbout={openAbout}
             onClose={() => setJumping(false)}
             onCountry={(c) => {
               setJumping(false);
@@ -752,6 +779,7 @@ export function Shell() {
             }}
           />
         ) : null}
+        <ReadingBar screenId={hereNow} bottom={overVideo || floating ? barHeight : 0} />
       </View>
       {editing || starting || ((typing || writing) && !wide) || !overVideo ? null : <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onAll={() => setJumping(true)} onCreate={() => setStarting(true)} dots={dots} overVideo onHeight={setBarHeight} />}
       {floating && !((typing || writing) && !wide) ? <TabBar tabs={TABS} active={state.tab} onChoose={chooseTab} onAll={() => setJumping(true)} onCreate={() => setStarting(true)} dots={dots} floating away={barAway} onHeight={setBarHeight} /> : null}
@@ -770,6 +798,7 @@ export function Shell() {
           if (s.tab) setState((old) => open({ ...old, tab: s.tab! }, id));
         }}
       />
+      <AboutScreen id={hereNow} title={screenTitle(w, hereNow)} open={about} onClose={() => setAbout(false)} />
       <EditorHost onOpen={setEditingPhoto} />
       <VideoEditorHost onOpen={setEditingVideo} />
       {showMini ? miniPlayer : null}

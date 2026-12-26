@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
-import { MemoryFileStore, MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
+import { MemoryFileStore, MemoryVault, TestAgeCheckProvider, TestEmailProvider, TestPaymentsProvider, TestTextMessageProvider, vaultName } from '@yuhshi/providers';
+import { connectors } from '@yuhshi/registers/partners';
 import { statusLine, type StatusNow } from '@yuhshi/registers/status';
 import { buildServer } from '../src/server';
 
@@ -12,6 +13,7 @@ let mail: TestEmailProvider;
 let clock: Date;
 let vault: MemoryVault;
 let roomsUp: boolean;
+let payUp = { stripe: true, flutterwave: true };
 class Files extends MemoryFileStore {
   down = false;
   override has(key: string) {
@@ -27,7 +29,10 @@ beforeEach(async () => {
   app = await buildServer({
     db, vault, files, now: () => clock, siteOrigin: 'https://yuhshi.com',
     providers: { email: mail, ageCheck: new TestAgeCheckProvider(), payments: new TestPaymentsProvider(), textMessages: new TestTextMessageProvider() } as never,
-    fetch: (async () => ({ ok: roomsUp, status: roomsUp ? 200 : 502 })) as never,
+    fetch: (async (url: string) => {
+      const up = /stripe/.test(url) ? payUp.stripe : /flutterwave/.test(url) ? payUp.flutterwave : roomsUp;
+      return { ok: up, status: up ? 200 : 502, json: async () => ({}), text: async () => '{}' };
+    }) as never,
   });
 });
 afterEach(async () => {
@@ -46,7 +51,7 @@ const state = async (id: string) => (await now()).parts.find((p) => p.id === id)
 it('says what works, for anyone, and what isn’t open yet', async () => {
   await look();
   const s = await now();
-  expect(s.parts.map((p) => [p.id, p.state])).toEqual([['app', 'works'], ['media', 'works'], ['calls', 'not-open'], ['paying', 'works'], ['emails', 'works']]);
+  expect(s.parts.map((p) => [p.id, p.state])).toEqual([['app', 'works'], ['media', 'works'], ['calls', 'not-open'], ['paying', 'not-open'], ['emails', 'works']]);
   expect(statusLine(s.parts)).toBe('YuhShi works');
 });
 
@@ -87,4 +92,20 @@ it('a note is written and ended by staff alone, and what people read is never ch
   expect([await state('paying'), s.notes[0]!.ended !== null, s.notes[0]!.words.map((w) => w.words)]).toEqual(['works', true, [note.words, 'Paying is quick again. Nothing was charged twice.']]);
   expect((await send(`/internal/v1/status/notes/${id}`, { words: 'Something more to say.' })).statusCode).toBe(404);
   expect(JSON.stringify(s)).not.toContain(me.userId);
+});
+
+it('looks at paying by asking the partners switched on, and only when none answers it isn’t working', async () => {
+  for (const id of ['stripe', 'flutterwave']) {
+    await db.query("INSERT INTO connections (connector_id, environment, fields_set, countries, last_test_ok, last_test_at, updated_by, updated_at) VALUES ($1, 'test', '{}', '{GH}', true, now(), 'x', now())", [id]);
+    for (const f of connectors.connectors.find((c) => c.id === id)!.fields) await vault.put(vaultName(id, 'test', f.id), 'k');
+  }
+  payUp = { stripe: true, flutterwave: false };
+  await look(4);
+  expect(await state('paying')).toBe('works');
+  payUp.stripe = false;
+  await look(3);
+  expect(await state('paying')).toBe('trouble');
+  payUp.flutterwave = true;
+  await look(2);
+  expect(await state('paying')).toBe('works');
 });

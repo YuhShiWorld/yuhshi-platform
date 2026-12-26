@@ -4,10 +4,16 @@ import { lookAtStatus, statusModule } from '../modules/status';
 import { tellSearchEngines } from '../search-news';
 import { sweepYuhcheck, yuhcheckModule } from '../modules/yuhcheck';
 import type { Lane } from './index';
+import { tellOpenings, worldDaysModule } from '../modules/world-days';
+import { voicesModule } from '../modules/voices';
+import { quiltModule } from '../modules/quilt';
+import { askWelcomers, welcomeCircleModule } from '../modules/welcome-circle';
 
 export const m: Lane = {
-  modules: [yuhcheckModule, statusModule],
+  modules: [worldDaysModule, voicesModule, quiltModule, welcomeCircleModule, yuhcheckModule, statusModule],
   jobs: [
+    { name: 'openings', every: 60 * 60_000, run: async (ctx) => void (await tellOpenings(ctx)) },
+    { name: 'welcome-circle', every: 60 * 60_000, run: askWelcomers },
     { name: 'yuhcheck', every: 60 * 60_000, run: sweepYuhcheck },
     { name: 'status', every: status.looks.everySeconds * 1000, run: lookAtStatus },
     { name: 'search-news', every: 60 * 60_000, run: async (ctx) => void (await tellSearchEngines(ctx)) },

@@ -367,10 +367,11 @@ describe('saved ads, the estimate, the Ads Library', () => {
     await db.query("UPDATE ads SET state = 'ended' WHERE id = $1", [id]);
     expect((await call(v, 'GET', '/v1/me/saved-ads')).json().ads).toEqual([]);
   });
-  it('estimates reach in thousands and what the money buys', async () => {
+  it('estimates chances, never people, and what the money buys', async () => {
     const { o, id } = await ready('photo', { headline: 'Cloth made by hand', words: 'Handwoven in Lagos.', link: 'https://okafor.example/shop' });
     const e = (await call(o, 'GET', `/v1/ads/${id}/estimate`)).json();
-    expect(e.people).toBeNull();
+    expect(e).not.toHaveProperty('people');
+    expect(e.table).toEqual({ ready: false, places: {} });
     expect(e.most).toBeGreaterThan(0);
   });
   it('lists running ads and who paid for them for everyone, without numbers', async () => {

@@ -104,6 +104,8 @@
      "practise",
      "wallet",
      "chances",
+     "portfolio",
+     "tutoring",
      "myVideos",
      "letter",
      "feedback"
@@ -910,6 +912,8 @@
     "screens": [
      "world",
      "passport",
+     "welcome-circle",
+     "world-days",
      "exchanges",
      "yuhmeet",
      "missions",

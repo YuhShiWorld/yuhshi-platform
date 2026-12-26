@@ -15,6 +15,7 @@ import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
 import { onAllowedChange } from '../alert-health';
 import { AlertHealth } from './AlertHealth';
+import { TryOut } from './TryOut';
 import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { setRingPrefs } from '../tones/ring-prefs';
 import { readChoices } from '../tones/store';
@@ -103,6 +104,7 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const push = usePush();
   const { hours } = useHours();
   const [health, setHealth] = useState<'look' | 'test' | null>(null);
+  const [trying, setTrying] = useState(false);
   const { state, data } = push;
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
@@ -133,6 +135,8 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
             {push.problem ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="push-note">{push.problem}</Text> : null}
           </View>
         </Padded>
+        {can ? <Row icon="play" title={w.t('try.row')} detail={w.t('try.rowHint')} onPress={() => setTrying(true)} testID="push-try" /> : null}
+        {trying ? <TryOut push={push} onClose={() => setTrying(false)} /> : null}
         {data.shared || state === 'unsupported' ? null : <Row icon="notifications" title={w.t('health.title')} detail={w.t('health.row')} onPress={() => setHealth('look')} testID="push-health" />}
         {health ? <AlertHealth push={push} testNow={health === 'test'} onClose={() => setHealth(null)} /> : null}
         {others.length ? <Padded><Text variant="label.control" tone="secondary">{w.t('push.others')}</Text></Padded> : null}
@@ -203,9 +207,11 @@ function EasierToNotice() {
 /** Once, at the top of Notifications, where it makes sense: never a pop-up, and Not now is the end of it on this device. */
 export function PushCard({ children }: { /** What may stand here when this card doesn't: one card at a time. */ children?: ReactNode }) {
   const { w, prefs, setPrefs } = useApp();
-  if (prefs.alerts?.on && !prefs.alerts.told) return <Stopped instead={children} />;
-  if (prefs.pushAsked) return <>{children}</>;
-  return <Ask instead={children} onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
+  // Held here: switching alerts on from the try-out must not take its sheet away before the choices are kept.
+  const [trying, setTrying] = useState(false);
+  if (!trying && prefs.alerts?.on && !prefs.alerts.told) return <Stopped instead={children} />;
+  if (!trying && prefs.pushAsked) return <>{children}</>;
+  return <Ask instead={children} trying={trying} setTrying={setTrying} onDone={() => setPrefs({ pushAsked: true })} words={{ title: w.t('push.askTitle'), body: w.t('push.askBody'), on: w.t('push.turnOn'), no: w.t('push.notNow') }} />;
 }
 /** Alerts were on here and the person didn't switch them off, but they are gone: said once, where the notices are. */
 function Stopped({ instead }: { instead: ReactNode }) {
@@ -231,10 +237,12 @@ function Stopped({ instead }: { instead: ReactNode }) {
     </Padded>
   );
 }
-function Ask({ onDone, words, instead }: { instead: ReactNode; onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
+function Ask({ onDone, words, instead, trying, setTrying }: { instead: ReactNode; trying: boolean; setTrying: (on: boolean) => void; onDone: () => void; words: { title: string; body: string; on: string; no: string } }) {
+  const { w } = useApp();
   const push = usePush();
   if (!push.state || (!push.data && !push.problem)) return null;
-  if (push.state !== 'off' || !push.data || push.data.shared) return <>{instead}</>;
+  // Refused or blocked while trying: the sheet stays and says so.
+  if (!trying && (push.state !== 'off' || !push.data || push.data.shared)) return <>{instead}</>;
   return (
     <Padded>
       <View style={{ gap: space.sm, paddingVertical: space.md }} testID="push-card">
@@ -242,8 +250,10 @@ function Ask({ onDone, words, instead }: { instead: ReactNode; onDone: () => voi
         <Text variant="body.secondary" tone="secondary">{push.problem ?? words.body}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button size="sm" label={words.on} loading={push.busy} onPress={() => void push.turnOn().then((ok) => ok && onDone())} testID="push-card-on" />
+          <Button size="sm" variant="secondary" label={w.t('try.first')} onPress={() => setTrying(true)} testID="push-card-try" />
           <Button size="sm" variant="ghost" label={words.no} onPress={onDone} testID="push-card-no" />
         </View>
+        {trying && push.data ? <TryOut push={push} onClose={() => setTrying(false)} onOn={onDone} /> : null}
       </View>
     </Padded>
   );

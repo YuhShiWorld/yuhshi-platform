@@ -18,6 +18,7 @@ import { ListsSection } from './Lists';
 import { KeepUpUndo, useKeepUpToggle } from './KeepUp';
 import { isolate } from '../text-breaks';
 import { openOutside } from '../outside';
+import { PortfolioButton } from './PortfolioParts';
 import { AppSheet } from './AppSheet';
 
 type Person = { userId: string; displayName: string | null; username: string | null; nameScript?: string | null; previousUsername?: string | null; changedName?: boolean };
@@ -221,6 +222,8 @@ export function PersonSheet({ username, onClose }: { username: string; onClose: 
                 }}
                 testID="person-wide-videos"
               />
+              {/* Their best work, when they let this person see it (registers/portfolios.v1.json). */}
+              <PortfolioButton userId={p.userId} onOpen={onClose} />
             </View>
           ) : null}
           <KeepUpUndo state={keeper} testID="person-keep-up-undo" />

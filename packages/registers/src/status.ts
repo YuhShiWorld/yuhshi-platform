@@ -7,7 +7,7 @@ export type StatusNote = { id: string; parts: StatusPart[]; state: StatusState; 
 export type StatusNow = { at: string; parts: { id: StatusPart; state: StatusState; since: string | null }[]; notes: StatusNote[]; past: { part: StatusPart; from: string; to: string }[] };
 
 export const status = data;
-export const STATUS_PARTS = data.parts as { id: StatusPart; name: string; looks: 'database' | 'files' | 'rooms' | null }[];
+export const STATUS_PARTS = data.parts as { id: StatusPart; name: string; looks: 'database' | 'files' | 'rooms' | 'partners' | null }[];
 export const isStatusPart = (v: unknown): v is StatusPart => STATUS_PARTS.some((p) => p.id === v);
 /** The worse of two: what a person wrote and what the clock saw. */
 export const worse = (a: StatusState, b: StatusState): StatusState => (data.order.indexOf(a) <= data.order.indexOf(b) ? a : b);

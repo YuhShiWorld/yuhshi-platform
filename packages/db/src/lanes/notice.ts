@@ -96,4 +96,14 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE users ADD COLUMN push_storm_at timestamptz;
     `,
   },
+  {
+    id: 'notice_009_cause',
+    sql: `
+      -- One cause, one line: the line a notice stands under while a part of YuhShi isn't working.
+      ALTER TABLE notifications ADD COLUMN under text;
+      CREATE INDEX notifications_under ON notifications (under) WHERE under IS NOT NULL;
+      -- One open line for each part, however many things fail at the same moment.
+      CREATE UNIQUE INDEX notifications_trouble ON notifications (user_id, (link->>'part')) WHERE kind = 'service-trouble' AND link->>'back' IS NULL;
+    `,
+  },
 ];

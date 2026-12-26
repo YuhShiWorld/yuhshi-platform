@@ -60,8 +60,10 @@ export interface ExchangeView {
   topic?: string | null;
   /** A Time Capsule (registers/exchanges.v1.json capsule): the day it opens, and whether their share is in. */
   capsule?: { opensAt: string | null; theirsIn: boolean } | null;
+  /** One of the two is a volunteer of the Welcome Circle; the new person can thank them once. */
+  welcome?: { mine: boolean; thanked: boolean } | null;
 }
-type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language' | 'shared-curiosity' | 'sunrise-sunset';
+type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language' | 'shared-curiosity' | 'sunrise-sunset' | 'welcome-circle';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
 
 /** Whether people here can meet: open countries, or any country in preview builds before launch. */
@@ -73,10 +75,12 @@ export function useExchanges() {
   const { session, snap } = useApp();
   const [list, setList] = useState<ExchangeView[] | null>(null);
   const [error, setError] = useState(false);
+  const [newHere, setNewHere] = useState(false);
   const load = useCallback(async () => {
-    const r = await session.api.get<{ exchanges: ExchangeView[] }>('/v1/exchanges');
+    const r = await session.api.get<{ exchanges: ExchangeView[]; newHere?: boolean }>('/v1/exchanges');
     if (r.ok) {
       setList(r.data.exchanges);
+      setNewHere(r.data.newHere === true);
       setError(false);
     } else setError(true);
   }, [session]);
@@ -89,12 +93,12 @@ export function useExchanges() {
     const t = setInterval(() => void load(), 30_000);
     return () => clearInterval(t);
   }, [load, snap.connection]);
-  return { list, error, load };
+  return { list, error, load, newHere };
 }
 
 export function YuhshiHome({ nav }: { nav: Navigate }) {
   const { w, snap, country } = useApp();
-  const { list, error, load } = useExchanges();
+  const { list, error, load, newHere } = useExchanges();
   if (!canMeet(country)) return <TabHome tab="yuhshi" />;
   const pending = snap.outbox.items.filter((o) => o.type === 'exchange.requested' && o.state !== 'delivered');
   return (
@@ -143,7 +147,7 @@ export function YuhshiHome({ nav }: { nav: Navigate }) {
           </Padded>
         )}
       </Section>
-      <StartForm nav={nav} />
+      <StartForm nav={nav} newHere={newHere} />
     </Page>
   );
 }
@@ -181,7 +185,7 @@ function CountryCheck({ nav }: { nav: Navigate }) {
   );
 }
 
-function StartForm({ nav }: { nav: Navigate }) {
+function StartForm({ nav, newHere }: { nav: Navigate; newHere: boolean }) {
   const { w, session, snap } = useApp();
   const [length, setLength] = useState<ExchangeLength>('classic');
   const [meet, setMeet] = useState<Meet>('explore-unknown');
@@ -199,7 +203,7 @@ function StartForm({ nav }: { nav: Navigate }) {
     void session.api.get<{ friends: typeof friends }>('/v1/friends').then((r) => r.ok && setFriends(r.data.friends));
   }, [session]);
   // A YuhMeet ask starts from someone's card in YuhMeet, never from this form.
-  const meets = LIVE_MEET.filter((m) => m !== 'yuhmeet' && (m !== 'passport-friends' || friends.length > 0));
+  const meets = LIVE_MEET.filter((m) => m !== 'yuhmeet' && (m !== 'welcome-circle' || newHere) && (m !== 'passport-friends' || friends.length > 0));
 
   async function ask() {
     const ok = await session.queue(
@@ -392,6 +396,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         <Text variant="body.secondary" tone="secondary">
           {[x.capsule ? null : w.t(`yuhshi.length.${x.length}` as WordKey), promptWords, x.topic ? topicName(x.topic) : null, x.status === 'active' || x.status === 'asked' ? w.t('yuhshi.answerBy', { date: w.date(x.dueAt) }) : null].filter(Boolean).join(' · ')}
         </Text>
+        {x.welcome && x.status !== 'ended' ? <WelcomeLine x={x} who={who} /> : null}
         {x.capsule && x.status !== 'completed' ? <CapsuleState x={x} who={who} /> : null}
         {x.turns.map((t0, i) => {
           const c = changed[t0.step] && t0.by === 'me' ? changed[t0.step]! : {};
@@ -548,6 +553,28 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         </View>
       </View>
     </Card>
+  );
+}
+
+/** A first YuhShi with someone from the Welcome Circle: who they are here, and one private thank you. */
+function WelcomeLine({ x, who }: { x: ExchangeView; who: string }) {
+  const { w, session } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState(x.welcome!.thanked);
+  const thank = async () => {
+    setBusy(true);
+    const r = await session.api.post(`/v1/welcome-circle/${x.id}/thanks`, {});
+    setBusy(false);
+    if (r.ok) setSaid(true);
+  };
+  return (
+    <View style={{ gap: space.xs }} testID={`welcome-${x.id}`}>
+      <Text variant="body.secondary" tone="secondary">{w.t(x.welcome!.mine ? 'welcome.youWelcome' : 'welcome.theyWelcome', { name: who })}</Text>
+      {!x.welcome!.mine && x.turns.some((t) => t.by === 'them') ? (
+        said ? <Text variant="meta.footnote" tone="secondary">{w.t('welcome.thanked')}</Text>
+          : <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" label={w.t('welcome.thanks')} loading={busy} onPress={() => void thank()} testID={`welcome-thanks-${x.id}`} /></View>
+      ) : null}
+    </View>
   );
 }
 

@@ -134,6 +134,7 @@ export function TopBar({
   onQuickHide,
   onSearch,
   onNotifications,
+  onAbout,
   crumbs,
   titleHidden = false,
 }: {
@@ -147,6 +148,8 @@ export function TopBar({
   onSearch?: (() => void) | undefined;
   /** The bell (owner, 2026-12-09): a dot when something is new, never a number. */
   onNotifications?: (() => void) | undefined;
+  /** What's this? on wide screens; on phones it is the first row of Search (rule "screen-help"). */
+  onAbout?: (() => void) | undefined;
   crumbs?: Crumb[] | undefined;
 }) {
   const unread = useUnread();
@@ -155,6 +158,8 @@ export function TopBar({
   // On the smallest phones the round buttons, which have their own space inside, stand side by side, so the longest Yuh
   // names keep one line in every browser (YuhOpportunity broke by one letter in Firefox, CI, 2026-12-26).
   const gap = width < 390 ? 0 : space.xs;
+  // The largest text on a 360 phone leaves 180 points: four buttons of 44 fit when they stand side by side.
+  const tight = width < 4 * BACK_MIN + 2 * space.sm + 3 * space.xs;
   const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -178,12 +183,14 @@ export function TopBar({
       {compact ? (
         /* Compact layout (below 360 CSS px: small phones, browser zoom, very large text): the controls keep one row
            and the title gets the full width under them, lined up with the page edge. Nothing ever drops under the title. */
-        /* Four controls do not fit on one row this narrow, so the search circle gives way (Search stays in Home and Watch). */
+        /* Four controls fit on one row this narrow, not five: beside Back, the search circle gives way (Search stays in Home and Watch). */
         <View style={{ width: '100%', paddingHorizontal: space.sm }}>
-          <View style={{ minHeight: BACK_MIN, flexDirection: 'row', alignItems: 'center', columnGap: space.xs }}>
+          <View style={{ minHeight: BACK_MIN, flexDirection: 'row', alignItems: 'center', columnGap: tight ? 0 : space.xs, marginHorizontal: tight ? -(width - 4 * BACK_MIN > 0 ? space.sm - (width - 4 * BACK_MIN) / 2 : space.sm) : 0 }}>
             {back ? <BackButton label={back.label} onPress={back.onPress} /> : null}
-            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, marginStart: 'auto' }}>
-              {onSearch && (back ? 1 : 0) + (onSync ? 1 : 0) + (onQuickHide ? 1 : 0) < 3 ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: tight ? 0 : space.xs, marginStart: 'auto' }}>
+              {/* What's this? and Listen to this screen are otherwise reached through Search, which gives way here: large text needs them most. */}
+              {onAbout ? <IconButton icon="idea" accessibilityLabel={w.t('help.what')} onPress={onAbout} testID="open-about" /> : null}
+              {onSearch && (back ? 1 : 0) + (onSync ? 1 : 0) + (onQuickHide ? 1 : 0) + (onAbout ? 1 : 0) < 4 ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
               {onSync ? <SyncPill onPress={onSync} /> : null}
               {onQuickHide ? <IconButton icon="hide" accessibilityLabel={w.t('quickHide.button')} onPress={onQuickHide} testID="quick-hide" /> : null}
             </View>
@@ -206,6 +213,7 @@ export function TopBar({
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: gap, flexShrink: 0 }}>
             {/* Narrow phones keep room for the title: the bell gives way there, and the Profile dot and row stay. */}
+            {onAbout && wide ? <IconButton icon="idea" accessibilityLabel={w.t('help.what')} onPress={onAbout} testID="open-about" /> : null}
             {onNotifications && roomForBell ? <Bell unread={unread > 0} onPress={onNotifications} /> : null}
             {onSearch ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
             {onSync ? <SyncPill onPress={onSync} /> : null}

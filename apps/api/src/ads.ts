@@ -3,13 +3,13 @@
  * runs, which ad a place shows and what that costs, and what the clock does. Nothing about a person is used to choose an
  * ad: only the place, the country, the language and the topic of what is open now.
  */
-import { countArea, dayLeft } from './ad-limits';
+import { countArea, countChance, dayLeft } from './ad-limits';
 import { checkLink } from './check-links';
 import { createHmac, randomBytes } from 'node:crypto';
 import { accountName, money, newId, type PriceBand } from '@yuhshi/contracts';
 import { priceBands } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
-import { ads as R, adFormat, adMoney, adPlaces, auction, betterOf, creatorPart, evenSplit, formatsAt, houseFor, MILLI, qualityOf, scheduleAllows, searchFits, unitMilli, wordProblems, type AdCheck, type AdFormat, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
+import { ads as R, adFormat, adMoney, adPlaces, auction, betterOf, creatorPart, evenSplit, formatsAt, houseFor, MILLI, qualityOf, scheduleAllows, privateSearch, searchFits, townFits, unitMilli, wordProblems, type AdDevice, type AdCheck, type AdFormat, type AdPay, type AdPlace, type AdThing } from '@yuhshi/registers/ads';
 import { foldForSearch } from '@yuhshi/registers/find';
 import { labelsForText } from '@yuhshi/scan';
 import { bandOf } from './billing-plans';
@@ -32,6 +32,8 @@ export type Ad = {
   /** Facebook's ways, YuhShi's rules (owner, 2026-12-25): its campaign and ad set, where and when, how often, what to avoid, its test, its button and form. */
   campaign_id: string | null; set_id: string | null; places: string[]; days: number[]; hours: number[]; cap: number; avoid: string[]; test_of: string | null; test_keep: boolean; test_won: string | null;
   button: string | null; fields: string[]; questions: Array<{ id: string; q: string }>; privacy_url: string | null;
+  /** Where and when (registers/ads.v1.json where): countries left out, towns by subject, kinds of device, and the saved choices it uses. */
+  countries_out: string[]; towns: string[]; devices: string[]; choice_id: string | null;
   /** One ad over several formats (registers/ads.v1.json bring): the campaign its formats share. */ bring_id: string | null;
 };
 export type Card = { id: string; ad_id: string; n: number; headline: string; thing_kind: AdThing | null; thing_id: string | null; link: string | null };
@@ -226,7 +228,7 @@ export async function checkAd(ctx: AppContext, a: Ad): Promise<{ checks: Said[];
   const knownHosts = new Set((await db.query<{ host: string }>("SELECT DISTINCT a.link_host AS host FROM ads a JOIN ad_decisions d ON d.ad_id = a.id AND d.did = 'approve' WHERE a.org_id = $1 AND a.link_host IS NOT NULL", [a.org_id])).map((r) => r.host));
   const newCardPage = cardPages.some((x) => x.host && !knownHosts.has(x.host));
   const closed: string[] = [];
-  for (const c of a.countries) if (!(await featureOnFor(ctx, 'yuhads', c))) closed.push(c);
+  for (const c of a.countries) if (!a.countries_out.includes(c) && !(await featureOnFor(ctx, 'yuhads', c))) closed.push(c);
   const checks: Said[] = [
     one('words',
       /yuh\s*shi|cruxomni/i.test(text) && { state: 'fix', why: 'brand' },
@@ -269,6 +271,7 @@ export const newKey = () => randomBytes(24).toString('hex');
 export type Asked = {
   place: AdPlace; country: string | null; topic: string | null; query: string | null; lang: string; /** A YuhSpace feed: which space, whose owner must have switched ads on. */ space?: string | null;
   /** The hour and day by the person's own device clock (0 is Sunday), for ad sets that run only then. */ hour?: number | null; weekday?: number | null;
+  /** Phone, tablet or computer. */ device?: AdDevice | null; /** The title of what the ad stands beside, for ads about a town; compared and not kept. */ near?: string | null;
   /** In-stream: the long video the ad comes in, whose creator switched ads on and earns their share. */ video?: string | null;
 };
 
@@ -278,6 +281,7 @@ export async function pickAd(ctx: AppContext, userId: string, ask: Asked): Promi
   const got = await choose(ctx, userId, ask, could);
   // Counted for the area alone, whether an ad came or not (registers/ads.v1.json areas).
   await countArea(ctx.db, ask.place, ctx.now(), !!got);
+  await countChance(ctx.db, ask.place, ctx.now(), { country: ask.place === 'country' ? ask.country : could.country, language: ask.lang, topic: ask.topic ?? could.host?.topic ?? null, device: ask.device ?? null, hour: ask.hour === null || ask.hour === undefined ? null : String(ask.hour) });
   return got;
 }
 type Could = { country: string | null; host: { owner: string; topic: string | null } | null };
@@ -288,6 +292,8 @@ async function mayShow(ctx: AppContext, userId: string, ask: Asked): Promise<Cou
   const u = (await db.query<{ plan: string; country: string | null; created_at: string | Date }>('SELECT pass_plan AS plan, country, created_at FROM users WHERE id = $1', [userId]))[0];
   if (!u || u.plan !== 'free' || now.getTime() - new Date(u.created_at).getTime() < R.newMemberDays * DAY) return null;
   if (!(await featureOnFor(ctx, 'yuhads', u.country))) return null;
+  // Health, faith, politics and other private subjects: a search about one shows no ad and isn't counted by it.
+  if (ask.query && privateSearch(ask.query)) return null;
   // A YuhSpace feed has ads only when its owner switched them on (off by default).
   if (ask.place === 'space' && !(ask.space && (await db.query('SELECT 1 FROM yuh_spaces WHERE id = $1 AND ads_on', [ask.space])).length)) return null;
   // In-stream: only in a long video its creator switched ads on for, never a YuhLesson, never their own business's ad.
@@ -316,15 +322,17 @@ async function choose(ctx: AppContext, userId: string, ask: Asked, { country, ho
        LEFT JOIN LATERAL (SELECT sum(left_milli) AS n FROM ad_money WHERE org_id = a.org_id) m ON true
        LEFT JOIN ad_campaigns c ON c.id = a.campaign_id
        LEFT JOIN LATERAL (SELECT sum(x.milli) AS n FROM ad_days x JOIN ads y ON y.id = x.ad_id WHERE y.campaign_id = a.campaign_id AND x.day = $4::date) ct ON c.daily_cents IS NOT NULL
-      WHERE a.state = 'running' AND NOT a.paused AND NOT coalesce(c.paused, false) AND a.format = ANY($1) AND (a.countries = '{}' OR $2::text = ANY(a.countries)) AND (a.languages = '{}' OR $3 = ANY(a.languages))
-        AND (a.topics = '{}' OR $5::text = ANY(a.topics)) AND a.starts_on <= $4::date AND (a.ends_on IS NULL OR a.ends_on >= $4::date)
-        AND (a.places = '{}' OR $7 = ANY(a.places)) AND ($5::text IS NULL OR NOT $5::text = ANY(a.avoid)) AND NOT $7 = ANY(a.avoid) AND (a.test_won IS NULL OR a.test_won = a.id OR NOT a.test_keep)
+      WHERE a.state = 'running' AND NOT a.paused AND NOT coalesce(c.paused, false) AND a.format = ANY($1) AND (a.countries = '{}' OR $2::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($2::text IS NOT NULL AND NOT $2::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $3 = ANY(a.languages))
+        AND (a.devices = '{}' OR $8::text = ANY(a.devices)) AND (a.topics = '{}' OR $5::text = ANY(a.topics)) AND a.starts_on <= $4::date AND (a.ends_on IS NULL OR a.ends_on >= $4::date)
+        AND (a.places = '{}' OR $7 = ANY(a.places)) AND ($5::text IS NULL OR NOT lower($5::text) IN (SELECT lower(v) FROM unnest(a.avoid) v)) AND NOT $7 = ANY(a.avoid) AND (a.test_won IS NULL OR a.test_won = a.id OR NOT a.test_keep)
         AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = a.org_id AND p.user_id = $6)
         AND NOT EXISTS (SELECT 1 FROM hidden_items h WHERE h.user_id = $6 AND h.subject_kind = 'ad' AND (h.subject_id = a.id OR (a.bring_id IS NOT NULL AND h.subject_id IN (SELECT y.id FROM ads y WHERE y.bring_id = a.bring_id))))
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $6 AND b.blocked_id IN (a.maker_id, o.owner_id)) OR (b.blocked_id = $6 AND b.blocker_id IN (a.maker_id, o.owner_id)))
       ORDER BY random() LIMIT 300`,
-    [formatsAt(ask.place), where, ask.lang, today, ask.topic ?? host?.topic ?? null, userId, ask.place],
+    [formatsAt(ask.place), where, ask.lang, today, ask.topic ?? host?.topic ?? null, userId, ask.place, ask.device ?? null],
   );
+  // An ad about a town shows only beside something whose title names it, or while someone searches for it.
+  rows = rows.filter((r) => !r.towns?.length || townFits(ask.near ?? null, r.towns) || townFits(ask.query, r.towns));
   // The days and hours an ad set runs, by the person's own clock; a campaign's shared budget for the day.
   rows = rows.filter((r) => scheduleAllows(r.days ?? [], r.hours ?? [], ask.weekday ?? null, ask.hour ?? null));
   if (host) {
@@ -398,7 +406,7 @@ export async function letterSponsor(ctx: AppContext, o: { country: string | null
        FROM ads a JOIN orgs o ON o.id = a.org_id
        LEFT JOIN LATERAL (SELECT sum(views) AS views, sum(clicks) AS clicks, sum(milli) FILTER (WHERE day = $3::date) AS today FROM ad_days WHERE ad_id = a.id) d ON true
        LEFT JOIN LATERAL (SELECT sum(left_milli) AS n FROM ad_money WHERE org_id = a.org_id) m ON true
-      WHERE a.state = 'running' AND NOT a.paused AND a.format = 'letter' AND (a.countries = '{}' OR $1::text = ANY(a.countries)) AND (a.languages = '{}' OR $2 = ANY(a.languages))
+      WHERE a.state = 'running' AND NOT a.paused AND a.format = 'letter' AND (a.countries = '{}' OR $1::text = ANY(a.countries)) AND (a.countries_out = '{}' OR ($1::text IS NOT NULL AND NOT $1::text = ANY(a.countries_out))) AND (a.languages = '{}' OR $2 = ANY(a.languages))
         AND a.starts_on <= $3::date AND (a.ends_on IS NULL OR a.ends_on >= $3::date) LIMIT 100`,
     [o.country, o.lang, today],
   )).filter((r) => Number(r.left) >= unitMilli('views', r.bid_cents, share) && Number(r.today) + unitMilli('views', r.bid_cents, share) <= r.daily_cents * MILLI);
@@ -544,9 +552,9 @@ export async function countMissions(ctx: AppContext): Promise<number> {
     const who = await ctx.db.query<{ id: string; country: string | null }>(
       `SELECT DISTINCT u.id, u.country FROM video_posts v JOIN users u ON u.id = v.owner_id
         WHERE lower(v.topic) = lower($1) AND v.format IN ('glints', 'yarns') AND v.status = 'posted' AND v.visibility = 'everyone' AND v.removed_at IS NULL AND v.deleted_at IS NULL AND v.posted_at >= $2 AND v.posted_at < $3
-          AND (cardinality($4::text[]) = 0 OR u.country = ANY($4)) AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = $5 AND p.user_id = u.id)
+          AND (cardinality($4::text[]) = 0 OR u.country = ANY($4)) AND (cardinality($6::text[]) = 0 OR (u.country IS NOT NULL AND NOT u.country = ANY($6))) AND NOT EXISTS (SELECT 1 FROM org_people p WHERE p.org_id = $5 AND p.user_id = u.id)
         LIMIT 1000`,
-      [a.tag, new Date(a.decided_at ?? a.created_at).toISOString(), a.ends_on ? new Date(Date.parse(dayOf(a.ends_on)) + DAY).toISOString() : new Date(now.getTime() + 1000).toISOString(), a.countries, a.org_id]);
+      [a.tag, new Date(a.decided_at ?? a.created_at).toISOString(), a.ends_on ? new Date(Date.parse(dayOf(a.ends_on)) + DAY).toISOString() : new Date(now.getTime() + 1000).toISOString(), a.countries, a.org_id, a.countries_out]);
     for (const p of who) {
       const price = unitMilli('done', a.bid_cents, priceBands[bandOf(p.country) as PriceBand]);
       const counted = await ctx.db.transaction(async (tx) => {
@@ -697,6 +705,7 @@ export async function sweepAds(ctx: AppContext): Promise<{ checked: number; clea
   // Shows go the next day; a tapped one stays salesDays for its sale to be counted, then goes too.
   await db.query('DELETE FROM ad_shows WHERE at < $1 AND (tapped_at IS NULL OR at < $2)', [ago(1), ago(R.results.salesDays)]);
   await db.query('DELETE FROM ad_area_days WHERE day < $1::date', [dayOf(ago(R.areas.keepDays))]);
+  await db.query('DELETE FROM ad_chance_days WHERE day < $1::date', [dayOf(ago(R.chances.keepDays))]);
   await db.query('DELETE FROM ad_today WHERE day < $1::date', [dayOf(ago(2))]);
   await db.query('DELETE FROM ad_asks WHERE asked_at < $1', [ago(R.ask.keepDays)]);
   await db.query('DELETE FROM ad_reach WHERE day < $1::date', [dayOf(ago(R.reachDays))]);

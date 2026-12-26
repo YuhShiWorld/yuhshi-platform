@@ -1,6 +1,6 @@
 // Alerts while YuhShi is closed (registers/push.v1.json; build session M1): where they may go, quiet hours and round-up times.
 import register from '../../../registers/push.v1.json';
-import { isCallsQuiet, isMode, mayCalm, notice, type CallsQuiet, type NoticeMode } from './notice';
+import { isCallsQuiet, isMode, levelOf, mayAlert, mayCalm, notice, stormNow, type CallsQuiet, type NoticeMode } from './notice';
 import { applyPreset, keepUp, newKeepUp, presetOf, presetsFor, type KeepUpPreset, type KeepUpSetting, type KeepUpTarget } from './keepup';
 
 export const push = register;
@@ -114,6 +114,40 @@ export function roundUpAt(p: Quiet & Pick<PushPrefs, 'roundUpHour'>, weekday: st
   for (let h = p.roundUpHour; h < 24; h++) if (free(h)) return h;
   for (let h = 0; h < p.roundUpHour; h++) if (free(h)) return h;
   return p.roundUpHour;
+}
+
+export type LastWeek = { id: string; kind: string; at: string; /** Live from someone let through quiet hours. */ chosen?: boolean };
+/** What became of it: an alert, or why it would have waited in the list. */
+export type Ends = 'comes' | 'fewer' | 'quiet' | 'mode' | 'much';
+/** Try-out (registers/notice.v1.json tryOut): what these choices would have done, in the order things happened and by the rules of real alerts. */
+export function tryOut(items: readonly LastWeek[], p: PushPrefs, zone: string | null): Map<string, Ends> {
+  const out = new Map<string, Ends>();
+  const days = new Map<string, number>();
+  const came: number[] = [];
+  let last: number | null = null;
+  for (const n of [...items].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+    const t = Date.parse(n.at);
+    const clock = clockIn(zone, new Date(t));
+    const urgent = levelOf(n.kind) === 'urgent';
+    const today = urgent ? 0 : (days.get(clock.date) ?? 0);
+    const may = (quiet: boolean, sofar: number) => mayAlert(n.kind, { mode: p.mode, quiet, chosen: n.chosen === true, today: sofar });
+    const end = ((): Ends => {
+      if (p.calm.includes(n.kind)) return 'fewer';
+      if (!may(false, 0)) return 'mode';
+      if (!may(isQuiet(p, clock), 0)) return 'quiet';
+      if (!may(false, today)) return 'much';
+      if (urgent) return 'comes';
+      const s = stormNow(came.filter((x) => t - x < notice.storm.withinMinutes * 60_000).length + 1, last, t);
+      if (s === 'say') last = t;
+      return s === 'no' ? 'comes' : 'much';
+    })();
+    if (end === 'comes' && !urgent) {
+      came.push(t);
+      days.set(clock.date, today + 1);
+    }
+    out.set(n.id, end);
+  }
+  return out;
 }
 
 /** Only the browsers' own push services: an address is never taken on trust, so YuhShi can't be made to call another site. */

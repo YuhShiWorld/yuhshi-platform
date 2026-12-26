@@ -7,6 +7,7 @@ import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Row, Skeleton, Text, useSpacing, useTheme, type IconName } from '@yuhshi/ui';
 import { BringButton } from '../components/BringHost';
 import { AppSheet } from '../components/AppSheet';
+import { PortfolioButton } from '../components/PortfolioParts';
 import { ShopButton } from '../components/ShopButton';
 import { Padded, Page, Section } from '../components/Chrome';
 import { MarketTag } from '../components/ListingCard';
@@ -63,7 +64,7 @@ export function WorkServicePage({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: space.md, paddingTop: space.sm }}>
           <PersonLine person={s.person} detail={underName(w, s)} size={parts.work.avatarLarge} />
-          {s.person ? <View style={{ flexDirection: 'row' }}><ShopButton userId={s.person.userId} nav={nav} /></View> : null}
+          {s.person ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}><ShopButton userId={s.person.userId} nav={nav} /><PortfolioButton userId={s.person.userId} nav={nav} /></View> : null}
           <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)}>{isolate(words.say(s.id, 'title', s.title))}</Text>
           {s.from !== null || s.days !== null ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }} testID="work-usual">

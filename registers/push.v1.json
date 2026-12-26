@@ -14,7 +14,7 @@
  },
  "olderThanMinutes": 60,
  "keepSeconds": { "live": 3600, "other": 86400 },
- "liveKinds": ["pub-live", "pub-guest", "missed-call", "call-back", "event-live", "explore-live", "class-live"],
+ "liveKinds": ["pub-live", "pub-guest", "missed-call", "call-back", "event-live", "explore-live", "class-live", "tutoring-live"],
  "quietHours": { "suggested": { "from": 22, "to": 7 }, "through": "Only Live from the people chosen in Keep up settings (at most 5)." },
  "names": { "default": true, "off": "The alert says only that there is something new in YuhShi." },
  "actions": {
@@ -25,6 +25,7 @@
    "event-live": ["join", "remind-1h"],
    "explore-live": ["join", "remind-1h"],
    "class-live": ["join", "remind-1h"],
+   "tutoring-live": ["join"],
    "keep-up-new": ["watch-later", "pause", "remind-1h"],
    "keep-up-round-up": ["remind-1h"],
    "keep-up-thing": ["remind-1h"],
@@ -37,7 +38,7 @@
  "severalLive": { "withinMinutes": 60, "what": "When two or more Keep ups are Live, one alert says so, never how many, and opens who is Live now." },
  "sounds": {
   "what": "YuhShi's own sounds, made by scripts/alert-sounds.py: one gentle sound for each kind. The phone apps play them; browsers only allow their own sound.",
-  "of": { "live": ["pub-live", "pub-guest", "missed-call", "call-back", "event-live", "explore-live", "class-live"], "video": ["keep-up-new", "keep-up-round-up", "keep-up-week", "keep-up-thing", "spotlight"], "event": ["event-reminder", "event-changed", "event-recording", "explore-reminder", "explore-changed", "class-reminder", "class-changed", "day-reminder", "day-started"] },
+  "of": { "live": ["pub-live", "pub-guest", "missed-call", "call-back", "event-live", "explore-live", "class-live", "tutoring-live"], "video": ["keep-up-new", "keep-up-round-up", "keep-up-week", "keep-up-thing", "spotlight"], "event": ["event-reminder", "event-changed", "event-recording", "explore-reminder", "explore-changed", "class-reminder", "class-changed", "tutoring-booked", "tutoring-reminder", "tutoring-changed", "day-reminder", "day-started"] },
   "rest": "message",
   "kinds": ["live", "video", "event", "message"],
   "people": ["tine", "breath", "bell", "drum"],

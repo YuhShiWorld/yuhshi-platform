@@ -23,6 +23,9 @@ export async function comfort(db: Db, userId: string): Promise<Comfort> {
 }
 const finished = async (db: Db, userId: string): Promise<number> => (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM (SELECT 1 FROM exchanges WHERE status = 'completed' AND (asker_id = $1 OR partner_id = $1) LIMIT $2) x", [userId, R.newUntil.finished]))[0]?.n ?? 0;
 
+/** Someone who has not finished their first YuhShis yet. */
+export const newHere = async (db: Db, userId: string): Promise<boolean> => isNewHere(await finished(db, userId));
+
 /** Past a first meeting: a Mutual Yes, or a YuhShi they finished before (never this one) that both said was good. */
 export async function knowEachOther(db: Db, a: string, b: string, except: string): Promise<boolean> {
   if ((await db.query('SELECT 1 FROM keep_in_touch x JOIN keep_in_touch y ON y.user_id = x.other_id AND y.other_id = x.user_id WHERE x.user_id = $1 AND x.other_id = $2', [a, b])).length) return true;

@@ -1,0 +1,23 @@
+{
+ "id": "voices",
+ "version": 1,
+ "rule": "One word, fifty voices (Master Blueprint D4; plain name): one word said by people in up to fifty languages, played one after the other as one film. Each voice is a short video its maker posted for everyone and put in with their own tap.",
+ "words": [
+  { "id": "thank-you", "topic": "Thank you in fifty voices" },
+  { "id": "hello", "topic": "Hello in fifty voices" },
+  { "id": "welcome", "topic": "Welcome in fifty voices" },
+  { "id": "good-morning", "topic": "Good morning in fifty voices" },
+  { "id": "friend", "topic": "Friend in fifty voices" },
+  { "id": "home", "topic": "Home in fifty voices" },
+  { "id": "please", "topic": "Please in fifty voices" },
+  { "id": "good-night", "topic": "Good night in fifty voices" }
+ ],
+ "openAtOnce": 3,
+ "most": 50,
+ "playsFrom": 5,
+ "maxSeconds": 15,
+ "each": "One voice for each language in a film, in the order they came. Only a language its maker speaks.",
+ "film": "The film is played from the videos themselves, never copied into a new file. Whoever takes a voice out, deletes the video or closes it to everyone is out of the film at that moment.",
+ "seen": "Each viewer sees only voices whose videos they may see, never across a block. Each voice keeps its maker's name, YuhLike and Report.",
+ "never": ["a voice put in by YuhShi", "a race or a last day", "how many people watched", "a made or cloned voice"]
+}

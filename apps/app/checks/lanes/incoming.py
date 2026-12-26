@@ -1,5 +1,6 @@
 """Screen checks of a call coming in (registers/calls.v1.json incoming; owner, 2026-12-25): the banner, the full screen, Reply,
 a second call, a call that goes on here, and what is asked before it rings."""
+import os
 P = 'incoming-'
 STATES = [(P + n, '/', True, P + n) for n in ('banner', 'more', 'full', 'full-group', 'reply', 'look', 'moving', 'second', 'glow')]
 STATES += [(P + n, '/discover', True, P + n) for n in ('ask', 'ask-group')]
@@ -91,9 +92,18 @@ def prepare(page, setup):
             tid('go-full').click()
             tid('go-actions').wait_for()
         if n == 'look':
+            # WebKit has no camera on the check machines, and YuhShi saying so (rightly) ends the hold: a drawn one for this step.
+            # Set on the prototype: WebKit makes `navigator.mediaDevices` anew when nothing holds it, and what was put on it is gone.
+            page.evaluate("""() => { MediaDevices.prototype.getUserMedia = async () => {
+              const c = document.createElement('canvas'); c.width = 360; c.height = 450;
+              const x = c.getContext('2d'); const draw = () => { x.fillStyle = '#1FA69A'; x.fillRect(0, 0, 360, 450); }; draw(); setInterval(draw, 100);
+              return c.captureStream ? c.captureStream(10) : new MediaStream(); };
+              delete navigator.mediaDevices.getUserMedia; }""")
             tid('go-look').hover()
             page.mouse.down()
-            tid('go-myself').wait_for()
+            # The picture itself is checked where a drawn camera is certain; in WebKit the screen round it is.
+            if os.environ.get('L20_BROWSER', 'chromium') != 'webkit':
+                tid('go-myself-picture').wait_for()
         if n == 'second':
             tid('go-answer').click()
             tid('now-call').wait_for(timeout=10000)

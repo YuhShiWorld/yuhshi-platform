@@ -159,6 +159,14 @@
    "screen": null
   },
   {
+   "id": "portfolio",
+   "screen": "profile.portfolio"
+  },
+  {
+   "id": "tutoring",
+   "screen": "learn.tutoring"
+  },
+  {
    "id": "chances",
    "screen": "opportunity.home"
   },

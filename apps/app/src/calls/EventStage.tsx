@@ -120,8 +120,10 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
   const [hostWrap, setHostWrap] = useState<string | null>(null);
   const isHost = Boolean(room?.youAreHost);
   // Asking the room and watching together (registers/live-moments.v1.json): in a YuhEvent, a YuhSpace room, a live class and a YuhExplore session; a watch party only in a YuhEvent.
+  // A lesson for two (registers/tutoring.v1.json): both are on stage, so there are no hands, nobody to count and nothing to ask a room.
+  const duo = Boolean(base?.startsWith('/v1/tutoring/'));
   const asks = kind === 'event' ? 'event' : base?.startsWith('/v1/learn/classes/') ? 'class' : base?.startsWith('/v1/explore/') ? 'explore' : 'space';
-  const moments = useLiveMoments(asks, eventId, Boolean(room));
+  const moments = useLiveMoments(asks, eventId, Boolean(room) && !duo);
   useEffect(() => {
     if (kind !== 'event' || !isHost) return;
     let live = true;
@@ -350,12 +352,12 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
       <KeyboardRoom style={{ backgroundColor: cinema.background }} testID="event-room" accessibilityViewIsModal role="dialog" aria-modal accessibilityLabel={title}>
         <OnVideo>
           <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, paddingTop: insets.top + space.sm, paddingBottom: insets.bottom + space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-            <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />{isHost ? <AskButton m={moments} /> : null}</View>}>
+            <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t('call.leave')} onPress={() => void leave()} testID="event-leave" />{isHost && !duo ? <AskButton m={moments} /> : null}</View>}>
               {/* One short line: Live now, with the title (and, for the host, how many are in) where there is room. */}
               <PassThroughPill
                 icon="live"
                 label={room?.recording ? (compact ? w.t('recordings.recording') : `${w.t('events.liveNow')} · ${w.t('recordings.recording')}`) : w.t('events.liveNow')}
-                detail={room?.inRoom !== null && room?.inRoom !== undefined ? `${title} · ${w.tn(kind === 'room' ? 'learn.class.inRoom' : 'events.inRoom', room.inRoom)}` : title}
+                detail={!duo && room?.inRoom !== null && room?.inRoom !== undefined ? `${title} · ${w.tn(kind === 'room' ? 'learn.class.inRoom' : 'events.inRoom', room.inRoom)}` : title}
                 testID="event-who"
               />
             </PassThroughBar>
@@ -425,7 +427,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
                 {room && !room.youAreHost && !room.youOnStage ? (
                   <PassThroughTile icon="friends" label={w.t(room.yourHand ? 'events.handDown' : 'events.handUp')} accessibilityLabel={w.t(room.yourHand ? 'events.handDownLabel' : 'events.handUpLabel')} onPress={() => void post('hand', { up: !room.yourHand }).then(apply)} compactIcon testID="event-hand" />
                 ) : null}
-                {room?.youAreHost ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
+                {room?.youAreHost && !duo ? <PassThroughTile icon="friends" label={w.t('events.hands')} accessibilityLabel={w.t('events.handsLabel')} onPress={() => openSheet('hands', null)} compactIcon testID="event-hands" /> : null}
                 {fold ? <PassThroughTile icon="more" label={w.t('video.rail.more')} accessibilityLabel={w.t('lens.call.more')} onPress={() => openSheet('more', null)} compactIcon testID="event-more" /> : <PassThroughTile icon="picture-in-picture" label={w.t('float.small')} onPress={() => setFloated(true)} compactIcon testID="event-small" />}
                 <PassThroughTile icon="report" label={w.t('now.report')} accessibilityLabel={w.t('events.reportLabel')} onPress={() => openSheet('report', others.length === 1 ? others[0]!.userId : null)} compactIcon testID="now-report" />
                 {/* On small screens and large text Captions joins the tools, so no new row takes room from the stage. */}

@@ -196,6 +196,101 @@
    "path": "/home/lessons/lesson/details"
   },
   {
+   "id": "learn.tutoring",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "home.lessons",
+   "title": {
+    "en": "Tutoring"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/tutoring"
+  },
+  {
+   "id": "learn.tutor",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "learn.tutoring",
+   "title": {
+    "en": "Tutor"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/tutoring/tutor"
+  },
+  {
+   "id": "learn.tutor-lesson",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "learn.tutoring",
+   "title": {
+    "en": "Lesson"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/tutoring/lesson"
+  },
+  {
+   "id": "learn.tutor-edit",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "learn.tutoring",
+   "title": {
+    "en": "What you teach"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/tutoring/details"
+  },
+  {
+   "id": "learn.tutor-week",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "learn.tutoring",
+   "title": {
+    "en": "When you are free"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/home/lessons/tutoring/week"
+  },
+  {
    "id": "learn.course",
    "kind": "screen",
    "tab": "discover",
@@ -916,6 +1011,44 @@
    "offline": "device",
    "status": "live",
    "path": "/discover/missions"
+  },
+  {
+   "id": "discover.quilt",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.missions",
+   "title": {
+    "en": "World quilt"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/quilt"
+  },
+  {
+   "id": "discover.voices",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.missions",
+   "title": {
+    "en": "One word, fifty voices"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/discover/voices"
   },
   {
    "id": "discover.spotlight",
@@ -2053,6 +2186,44 @@
    "path": "/settings/safety"
   },
   {
+   "id": "world.welcome",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "Welcome circle"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/welcome"
+  },
+  {
+   "id": "world.days",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "Days the world shares"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/days"
+  },
+  {
    "id": "settings.yuhcheck",
    "kind": "screen",
    "tab": "profile",
@@ -2810,6 +2981,63 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/profile/business/insights/trends"
+  },
+  {
+   "id": "profile.portfolio",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "tab.profile",
+   "title": {
+    "en": "Your portfolio"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cached",
+   "status": "live",
+   "path": "/profile/portfolio"
+  },
+  {
+   "id": "profile.piece",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "profile.portfolio",
+   "title": {
+    "en": "Piece"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "cached",
+   "status": "live",
+   "path": "/profile/portfolio/piece"
+  },
+  {
+   "id": "discover.portfolio",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Portfolio"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/portfolio"
   },
   {
    "id": "opportunity.home",

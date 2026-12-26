@@ -78,6 +78,26 @@
    "what": "The teacher moved or cancelled a live class"
   },
   {
+   "id": "tutoring-booked",
+   "default": true,
+   "what": "Someone booked a lesson with you as their tutor"
+  },
+  {
+   "id": "tutoring-reminder",
+   "default": true,
+   "what": "A lesson with your tutor, or one you give, is coming up (a day before and 10 minutes before)"
+  },
+  {
+   "id": "tutoring-live",
+   "default": true,
+   "what": "Your tutor opened the room of your lesson"
+  },
+  {
+   "id": "tutoring-changed",
+   "default": true,
+   "what": "A lesson with your tutor, or one you give, was moved or cancelled"
+  },
+  {
    "id": "invite-joined",
    "default": true,
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
@@ -162,6 +182,7 @@
    "default": true,
    "what": "A YuhGo call rang and you didn't answer (with Call back)"
   },
+  { "id": "service-trouble", "default": true, "what": "Something you use isn't working right now, said once in place of a notice for each thing it touches, and once more when it works again" },
   { "id": "call-back", "default": true, "what": "You said you would call someone back, at the time you chose (with Call back)" },
   { "id": "new-sign-in", "default": true, "what": "Someone signed in to your account on a new device; comes through quiet hours and can be softer, never silent in YuhShi" },
   { "id": "account-recovered", "default": true, "what": "Your account was recovered; comes through quiet hours" },
@@ -296,6 +317,36 @@
    "what": "A Time Capsule with a YuhConnect connection has opened"
   },
   {
+   "id": "welcomed",
+   "default": true,
+   "what": "Someone from the Welcome Circle has started a YuhShi with you"
+  },
+  {
+   "id": "welcome-ask",
+   "default": true,
+   "what": "Someone new would like a welcome (volunteers, at most once a day)"
+  },
+  {
+   "id": "welcome-thanks",
+   "default": true,
+   "what": "Someone you welcomed said thank you"
+  },
+  {
+   "id": "welcome-answered",
+   "default": true,
+   "what": "YuhShi answered about your place in the Welcome Circle"
+  },
+  {
+   "id": "quilt-finished",
+   "default": true,
+   "what": "A world quilt you have a patch in is finished"
+  },
+  {
+   "id": "country-open",
+   "default": true,
+   "what": "YuhShi has opened in your country (once)"
+  },
+  {
    "id": "gift-pass",
    "default": true,
    "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"
@@ -404,6 +455,11 @@
    "id": "shop-answered",
    "default": true,
    "what": "A person checked the words of your shop"
+  },
+  {
+   "id": "portfolio-answered",
+   "default": true,
+   "what": "A person at YuhShi took something out of your portfolio"
   },
   {
    "id": "survey-moved",

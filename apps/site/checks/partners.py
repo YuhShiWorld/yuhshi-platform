@@ -5,6 +5,7 @@ the pages about them, YuhAPI's reference, and the page behind a partner's link, 
     pnpm --filter @yuhshi/site build
     python3 checks/partners.py [out-dir]          (in apps/site; it starts the site itself on 3255)
 """
+import base64
 import json
 import os
 import subprocess
@@ -27,6 +28,9 @@ WHO = {'k7fq2m9x': {'name': 'Amara Ngozi Adaeze Okafor-Eze', 'programme': 'affil
 CERTS = {'k7fq2m9xabcd': {'kind': 'course', 'name': 'Amara Ngozi Adaeze Okafor-Eze', 'title': 'Everyday Twi: greetings, the market, and asking an elder for the way', 'teacherName': 'Kofi Boateng', 'language': None, 'hours': None, 'lessons': 14, 'seconds': 13320, 'finishedAt': '2026-12-20T10:00:00.000Z', 'madeAt': '2026-12-21T10:00:00.000Z'},
          'r4tw8hznabcd': {'kind': 'language', 'name': 'سارة العلمي', 'title': None, 'teacherName': None, 'language': 'sw', 'hours': 20, 'lessons': 63, 'seconds': 72000, 'finishedAt': '2026-12-20T10:00:00.000Z', 'madeAt': '2026-12-21T10:00:00.000Z'}}
 
+# A small drawing, as the server gives pictures (WebP).
+SHOT = base64.b64decode('UklGRloDAABXRUJQVlA4IE4DAABQJQCdASpAAfAAPu12uFSpp6WjJDFIUTAdiWVu4XNA/p9a8ferQ5t5ud1fSO3drPF6tqH2A4uZ7B+6qq+24CJUxa4tVw0z4Zi12+Mxa4tVw0z4aITAPUxa4tVxFs4OY+Cpcl3HNYM79Wk67Hn9Uk9zcMxa4c2RcEOx65AS7ejB2y/U75OQVOc5WSb0MtI19uLD+DmpzoaAsMOiXMcBLyYs7hecFghWn0VNM1LtWNM+GX/2rnqvhT2InmBf+BtzU50KqyYAno0/KvIE6HBYrJ5VvrDNqHPFg5zoaZ7TTBsBr2brhK22nmUV3FtzU50Kn451+3Fa+Ew1UEVCxU5iuGmfDODKDt3yqxZ6OmAPCTRivxa2JHjRLi1XDTPhp6raE+GYtcWq4adE5OQVOdDTPhmLXFgAAP797Kf+hW4fQKpa/Wdv5gFpuChgD4IAFL4sdcOYm2tUJbOvY8GMps8qbLNnZMOgHsPR4ys8amvyHDqf5A1nSuTiCOvfHKUUPSe6Np13AyWuK/6FfIx7l3sm4G8eHoEKA/rEwFkW8p+sGMq9eCOW4BUzRpOKq4AUnuHfxfe3x+9Xv8V5lWd//Sp++ArLwhrutvL0JMDrePNbb9EJl6gQTZRnStWEMsvT7PcRxVsieoRfoLJUzFa514OY0RCjRyteFvBpc0Jzhoyt5L+oH1OefvnpZIoWzqE6dVBXtyXLPgasvmRO+m880pE281Ne9OO0KsfAwUqAQlSYh7aAcIogPA8CskJhR+NQ/cFGdzde6SeC5A8pKIvDaCzJ1yuVxkWzVy4EVOBHasky7ap0gDAFyeFrEJkN5pdBSNkWFQuQY99DPGoW2hQRnpHsHsi3VjlPxuwzJU+bSbCWJ82n9GxUeFHBeOemY8bSWB/0wmSq0ng7rbYZ23KnTgtilZCwwPNICdNYB2oAecOVZeYJ6HINOiFCjqFTER3bOABLTvkB7pqpzv2fKdQiYV3VaRSQPEvliP8dvJAnEuBtivmBBA+2GpmvkZvqfJPdJ+FHBQAImzah7fdwJG5lsbIjzPYPahYNbWirqFQQQq+x0CkQnNyekAmxoZWOSIYSOAz/K2rK9wXqK2oj7mT7rXuqukY+K0lMszbHACmUAAAAAAA=')
+
 
 class Api(BaseHTTPRequestHandler):
     def log_message(self, *a):
@@ -40,6 +44,13 @@ class Api(BaseHTTPRequestHandler):
             return self.say(200, {'ok': True, 'partner': WHO[code]})
         if path.removeprefix('certificates/') in CERTS:
             return self.say(200, {'ok': True, 'certificate': CERTS[path.removeprefix('certificates/')]})
+        if path == 'people/ama.mensah/portfolio':
+            shot = lambda n, w, h: {'id': f'pho_{n}', 'width': w, 'height': h}
+            return self.say(200, {'ok': True, 'index': False, 'portfolio': {'username': 'ama.mensah', 'displayName': 'Ama Mensah', 'line': 'I draw labels people read', 'about': 'Labels, posters and signs in Twi and English, drawn by hand.', 'kinds': ['design', 'translation'], 'pieces': [
+                {'title': 'Labels for a honey maker in Kumasi', 'about': 'Two sisters keep forty hives and wanted a label their mother could read without glasses.', 'part': 'All the drawings', 'year': 2025, 'pictures': [shot(1, 1200, 900), shot(2, 900, 1200)], 'on': None},
+                {'title': 'Weaving, from the first thread to the last', 'about': '', 'part': '', 'year': None, 'pictures': [], 'on': 'video'}]}})
+        if path.startswith('people/ama.mensah/portfolio/pictures/'):
+            return self.say(200, SHOT, 'image/webp')
         self.say(404, {'ok': False, 'code': 'notFound'})
 
     def say(self, status, body, kind='application/json'):
@@ -53,7 +64,7 @@ class Api(BaseHTTPRequestHandler):
 
 PAGES = {'about': '/partners', 'developers': '/developers', 'api': '/developers/api', 'affiliate': '/partner/k7fq2m9x', 'reseller': '/partner/r4tw8hzn', 'gone': '/partner/zzzz2222',
          'certificates': '/certificates', 'cert-course': '/certificate/k7fq2m9xabcd', 'cert-language': '/certificate/r4tw8hznabcd', 'cert-gone': '/certificate/zzzz2222abcd', 'extras': '/pricing/extras',
-         'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'projects': '/projects'}
+         'business': '/business', 'campaigns': '/campaigns', 'insights': '/insights', 'talent': '/talent', 'surveys': '/surveys', 'opportunities': '/opportunities', 'welcome': '/welcome-circle', 'projects': '/projects', 'portfolios': '/portfolios', 'tutoring': '/tutoring', 'portfolio': '/@ama.mensah/portfolio', 'portfolio-gone': '/@kofi.sounds/portfolio'}
 SIZES = [(360, 'light', 1), (360, 'dark', 1), (390, 'light', 1), (390, 'dark', 1), (768, 'light', 1), (768, 'dark', 1), (1280, 'light', 1), (1280, 'dark', 1), (360, 'light', 2), (390, 'dark', 2), (768, 'light', 2)]
 if os.environ.get('L20_CI'):
     SIZES = [(360, 'light', 1), (360, 'light', 2), (390, 'dark', 1), (1280, 'dark', 1)]
@@ -85,8 +96,12 @@ try:
                 for d in pg.locator('details').all():
                     d.evaluate('(x) => { x.open = true; }')
                 problems = pg.evaluate(CHECK)
+                if name == 'portfolio-gone':  # its own answer is Not found
+                    errs = [e for e in errs if '404' not in e]
+                if name == 'portfolio' and not pg.evaluate("async () => { const all = [...document.querySelectorAll('main img, li img')]; await Promise.all(all.map((i) => i.decode().catch(() => null))); return all.length > 1 && all.every((i) => i.naturalWidth > 0); }"):
+                    problems.append('a picture did not load')
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone')):
+                if ('noindex' in robots) != (name in ('affiliate', 'reseller', 'gone', 'cert-course', 'cert-language', 'cert-gone', 'portfolio', 'portfolio-gone')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:
