@@ -11,7 +11,7 @@ import { safety } from '@yuhshi/registers';
 import { ads as ADS, type AdPlace } from '@yuhshi/registers/ads';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
 import { Button, cardLift, Choice, Icon, Row, Text, TextField, useTheme } from '@yuhshi/ui';
-import { adAllowedNow, adShownNow, dropAd, keepShownAd, keptAd, type HouseCard, type ShownAd } from '../ads';
+import { deviceKind, adAllowedNow, adShownNow, dropAd, keepShownAd, keptAd, type HouseCard, type ShownAd } from '../ads';
 import { openApp } from '../store';
 import { openService } from '../work';
 import { openOutside } from '../outside';
@@ -33,7 +33,7 @@ import { MarketCardView } from './ListingCard';
 import { PictureImage, StillImage } from './Still';
 
 const A = parts.ads;
-type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null; /** In-stream: the long video it comes in. */ video?: string | null; /** An ad already here (saved ads): shown as it is, nothing asked. */ given?: ShownAd | null };
+type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** The title of what it stands beside, for ads about a town; compared and not kept. */ near?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null; /** In-stream: the long video it comes in. */ video?: string | null; /** An ad already here (saved ads): shown as it is, nothing asked. */ given?: ShownAd | null };
 
 /** The small dark "Ad" mark. Never in another word, colour or size. */
 export function AdMark() {
@@ -51,7 +51,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
   const [ad, setAd] = useState<ShownAd | null>(null);
   const [house, setHouse] = useState<HouseCard | null>(null);
   const [none, setNone] = useState(false);
-  const { place, country = null, topic = null, query = null, space: spaceId = null, video = null, given = null } = ask;
+  const { place, country = null, topic = null, query = null, near = null, space: spaceId = null, video = null, given = null } = ask;
   const quiet = lite || platform.reducedData?.() === true || snap.connection === 'offline';
   // A slot that already showed an ad may ask again (what is open changed); the visit's limit is for new places.
   const mine = useRef(false);
@@ -63,7 +63,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
     setHouse(null);
     setNone(false);
     if (given) return setAd(given);
-    const key = JSON.stringify([place, country, topic, query, spaceId, video, w.lang]);
+    const key = JSON.stringify([place, country, topic, query, near, spaceId, video, w.lang]);
     const kept = quiet ? null : keptAd(key, who.current);
     if (kept) {
       mine.current = true;
@@ -74,7 +74,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
     const t = setTimeout(() => {
       // The hour and the day by this device's own clock, for ads that run only then; nothing else about the person.
       const now = new Date();
-      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, hour: now.getHours(), weekday: now.getDay(), ...(spaceId ? { space: spaceId } : {}), ...(video ? { video } : {}) }).then((r) => {
+      void session.api.post<{ ad: ShownAd | null; house?: HouseCard | null }>('/v1/ads/one', { place, country, topic, query, lang: w.lang, hour: now.getHours(), weekday: now.getDay(), device: deviceKind(), ...(near ? { near } : {}), ...(spaceId ? { space: spaceId } : {}), ...(video ? { video } : {}) }).then((r) => {
         if (!live) return;
         const got = r.ok ? (r.data.ad ?? null) : null;
         if (got) {
@@ -91,7 +91,7 @@ export function useAd(ask: Ask): { ad: ShownAd | null; /** Asked, and there is n
       live = false;
       clearTimeout(t);
     };
-  }, [session, place, country, topic, query, quiet, w.lang, spaceId, video, given]);
+  }, [session, place, country, topic, query, near, quiet, w.lang, spaceId, video, given]);
   const hide = useCallback(() => {
     if (ad) dropAd(ad.id);
     setAd(null);
@@ -184,7 +184,7 @@ export function WhySheet({ ad, place, country, open, onClose, onHide, nav }: { a
       ) : (
         <View style={{ gap: space.sm }}>
           <Text variant="body.primary" testID="ad-why-words">
-            {[w.t(ad.why.search ? 'ads.because.search' : (`ads.because.${place}` as WordKey)), ad.why.country && where ? w.t('ads.because.inCountry', { country: w.country(where) }) : null, ad.why.language ? w.t('ads.because.language') : null, ad.why.hour ? w.t('ads.because.hour') : null].filter(Boolean).join(' ')}
+            {[w.t(ad.why.search ? 'ads.because.search' : (`ads.because.${place}` as WordKey)), ad.why.country && where ? w.t('ads.because.inCountry', { country: w.country(where) }) : null, ad.why.language ? w.t('ads.because.language') : null, ad.why.hour ? w.t('ads.because.hour') : null, ad.why.device ? w.t('ads.because.device') : null, ad.why.town ? w.t('ads.because.town') : null].filter(Boolean).join(' ')}
           </Text>
           <Text variant="body.secondary" tone="secondary">{w.t('ads.paidBy', { business: isolate(ad.by) })} {w.t('ads.noTracking')}</Text>
           <View>

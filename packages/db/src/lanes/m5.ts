@@ -1490,4 +1490,35 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX survey_pictures_checking ON survey_pictures (created_at) WHERE status = 'checking';
     `,
   },
+  {
+    // YuhAds, where and when (registers/ads.v1.json where, chances, choices).
+    id: 'm5_033_ads_where',
+    sql: `
+      ALTER TABLE ads ADD COLUMN countries_out text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN towns text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE ads ADD COLUMN devices text[] NOT NULL DEFAULT '{}';
+      -- Where and when, saved under a name for all of a business's ads.
+      CREATE TABLE ad_choices (
+        id          text        PRIMARY KEY,
+        org_id      text        NOT NULL REFERENCES orgs (id) ON DELETE CASCADE,
+        name        text        NOT NULL,
+        what        jsonb       NOT NULL,
+        created_at  timestamptz NOT NULL,
+        updated_at  timestamptz NOT NULL
+      );
+      CREATE INDEX ad_choices_org ON ad_choices (org_id, created_at);
+      ALTER TABLE ads ADD COLUMN choice_id text REFERENCES ad_choices (id) ON DELETE SET NULL;
+      CREATE INDEX ads_choice ON ads (choice_id) WHERE choice_id IS NOT NULL;
+      -- Chances to be seen: how often an area could show an ad, by one thing at a time. Totals only, never two things together.
+      CREATE TABLE ad_chance_days (
+        day         date        NOT NULL,
+        place       text        NOT NULL,
+        kind        text        NOT NULL,
+        key         text        NOT NULL,
+        slot        smallint    NOT NULL,
+        could       bigint      NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, place, kind, key, slot)
+      );
+    `,
+  },
 ];

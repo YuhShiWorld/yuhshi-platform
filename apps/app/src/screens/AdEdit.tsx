@@ -4,7 +4,7 @@
  * sent, the last step says where it stands and what it brought.
  */
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
 import type { WordKey } from '@yuhshi/i18n';
@@ -12,7 +12,8 @@ import { ads as R, missionFrom, adFormat, adGoals, adPlaces, formatsAt, formatsF
 import { borderWidth, iconSize, parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { adProblem, adsOrg, chosenAd, chosenSet, dayWords, keepAd, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
-import { CardsEditor, Estimate, FormEditor, LeadsCard, PlaceResults, PlacesPreview, ShapesEditor, TestCard, WhereWhen } from '../components/AdEditParts';
+import { CardsEditor, FormEditor, LeadsCard, PlaceResults, PlacesPreview, ShapesEditor, TestCard } from '../components/AdEditParts';
+import { AdWhere } from '../components/AdWhere';
 import type { ApiResult } from '../api';
 import { AdHead } from '../components/AdHead';
 import { AdMark, AdWords } from '../components/AdSlot';
@@ -54,6 +55,9 @@ export function AdEdit({ nav }: { nav: Navigate }) {
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
+  const [over, setOver] = useState<Partial<AdView>>({});
+  const waiting = useRef<Partial<AdView> | null>(null);
+  const flying = useRef<Promise<boolean> | null>(null);
   const [f, setF] = useState({ name: '', headline: '', words: '', link: '', lang: w.lang as string, search: '', bid: '', daily: '', tag: '', reward: '' });
   const fill = useCallback((a: AdView) => {
     setAd(a);
@@ -119,7 +123,8 @@ export function AdEdit({ nav }: { nav: Navigate }) {
     return { bidCents, dailyCents };
   };
   const content = () => ({ name: f.name, ...(spec?.headline ? { headline: f.headline, words: f.words, lang: f.lang } : {}), ...(ad?.thing?.kind === 'link' ? { link: f.link } : {}), ...(spec?.tag ? { tag: f.tag, reward: f.reward } : {}), ...(spec?.searchWords ? { searchWords: f.search.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean) } : {}) });
-  const next = () => (step === 'where' ? place && go('format') : step === 'audience' ? go('budget') : run('next', async () => {
+  const next = () => (step === 'where' ? place && go('format') : run('next', async () => {
+      if (step === 'audience') return (flying.current ? await flying.current : true) && go('budget');
       if (step === 'format') {
         if (!format) return;
         if (!ad || ad.format !== format) {
@@ -146,6 +151,25 @@ export function AdEdit({ nav }: { nav: Navigate }) {
       }
     }));
   const change = (body: object) => run('change', () => save(body));
+  // Where and when: every choice shows at once and is sent in order, one at a time; of quick changes only the last is sent,
+  // so an older answer can never come back over a newer choice.
+  const pump = async (): Promise<boolean> => {
+    let last: ApiResult<{ ad: AdView }> | null = null;
+    while (waiting.current) {
+      const body = waiting.current;
+      waiting.current = null;
+      last = await session.api.put<{ ad: AdView }>(`/v1/ads/${ad!.id}`, body);
+      if (!last.ok) waiting.current = null;
+    }
+    flying.current = null;
+    setOver({});
+    return last ? took(last) : true;
+  };
+  const moveWhere = (body: Partial<AdView>) => {
+    setOver((o) => ({ ...o, ...body }));
+    waiting.current = { ...waiting.current, ...body };
+    flying.current ??= pump();
+  };
   const send = () =>
     run('send', async () => {
       const r = await session.api.post<{ ad: AdView }>(`/v1/ads/${ad!.id}/send`, {});
@@ -217,11 +241,7 @@ export function AdEdit({ nav }: { nav: Navigate }) {
             <Content ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} busy={busy} orgId={org} business={home.name} onChoose={(body) => change({ ...content(), ...body })} onPicture={() => void picture()} onAd={fill} onProblem={(m) => setProblem(m ? { field: 'picture', message: m } : null)} nav={nav} />
           ) : null}
           {step === 'audience' && ad ? (
-            <View style={{ gap: space.lg }}>
-              <Audience ad={ad} onChange={change} error={problem?.field ? problem.message : null} />
-              <WhereWhen ad={ad} onChange={change} />
-              <Estimate ad={ad} />
-            </View>
+            <AdWhere ad={ad} over={over} onChange={moveWhere} onAd={(a) => { setOver({}); fill(a); }} error={problem?.field ? problem.message : null} />
           ) : null}
           {step === 'budget' && ad ? <Budget ad={ad} f={f} set={(x) => setF((o) => ({ ...o, ...x }))} err={err} least={home.leastDaily} left={home.money.leftCents} onChange={change} country={country} /> : null}
           {step === 'checks' && ad ? <Checks ad={ad} onFix={go} onOpen={(a) => { fill(a); setStep(a.state === 'draft' ? 'content' : 'checks'); }} /> : null}
@@ -360,42 +380,7 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture, 
   );
 }
 
-/** Several of a long list: chosen from a menu, shown as buttons that take them out again. */
-export function Many({ label, all, every, value, options, search, onChange, testID }: { label: string; all: string; every?: string; value: string[]; options: Array<{ value: string; label: string; keywords?: string }>; search?: string; onChange: (v: string[]) => void; testID: string }) {
-  const { w } = useApp();
-  const name = (v: string) => options.find((o) => o.value === v)?.label ?? v;
-  return (
-    <View style={{ gap: space.sm }}>
-      <Text variant="label.control" aria-hidden>{label}</Text>
-      <Choice flush label={value.length ? w.t('ads.addMore') : all} layout="menu" value={null} onChange={(v) => onChange(v === EVERY ? [] : [...value, v])} first={[EVERY]} options={[...(value.length ? [{ value: EVERY, label: every ?? all }] : []), ...options.filter((o) => !value.includes(o.value))]} {...(search ? { search: { label: search, empty: (query: string) => w.t('country.noResults', { query }) } } : {})} testID={testID} />
-      {value.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {value.map((v) => <Button key={v} size="sm" variant="secondary" icon="close" label={name(v)} accessibilityLabel={w.t('market.removeName', { name: name(v) })} onPress={() => onChange(value.filter((x) => x !== v))} testID={`${testID}-${v}`} />)}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
-/** A YuhTopic's words by the place it comes from: kinds of ad that show in many places (photo, carousel and the rest) take the topics of each. */
-const topicWords = (w: ReturnType<typeof useApp>['w'], f: AdFormat, t: string) => {
-  const from = f === 'listing' ? 'market' : f === 'event' ? 'events' : f === 'post' ? 'kin' : f === 'lesson' ? 'learn' : (placesOf(f).find((p) => (R.places[p].topics as string[] | undefined)?.includes(t)) ?? 'learn');
-  return from === 'market' ? groupName(w, t) : from === 'events' ? w.t(`events.topic.${t}` as WordKey) : from === 'kin' || from === 'space' ? w.t(`interest.${t}` as WordKey) : w.t(`learn.subject.${t}` as WordKey);
-};
-
-function Audience({ ad, onChange, error }: { ad: AdView; onChange: (body: object) => void; error: string | null }) {
-  const { w } = useApp();
-  const topics = [...new Set(topicsOf(ad.format))];
-  return (
-    <View style={{ gap: space.lg }}>
-      <Text variant="body.primary">{w.t('ads.whoSeesBody')}</Text>
-      <Many label={w.t(ad.format === 'window' ? 'ads.a.pages' : 'ads.a.countries')} all={w.t(ad.format === 'window' ? 'ads.a.everyPage' : 'ads.a.everywhere')} value={ad.countries} onChange={(countries) => onChange({ countries })} options={placeOptions(w, w.lang)} search={w.t('country.search')} testID="ad-countries" />
-      <Many label={w.t('ads.a.languages')} all={w.t('ads.a.everyLanguage')} value={ad.languages} onChange={(languages) => onChange({ languages })} options={languageCodes.length ? languageOptions(w.lang).map((o) => ({ value: o.value, label: languageLabel(o.value, w.lang) })) : []} search={w.t('ads.a.languages')} testID="ad-languages" />
-      {topics.length ? <Many label={w.t('ads.a.topics')} all={w.t('ads.a.everyTopic')} value={ad.topics} onChange={(t) => onChange({ topics: t })} options={topics.map((t) => ({ value: t, label: topicWords(w, ad.format, t) }))} testID="ad-topics" /> : <Text variant="body.secondary" tone="secondary">{w.t(ad.format === 'search' ? 'ads.a.searchNote' : 'ads.a.noTopic')}</Text>}
-      {error ? <Banner tone="warning" icon="failed" message={error} testID="ad-audience-problem" /> : null}
-    </View>
-  );
-}
+export { Many } from '../components/AdWhere';
 
 function Budget({ ad, f, set, err, least, left, onChange, country }: { ad: AdView; f: Fields; set: (x: Partial<Fields>) => void; err: Err; least: number; left: number; onChange: (body: object) => void; country: string | null }) {
   const { w } = useApp();
