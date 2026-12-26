@@ -910,6 +910,7 @@
     "screens": [
      "world",
      "passport",
+     "welcome-circle",
      "exchanges",
      "yuhmeet",
      "missions",

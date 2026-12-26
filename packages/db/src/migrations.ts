@@ -2169,6 +2169,32 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX exchanges_sealed ON exchanges (opens_at) WHERE status = 'sealed';
     `,
   },
+  {
+    id: 'm_008_welcome_circle',
+    sql: `
+      -- Welcome Circle (registers/welcome-circle.v1.json): volunteers who welcome new people with a first YuhShi.
+      CREATE TABLE welcomers (
+        user_id     text        PRIMARY KEY REFERENCES users (id),
+        state       text        NOT NULL,
+        note        text,
+        reason      text,
+        asked_at    timestamptz NOT NULL,
+        decided_at  timestamptz,
+        cleared_at  timestamptz,
+        told_at     timestamptz
+      );
+      CREATE TABLE welcomer_steps (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        staff_id    text        NOT NULL REFERENCES users (id),
+        step        text        NOT NULL,
+        reason      text,
+        at          timestamptz NOT NULL
+      );
+      ALTER TABLE exchanges ADD COLUMN welcome boolean NOT NULL DEFAULT false;
+      ALTER TABLE exchanges ADD COLUMN welcome_thanked_at timestamptz;
+    `,
+  },
   ...noticeMigrations,
 ];
 

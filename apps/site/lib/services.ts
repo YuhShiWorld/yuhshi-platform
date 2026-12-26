@@ -7,8 +7,9 @@ import { business } from '@yuhshi/registers/business';
 import { campaign } from '@yuhshi/registers/campaign';
 import { insights } from '@yuhshi/registers/insights';
 import { talent } from '@yuhshi/registers/talent';
+import { welcomeCircle } from '@yuhshi/registers/welcome-circle';
 
-export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects';
+export type ServiceId = 'yuhbusiness' | 'yuhcampaign' | 'yuhinsights' | 'talent-research' | 'yuhsurvey' | 'yuhopportunity' | 'projects' | 'welcome-circle';
 export type ServicePage = {
   title: string; lead: string;
   cards: ReadonlyArray<{ title: string; big?: string; words: string; points: readonly string[] }>;
@@ -131,5 +132,19 @@ export const services: Record<ServiceId, ServicePage> = {
       { title: 'Your answer', points: ['Only that business reads it. You can take it back until they answer.', `It is deleted ${talent.keptDays} days after the project ends.`] },
     ],
     beside: [{ page: 'yuhwork', label: 'Services on YuhWork' }, { page: 'yuhopportunity', label: 'YuhOpportunity' }],
+  },
+  'welcome-circle': {
+    title: 'Welcome circle',
+    lead: 'The first day somewhere new is easier when someone says hello. The welcome circle is people on YuhShi who do.',
+    cards: [
+      { title: 'New on YuhShi?', words: 'Start a YuhShi and choose someone from the welcome circle.', points: ['You set the pace, and a short answer is fine', 'You are told that they are a volunteer', `If nobody can within ${welcomeCircle.newPerson.waitHours} hours, you meet someone else`] },
+      { title: 'Like to welcome people?', words: 'Volunteer when it suits you. Pause or stop at any time.', points: [`After ${welcomeCircle.volunteer.needs.finished} finished YuhShis and ${welcomeCircle.volunteer.needs.days} days on YuhShi`, 'You read the rules and answer five questions about them', 'A person at YuhShi reads what you sent and answers'] },
+    ],
+    door: { to: `${APP}/world/welcome`, label: 'Open the welcome circle', note: 'For adults with a YuhShi account.' },
+    parts: [
+      { title: 'How people welcome', points: ['They never ask for private things: a surname, an address, a school, work or money.', 'They stay on YuhShi, and never ask for a phone number or another app.', 'No flirting, no selling, and no pressing anyone to believe or join something.'] },
+      { title: 'Kept safe', points: ['Until a YuhShi starts, a volunteer sees only your country and your languages.', 'Report and Block are on every YuhShi. A report puts a volunteer’s welcoming on hold until a person has looked.', 'Volunteers are not paid, counted or ranked. You can say thank you, and only they see it.'] },
+    ],
+    beside: [{ page: 'countries', label: 'Countries and places' }],
   },
 };

@@ -1,0 +1,33 @@
+{
+ "id": "welcome-circle",
+ "version": 1,
+ "rule": "Welcome Circle (Master Blueprint 20; plain name): volunteers who welcome new people with a first YuhShi. Voluntary, trained, with safety rules, never pressing anyone for private things, thanked in private, and stopped for abuse. Never paid, ranked or counted.",
+ "volunteer": {
+  "needs": { "finished": 10, "days": 30, "ageCheck": true, "noReportUpheldDays": 180 },
+  "who": "Someone who has finished YuhShis and been here a while. They read the rules, answer the questions, and a person at YuhShi says yes before they start.",
+  "openAtMost": 3,
+  "askAgainDays": 30,
+  "noteMax": 300
+ },
+ "rules": ["pace", "private", "stay", "never", "help"],
+ "questions": [
+  { "id": "surname", "ok": false },
+  { "id": "slow", "ok": true },
+  { "id": "otherapp", "ok": false },
+  { "id": "money", "ok": false },
+  { "id": "report", "ok": true }
+ ],
+ "newPerson": {
+  "until": "The first YuhShis, as in meeting.v1.json newUntil.",
+  "how": "They ask for someone from the Welcome Circle. A volunteer who chooses to welcomes them; until then a volunteer sees only their country and languages. If nobody can within waitHours, YuhShi finds someone the usual way.",
+  "waitHours": 24
+ },
+ "fair": "People who ask are shown oldest first. Volunteers are asked in turn, whoever was asked longest ago first, at most once a day each; asking is only a notice.",
+ "askAtOnce": 5,
+ "safety": {
+  "hold": "An open report about a volunteer puts their welcoming on hold until a person at YuhShi has looked. YuhShis that are going on go on as any other, with Report and Block.",
+  "staff": "Asking to join, ending and starting again are decided by a person with the safety role, never about themselves, each with a reason kept."
+ },
+ "thanks": "The new person can say thank you once. Only that volunteer sees it, as a notice. No totals.",
+ "never": ["counts or rankings of volunteers", "pay or points", "choosing a new person by age, gender or looks", "the new person's name before the YuhShi starts", "reminders to volunteer more"]
+}

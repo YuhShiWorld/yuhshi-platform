@@ -2053,6 +2053,25 @@
    "path": "/settings/safety"
   },
   {
+   "id": "world.welcome",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "tab.world",
+   "title": {
+    "en": "Welcome circle"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "device",
+   "status": "live",
+   "path": "/world/welcome"
+  },
+  {
    "id": "settings.yuhcheck",
    "kind": "screen",
    "tab": "profile",

@@ -123,6 +123,11 @@
     "status": "live",
     "rule": "a person in a country whose clock is about half a day away, so one person's sun rises near the other's sunset (Master Blueprint C2). By the country on the account only, never by where someone is. A country with several time zones counts with the middle one.",
     "minHoursApart": 10
+   },
+   {
+    "id": "welcome-circle",
+    "status": "live",
+    "rule": "only for someone new: a volunteer from the Welcome Circle chooses to welcome them (registers/welcome-circle.v1.json); after a day without one, YuhShi pairs them the usual way"
    }
   ],
   "how": "Two people who both asked are paired, oldest request first, so nobody is ever sent an exchange they did not ask for and nobody is favoured for popularity. No fake live matches; no pay-to-connect.",

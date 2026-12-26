@@ -296,6 +296,26 @@
    "what": "A Time Capsule with a YuhConnect connection has opened"
   },
   {
+   "id": "welcomed",
+   "default": true,
+   "what": "Someone from the Welcome Circle has started a YuhShi with you"
+  },
+  {
+   "id": "welcome-ask",
+   "default": true,
+   "what": "Someone new would like a welcome (volunteers, at most once a day)"
+  },
+  {
+   "id": "welcome-thanks",
+   "default": true,
+   "what": "Someone you welcomed said thank you"
+  },
+  {
+   "id": "welcome-answered",
+   "default": true,
+   "what": "YuhShi answered about your place in the Welcome Circle"
+  },
+  {
    "id": "gift-pass",
    "default": true,
    "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"

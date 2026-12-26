@@ -231,7 +231,11 @@
     "work-answered",
     "shop-answered",
     "card-agreed",
-    "capsule-open"
+    "capsule-open",
+    "welcomed",
+    "welcome-ask",
+    "welcome-thanks",
+    "welcome-answered"
    ]
   },
   "business": {
@@ -295,6 +299,10 @@
   ],
   "world": [
    "keep-ups"
+  ],
+  "welcome-circle": [
+   "own",
+   "messages"
   ],
   "passport": [
    "own"

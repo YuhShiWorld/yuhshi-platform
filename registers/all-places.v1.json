@@ -61,6 +61,10 @@
      "art": "holding-hands"
     },
     {
+     "screen": "world.welcome",
+     "art": "welcome"
+    },
+    {
      "screen": "world.lingo",
      "art": "language-swap"
     },

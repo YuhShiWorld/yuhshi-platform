@@ -38,11 +38,15 @@ STATUS = {'at': AT, 'parts': [{'id': 'app', 'state': 'works', 'since': None}, {'
 
 MEETINGS = {'ok': True, 'reasons': [{'id': 'child-safety', 'words': 'A child is at risk'}, {'id': 'harassment', 'words': 'Bullying or harassment'}], 'items': [{'id': 'xch_1', 'status': 'active', 'at': AT, 'people': [{'userId': 'usr_1', 'username': 'amara.ngozi.ada.okafor.eze'}, {'userId': 'usr_2', 'username': 'mariana.quispe'}],
             'turns': [{'by': 0, 'step': 'share', 'words': 'Akwaaba means welcome. We say it at the door.', 'card': None, 'at': AT, 'removed': False, 'has': ['photo', 'sound'], 'read': True}, {'by': 1, 'step': 'try', 'words': None, 'card': 'amazing', 'at': AT, 'removed': False, 'has': [], 'read': False}]}]}
+WELCOME = {'ok': True, 'people': [
+    {'userId': 'usr_1', 'username': 'amara.ngozi.ada.okafor.eze', 'state': 'asked', 'held': False, 'note': 'I was new once and nobody answered for three days. I would like the first day to feel different for others.', 'country': 'NG', 'languages': ['en', 'ig'], 'askedAt': AT, 'reports': [], 'reason': None},
+    {'userId': 'usr_2', 'username': 'mariana.quispe', 'state': 'active', 'held': True, 'note': None, 'country': 'BO', 'languages': ['es'], 'askedAt': AT, 'reports': ['harassment'], 'reason': None},
+    {'userId': 'usr_3', 'username': 'jonas.berg', 'state': 'stopped', 'held': False, 'note': None, 'country': 'NO', 'languages': ['no'], 'askedAt': AT, 'reports': [], 'reason': 'Asked two new people for their phone number'}]}
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty'):
+        for state in ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty'):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -56,6 +60,8 @@ with sync_playwright() as p:
                     data = {'ok': False, 'code': 'invalid', 'message': 'Choose what it is about.', 'field': 'parts'} if request.method == 'POST' else {'ok': True, 'status': STATUS}
                 elif '/internal/v1/first-meetings' in url:
                     data = {**MEETINGS, 'items': [] if state == 'meetings-empty' else MEETINGS['items']}
+                elif '/internal/v1/welcome-circle' in url:
+                    data = {**WELCOME, 'people': [] if state == 'welcome-empty' else WELCOME['people']}
                 elif '/internal/v1/yuhcheck' in url:
                     data = {'ok': False, 'code': 'unavailable', 'message': 'Can’t reach YuhShi just now. Try again.'} if state == 'error' else desk(state)
                 else:
@@ -76,6 +82,13 @@ with sync_playwright() as p:
                 if state == 'meetings-report':
                     page.get_by_role('button', name='Report…').click()
                     page.get_by_role('button', name='Send the report').wait_for()
+            elif state.startswith('welcome'):
+                page.get_by_role('tab', name='Welcome circle').click()
+                page.get_by_text('Nobody has asked yet.' if state == 'welcome-empty' else 'Asks to join').first.wait_for()
+                if state == 'welcome-why':
+                    page.get_by_role('button', name='Decline…').click()
+                    page.get_by_role('button', name='Decline', exact=True).click()
+                    page.get_by_text('Say why.').wait_for()
             else:
                 page.get_by_role('alert').first.wait_for() if state == 'error' else page.get_by_text('Blocked and trusted sites').wait_for()
             if d == 'rtl':

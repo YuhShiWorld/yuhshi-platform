@@ -79,6 +79,7 @@ const NotificationSettings = lazy(() => import('./Notifications').then((m) => ({
 const Display = lazy(() => import('./Display').then((m) => ({ default: m.Display })));
 const Security = lazy(() => import('./Security').then((m) => ({ default: m.Security })));
 const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
+const WelcomeCircle = lazy(() => import('./WelcomeCircle').then((m) => ({ default: m.WelcomeCircle })));
 const YuhCheck = lazy(() => import('./YuhCheck').then((m) => ({ default: m.YuhCheck })));
 const ReportSomeone = lazy(() => import('./Safety').then((m) => ({ default: m.ReportSomeone })));
 const BlockedPeople = lazy(() => import('./Safety').then((m) => ({ default: m.BlockedPeople })));
@@ -152,6 +153,7 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.now': 'now.title',
   'world.yuhshi': 'tabs.yuhshi',
   'world.passport': 'world.passport',
+  'world.welcome': 'welcome.title',
   'world.countries': 'world.section.atlas',
   'world.country': 'world.section.country',
   'world.roots': 'world.section.roots',
@@ -216,6 +218,8 @@ function body(id: string, nav: Navigate): ReactNode {
       return <World nav={nav} />;
     case 'tab.keepups':
       return <KeepUps nav={nav} />;
+    case 'world.welcome':
+      return <WelcomeCircle nav={nav} />;
     case 'world.passport':
       return <Passport nav={nav} />;
     case 'world.countries':

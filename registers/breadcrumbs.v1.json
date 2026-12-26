@@ -39,6 +39,7 @@
   "talent-research": "yuhbusiness",
   "yuhsurvey": "home",
   "yuhopportunity": "home",
+  "welcome-circle": "home",
   "projects": "yuhwork",
   "certificates": "home",
   "yuhshi-day": "home",
@@ -158,6 +159,9 @@
   },
   "yuhopportunity": {
    "en": "YuhOpportunity"
+  },
+  "welcome-circle": {
+   "en": "Welcome circle"
   },
   "projects": {
    "en": "Projects"

@@ -103,6 +103,11 @@
    "reason": "amounts"
   },
   {
+   "id": "welcome-questions",
+   "where": "app: screens/WelcomeCircle.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "ads-second",
    "where": "app: components/BringAds.tsx",
    "reason": "pairs"

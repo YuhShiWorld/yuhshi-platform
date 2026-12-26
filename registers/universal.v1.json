@@ -645,6 +645,10 @@
   {
    "id": "yuhopportunity",
    "rule": "YuhOpportunity (`registers/opportunity.v1.json`) shows each service's own list and never one of its own. Every line says its kind first. What fits is worked out on the device from what the person chose, the services they offer and their languages, never sent, and can be switched off. Never a promise of earnings, a paid place, a number of others, a countdown or unpaid work for a business."
+  },
+  {
+   "id": "welcome-circle",
+   "rule": "Welcome Circle (`registers/welcome-circle.v1.json`): volunteers welcome new people with a first YuhShi. Someone joins only after the rules, the questions and a person's yes (`WelcomeCircleView`), never decided by themselves; an open report puts them on hold at once. Until the YuhShi starts a volunteer sees only a country and languages; both people are told who is who. Nobody waits longer than a day: then they meet someone the usual way. Never paid, counted, ranked or reminded; one private thank you."
   }
  ]
 }
