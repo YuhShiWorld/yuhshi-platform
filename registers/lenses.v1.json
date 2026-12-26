@@ -20,7 +20,7 @@
   "never": ["sacred, ceremonial or mourning designs, or ones only some people may wear", "stereotypes or costumes", "flags, coats of arms or political signs", "faces, skin or bodies", "words nobody has checked", "a lens sold, ranked or earned"],
   "ways": ["behind", "corners", "drift", "foot", "sides", "top"],
   "art": { "type": "image/png", "minSidePx": 256, "maxSidePx": 1024, "maxBytes": 512000, "seeThroughAtLeast": 0.15 },
-  "limits": { "name": 40, "origin": 80, "meaning": 280, "artist": 80, "note": 500, "atMost": 60 },
+  "limits": { "name": 40, "origin": 80, "meaning": 280, "artist": 80, "hidden": 140, "note": 500, "atMost": 60 },
   "landmarks": "A landmark or skyline is a \"foot\" lens, along the foot of the picture in front of the person, or a \"behind\" lens that fills the picture behind them."
  },
  "backs": {

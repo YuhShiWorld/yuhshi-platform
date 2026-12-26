@@ -15,6 +15,9 @@
     "patterns": 8,
     "names": { "cultural-exchange": "YuhShi", "yuhhop": "YuhHop", "yuhgo": "YuhGo" }
   },
+  "living": {
+    "rule": "Pages and stamps move when they are opened (C6): the cover opens once, a stamp comes down on its page and its ink spreads, and a swipe or the arrows turn to the next place met. All of it at YuhShi's one pace, and still with reduced motion and on YuhShi Lite. A stamp by an artist of the place can hold a small detail to find: Look closer shows the stamp large, and what the artist hid in it, in their words, only when the person asks to see it. Finding it earns nothing and is not kept."
+  },
   "map": {
     "rule": "The world as dots (registers/world-map.v1.json), with no border drawn. A place lights up once it has a stamp.",
     "views": {

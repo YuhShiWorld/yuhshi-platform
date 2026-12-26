@@ -2259,6 +2259,13 @@ export const migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE exchanges ADD COLUMN twin text;
     `,
   },
+  {
+    id: 'm_012_stamp_hidden',
+    sql: `
+      -- What an artist hid in their stamp for YuhPassport, in their own words (Master Blueprint C6); empty for lenses and for stamps without one.
+      ALTER TABLE culture_lenses ADD COLUMN hidden_detail text;
+    `,
+  },
   ...noticeMigrations,
 ];
 

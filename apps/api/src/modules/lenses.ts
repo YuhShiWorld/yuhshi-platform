@@ -17,8 +17,8 @@ import { requireStaffRole } from '../staff';
 const C = L.culture;
 /** An artist's own stamp for one place in YuhPassport (registers/passport.v1.json stamps.artists) is checked the same way; it is never a lens. */
 export const STAMP = 'stamp';
-type Row = { id: string; name: string; places: string[]; origin: string; meaning: string; artist: string; way: CultureLens['way'] | typeof STAMP; aspect: number; round: number; status: 'waiting' | 'open' | 'no' | 'down'; made_by: string; changed_at: string | Date; down_why: string | null };
-type Fields = { name: string; places: string[]; origin: string; meaning: string; artist: string; way: string };
+type Row = { id: string; name: string; places: string[]; origin: string; meaning: string; artist: string; hidden_detail: string | null; way: CultureLens['way'] | typeof STAMP; aspect: number; round: number; status: 'waiting' | 'open' | 'no' | 'down'; made_by: string; changed_at: string | Date; down_why: string | null };
+type Fields = { name: string; places: string[]; origin: string; meaning: string; artist: string; way: string; /** What the artist hid in a stamp; null for a lens or where there is nothing. */ hidden: string | null };
 const text = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFC').replace(/\s+/g, ' ').trim() : '');
 const key = (r: Pick<Row, 'id' | 'round'>) => `lenses/${r.id}/${r.round}.png`;
 const shown = (r: Row) => ({ id: r.id, name: r.name, origin: r.origin, meaning: r.meaning, artist: r.artist, places: r.places, way: r.way, aspect: Number(r.aspect) });
@@ -33,12 +33,13 @@ export function lensesModule(ctx: AppContext) {
 
   /** The words of a lens, checked; a refusal has been sent when it answers null. */
   function fields(b: Record<string, unknown>, reply: FastifyReply): Fields | null {
-    const out: Fields = { name: text(b.name), origin: text(b.origin), meaning: text(b.meaning), artist: text(b.artist), way: String(b.way ?? ''), places: Array.isArray(b.places) ? [...new Set(b.places.map((p) => String(p).toUpperCase()))].slice(0, 20) : [] };
+    const out: Fields = { name: text(b.name), origin: text(b.origin), meaning: text(b.meaning), artist: text(b.artist), way: String(b.way ?? ''), hidden: String(b.way ?? '') === STAMP ? text(b.hidden) || null : null, places: Array.isArray(b.places) ? [...new Set(b.places.map((p) => String(p).toUpperCase()))].slice(0, 20) : [] };
     const say = { name: 'Give the lens a name.', origin: 'Say which people or place it is from.', meaning: 'Say what it means.', artist: 'Say who drew it.' };
     for (const f of ['name', 'origin', 'meaning', 'artist'] as const) {
       if (out[f].length < 2) return void fail(reply, 'invalid', say[f], { field: f }), null;
       if (out[f].length > C.limits[f]) return void fail(reply, 'invalid', `Keep it under ${C.limits[f]} characters.`, { field: f }), null;
     }
+    if ((out.hidden?.length ?? 0) > C.limits.hidden) return void fail(reply, 'invalid', `Keep it under ${C.limits.hidden} characters.`, { field: 'hidden' }), null;
     if (!out.places.length || !out.places.every(isCountryCode)) return void fail(reply, 'invalid', 'Choose the countries it is from.', { field: 'places' }), null;
     if (out.way === STAMP && out.places.length !== 1) return void fail(reply, 'invalid', 'A stamp is for one place: choose one country or territory.', { field: 'places' }), null;
     if (out.way !== STAMP && !isLensWay(out.way)) return void fail(reply, 'invalid', 'Choose where it goes on the picture.', { field: 'way' }), null;
@@ -83,6 +84,7 @@ export function lensesModule(ctx: AppContext) {
         const now = answers.filter((a) => a.lens_id === r.id && a.round === r.round);
         return {
           ...shown(r),
+          hidden: r.hidden_detail,
           status: r.status,
           round: r.round,
           maker: r.maker,
@@ -145,7 +147,7 @@ export function lensesModule(ctx: AppContext) {
       const now = ctx.now();
       const id = newId('lens', now.getTime());
       await ctx.files.put(key({ id, round: 1 }), art.bytes, C.art.type);
-      await db.query("INSERT INTO culture_lenses (id, name, places, origin, meaning, artist, way, aspect, status, made_by, changed_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'waiting', $9, $10)", [id, f.name, f.places, f.origin, f.meaning, f.artist, f.way, art.aspect, me, now.toISOString()]);
+      await db.query("INSERT INTO culture_lenses (id, name, places, origin, meaning, artist, way, aspect, status, made_by, changed_at, hidden_detail) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'waiting', $9, $10, $11)", [id, f.name, f.places, f.origin, f.meaning, f.artist, f.way, art.aspect, me, now.toISOString(), f.hidden]);
       return reply.status(201).send(await board(me, 'content'));
     });
     /** Any change hides the lens and asks the advisors again. Without a new picture it keeps the one it has. */
@@ -164,7 +166,7 @@ export function lensesModule(ctx: AppContext) {
       if (!art) return reply;
       await ctx.files.put(key({ id: r.id, round: r.round + 1 }), art.bytes, C.art.type);
       // Whoever changes it counts as its maker, so nobody can approve their own change.
-      await db.query("UPDATE culture_lenses SET name = $2, places = $3, origin = $4, meaning = $5, artist = $6, way = $7, aspect = $8, round = round + 1, status = 'waiting', made_by = $9, changed_at = $10, down_by = NULL, down_why = NULL WHERE id = $1", [r.id, f.name, f.places, f.origin, f.meaning, f.artist, f.way, art.aspect, me, ctx.now().toISOString()]);
+      await db.query("UPDATE culture_lenses SET name = $2, places = $3, origin = $4, meaning = $5, artist = $6, way = $7, aspect = $8, round = round + 1, status = 'waiting', made_by = $9, changed_at = $10, down_by = NULL, down_why = NULL, hidden_detail = $11 WHERE id = $1", [r.id, f.name, f.places, f.origin, f.meaning, f.artist, f.way, art.aspect, me, ctx.now().toISOString(), f.hidden]);
       await ctx.files.remove(key(r));
       return reply.send(await board(me, 'content'));
     });

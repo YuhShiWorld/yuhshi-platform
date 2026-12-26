@@ -155,7 +155,9 @@ export const parts = {
    * to `ringUpTo` dots gets a ring once it is met, so a small country is seen as well as a large one.
    */
   passportPage: {
-    stamp: 104, stampBig: 148, cover: 92, coverChoice: 56, moment: 52, momentBig: 220, sky: 240, starReach: 34, ringUpTo: 4,
+    stamp: 104, stampBig: 148, cover: 92, coverChoice: 56, moment: 52, momentBig: 220, sky: 240, starReach: 34, ringUpTo: 4, closer: 320,
+    /** Living pages (C6): a stamp comes down from `from` times its size, one every `gap` ms for the first `atMost`; its ring of ink spreads to `ring`. A page turns in by `turn` degrees from `slide` points. */
+    living: { from: 1.5, gap: 50, atMost: 5, ring: 1.35, turn: 24, slide: 28 },
     inks: { light: ['#5141D7', '#147E71', '#C2412F', '#8F6410', '#2F6AD0'], dark: ['#A69AFF', '#20C6B2', '#FF8E7E', '#F5B942', '#7FAEF7'] },
     map: { light: { dot: '#C9CEE0', lit: ['#5141D7', '#147E71', '#C2412F'] }, dark: { dot: '#474D66', lit: ['#A69AFF', '#20C6B2', '#FF8E7E'] } },
     night: { light: { ground: '#ECEBFB', dust: '#C4BFEF', line: '#B3ADDE' }, dark: { ground: '#14152B', dust: '#4A4C78', line: '#5C5F92' } },

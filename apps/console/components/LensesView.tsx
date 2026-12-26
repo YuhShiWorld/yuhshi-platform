@@ -13,7 +13,7 @@ import { countryName } from '../lib/model';
  * no and say how they know the culture. Nobody outside YuhShi's staff sees a lens before enough advisors have said yes. Drawn by the
  * same rule as the camera (`layArt`), so what is approved is what people get.
  */
-type Lens = Omit<CultureLens, 'way'> & { way: Way; status: 'waiting' | 'open' | 'no' | 'down'; round: number; maker: string | null; yours: boolean; answered: boolean; downWhy: string | null; answers: Array<{ name: string | null; yes: boolean; knows: string; note: string | null }>; notes: Array<{ id: string; words: string }> };
+type Lens = Omit<CultureLens, 'way'> & { way: Way; /** What the artist hid in a stamp. */ hidden: string | null; status: 'waiting' | 'open' | 'no' | 'down'; round: number; maker: string | null; yours: boolean; answered: boolean; downWhy: string | null; answers: Array<{ name: string | null; yes: boolean; knows: string; note: string | null }>; notes: Array<{ id: string; words: string }> };
 type Board = { needed: number; lenses: Lens[] };
 type As = 'content' | 'culture';
 const C = lenses.culture;
@@ -96,7 +96,7 @@ function Countries({ value, onChange }: { value: string[]; onChange: (v: string[
 
 function LensForm({ lens, onSaved, onCancel }: { lens: Lens | null; onSaved: (b: Board) => void; onCancel: () => void }) {
   const id = useId();
-  const [v, setV] = useState({ name: lens?.name ?? '', origin: lens?.origin ?? '', meaning: lens?.meaning ?? '', artist: lens?.artist ?? '' });
+  const [v, setV] = useState({ name: lens?.name ?? '', origin: lens?.origin ?? '', meaning: lens?.meaning ?? '', artist: lens?.artist ?? '', hidden: lens?.hidden ?? '' });
   const [from, setFrom] = useState<string[]>(lens?.places ?? []);
   const [way, setWay] = useState<Way>(lens?.way ?? 'corners');
   const [art, setArt] = useState<string | null>(null);
@@ -142,6 +142,7 @@ function LensForm({ lens, onSaved, onCancel }: { lens: Lens | null; onSaved: (b:
       <Countries value={from} onChange={setFrom} />
       {line('meaning', 'What it means, in words everyone reads', 3)}
       {line('artist', 'Who drew it')}
+      {way === 'stamp' ? line('hidden', 'What the artist hid in it for people to find, if anything, in their words') : null}
       <label className="check"><input type="checkbox" checked={plain} onChange={(e) => setPlain(e.target.checked)} /><span>It is not sacred, ceremonial or for mourning, and anyone may wear it</span></label>
       <label className="check"><input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} /><span>The artist has agreed that YuhShi may offer it</span></label>
       {problem ? <p className="error" role="alert">{problem}</p> : null}
@@ -175,6 +176,7 @@ function LensCard({ l, as, needed, act, onChange }: { l: Lens; as: As; needed: n
       <Sample art={`/internal/v1/lenses/${l.id}/art?as=${as}&round=${l.round}`} way={l.way} name={l.name} />
       <p><strong><bdi>{l.origin}</bdi></strong> · {l.places.map(countryName).join(', ')}</p>
       <p dir="auto">{l.meaning}</p>
+      {l.hidden ? <p dir="auto">Hidden in it: {l.hidden}</p> : null}
       <p className="muted">Drawn by <bdi>{l.artist}</bdi>{l.maker ? <> · added by <bdi>{l.maker}</bdi></> : null} · {WAYS[l.way]}</p>
       {l.answers.length ? <ul>{l.answers.map((a, i) => <li key={i}><strong>{a.yes ? 'Yes' : 'No'}</strong>, <bdi>{a.name ?? 'an advisor'}</bdi>: <bdi>{a.knows}</bdi>{a.note ? <> · <bdi>{a.note}</bdi></> : null}</li>)}</ul> : null}
       {l.notes.length ? (

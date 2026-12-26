@@ -14,7 +14,7 @@ export type Moment = {
   name: string | null;
   card: { possible: boolean; word: string | null; chosenBy: 'me' | 'them' | null; mine: boolean; both: boolean };
 };
-export type Passport = { stamps: Stamp[]; memories: Record<string, string>; cover: string; covers: string[]; moments: Moment[]; art: Record<string, { id: string; artist: string; meaning: string }> };
+export type Passport = { stamps: Stamp[]; memories: Record<string, string>; cover: string; covers: string[]; moments: Moment[]; art: Record<string, { id: string; artist: string; meaning: string; /** What the artist hid in it, in their words; shown only when asked for. */ hidden?: string | null }> };
 const KEY = 'passport';
 
 /** An answer from before this version, or one half kept, never stops the page. */

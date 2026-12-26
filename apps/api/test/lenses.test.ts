@@ -111,13 +111,14 @@ describe('culture lenses', () => {
     const add = (more: object) => call(maker.sessionToken, 'POST', '/internal/v1/lenses', { ...FIELDS, way: 'stamp', ...more });
     expect(await add({ art: await png() })).toMatchObject({ ok: false, field: 'art' });
     expect(await add({ art: await png(0.5, 400, 400), places: ['CM', 'GH'] })).toMatchObject({ ok: false, field: 'places' });
-    const id = (await add({ art: await png(0.5, 400, 400) })).lenses[0].id as string;
+    expect(await add({ art: await png(0.5, 400, 400), hidden: 'x'.repeat(141) })).toMatchObject({ ok: false, field: 'hidden' });
+    const id = (await add({ art: await png(0.5, 400, 400), hidden: '  A small bird in the third ring ' })).lenses[0].id as string;
     await db.query("INSERT INTO passport_stamps (user_id, country, kind, awarded_at) VALUES ($1, 'CM', 'yuhgo', now())", [one.userId]);
     const mine = async () => (await call(one.sessionToken, 'GET', '/v1/passport')).art;
     await yes(one.sessionToken, id);
     expect(await mine()).toEqual({});
     await yes(two.sessionToken, id);
-    expect(await mine()).toEqual({ CM: { id, artist: 'A test artist', meaning: 'A test meaning' } });
+    expect(await mine()).toEqual({ CM: { id, artist: 'A test artist', meaning: 'A test meaning', hidden: 'A small bird in the third ring' } });
     expect(await open(one.sessionToken)).toEqual([]);
     // A stamp never turns into a lens with the same picture.
     expect(await call(maker.sessionToken, 'PUT', `/internal/v1/lenses/${id}`, { ...FIELDS, way: 'top' })).toMatchObject({ ok: false, field: 'art' });

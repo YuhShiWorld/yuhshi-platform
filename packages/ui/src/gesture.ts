@@ -89,7 +89,8 @@ function watchInput() {
   // press is lost (a touch laptop or a tablet with a keyboard, after the arrow keys). A tap or a click switches just
   // after it lands; a swipe or a drag, which has no click, a moment after it ends.
   const later = (ms: number) => () => setTimeout(() => set('pointer'), ms);
-  document.addEventListener('click', later(0), true);
+  // Enter or Space on a button makes a click too (`detail` 0): that is still the keyboard, and the buttons it needs stay.
+  document.addEventListener('click', (e) => { if (e.detail !== 0) later(0)(); }, true);
   document.addEventListener('pointerup', later(G.pointerSettleMs), true);
   document.addEventListener('pointercancel', later(0), true);
 }

@@ -91,10 +91,10 @@ async function view(db: Db, k: Kept, me: string) {
 }
 
 /** The newest approved artist's stamp for each place, with who drew it and what it means. */
-async function artistStamps(db: Db, places: string[]): Promise<Record<string, { id: string; artist: string; meaning: string }>> {
+async function artistStamps(db: Db, places: string[]): Promise<Record<string, { id: string; artist: string; meaning: string; hidden: string | null }>> {
   if (!places.length) return {};
-  const rows = await db.query<{ id: string; places: string[]; artist: string; meaning: string }>("SELECT id, places, artist, meaning FROM culture_lenses WHERE way = 'stamp' AND status = 'open' AND places && $1 ORDER BY changed_at", [places]);
-  return Object.fromEntries(rows.map((r) => [r.places[0]!, { id: r.id, artist: r.artist, meaning: r.meaning }]));
+  const rows = await db.query<{ id: string; places: string[]; artist: string; meaning: string; hidden_detail: string | null }>("SELECT id, places, artist, meaning, hidden_detail FROM culture_lenses WHERE way = 'stamp' AND status = 'open' AND places && $1 ORDER BY changed_at", [places]);
+  return Object.fromEntries(rows.map((r) => [r.places[0]!, { id: r.id, artist: r.artist, meaning: r.meaning, hidden: r.hidden_detail }]));
 }
 
 export function passportModule(ctx: AppContext) {
