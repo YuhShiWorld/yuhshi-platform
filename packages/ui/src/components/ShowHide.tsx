@@ -83,6 +83,15 @@ export interface HiddenDetailsProps {
   testID?: string;
 }
 
+/**
+ * A code with dashes wraps only between its groups. Firefox never breaks after a dash with a number behind it, and broke
+ * inside a group instead (CI, 2026-12-26). Nothing invisible is added, so what is copied by hand is the code itself.
+ */
+function codeGroups(value: string, variant: keyof typeof typography) {
+  if (Platform.OS !== 'web' || !value.includes('-')) return value;
+  return (value.match(/[^-]+-?/g) ?? [value]).map((part, i) => <Text key={i} variant={variant} style={{ display: 'inline-block' } as object}>{part}</Text>);
+}
+
 /** Codes and keys shown once: hidden until the eye is tapped, always read left to right. */
 export function HiddenDetails({ what, groups, variant = 'data.value', testID }: HiddenDetailsProps) {
   const { hideWords } = useTheme();
@@ -97,7 +106,7 @@ export function HiddenDetails({ what, groups, variant = 'data.value', testID }: 
               {shown ? (
                 g.values.map((v) => (
                   <Text key={v} variant={variant} selectable style={{ writingDirection: 'ltr', textAlign: 'left', maxWidth: '100%' }} testID={g.testID} {...({ dir: 'ltr' } as object)}>
-                    {v}
+                    {codeGroups(v, variant)}
                   </Text>
                 ))
               ) : (
