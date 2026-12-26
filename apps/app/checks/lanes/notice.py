@@ -19,6 +19,8 @@ STATES += [(P + 'kindly' + n, '/settings/safety', True, P + 'kindly' + n) for n 
 STATES += [(P + 'kindly-chat', '/chat', True, P + 'kindly-chat')]
 STATES += [(P + 'discreet' + n, '/settings/safety', True, P + 'discreet' + n) for n in ('', '-offline')]
 STATES += [(P + 'cause' + n, '/notifications', True, P + 'cause' + n) for n in ('', '-sheet', '-calls', '-back')]
+STATES += [(P + 'try' + n, '/settings/notifications', True, P + 'try' + n) for n in ('', '-quiet', '-waits', '-none', '-missing')]
+STATES += [(P + 'try-' + n, '/notifications', True, P + 'try-' + n) for n in ('card', 'first')]
 WAYS = {'-iphone': 'ios', '-steps': 'mac', '-none': 'none', '-here': 'here'}
 
 
@@ -69,6 +71,16 @@ def answer(api, method, path, req):
         if req.method == 'POST' and setup.endswith('-problem'):
             return 404, {'ok': False, 'code': 'notFound', 'message': ''}
         return 200, {'ok': True, 'people': [] if setup.endswith(('-empty', '-chat')) else [{'userId': 'usr_n2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': None}, {'userId': 'usr_n3', 'displayName': 'Kofi Boateng', 'username': 'kofi.b', 'country': None}]}
+    if path == '/v1/me/push/last-week':
+        if setup.endswith('-missing'):
+            return 503, {'ok': False}
+        ar = 'lang=ar' in req.url
+        say = lambda en, a: a if ar else en
+        long = 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos'
+        one = lambda i, kind, at, title: {'id': f'n{i}', 'kind': kind, 'at': f'2026-12-{at}:00.000Z', 'chosen': False, 'title': title}
+        chat = lambda name: say(f'{name} wrote to you in YuhChat', f'كتب لك {name} في YuhChat')
+        items = [one(1, 'chat', '24T12:10', chat(long)), one(2, 'chat', '24T23:30', chat('Kofi Boateng')), one(3, 'order-moved', '23T14:00', say('Something new in YuhShi', 'جديد في YuhShi')), one(4, 'stamp', '23T10:00', say('You have a new stamp', 'لديك ختم جديد')), one(5, 'chat', '22T18:20', chat('Efe Adeyemi')), one(6, 'missed-call', '22T09:00', say('You missed a call from Kofi Boateng', 'فاتتك مكالمة من Kofi Boateng')), one(7, 'chat', '21T16:00', chat('Lina Haddad')), one(8, 'chat', '20T11:00', chat('Kofi Boateng')), one(9, 'chat', '20T08:00', chat(long))]
+        return 200, {'ok': True, 'zone': 'Africa/Douala', 'items': [] if setup.endswith('-none') else items}
     if path == '/v1/me/push/health':
         if setup.endswith('-offline'):
             return 503, {'ok': False}
@@ -79,7 +91,7 @@ def answer(api, method, path, req):
     if path == '/v1/me/push/tones':
         return 200, {'ok': True, 'tones': {}}
     if path in ('/v1/me/push', '/v1/me/push/prefs'):
-        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped')) else [],
+        return 200, {'ok': True, 'key': 'BA', 'shared': False, 'letter': 'on', 'devices': [{'id': 'dev_1', 'kind': 'web', 'name': 'Chrome on Windows', 'here': True}] if not setup.endswith(('-off', '-blocked', '-samsung', '-iphone', 'stopped', 'try-card', 'try-first')) else [],
                      'prefs': {'quiet': {'from': 22, 'to': 7}, 'names': True, 'sounds': True, 'start': None, 'saverRoundUps': False, 'week': 'off', 'roundUpHour': 18, 'holidayUntil': None, 'mode': 'important', 'callsQuiet': 'chosen', 'calm': ['stamp', 'reply'], 'quietDays': {'friday': {'from': 23, 'to': 10}, 'saturday': None} if 'week' in setup else {}, 'busy': {'days': ['monday', 'tuesday', 'thursday'], 'from': 8, 'to': 16} if setup.endswith('week-busy') else None}}
     return None
 
@@ -141,6 +153,21 @@ def prepare(page, setup):
                 tid('fix-notSeen-windows').scroll_into_view_if_needed()
             if n == 'health-held':
                 tid('health-saving').wait_for()
+    elif n.startswith('try'):
+        page.add_init_script(f"window.__yuhPush = '{'off' if n in ('try-card', 'try-first') else 'on'}';")
+        page.reload()
+        if n == 'try-card':
+            tid('push-card-try').wait_for()
+        else:
+            tid('push-card-try' if n == 'try-first' else 'push-try').click()
+            tid('try-out').first.wait_for()
+            tid({'try-none': 'try-none', 'try-missing': 'try-missing'}.get(n, 'try-comes')).wait_for()
+            if n == 'try-quiet':
+                tid('try-names').click()
+                tid('try-go').wait_for()
+                tid('try-quiet-from-menu').scroll_into_view_if_needed()
+            if n in ('try-waits', 'try-none', 'try-missing'):
+                tid('try-waits' if n == 'try-waits' else n).scroll_into_view_if_needed()
     elif n.startswith('cause'):
         tid('note-ntf_c1').wait_for()
         if n != 'cause':

@@ -13,6 +13,7 @@ import { sealed, vapid, webKeys } from '../push/web';
 import { fail, type AppContext } from '../server';
 import { actionsFor, actionWords } from './notice-actions';
 import { goneFor, SEVERAL, type Link } from './notifications';
+import { notAway, STILL } from '../kindly';
 import { people } from './posts';
 
 /**
@@ -322,6 +323,30 @@ export function pushModule(ctx: AppContext) {
         for (let t = Math.ceil(now.getTime() / step) * step; t < now.getTime() + 7 * 86_400_000 && !quietUntil; t += step) if (!isQuiet(prefs, clockIn(zone, new Date(t)))) quietUntil = new Date(t).toISOString();
       }
       return reply.send({ ok: true, here: !!d, reachedAt: d?.reached_at ? new Date(d.reached_at).toISOString() : null, quiet: isQuiet(prefs, clockIn(zone, now)), quietUntil, mode: prefs.mode, full: (await alertsToday(db, s.userId, zone, now)) >= N.dailyMost, storm: !!u?.push_storm_at && stormNow(0, +new Date(u.push_storm_at), now.getTime()) === 'quiet' });
+    });
+
+    // Try it before you switch it on: the last week, as alerts would say it. The device works out which would have come;
+    // nothing is kept, and it is the person's own list, without anyone blocked or paused.
+    app.get<{ Querystring: { lang?: string } }>('/v1/me/push/last-week', async (req, reply) => {
+      const s = await requireSession(db, ctx.now(), req, reply);
+      if (!s) return reply;
+      const now = ctx.now();
+      const lang = langOf(req.query.lang);
+      const u = (await db.query<{ push_zone: string | null }>('SELECT push_zone FROM users WHERE id = $1', [s.userId]))[0];
+      const rows = await db.query<Waiting & { chosen: boolean | null }>(
+        `SELECT n.id, n.kind, n.subject, n.actor_id, n.link, n.at, (k.setting->>'liveThroughQuiet')::boolean AS chosen FROM notifications n
+           LEFT JOIN keep_up_settings k ON n.kind = 'pub-live' AND k.user_id = n.user_id AND k.target_kind = 'person' AND k.target_id = n.actor_id
+         WHERE n.user_id = $1 AND n.push <> 'none' AND n.at > $2
+           AND NOT EXISTS (SELECT 1 FROM blocks b WHERE n.actor_id IS NOT NULL AND ((b.blocker_id = $1 AND b.blocked_id = n.actor_id) OR (b.blocker_id = n.actor_id AND b.blocked_id = $1)))
+           AND (n.actor_id IS NULL OR n.kind = ANY($3::text[]) OR ${notAway('$1', 'n.actor_id')})
+         ORDER BY n.at DESC, n.id DESC LIMIT ${N.tryOut.most}`,
+        [s.userId, new Date(now.getTime() - N.tryOut.days * 86_400_000).toISOString(), STILL],
+      );
+      const who = await people(db, [...new Set(rows.map((r) => r.actor_id).filter((x): x is string => !!x))], now);
+      return reply.send({ ok: true, zone: u?.push_zone ?? null, items: rows.map((r) => {
+        const p = r.actor_id ? who.get(r.actor_id) : null;
+        return { id: r.id, kind: r.kind, at: new Date(r.at).toISOString(), chosen: r.chosen === true, title: line(lang, r, p?.displayName ?? (p?.username ? `@${p.username}` : null), !hiddenOutside(r.kind)) };
+      }) });
     });
 
     app.post('/v1/me/push/test', async (req, reply) => {

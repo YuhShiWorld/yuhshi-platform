@@ -932,5 +932,11 @@
   "sameWithinMinutes": 60,
   "sameWhy": "Down again soon after it worked: the same line changes back without another alert.",
   "address": "/status"
+ },
+ "tryOut": {
+  "what": "Try it before you switch it on: how an alert looks and sounds, and which of the person's own last week would have come with the choices on the screen. Nothing is kept or sent until they tap, and the phone or browser is asked nothing. Worked out on the device by the same rules as real alerts. Never a number, never a message's words; people someone doesn't want to be reminded of stay out.",
+  "days": 7,
+  "most": 200,
+  "show": 5
  }
 }
