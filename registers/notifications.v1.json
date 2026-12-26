@@ -78,6 +78,26 @@
    "what": "The teacher moved or cancelled a live class"
   },
   {
+   "id": "tutoring-booked",
+   "default": true,
+   "what": "Someone booked a lesson with you as their tutor"
+  },
+  {
+   "id": "tutoring-reminder",
+   "default": true,
+   "what": "A lesson with your tutor, or one you give, is coming up (a day before and 10 minutes before)"
+  },
+  {
+   "id": "tutoring-live",
+   "default": true,
+   "what": "Your tutor opened the room of your lesson"
+  },
+  {
+   "id": "tutoring-changed",
+   "default": true,
+   "what": "A lesson with your tutor, or one you give, was moved or cancelled"
+  },
+  {
    "id": "invite-joined",
    "default": true,
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
@@ -424,6 +444,11 @@
    "id": "shop-answered",
    "default": true,
    "what": "A person checked the words of your shop"
+  },
+  {
+   "id": "portfolio-answered",
+   "default": true,
+   "what": "A person at YuhShi took something out of your portfolio"
   },
   {
    "id": "survey-moved",

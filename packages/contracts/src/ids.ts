@@ -67,6 +67,12 @@ export const idPrefixes = {
   /** Finding talent: a business's project, and one person's answer to it. */
   talentProject: 'tpr',
   talentAnswer: 'tan',
+  /** One piece in someone's portfolio. */
+  portfolioPiece: 'pfp',
+  /** What a tutor helps with, one-to-one. */
+  tutorOffer: 'tut',
+  /** One lesson with a tutor. */
+  tutorLesson: 'tls',
   insightReport: 'irp',
   event: 'evt',
   operation: 'op',

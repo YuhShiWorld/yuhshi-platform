@@ -1,0 +1,18 @@
+{
+ "id": "portfolios",
+ "version": 1,
+ "decided": "Master Blueprint 34 (creator infrastructure: portfolios), 30 (one account, one portfolio; one part of someone's life never shows another by itself) and 12.4 (portfolios can be prepared without a connection). Approved by the owner in November 2026 (yuhshi-status.md 18); built on the owner's \"Go\" of 2026-12-25, 23:43, session M5. The plain word Portfolio, no Yuh name. It is free on every plan.",
+ "what": "A page of someone's best work, which they choose one by one: pictures of something they made, or something of theirs that is on YuhShi already. A shop shows everything someone offers; a portfolio shows what they are proud of, whether or not it is for sale.",
+ "rule": "Nothing is ever put in a portfolio by itself. Only its owner sees it until they choose who else may. Something from YuhShi shows only while everyone can open it there, and never to someone it is hidden from. Pictures pass the same checks as every picture. YuhShi doesn't say that a piece is true: anyone can report one, and a person at YuhShi decides.",
+ "words": { "lineMax": 80, "aboutMax": 600, "titleMin": 2, "titleMax": 80, "pieceMax": 1000, "partMax": 80 },
+ "kindsMax": 3,
+ "piecesMax": 30,
+ "picturesMax": 6,
+ "firstYear": 1950,
+ "things": ["video", "listing", "app", "service", "course"],
+ "audiences": ["me", "connected", "everyone"],
+ "start": { "audience": "me", "onSite": false },
+ "onSite": { "address": "/@{username}/portfolio", "indexed": false, "cacheSeconds": 60, "rule": "Off until its owner turns it on, and only while everyone on YuhShi may see it. Never in search engines, like every page about a person. It says the display name and username, never the country, the real name or a price." },
+ "reasons": ["misleading", "contact", "not-theirs", "unkind", "unclear"],
+ "never": ["how many people looked", "ratings, badges or a place in a list of portfolios", "anything across a block", "a price", "putting a certificate, an order, a client's name or a number of customers there by itself"]
+}

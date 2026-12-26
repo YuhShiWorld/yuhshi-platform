@@ -36,6 +36,7 @@ export function Profile({ nav }: { nav: Navigate }) {
         <Row icon="wallet" title={w.t('wallet.title')} detail={w.t('wallet.rowHint')} onPress={() => nav.open('profile.wallet')} testID="open-wallet" />
         <Row icon="notifications" title={w.t('notifications.title')} detail={unread ? w.tn('notifications.unread', unread) : unreadKnown() ? w.t('notifications.allRead') : undefined} onPress={() => nav.open('notifications')} testID="open-notifications-row" />
         <Row icon="video" title={w.t('video.mine')} detail={w.t('video.mineDetail')} onPress={() => nav.open('discover.mine')} testID="open-mine" />
+        <Row icon="photo" title={w.t('pf.title')} detail={w.t('places.profile.portfolio')} onPress={() => nav.open('profile.portfolio')} testID="open-portfolio" />
         <Row icon="yuh-pub" title={w.t('replays.screen')} detail={w.t('replays.rowHint')} onPress={() => nav.open('profile.replays')} testID="open-pub-replays" />
         <Row icon="yuh-yarns" title={w.t('yarns.archiveScreen')} detail={w.t('yarns.archiveRowHint')} onPress={() => nav.open('profile.yarns')} testID="open-yarn-archive" />
         <Row leading={<AssistFace size={24} />} title={w.t('assist.name')} detail={w.t('assist.rowHint')} onPress={() => nav.open('profile.assist')} testID="open-assist" />

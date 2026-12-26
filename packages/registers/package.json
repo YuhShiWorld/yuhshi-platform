@@ -89,6 +89,8 @@
     "./insights": "./src/insights.ts",
     "./talent": "./src/talent.ts",
     "./opportunity": "./src/opportunity.ts",
+    "./portfolios": "./src/portfolios.ts",
+    "./tutoring": "./src/tutoring.ts",
     "./yuhdev": "./src/yuhdev.ts",
     "./yuhpartners": "./src/yuhpartners.ts",
     "./shops": "./src/shops.ts",

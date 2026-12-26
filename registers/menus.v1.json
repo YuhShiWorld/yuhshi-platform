@@ -896,6 +896,66 @@
    "note": "When it is needed, soonest first (talent, 2026-12-25)"
   },
   {
+   "id": "pf-audience",
+   "where": "app: screens/PortfolioEdit.tsx",
+   "reason": "scale",
+   "note": "Who can see a portfolio, from only you to everyone (portfolios, 2026-12-25)"
+  },
+  {
+   "id": "tutor-tab",
+   "where": "app: screens/Tutoring.tsx",
+   "reason": "steps",
+   "note": "Find a tutor, then your lessons, then what you teach (tutoring, 2026-12-26)"
+  },
+  {
+   "id": "tutor-day",
+   "where": "app: screens/Tutoring.tsx",
+   "reason": "dates",
+   "note": "The days a tutor is free, soonest first"
+  },
+  {
+   "id": "tutor-time",
+   "where": "app: screens/Tutoring.tsx",
+   "reason": "dates",
+   "note": "The free times of one day"
+  },
+  {
+   "id": "teach-level",
+   "where": "app: screens/TutoringEdit.tsx",
+   "reason": "scale",
+   "note": "From everyone to advanced"
+  },
+  {
+   "id": "teach-minutes",
+   "where": "app: screens/TutoringEdit.tsx",
+   "reason": "amounts",
+   "note": "How long a lesson lasts"
+  },
+  {
+   "id": "teach-paid",
+   "where": "app: screens/TutoringEdit.tsx",
+   "reason": "pairs",
+   "note": "Free or paid"
+  },
+  {
+   "id": "teach-audience",
+   "where": "app: screens/TutoringEdit.tsx",
+   "reason": "scale",
+   "note": "Who can find and book a tutor"
+  },
+  {
+   "id": "week-from",
+   "where": "app: screens/TutoringEdit.tsx",
+   "reason": "dates",
+   "note": "When a free time begins"
+  },
+  {
+   "id": "week-to",
+   "where": "app: screens/TutoringEdit.tsx",
+   "reason": "dates",
+   "note": "When a free time ends"
+  },
+  {
    "id": "project-open",
    "where": "app: screens/TalentEdit.tsx",
    "reason": "amounts",

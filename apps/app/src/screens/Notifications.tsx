@@ -33,6 +33,7 @@ import { openChat } from '../chat';
 import { openCase } from '../support';
 import { openThing, thingName, type Thing } from '../things';
 import { openExperience } from '../explore-bus';
+import { openTutorLesson } from '../tutoring';
 import { openOrder } from '../market';
 import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
@@ -125,6 +126,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'card-asked' || n.kind === 'card-agreed') openMoment(nav, n.subject ?? '');
     else if (n.kind === 'comments-waiting' || n.kind === 'spotlight') nav.open('discover.mine');
     else if (n.kind.startsWith('event-') && n.link.eventId) openEvent(nav, n.link.eventId);
+    else if (n.kind.startsWith('tutoring-')) openTutorLesson(nav, n.subject);
     else if (n.kind.startsWith('explore-') && n.link.experienceId) openExperience(nav, n.link.experienceId);
     // YuhHop opened where you live.
     else if (n.kind === 'hop-open') nav.open('world.now');
@@ -182,6 +184,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
+    else if (n.kind === 'portfolio-answered') nav.open('profile.portfolio');
     else if (n.kind.startsWith('dev-')) nav.open('dev.home');
     else if (n.kind === 'partner-answered' || n.kind === 'partner-share') nav.open('partners.home');
     // Your YuhFeedback moved on (B26): your own list in Settings.

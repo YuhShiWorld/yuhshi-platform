@@ -6,7 +6,7 @@ import languages from '../../../registers/languages.v1.json';
  * The web address system on yuhshi.com (owner, 2026-12-09; registers/addresses.v1.json items): one lower-case form
  * without a trailing slash, no tracking tags, English at the root, other languages in a folder, people at /@username.
  */
-export type Step = { redirect: string; status: 301 | 302 } | { item: { kind: string; code: string; name: string; lang: string } } | { person: { username: string; lang: string } } | { list: { username: string; code: string; lang: string } } | { page: { path: string } } | null;
+export type Step = { redirect: string; status: 301 | 302 } | { item: { kind: string; code: string; name: string; lang: string } } | { person: { username: string; lang: string } } | { list: { username: string; code: string; lang: string } } | { portfolio: { username: string; lang: string } } | { page: { path: string } } | null;
 
 /** Every live page, without its language, and the first word of every page and item. */
 const PAGES = new Set(addresses.pages.filter((p) => p.status === 'live').map((p) => p.path));
@@ -45,6 +45,8 @@ export function stepFor(pathname: string, search: string, preferred = 'en'): Ste
   // People: yuhshi.com/@username, and a public list of saved videos: /@username/lists/{code} (owner, 2026-12-17).
   const username = /^@([a-z0-9._]{2,30})$/.exec(rest[0] ?? '')?.[1];
   if (username && rest.length === 1) return { person: { username, lang } };
+  // Someone's portfolio (registers/portfolios.v1.json): /@username/portfolio.
+  if (username && rest.length === 2 && rest[1] === 'portfolio') return { portfolio: { username, lang } };
   if (username && rest.length === 3 && rest[1] === 'lists' && isCode(rest[2]!)) return { list: { username, code: rest[2]!, lang } };
   // Every other page of the site: a page's own address wins over a word that only looks like an item's code.
   const item = PAGES.has(path) || ['blog', 'events'].includes(rest[0] ?? '') ? null : readAddress(path);

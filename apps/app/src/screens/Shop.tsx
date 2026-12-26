@@ -14,12 +14,15 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { MarketCardView } from '../components/ListingCard';
 import { MarketItemSheet } from '../components/MarketItemSheet';
 import { AppRow } from '../components/StoreParts';
+import { PortfolioButton } from '../components/PortfolioParts';
 import { KeepUpThing } from '../components/ThingAlerts';
 import { WorkCardView } from '../components/WorkParts';
 import { useShopWords } from '../components/ShopWords';
 import { useApp } from '../context';
 import { eventWhen, openEvent, type EventView } from '../event-bus';
 import type { ExperienceView } from '../explore-bus';
+import type { OfferView } from '../tutoring';
+import { OfferCard } from './Tutoring';
 import type { CourseView } from '../learn-bus';
 import { problemWords, sellerName, type MarketCard } from '../market';
 import { chosenShop, showShop, type ShopView } from '../shop';
@@ -31,7 +34,7 @@ import { CourseCard } from './Learn';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
 
-type Things = { market: MarketCard; app: StoreCard; work: WorkCard; course: CourseView; experience: ExperienceView; event: EventView };
+type Things = { market: MarketCard; app: StoreCard; work: WorkCard; course: CourseView; lessons: OfferView; experience: ExperienceView; event: EventView };
 type Part<K extends ShopSection = ShopSection> = { items: Things[K][]; more: boolean; failed: boolean };
 /** Each service's own list, asked for one person. The answer is looked at again here, so nobody else's thing can slip in. */
 const LISTS: { [K in ShopSection]: { path: (of: string, after?: string) => string; key: string; owner: (x: Things[K]) => string | null | undefined } } = {
@@ -39,10 +42,11 @@ const LISTS: { [K in ShopSection]: { path: (of: string, after?: string) => strin
   app: { path: (of, after) => `/v1/store?seller=${of}${after ? `&after=${after}` : ''}`, key: 'items', owner: (x) => x.dev.id },
   work: { path: (of, after) => `/v1/work?seller=${of}${after ? `&after=${after}` : ''}`, key: 'items', owner: (x) => x.person?.userId },
   course: { path: (of) => `/v1/learn/courses?by=${of}`, key: 'courses', owner: (x) => x.teacher?.userId },
+  lessons: { path: (of) => `/v1/tutoring/offers?tutor=${of}`, key: 'offers', owner: (x) => x.tutor.userId },
   experience: { path: (of) => `/v1/explore/experiences?host=${of}`, key: 'experiences', owner: (x) => x.host?.userId },
   event: { path: (of) => `/v1/events?host=${of}`, key: 'events', owner: (x) => x.host?.userId },
 };
-const NAMES: Record<ShopSection, string> = { market: 'YuhMarket', app: 'YuhStore', work: 'YuhWork', course: 'YuhCourses', experience: 'YuhExplore', event: 'YuhEvents' };
+const NAMES: Record<ShopSection, string> = { market: 'YuhMarket', app: 'YuhStore', work: 'YuhWork', course: 'YuhCourses', lessons: '', experience: 'YuhExplore', event: 'YuhEvents' };
 
 export function Shop({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -124,6 +128,7 @@ export function Shop({ nav }: { nav: Navigate }) {
     app: (items) => grid(<>{items.map((a) => <AppRow key={a.id} app={a} onPress={() => openApp(nav, a.id)} />)}{items.length % 2 ? <View style={{ flexGrow: 1, flexBasis: parts.store.cardMin, height: 0 }} /> : null}</>, parts.store.gap),
     work: (items) => grid(items.map((c) => <WorkCardView key={c.id} card={c} width={half} onAsk={() => askFor(nav, c.id)} onView={() => openService(nav, c.id)} />), parts.work.gap),
     course: (items) => <View>{items.map((c) => <CourseCard key={c.id} c={c} nav={nav} />)}</View>,
+    lessons: (items) => <View style={{ gap: parts.business.gap }}>{items.map((o) => <OfferCard key={o.id} o={o} nav={nav} />)}</View>,
     experience: (items) => <View>{items.map((x) => <ExperienceCard key={x.id} x={x} nav={nav} />)}</View>,
     event: (items) => <View style={{ marginHorizontal: -edge }}>{items.map((e) => <Row key={e.id} icon={e.live ? 'live' : 'events'} title={isolate(e.title)} detail={e.live ? w.t('events.liveNow') : eventWhen(w, e.startsAt)} onPress={() => openEvent(nav, e.id)} testID={`shop-event-${e.id}`} />)}</View>,
   };
@@ -149,6 +154,7 @@ export function Shop({ nav }: { nav: Navigate }) {
           {words.line(shop.wordsId ?? '')}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {shop.mine ? <Button size="sm" icon="edit" label={w.t(shop.name ? 'shop.change' : 'shop.make')} onPress={() => nav.open('discover.shop-edit')} testID="shop-edit" /> : <KeepUpThing target="shop" id={shop.userId} name={who} />}
+            {shop.mine ? null : <PortfolioButton userId={shop.userId} nav={nav} />}
             {shop.link ? <Button size="sm" variant="secondary" icon="share" label={w.t('lists.shareLink')} onPress={() => void share()} testID="shop-share" /> : null}
             {shop.mine && shop.name ? <BringButton kind="shop" id={shop.userId} title={shop.name} /> : null}
           </View>
@@ -162,11 +168,11 @@ export function Shop({ nav }: { nav: Navigate }) {
                 return (
                   <View key={k} style={{ gap: space.sm, paddingTop: space.sm }} testID={`shop-${k}`}>
                     <View>
-                      <Text variant="heading.card" accessibilityRole="header">{NAMES[k]}</Text>
+                      <Text variant="heading.card" accessibilityRole="header">{NAMES[k] || w.t('tutor.word')}</Text>
                       <Text variant="body.secondary" tone="secondary">{w.t(`shop.in.${k}` as WordKey)}</Text>
                     </View>
                     {(draw[k] as (x: Part['items']) => ReactNode)(items)}
-                    {p.more || items.length < p.items.length ? <Button size="sm" fullWidth variant="secondary" label={w.t('shop.more')} accessibilityLabel={`${w.t('shop.more')}, ${NAMES[k]}`} loading={busy === k} disabled={snap.connection === 'offline' && items.length === p.items.length} onPress={() => void more(k, p)} testID={`shop-more-${k}`} /> : null}
+                    {p.more || items.length < p.items.length ? <Button size="sm" fullWidth variant="secondary" label={w.t('shop.more')} accessibilityLabel={`${w.t('shop.more')}, ${NAMES[k] || w.t('tutor.word')}`} loading={busy === k} disabled={snap.connection === 'offline' && items.length === p.items.length} onPress={() => void more(k, p)} testID={`shop-more-${k}`} /> : null}
                   </View>
                 );
               })

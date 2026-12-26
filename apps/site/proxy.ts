@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { siteFolder } from '@yuhshi/registers';
 import { away, preferredLanguage, publicFetch, stepFor, type PublicItem, type PublicList, type PublicPerson } from './lib/addresses';
 import { eventIdFrom } from './lib/events';
+import type { PublicPortfolio } from './lib/portfolio';
 
 /**
  * Addresses on yuhshi.com (owner, 2026-12-09): one tidy form (301), English at the root and
@@ -41,6 +42,11 @@ export async function proxy(request: NextRequest) {
     const r = await publicFetch<PublicPerson>(`/v1/public/people/${encodeURIComponent(step.person.username)}`);
     if (r?.data?.moved) return NextResponse.redirect(new URL(`/@${r.data.moved}`, url), 301);
     return shown(new URL(`/${step.person.lang}/people/${step.person.username}`, url), away(r));
+  }
+  if ('portfolio' in step) {
+    const r = await publicFetch<PublicPortfolio>(`/v1/public/people/${encodeURIComponent(step.portfolio.username)}/portfolio`);
+    if (r?.data?.moved) return NextResponse.redirect(new URL(r.data.moved, url), 301);
+    return shown(new URL(`/${step.portfolio.lang}/people/${step.portfolio.username}/portfolio`, url), away(r));
   }
   if ('list' in step) {
     // A public list: an old username goes on to the current one for good; a private or missing list is Not found.

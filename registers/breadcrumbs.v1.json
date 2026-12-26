@@ -33,6 +33,8 @@
   "press": "home",
   "yuhsafe": "home",
   "yuhpartners": "home",
+  "portfolios": "home",
+  "tutoring": "home",
   "yuhbusiness": "home",
   "yuhcampaign": "yuhbusiness",
   "yuhinsights": "yuhbusiness",
@@ -141,6 +143,12 @@
   },
   "yuhpartners": {
    "en": "YuhPartners"
+  },
+  "portfolios": {
+   "en": "Portfolios"
+  },
+  "tutoring": {
+   "en": "Tutoring"
   },
   "yuhbusiness": {
    "en": "YuhBusiness"

@@ -100,7 +100,7 @@
   {
    "id": "portfolios",
    "path": "/portfolios",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {
@@ -160,7 +160,7 @@
   {
    "id": "tutoring",
    "path": "/tutoring",
-   "status": "planned",
+   "status": "live",
    "indexable": true
   },
   {

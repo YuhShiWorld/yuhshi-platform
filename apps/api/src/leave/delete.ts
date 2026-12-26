@@ -48,7 +48,7 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
   const now = ctx.now();
   const at = now.toISOString();
   const until = deletedOn(now);
-  const told: Array<{ kind: 'event-changed' | 'explore-changed' | 'class-changed'; to: string; id: string; course?: { id: string; name: string } }> = [];
+  const told: Array<{ kind: 'event-changed' | 'explore-changed' | 'class-changed' | 'tutoring-changed'; to: string; id: string; course?: { id: string; name: string } }> = [];
   await ctx.db.transaction(async (tx) => {
     const u = (await tx.query<{ display_name: string | null; country: string | null; meet_visible: boolean }>('SELECT display_name, country, meet_visible FROM users WHERE id = $1 FOR UPDATE', [me]))[0]!;
     const picture = (await tx.query<{ use: string; cover_use: string }>('SELECT use, cover_use FROM profile_pictures WHERE user_id = $1', [me]))[0] ?? null;
@@ -74,13 +74,14 @@ export async function startLeaving(ctx: AppContext, me: string, lang: string): P
     for (const e of await tx.query<{ id: string }>('UPDATE yuh_events SET cancelled_at = $2 WHERE host_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL RETURNING id', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM yuh_event_people WHERE event_id = $1 AND going_at IS NOT NULL AND user_id <> $2', [e.id, me])) told.push({ kind: 'event-changed', to: p.user_id, id: e.id });
     for (const s of await tx.query<{ id: string; experience_id: string }>('UPDATE explore_sessions SET cancelled_at = $2 WHERE cancelled_at IS NULL AND ended_at IS NULL AND experience_id IN (SELECT id FROM explore_experiences WHERE host_id = $1) RETURNING id, experience_id', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM explore_people WHERE session_id = $1 AND booked_at IS NOT NULL AND user_id <> $2', [s.id, me])) told.push({ kind: 'explore-changed', to: p.user_id, id: s.experience_id });
     for (const k of await tx.query<{ id: string; course_id: string; title: string }>('UPDATE learn_classes k SET cancelled_at = $2 FROM learn_courses c WHERE c.id = k.course_id AND c.teacher_id = $1 AND k.cancelled_at IS NULL AND k.ended_at IS NULL AND k.starts_at > $2::timestamptz - interval \'3 hours\' RETURNING k.id, k.course_id, c.title', [me, at])) for (const p of await tx.query<{ user_id: string }>('SELECT user_id FROM learn_enrolments WHERE course_id = $1 AND user_id <> $2', [k.course_id, me])) told.push({ kind: 'class-changed', to: p.user_id, id: k.id, course: { id: k.course_id, name: k.title } });
+    for (const l of await tx.query<{ id: string; other: string }>("UPDATE tutor_lessons SET cancelled_at = $2, cancelled_by = CASE WHEN tutor_id = $1 THEN 'tutor' ELSE 'learner' END WHERE (tutor_id = $1 OR learner_id = $1) AND booked_at IS NOT NULL AND cancelled_at IS NULL AND started_at IS NULL AND starts_at > $2 RETURNING id, CASE WHEN tutor_id = $1 THEN learner_id ELSE tutor_id END AS other", [me, at])) told.push({ kind: 'tutoring-changed', to: l.other, id: l.id });
     await tx.query('INSERT INTO account_keep_up (leaver, user_id, creator_id, at) SELECT $1, user_id, creator_id, at FROM keep_up WHERE user_id = $1 OR creator_id = $1 ON CONFLICT DO NOTHING', [me]);
     await tx.query('DELETE FROM keep_up WHERE user_id = $1 OR creator_id = $1', [me]);
     await tx.query('DELETE FROM now_queue WHERE user_id = $1', [me]);
     await tx.query('INSERT INTO account_leaving (user_id, asked_at, delete_at, lang, parked) VALUES ($1, $2, $3, $4, $5)', [me, at, until.toISOString(), lang, JSON.stringify(parked)]);
     await tx.query('UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL', [me, at]);
   });
-  for (const t of told) await notify(ctx.db, { userId: t.to, kind: t.kind, subject: t.id, link: t.course ? { thing: { target: 'course', ...t.course } } : t.kind === 'event-changed' ? { eventId: t.id } : { experienceId: t.id }, now }).catch(() => undefined);
+  for (const t of told) await notify(ctx.db, { userId: t.to, kind: t.kind, subject: t.id, link: t.course ? { thing: { target: 'course', ...t.course } } : t.kind === 'tutoring-changed' ? {} : t.kind === 'event-changed' ? { eventId: t.id } : { experienceId: t.id }, now }).catch(() => undefined);
   await post(ctx, { kind: 'leaving', key: `${me}:${at}`, userId: me, lang, said: { vars: { date: `d:${until.toISOString().slice(0, 10)}` }, path: '/signin' } }).catch(() => undefined);
   return until;
 }
@@ -136,7 +137,7 @@ function filesOf(table: string, row: Record<string, unknown>): string[] {
   const id = String(row.id ?? '');
   if (table === 'profile_photos') return [`pending/${row.user_id}/${id}`, ...(typeof row.file_key === 'string' ? (sizes.length ? sizes.map((x) => sizeKey(row.file_key as string, x)) : [row.file_key]) : [])];
   if (table === 'market_previews') return row.storage_key ? [`${row.storage_key}in`, ...['c', 'm'].flatMap((v) => (row.kind === 'picture' ? sizes.map((x) => `${row.storage_key}${v}${x}.webp`) : [`${row.storage_key}${v}`]))] : [];
-  if (table === 'store_pictures' || table === 'work_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
+  if (table === 'store_pictures' || table === 'work_pictures' || table === 'portfolio_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
   const keys = (plans[table]?.files ?? []).flatMap((c) => keysIn(row[c]));
   if (table === 'store_pictures') return [`${row.storage_key}in`, ...sizes.map((x) => `${row.storage_key}${x}.webp`)];
   if (table === 'video_uploads') return keys.flatMap((k) => [k, `${k}.still`]);
@@ -229,6 +230,8 @@ export async function deleteAccount(ctx: AppContext, me: string): Promise<boolea
     await tx.query("UPDATE work_services SET state = 'removed', live = NULL, title = '', about = '', languages = '{}', pictures = '{}', decline_reason = NULL WHERE owner_id = $1", [me]);
     await remove(tx, 'learn_courses', 'teacher_id = $1 AND NOT EXISTS (SELECT 1 FROM learn_enrolments e WHERE e.course_id = learn_courses.id AND e.user_id <> $1)', [me], files);
     await tx.query("UPDATE learn_courses SET status = 'closed', about = NULL WHERE teacher_id = $1", [me]);
+    await remove(tx, 'tutor_offers', 'tutor_id = $1 AND NOT EXISTS (SELECT 1 FROM tutor_lessons l WHERE l.offer_id = tutor_offers.id AND l.learner_id <> $1)', [me], files);
+    await tx.query("UPDATE tutor_offers SET closed_at = COALESCE(closed_at, $2), about = '' WHERE tutor_id = $1", [me, now.toISOString()]);
     await tx.query('UPDATE explore_experiences SET closed_at = COALESCE(closed_at, $2), about = NULL, place = NULL WHERE host_id = $1', [me, now.toISOString()]);
     await remove(tx, 'explore_experiences', 'host_id = $1 AND NOT EXISTS (SELECT 1 FROM explore_sessions s JOIN explore_people p ON p.session_id = s.id WHERE s.experience_id = explore_experiences.id AND p.user_id <> $1)', [me], files);
     for (const s of await tx.query<{ id: string }>('SELECT id FROM yuh_spaces WHERE founder_id = $1 AND deleted_at IS NULL', [me])) {

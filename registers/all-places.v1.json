@@ -110,6 +110,10 @@
      "art": "yuhshi-day"
     },
     {
+     "screen": "learn.tutoring",
+     "art": "owl"
+    },
+    {
      "screen": "explore.home",
      "art": "lantern"
     },
@@ -161,6 +165,10 @@
     {
      "screen": "insights.home",
      "art": "checklist"
+    },
+    {
+     "screen": "profile.portfolio",
+     "art": "well-done"
     },
     {
      "screen": "opportunity.home",
