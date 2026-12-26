@@ -1492,7 +1492,7 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
   },
   {
     // YuhAds, where and when (registers/ads.v1.json where, chances, choices).
-    id: 'm5_033_ads_where',
+    id: 'm5_031_ads_where',
     sql: `
       ALTER TABLE ads ADD COLUMN countries_out text[] NOT NULL DEFAULT '{}';
       ALTER TABLE ads ADD COLUMN towns text[] NOT NULL DEFAULT '{}';
