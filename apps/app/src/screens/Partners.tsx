@@ -16,6 +16,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { shareInvite } from '../invite';
 import { partnersProblem, programmeName, type PartnerPlace, type Partners } from '../partners';
+import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
 
@@ -25,6 +26,7 @@ const RULES = ['say', 'true', 'never', 'spam', 'name'] as const;
 
 export function PartnersHome({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
+  const own = useOwnMoney();
   const [d, setD] = useState<Partners | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState<Programme | null>(null);
@@ -79,8 +81,8 @@ export function PartnersHome({ nav }: { nav: Navigate }) {
         </View>
       </Padded>
       {d.months.length ? (
-        <Section title={w.t('partners.shares')} hint={w.t('partners.sharesHint', { days: w.number(R.money.waitDays) })}>
-          {d.months.map((m) => <Row key={m.month} icon="wallet" title={usd(w, m.usdMinor)} detail={w.t('partners.added', { month: w.date(`${m.month}-01T12:00:00.000Z`, { month: 'long', year: 'numeric' }) })} testID={`partners-month-${m.month}`} />)}
+        <Section title={w.t('partners.shares')} hint={w.t('partners.sharesHint', { days: w.number(R.money.waitDays) })} action={own.eye(w.t('partners.shares'), 'partners-eye')}>
+          {d.months.map((m) => <Row key={m.month} icon="wallet" title={own.say(usd(w, m.usdMinor))} detail={w.t('partners.added', { month: w.date(`${m.month}-01T12:00:00.000Z`, { month: 'long', year: 'numeric' }) })} testID={`partners-month-${m.month}`} />)}
           <Row icon="wallet" title={w.t('payouts.title')} action onPress={() => nav.open('profile.getting-paid')} testID="partners-getting-paid" />
         </Section>
       ) : null}

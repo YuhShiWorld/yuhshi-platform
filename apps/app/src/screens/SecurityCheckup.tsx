@@ -8,8 +8,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Check, Row, Text, TextField } from '@yuhshi/ui';
+import { EyeButton, useShown, HiddenDetails, Banner, Button, Check, Row, Text, TextField } from '@yuhshi/ui';
+import { breakableEmail, isolate } from '../text-breaks';
 import type { ApiResult } from '../api';
+import { CopyCodes } from '../components/CopySecret';
 import { useApp } from '../context';
 import { Padded, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
@@ -45,10 +47,30 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
   const [contact, setContact] = useState('');
   const [contactCode, setContactCode] = useState<{ id: string; value: string } | null>(null);
   const [password, setPassword] = useState('');
+  // The whole email address and phone number: asked for only when an eye is tapped, after "Confirm it's you".
+  const [whole, setWhole] = useState<{ email: string | null; phone: string | null } | null>(null);
+  const [emailShown, showEmail] = useShown();
+  const [phoneShown, showPhone] = useShown();
   const [codes, setCodes] = useState<{ recoveryCode: string; backupCodes: string[] } | null>(null);
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [approveCode, setApproveCode] = useState<Record<string, string>>({});
+
+  async function showWhole(which: 'email' | 'phone') {
+    const show = which === 'email' ? showEmail : showPhone;
+    if (which === 'email' ? emailShown : phoneShown) return show(false);
+    setBusy('whole');
+    const r = await withConfirm(() => session.api.get<{ email: string | null; phone: string | null }>('/v1/me/security/contacts'));
+    setBusy(null);
+    if (r.ok) {
+      setWhole(r.data);
+      show(true);
+    } else if (r.code !== 'confirmNeeded') setNotice({ tone: 'warning', text: r.kind === 'offline' ? w.t('signIn.needsConnection') : (r.message ?? w.t('common.somethingWrong')) });
+  }
+  // Once both are hidden again, this device doesn't hold them either.
+  useEffect(() => {
+    if (!emailShown && !phoneShown) setWhole(null);
+  }, [emailShown, phoneShown]);
 
   const load = useCallback(async () => {
     const [a, b, c, d] = await Promise.all([
@@ -135,7 +157,7 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
   }
   async function openFriends() {
     setOpen('friends');
-    const [f, mine] = await Promise.all([session.api.get<{ friends: Friend[] }>('/v1/friends'), session.api.get<{ friends: Friend[] }>('/v1/me/recovery-friends')]);
+    const [f, mine] = await Promise.all([session.api.get<{ friends: Friend[] }>('/v1/friends?all=1'), session.api.get<{ friends: Friend[] }>('/v1/me/recovery-friends')]);
     if (!f.ok || !mine.ok) {
       // Never an empty list that isn't true: saving it would take the chosen ones off.
       setOpen(null);
@@ -245,9 +267,9 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
       </Section>
 
       <Section title={w.t('security.contacts')} hint={w.t('security.contactsHint')}>
-        <Row title={s.email ? w.t('security.emailIs', { email: s.email.masked }) : w.t('security.noEmail')} trailing={<Button size="sm" variant="ghost" label={s.email ? w.t('security.change') : w.t('security.add')} onPress={() => { setContact(''); setContactCode(null); setOpen(open === 'email' ? null : 'email'); }} testID="contact-email" />} />
+        <Row title={s.email ? w.t('security.emailIs', { email: isolate(emailShown && whole?.email ? breakableEmail(whole.email) : s.email.masked) }) : w.t('security.noEmail')} trailing={<View style={{ flexDirection: 'row', alignItems: 'center' }}>{s.email ? <EyeButton shown={emailShown} disabled={busy === 'whole'} onPress={() => void showWhole('email')} what={w.t('security.the.email')} testID="contact-email-eye" /> : null}<Button size="sm" variant="ghost" label={s.email ? w.t('security.change') : w.t('security.add')} onPress={() => { setContact(''); setContactCode(null); setOpen(open === 'email' ? null : 'email'); }} testID="contact-email" /></View>} />
         {open === 'email' ? contactForm('email') : null}
-        <Row title={s.phone ? w.t('security.phoneIs', { last2: s.phone.last2 ?? '' }) : w.t('security.noPhone')} trailing={<Button size="sm" variant="ghost" label={s.phone ? w.t('security.change') : w.t('security.add')} onPress={() => { setContact(''); setContactCode(null); setOpen(open === 'phone' ? null : 'phone'); }} testID="contact-phone" />} />
+        <Row title={s.phone ? phoneShown && whole?.phone ? w.t('security.phoneWhole', { phone: `\u2066${whole.phone}\u2069` }) : w.t('security.phoneIs', { last2: s.phone.last2 ?? '' }) : w.t('security.noPhone')} trailing={<View style={{ flexDirection: 'row', alignItems: 'center' }}>{s.phone ? <EyeButton shown={phoneShown} disabled={busy === 'whole'} onPress={() => void showWhole('phone')} what={w.t('security.the.phone')} testID="contact-phone-eye" /> : null}<Button size="sm" variant="ghost" label={s.phone ? w.t('security.change') : w.t('security.add')} onPress={() => { setContact(''); setContactCode(null); setOpen(open === 'phone' ? null : 'phone'); }} testID="contact-phone" /></View>} />
         {open === 'phone' ? contactForm('phone') : null}
         {!s.moneyReady ? (
           <Padded>
@@ -277,16 +299,8 @@ export function SecurityCheckup({ onChanged }: { onChanged?: () => void }) {
           <Padded>
             <View style={{ gap: space.md, paddingBlock: space.md }} testID="security-codes">
               <Text variant="body.secondary">{w.t('codes.intro')}</Text>
-              <Text variant="label.control">{w.t('codes.recovery')}</Text>
-              <Text variant="data.value" selectable>{codes.recoveryCode}</Text>
-              <Text variant="label.control">{w.t('codes.backup')}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-                {codes.backupCodes.map((c) => (
-                  <Text key={c} variant="data.value" selectable>
-                    {c}
-                  </Text>
-                ))}
-              </View>
+              <HiddenDetails what={w.t('codes.title')} groups={[{ label: w.t('codes.recovery'), values: [codes.recoveryCode], testID: 'codes-recovery' }, { label: w.t('codes.backup'), values: codes.backupCodes, testID: 'codes-backup' }]} testID="codes-hidden" />
+              <CopyCodes recoveryCode={codes.recoveryCode} backupCodes={codes.backupCodes} />
               <Button variant="secondary" label={w.t('codes.done')} onPress={() => setCodes(null)} />
             </View>
           </Padded>

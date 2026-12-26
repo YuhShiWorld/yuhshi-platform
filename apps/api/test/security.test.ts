@@ -256,6 +256,23 @@ describe('the second contact and "Keep your account safe" reminders', () => {
   });
 });
 
+describe('the eye in Security (rule "show-hide")', () => {
+  it('gives the whole email address and phone number only just after "Confirm it is you"', async () => {
+    const ama = await signUp('ama@example.com', 'ama.m');
+    const h = auth(ama.sessionToken);
+    const ask = () => app.inject({ url: '/v1/me/security/contacts', headers: h });
+    expect((await app.inject({ url: '/v1/me/security/contacts' })).statusCode).toBe(401);
+    later(24);
+    const no = await ask();
+    expect(no.json().code).toBe('confirmNeeded');
+    expect(no.body).not.toContain('ama@example.com');
+    expect((await confirmWithPassword(ama.sessionToken)).statusCode).toBe(200);
+    const yes = await ask();
+    expect(yes.json()).toEqual({ ok: true, email: 'ama@example.com', phone: null });
+    expect(yes.headers['cache-control']).toBe('no-store');
+  });
+});
+
 describe("Can't sign in?", () => {
   it('lets a backup code back in at once, once, with 24 restricted hours and every other device signed out', async () => {
     const ama = await signUp('ama@example.com', 'ama.m');

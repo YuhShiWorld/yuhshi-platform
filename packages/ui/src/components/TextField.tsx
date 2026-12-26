@@ -1,11 +1,12 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
-import { borderWidth, control, space, typography } from '@yuhshi/tokens';
+import { Platform, TextInput, View, type TextInputProps } from 'react-native';
+import { borderWidth, control, parts, space, typography } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
+import { EyeButton, HIDDEN_DOTS, useShown } from './ShowHide';
 import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
@@ -16,10 +17,21 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
   error?: string;
   /** Shows how many of the allowed characters are used ("66/100") beside the hint; needs maxLength. */
   counter?: boolean;
+  /**
+   * A private detail that isn't a password (every password has the eye by itself, with `secureTextEntry`). `typed`: dots
+   * while it is typed, such as an account number. `kept`: something YuhShi already has, such as the real name; until
+   * the eye is tapped the box holds only dots and can't be changed. An error shows it, so it can be put right.
+   */
+  secret?: 'typed' | 'kept';
 }
 
-export function TextField({ label, hint, error, counter = false, onFocus, onBlur, ...rest }: TextFieldProps) {
-  const { colors } = useTheme();
+export function TextField({ label, hint, error, counter = false, secret, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
+  const { colors, hideWords } = useTheme();
+  const [shown, setShown] = useShown();
+  const eye = secureTextEntry || !!secret;
+  // Someone who starts with an empty box is typing something new; there is nothing to hide yet.
+  const covered = secret === 'kept' && !shown && !error && !!rest.value;
+  const dotted = eye && secret !== 'kept' && !shown;
   const [focused, setFocused] = useState(false);
   // The field stays above the keyboard while it is typed in (rule "keyboard").
   const reveal = useFieldReveal();
@@ -40,6 +52,7 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
       <View ref={name} collapsable={false} testID={rest.testID ? `${rest.testID}-label` : undefined}>
         <Text variant={control.label} tone="primary">{label}</Text>
       </View>
+      <View>
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={describedBy}
@@ -50,10 +63,11 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
         onFocus={(e) => { setFocused(true); reveal.focus(box, group, name); onFocus?.(e); }}
         onBlur={(e) => { setFocused(false); reveal.blur(box); onBlur?.(e); }}
         // A box for longer words shows a few lines at once, starting at the top, so what is typed is never a sliver.
-        {...(rest.multiline ? { numberOfLines: rest.numberOfLines ?? control.multilineLines, textAlignVertical: 'top' as const } : null)}
+        {...(rest.multiline && !covered ? { numberOfLines: rest.numberOfLines ?? control.multilineLines, textAlignVertical: 'top' as const } : null)}
         style={{
           minHeight: control.height,
-          paddingHorizontal: control.paddingInline,
+          paddingStart: control.paddingInline,
+          paddingEnd: eye ? parts.showHide.touch + space.xs : control.paddingInline,
           paddingVertical: space.sm,
           borderRadius: control.radius,
           borderWidth: focused || error ? borderWidth.focus : control.borderWidth,
@@ -63,10 +77,21 @@ export function TextField({ label, hint, error, counter = false, onFocus, onBlur
           fontFamily: fontFamilyFor(t.fontWeight),
           fontSize: t.fontSize,
           writingDirection: 'auto',
-          ...(rest.multiline ? { minHeight: Math.max(control.height, Math.ceil(t.fontSize * t.lineHeight * (rest.numberOfLines ?? control.multilineLines) + 2 * space.sm)) } : null),
+          ...(rest.multiline && !covered ? { minHeight: Math.max(control.height, Math.ceil(t.fontSize * t.lineHeight * (rest.numberOfLines ?? control.multilineLines) + 2 * space.sm)) } : null),
+          // On the web only a password is a password box, or browsers would offer to keep an account number as one.
+          ...(dotted && !secureTextEntry && Platform.OS === 'web' ? ({ WebkitTextSecurity: 'disc' } as object) : null),
         }}
         {...rest}
+        {...(secret === 'kept' ? { onChangeText: (t: string) => { setShown(true); rest.onChangeText?.(t); } } : null)}
+        {...(dotted && (secureTextEntry || Platform.OS !== 'web') ? { secureTextEntry: true } : null)}
+        {...(covered ? { value: HIDDEN_DOTS, editable: false, multiline: false, numberOfLines: 1, accessibilityLabel: `${label}: ${hideWords?.hidden ?? 'Hidden'}` } : null)}
       />
+      {eye ? (
+        <View style={{ position: 'absolute', top: 0, end: 0 }}>
+          <EyeButton shown={!dotted && !covered} onPress={() => setShown(!shown)} what={label} testID={rest.testID ? `${rest.testID}-eye` : undefined} />
+        </View>
+      ) : null}
+      </View>
       {error || hint || count ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <View style={{ flex: 1 }}>

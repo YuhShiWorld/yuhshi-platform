@@ -5,6 +5,7 @@ import { notifications as N } from '@yuhshi/registers/notifications';
 import { clockIn, isQuiet, isThing, push, pushPrefs, roundUpAt, saves, startSetting, type PushPrefs } from '@yuhshi/registers/push';
 import { words } from '@yuhshi/i18n';
 import { appOrigin, requireUser } from '../auth';
+import { isAway, notAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { post } from '../post/send';
 import { maySeePub } from './pub';
@@ -33,7 +34,7 @@ async function things(db: Db, from: string, to: string, owners: string[] | null 
   return rows.map((r) => ({ ...r, at: new Date(r.at).toISOString() })).sort((a, b) => a.at.localeCompare(b.at));
 }
 async function maySeeThing(db: Db, me: string, t: Pick<Thing, 'what' | 'id' | 'owner'>, now: Date): Promise<boolean> {
-  if ((await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, t.owner])).length) return false;
+  if ((await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, t.owner])).length || (await isAway(db, me, t.owner))) return false;
   if (t.what === 'video') {
     const v = (await db.query<Post>('SELECT * FROM video_posts WHERE id = $1', [t.id]))[0];
     if (!v || !(await maySee(db, me, v))) return false;
@@ -292,6 +293,7 @@ export function keepUpNewsModule(ctx: AppContext) {
            LEFT JOIN keep_up_settings s ON s.user_id = k.user_id AND s.target_kind = 'person' AND s.target_id = k.creator_id
          WHERE k.user_id = $1 AND k.at < $2 AND ($3::text IS NULL OR k.creator_id = $3)
            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1))
+           AND ${notAway('$1', 'k.creator_id')}
          GROUP BY k.creator_id, s.setting HAVING count(*) + (SELECT count(*) FROM video_posts v WHERE v.owner_id = k.creator_id AND v.status = 'posted' AND v.posted_at > $2) >= $4 AND bool_and(n.read_at IS NULL) ORDER BY count(*) DESC, k.creator_id LIMIT 20`,
         [me, ago(Q.suggestQuieterAfterDays), recent ? u.last!.person : null, push.quieter.from],
       );

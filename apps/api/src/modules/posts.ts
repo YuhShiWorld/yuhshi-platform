@@ -16,6 +16,7 @@ import { bitsFor, captionWords, cleanCaptions, isCommentOrder, lengthProblem, me
 import { improvedFor, mineChoices, translationHidden } from './rating';
 import { requireUser } from '../auth';
 import { noRoomFor } from '../kept-files';
+import { awayFor, notAway } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { bestThumbnailTime, intake, intakeFile, joinClips, longRunMs, pictureTint, stillFrame, stillFrameFile, videoType, type Loudness, type VideoType } from '../video';
@@ -1221,6 +1222,7 @@ export function postsModule(ctx: AppContext) {
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $2 AND b.blocked_id = v.owner_id) OR (b.blocker_id = v.owner_id AND b.blocked_id = $2))
             AND NOT EXISTS (SELECT 1 FROM video_hidden h WHERE h.user_id = $2 AND (h.target = v.id OR h.target = v.owner_id OR h.target = 'topic:' || lower(regexp_replace(coalesce(v.topic, ''), '\\s+', '', 'g'))))
             ${seen ? '' : 'AND NOT EXISTS (SELECT 1 FROM video_views w WHERE w.user_id = $2 AND w.video_id = v.id)'}
+            AND ($5::text IS NOT NULL OR ${notAway('$2', 'v.owner_id')})
             AND ($3::text IS NULL OR v.country = $3)
             AND ($4::boolean = false OR EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $2 AND k.creator_id = v.owner_id))
             AND ($5::text IS NULL OR v.owner_id = $5)
@@ -1356,7 +1358,7 @@ export function postsModule(ctx: AppContext) {
             AND NOT ($1 = ANY(v.except_ids))
             AND ($3::text IS NOT NULL AND v.owner_id = $3
                  OR $3::text IS NULL AND EXISTS (SELECT 1 FROM keep_up k WHERE k.user_id = $1 AND k.creator_id = v.owner_id)
-                    AND NOT EXISTS (SELECT 1 FROM yarn_pauses p WHERE p.user_id = $1 AND p.creator_id = v.owner_id))
+                    AND NOT EXISTS (SELECT 1 FROM yarn_pauses p WHERE p.user_id = $1 AND p.creator_id = v.owner_id) AND ${notAway('$1', 'v.owner_id')})
           ORDER BY v.posted_at ASC LIMIT 400`,
         [userId, since, user, collection],
       );
@@ -1522,7 +1524,7 @@ export function postsModule(ctx: AppContext) {
       if (!userId) return reply;
       const paused = (await ctx.db.query<{ video_history_paused: boolean }>('SELECT video_history_paused FROM users WHERE id = $1', [userId]))[0]?.video_history_paused ?? false;
       const rows = await ctx.db.query<Post & { seen_at: string | Date }>(
-        "SELECT v.*, w.at AS seen_at FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1 AND v.status = 'posted' ORDER BY w.at DESC LIMIT 200",
+        `SELECT v.*, w.at AS seen_at FROM video_views w JOIN video_posts v ON v.id = w.video_id WHERE w.user_id = $1 AND v.status = 'posted' AND ${notAway('$1', 'v.owner_id')} ORDER BY w.at DESC LIMIT 200`,
         [userId],
       );
       const visible = [];
@@ -1917,14 +1919,16 @@ export function postsModule(ctx: AppContext) {
     });
 
     // Keep up with: the person's own list, and how many keep up with them only from 5 (never who).
-    app.get('/v1/me/keep-up', async (req, reply) => {
+    // People they don't want to be reminded of are left out; ?all=1 has them, for choosing who may not see something.
+    app.get<{ Querystring: { all?: string } }>('/v1/me/keep-up', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
       const mine = await ctx.db.query<{ creator_id: string }>(
         'SELECT k.creator_id FROM keep_up k WHERE k.user_id = $1 AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = k.creator_id) OR (b.blocker_id = k.creator_id AND b.blocked_id = $1)) ORDER BY k.at DESC',
         [userId],
       );
-      const who = await people(ctx.db, mine.map((r) => r.creator_id), ctx.now());
+      const away = req.query.all ? new Set<string>() : await awayFor(ctx.db, userId);
+      const who = await people(ctx.db, mine.map((r) => r.creator_id).filter((id) => !away.has(id)), ctx.now());
       const n = (await ctx.db.query<{ n: number }>('SELECT count(*)::int AS n FROM keep_up WHERE creator_id = $1', [userId]))[0]?.n ?? 0;
       return reply.send({ ok: true, keepingUpWith: mine.map((r) => who.get(r.creator_id)).filter(Boolean), withYou: n >= KEEP_UP_FROM ? n : null });
     });

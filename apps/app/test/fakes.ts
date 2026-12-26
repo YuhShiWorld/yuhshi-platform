@@ -305,6 +305,7 @@ export function fakeApi(): FakeApi {
       }
       if (!api.signedIn) return json(401, { ok: false, code: 'unauthenticated', message: 'Please sign in to continue.' });
       if (p === '/v1/me') return json(200, { ok: true, ...api.user, namesSet: true, ageChecked: api.ageChecked, signupComplete: !api.newAccount });
+      if (p === '/v1/me/security/contacts') return api.confirmed ? json(200, { ok: true, email: 'ama.mensah@example.com', phone: '+233201234547' }) : json(403, { ok: false, code: 'confirmNeeded', message: "Confirm it's you to make this change." });
       if (p === '/v1/me/security') return json(200, { ok: true, ...api.security });
       if (p === '/v1/me/security/reminder') return json(200, { ok: true });
       if (p === '/v1/me/approvals') return json(200, { ok: true, approvals: [] });

@@ -39,7 +39,9 @@ export function openComing(nav: Navigate, url: string): void {
 }
 
 export function ComingHost({ me }: { me: string }) {
-  const { session, snap, lang, platform } = useApp();
+  const { session, snap, lang, platform, prefs, w } = useApp();
+  // Discreet mode: what a phone or a closed tab shows never says what it is about.
+  const outside = (c: Coming): Coming => (prefs.discreet ? { ...c, title: w.t('notice.plain') } : c);
   const online = snap.connection !== 'offline';
   const [cue, setCue] = useState<PromptCue | null>(null);
   const shared = useRef(false);
@@ -65,7 +67,7 @@ export function ComingHost({ me }: { me: string }) {
       setComing(platform, me, r.data.coming, !r.data.shared);
       if (r.data.shared) platform.prefs.remove('yuh_coming');
       const tone = (await readChoices(me).catch(() => ({}) as Awaited<ReturnType<typeof readChoices>>)).events?.tone;
-      const kept = await keepComing(r.data.coming, !soundsOn() || tone === 'silent' ? 'quiet' : tone === 'vibrate' ? 'vibrate' : 'device').catch(() => []);
+      const kept = await keepComing(r.data.coming.map(outside), !soundsOn() || tone === 'silent' ? 'quiet' : tone === 'vibrate' ? 'vibrate' : 'device').catch(() => []);
       if (on && RINGS_CLOSED) void session.api.post('/v1/me/coming/kept', { keeps: kept.map(holdKey) });
     };
     void look();
@@ -82,7 +84,7 @@ export function ComingHost({ me }: { me: string }) {
       off();
     };
     // What was done without internet and has now been sent can change them too.
-  }, [session, platform, me, lang, online, snap.outbox.waiting === 0]);
+  }, [session, platform, me, lang, online, prefs.discreet, snap.outbox.waiting === 0]);
   // With no internet, an open YuhShi says it itself. The server says it otherwise.
   useEffect(() => {
     if (online) return;
@@ -96,10 +98,10 @@ export function ComingHost({ me }: { me: string }) {
       for (const c of due) {
         said.add(c.id);
         if (AppState.currentState === 'active') setCue({ key: now, text: c.title });
-        else if (!RINGS_CLOSED) void ringFor(me, 'events', { sounds: soundsOn() }).then((heard) => showComing(c, heard));
+        else if (!RINGS_CLOSED) void ringFor(me, 'events', { sounds: soundsOn() }).then((heard) => showComing(outside(c), heard, prefs.discreet));
       }
     }, 5000);
     return () => clearInterval(t);
-  }, [online, me, platform]);
+  }, [online, me, platform, prefs.discreet, w]);
   return cue ? <PlayPrompt cue={cue} /> : null;
 }

@@ -10,6 +10,7 @@ import { NOTIFICATION_KINDS, type NotificationKind } from '@yuhshi/registers/not
 import { requireSession } from '../auth';
 import { backUntil, cancelOrder, priceHere } from '../learn-sales';
 import { livePicture, pruneLive, sendLivePicture, sendPicture } from '../live-pictures';
+import { awayFor } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { notify, type Link } from './notifications';
@@ -262,8 +263,9 @@ export function exploreModule(ctx: AppContext) {
           [now.toISOString(), m.id, req.query.kind || null, req.query.place || null, req.query.language || null, req.query.host || null],
         );
       const out = [];
+      const away = which === 'open' && !req.query.host ? await awayFor(ctx.db, m.id) : new Set<string>();
       for (const x of rows) {
-        if (!(await maySee(ctx.db, x, m.id))) continue;
+        if (away.has(x.host_id) || !(await maySee(ctx.db, x, m.id))) continue;
         const v = await view(ctx, x, m.id, which === 'booked' ? 'booked' : undefined);
         if (which === 'booked' && !v.sessions.length) continue;
         out.push(v);

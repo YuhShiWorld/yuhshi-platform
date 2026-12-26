@@ -27,10 +27,12 @@ const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.S
 const SignUp = lazy(() => import('./screens/SignUp').then((m) => ({ default: m.SignUp })));
 import { ConfirmHost } from './components/Confirm';
 import { Shell } from './screens/Shell';
+import { DiscreetHost } from './components/Discreet';
 import { NeutralScreen, useQuickHideKeys } from './components/QuickHide';
 import { statusBarStyle, useImmersive } from './mood';
 import { SaveHost } from './save/save';
 import { loadOwnFonts } from './own-fonts';
+import { useHideAgain } from './show-hide';
 import { startFlags } from './flags';
 
 export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
@@ -75,6 +77,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
   useState(() => (RNPlatform.OS === 'web' && typeof window !== 'undefined' ? keepInvite(app.platform.prefs, window.location.search, Date.now()) : undefined));
   // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
   const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin'), hardToFind: app.w.t('menu.hardToFind'), onHardToFind: askHardToFind }), [app.w]);
+  const hideWords = useMemo(() => ({ show: app.w.t('showHide.show'), hide: app.w.t('showHide.hide'), hidden: app.w.t('showHide.hidden') }), [app.w]);
   // Pins are the person's own, at most 3 a menu, kept with their settings.
   const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;
@@ -85,7 +88,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
     if (RNPlatform.OS === 'web') loadOwnFonts(reads.split(' '), light);
   }, [reads, light]);
   return (
-    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} menuPins={menuPins}>
+    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} hideWords={hideWords} menuPins={menuPins}>
       <Root ready={ready} />
     </ThemeProvider>
   );
@@ -94,6 +97,7 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
 function Root({ ready }: { ready: boolean }) {
   const { snap, w, hidden } = useApp();
   useQuickHideKeys();
+  useHideAgain(snap.status);
   const { colors, scheme } = useTheme();
   const immersive = useImmersive();
   // The browser's theme colour (the phone's top bar on the web) follows the mood and the app's own theme, not only the
@@ -129,6 +133,7 @@ function Root({ ready }: { ready: boolean }) {
         {body}
       </View>
       {hidden ? <NeutralScreen /> : null}
+      <DiscreetHost />
       {snap.status === 'signed-in' ? <SaveHost /> : null}
       {snap.status === 'signed-in' ? <ConfirmHost /> : null}
     </KeyboardRoom>

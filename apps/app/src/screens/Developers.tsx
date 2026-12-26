@@ -14,8 +14,10 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { BarLine } from '../components/InsightsParts';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { buy } from '../pay';
+import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import { devProblem, type DevAccount, type DevKey, type Developers } from '../yuhdev';
 import { centsOf } from './MarketSell';
@@ -117,6 +119,7 @@ function OpenForm({ d, onDone }: { d: Developers; onDone: (d: Developers) => voi
 
 function Account({ a, onKey, onMoney, onPro }: { a: DevAccount; onKey: () => void; onMoney: () => void; onPro: () => void }) {
   const { w } = useApp();
+  const own = useOwnMoney();
   const n = (x: number) => w.number(x);
   const line = (is: 'calls' | 'chars') => {
     const [used, most] = [a.used[is], a.included[is]];
@@ -153,7 +156,10 @@ function Account({ a, onKey, onMoney, onPro }: { a: DevAccount; onKey: () => voi
           <View style={{ gap: space.md }}>
             <View style={{ gap: space.xs }}>
               <Text variant="heading.card" accessibilityRole="header">{w.t('dev.more')}</Text>
-              <Text variant="body.primary">{w.t('dev.moneyLeft', { sum: usd(w, a.money.leftCents) })}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <Text variant="body.primary" style={{ flex: 1, minWidth: 0 }} testID="dev-money-left">{w.t('dev.moneyLeft', { sum: own.say(usd(w, a.money.leftCents)) })}</Text>
+                {own.eye(w.t('dev.more'), 'dev-money-eye')}
+              </View>
               <Text variant="body.secondary" tone="secondary">{`${step(a.prices.callsStepMilli, M.callsStep, 'dev.priceCalls')} ${step(a.prices.charsStepMilli, M.charsStep, 'dev.priceChars')} ${w.t('dev.never')}`}</Text>
             </View>
             {a.off ? null : <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="wallet" label={w.t('ads.addMoney')} onPress={onMoney} testID="dev-add" /></View>}
@@ -192,12 +198,7 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
     onMade(r.data.account);
   };
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(key!);
-      setCopied(w.t('dev.copied'));
-    } catch {
-      setCopied(w.t('dev.cantCopy'));
-    }
+    setCopied(w.t((await copyText(key!)) ? 'dev.copied' : 'dev.cantCopy'));
   };
   const footer = key ? <Button fullWidth label={w.t('common.close')} onPress={onClose} testID="dev-key-done" /> : <Button fullWidth label={w.t('dev.makeKey')} loading={busy} disabled={name.trim().length < R.keys.nameMin || snap.connection === 'offline'} onPress={() => void make()} testID="dev-key-make" />;
   return (
@@ -206,7 +207,7 @@ function KeySheet({ a, onClose, onMade }: { a: DevAccount; onClose: () => void; 
         <View style={{ gap: space.md }}>
           <Banner tone="info" icon="lock" message={w.t('dev.once')} />
           {/* A field, so the whole key can be chosen and copied as it is on every device. */}
-          <TextField label={isolate(name.trim())} value={key} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} testID="dev-key-shown" />
+          <TextField label={isolate(name.trim())} value={key} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="dev-key-shown" />
           <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('dev.copy')} onPress={() => void copy()} testID="dev-key-copy" /></View>
           <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="dev-key-copied">{copied}</Text> : null}</View>
         </View>
@@ -245,6 +246,7 @@ function SureSheet<T>({ title, words, go, onClose, onDone, testID }: { title: st
 
 function MoneySheet({ a, onClose, onChanged, onBack }: { a: DevAccount; onClose: () => void; onChanged: () => void; onBack: (a: DevAccount) => void }) {
   const { w, session } = useApp();
+  const own = useOwnMoney();
   const [pick, setPick] = useState<string | null>(String(M.amounts[1]));
   const [other, setOther] = useState('');
   const [sure, setSure] = useState(false);
@@ -255,11 +257,11 @@ function MoneySheet({ a, onClose, onChanged, onBack }: { a: DevAccount; onClose:
   return (
     <AppSheet open title={w.t('ads.addMoney')} onClose={onClose} footer={<Button fullWidth label={w.t('ads.addMoney')} disabled={!cents || !!wrong} onPress={() => { onClose(); void buy({ kind: 'dev', id: devItemId(a.id, cents!) }).then(onChanged); }} testID="dev-money-add" />} testID="dev-money-sheet">
       <View style={{ gap: space.md }}>
-        <Text variant="body.primary">{w.t('dev.moneyLeft', { sum: usd(w, money.leftCents) })}</Text>
+        <Text variant="body.primary">{w.t('dev.moneyLeft', { sum: own.say(usd(w, money.leftCents)) })}</Text>
         <Choice flush label={w.t('ads.howMuch')} layout="list" order={{ fixed: 'amounts' }} value={pick} onChange={setPick} options={[...M.amounts.map((c) => ({ value: String(c), label: usd(w, c) })), { value: 'other', label: w.t('ads.otherAmount') }]} testID="dev-amount" />
         {pick === 'other' ? <TextField label={w.t('ads.amountDollars')} value={other} onChangeText={setOther} keyboardType="decimal-pad" maxLength={8} {...(wrong ? { error: wrong } : { hint: w.t('ads.amountRange', { low: usd(w, M.addMin), high: usd(w, M.addMax) }) })} testID="dev-amount-other" /> : null}
         <Text variant="body.secondary" tone="secondary">{w.t('dev.moneyHow', { days: w.number(M.backDays) })}</Text>
-        {money.backCents > 0 ? <Row icon="reply" action title={w.t('ads.back')} detail={usd(w, money.backCents)} onPress={() => setSure(true)} testID="dev-money-back" /> : null}
+        {money.backCents > 0 ? <Row icon="reply" action title={w.t('ads.back')} detail={own.say(usd(w, money.backCents))} onPress={() => setSure(true)} testID="dev-money-back" /> : null}
       </View>
     </AppSheet>
   );

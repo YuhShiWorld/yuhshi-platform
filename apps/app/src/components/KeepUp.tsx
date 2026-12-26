@@ -15,6 +15,7 @@ import { eventStart, isPersonSound, isThing, push as P, startSetting, stoppedThi
 import { hearSound, stopSound } from '../alert-sounds';
 import { useApp } from '../context';
 import { wasUseful } from '../popups';
+import { KindlyRow } from './Kindly';
 import { AppSheet } from './AppSheet';
 import { EventAlerts } from './EventAlerts';
 import { LetterNote } from './LetterNote';
@@ -233,6 +234,7 @@ export function KeepUpSettingsHost() {
         {value && view === 'details' && value.level !== 'nothing' && value.liveThroughQuiet ? <PersonSound value={value as WithSound} onChange={(v) => save(open, v)} /> : null}
         {/* Their YuhYarns can be paused on their own (owner, 2026-12-23): they leave your rows; the person is never told. */}
         {value && view === 'details' && open.target === 'person' ? <YarnPause userId={open.targetId} name={open.name} /> : null}
+        {value && view === 'details' && open.target === 'person' ? <KindlyRow userId={open.targetId} name={open.name.split(' ')[0] ?? open.name} onDone={() => setOpen(null)} /> : null}
       </AppSheet> : null}
       <UndoBar state={undo} testID="keepup-stop-undo" />
     </>

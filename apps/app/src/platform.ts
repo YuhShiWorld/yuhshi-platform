@@ -6,6 +6,7 @@
  * yuh_last_signin in local storage, yuhshi.db in IndexedDB. The web session is the __Host- cookie, which
  * script cannot read, so the web never holds a session token.
  */
+import { notice } from '@yuhshi/registers/notice';
 import type { ConnectionMode } from '@yuhshi/contracts';
 import { connectionMode, IdbStore, MemoryStore, type LocalStore } from '@yuhshi/sync';
 
@@ -55,6 +56,8 @@ export interface Platform {
   noindex(): void;
   /** The browser tab's title (page head); nothing on phones. */
   setTitle(title: string): void;
+  /** Discreet mode (web): the tab, its picture and what a Home Screen would show are neutral. */
+  setDiscreet?(on: boolean): void;
 }
 
 const ls = (): Storage | null => {
@@ -69,6 +72,11 @@ interface NavigatorWithMemory extends Navigator {
   deviceMemory?: number;
   connection?: { saveData?: boolean; effectiveType?: string; type?: string; addEventListener?: (e: string, cb: () => void) => void; removeEventListener?: (e: string, cb: () => void) => void };
 }
+
+/** What Quick hide and discreet mode call the tab. */
+export const NEUTRAL_TITLE = notice.discreet.tab;
+let discreet = false;
+let asked: string | null = null;
 
 export const platform: Platform = {
   kind: 'web',
@@ -179,7 +187,22 @@ export const platform: Platform = {
     open: (url) => window.location.assign(url),
   },
   setTitle(title) {
-    if (typeof document !== 'undefined') document.title = title;
+    asked = title;
+    if (typeof document !== 'undefined') document.title = discreet ? NEUTRAL_TITLE : title;
+  },
+  setDiscreet(on) {
+    if (typeof document === 'undefined' || on === discreet) return;
+    discreet = on;
+    document.title = on ? NEUTRAL_TITLE : (asked ?? document.title);
+    const link = (rel: string, plain: string, own: string | null) => {
+      let l = document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`);
+      if (!l) document.head.appendChild(Object.assign((l = document.createElement('link')), { rel }));
+      if (on || own) l.href = on ? plain : own!;
+      else l.remove();
+    };
+    link('icon', '/alerts/plain-192.png', null);
+    link('apple-touch-icon', '/alerts/plain-192.png', '/alerts/icon-192.png');
+    link('manifest', '/plain.webmanifest', '/app.webmanifest');
   },
   noindex() {
     if (typeof document === 'undefined' || document.querySelector('meta[name="robots"]')) return;

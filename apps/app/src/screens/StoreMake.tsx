@@ -17,6 +17,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
 import { AppIcon } from '../components/StoreParts';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { languageLabel, languageOptions } from '../lists';
 import { isolate, money } from '../market';
 import { pickItemFile, pickPreviewPicture } from '../market-upload';
@@ -111,12 +112,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
   const [secret, setSecret] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const copySecret = async () => {
-    try {
-      await navigator.clipboard.writeText(secret!);
-      setCopied(w.t('store.secretCopied'));
-    } catch {
-      setCopied(w.t('store.secretCantCopy'));
-    }
+    setCopied(w.t((await copyText(secret!)) ? 'store.secretCopied' : 'store.secretCantCopy'));
   };
   const [busy, setBusy] = useState<string | null>(null);
   const set = (more: Partial<Form>) => setF((x) => ({ ...x, ...more }));
@@ -296,7 +292,7 @@ export function StoreEdit({ nav }: { nav: Navigate }) {
                         <Card testID="store-edit-secret">
                           <View style={{ gap: space.sm }}>
                             {/* A field, so the whole secret can be chosen and copied as it is on every device. */}
-                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} testID="store-edit-secret-shown" />
+                            <TextField label={w.t('store.secretYours')} hint={w.t('store.secretOnce')} value={secret} onChangeText={() => undefined} multiline autoCapitalize="none" autoCorrect={false} secret="kept" testID="store-edit-secret-shown" />
                             <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('store.secretCopy')} onPress={() => void copySecret()} testID="store-edit-secret-copy" /></View>
                             <View accessibilityLiveRegion="polite">{copied ? <Text variant="body.secondary" testID="store-edit-secret-copied">{copied}</Text> : null}</View>
                           </View>
