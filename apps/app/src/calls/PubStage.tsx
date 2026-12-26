@@ -17,7 +17,7 @@ import { calls as CALLS_REG, type CheckChoice } from '@yuhshi/registers/calls';
 import { now as NOW } from '@yuhshi/registers/now';
 import { pub as P } from '@yuhshi/registers/pub';
 import { brand, cinemaFor, iconSize, parts, space } from '@yuhshi/tokens';
-import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner } from '@yuhshi/ui';
+import { Bridge, Button, Check, Choice, Composer, Flag, Icon, KeyboardRoom, KeyboardScroll, OnVideo, PassThroughBar, PassThroughScrims, PassThroughPill, PassThroughTile, PassThroughTools, RailButton, Row, Text, IconButton, useInputKind, useReducedMotion, useSpacing, Banner, SpeakProvider } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useCallLens } from './call-lens';
 import { LensSheet, LensTile } from './CallLenses';
@@ -491,6 +491,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
           </View>
           {!gone && pub ? (
             <View style={{ paddingHorizontal: edge, paddingBottom: insets.bottom + space.xs }}>
+              {/* The live has the sound here: no microphone in this bar. */}
+              <SpeakProvider ways={null}>
               <Composer
                 draftLabel={w.t('composer.draft')}
                 foldedLabel={w.t('composer.folded')}
@@ -509,6 +511,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                 testID="pub-composer"
                 sendTestID="pub-send"
               />
+              </SpeakProvider>
             </View>
           ) : null}
         </OnVideo>

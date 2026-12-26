@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, TextInput, View, type TextInputProps } from 'react-native';
 import { borderWidth, control, parts, space, typography } from '@yuhshi/tokens';
 import { useTheme } from '../theme';
@@ -7,6 +7,7 @@ import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
 import { EyeButton, HIDDEN_DOTS, useShown } from './ShowHide';
+import { SpeakButton, SpeakNote, speakable, useSpeakInto } from './Speak';
 import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
@@ -33,6 +34,14 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
   const covered = secret === 'kept' && !shown && !error && !!rest.value;
   const dotted = eye && secret !== 'kept' && !shown;
   const [focused, setFocused] = useState(false);
+  // The microphone (rule "speak") shows while the box is in use, and stays a moment so it can be reached with Tab.
+  const [near, setNear] = useState(false);
+  const leaving = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const come = () => { if (leaving.current) clearTimeout(leaving.current); setNear(true); };
+  const go = () => { if (leaving.current) clearTimeout(leaving.current); leaving.current = setTimeout(() => setNear(false), 200); };
+  useEffect(() => () => { if (leaving.current) clearTimeout(leaving.current); }, []);
+  const speaking = useSpeakInto({ value: rest.value ?? '', onChangeText: rest.onChangeText, maxLength: rest.maxLength, off: eye || rest.value === undefined || !speakable({ secureTextEntry, ...rest }) });
+  const mic = speaking.can && (near || speaking.state !== 'off');
   // The field stays above the keyboard while it is typed in (rule "keyboard").
   const reveal = useFieldReveal();
   const group = useFieldGroup();
@@ -52,6 +61,8 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
       <View ref={name} collapsable={false} testID={rest.testID ? `${rest.testID}-label` : undefined}>
         <Text variant={control.label} tone="primary">{label}</Text>
       </View>
+      {/* Over the box: under it, the keyboard would hide that it listens. */}
+      {speaking.can ? <SpeakNote speaking={speaking} testID={rest.testID ? `${rest.testID}-speak-note` : undefined} /> : null}
       <View>
       <TextInput
         accessibilityLabel={label}
@@ -60,14 +71,14 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         placeholderTextColor={colors.text.muted}
         ref={box}
-        onFocus={(e) => { setFocused(true); reveal.focus(box, group, name); onFocus?.(e); }}
-        onBlur={(e) => { setFocused(false); reveal.blur(box); onBlur?.(e); }}
+        onFocus={(e) => { setFocused(true); come(); reveal.focus(box, group, name); onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); go(); reveal.blur(box); onBlur?.(e); }}
         // A box for longer words shows a few lines at once, starting at the top, so what is typed is never a sliver.
         {...(rest.multiline && !covered ? { numberOfLines: rest.numberOfLines ?? control.multilineLines, textAlignVertical: 'top' as const } : null)}
         style={{
           minHeight: control.height,
           paddingStart: control.paddingInline,
-          paddingEnd: eye ? parts.showHide.touch + space.xs : control.paddingInline,
+          paddingEnd: eye || speaking.can ? parts.showHide.touch + space.xs : control.paddingInline,
           paddingVertical: space.sm,
           borderRadius: control.radius,
           borderWidth: focused || error ? borderWidth.focus : control.borderWidth,
@@ -82,6 +93,7 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
           ...(dotted && !secureTextEntry && Platform.OS === 'web' ? ({ WebkitTextSecurity: 'disc' } as object) : null),
         }}
         {...rest}
+        {...(speaking.can ? { onChangeText: (t: string) => { speaking.stop(); rest.onChangeText?.(t); } } : null)}
         {...(secret === 'kept' ? { onChangeText: (t: string) => { setShown(true); rest.onChangeText?.(t); } } : null)}
         {...(dotted && (secureTextEntry || Platform.OS !== 'web') ? { secureTextEntry: true } : null)}
         {...(covered ? { value: HIDDEN_DOTS, editable: false, multiline: false, numberOfLines: 1, accessibilityLabel: `${label}: ${hideWords?.hidden ?? 'Hidden'}` } : null)}
@@ -89,6 +101,10 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
       {eye ? (
         <View style={{ position: 'absolute', top: 0, end: 0 }}>
           <EyeButton shown={!dotted && !covered} onPress={() => setShown(!shown)} what={label} testID={rest.testID ? `${rest.testID}-eye` : undefined} />
+        </View>
+      ) : mic ? (
+        <View style={{ position: 'absolute', top: 0, end: 0 }} onFocus={come} onBlur={go}>
+          <SpeakButton speaking={speaking} what={label} testID={rest.testID ? `${rest.testID}-speak` : undefined} />
         </View>
       ) : null}
       </View>

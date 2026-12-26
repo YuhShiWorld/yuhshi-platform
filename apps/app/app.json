@@ -80,7 +80,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "YuhShi uses the microphone only while you record a video, your name or are in a call you started or answered."
+          "microphonePermission": "YuhShi uses the microphone only while you record a video or your name, speak instead of typing, or are in a call you started or answered."
         }
       ],
       [
@@ -88,14 +88,14 @@
         {
           "photosPermission": "YuhShi sees only the photos and videos you pick, never your whole library.",
           "cameraPermission": "YuhShi uses the camera only while you record a video, take a picture or are in a call you started or answered.",
-          "microphonePermission": "YuhShi uses the microphone only while you record a video, your name or are in a call you started or answered."
+          "microphonePermission": "YuhShi uses the microphone only while you record a video or your name, speak instead of typing, or are in a call you started or answered."
         }
       ],
       [
         "expo-camera",
         {
           "cameraPermission": "YuhShi uses the camera only while you record a video, take a picture or are in a call you started or answered.",
-          "microphonePermission": "YuhShi uses the microphone only while you record a video, your name or are in a call you started or answered.",
+          "microphonePermission": "YuhShi uses the microphone only while you record a video or your name, speak instead of typing, or are in a call you started or answered.",
           "recordAudioAndroid": true
         }
       ],

@@ -15,6 +15,7 @@ export * from './components/IconButton';
 export * from './components/Card';
 export * from './components/TextField';
 export * from './components/ShowHide';
+export * from './components/Speak';
 export * from './components/Composer';
 export * from './components/LinkCard';
 export * from './components/Thread';

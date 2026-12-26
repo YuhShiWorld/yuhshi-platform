@@ -690,7 +690,7 @@ describe('rule "keyboard" across the ecosystem', () => {
   it('gives the section back exactly as it was: the resting bar is one line even with unsent words, and typing is never "keyboard use" (owner, 2026-12-23)', () => {
     const c = read('packages/ui/src/components/Composer.tsx');
     // At rest: no tools row, no label above, the words on one line with the Draft note beside them.
-    expect(c).toMatch(/const resting = !!collapsible && !focused && !lingering && !open && !active && !replying;\s*const started = !resting;/);
+    expect(c).toMatch(/const resting = !!collapsible && !focused && !lingering && !open && !active && !replying && !speakingNow;\s*const started = !resting;/);
     expect(c).not.toMatch(/const started = [^;]*value\.length > 0/);
     expect(c).toMatch(/maxHeight: lineHeight \* \(resting \|\| \(open && where === 'inside'\) \? 1 : C\.maxLines\)/);
     // An open panel (emoji, stickers, GIFs) shows whole: the sheet's title folds first, then the panel gets shorter.

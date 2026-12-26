@@ -673,6 +673,10 @@
   {
    "id": "screen-help",
    "rule": "What's this? and Listen to this screen (`registers/screen-help.v1.json`): every screen of the app says in a sentence or two what it is for, itself or through the nearest screen above it (`helpOf`), so a new screen without words is refused by a test. It opens from the first row of Search, the button at the top on wide screens and ? on a keyboard, never by itself. Listening reads what is on the screen with the device's own voice (`read-aloud.ts`), sends nothing, never reads a hidden detail or a box, and stops when the person leaves, plays a video or takes a call."
+  },
+  {
+   "id": "speak",
+   "rule": "Speak instead of type (`registers/speak.v1.json`): the one microphone of `Speak.tsx` in `@yuhshi/ui`, in every `TextField` for ordinary words and in `Composer`, wherever the device itself can turn speech into words; otherwise there is none. No sound leaves the device or is kept (`processLocally`). The words come into the box and are never sent by themselves; typing, sending, another screen, Quick hide or a call stops it at once. Never on passwords, codes, numbers, emails, usernames or links (`speakable`). It is not a voice note."
   }
  ]
 }

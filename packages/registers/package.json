@@ -26,6 +26,7 @@
     "./welcome-circle": "./src/welcome-circle.ts",
     "./quilt": "./src/quilt.ts",
     "./screen-help": "./src/screen-help.ts",
+    "./speak": "./src/speak.ts",
     "./world-days": "./src/world-days.ts",
     "./voices": "./src/voices.ts",
     "./chat": "./src/chat.ts",

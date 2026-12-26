@@ -1113,6 +1113,7 @@ export const m1En = {
   "perm.why.photo": "So you can take a picture here.",
   "perm.why.name": "So people can hear how to say it.",
   "perm.why.voice": "So you can speak over your video.",
+  "perm.why.speak": "So you can speak instead of typing. Your words are made on this device, and the sound isn’t kept.",
   "perm.why.keep": "So your browser doesn’t clear saved videos, drafts and messages by itself.",
   "perm.next.phone": "Your phone will ask next: choose Allow.",
   "perm.next.browser": "Your browser will ask next: choose Allow.",

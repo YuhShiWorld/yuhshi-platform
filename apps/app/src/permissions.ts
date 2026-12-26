@@ -8,7 +8,7 @@ import { nextStep, type Said } from '@yuhshi/registers/permissions';
 import { askSystem, canOpenMedia, canShowScreen, keepAsks, keepSafe, keptSafe, openScreen, openStream, systemSays, type Kind } from './media-door';
 
 /** What the camera or microphone is for: the words people read follow it. */
-export type Need = 'call' | 'talk' | 'look' | 'stage' | 'film' | 'photo' | 'name' | 'voice' | 'keep';
+export type Need = 'call' | 'talk' | 'look' | 'stage' | 'film' | 'photo' | 'name' | 'voice' | 'speak' | 'keep';
 export const NEEDS: Record<Need, { kinds: Kind[]; sound: boolean }> = {
   // Calls, YuhPub and stages can go on with sound only.
   call: { kinds: ['camera', 'microphone'], sound: true },
@@ -21,6 +21,8 @@ export const NEEDS: Record<Need, { kinds: Kind[]; sound: boolean }> = {
   photo: { kinds: ['camera'], sound: false },
   name: { kinds: ['microphone'], sound: false },
   voice: { kinds: ['microphone'], sound: false },
+  // Speaking instead of typing: the words are made on this device and no sound is kept.
+  speak: { kinds: ['microphone'], sound: false },
   keep: { kinds: [], sound: false },
 };
 export type Answer = 'yes' | 'sound' | 'no';
@@ -85,7 +87,7 @@ export async function opensNow(need: Need): Promise<boolean> {
 }
 
 /** One yes or no, for screens that open the microphone or camera in their own way (a recorder, the phone's camera). */
-export async function mayStart(need: 'photo' | 'name' | 'voice'): Promise<boolean> {
+export async function mayStart(need: 'photo' | 'name' | 'voice' | 'speak'): Promise<boolean> {
   const may = await mayUse(need, { again: true });
   return NEEDS[need].kinds.every((k) => may[k]);
 }

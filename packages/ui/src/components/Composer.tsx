@@ -33,6 +33,7 @@ import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { IconButton } from './IconButton';
+import { SpeakButton, SpeakNote, useSpeakInto } from './Speak';
 import { SheetFootContext, SheetHandleBar } from './Sheet';
 import { keyboardHeight, keyboardJustPutAway, markBarField, useBarLift, useInKeyboardScroll, useFieldGroup, useFieldReveal, useKeyboardTop } from '../keyboard';
 import { gestureEnd, gestureStarts, useInputKind } from '../gesture';
@@ -238,12 +239,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   };
   const where = composerLabel(value);
   const spans = mentions ? mentionSpans(value, mentions) : [{ text: value }];
+  // Speak instead of typing (rule "speak"): the words come into the box; sending is always the person's own tap.
+  const speaking = useSpeakInto({ value, onChangeText, maxLength });
+  const speakingNow = speaking.state !== 'off';
   const sendable = canSend ?? value.trim().length > 0;
   // At rest the bar is exactly its one resting line again, also when it keeps unsent words (owner, 2026-12-23:
   // "collapsing the keyboard should give the view that was in sight before keyboard being activated"): the words show
   // on that one line with the Draft note beside them, so the section above stands exactly where it stood. A tap opens
   // the bar again, with its tools and Send.
-  const resting = !!collapsible && !focused && !lingering && !open && !active && !replying;
+  const resting = !!collapsible && !focused && !lingering && !open && !active && !replying && !speakingNow;
   const started = !resting;
   const restingDraft = resting && value.trim().length > 0;
   // Never cut (owner's screenshot, 2026-12-23: the box cut at the top of the sheet): where a bar lifted over the keyboard's place is
@@ -384,7 +388,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             accessibilityLabel={label}
             accessibilityHint={hint}
             value={value}
-            onChangeText={onChangeText}
+            onChangeText={(t) => { speaking.stop(); onChangeText(t); }}
             onKeyPress={onKeyPress}
             multiline
             maxLength={maxLength}
@@ -427,10 +431,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       {started && !panelSearch ? (
         <View ref={toolsRow} style={{ flexDirection: 'row', alignItems: 'center', gap: C.toolGap }}>
           {/* Very narrow screens (small phones, zoom, very large text): the tools wrap rather than slide under Send. */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: compactBar ? space.xxs : C.toolGap, flexGrow: 1, flexShrink: 1, minWidth: 0 }}>{tools}</View>
-          <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={onSend} testID={sendTestID} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: compactBar ? space.xxs : C.toolGap, flexGrow: 1, flexShrink: 1, minWidth: 0 }}>{tools}<SpeakButton speaking={speaking} what={label} testID={`${testID}-speak`} /></View>
+          <IconButton icon="send" accessibilityLabel={sendLabel} disabled={!sendable} color={sendable ? colors.brand.text : undefined} onPress={() => { speaking.stop(); onSend(); }} testID={sendTestID} />
         </View>
       ) : null}
+      {started && !panelSearch ? <SpeakNote speaking={speaking} testID={`${testID}-speak-note`} /> : null}
       {note && !panelSearch ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite">{note}</Text> : null}
       {panel ? (
         <ComposerPanel less={panelLess} onClose={() => onPanelClose?.()} closeLabel={panelCloseLabel ?? sendLabel} testID={panelTestID ?? `${testID}-panel`}>
