@@ -115,8 +115,14 @@
    },
    {
     "id": "shared-curiosity",
-    "status": "planned",
-    "when": "W6.2 with topics"
+    "status": "live",
+    "rule": "a person in another country who asked for a YuhShi about the same YuhTopic; whoever asks this way chooses the YuhTopic first (Master Blueprint section 8)"
+   },
+   {
+    "id": "sunrise-sunset",
+    "status": "live",
+    "rule": "a person in a country whose clock is about half a day away, so one person's sun rises near the other's sunset (Master Blueprint C2). By the country on the account only, never by where someone is. A country with several time zones counts with the middle one.",
+    "minHoursApart": 10
    }
   ],
   "how": "Two people who both asked are paired, oldest request first, so nobody is ever sent an exchange they did not ask for and nobody is favoured for popularity. No fake live matches; no pay-to-connect.",
@@ -261,5 +267,23 @@
    "safety-concern"
   ],
   "what": "Private feedback after an exchange (section 20): never shown to the other person, no public ratings. Uncomfortable or a safety concern means the two are never paired again; a safety concern also offers Report someone."
+ },
+ "capsule": {
+  "what": "Time Capsule (Master Blueprint C7): a YuhShi with a YuhConnect connection that opens a year later. Each person puts in one share. From the moment both are in, it is closed for both, and it opens for both on the same day a year later; then it is an ordinary finished YuhShi with its Fusion Moment.",
+  "years": 1,
+  "fillDays": 14,
+  "turns": [
+   [
+    "asker",
+    "share"
+   ],
+   [
+    "partner",
+    "share"
+   ]
+  ],
+  "sealed": "Until it opens nobody but its writer can read, see or hear a share, and the other person is only told that it is in. Every file is checked when it is put in, like in any YuhShi.",
+  "keepDaysAfterOpening": 90,
+  "end": "Either person can take the Time Capsule back before it opens. It then ends for both, and the other person is not told who did it. A block ends it too."
  }
 }

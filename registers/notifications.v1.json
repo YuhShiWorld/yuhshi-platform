@@ -291,6 +291,11 @@
    "what": "Someone wrote you a thank-you note for a gift"
   },
   {
+   "id": "capsule-open",
+   "default": true,
+   "what": "A Time Capsule with a YuhConnect connection has opened"
+  },
+  {
    "id": "gift-pass",
    "default": true,
    "what": "Someone who keeps up with you too gave you a YuhPass (never what it cost)"

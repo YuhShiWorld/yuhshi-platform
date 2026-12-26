@@ -5,7 +5,7 @@ import { LANGUAGES, words } from '@yuhshi/i18n';
 import type { KeepUpSetting } from '@yuhshi/registers/keepup';
 import { choiceOn, emailPrefs } from '@yuhshi/registers/emails';
 import { knownTimeZone } from '@yuhshi/registers/letter';
-import { groupOf, hiddenOutside, holds, levelOf, mayAlert, notice as N, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
+import { groupOf, hiddenOutside, holds, levelOf, mayAlert, notice as N, NOTICE_GROUPS, stormNow, toneFor, tones, type NoticeGroup, type Tones } from '@yuhshi/registers/notice';
 import { clockIn, isPersonSound, isPushAddress, isQuiet, push as P, pushPrefs, type PushDeviceKind } from '@yuhshi/registers/push';
 import { requireSession } from '../auth';
 import { apns, fcm, said, type Alert, type ApnsKey, type FcmKey, type Sent } from '../push/phones';
@@ -21,9 +21,12 @@ import { people } from './posts';
  * kind of thing in the device's language, never a message's words, a count or a sum. In quiet hours nothing rings and
  * nothing is saved up to ring later: the list in YuhShi has it all.
  */
-export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
+export type Device = { session_id: string; tones: unknown; /** Coming dates this phone rings by itself. */ keeps?: unknown; /** Alerts here never say that they are YuhShi's. */ discreet?: boolean; id: string; user_id: string; kind: PushDeviceKind; address: string; p256dh: string | null; auth: string | null; lang: string };
 type Waiting = { id: string; user_id: string; kind: string; subject: string; actor_id: string | null; link: Link; at: string | Date; read_at: string | Date | null };
 const LIVE: readonly string[] = P.liveKinds;
+const URGENT = NOTICE_GROUPS.filter((g) => N.groups[g].level === 'urgent').flatMap((g) => N.groups[g].kinds);
+/** "A lot is new": the id of the one line of a storm. */
+export const STORM = 'storm';
 const DEVICES = `SELECT d.* FROM push_devices d JOIN sessions s ON s.id = d.session_id AND s.user_id = d.user_id JOIN users u ON u.id = d.user_id
   WHERE s.revoked_at IS NULL AND s.expires_at > $2 AND NOT s.shared AND u.frozen_at IS NULL`;
 
@@ -70,11 +73,18 @@ export async function sendOne(ctx: AppContext, d: Device, a: Alert & { group?: N
   return r;
 }
 async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeGroup }): Promise<Sent> {
+  if (d.discreet && a.title) {
+    // It stopped ringing: the plain line already there stays true, and a second one would say too much.
+    if (a.ring === 'off') return 'ok';
+    // Discreet mode: one plain line for everything, in one place, with no name, button, picture or sound of YuhShi's own.
+    const { actions: _a, group: _g, ring: _r, ...rest } = a;
+    a = { ...rest, title: words(a.lang).t('notice.plain' as never), tag: 'new', plain: true, sound: a.sound === null || a.sound === 'vibrate' ? a.sound : 'device' };
+  }
   try {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
@@ -115,18 +125,32 @@ async function alertsToday(db: Db, userId: string, zone: string | null, now: Dat
 export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
   const { db } = ctx;
   const now = ctx.now();
-  const list = await db.query<Waiting>("UPDATE notifications SET push = 'sent' WHERE id IN (SELECT id FROM notifications WHERE push = 'wait' ORDER BY at LIMIT 200 FOR UPDATE SKIP LOCKED) RETURNING id, user_id, kind, subject, actor_id, link, at, read_at", []);
+  const list = await db.query<Waiting>("UPDATE notifications SET push = 'sent' WHERE id IN (SELECT id FROM notifications WHERE push = 'wait' ORDER BY (kind = ANY($1)) DESC, at LIMIT 200 FOR UPDATE SKIP LOCKED) RETURNING id, user_id, kind, subject, actor_id, link, at, read_at", [URGENT]);
   if (!list.length) return { sent: 0 };
   const devices = await devicesOf(db, list.map((n) => n.user_id), now);
   if (!devices.length) return { sent: 0 };
-  const users = new Map((await db.query<{ id: string; push_prefs: unknown; push_zone: string | null }>('SELECT id, push_prefs, push_zone FROM users WHERE id = ANY($1)', [devices.map((d) => d.user_id)])).map((u) => [u.id, u]));
+  const users = new Map((await db.query<{ id: string; push_prefs: unknown; push_zone: string | null; push_storm_at: string | Date | null }>('SELECT id, push_prefs, push_zone, push_storm_at FROM users WHERE id = ANY($1)', [devices.map((d) => d.user_id)])).map((u) => [u.id, u]));
   const who = await people(db, [...new Set(list.map((n) => n.actor_id).filter((x): x is string => !!x))], now);
   // Several about the same thing at once are one alert: the newest.
-  const newest = new Map(list.sort((a, b) => +new Date(a.at) - +new Date(b.at)).map((n) => [`${n.user_id}:${n.kind}:${n.subject}`, n]));
+  // Calls and safety before anything else, however much there is.
+  const first = (n: Waiting) => Number(levelOf(n.kind) !== 'urgent');
+  const newest = new Map(list.sort((a, b) => first(a) - first(b) || +new Date(a.at) - +new Date(b.at)).map((n) => [`${n.user_id}:${n.kind}:${n.subject}`, n]));
   const may = new Map<string, Awaited<ReturnType<typeof actionsFor>>>();
   for (const u of users.keys()) may.set(u, await actionsFor(db, u, [...newest.values()].filter((n) => n.user_id === u).map((n) => ({ id: n.id, kind: n.kind, actor: n.actor_id, link: n.link }))));
   const toldSeveral = new Set<string>();
   const goneOf = new Map<string, string[]>();
+  // How much came for someone in the last minutes, with what waits now: very much is one line (registers/notice.v1.json storm).
+  const storm = new Map<string, { alerts: number; last: number | null }>();
+  const stormFor = async (userId: string, prefs: ReturnType<typeof pushPrefs>) => {
+    const had = storm.get(userId);
+    if (had) return had;
+    const before = (await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1 AND alerted_at > $2', [userId, new Date(now.getTime() - N.storm.withinMinutes * 60_000).toISOString()])).filter((r) => levelOf(r.kind) !== 'urgent').length;
+    const waits = [...newest.values()].filter((n) => n.user_id === userId && levelOf(n.kind) !== 'urgent' && !prefs.calm.includes(n.kind) && mayAlert(n.kind, { mode: prefs.mode, quiet: false, today: 0 })).length;
+    const at = users.get(userId)?.push_storm_at;
+    const made = { alerts: before + waits, last: at ? +new Date(at) : null };
+    storm.set(userId, made);
+    return made;
+  };
   let sent = 0;
   for (const n of newest.values()) {
     // Whoever has just signed in there knows it: the other devices are told.
@@ -142,6 +166,17 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
     // "Let Live through quiet hours", for the at most 5 people chosen.
     const quiet = isQuiet(prefs, clockIn(u.push_zone, now));
     if (!mayAlert(n.kind, { mode: prefs.mode, quiet, chosen: own?.liveThroughQuiet === true, today: levelOf(n.kind) === 'urgent' ? 0 : await alertsToday(db, n.user_id, u.push_zone, now) })) continue;
+    if (levelOf(n.kind) !== 'urgent') {
+      const s = await stormFor(n.user_id, prefs);
+      const now_ = stormNow(s.alerts, s.last, now.getTime());
+      if (now_ === 'say') {
+        s.last = now.getTime();
+        await db.query('UPDATE users SET push_storm_at = $2 WHERE id = $1', [n.user_id, now.toISOString()]);
+        const said = await Promise.all(to.map((d) => sendOne(ctx, d, { id: STORM, title: words(d.lang).t('notice.storm' as never), tag: STORM, url: '/notifications', lang: d.lang, live: false, sound: soundTo(d, groupOf(n.kind), prefs.sounds), group: groupOf(n.kind) })));
+        if (said.includes('ok')) sent += 1;
+      }
+      if (now_ !== 'no') continue;
+    }
     // Live that has ended stays quiet.
     if (n.link.pubId && !(await db.query('SELECT 1 FROM pub_streams WHERE id = $1 AND ended_at IS NULL', [n.link.pubId])).length) continue;
     const p = n.actor_id ? who.get(n.actor_id) : null;
@@ -225,9 +260,9 @@ export function pushModule(ctx: AppContext) {
       await db.transaction(async (tx) => {
         // One device belongs to whoever switched alerts on there last, and one sign-in to one device.
         // Told again for the same sign-in (the address changed, or YuhShi was opened): what rings here stays.
-        const was = (await tx.query<{ tones: unknown; keeps: unknown; reached_at: string | Date | null }>('SELECT tones, keeps, reached_at FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
+        const was = (await tx.query<{ tones: unknown; keeps: unknown; reached_at: string | Date | null; discreet: boolean }>('SELECT tones, keeps, reached_at, discreet FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
         await tx.query('DELETE FROM push_devices WHERE address = $1 OR session_id = $2', [b.address, s.sessionId]);
-        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null]);
+        await tx.query('INSERT INTO push_devices (id, user_id, session_id, kind, address, p256dh, auth, lang, at, tones, keeps, reached_at, discreet) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)', [newId('device', ctx.now().getTime()), s.userId, s.sessionId, kind, b.address, kind === 'web' ? b.p256dh : null, kind === 'web' ? b.auth : null, langOf(b.lang), ctx.now().toISOString(), JSON.stringify(tones(was?.tones)), JSON.stringify(was?.keeps ?? []), was?.reached_at ? new Date(was.reached_at).toISOString() : null, typeof b.discreet === 'boolean' ? b.discreet : was?.discreet === true]);
         await tx.query('DELETE FROM push_devices WHERE user_id = $1 AND id NOT IN (SELECT id FROM push_devices WHERE user_id = $1 ORDER BY at DESC, id DESC LIMIT $2)', [s.userId, P.devices.max]);
       });
       return reply.status(201).send(await view(s.userId, s.sessionId));
@@ -261,12 +296,20 @@ export function pushModule(ctx: AppContext) {
     });
 
     /** "Send a test": to this device only, also in quiet hours, because the person asked for it now. */
+    // Discreet mode is chosen for each device. Without alerts there, there is nothing to change yet.
+    app.post<{ Body: { on?: unknown } }>('/v1/me/push/discreet', async (req, reply) => {
+      const s = await requireSession(db, ctx.now(), req, reply);
+      if (!s) return reply;
+      if (typeof req.body?.on !== 'boolean') return fail(reply, 'invalid', 'Choose on or off.');
+      await db.query('UPDATE push_devices SET discreet = $2 WHERE session_id = $1', [s.sessionId, req.body.on]);
+      return reply.send({ ok: true, on: req.body.on });
+    });
     // Do alerts reach this device? What YuhShi's side knows: when it last got through, and what holds alerts back now.
     app.get('/v1/me/push/health', async (req, reply) => {
       const s = await requireSession(db, ctx.now(), req, reply);
       if (!s) return reply;
       const now = ctx.now();
-      const u = (await db.query<{ push_prefs: unknown; push_zone: string | null }>('SELECT push_prefs, push_zone FROM users WHERE id = $1', [s.userId]))[0];
+      const u = (await db.query<{ push_prefs: unknown; push_zone: string | null; push_storm_at: string | Date | null }>('SELECT push_prefs, push_zone, push_storm_at FROM users WHERE id = $1', [s.userId]))[0];
       const d = (await db.query<{ reached_at: string | Date | null }>('SELECT reached_at FROM push_devices WHERE session_id = $1', [s.sessionId]))[0];
       const prefs = pushPrefs(u?.push_prefs);
       const zone = u?.push_zone ?? null;
@@ -276,7 +319,7 @@ export function pushModule(ctx: AppContext) {
         const step = 15 * 60_000;
         for (let t = Math.ceil(now.getTime() / step) * step; t < now.getTime() + 7 * 86_400_000 && !quietUntil; t += step) if (!isQuiet(prefs, clockIn(zone, new Date(t)))) quietUntil = new Date(t).toISOString();
       }
-      return reply.send({ ok: true, here: !!d, reachedAt: d?.reached_at ? new Date(d.reached_at).toISOString() : null, quiet: isQuiet(prefs, clockIn(zone, now)), quietUntil, mode: prefs.mode, full: (await alertsToday(db, s.userId, zone, now)) >= N.dailyMost });
+      return reply.send({ ok: true, here: !!d, reachedAt: d?.reached_at ? new Date(d.reached_at).toISOString() : null, quiet: isQuiet(prefs, clockIn(zone, now)), quietUntil, mode: prefs.mode, full: (await alertsToday(db, s.userId, zone, now)) >= N.dailyMost, storm: !!u?.push_storm_at && stormNow(0, +new Date(u.push_storm_at), now.getTime()) === 'quiet' });
     });
 
     app.post('/v1/me/push/test', async (req, reply) => {

@@ -40,6 +40,7 @@ const TalentEdit = lazy(() => import('../screens/TalentEdit').then((m) => ({ def
 const TalentAnswers = lazy(() => import('../screens/TalentAnswers').then((m) => ({ default: m.TalentAnswers })));
 const Projects = lazy(() => import('../screens/Projects').then((m) => ({ default: m.Projects })));
 const ProjectOne = lazy(() => import('../screens/Projects').then((m) => ({ default: m.ProjectOne })));
+const Opportunities = lazy(() => import('../screens/Opportunities').then((m) => ({ default: m.Opportunities })));
 const SurveyHome = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyHome })));
 const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyOne })));
 
@@ -68,6 +69,7 @@ export const m5: LaneScreens = {
   'insights.results': { title: 'ins.results', show: (nav) => <InsightsResults nav={nav} /> },
   'insights.edit': { title: 'ins.aSurvey', show: (nav) => <SurveyEdit nav={nav} /> },
   'insights.trends': { title: 'ins.trendsTitle', show: (nav) => <InsightsTrends nav={nav} /> },
+  'opportunity.home': { title: 'opp.title', show: (nav) => <Opportunities nav={nav} /> },
   'survey.home': { title: 'sur.title', show: (nav) => <SurveyHome nav={nav} /> },
   'survey.one': { title: 'sur.title', show: (nav) => <SurveyOne nav={nav} /> },
   'business.home': { title: 'biz.title', show: (nav) => <Business nav={nav} /> },

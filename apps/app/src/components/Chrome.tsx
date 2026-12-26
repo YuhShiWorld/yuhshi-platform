@@ -150,7 +150,11 @@ export function TopBar({
   crumbs?: Crumb[] | undefined;
 }) {
   const unread = useUnread();
-  const roomForBell = useWindowDimensions().width >= 420;
+  const { width } = useWindowDimensions();
+  const roomForBell = width >= 420;
+  // On the smallest phones the round buttons, which have their own space inside, stand side by side, so the longest Yuh
+  // names keep one line in every browser (YuhOpportunity broke by one letter in Firefox, CI, 2026-12-26).
+  const gap = width < 390 ? 0 : space.xs;
   const { w } = useApp();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -192,7 +196,7 @@ export function TopBar({
         </View>
       ) : (
         /* One row: back, title (wrapping in its own space), then status and Quick hide together at the end. */
-        <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', alignItems: 'center', columnGap: space.xs, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
+        <View style={{ minHeight: BACK_MIN + space.sm, flexDirection: 'row', alignItems: 'center', columnGap: gap, paddingHorizontal: space.sm, width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center' }}>
           {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingVertical: space.sm }}>
             {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
@@ -200,7 +204,7 @@ export function TopBar({
               {title}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: space.xs, flexShrink: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: gap, flexShrink: 0 }}>
             {/* Narrow phones keep room for the title: the bell gives way there, and the Profile dot and row stay. */}
             {onNotifications && roomForBell ? <Bell unread={unread > 0} onPress={onNotifications} /> : null}
             {onSearch ? <IconButton icon="search" accessibilityLabel={w.t('search.label')} onPress={onSearch} testID="open-search" /> : null}
@@ -501,7 +505,8 @@ export function Page({ children, testID, footer, onScrollY }: { children: ReactN
  * A titled group of rows: the title on the page, the rows in one card (Hybrid Premium Layout V1, owner 2026-12-08).
  * The card hides its last row's divider so its own edge is the only line.
  */
-export function Section({ title, hint, children, flat = false }: { title?: string; hint?: string; children: ReactNode; flat?: boolean }) {
+/** `action`: one small button beside the title, such as the eye over a list of the person's own money. */
+export function Section({ title, hint, action, children, flat = false }: { title?: string; hint?: string; action?: ReactNode; children: ReactNode; flat?: boolean }) {
   const { colors } = useTheme();
   const { edge, compact } = useSpacing();
   // `flat`: the children are cards already (a list of YuhShis), so they sit straight on the canvas, never a card
@@ -523,7 +528,14 @@ export function Section({ title, hint, children, flat = false }: { title?: strin
     <View style={{ gap: space.sm }}>
       {title ? (
         <View style={{ paddingHorizontal: edge, gap: space.xxs }}>
-          <Text variant="heading.card" accessibilityRole="header">{title}</Text>
+          {action ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Text variant="heading.card" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{title}</Text>
+              {action}
+            </View>
+          ) : (
+            <Text variant="heading.card" accessibilityRole="header">{title}</Text>
+          )}
           {hint ? <Text variant="body.secondary" tone="secondary">{hint}</Text> : null}
         </View>
       ) : null}

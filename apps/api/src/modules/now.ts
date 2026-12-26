@@ -114,11 +114,12 @@ async function hoursToday(db: Db, userId: string, now: Date): Promise<number> {
   return Number(r[0]?.s ?? 0) / 3600;
 }
 
-/** Never matched: blocked or reported either way, or met in the last 7 days. */
+/** Never matched: blocked or reported either way, met in the last 7 days, or one doesn't want to be reminded of the other. */
 async function keptApart(db: Db, a: string, b: string, now: Date): Promise<boolean> {
   const r = await db.query(
     `SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1)
      UNION ALL SELECT 1 FROM reports WHERE (reporter_id = $1 AND target_id = $2) OR (reporter_id = $2 AND target_id = $1)
+     UNION ALL SELECT 1 FROM kind_pauses WHERE (user_id = $1 AND person_id = $2) OR (user_id = $2 AND person_id = $1)
      UNION ALL SELECT 1 FROM now_calls WHERE kind = 'hop' AND ((a_id = $1 AND b_id = $2) OR (a_id = $2 AND b_id = $1)) AND started_at > $3
      LIMIT 1`,
     [a, b, new Date(now.getTime() - NOW.matching.notTwiceWithinDays * DAY).toISOString()],

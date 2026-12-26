@@ -1,3 +1,4 @@
+import { isAway } from '../kindly';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { placeByCode } from '@yuhshi/registers';
@@ -99,6 +100,7 @@ async function happenings(db: Db, from: string, to: string, only: Pick<Kept, 'ta
 async function may(db: Db, me: string, h: Happening): Promise<boolean> {
   if (h.by === me || (h.to && h.to !== me)) return false;
   if (h.by && (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [me, h.by])).length) return false;
+  if (h.by && h.kind !== 'price-drops' && (await isAway(db, me, h.by))) return false;
   if (h.kind === 'price-drops') return (await db.query('SELECT 1 FROM market_list_items i JOIN saved_lists l ON l.id = i.list_id AND l.deleted_at IS NULL WHERE l.owner_id = $1 AND i.listing_id = $2 LIMIT 1', [me, h.ref])).length > 0;
   if (h.kind === 'round-up' || h.kind === 'daily') {
     const v = (await db.query<Post>('SELECT * FROM video_posts WHERE id = $1', [h.ref]))[0];

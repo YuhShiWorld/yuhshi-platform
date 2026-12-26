@@ -83,7 +83,7 @@ export function Names({ nav }: { nav: Navigate }) {
       ) : (
         <Padded>
           <View style={{ gap: space.lg }}>
-            <TextField label={w.t('names.realName')} hint={w.t('names.realNameHint')} error={errors.real} value={real} onChangeText={setReal} autoComplete="name" testID="real-name" />
+            <TextField label={w.t('names.realName')} hint={w.t('names.realNameHint')} error={errors.real} value={real} onChangeText={setReal} autoComplete="name" secret="kept" testID="real-name" />
             <TextField
               label={w.t('names.displayName')}
               hint={next ? w.t('edits.displayNameNext', { date: w.date(next) }) : w.t('edits.displayNameRule', { days: edits.names.displayNameEveryDays })}

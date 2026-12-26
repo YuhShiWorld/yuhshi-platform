@@ -230,7 +230,8 @@
     "app-off",
     "work-answered",
     "shop-answered",
-    "card-agreed"
+    "card-agreed",
+    "capsule-open"
    ]
   },
   "business": {
@@ -601,6 +602,7 @@
   "hosts": {
    "apps/app/src/components/BringHost.tsx": "Opens Bring it to people, which the person asked for.",
    "apps/app/src/components/PushHost.tsx": "Shows nothing itself.",
+   "apps/app/src/components/Discreet.tsx": "Covers YuhShi with Quick hide's plain screen after it was left, only where the person switched discreet mode on; never during a call, a video or a payment.",
    "apps/app/src/components/ComingHost.tsx": "One passing line for a coming date, only without internet.",
    "apps/app/src/components/ChatHost.tsx": "Opens a chat the person asked for.",
    "apps/app/src/stage.tsx": "The full screen a screen puts up itself.",
@@ -757,6 +759,12 @@
    "to": 16
   }
  },
+ "storm": {
+  "what": "Very much at once: after a few alerts in a short time one line says that a lot is new, never how much, and it stays quiet for a while. Everything is in Notifications. Calls, safety and security always come alone and first.",
+  "from": 8,
+  "withinMinutes": 10,
+  "calmMinutes": 30
+ },
  "health": {
   "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",
   "testWaitSeconds": 15,
@@ -847,5 +855,49 @@
    ]
   },
   "lost": "Alerts that were on here and no longer are: signing out ends them, and some phones and browsers take them away from apps that weren't opened for a while. YuhShi says so once, at the top of Notifications, never as a pop-up, and never when the person switched them off."
+ },
+ "kindly": {
+  "what": "Pause kindly: someone a person doesn't want to be reminded of. YuhShi stops bringing them up by itself, everywhere: notices, YuhYarns, videos in sets, suggestions, YuhHop, YuhMeet, reminders, coming dates, live rooms, lists to choose from, videos watched before and fusion moments. Nothing is deleted, what the person looks for is still found, YuhShi never asks why and never reminds them that it is on, and the other one is never told.",
+  "still": [
+   "missed-call",
+   "drop-ask",
+   "order-moved",
+   "market-answered",
+   "market-update",
+   "work-answered",
+   "work-moved",
+   "app-answered",
+   "app-access",
+   "app-off",
+   "sale-asked",
+   "bank-asked",
+   "payout-sent",
+   "payout-stopped",
+   "org-owner",
+   "space-request",
+   "support",
+   "support-joined",
+   "work-asked",
+   "work-quoted",
+   "work-check",
+   "work-date",
+   "work-stop",
+   "order-check",
+   "order-answer"
+  ],
+  "stillWhy": "Money, work, someone asking to join a YuhSpace they look after, and a yes to being shown in a YuhDrop. A place they paid for is still told too. Calls ring as before; Block ends them.",
+  "chat": "Their chat stays, last in the list, without an alert or a mark."
+ },
+ "discreet": {
+  "what": "Discreet mode, chosen for each device: alerts say only Something new, with a plain picture, one place and no buttons; the browser's tab and the player's line on a locked screen are neutral; safety pages leave no address behind; YuhShi put on the Home Screen from then on has a plain name and picture. The setting never says why someone would want it.",
+  "name": "Home",
+  "coverAfterSeconds": 60,
+  "tab": "New tab",
+  "cannot": [
+   "A browser writes the site's address on every alert.",
+   "A browser keeps the addresses visited in its history.",
+   "YuhShi already on a Home Screen keeps its name and picture.",
+   "The phone apps' name and picture wait for the phone builds."
+  ]
  }
 }

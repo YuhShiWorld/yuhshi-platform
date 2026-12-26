@@ -12,7 +12,9 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, EmptyState, Row, Skeleton, Text, TextField, Waiting, handleText, MenuGroup } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { ComfortChoices } from '../components/Comfort';
+import { Discreet } from '../components/Discreet';
 import { FindMe } from '../components/FindMe';
+import { KindlyPeople } from '../components/Kindly';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
 import { CounterNoticeBox } from './Legal';
@@ -21,6 +23,7 @@ import type { Navigate } from './Shell';
 /** The hub: every safety tool one tap away. */
 export function Safety({ nav }: { nav: Navigate }) {
   const { w, snap } = useApp();
+  const [kindly, setKindly] = useState(false);
   return (
     <Page testID="safety">
       <Padded>
@@ -31,6 +34,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon="safety" title={w.t('help.title')} detail={w.t('help.hint')} onPress={() => nav.open('settings.safety.help')} testID="open-help" />
         <Row icon="report" title={w.t('safety.report')} detail={w.t('safety.reportHint')} onPress={() => nav.open('settings.safety.report')} testID="open-report" />
         <Row icon="yuh-check" title={w.t('yc.title')} detail={w.t('yc.row')} onPress={() => nav.open('settings.yuhcheck')} testID="open-yuhcheck" />
+        <Row icon="pause" title={w.t('kindly.title')} detail={w.t('kindly.row')} onPress={() => setKindly(true)} testID="open-kindly" />
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
         <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
@@ -41,6 +45,8 @@ export function Safety({ nav }: { nav: Navigate }) {
       </Section>
       {/* Who can find you (owner, 2026-12-24). */}
       <Section><FindMe /></Section>
+      <Section><Discreet /></Section>
+      {kindly ? <KindlyPeople onClose={() => setKindly(false)} /> : null}
       <Section title={w.t('comfort.title')} hint={w.t('comfort.hint')}><ComfortChoices /></Section>
     </Page>
   );

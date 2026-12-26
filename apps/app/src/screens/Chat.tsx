@@ -14,6 +14,7 @@ import { findMatches } from '@yuhshi/registers/find';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, DoingNow, EmptyState, IconButton, KeyboardGroup, KeyboardScroll, NewLine, Row, Skeleton, Text, TextField, threadHue, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { useKindlyPerson } from '../components/Kindly';
 import { AppSheet } from '../components/AppSheet';
 import { ChatStarters } from '../components/AssistTips';
 import { openAssist } from '../assist';
@@ -208,6 +209,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   const person = data?.person ?? chatPerson(userId);
   const name = chatName(w, person);
   const first = shortName(w, person);
+  const kindly = useKindlyPerson(userId, first, { open: () => setPersonSheet(null) });
   const [taken, setTaken] = useState<ReadonlySet<string>>(new Set());
   const all = useMemo<ChatMessage[]>(() => {
     const have = new Set((data?.messages ?? []).map((m) => m.id));
@@ -482,10 +484,12 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
             setPersonSheet(null);
             openKeepUpSettings({ target: 'person', targetId: userId, name, hide: () => void load(), restore: () => void load() });
           }} testID="chat-person-settings" /> : null}
+          <Row {...kindly.row} />
           <Row icon="block" danger action title={w.t('chat.block', { name: first })} detail={w.t('chat.blockHint')} onPress={() => void block()} testID="chat-person-block" />
           <Row icon="report" danger action title={w.t('chat.reportPerson', { name: first })} onPress={() => setPersonSheet('report')} testID="chat-person-report" />
         </RowGroup>
       </AppSheet>
+      {kindly.sheet}
       <ReportSheet nav={nav} about={{ from: { kind: 'person', id: userId } as never, only: { userId, username: person?.username ?? null, name } }} open={personSheet === 'report'} onClose={() => setPersonSheet(null)} testID="chat-report-person" />
       <MessageTranslationSheet
         m={rating}

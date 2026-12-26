@@ -39,7 +39,7 @@ function ExceptSheet({ chosen, onChange, onClose, testID }: { chosen: string[]; 
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
     setFailed(false);
-    void Promise.all([session.api.get<{ keepingUpWith: ExceptPerson[] }>('/v1/me/keep-up'), session.api.get<{ friends: ExceptPerson[] }>('/v1/friends')]).then(([k, f]) => {
+    void Promise.all([session.api.get<{ keepingUpWith: ExceptPerson[] }>('/v1/me/keep-up?all=1'), session.api.get<{ friends: ExceptPerson[] }>('/v1/friends?all=1')]).then(([k, f]) => {
       // Someone missing here could be let see a post by mistake, so half a list is not shown as the whole one.
       if (!k.ok || !f.ok) return setFailed(true);
       const all = [...k.data.keepingUpWith, ...f.data.friends];

@@ -14,6 +14,7 @@ import { Banner, Button, Card, Choice, Icon, Row, Skeleton, Text, TextField, use
 import { adProblem, adsOrg, chosenAd, chosenSet, dayWords, keepAd, stateKey, usd, type AdSaid, type AdsHome, type AdView } from '../ads';
 import { CardsEditor, Estimate, FormEditor, LeadsCard, PlaceResults, PlacesPreview, ShapesEditor, TestCard, WhereWhen } from '../components/AdEditParts';
 import type { ApiResult } from '../api';
+import { AdHead } from '../components/AdHead';
 import { AdMark, AdWords } from '../components/AdSlot';
 import { GlintPreview, PickCards, PlacePreview, Steps } from '../components/AdParts';
 import { AppSheet } from '../components/AppSheet';
@@ -347,8 +348,9 @@ function Content({ ad, f, set, err, busy, orgId, business, onChoose, onPicture, 
           <Text variant="heading.card" accessibilityRole="header">{w.t('ads.preview')}</Text>
           {['photo', 'video', 'carousel', 'collection', 'slideshow', 'lead', 'message', 'yarn', 'instream'].includes(ad.format) ? <PlacesPreview ad={ad} business={business} words={{ headline: f.headline, words: f.words, lang: f.lang }} nav={nav} /> : <Card testID="ad-preview">
             {ad.format === 'glint' ? <GlintPreview video={ad.video?.id ?? null} by={business} headline={f.headline} words={f.words} open={ad.thing?.kind ?? 'link'} /> : <View style={{ gap: space.sm }}>
-              <AdMark />
+              <AdHead mark={<AdMark />} by={business}>
               <AdWords video={ad.video?.id ?? null} ad={{ by: business, headline: f.headline, words: f.words, host: null, lang: f.lang }} picture={ad.picture ? `/v1/ads/${ad.id}/picture?w=720&v=${ad.picture}` : null} wide={ad.format === 'window'} />
+              </AdHead>
               {spec.reward && f.reward ? <Text variant="body.secondary">{w.t('ads.reward', { reward: isolate(f.reward) })}</Text> : null}
             </View>}
           </Card>}

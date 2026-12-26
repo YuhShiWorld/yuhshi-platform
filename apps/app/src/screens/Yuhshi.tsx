@@ -8,6 +8,9 @@ import { languageLabel, languageOptions } from '../lists';
 import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Bridge, Button, Card, Check, Choice, Composer, DoingNow, FusionArt, IconButton, Row, Skeleton, SyncStatus, Text, TextField, threadHue, useInputKind, MenuGroup, useMenuSort } from '@yuhshi/ui';
 import { doingWords, signWords } from '../chat-signs';
+import { topicName } from '@yuhshi/registers/topics';
+import { skyPlaces } from '@yuhshi/registers/sky';
+import { TopicPicker } from '../components/Topics';
 import { useTellTurnDoing, useTurnNow, type TurnSign } from '../turn-signs';
 import { Picker } from '../components/Picker';
 import { ReportSheet } from '../components/Report';
@@ -37,7 +40,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 type Turn = { by: 'me' | 'them'; step: 'share' | 'try'; words: string | null; card: string | null; at: string; wing?: Wing | null; photo?: { id: string; status: 'shown' | 'checking' | 'refused' } | null; voice?: { id: string; loudness?: Level | null; file?: boolean; seconds?: number | null } | null; video?: { id: string; status: 'shown' | 'checking' | 'refused'; seconds: number | null; aspect?: number | null; signed: boolean; loudness?: Level | null } | null; saveOk?: boolean; removed?: boolean; opened?: boolean; editSeconds?: number; editsLeft?: number; removable?: boolean; sign?: TurnSign };
 export interface ExchangeView {
   id: string;
-  status: 'matching' | 'asked' | 'active' | 'completed' | 'ended' | 'expired' | 'unavailable';
+  status: 'matching' | 'asked' | 'active' | 'sealed' | 'completed' | 'ended' | 'expired' | 'unavailable';
   role: 'asker' | 'partner' | 'invited';
   length: string;
   matching: string;
@@ -54,8 +57,11 @@ export interface ExchangeView {
   firstMeeting?: boolean;
   /** You chose that what they send stays covered until you tap it. */
   covered?: boolean;
+  topic?: string | null;
+  /** A Time Capsule (registers/exchanges.v1.json capsule): the day it opens, and whether their share is in. */
+  capsule?: { opensAt: string | null; theirsIn: boolean } | null;
 }
-type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language';
+type Meet = 'explore-unknown' | 'surprise-me' | 'passport-friends' | 'yuhmeet' | 'shared-language' | 'shared-curiosity' | 'sunrise-sunset';
 const LIVE_MEET = exchanges.matching.modes.filter((m) => m.status === 'live').map((m) => m.id) as Meet[];
 
 /** Whether people here can meet: open countries, or any country in preview builds before launch. */
@@ -182,6 +188,11 @@ function StartForm({ nav }: { nav: Navigate }) {
   const [prompt, setPrompt] = useState<string>('none');
   const [friends, setFriends] = useState<Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>>([]);
   const [friend, setFriend] = useState<string | null>(null);
+  const [capsule, setCapsule] = useState(false);
+  const [topic, setTopic] = useState<string | null>(null);
+  const closed = meet === 'passport-friends' && capsule;
+  const home = snap.me?.country ?? null;
+  const sky = meet === 'sunrise-sunset' && home ? skyPlaces(home, new Date()).slice(0, 3) : [];
   const skip = useComfort().data?.comfort.skip ?? [];
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   useEffect(() => {
@@ -194,10 +205,10 @@ function StartForm({ nav }: { nav: Navigate }) {
     const ok = await session.queue(
       'exchange.requested',
       newId('exchange'),
-      { length, matching: meet, ...(prompt !== 'none' ? { prompt } : {}), ...(meet === 'passport-friends' && friend ? { to: friend } : {}) },
+      { length, matching: meet, ...(prompt !== 'none' && !closed ? { prompt } : {}), ...(meet === 'passport-friends' && friend ? { to: friend } : {}), ...(closed ? { capsule: true } : {}), ...(meet === 'shared-curiosity' && topic ? { topic } : {}) },
       'essential',
     );
-    setNotice(ok ? { tone: 'success', text: w.t('yuhshi.asked') } : { tone: 'error', text: w.t('yuhshi.full') });
+    setNotice(ok ? { tone: 'success', text: w.t(closed ? 'capsule.asked' : 'yuhshi.asked') } : { tone: 'error', text: w.t('yuhshi.full') });
   }
 
   return (
@@ -208,7 +219,7 @@ function StartForm({ nav }: { nav: Navigate }) {
             <Banner tone="info" icon="safety" message={w.t('age.intro')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="yuhshi-age" />
           ) : null}
           {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'storage'} message={notice.text} testID="yuhshi-notice" /> : null}
-          <View style={{ gap: space.xs }}>
+          {closed ? null : <View style={{ gap: space.xs }}>
             <Choice order={{ fixed: 'amounts' }}
               label={w.t('yuhshi.length')}
               flush
@@ -218,7 +229,7 @@ function StartForm({ nav }: { nav: Navigate }) {
               options={exchanges.lengths.map((l) => ({ value: l.id as ExchangeLength, label: w.t(`yuhshi.length.${l.id}` as WordKey) }))}
             />
             <Text variant="meta.footnote" tone="secondary">{w.t('yuhshi.lengthNote')}</Text>
-          </View>
+          </View>}
           <Choice
             label={w.t('yuhshi.meet')}
             flush
@@ -228,6 +239,8 @@ function StartForm({ nav }: { nav: Navigate }) {
             options={meets.map((m) => ({ value: m, label: w.t(`yuhshi.meet.${m}` as WordKey), hint: w.t(`yuhshi.meet.${m}Hint` as WordKey) }))}
           />
           {meet === 'shared-language' ? <LanguagesPicker /> : null}
+          {meet === 'shared-curiosity' ? <TopicPicker value={topic} onChange={setTopic} testID="yuhshi-topic" /> : null}
+          {sky.length ? <Text variant="meta.footnote" tone="secondary" testID="yuhshi-sky">{w.t('yuhshi.sky', { places: new Intl.ListFormat(w.lang, { type: 'conjunction' }).format(sky.map((c) => w.country(c))) })}</Text> : null}
           {meet === 'passport-friends' ? (
             <Choice
               label={w.t('yuhshi.friend')}
@@ -239,15 +252,16 @@ function StartForm({ nav }: { nav: Navigate }) {
               options={friends.map((f) => ({ value: f.userId, label: f.displayName ?? f.username ?? '', hint: f.country ? w.country(f.country) : undefined }))}
             />
           ) : null}
-          <Choice first={['none']}
+          {meet === 'passport-friends' ? <Check flush label={w.t('capsule.make')} hint={w.t('capsule.makeHint')} checked={capsule} onChange={setCapsule} testID="yuhshi-capsule" /> : null}
+          {closed ? null : <Choice first={['none']}
             label={w.t('yuhshi.prompt')}
             flush
             value={prompt}
             onChange={setPrompt}
             testID="yuhshi-prompt"
             options={[{ value: 'none', label: w.t('yuhshi.prompt.none') }, ...exchanges.prompts.items.filter((p) => !skip.includes(p.id)).map((p) => ({ value: p.id, label: w.t(`yuhshi.prompt.${p.id}` as WordKey) }))]}
-          />
-          <Button fullWidth label={w.t('yuhshi.ask')} disabled={(meet === 'passport-friends' && !friend) || (meet === 'shared-language' && !snap.me?.languages?.length)} onPress={() => void ask()} testID="yuhshi-ask" />
+          />}
+          <Button fullWidth label={w.t('yuhshi.ask')} disabled={(meet === 'passport-friends' && !friend) || (meet === 'shared-language' && !snap.me?.languages?.length) || (meet === 'shared-curiosity' && !topic)} onPress={() => void ask()} testID="yuhshi-ask" />
         </View>
       </Padded>
     </Section>
@@ -287,6 +301,7 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
   const [fixing, setFixing] = useState<{ step: string; words: string } | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [turnNote, setTurnNote] = useState<string | null>(null);
+  const [takingBack, setTakingBack] = useState(false);
   const [loadedAt] = useState(() => Date.now());
   const [, tick] = useState(0);
   const theirs = x.turns.filter((t) => t.by === 'them').length;
@@ -361,20 +376,23 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
     x.status === 'matching'
       ? w.t('yuhshi.looking')
       : x.role === 'invited'
-        ? w.t('yuhshi.invited', { name: who })
+        ? w.t(x.capsule ? 'capsule.invited' : 'yuhshi.invited', { name: who })
         : x.partner
-          ? w.t('yuhshi.with', { name: who, country: where })
+          ? w.t(x.capsule ? 'capsule.with' : 'yuhshi.with', { name: who, country: where })
           : w.t('yuhshi.unavailable');
   const promptWords = x.prompt ? w.t(`yuhshi.prompt.${x.prompt}` as WordKey) : null;
   const next = sent === x.next ? null : x.next;
+
+  const writing = { x, who, problem, words, setWords, card, setCard, photo, setPhoto, voice, setVoice, video, setVideo, signed, setSigned, saveOk, setSaveOk, tell, onSend: () => { tell(null); if (next) void send(next); } };
 
   return (
     <Card testID={`exchange-${x.id}`}>
       <View style={{ gap: parts.card.gap }}>
         <Text variant="heading.card">{title}</Text>
         <Text variant="body.secondary" tone="secondary">
-          {[w.t(`yuhshi.length.${x.length}` as WordKey), promptWords, x.status === 'active' || x.status === 'asked' ? w.t('yuhshi.answerBy', { date: w.date(x.dueAt) }) : null].filter(Boolean).join(' · ')}
+          {[x.capsule ? null : w.t(`yuhshi.length.${x.length}` as WordKey), promptWords, x.topic ? topicName(x.topic) : null, x.status === 'active' || x.status === 'asked' ? w.t('yuhshi.answerBy', { date: w.date(x.dueAt) }) : null].filter(Boolean).join(' · ')}
         </Text>
+        {x.capsule && x.status !== 'completed' ? <CapsuleState x={x} who={who} /> : null}
         {x.turns.map((t0, i) => {
           const c = changed[t0.step] && t0.by === 'me' ? changed[t0.step]! : {};
           const t: Turn = { ...t0, ...(c.words !== undefined ? { words: c.words } : {}), ...(c.removed ? { removed: true } : {}), ...(c.editsLeft !== undefined ? { editsLeft: c.editsLeft } : {}) };
@@ -484,37 +502,18 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         ) : null}
         {x.firstMeeting && x.status === 'active' ? <Text variant="meta.footnote" tone="secondary" testID={`first-meeting-${x.id}`}>{w.t('meet.first')}</Text> : null}
         {x.status === 'active' && x.partner ? <VideoYes step={step} who={who} wanted={Boolean(video) && !signed} onSay={sayVideo} /> : null}
-        {x.status === 'active' && next ? (
+        {x.status === 'active' && next && x.capsule ? (
+          <TurnComposer {...writing} next={next} />
+        ) : x.status === 'active' && next ? (
           <SwapGame noVideo={step !== 'open'} x={x} next={next} who={who} onSend={(payload) => sendGame(next, payload)}>
-          <TurnComposer
-            x={x}
-            next={next}
-            who={who}
-            problem={problem}
-            words={words}
-            setWords={setWords}
-            card={card}
-            setCard={setCard}
-            photo={photo}
-            setPhoto={setPhoto}
-            voice={voice}
-            setVoice={setVoice}
-            video={video}
-            setVideo={setVideo}
-            signed={signed}
-            setSigned={setSigned}
-            saveOk={saveOk}
-            setSaveOk={setSaveOk}
-            tell={tell}
-            onSend={() => { tell(null); void send(next); }}
-          />
+          <TurnComposer {...writing} next={next} />
           </SwapGame>
         ) : null}
-        {x.status === 'active' && !next ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.waiting')}</Text> : null}
+        {x.status === 'active' && !next && !x.capsule ? <Text variant="body.secondary" tone="secondary">{w.t('yuhshi.waiting')}</Text> : null}
         {x.status === 'completed' ? (
           <View style={{ gap: space.md }}>
             <FusionMoment id={x.id} nav={nav} />
-            <Text variant="body.primary">{w.t('yuhshi.done', { country: where })}</Text>
+            <Text variant="body.primary">{w.t(x.capsule ? 'capsule.opened' : 'yuhshi.done', { country: where })}</Text>
             <FeedbackBox x={x} nav={nav} />
             <MomentCard x={x} />
             <Text variant="body.secondary" tone="secondary">
@@ -532,12 +531,36 @@ export function ExchangeCard({ x, nav }: { x: ExchangeView; nav: Navigate }) {
         {x.status === 'ended' || x.status === 'unavailable' ? <Text variant="body.secondary" tone="secondary">{w.t(x.status === 'ended' ? 'yuhshi.ended' : 'yuhshi.unavailable')}</Text> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
           {x.role === 'invited' && x.status === 'asked' ? <Button size="sm" label={w.t('yuhshi.join')} onPress={() => void op('exchange.accepted')} testID={`join-${x.id}`} /> : null}
+          {x.status === 'sealed' ? (
+            takingBack ? (
+              <View style={{ gap: space.sm, flexShrink: 1 }}>
+                <Text variant="body.primary">{w.t('capsule.backSure', { name: who })}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  <Button size="sm" variant="destructive" label={w.t('capsule.back')} onPress={() => void op('exchange.left')} testID={`capsule-back-yes-${x.id}`} />
+                  <Button size="sm" variant="secondary" label={w.t('common.cancel')} onPress={() => setTakingBack(false)} />
+                </View>
+              </View>
+            ) : <Button size="sm" variant="ghost" label={w.t('capsule.back')} onPress={() => setTakingBack(true)} testID={`capsule-back-${x.id}`} />
+          ) : null}
           {['matching', 'asked', 'active'].includes(x.status) ? (
             <Button size="sm" variant="ghost" label={x.role === 'invited' ? w.t('yuhshi.pass') : w.t('yuhshi.leave')} onPress={() => void op('exchange.left')} testID={`leave-${x.id}`} />
           ) : null}
         </View>
       </View>
     </Card>
+  );
+}
+
+/** Where a Time Capsule stands: whose share is in, and the day it opens. Never what is in it. */
+function CapsuleState({ x, who }: { x: ExchangeView; who: string }) {
+  const { w } = useApp();
+  const mine = x.turns.some((t) => t.by === 'me');
+  const line = x.status === 'sealed' ? null : x.status !== 'active' ? 'capsule.how' : x.capsule!.theirsIn ? 'capsule.theirsIn' : mine ? 'capsule.mineIn' : 'capsule.how';
+  return (
+    <View testID={`capsule-${x.id}`}>
+      {x.status === 'sealed' && x.capsule!.opensAt ? <Banner tone="info" icon="time-capsule" message={w.t('capsule.sealed', { date: w.date(x.capsule!.opensAt, { dateStyle: 'long' }) })} testID={`capsule-sealed-${x.id}`} /> : null}
+      {line ? <Text variant="body.secondary" tone="secondary">{w.t(line, { name: who })}</Text> : null}
+    </View>
   );
 }
 
@@ -618,7 +641,7 @@ function TurnComposer(p: {
   ];
   return (
     <View style={{ gap: space.md }} testID={`composer-${x.id}`}>
-      <Text variant="body.primary">{p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
+      <Text variant="body.primary">{x.capsule ? w.t('capsule.write', { name: p.who }) : p.next === 'share' ? w.t('yuhshi.yourTurnShare') : w.t('yuhshi.yourTurnTry')}</Text>
       {/* The media tools run here without buttons of their own: their notes show in the turn. The turn's sound slot
           ("voice" in the turn) holds a chosen sound file; there are no voice notes (owner, 2026-12-18). */}
       <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} onDoing={p.tell} />

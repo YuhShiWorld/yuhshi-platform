@@ -7,6 +7,7 @@ import { now as NOW } from '@yuhshi/registers/now';
 import { minutesUsed, planCanGoLive, pub as P, type PubAudience } from '@yuhshi/registers/pub';
 import { requireSession } from '../auth';
 import { noRoomFor } from '../kept-files';
+import { awayFor } from '../kindly';
 import { fail, type AppContext } from '../server';
 import { mutualsOf } from './calls-shared';
 import { isCountryCode } from '@yuhshi/geo';
@@ -265,8 +266,9 @@ export function pubModule(ctx: AppContext) {
       const rows = await db.query<Stream>(`SELECT ${COLS} FROM pub_streams WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 200`);
       const keeping = new Set((await db.query<{ creator_id: string }>('SELECT creator_id FROM keep_up WHERE user_id = $1', [m.id])).map((r) => r.creator_id));
       const out = [];
+      const away = await awayFor(db, m.id);
       for (const s of rows) {
-        if (s.host_id === m.id || !(await maySeePub(db, s, m))) continue;
+        if (s.host_id === m.id || away.has(s.host_id) || !(await maySeePub(db, s, m))) continue;
         const host = (await people(db, [s.host_id], ctx.now())).get(s.host_id);
         out.push({ id: s.id, title: s.title, startedAt: iso(s.started_at), keepingUp: keeping.has(s.host_id), picture: Boolean(await livePicture(ctx, s.id)), host: { userId: s.host_id, username: host?.username ?? null, displayName: host?.displayName ?? null, country: host?.country ?? null } });
       }

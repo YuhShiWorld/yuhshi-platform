@@ -8,13 +8,13 @@ import { useApp } from './context';
 import type { Tab } from './nav';
 import { closeAlerts } from './push';
 
-type Waiting = { status: string; role: string; next: string | null };
+type Waiting = { away?: boolean; status: string; role: string; next: string | null };
 
 /** The World tab's dot: your turn first, then someone who asked you. Null when nothing waits. */
 export function worldDot(list: readonly Waiting[] | null): 'turn' | 'match' | null {
   if (!list) return null;
-  if (list.some((x) => x.next !== null && x.status === 'active')) return 'turn';
-  if (list.some((x) => x.status === 'asked' && x.role === 'invited')) return 'match';
+  if (list.some((x) => !x.away && x.next !== null && x.status === 'active')) return 'turn';
+  if (list.some((x) => !x.away && x.status === 'asked' && x.role === 'invited')) return 'match';
   return null;
 }
 

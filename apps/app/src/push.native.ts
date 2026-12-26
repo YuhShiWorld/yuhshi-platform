@@ -119,6 +119,6 @@ export async function keepComing(list: readonly Coming[], sound: 'device' | 'vib
   return kept;
 }
 /** The phone rings them itself. */
-export const showComing = async (_c: Coming, _silent: boolean): Promise<void> => undefined;
+export const showComing = async (_c: Coming, _silent: boolean, _plain?: boolean): Promise<void> => undefined;
 export const RINGS_CLOSED = true;
 export { closeAlerts };

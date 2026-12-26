@@ -358,6 +358,13 @@
      }
     }
    },
+   "yuhbusiness": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhBusiness: one place for your team", "description": "Bring your team together on YuhShi. Sell, advertise, find people for work, ask questions and see how it goes, with one plan for everyone."}}},
+   "yuhcampaign": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhCampaign: work with creators", "description": "Write what you would like made and what you pay. Creators from many countries apply, you choose, and the money is held until the videos are posted."}}},
+   "yuhinsights": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhInsights: what you sell and where", "description": "Your own sales in clear pictures, surveys with people who choose to answer, and what is rising on YuhShi. Never about one person."}}},
+   "talent-research": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Finding talent and user tests on YuhShi", "description": "Say what you need done and people with checked services answer. Or let people try your page and tell you how it went."}}},
+   "yuhsurvey": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhSurvey: be paid for your answers", "description": "Answer surveys and try new pages in your own time. You know what it pays before you start, and you receive all of it."}}},
+   "yuhopportunity": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhOpportunity: work, learning and more", "description": "Paid work, learning, events and things to do together on one page. Each one says what it is, and nobody promises what you could earn."}}},
+   "projects": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Projects: paid work from businesses", "description": "Businesses say what they need done and what they have set aside for it. Answer with a service of yours, and be paid through YuhShi."}}},
    "yuhpartners": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],

@@ -22,8 +22,9 @@ import { openListing, type MarketCard } from '../market';
 import { useLocalPrice } from '../local-price';
 import { eventWhen, openEvent, type EventView } from '../event-bus';
 import type { Navigate } from '../screens/Shell';
-import { breakable, isolate } from '../text-breaks';
+import { isolate } from '../text-breaks';
 import { requestCreate, requestWatch } from '../viewer-bus';
+import { AdBy, AdHead } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { AdTalk, BoostAd, CarouselAd, CollectionAd, LeadSheet, PhotoAd, ShopAd, SlideshowAd, VideoAd } from './AdKinds';
 import { AppSheet } from './AppSheet';
@@ -225,7 +226,7 @@ export function AdWords({ ad, picture, video, wide, bare = false, onPress }: { /
     <View style={{ gap: space.xxs, ...(stacked ? {} : { flex: 1, minWidth: 0 }) }}>
       <Text variant="body.primary" style={{ fontWeight: '700' }} {...({ dir: 'auto', lang: ad.lang } as object)}>{ad.headline || w.t('ads.f.headline')}</Text>
       <Text variant="body.secondary" {...({ dir: 'auto', lang: ad.lang } as object)}>{ad.words || w.t('ads.f.words')}</Text>
-      <Text variant="meta.footnote" tone="secondary">{[isolate(ad.by), ad.host ? isolate(breakable(ad.host)) : null].filter(Boolean).join(' · ')}</Text>
+      <AdBy by={ad.by} host={ad.host} />
     </View>
   );
   const face = (
@@ -305,7 +306,7 @@ function ThingCard({ ad, nav, width, open }: { ad: ShownAd; nav: Navigate; width
         <View style={{ ...(stacked ? { alignSelf: 'stretch' } : { flex: 1 }), minWidth: 0, gap: space.xxs }}>
           <Text variant="body.primary" style={{ fontWeight: '700' }} {...({ dir: 'auto' } as object)}>{title}</Text>
           <Text variant="meta.footnote" tone="secondary">{w.t(`ads.thing.${kind}` as WordKey)}</Text>
-          <Text variant="meta.footnote" tone="secondary">{isolate(ad.by)}</Text>
+          <AdBy by={ad.by} />
         </View>
       </Pressable>
     );
@@ -365,6 +366,7 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
   }
   const own = ad.headline === undefined;
   const listing = own && ad.thing.kind === 'listing';
+  const over = listing || (ad.format === 'window' && !ad.video);
   const open = () => openAd(ad);
   const openCard = (c: NonNullable<ShownAd['cards']>[number]) => openCardOf(ad, c);
   // Facebook's kinds, drawn YuhShi's way (AdKinds); the older kinds as before.
@@ -377,8 +379,8 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
   const inside = ad.format in kinds ? kinds[ad.format] : ad.tag ? <MissionCard ad={ad} nav={nav} onOpen={open} /> : ad.video ? <View style={{ gap: space.sm }}><WindowVideo ad={ad} /><AdWords ad={ad} picture={null} video={null} wide bare onPress={open} /></View> : own ? <ThingCard ad={ad} nav={nav} width={listing ? width : undefined} open={open} /> : <AdWords ad={ad} picture={`/v1/ads/${ad.id}/picture?w=${ad.format === 'window' ? 720 : 360}`} wide={ad.format === 'window'} onPress={open} />;
   return (
     <View ref={ref} collapsable={false} style={listing ? { flexDirection: 'row', ...(width ? { width } : { flexGrow: 1 }) } : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
-      <MarkButton over={listing || (ad.format === 'window' && !ad.video)} onPress={() => setWhy(true)} />
-      {inside}
+      {/* Over a picture the mark sits on it; in a list it shares its line with the business. */}
+      {over ? <><MarkButton over onPress={() => setWhy(true)} />{inside}</> : <AdHead mark={<MarkButton onPress={() => setWhy(true)} />} by={ad.format === 'shop' ? null : ad.by}>{inside}</AdHead>}
       {/* Ask the business: the words reach it, never who asked; its answer comes back as a notice. */}
       {ad.format !== 'mission' && ad.format !== 'break' && ad.format !== 'message' && ad.format !== 'lead' && !listing ? (
         <Button size="sm" variant="secondary" icon="reply" label={w.t('ads.ask')} onPress={() => setAsking(true)} testID="ad-ask" />

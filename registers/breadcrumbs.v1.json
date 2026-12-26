@@ -33,6 +33,13 @@
   "press": "home",
   "yuhsafe": "home",
   "yuhpartners": "home",
+  "yuhbusiness": "home",
+  "yuhcampaign": "yuhbusiness",
+  "yuhinsights": "yuhbusiness",
+  "talent-research": "yuhbusiness",
+  "yuhsurvey": "home",
+  "yuhopportunity": "home",
+  "projects": "yuhwork",
   "certificates": "home",
   "yuhshi-day": "home",
   "compare-plans": "home",
@@ -133,6 +140,27 @@
   },
   "yuhpartners": {
    "en": "YuhPartners"
+  },
+  "yuhbusiness": {
+   "en": "YuhBusiness"
+  },
+  "yuhcampaign": {
+   "en": "YuhCampaign"
+  },
+  "yuhinsights": {
+   "en": "YuhInsights"
+  },
+  "talent-research": {
+   "en": "Finding talent and user tests"
+  },
+  "yuhsurvey": {
+   "en": "YuhSurvey"
+  },
+  "yuhopportunity": {
+   "en": "YuhOpportunity"
+  },
+  "projects": {
+   "en": "Projects"
   },
   "certificates": {
    "en": "Certificates"

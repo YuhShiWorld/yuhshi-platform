@@ -16,6 +16,7 @@ import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
 import { buy } from '../pay';
+import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import { centsOf } from './MarketSell';
 import type { Navigate } from './Shell';
@@ -194,6 +195,7 @@ function Table({ list, open }: { list: AdView[]; open: (a: AdView) => void }) {
 /** Money is added before it is used, through the one checkout; what isn't used can go back. */
 function MoneySheet({ data, open, onClose, onChanged }: { data: AdsHome; open: boolean; onClose: () => void; onChanged: () => void }) {
   const { w, session } = useApp();
+  const own = useOwnMoney();
   const M = R.money;
   const [pick, setPick] = useState<string>(String(M.amounts[1]));
   const [other, setOther] = useState('');
@@ -230,15 +232,18 @@ function MoneySheet({ data, open, onClose, onChanged }: { data: AdsHome; open: b
       )}>
       {sure ? <Text variant="body.primary">{w.t('ads.backSure')}</Text> : (
         <View style={{ gap: space.md }}>
-          <View style={{ gap: space.xxs }}>
-            <Text variant="body.secondary" tone="secondary">{w.t('ads.left')}</Text>
-            <Text variant="heading.screen" testID="ads-left">{usd(w, data.money.leftCents)}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
+              <Text variant="body.secondary" tone="secondary">{w.t('ads.left')}</Text>
+              <Text variant="heading.screen" {...own.aloud} testID="ads-left">{own.say(usd(w, data.money.leftCents))}</Text>
+            </View>
+            {own.eye(w.t('ads.left'), 'ads-eye')}
           </View>
           {note ? <Banner tone={note.tone} icon={note.tone === 'success' ? 'check' : 'failed'} message={note.words} testID="ads-money-note" /> : null}
           <Choice flush label={w.t('ads.howMuch')} layout="list" order={{ fixed: 'amounts' }} value={pick} onChange={setPick} options={[...M.amounts.map((c) => ({ value: String(c), label: usd(w, c) })), { value: 'other', label: w.t('ads.otherAmount') }]} testID="ads-amount" />
           {pick === 'other' ? <TextField label={w.t('ads.amountDollars')} value={other} onChangeText={setOther} keyboardType="decimal-pad" maxLength={8} {...(wrong ? { error: wrong } : { hint: w.t('ads.amountRange', { low: usd(w, M.addMin), high: usd(w, M.addMax) }) })} testID="ads-amount-other" /> : null}
           <Text variant="body.secondary" tone="secondary">{w.t('ads.moneyHow')}</Text>
-          {data.money.backCents > 0 ? <Row icon="reply" action title={w.t('ads.back')} detail={usd(w, data.money.backCents)} onPress={() => setSure(true)} testID="ads-back" /> : null}
+          {data.money.backCents > 0 ? <Row icon="reply" action title={w.t('ads.back')} detail={own.say(usd(w, data.money.backCents))} onPress={() => setSure(true)} testID="ads-back" /> : null}
         </View>
       )}
     </AppSheet>

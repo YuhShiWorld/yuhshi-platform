@@ -49,13 +49,22 @@ LANES = [importlib.import_module(f'lanes.m{n}') for n in range(1, 6)] + [importl
 
 def stays_for_fonts(page):
     """A check that goes on to another address, or loads the page again, waits first until the page's letters are in
-    (at most 5 seconds). Leaving earlier cancels them, and Firefox reports that as an error of the page (CI, 2026-12-25)."""
+    (at most 5 seconds), and the parts of YuhShi it fetches ahead. Leaving earlier cancels them, and Firefox reports that
+    as an error of the page (CI, 2026-12-25 and 26)."""
+    coming = set()
+    page.on('request', lambda r: coming.add(r) if r.resource_type == 'script' else None)
+    for done in ('requestfinished', 'requestfailed'):
+        page.on(done, lambda r: coming.discard(r))
     def first(go):
         def gone(*args, **kw):
             try:
                 page.evaluate("Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 5000))]).then(() => 0)")
+                until = time.time() + 5
+                while coming and time.time() < until:
+                    page.wait_for_timeout(50)
             except Exception:  # the page is already on its way somewhere else
                 pass
+            coming.clear()
             return go(*args, **kw)
         return gone
     page.goto, page.reload = first(page.goto), first(page.reload)
@@ -2029,7 +2038,7 @@ def run():
                     page.wait_for_timeout(400)
                 if setup in ('languages', 'languages-add'):
                     open_menu(page, 'yuhshi-meet')
-                    page.get_by_role('radio', name='Shared language', exact=False).first.click() if lang == 'en' else page.get_by_test_id('yuhshi-meet').get_by_role('radio').nth(3).click()
+                    page.get_by_test_id('yuhshi-meet-shared-language').click()  # by its id: the list is A-Z in each language
                     page.wait_for_timeout(300)
                     page.get_by_test_id('languages').scroll_into_view_if_needed()
                 if setup in ('country-page', 'territory-page'):

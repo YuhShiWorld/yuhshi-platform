@@ -53,7 +53,7 @@ describe('site source', () => {
     expect(pages.length).toBeGreaterThan(0);
     for (const { p, text } of pages) {
       // Either directly, or through the shared PublicPage frame, which carries both.
-      if (/<PublicPage pageId=/.test(text) || /<PricePage \{\.\.\.props\} pageId=/.test(text)) continue;
+      if (/<PublicPage pageId=/.test(text) || /<PricePage \{\.\.\.props\} pageId=/.test(text) || /<ServicePage id=/.test(text)) continue;
       expect(text, p).toMatch(/<BackLink pageId=/);
       expect(text, p).toMatch(/<Breadcrumbs pageId=/);
     }

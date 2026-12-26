@@ -1,0 +1,28 @@
+{
+ "id": "opportunity",
+ "version": 1,
+ "decided": "Master Blueprint 31 (Universal Opportunity Engine: relevant opportunities, clearly labelled as paid, unpaid, educational or collaboration; chosen from what the person gives themselves; no misleading earning claims) and 30 (one part of a person's life never shows another). Name and plain word from names.v1.json. Approved by the owner in November 2026 (yuhshi-status.md 17); built on the owner's \"Go\" of 2026-12-25, 22:03, session M5.",
+ "rule": "One page with paid work, learning, events and things to do together. It asks each service for its own list, so every check, block and country switch of that service holds, and what is opened opens in that service. Every line says what kind it is before anything else. What fits is worked out on the person's own device from what they chose there, the services they offer and the languages in their profile, and each line says why it is there. Nobody pays to be shown or to stand higher.",
+ "labels": {
+  "paid": "Paid work: someone pays when the work is done",
+  "time": "Paid for your time: surveys and user tests",
+  "learning": "Learning: free or at a price, and it says which",
+  "event": "Event: free or with a ticket, and it says which",
+  "together": "Together: for the joy of it, not paid"
+ },
+ "sources": {
+  "projects": { "label": "paid", "from": "/v1/talent/projects", "feature": "yuhwork" },
+  "briefs": { "label": "paid", "from": "/v1/campaigns", "feature": "yuhcampaign" },
+  "surveys": { "label": "time", "from": "/v1/surveys", "feature": "yuhsurvey" },
+  "courses": { "label": "learning", "from": "/v1/learn/courses", "feature": "yuhlearn" },
+  "events": { "label": "event", "from": "/v1/events", "feature": "yuhevents" },
+  "missions": { "label": "together", "from": "registers/meet.v1.json missions", "feature": null }
+ },
+ "order": "What fits best first, then as each service gives it; kinds take turns, so one never fills the page. Someone can switch that off; then each service's own order is kept and nothing about the person is used here.",
+ "points": { "work": 4, "service": 3, "subject": 2, "language": 1 },
+ "each": 12,
+ "first": 12,
+ "hiddenMost": 80,
+ "kept": "What someone looks for and what they said no to are kept on their device only (yuh_opportunity), for the signed-in person alone, and never sent.",
+ "never": ["how much someone could earn", "how many others answered or are going", "countdowns", "paid places", "guessing from messages, calls, videos watched, purchases or location", "volunteer work for a business: work for a business is always paid"]
+}

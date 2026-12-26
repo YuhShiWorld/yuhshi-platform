@@ -9,7 +9,7 @@ import type { Req, Res } from './forward';
 const COOKIE = '__Host-yuh_private';
 const DAYS = 30;
 /** What phones and browsers fetch without the person's cookies. */
-const OPEN = /^\/(app\.webmanifest|alerts\/[\w.-]+\.png|favicon\.ico|\.well-known\/[\w.-]+)$/;
+const OPEN = /^\/((app|plain)\.webmanifest|alerts\/[\w.-]+\.png|favicon\.ico|\.well-known\/[\w.-]+)$/;
 const TRIES = 10;
 let tries: number[] = [];
 
@@ -24,6 +24,9 @@ export function hasMark(req: Req, password: string, now = Date.now()): boolean {
   return !!c && until > now && same(c, mark(password, until));
 }
 
+/** YuhShi's own Show and Hide icons (rule "show-hide"), drawn here because this page loads nothing. */
+const EYE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 4l16 16"/></svg>';
+
 const page = (wrong: string) => {
   const [l, d] = [themes.light, themes.dark];
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="color-scheme" content="light dark"><title>YuhShi, private</title><style>
@@ -32,8 +35,8 @@ const page = (wrong: string) => {
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:1rem/1.5 Figtree,system-ui,sans-serif}
 form{width:100%;max-width:24rem;background:var(--card);border-radius:20px;padding:24px;display:grid;gap:16px}h1{margin:0;font-size:1.375rem;line-height:1.3}p{margin:0;color:var(--soft)}.bad{color:var(--bad)}
 label{display:grid;gap:6px;font-size:.875rem}input{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:999px;min-height:48px;padding:0 16px;width:100%}
-button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:48px;background:var(--fill);color:var(--on);cursor:pointer}:focus-visible{outline:3px solid var(--fill);outline-offset:2px}</style></head>
-<body><form method="post" action="/private-door"><h1>YuhShi, private</h1><p>This is YuhShi’s test address, for the people who build it.</p>${wrong ? `<p class="bad" role="alert">${wrong}</p>` : ''}<label>Password<input name="password" type="password" autocomplete="current-password" required autofocus></label><button type="submit">Open YuhShi</button></form></body></html>`;
+button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:48px;background:var(--fill);color:var(--on);cursor:pointer;-webkit-tap-highlight-color:transparent}.box{position:relative;margin-top:-10px}.box input{padding-inline-end:52px}input::-ms-reveal{display:none}#eye{position:absolute;inset-block-start:0;inset-inline-end:0;width:48px;padding:0;background:none;color:var(--soft);display:grid;place-items:center}#eye.on{color:var(--fill)}#eye:not(.on) .off{display:none}:focus-visible{outline:3px solid var(--fill);outline-offset:2px}</style></head>
+<body><form method="post" action="/private-door"><h1>YuhShi, private</h1><p>This is YuhShi’s test address, for the people who build it.</p>${wrong ? `<p class="bad" role="alert">${wrong}</p>` : ''}<label for="p">Password</label><div class="box"><input id="p" name="password" type="password" autocomplete="current-password" required autofocus><button type="button" id="eye" aria-label="Show: Password">${EYE}</button></div><button type="submit">Open YuhShi</button></form><script>(()=>{const i=document.getElementById('p'),b=document.getElementById('eye');const set=(on)=>{i.type=on?'text':'password';b.classList.toggle('on',on);b.setAttribute('aria-label',(on?'Hide':'Show')+': Password')};b.onmousedown=(e)=>e.preventDefault();b.onclick=()=>set(i.type==='password');i.form.onsubmit=()=>set(false);document.addEventListener('visibilitychange',()=>document.hidden&&set(false))})()</script></body></html>`;
 };
 
 /** True when the request may go on; otherwise the door has answered it. */

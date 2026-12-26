@@ -17,6 +17,7 @@ import { withConfirm } from '../components/Confirm';
 import { useApp } from '../context';
 import { useCart } from '../cart';
 import { buy } from '../pay';
+import { useOwnMoney } from '../show-hide';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
 
@@ -42,6 +43,7 @@ function lineName(w: { t: (k: WordKey, v?: Record<string, string | number>) => s
 
 export function YuhWallet({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const own = useOwnMoney();
   const inside = useCart().items.filter((i) => i.state === 'in').length;
   const [data, setData] = useState<Wallet | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -90,14 +92,19 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md, paddingTop: space.md }}>
           <Card testID="wallet-balance">
             <View style={{ gap: space.xs }}>
-              <Text variant="meta.footnote" tone="secondary">
-                {w.t('wallet.points')}
-              </Text>
-              <Text variant="heading.section" testID="wallet-spending">
-                {n(data.spending + data.cashable)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <View style={{ flex: 1, minWidth: 0, gap: space.xs }}>
+                  <Text variant="meta.footnote" tone="secondary">
+                    {w.t('wallet.points')}
+                  </Text>
+                  <Text variant="heading.section" {...own.aloud} testID="wallet-spending">
+                    {own.say(n(data.spending + data.cashable))}
+                  </Text>
+                </View>
+                {own.eye(w.t('wallet.points'), 'wallet-eye')}
+              </View>
               <Text variant="body.secondary" tone="secondary" testID="wallet-split">
-                {data.cashable > 0 ? w.t('wallet.split', { spend: n(data.spending), cash: n(data.cashable) }) : w.t('wallet.allSpending')}
+                {data.cashable > 0 ? w.t('wallet.split', { spend: own.say(n(data.spending)), cash: own.say(n(data.cashable)) }) : w.t('wallet.allSpending')}
               </Text>
             </View>
           </Card>
@@ -143,11 +150,11 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
               {!cash.open ? (
                 <Banner tone="info" icon="pending" message={w.t('wallet.cashClosed')} testID="wallet-cash-closed" />
               ) : cash.thisMonth ? (
-                <Text variant="body.secondary" testID="wallet-cash-requested">{w.t('payouts.cashAsked', { points: n(cash.thisMonth.points), amount: usd(cash.thisMonth.amountMinor) })}</Text>
+                <Text variant="body.secondary" testID="wallet-cash-requested">{w.t('payouts.cashAsked', { points: own.say(n(cash.thisMonth.points)), amount: own.say(usd(cash.thisMonth.amountMinor)) })}</Text>
               ) : cashCents !== null ? (
                 <Button fullWidth icon="on-its-way" label={w.t('wallet.cashButton', { points: n(data.cashable), amount: usd(cashCents) })} loading={busy} onPress={() => void cashOut()} testID="wallet-cash-out" />
               ) : (
-                <Text variant="body.secondary" testID="wallet-cash-short">{w.t('wallet.cashShort', { have: n(data.cashable), minimum: n(cash.minimumPoints) })}</Text>
+                <Text variant="body.secondary" testID="wallet-cash-short">{w.t('wallet.cashShort', { have: own.say(n(data.cashable)), minimum: n(cash.minimumPoints) })}</Text>
               )}
               {note?.where === 'cash' ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="wallet-cash-note">{note.text}</Text> : null}
             </View>
@@ -192,7 +199,7 @@ export function YuhWallet({ nav }: { nav: Navigate }) {
       {data.history.length ? (
         <Section title={w.t('wallet.historyTitle')}>
           {data.history.map((h) => (
-            <Row key={h.id} icon={h.amount > 0 ? 'add' : 'forward'} title={lineName(w, h.rule)} detail={`${h.amount > 0 ? '+' : ''}${n(h.amount)} · ${w.ago(h.at).short}`} testID={`wallet-line-${h.id}`} />
+            <Row key={h.id} icon={h.amount > 0 ? 'add' : 'forward'} title={lineName(w, h.rule)} detail={`${own.say(`${h.amount > 0 ? '+' : ''}${n(h.amount)}`)} · ${w.ago(h.at).short}`} testID={`wallet-line-${h.id}`} />
           ))}
         </Section>
       ) : (
