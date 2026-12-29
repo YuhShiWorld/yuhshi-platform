@@ -665,7 +665,7 @@ function CameraScreen({ onClose, onOpenScreen }: { onClose: () => void; onOpenSc
           <Button
             fullWidth
             label={w.t('create.next')}
-            needs={[needWords(w, textWords, { label: w.t('textYarn.title') }), need(!textMention, textMention ?? '')]}
+            needs={[needWords(w, textWords, { label: w.t('textYarn.words'), field: 'text-yarn-words' }), need(!textMention, textMention ?? '', 'text-yarn-words', w.t('textYarn.words'))]}
             onPress={() => {
               preparePost({ format: 'yarns', parts: [], type: '', seconds: 0, caption: '', topic, hashtags: tags, clipIds: [], draftId: null, card: { words: textWords.trim(), card: textCard }, ...(start.replyTo ? { replyTo: start.replyTo } : {}) });
               onClose();

@@ -123,7 +123,8 @@ describe('YuhCart', () => {
     await screen.findByTestId('cart-offline');
     expect(plain('cart-item-ticket-b')).toContain('Drum night');
     expect(plain('cart-item-ticket-b-kept')).toBe('Saved on this device');
-    expect(screen.getByTestId('cart-pay').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByTestId('cart-pay'));
+    expect(await screen.findByTestId('cart-pay-needs')).toBeTruthy();
     // The app closes and opens again, still offline: nothing is lost.
     const store = await device.openStore();
     await waitFor(async () => expect((await store.all('data')).some((x) => x.key.endsWith(':cart') && JSON.stringify(x.value).includes('Drum night'))).toBe(true));
@@ -232,7 +233,8 @@ describe('YuhCart', () => {
     put('listing', 'a');
     await open();
     expect((await screen.findByTestId('cart-small')).textContent).toContain('$0.50');
-    expect(screen.getByTestId('cart-pay').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByTestId('cart-pay'));
+    expect(await screen.findByTestId('cart-pay-needs')).toBeTruthy();
   });
 
   it('opens beside the page on a computer, and closes there', async () => {

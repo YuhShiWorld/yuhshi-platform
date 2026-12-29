@@ -11,4 +11,4 @@ export const LEVELS: readonly CheckLevel[] = ['error', 'attention', 'warning'];
 /** What still stops it: every error, and attention nobody has said yes to. */
 export const stops = (checks: readonly Check[], seen: readonly string[] = []): Check[] => checks.filter((c) => c.level === 'error' || (c.level === 'attention' && !seen.includes(c.id)));
 /** The worst first, in the order they were given. */
-export const byLevel = (checks: readonly Check[]): Check[] => LEVELS.flatMap((l) => checks.filter((c) => c.level === l));
+export const byLevel = <T extends Pick<Check, 'level'>>(checks: readonly T[]): T[] => LEVELS.flatMap((l) => checks.filter((c) => c.level === l));

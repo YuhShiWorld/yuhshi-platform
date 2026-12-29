@@ -8,7 +8,7 @@ import { Banner, Button, Check, Row, Skeleton, Text, TextField, useTheme } from 
 import { useApp } from '../context';
 import { pickSoundFile, type ChosenSound } from '../pick-file';
 import { Padded, Page, Section } from '../components/Chrome';
-import { needOnline } from '../needs';
+import { needChoice, needOnline, needTick, needWords } from '../needs';
 
 /**
  * Register music (the copyright check's free rights registry; owner 2026-12-10, registers/rights.v1.json): anyone
@@ -51,11 +51,7 @@ export function RegisterMusic() {
   }
 
   async function send() {
-    const empty = FIELDS.find((k) => !values[k].trim());
-    if (empty || !file || !confirmed) {
-      setField(empty ?? (!file ? 'data' : 'confirm'));
-      return setProblem(w.t('rights.missing'));
-    }
+    if (!file) return;
     setProblem(null);
     setField(null);
     setBusy(true);
@@ -105,7 +101,7 @@ export function RegisterMusic() {
           </View>
           <Check flush label={w.t('rights.confirm')} hint={w.t('rights.confirmHint')} checked={confirmed} onChange={setConfirmed} error={field === 'confirm' ? (problem ?? undefined) : undefined} testID="rights-confirm" />
           {problem && !field ? <Banner tone="warning" icon="failed" message={problem} testID="rights-problem" /> : null}
-          <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('rights.send')} loading={busy} onPress={() => void send()} testID="rights-send" />
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online'), ...FIELDS.map((k) => needWords(w, values[k], { label: w.t(LABEL[k]), field: `rights-${k}` })), needChoice(w, file, { label: w.t('rights.file') }), needTick(w, confirmed, { label: w.t('rights.confirm'), field: 'rights-confirm' })]} fullWidth label={w.t('rights.send')} loading={busy} onPress={() => void send()} testID="rights-send" />
         </View>
       </Padded>
       <Section title={w.t('rights.mine')}>

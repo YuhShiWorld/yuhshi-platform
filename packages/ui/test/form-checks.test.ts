@@ -19,7 +19,7 @@ describe('before a web form is sent', () => {
   it('says what to do under every box that isn’t right, and takes the person to the first', async () => {
     const { form, e, c } = page();
     expect(form.checkValidity()).toBe(false);
-    await Promise.resolve();
+    await new Promise((r) => setTimeout(r, 5));
     expect([...document.querySelectorAll('.form-need')].map((x) => x.textContent)).toEqual(['Write your email address.', 'Tick this to go on.']);
     expect(document.activeElement).toBe(e);
     expect(e.getAttribute('aria-invalid')).toBe('true');

@@ -2,7 +2,7 @@
  * YuhSupport, the Help centre and live help (registers/support.v1.json; build session M1): answers first, also without
  * a connection; then a person from YuhShi, now if somebody is there and later if not, always said plainly.
  */
-import { needChoice, needOnline } from '../needs';
+import { needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { View, type ScrollView } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -179,8 +179,6 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
   const known = Boolean(about.area && had.known.includes(`${about.service}/${about.area}`));
   const mine = { device: platform.kind, language: lang, ...(country ? { country } : {}) };
   const send = () => once('send', async () => {
-    if (!about.service || !about.area) return setProblem(w.t('support.aboutChoose'));
-    if (!words.trim() && !photo) return setProblem(w.t('support.words'));
     setBusy(true);
     setProblem(null);
     const r = await session.api.post<{ id: string }>('/v1/me/support', { ...about, words: words.trim(), photo, lang, details: details ? mine : {}, ...(from.follows ? { follows: from.follows } : {}) });
@@ -212,7 +210,7 @@ export function SupportWrite({ nav }: { nav: Navigate }) {
         <Text variant="body.secondary" tone="secondary">{w.t('support.never')}</Text>
         {offline ? <Banner icon="offline" tone="warning" message={w.t('support.offline')} testID="support-write-offline" /> : null}
         {problem ? <Banner icon="text" tone="warning" message={problem} testID="support-problem" /> : null}
-        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} label={w.t('support.send')} onPress={() => void send()} loading={busy} testID="support-send" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online'), needChoice(w, about.service, { label: w.t('support.service'), field: 'support-service' }), !!about.service && needChoice(w, about.area, { label: w.t('support.area'), field: 'support-area' }), needWords(w, words.trim() || (photo ? '1' : ''), { label: w.t('support.words'), field: 'support-words' })]} label={w.t('support.send')} onPress={() => void send()} loading={busy} testID="support-send" />
       </Padded>
     </Page>
   );

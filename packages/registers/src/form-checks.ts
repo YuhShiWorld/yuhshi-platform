@@ -59,11 +59,12 @@ export function watchForms(doc: Document): () => void {
     // The person is taken to the first one, once, and hears what to do.
     if (!first) {
       first = f;
-      queueMicrotask(() => {
+      // After the browser has looked at every box: it asks them one at a time.
+      setTimeout(() => {
         first?.scrollIntoView({ block: 'center' });
         first?.focus({ preventScroll: true });
         first = null;
-      });
+      }, 0);
     }
   };
   // The note goes as soon as the box is right.

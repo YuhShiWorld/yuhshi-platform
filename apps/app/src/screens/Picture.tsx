@@ -106,7 +106,7 @@ export function PictureScreen({ nav }: { nav: Navigate }) {
               <Banner tone={pic.photo === 'shown' ? 'success' : typeof pic.photo === 'object' ? 'warning' : 'info'} icon={pic.photo === 'shown' ? 'check' : typeof pic.photo === 'object' ? 'failed' : 'pending'} message={photoNote} testID="picture-photo-status" />
             ) : null}
             <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={pic.photo ? w.t('picture.changePhoto') : w.t('picture.choosePhoto')} loading={busy} onPress={() => void pickPhoto()} testID="picture-choose-photo" />
-            {pic.photo && pic.photo !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('picture.removePhoto')} disabled={offline || busy} onPress={() => void removePhoto()} testID="picture-remove-photo" /> : null}
+            {pic.photo && pic.photo !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('picture.removePhoto')} disabled={busy} needs={[needOnline(w, offline ? 'offline' : 'online')]} onPress={() => void removePhoto()} testID="picture-remove-photo" /> : null}
             <Choice order={{ fixed: 'scale' }}
               label={w.t('picture.whoSees')}
               value={pic.who}
@@ -351,7 +351,7 @@ export function CoverScreen() {
             {offline ? <Banner tone="info" icon="offline" message={w.t('picture.offline')} testID="cover-offline" /> : null}
             {statusWords ? <Banner tone={status === 'shown' ? 'success' : typeof status === 'object' ? 'warning' : 'info'} icon={status === 'shown' ? 'check' : typeof status === 'object' ? 'failed' : 'pending'} message={statusWords} testID="cover-photo-status" /> : null}
             <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={pic.coverPhoto ? w.t('cover.changePhoto') : w.t('cover.choosePhoto')} loading={busy} onPress={() => void pickPhoto()} testID="cover-choose-photo" />
-            {pic.coverPhoto && pic.coverPhoto !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('cover.removePhoto')} disabled={offline || busy} onPress={() => void removePhoto()} testID="cover-remove-photo" /> : null}
+            {pic.coverPhoto && pic.coverPhoto !== 'checking' ? <Button fullWidth variant="ghost" label={w.t('cover.removePhoto')} disabled={busy} needs={[needOnline(w, offline ? 'offline' : 'online')]} onPress={() => void removePhoto()} testID="cover-remove-photo" /> : null}
             <Choice order={{ fixed: 'scale' }}
               label={w.t('cover.whoSees')}
               value={pic.coverWho}

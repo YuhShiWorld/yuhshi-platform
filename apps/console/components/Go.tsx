@@ -15,6 +15,13 @@ export function Go({ needs, busy = false, working = false, look = 'primary', typ
   const left = needs.filter(([met]) => !met);
   useEffect(() => { if (!left.length) setAsked(false); }, [left.length]);
   const show = asked && left.length > 0;
+  // Each box it is about is marked too, until it is right.
+  const boxes = show ? left.flatMap(([, , f]) => (f ? [f] : [])).join(' ') : '';
+  useEffect(() => {
+    const els = boxes.split(' ').flatMap((f) => (f ? [document.getElementById(f)] : [])).filter((e) => e !== null);
+    els.forEach((e) => e.setAttribute('aria-invalid', 'true'));
+    return () => els.forEach((e) => e.removeAttribute('aria-invalid'));
+  }, [boxes]);
   return (
     <span className="go">
       <button

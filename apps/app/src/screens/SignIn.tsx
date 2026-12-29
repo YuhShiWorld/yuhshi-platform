@@ -564,7 +564,7 @@ export function SignIn() {
               <TextField label={w.t('signIn.phoneNumber')} hint={dial ? w.t('signIn.phoneHintDial', { dial }) : w.t('signIn.phoneHint')} error={fieldError} value={value} onChangeText={setValue} keyboardType="phone-pad" autoComplete="tel" inputMode="tel" onSubmitEditing={() => void sendCode()} testID="phone" />
             )}
             <View style={{ gap: space.xs }}>
-              <Button fullWidth label={channel === 'email' ? w.t('signIn.withEmail') : w.t('signIn.withPhone')} onPress={() => void sendCode()} loading={busy === 'code'} disabled={offline || (busy !== null && busy !== 'code')} testID={channel === 'email' ? 'continue-email' : 'continue-phone'} />
+              <Button fullWidth label={channel === 'email' ? w.t('signIn.withEmail') : w.t('signIn.withPhone')} onPress={() => void sendCode()} loading={busy === 'code'} disabled={busy !== null && busy !== 'code'} needs={[needOnline(w, offline ? 'offline' : 'online')]} testID={channel === 'email' ? 'continue-email' : 'continue-phone'} />
               {last(channel)}
             </View>
           </View>

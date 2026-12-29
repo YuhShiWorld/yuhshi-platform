@@ -12,6 +12,9 @@ export interface Need {
   ok: boolean;
   /** What is missing and what to do, in one short sentence ("Choose a subject."). */
   words: string;
+  /** The box's name as people read it, and what to do without it: under the box only the second, in the list only the first. */
+  label?: string;
+  short?: string;
   /** The box it is about: its test name. */
   field?: string;
   /** `error` when left out; `attention` can be gone past after a yes; `warning` is only said. */
@@ -27,7 +30,7 @@ const tell = () => heard.forEach((f) => f());
 export function markNeeds(owner: object, needs: readonly Need[]): void {
   const fields = needs.filter((n) => n.field);
   if (!fields.length && !asked.has(owner)) return;
-  if (fields.length) asked.set(owner, new Map(fields.map((n) => [n.field!, n.words])));
+  if (fields.length) asked.set(owner, new Map(fields.map((n) => [n.field!, n.short ?? n.words])));
   else asked.delete(owner);
   tell();
 }

@@ -66,7 +66,7 @@ describe('YuhWork', () => {
     fireEvent.click(await screen.findByTestId('work-ask-wsv_1', {}, slow));
     const brief = await screen.findByTestId('work-ask-brief', {}, slow);
     fireEvent.click(screen.getByTestId('work-ask-send'));
-    expect(await screen.findByTestId('work-ask-send-needs')).toBeTruthy();
+    expect(await screen.findByTestId('work-ask-brief-error')).toBeTruthy();
     expect(api.calls.some((c) => c.path.endsWith('/ask'))).toBe(false);
     fireEvent.change(brief, { target: { value: 'Two menus from English to Twi, about one page each.' } });
     fireEvent.change(screen.getByTestId('work-ask-budget'), { target: { value: 'fifty' } });

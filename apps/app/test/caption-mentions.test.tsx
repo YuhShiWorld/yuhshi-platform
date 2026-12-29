@@ -23,11 +23,13 @@ describe('@mentions in a video', () => {
     fireEvent.change(box, { target: { value: 'Morning with @lin.wei and @kofi.b' } });
     expect((await screen.findByTestId('text-yarn-words-error', undefined, SCREEN)).textContent?.replace(/[\u2068\u2069]/g, '')).toBe('You can mention @lin.wei only if one of you keeps up with the other.');
     fireEvent.click(screen.getByTestId('create-text-next'));
-    expect(await screen.findByTestId('create-text-next-needs')).toBeTruthy();
+    // Still there, and the box is where the person is taken.
+    expect(screen.getByTestId('create-text-next')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(box));
     // Names that find nobody, or people you keep up with, are fine.
     fireEvent.change(box, { target: { value: 'Morning with @kofi.b and @nobody.here' } });
     await waitFor(() => expect(screen.queryByText(/only if one of you keeps up/)).toBeNull(), SCREEN);
-    expect(screen.queryByTestId('create-text-next-needs')).toBeNull();
+    expect(screen.queryByTestId('text-yarn-words-error')).toBeNull();
   });
 
   it('a mention in a video opens that video, and says it was in a video', { timeout: 30000 }, async () => {

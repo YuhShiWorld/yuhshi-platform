@@ -53,7 +53,7 @@ function NeedingButton({ needs, onPress, ...rest }: Omit<ButtonProps, 'needs'> &
   const stops = unmet.filter((n) => (n.level ?? 'error') === 'error' || (n.level === 'attention' && !seen.includes(n.words)));
   // Errors speak once someone has tried; what they can't see for themselves is said straight away.
   const shown = unmet.filter((n) => tried || (n.level ?? 'error') !== 'error');
-  const marks = JSON.stringify(tried ? unmet.filter((n) => (n.level ?? 'error') === 'error').map((n) => [n.field, n.words]) : []);
+  const marks = JSON.stringify(tried ? unmet.filter((n) => (n.level ?? 'error') === 'error').map((n) => [n.field, n.short ?? n.words]) : []);
   useEffect(() => {
     markNeeds(owner, (JSON.parse(marks) as [string | undefined, string][]).map(([field, words]) => ({ ok: false, words, ...(field ? { field } : {}) })));
   }, [owner, marks]);

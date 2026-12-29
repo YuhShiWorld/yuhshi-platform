@@ -12,7 +12,7 @@ import { AccountField, Banner, Button, Choice, Text, TextField, Waiting } from '
 import { useApp } from '../context';
 import { Padded, Page } from '../components/Chrome';
 import type { SignedInData } from './SignIn';
-import { needOnline } from '../needs';
+import { need, needOnline } from '../needs';
 
 type Way = 'other-device' | 'code' | 'passport-friends' | 'email-and-phone-codes' | 'id-check';
 interface Wait { id: string; secret: string; method: Way; readyAt?: string | null; emailCodeId?: string; phoneCodeId?: string }
@@ -67,7 +67,6 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
   }
 
   async function start() {
-    if (!who.trim()) return setError(w.t('device.whoMissing'));
     setBusy('start');
     setError(undefined);
     const r = await session.api.post<{ id: string; secret: string; readyAt?: string; url?: string | null; emailCodeId?: string; phoneCodeId?: string }>('/v1/recover/start', { identifier: who, method: way, ...(country ? { country } : {}) });
@@ -184,7 +183,7 @@ export function Recover({ shared, onSignedIn, onOtherDevice }: { shared: boolean
           <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('code.continue')} loading={busy === 'code'} onPress={() => void withCode()} testID="recover-code-go" />
         </>
       ) : way !== 'other-device' ? (
-        <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('recover.start')} loading={busy === 'start'} onPress={() => void start()} testID="recover-start" />
+        <Button needs={[needOnline(w, offline ? 'offline' : 'online'), need(!!who.trim(), w.t('device.whoMissing'), 'recover-who', w.t('password.who'))]} fullWidth label={w.t('recover.start')} loading={busy === 'start'} onPress={() => void start()} testID="recover-start" />
       ) : null}
       <Text variant="body.secondary" tone="secondary">{w.t('recover.after')}</Text>
     </>,

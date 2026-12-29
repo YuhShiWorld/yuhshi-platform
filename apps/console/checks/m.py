@@ -94,7 +94,8 @@ with sync_playwright() as p:
                 page.get_by_text('Everything is read.' if state == 'meetings-empty' else 'Nothing wrong').first.wait_for()
                 if state == 'meetings-report':
                     page.get_by_role('button', name='Report…').click()
-                    page.get_by_role('button', name='Send the report').wait_for()
+                    page.get_by_role('button', name='Send the report').click()
+                    page.get_by_role('alert').get_by_text('Choose who it is about.').wait_for()
             elif state.startswith('maintenance'):
                 page.get_by_role('tab', name='Maintenance').click()
                 page.get_by_text('What was done').wait_for()

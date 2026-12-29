@@ -13,9 +13,11 @@ import { Text } from './Text';
  */
 export function Needs({ needs, seen, onSeen, loud, testID }: { needs: readonly Need[]; seen: readonly string[]; onSeen: (words: string[]) => void; loud: boolean; testID?: string }) {
   const { colors, needWords } = useTheme();
-  if (!needs.length) return null;
+  // One box says it itself, and the person is already there: no list for one thing.
+  if (!needs.length || (needs.length === 1 && needs[0]!.field && (needs[0]!.level ?? 'error') === 'error')) return null;
   const all = byLevel(needs.map((n) => ({ ...n, id: n.words, level: n.level ?? 'error', fix: '' })));
   const levels = (['error', 'attention', 'warning'] as const).filter((l) => all.some((n) => n.level === l));
+  const boxes = all.filter((n) => n.level === 'error' && n.field);
   const look = { error: { ...colors.state.error, icon: 'failed' as const }, attention: { ...colors.state.warning, icon: 'show' as const }, warning: { ...colors.state.info, icon: 'idea' as const } };
   return (
     <View style={{ width: '100%', gap: space.sm }} accessibilityLiveRegion={loud ? 'assertive' : 'polite'} testID={testID}>
@@ -25,16 +27,22 @@ export function Needs({ needs, seen, onSeen, loud, testID }: { needs: readonly N
             <Icon name={look[level].icon} size={20} color={look[level].text} />
             <View style={{ flex: 1, minWidth: 0 }}><Text variant="label.control" color={look[level].text}>{needWords?.[level] ?? { error: 'Put this right', attention: 'Look at this first', warning: 'Good to know' }[level]}</Text></View>
           </View>
-          {all.filter((n) => n.level === level).map((n) =>
+          {level === 'error' && boxes.length ? (
+            // Each box says for itself what to do; here only its name, one tap away.
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md }}>
+              {boxes.map((n) => (
+                <Pressable key={n.id} accessibilityRole="link" accessibilityLabel={n.words} accessibilityHint={needWords?.go ?? 'Goes to the box'} onPress={() => goToField(n.field!)} style={{ minHeight: touchTarget.min, maxWidth: '100%', justifyContent: 'center' }} testID={testID ? `${testID}-to-${n.field}` : undefined}>
+                  <Text variant="body.secondary" color={colors.brand.text} style={{ textDecorationLine: 'underline' }}>{n.label ?? n.words}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+          {all.filter((n) => n.level === level && !(level === 'error' && n.field)).map((n) =>
             level === 'attention' ? (
               <View key={n.id}>
                 <Text variant="body.secondary">{n.words}</Text>
                 <Check flush label={needWords?.seen ?? 'I’ve seen this, go on'} checked={seen.includes(n.words)} onChange={(on) => onSeen(on ? [...seen, n.words] : seen.filter((x) => x !== n.words))} testID={testID ? `${testID}-seen` : undefined} />
               </View>
-            ) : n.field && level === 'error' ? (
-              <Pressable key={n.id} accessibilityRole="link" accessibilityLabel={n.words} accessibilityHint={needWords?.go ?? 'Goes to the box'} onPress={() => goToField(n.field!)} style={{ minHeight: touchTarget.min, justifyContent: 'center' }} testID={testID ? `${testID}-to-${n.field}` : undefined}>
-                <Text variant="body.secondary" color={colors.brand.text} style={{ textDecorationLine: 'underline' }}>{n.words}</Text>
-              </Pressable>
             ) : (
               <Text key={n.id} variant="body.secondary">{n.words}</Text>
             ),

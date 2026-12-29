@@ -3173,7 +3173,7 @@ function SetEnd({ nav, set, busy, offline, others, place, onAgain, onCountry, on
       {offline ? null : <AdSlot nav={nav} place="end" />}
       <View style={{ gap: space.md }}>
         <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('video.again')} loading={busy} onPress={onAgain} testID="video-again" />
-        <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={offline || busy} onPress={onDifferent} testID="video-different" />
+        <Button fullWidth variant="secondary" label={w.t('video.different')} disabled={busy} needs={[needOnline(w, offline ? 'offline' : 'online')]} onPress={onDifferent} testID="video-different" />
         <Button fullWidth variant="secondary" label={w.t('video.startYuhshi')} onPress={onYuhshi} testID="video-start-yuhshi" />
       </View>
       <View style={{ borderRadius: parts.card.radius, backgroundColor: cinema.glassSolid, padding: space.lg, gap: space.sm }}>

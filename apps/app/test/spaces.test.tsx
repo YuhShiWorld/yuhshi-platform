@@ -41,7 +41,7 @@ describe('YuhSpace', () => {
     expect((await screen.findByTestId('space-members-only')).textContent).toContain('Join to see');
     fireEvent.click(screen.getByTestId('space-join'));
     fireEvent.click(await screen.findByTestId('space-join-yes'));
-    expect(await screen.findByTestId('space-join-yes-needs')).toBeTruthy();
+    expect(await screen.findByText('Tick the box to go on.')).toBeTruthy();
     fireEvent.click(screen.getByTestId('space-agree'));
     fireEvent.click(screen.getByTestId('space-join-yes'));
     expect((await screen.findByTestId('space-note')).textContent).toBe('Welcome to Accra Weavers.');
