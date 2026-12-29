@@ -108,6 +108,23 @@ export function plainDigits(text: string): string {
     .replace(/[٫,]/g, '.');
 }
 
+export const licensing = marketRegister.licensing;
+export type LicenceKind = 'personal' | 'commercial' | 'extended' | 'own';
+export type LicencePlace = 'one' | 'several' | 'all';
+export type LicenceTime = keyof typeof marketRegister.licensing.own.times;
+export const LICENCE_KINDS: readonly LicenceKind[] = ['personal', 'commercial', 'extended', 'own'];
+/** Which licence a use needs (registers/market.v1.json licensing.uses). */
+export const licenceFor = (use: string): LicenceKind | null => (marketRegister.licensing.uses.find((u) => u.id === use)?.needs as LicenceKind | undefined) ?? null;
+/** Whether a category is sold by licence at all, so people can ask its maker for one of its own. */
+export const canLicense = (categoryId: string): boolean => waysFor(categoryId).some((w) => orderKindOf(w) === 'licence');
+/** "YL-7KQ4-M2XD", as it is written; what someone typed comes in any case, with or without its lines. */
+export function licenceNumber(typed: string): string | null {
+  const N = marketRegister.licensing.number;
+  const t = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const code = t.startsWith(N.prefix) ? t.slice(N.prefix.length) : t;
+  return new RegExp(`^[A-Z0-9]{${N.letters}}$`).test(code) ? `${N.prefix}-${code.slice(0, 4)}-${code.slice(4)}` : null;
+}
+
 /** What the one checkout is asked for: the item and the way it is bought, `lst_…:commercial`. */
 export const saleId = (listingId: string, way: SaleWay): string => `${listingId}:${way}`;
 export function readSaleId(id: string): { listingId: string; way: SaleWay } | null {

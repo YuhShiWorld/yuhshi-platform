@@ -15,6 +15,7 @@ import { safety } from '@yuhshi/registers';
 import { parts, radius, space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, KeyboardScroll, Row, Skeleton, Text, useInputKind, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { askForLicence } from '../licences';
 import { useShopWords } from './ShopWords';
 import { languageLabel } from '../lists';
 import { buy } from '../pay';
@@ -42,7 +43,7 @@ export function useMediaHeaders(): Record<string, string> | undefined {
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
 /** `nav` is left out where a list opens an item (`Lists.tsx`): everything works but the way to the library. */
-export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | null; nav?: Navigate; onClose: () => void; onChanged?: () => void }) {
+export function MarketItemSheet({ id, nav, want, onClose, onChanged }: { id: string | null; nav?: Navigate; /** Opened for one use (Licensing): that licence is chosen already. */ want?: string; onClose: () => void; onChanged?: () => void }) {
   const { w, session, platform, snap } = useApp();
   const say = useSay();
   const headers = useMediaHeaders();
@@ -73,9 +74,9 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
     setPage(0);
     setPanel(null);
     setReason(null);
-    setWay(null);
+    setWay(want ?? null);
     void load();
-  }, [load]);
+  }, [load, want]);
 
   const words = useShopWords(item && !item.mine ? `/v1/market/items/${item.id}` : null, item?.about ?? '');
   const get = async () => {
@@ -89,7 +90,11 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
       onChanged?.();
     }
   };
-  const chosen = item?.ways.find((x) => x.way === way) ?? item?.ways[0] ?? null;
+  // Someone who has a licence can still buy a wider one.
+  const LADDER = ['personal', 'commercial', 'extended'];
+  const widest = Math.max(-1, ...(item?.held ?? []).map((x) => LADDER.indexOf(x)));
+  const ways = !item?.has ? (item?.ways ?? []) : item.mine || widest < 0 ? [] : item.ways.filter((x) => LADDER.indexOf(x.way) > widest);
+  const chosen = ways.find((x) => x.way === way) ?? ways[0] ?? null;
   const pay = async () => {
     if (!chosen) return;
     const how = await buy({ kind: 'listing', id: chosen.saleId });
@@ -171,16 +176,18 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
             {nav ? <ShopButton userId={item.seller.userId} nav={nav} onOpen={onClose} /> : null}
             {item.mine && nav ? <BringButton kind="listing" id={item.id} title={item.title} onBefore={onClose} /> : null}
           </View>
-          {item.has || item.mine ? !nav ? null : (
+          {(item.has || item.mine) && nav ? (
             <Button fullWidth icon={item.mine ? 'edit' : 'download'} label={w.t(item.mine ? 'market.openSelling' : 'market.openLibrary')} onPress={() => { onClose(); nav.open(item.mine ? 'discover.market-selling' : 'discover.market-library'); }} testID="market-open-yours" />
-          ) : item.free ? (
+          ) : null}
+          {(item.has || item.mine) && !ways.length ? null : item.free ? (
             <Button fullWidth icon="add" label={w.t('market.getFree')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void get()} testID="market-get" />
           ) : (
             <View style={{ gap: space.sm }} testID="market-ways">
-              {item.ways.length > 1 ? (
-                <Choice order={{ fixed: 'scale' }} layout="list" flush label={w.t('market.chooseWay')} value={chosen?.way ?? null} onChange={(v) => setWay(v)} options={item.ways.map((x) => ({ value: x.way as string, label: w.t('market.wayPrice', { way: w.t(`market.way.${x.way}` as WordKey), price: priceOf(x) }), hint: w.t(`market.wayHint.${x.way}` as WordKey) }))} testID="market-way" />
+              {item.has ? <Text variant="heading.card" accessibilityRole="header">{w.t('market.lic.wider')}</Text> : null}
+              {ways.length > 1 ? (
+                <Choice order={{ fixed: 'scale' }} layout="list" flush label={w.t('market.chooseWay')} value={chosen?.way ?? null} onChange={(v) => setWay(v)} options={ways.map((x) => ({ value: x.way as string, label: w.t('market.wayPrice', { way: w.t(`market.way.${x.way}` as WordKey), price: priceOf(x) }), hint: w.t(`market.wayHint.${x.way}` as WordKey) }))} testID="market-way" />
               ) : (
-                item.ways.map((x) => (
+                ways.map((x) => (
                   <View key={x.way} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm }} testID={`market-way-${x.way}`}>
                     {/* A long price in large text goes under the words instead of squeezing them. */}
                     <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 160 }}>
@@ -202,6 +209,7 @@ export function MarketItemSheet({ id, nav, onClose, onChanged }: { id: string | 
               )}
             </View>
           )}
+          {item.asks && nav ? <Row flush icon="add" title={w.t('market.lic.askTitle')} detail={w.t('market.lic.askRow')} onPress={() => { onClose(); askForLicence(nav, item.id); }} testID="market-ask-licence" /> : null}
           {item.about ? <Text variant="body.primary" {...({ dir: 'auto' } as object)} testID="market-about">{isolate(words.say(item.id, 'about', item.about))}</Text> : null}
           {words.line(item.id)}
           {words.sheet(() => item.about ?? '')}

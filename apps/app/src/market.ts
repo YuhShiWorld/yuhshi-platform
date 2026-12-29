@@ -22,7 +22,7 @@ export type MarketItem = MarketCard & {
   ways: { way: SaleWay; amount: number; saleId: string }[]; pictures: MarketPicture[];
   clip: { kind: 'audio' | 'video'; seconds: number; width: number | null; height: number | null } | null;
   files: { count: number; bytes: number; types: string[] }; updates: { version: number; note: string; at: string }[];
-  mine: boolean; has: boolean; clean: boolean; saved: string[];
+  mine: boolean; has: boolean; /** The ways they have it, and whether its maker takes requests for a licence of its own. */ held?: string[]; asks?: boolean; clean: boolean; saved: string[];
 };
 export type LibraryItem = MarketCard & { way: string; gotAt: string; until: string | null; orderId: string | null; files: { id: string; name: string; bytes: number; ext: string; check?: FileCheck }[]; whatsNew: { note: string; at: string } | null };
 export type OrderView = {

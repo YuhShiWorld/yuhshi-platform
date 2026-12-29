@@ -111,6 +111,7 @@ export function MarketHome({ nav }: { nav: Navigate }) {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 <Button size="sm" icon="add" label={w.t('market.sell')} onPress={() => nav.open('discover.market-selling')} testID="market-sell" />
                 <Button size="sm" variant="secondary" icon="download" label={w.t('market.library')} onPress={() => nav.open('discover.market-library')} testID="market-library" />
+                <Button size="sm" variant="secondary" icon="pay-receipt" label={w.t('market.lic.open')} onPress={() => nav.open('discover.market-licensing')} testID="market-licensing" />
               </View>
             )}
             <ChipTabs label={w.t('market.tabs')} value={tab} onChange={choose} wrap={wrap} tabs={(M.tabs as readonly Group[]).map((t) => ({ value: t as string, label: t === 'all' ? w.t('market.all') : groupName(w, t) }))} testID="market-tab" />

@@ -17,11 +17,12 @@ import { languageByCode, reportReason, safety } from '@yuhshi/registers';
 import { findMatches } from '@yuhshi/registers/find';
 import { codeLength, isCode, newCode } from '@yuhshi/registers/links';
 import { media } from '@yuhshi/registers/media';
-import { bandOf, elsewhereFor, fileTypesFor, fromPrice, keptOf, market as M, marketCategories, marketCategory, orderKindOf, priceProblem, pricesIn, saleId, SALE_WAYS, type Prices, type SaleWay } from '@yuhshi/registers/market';
+import { bandOf, canLicense, elsewhereFor, fileTypesFor, fromPrice, keptOf, market as M, marketCategories, marketCategory, orderKindOf, priceProblem, pricesIn, saleId, SALE_WAYS, type Prices, type SaleWay } from '@yuhshi/registers/market';
 import { cleanRebuild, decode, encodeWebp, sizeFor } from '@yuhshi/scan';
 import { requireSession } from '../auth';
 import { putPath, serveStored } from '../large-files';
 import { anyHarmful, approvalStop, checksOf, HARMFUL_WORDS } from '../market/file-check';
+import { makeLicence, onlyRuns, soundKey } from '../market/licences';
 import { mimeOf, readItemFile, safeName } from '../market/item-files';
 import { markPicture } from '../market/mark';
 import { answerProblem, appealProblem, decideProblem, orderById, orderView, placePaidOrder, receive, reportProblem, sellerFull, type Moved, type Order } from '../market/orders';
@@ -49,7 +50,7 @@ type Live = { category: string; title: string; about: string; languages: string[
 type Listing = {
   id: string; owner_id: string; code: string; category: string; title: string; about: string; languages: string[]; offline: boolean; prices: Prices; sample: string | null;
   pictures: string[]; files: string[]; clip: string | null; culture: 'mine' | 'advisor' | null; culture_checked_by: string | null; whats_new: string | null; state: State; decline_reason: string | null;
-  live: Live | null; version: number; paused_at: string | Date | null; taken_down_at: string | Date | null; created_at: string | Date; listed_at: string | Date | null; updated_at: string | Date;
+  live: Live | null; takes_asks: boolean; only_licence: string | null; version: number; paused_at: string | Date | null; taken_down_at: string | Date | null; created_at: string | Date; listed_at: string | Date | null; updated_at: string | Date;
 };
 type FileRow = { id: string; listing_id: string; name: string; ext: string; bytes: string | number; storage_key: string; role: 'item' | 'clip' };
 type Preview = { id: string; listing_id: string; kind: 'picture' | 'audio' | 'video'; status: string; reason: string | null; storage_key: string | null; sizes: string | null; type: string; width: number | null; height: number | null; seconds: number | null };
@@ -101,6 +102,7 @@ export async function fulfilSale(ctx: AppContext, s: { userId: string; listingId
        ON CONFLICT (user_id, listing_id, way) DO UPDATE SET order_id = EXCLUDED.order_id, until = EXCLUDED.until, ended_at = NULL`,
       [s.userId, l.id, s.way, order.id, now.toISOString(), s.until?.toISOString() ?? null],
     );
+    if (orderKindOf(s.way) === 'licence') await makeLicence(tx, now, { listingId: l.id, holderId: s.userId, kind: s.way as 'personal' | 'commercial' | 'extended', way: s.way, order });
     return order;
   });
 }
@@ -292,6 +294,8 @@ export function marketModule(ctx: AppContext) {
       // Their own item shows the price they set; everyone else sees the price where they live.
       const prices = l.owner_id === m.id ? v.prices : pricesIn(v.prices, bandOf(m.country));
       const has = await hasItem(ctx.db, m.id, l.id, ctx.now());
+      const held = (await ctx.db.query<{ way: string }>('SELECT way FROM market_owned WHERE user_id = $1 AND listing_id = $2 AND ended_at IS NULL AND (until IS NULL OR until > $3)', [m.id, l.id, ctx.now().toISOString()])).map((r) => (r.way.startsWith('own:') ? 'own' : r.way));
+      const takesAsks = l.owner_id !== m.id && l.takes_asks && canLicense(v.category);
       const changes = await ctx.db.query<{ version: number; note: string | null; at: string | Date }>('SELECT version, note, at FROM market_changes WHERE listing_id = $1 AND note IS NOT NULL ORDER BY version DESC LIMIT 5', [l.id]);
       const lists = await ctx.db.query<{ id: string; kind: string }>('SELECT s.id, s.kind FROM market_list_items i JOIN saved_lists s ON s.id = i.list_id WHERE s.owner_id = $1 AND s.deleted_at IS NULL AND i.listing_id = $2', [m.id, l.id]);
       const onSale = Boolean((await ctx.db.query(`SELECT 1 FROM market_listings l WHERE l.id = $1 AND ${SHOWN}`, [l.id])).length);
@@ -306,6 +310,8 @@ export function marketModule(ctx: AppContext) {
           clip: clip ? { kind: clip.kind, seconds: clip.seconds, width: clip.width, height: clip.height } : null,
           files: { count: files.length, bytes: files.reduce((n, f) => n + Number(f.bytes), 0), types: [...new Set(files.map((f) => f.ext))].sort() },
           updates: changes.map((c) => ({ version: c.version, note: c.note, at: iso(c.at) })),
+          // The ways they already have, so a wider licence can still be bought; and whether its maker takes requests.
+          held, asks: takesAsks,
           mine: l.owner_id === m.id, has, clean: has || l.owner_id === m.id || Boolean(v.prices.free), saved: lists.map((x) => (x.kind === 'own' ? x.id : x.kind)),
         },
       });
@@ -413,7 +419,7 @@ export function marketModule(ctx: AppContext) {
         ok: true,
         items: rows.map((r, i) => {
           const n = notes.find((x) => x.listing_id === r.id);
-          return { ...list[i]!, way: r.way, gotAt: iso(r.got), until: iso(r.until), orderId: r.order_id, version: r.version, files: r.live!.files.map((id) => files.find((f) => f.id === id)).filter((f): f is FileRow => !!f).map((f) => ({ id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext, check: checkOf(f.storage_key) })), whatsNew: n && new Date(n.at) > new Date(r.got) ? { note: n.note, at: iso(n.at) } : null };
+          return { ...list[i]!, way: r.way.startsWith('own:') ? 'own' : r.way, gotAt: iso(r.got), until: iso(r.until), orderId: r.order_id, version: r.version, files: r.live!.files.map((id) => files.find((f) => f.id === id)).filter((f): f is FileRow => !!f).map((f) => ({ id: f.id, name: f.name, bytes: Number(f.bytes), ext: f.ext, check: checkOf(f.storage_key) })), whatsNew: n && new Date(n.at) > new Date(r.got) ? { note: n.note, at: iso(n.at) } : null };
         }),
       });
     });
@@ -694,6 +700,7 @@ export function marketModule(ctx: AppContext) {
       const set = String(req.body?.set ?? '');
       const rows = await ctx.db.query<{ n: number; storage_key: string }>('SELECT n, storage_key FROM market_pieces WHERE owner_id = $1 AND set_id = $2 ORDER BY n', [x.m.id, set]);
       if (!rows.length || rows.length !== Number(req.body?.count) || rows.some((r, i) => r.n !== i)) return reply.status(422).send({ ok: false, code: 'invalid', field: 'pieces', message: 'Some parts of the file did not arrive. Sending them again.', have: rows.map((r) => r.n) });
+      const id = newId('file', ctx.now().getTime());
       const dir = await mkdtemp(join(tmpdir(), 'yuhshi-market-'));
       const clear = async () => {
         for (const r of rows) await ctx.files.remove(r.storage_key);
@@ -732,7 +739,8 @@ export function marketModule(ctx: AppContext) {
           let sound = whole && type ? await takeAudioFile(whole, type) : null;
           if (!sound?.ok && preview === 'audio') sound = await takeAudioFile(clip.clean, 'audio/mp4');
           const print = sound?.ok ? sound.print : preview === 'video' ? await intake(clip.clean, clip.type as VideoType).then((v) => (v.ok ? v.print : null)) : null;
-          const match = matchWords(await checkSound(ctx.db, ctx.now(), `market:${x.l.id}`, x.m.id, print), 'sound');
+          // Kept for each file, so a licence for the item clears the song in its (../market/licences.ts).
+          const match = matchWords(await checkSound(ctx.db, ctx.now(), soundKey(x.l.id, id), x.m.id, print), 'sound');
           if (match) {
             await clear();
             return fail(reply, 'invalid', match, { field: 'data' });
@@ -741,7 +749,6 @@ export function marketModule(ctx: AppContext) {
           await clear();
           return fail(reply, 'invalid', 'Choose a sound or a video for the clip.', { field: 'data' });
         }
-        const id = newId('file', ctx.now().getTime());
         const key = `market/${x.l.id}/files/${id}`;
         await putPath(ctx.files, key, path, mimeOf(kind.ext));
         await clear();
@@ -792,6 +799,8 @@ export function marketModule(ctx: AppContext) {
     app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/market/listings/:id/pause', async (req, reply) => {
       const x = await own(req, reply);
       if (!x) return reply;
+      // Someone is the only one who may have it, for as long as their licence runs.
+      if (req.body?.on === false && (await onlyRuns(ctx.db, x.l.id, ctx.now()))) return fail(reply, 'conflict', 'Someone has the only licence for this item. You can put it back on sale when it ends.', { field: 'only' });
       await ctx.db.query('UPDATE market_listings SET paused_at = $2 WHERE id = $1', [x.l.id, req.body?.on === false ? null : ctx.now().toISOString()]);
       return sendMine(reply, x.l.id);
     });

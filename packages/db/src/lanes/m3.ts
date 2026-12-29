@@ -652,4 +652,56 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX first_messages_to ON first_messages (to_id);
     `,
   },
+  {
+    // Licences with a number, and requests for one of its own (registers/market.v1.json licensing; owner, 2026-12-29).
+    id: 'm3_013_licensing',
+    sql: `
+      -- Its maker takes requests; and the licence whose holder is the only one, while it runs.
+      ALTER TABLE market_listings ADD COLUMN takes_asks boolean NOT NULL DEFAULT false;
+      ALTER TABLE market_listings ADD COLUMN only_licence text;
+      CREATE TABLE market_licences (
+        id          text        PRIMARY KEY,
+        number      text        NOT NULL UNIQUE,
+        listing_id  text        NOT NULL REFERENCES market_listings (id),
+        holder_id   text        NOT NULL REFERENCES users (id),
+        kind        text        NOT NULL CHECK (kind IN ('personal', 'commercial', 'extended', 'own')),
+        -- The row of market_owned that says whether it still runs.
+        way         text        NOT NULL,
+        order_id    text        NOT NULL UNIQUE,
+        terms       text,
+        what        text,
+        place       text,
+        length      text,
+        only_one    boolean     NOT NULL DEFAULT false,
+        videos      boolean     NOT NULL DEFAULT false,
+        shown       boolean     NOT NULL DEFAULT false,
+        named       boolean     NOT NULL DEFAULT false,
+        at          timestamptz NOT NULL,
+        until       timestamptz
+      );
+      CREATE INDEX market_licences_holder ON market_licences (holder_id, at);
+      CREATE INDEX market_licences_listing ON market_licences (listing_id);
+      CREATE TABLE market_licence_asks (
+        id          text        PRIMARY KEY,
+        listing_id  text        NOT NULL REFERENCES market_listings (id),
+        asker_id    text        NOT NULL REFERENCES users (id),
+        maker_id    text        NOT NULL REFERENCES users (id),
+        what        text        NOT NULL,
+        place       text        NOT NULL,
+        length      text        NOT NULL,
+        only_one    boolean     NOT NULL,
+        videos      boolean     NOT NULL,
+        state       text        NOT NULL DEFAULT 'asked' CHECK (state IN ('asked', 'priced', 'paid', 'closed')),
+        closed_why  text,
+        price       integer,
+        good_until  timestamptz,
+        licence_id  text,
+        created_at  timestamptz NOT NULL,
+        moved_at    timestamptz NOT NULL
+      );
+      CREATE INDEX market_licence_asks_asker ON market_licence_asks (asker_id, moved_at);
+      CREATE INDEX market_licence_asks_maker ON market_licence_asks (maker_id, moved_at);
+      CREATE UNIQUE INDEX market_licence_asks_open ON market_licence_asks (listing_id, asker_id) WHERE state IN ('asked', 'priced');
+    `,
+  },
 ];

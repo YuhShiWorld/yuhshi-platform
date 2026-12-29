@@ -111,6 +111,8 @@ const OPEN = `
   UNION ALL SELECT 'renew-fix', kind || ':' || item_id, NULL, '{}', coalesce(tried_at, told_at, ends_at) FROM pay_renewals WHERE user_id = $1 AND problem IS NOT NULL AND ends_at > $2
   UNION ALL SELECT 'survey-finish', id, NULL, '{}', started_at FROM survey_takes WHERE user_id = $1 AND state = 'started' AND until > $2
   UNION ALL SELECT 'survey-open', id, NULL, '{}', decided_at FROM surveys WHERE maker_id = $1 AND state = 'ready'
+  UNION ALL SELECT 'licence-asked', id, asker_id, '{}', moved_at FROM market_licence_asks WHERE maker_id = $1 AND state = 'asked'
+  UNION ALL SELECT 'licence-priced', id, maker_id, '{}', moved_at FROM market_licence_asks WHERE asker_id = $1 AND state = 'priced' AND good_until > $2
   UNION ALL SELECT 'work-asked', id, buyer_id, '{}', moved_at FROM work_jobs WHERE seller_id = $1 AND state = 'asked'
   UNION ALL SELECT 'work-quoted', id, seller_id, '{}', moved_at FROM work_jobs WHERE buyer_id = $1 AND state = 'quoted' AND quote_until > $2
   UNION ALL SELECT CASE WHEN j.seller_id = $1 THEN 'work-stop' WHEN o.step = 'delivered' THEN 'work-check' ELSE 'work-date' END, j.id, CASE WHEN j.seller_id = $1 THEN j.buyer_id ELSE j.seller_id END, '{}', max(j.moved_at) FROM work_stages s JOIN work_jobs j ON j.id = s.job_id JOIN market_orders o ON o.id = s.order_id

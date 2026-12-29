@@ -24,6 +24,7 @@
   "yuhlessons": "home",
   "courses": "home",
   "yuhmarket": "home",
+  "licensing": "yuhmarket",
   "yuhwork": "home",
   "yuhstore": "home",
   "yuhdev": "home",
@@ -133,6 +134,9 @@
   },
   "courses": {
    "en": "YuhShi Course"
+  },
+  "licensing": {
+   "en": "Licensing"
   },
   "yuhmarket": {
    "en": "YuhMarket"

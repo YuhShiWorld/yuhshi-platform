@@ -717,6 +717,10 @@
   {
    "id": "live-elsewhere",
    "rule": "Also live on (registers/live-elsewhere.v1.json): only a Public YuhPub goes out elsewhere, and only to places the host ticked for that live. The outside picture is /live-out alone, which draws nobody the room's note doesn't name: the host, and people on screen after their own yes. Never the chat, viewers or numbers. A YuhPub is ended only through endPub, so every copy stops with it; for safety at once, without the closing. Stream addresses pass publicHost; keys are sealed, never sent back, and go with the live."
+  },
+  {
+   "id": "licences",
+   "rule": "Licences (registers/market.v1.json licensing): Every licence bought has a number and says in plain words what it allows. Its proof page is off until its holder turns it on, never in search, and off, ended and not real read the same. A licence of its own is asked for without contact details, priced by its maker and exists only once paid in the one checkout. Being the only one happens only when paid, and people who already have a licence keep it. No counts, countdowns or reminders. A licence clears a song only from the person who registered it, and only for its holder."
   }
  ]
 }

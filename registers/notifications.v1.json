@@ -303,6 +303,11 @@
    "what": "something new in your YuhWork: someone asks for a quote, a quote, words, a delivery, changes, a late date or a stop"
   },
   {
+   "id": "licence-moved",
+   "default": true,
+   "what": "a request for a licence of its own moved on: someone asks for one of your items, a price for you, bought, or not this time"
+  },
+  {
    "id": "feedback-moved",
    "default": true,
    "what": "Your YuhFeedback moved on (being looked at, planned, built or not planned), or a thank-you when your idea shipped (B26)"

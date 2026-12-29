@@ -101,6 +101,7 @@ export const plans: Record<string, Plan> = {
   feature_switches: none('Which features are open where.'), feature_switch_asks: none('Staff steps.', ['asked_by']), feature_switch_steps: none('Staff steps.', ['by_id']),
 
   // Money
+  market_licences: del('holder_id'), market_licence_asks: del(['asker_id', 'maker_id']),
   market_orders: money(['buyer_id', 'seller_id'], 'created_at', { others: ['decided_by'] }), market_order_steps: none('Goes with its order.', ['by_who']),
   pay_orders: money(['user_id', 'seller_id'], 'created_at'), pay_bundles: money('user_id', 'created_at'), pay_ledger: none('Goes with its order.'), pay_seller_credits: money('user_id', 'at'), pay_plans: del('user_id'), pay_owned: del('user_id'), pay_family: del(['owner_id', 'member_id']), pay_carts: del('user_id'), pay_cart_items: del('user_id'),
   pay_ways: del('user_id'), pay_renewals: del('user_id'), pay_payees: del('user_id'), pay_payee_tries: del('user_id', { notGiven: 'Only how often payout details were tried today.' }),

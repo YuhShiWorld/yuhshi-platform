@@ -782,6 +782,11 @@
    "reason": "scale"
   },
   {
+   "id": "licence-place",
+   "where": "app: screens/Licensing.tsx",
+   "reason": "scale"
+  },
+  {
    "id": "pay-ways",
    "where": "app: components/Checkout.tsx",
    "reason": "dates"
