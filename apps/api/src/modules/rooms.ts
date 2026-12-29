@@ -7,7 +7,7 @@ import { now as NOW } from '@yuhshi/registers/now';
 import { aboutOf, calls as CALLS, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
-import { inRoom, mutualsOf, stopRoomRinging } from './calls-shared';
+import { inRoom, isRecording, isShared, moveAs, movedAs, mutualsOf, stopRoomRinging } from './calls-shared';
 import { awardCallMinutes } from './points';
 import { clearBetween } from './notifications';
 import { currentCall, goVideoToday } from './now';
@@ -26,8 +26,8 @@ const PAID = new Set(['plus', 'pro', 'max', 'fam', 'life', 'team', 'business', '
 const iso = (d: string | Date | null) => (d ? new Date(d).toISOString() : null);
 
 type Room = { id: string; host_id: string; started_at: string | Date; ended_at: string | Date | null; ended_by: string | null; end_reason: string | null; wrap_at: string | Date | null };
-type Seat = { user_id: string; state: 'ringing' | 'in' | 'declined' | 'no-answer' | 'left' | 'removed'; invited_at: string | Date; joined_at: string | Date | null; left_at: string | Date | null; on_break: boolean };
-type Member = { id: string; plan: string; age_checked_at: string | Date | null };
+type Seat = { user_id: string; state: 'ringing' | 'in' | 'declined' | 'no-answer' | 'left' | 'removed'; invited_at: string | Date; joined_at: string | Date | null; left_at: string | Date | null; on_break: boolean; session: string | null };
+type Member = { id: string; session: string; plan: string; age_checked_at: string | Date | null };
 
 const b64url = (b: Buffer | string) => Buffer.from(b).toString('base64url');
 
@@ -65,8 +65,11 @@ export async function tellRoomServer(ctx: AppContext, method: 'RemoveParticipant
 }
 
 async function seats(db: Db, roomId: string): Promise<Seat[]> {
-  return db.query<Seat>('SELECT user_id, state, invited_at, joined_at, left_at, on_break FROM go_room_people WHERE room_id = $1 ORDER BY invited_at, user_id', [roomId]);
+  return db.query<Seat>('SELECT user_id, state, invited_at, joined_at, left_at, on_break, session FROM go_room_people WHERE room_id = $1 ORDER BY invited_at, user_id', [roomId]);
 }
+
+/** Held by another sign-in of the same person: the call went on there, and this device has nothing to do with it. */
+const movedAway = (s: Seat | undefined, session: string): boolean => s?.state === 'in' && s.session !== null && s.session !== session;
 
 /** A decline is never told, not even to the host: it rings on to its usual end, then reads as no answer. */
 const seenAs = (s: Seat, now: Date): Seat['state'] => (s.state !== 'declined' ? s.state : now.getTime() - new Date(s.invited_at).getTime() < G.ringSeconds * 1000 ? 'ringing' : 'no-answer');
@@ -108,7 +111,7 @@ async function getRoom(db: Db, id: string): Promise<Room | null> {
 }
 
 /** What each person sees: who is ringing and who is in (the host also sees who didn't answer); never who declined. */
-async function roomView(ctx: AppContext, room: Room, userId: string) {
+async function roomView(ctx: AppContext, room: Room, { id: userId, session }: Pick<Member, 'id' | 'session'>) {
   const all = await seats(ctx.db, room.id);
   const youAreHost = room.host_id === userId;
   const shown = all.map((s) => ({ ...s, state: s.user_id === userId ? s.state : seenAs(s, ctx.now()) })).filter((s) => s.state === 'ringing' || s.state === 'in' || (youAreHost && s.state === 'no-answer'));
@@ -122,6 +125,8 @@ async function roomView(ctx: AppContext, room: Room, userId: string) {
     startedAt: iso(room.started_at),
     youAreHost,
     yourState: mine?.state ?? null,
+    // The call went on on another device of this person.
+    movedAway: movedAway(mine, session),
     // YuhCheck counts from when the room really started (the first person to join), each person from their own join.
     answeredAt: firstJoin ? new Date(firstJoin).toISOString() : null,
     youJoinedAt: iso(mine?.joined_at ?? null),
@@ -156,7 +161,8 @@ export function roomsModule(ctx: AppContext) {
     async function who(req: Parameters<typeof requireSession>[2], reply: FastifyReply): Promise<Member | null> {
       const s = await requireSession(ctx.db, ctx.now(), req, reply);
       if (!s) return null;
-      return (await ctx.db.query<Member>('SELECT id, pass_plan AS plan, age_checked_at FROM users WHERE id = $1', [s.userId]))[0] ?? null;
+      const m = (await ctx.db.query<Omit<Member, 'session'>>('SELECT id, pass_plan AS plan, age_checked_at FROM users WHERE id = $1', [s.userId]))[0];
+      return m ? { ...m, session: s.sessionId } : null;
     }
 
     /** The room, if this person was ever rung into it; settled first, so a dead room reads as ended. */
@@ -196,10 +202,10 @@ export function roomsModule(ctx: AppContext) {
       const id = newId('room');
       await ctx.db.transaction(async (tx) => {
         await tx.query('INSERT INTO go_rooms (id, host_id, started_at, about) VALUES ($1, $2, $3, $4)', [id, m.id, t.toISOString(), aboutOf(req.body?.about)]);
-        await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at, joined_at) VALUES ($1, $2, 'in', $3, $3)`, [id, m.id, t.toISOString()]);
+        await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at, joined_at, session) VALUES ($1, $2, 'in', $3, $3, $4)`, [id, m.id, t.toISOString(), m.session]);
         for (const p of free) await tx.query(`INSERT INTO go_room_people (room_id, user_id, state, invited_at) VALUES ($1, $2, 'ringing', $3)`, [id, p, t.toISOString()]);
       });
-      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, id))!, m.id), busy: chosen.filter((c) => !free.includes(c)) });
+      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, id))!, m), busy: chosen.filter((c) => !free.includes(c)) });
     });
 
     app.get<{ Params: { id: string } }>('/v1/go/rooms/:id', async (req, reply) => {
@@ -207,7 +213,7 @@ export function roomsModule(ctx: AppContext) {
       if (!m) return reply;
       const r = await myRoom(req.params.id, m.id, reply);
       if (!r) return reply;
-      return reply.send({ ok: true, room: await roomView(ctx, r.room, m.id) });
+      return reply.send({ ok: true, room: await roomView(ctx, r.room, m) });
     });
 
     // The person rung answers or declines, on their own; nobody is told who declined.
@@ -227,9 +233,11 @@ export function roomsModule(ctx: AppContext) {
         }
         const other = await inRoom(ctx.db, m.id, ctx.now());
         if ((await currentCall(ctx.db, m.id, ctx.now())) || (other && other.roomId !== r.room.id)) return fail(reply, 'conflict', 'You are already on a call.');
-        await ctx.db.query(`UPDATE go_room_people SET state = 'in', joined_at = $3 WHERE room_id = $1 AND user_id = $2`, [r.room.id, m.id, t]);
+        // Once, on the device that was quickest.
+        const joined = await ctx.db.query(`UPDATE go_room_people SET state = 'in', joined_at = $3, session = $4 WHERE room_id = $1 AND user_id = $2 AND state = 'ringing' RETURNING user_id`, [r.room.id, m.id, t, m.session]);
+        if (!joined.length) return fail(reply, 'conflict', 'You are already in this call.');
         await ctx.db.query('DELETE FROM now_queue WHERE user_id = $1', [m.id]);
-        return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, r.room.id))!, m.id) });
+        return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, r.room.id))!, m) });
       });
     }
 
@@ -240,11 +248,40 @@ export function roomsModule(ctx: AppContext) {
       const r = await myRoom(req.params.id, m.id, reply);
       if (!r) return reply;
       if (r.room.ended_at || r.seat.state !== 'in') return fail(reply, 'forbidden', 'You are not in this call.');
+      if (movedAway(r.seat, m.session)) return fail(reply, 'conflict', 'This call goes on on your other device.');
       const s = await roomServer(ctx);
       if (!s) return fail(reply, 'unavailable', 'Group calls are not open yet. Try again soon.');
       const name = (await people(ctx.db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
       const pass = roomPass({ key: s.key, secret: s.secret, identity: m.id, name, room: r.room.id, grants: { roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true }, now: ctx.now(), minutes: G.server.tokenMinutes });
       return reply.send({ ok: true, url: s.url, ...pass });
+    });
+
+    // Go on on another device of the same person: offered from the one that holds the call, taken on another that is
+    // signed in and not shared (registers/calls.v1.json incoming.move). The others see you stay in the room.
+    app.post<{ Params: { id: string }; Body: { on?: unknown; camera?: unknown; mic?: unknown } }>('/v1/go/rooms/:id/move', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const r = await myRoom(req.params.id, m.id, reply);
+      if (!r) return reply;
+      if (r.room.ended_at || r.seat.state !== 'in') return fail(reply, 'conflict', 'This call has ended.');
+      if (movedAway(r.seat, m.session)) return fail(reply, 'conflict', 'This call goes on on your other device.');
+      if (req.body?.on !== false && (await isRecording(ctx.db, 'g-yuhgo', r.room.id))) return fail(reply, 'conflict', 'Stop recording first, then move the call.');
+      const until = req.body?.on === false ? null : new Date(ctx.now().getTime() + CALLS.incoming.move.offerSeconds * 1000).toISOString();
+      await ctx.db.query('UPDATE go_room_people SET move_until = $3, session = $4, move_as = $5 WHERE room_id = $1 AND user_id = $2', [r.room.id, m.id, until, m.session, moveAs(req.body)]);
+      return reply.send({ ok: true, until });
+    });
+    app.post<{ Params: { id: string } }>('/v1/go/rooms/:id/take', async (req, reply) => {
+      const m = await who(req, reply);
+      if (!m) return reply;
+      const r = await myRoom(req.params.id, m.id, reply);
+      if (!r) return reply;
+      if (await isShared(ctx.db, m.session)) return fail(reply, 'forbidden', "A call can't be moved to a shared device.");
+      if (await isRecording(ctx.db, 'g-yuhgo', r.room.id)) return fail(reply, 'conflict', 'This call is being recorded on your other device.');
+      const taken = await ctx.db.query<{ as: string | null }>(`UPDATE go_room_people SET session = $3, move_until = NULL WHERE room_id = $1 AND user_id = $2 AND state = 'in' AND move_until > $4 RETURNING move_as AS as`, [r.room.id, m.id, m.session, ctx.now().toISOString()]);
+      if (!taken.length || r.room.ended_at) return fail(reply, 'conflict', 'This call is no longer waiting for another device.');
+      // The other device's picture and sound stop at once, before this one connects.
+      await tellRoomServer(ctx, 'RemoveParticipant', { room: r.room.id, identity: m.id });
+      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, r.room.id))!, m), as: movedAs(taken[0]!.as) });
     });
 
     // Leave: only you go; the room carries on while 2 or more are in it.
@@ -253,7 +290,8 @@ export function roomsModule(ctx: AppContext) {
       if (!m) return reply;
       const r = await myRoom(req.params.id, m.id, reply);
       if (!r) return reply;
-      await takeOut(ctx, r.room, m.id, 'left');
+      // Pressed on the device the call has just left: the call on the other one goes on.
+      if (!movedAway(r.seat, m.session)) await takeOut(ctx, r.room, m.id, 'left');
       return reply.send({ ok: true });
     });
 
@@ -282,7 +320,7 @@ export function roomsModule(ctx: AppContext) {
       await ctx.db.query('UPDATE go_rooms SET host_id = $2 WHERE id = $1', [r.room.id, to]);
       let room = (await getRoom(ctx.db, r.room.id))!;
       if (req.body?.leave === true) room = await takeOut(ctx, room, m.id, 'left');
-      return reply.send({ ok: true, room: req.body?.leave === true ? null : await roomView(ctx, room, m.id) });
+      return reply.send({ ok: true, room: req.body?.leave === true ? null : await roomView(ctx, room, m) });
     });
 
     // Wrap Up in 5 Minutes: the host's choice at 60 minutes and every 30 after; everyone sees the countdown.
@@ -294,7 +332,7 @@ export function roomsModule(ctx: AppContext) {
       if (r.room.ended_at) return fail(reply, 'conflict', 'This call has ended.');
       if (r.room.host_id !== m.id) return fail(reply, 'forbidden', 'Only the host can start wrapping up.');
       await ctx.db.query('UPDATE go_rooms SET wrap_at = $2 WHERE id = $1', [r.room.id, ctx.now().toISOString()]);
-      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, r.room.id))!, m.id) });
+      return reply.send({ ok: true, room: await roomView(ctx, (await getRoom(ctx.db, r.room.id))!, m) });
     });
 
     // A short break: your camera and microphone pause on your phone; everyone sees "on a break".

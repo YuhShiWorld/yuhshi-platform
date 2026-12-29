@@ -106,4 +106,16 @@ export const noticeMigrations: Array<{ id: string; sql: string }> = [
       CREATE UNIQUE INDEX notifications_trouble ON notifications (user_id, (link->>'part')) WHERE kind = 'service-trouble' AND link->>'back' IS NULL;
     `,
   },
+  {
+    id: 'notice_010_move_group',
+    sql: `
+      -- A G-YuhGo on the device that holds it, and until when it may go on on another one. For every call that moves:
+      -- whether the camera and the microphone were on, so nobody is seen or heard who had chosen not to be.
+      ALTER TABLE go_room_people ADD COLUMN session text;
+      ALTER TABLE go_room_people ADD COLUMN move_until timestamptz;
+      ALTER TABLE go_room_people ADD COLUMN move_as text;
+      ALTER TABLE now_calls ADD COLUMN a_move_as text;
+      ALTER TABLE now_calls ADD COLUMN b_move_as text;
+    `,
+  },
 ];

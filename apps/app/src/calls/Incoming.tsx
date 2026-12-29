@@ -42,7 +42,9 @@ declare module '../settings' {
 }
 /** A group call ringing for you: who is calling and how many others are in it. */
 type Invite = { roomId: string; host: { userId: string; username: string | null; displayName: string | null; country: string | null; languages?: string[] } | null; others: number; about?: CallAbout | null };
-type Rings = { call: HopCallView | null; invite?: Invite | null; moving?: HopCallView | null };
+type Rings = { call: HopCallView | null; invite?: Invite | null; moving?: HopCallView | null; movingRoom?: { roomId: string } | null };
+/** The camera and microphone as they were on the other device. */
+type As = { camera: boolean; mic: boolean };
 
 const visible = () => Platform.OS !== 'web' || typeof document === 'undefined' || document.visibilityState !== 'hidden';
 const zone = () => new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -53,8 +55,8 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
   const { w, session, snap, platform, prefs } = useApp();
   const [ringing, setRinging] = useState<HopCallView | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
-  const [moving, setMoving] = useState<HopCallView | null>(null);
-  const [call, setCall] = useState<{ view: HopCallView; camera: boolean } | null>(null);
+  const [moving, setMoving] = useState<{ id: string; other: HopCallView['other'] | null } | null>(null);
+  const [call, setCall] = useState<{ view: HopCallView; camera: boolean; mic?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [full, setFull] = useState(false);
   const [quiet, setQuiet] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
       setWeak((was) => (c || i ? was || weakToAnswer({ type: line()?.effectiveType, trips: trips.current }) : false));
       setRinging(c);
       setInvite(i);
-      setMoving(r.data.moving ?? null);
+      setMoving(r.data.moving ? { id: r.data.moving.id, other: r.data.moving.other } : r.data.movingRoom ? { id: r.data.movingRoom.roomId, other: null } : null);
     };
     void check();
     const t = setInterval(() => void check(), CALLS.yuhgo.incomingCheckMs);
@@ -193,12 +195,14 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     setRinging(null);
     setInvite(null);
   };
-  const take = async (c: HopCallView) => {
+  const take = async (id: string) => {
     setBusy(true);
-    const r = await session.api.post<{ call: HopCallView }>(`/v1/now/calls/${c.id}/take`);
+    const r = await session.api.post<{ call?: HopCallView; room?: RoomView; as?: As }>(isRoom(id) ? `/v1/go/rooms/${id}/take` : `/v1/now/calls/${id}/take`);
     setBusy(false);
     setMoving(null);
-    if (r.ok && r.data.call) setCall({ view: r.data.call, camera: true });
+    const as = (r.ok && r.data.as) || { camera: true, mic: true };
+    if (r.ok && r.data.call) setCall({ view: r.data.call, ...as });
+    else if (r.ok && r.data.room) holdGroup({ room: r.data.room, onDone: () => undefined, ...as });
     else tell(w.t('ring.failed'));
   };
 
@@ -209,18 +213,18 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
     about: (invite ? invite.about : ringing?.about) ?? null, weak, quiet: isQuiet, ends: inCall,
   } : null;
   const doing = { onAnswer: (camera: boolean) => void (id && answerNow(id, camera)), onDecline: () => void decline(), onReply: () => setReply(true), onQuiet: () => setQuiet(id), busy };
-  const movingName = goesOn?.other?.displayName ?? w.t('video.someone');
+  const movingWords = goesOn && isRoom(goesOn.id) ? w.t('ring.movingGroup') : w.t('ring.moving', { name: goesOn?.other?.displayName ?? w.t('video.someone') });
   const over = mine && coming && !full && !reply ? (
     <IncomingBanner key={coming.id} c={coming} d={doing} inCall={on?.slot === true} onFull={() => setFull(true)} />
   ) : mine && goesOn ? (
-    <BannerFrame inCall={false} label={w.t('ring.moving', { name: movingName })} testID="go-moving" foot={(
+    <BannerFrame inCall={false} label={movingWords} testID="go-moving" foot={(
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <Button size="sm" icon="call" label={w.t('ring.here')} loading={busy} onPress={() => void take(goesOn)} testID="go-here" />
+        <Button size="sm" icon="call" label={w.t('ring.here')} loading={busy} onPress={() => void take(goesOn.id)} testID="go-here" />
         <Button size="sm" variant="secondary" label={w.t('ring.notHere')} onPress={() => setNotHere(goesOn.id)} testID="go-not-here" />
       </View>
     )}>
       <View style={{ gap: space.xxs }}>
-        <Text variant="heading.card">{w.t('ring.moving', { name: movingName })}</Text>
+        <Text variant="heading.card">{movingWords}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('ring.movingLine')}</Text>
       </View>
     </BannerFrame>
@@ -266,7 +270,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
       </AppSheet>
       {call ? (
         <Suspense fallback={null}>
-          <CallStage key={call.view.id} call={call.view} camera={call.camera} plus={false} onDone={(how) => { setCall(null); if (how === 'moved') tell(w.t('go.movedAway')); }} />
+          <CallStage key={call.view.id} call={call.view} camera={call.camera} mic={call.mic !== false} plus={false} onDone={(how) => { setCall(null); if (how === 'moved') tell(w.t('go.movedAway')); }} />
         </Suspense>
       ) : null}
       {/* The YuhEvent or YuhSpace room on now, held here the same way. */}
@@ -283,7 +287,7 @@ export function IncomingCalls({ nav }: { nav?: Navigate } = {}) {
       ) : null}
       {room ? (
         <Suspense fallback={null}>
-          <GroupStage key={room.room.id} room={room.room} onDone={endHeldGroup} {...(room.camera === false ? { camera: false } : {})} {...(nav ? { nav } : {})} />
+          <GroupStage key={room.room.id} room={room.room} onDone={(how) => { endHeldGroup(how); if (how === 'moved') tell(w.t('go.movedAway')); }} {...(room.camera === false ? { camera: false } : {})} {...(room.mic === false ? { mic: false } : {})} {...(nav ? { nav } : {})} />
         </Suspense>
       ) : null}
     </>

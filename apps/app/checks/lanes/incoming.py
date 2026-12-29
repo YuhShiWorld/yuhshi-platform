@@ -2,7 +2,7 @@
 a second call, a call that goes on here, and what is asked before it rings."""
 import os
 P = 'incoming-'
-STATES = [(P + n, '/', True, P + n) for n in ('banner', 'more', 'full', 'full-group', 'reply', 'look', 'moving', 'second', 'glow')]
+STATES = [(P + n, '/', True, P + n) for n in ('banner', 'more', 'full', 'full-group', 'reply', 'look', 'moving', 'moving-group', 'offer-group', 'second', 'glow')]
 STATES += [(P + n, '/discover', True, P + n) for n in ('ask', 'ask-group')]
 STATES += [(P + 'person', '/settings/notifications/sounds', True, P + 'person'), (P + 'easy', '/settings/notifications', True, P + 'easy')]
 AMARA = {'userId': 'usr_go2', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'username': 'amara.ngozi.ada.okafor.eze', 'country': 'BR', 'languages': ['ig', 'en', 'pt']}
@@ -33,11 +33,18 @@ def answer(api, method, path, req):
             call = go('cal_i1', AMARA)
         elif n == 'full-group':
             invite = {'roomId': 'rom_g1', 'host': AMARA, 'others': 3, 'about': 'talk'}
+        elif n == 'offer-group' and not answered:
+            invite = {'roomId': 'rom_g1', 'host': AMARA, 'others': 3, 'about': None}
         elif n == 'moving':
             moving = go('cal_i3', AMARA, False)
         elif n == 'second':
             call = go('cal_i2', AMARA) if answered else go('cal_i1', KOFI)
-        return 200, {'ok': True, 'call': call, 'invite': invite, 'moving': moving}
+        return 200, {'ok': True, 'call': call, 'invite': invite, 'moving': moving, 'movingRoom': {'roomId': 'rom_g1'} if n == 'moving-group' else None}
+    if n == 'offer-group' and path.endswith('/join'):
+        api.incoming_answered = True
+        return None
+    if n == 'offer-group' and path.endswith('/move'):
+        return 200, {'ok': True, 'until': '2099-01-01T00:00:00.000Z'}
     if path.endswith('/answer'):
         api.incoming_answered = True
         return 200, {'ok': True, 'call': go('cal_i1', KOFI, False)}
@@ -78,10 +85,19 @@ def prepare(page, setup):
         tid('easy-glow').wait_for()
         tid('easy-glow').click()
         tid('easy-glow').scroll_into_view_if_needed()
-    elif n == 'moving':
+    elif n in ('moving', 'moving-group'):
         tid('go-moving').wait_for(timeout=10000)
     else:
         tid('go-incoming').wait_for(timeout=10000)
+        if n == 'offer-group':
+            tid('go-answer').click()
+            tid('group-call').wait_for(timeout=10000)
+            tid('group-tile-usr_go1').wait_for(timeout=8000)
+            if tid('call-move').count() == 0:
+                tid('group-more').click()
+                tid('group-more-sheet').wait_for()
+            tid('call-move').click()
+            tid('call-moving').wait_for()
         if n in ('more', 'reply'):
             tid('go-more').click()
             tid('go-choices').wait_for()

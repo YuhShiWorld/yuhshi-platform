@@ -9,7 +9,7 @@ import { allowedPreference, callHeight, canMatch, dailyCallsLeft, now as NOW, ty
 import { aboutOf, calls as CALLS, callBackAt, isLater, videoSecondsLeft } from '@yuhshi/registers/calls';
 import { requireSession } from '../auth';
 import { fail, type AppContext } from '../server';
-import { inRoom, mutualsOf, roomInvite, roomVideoToday } from './calls-shared';
+import { inRoom, isRecording, isShared, moveAs, movedAs, mutualsOf, roomInvite, roomMoving, roomVideoToday } from './calls-shared';
 import { awardCallMinutes } from './points';
 import { clearBetween, notify } from './notifications';
 import { NOTIFICATION_KINDS, type NotificationKind } from '@yuhshi/registers/notifications';
@@ -628,13 +628,12 @@ export function nowModule(ctx: AppContext) {
       const on = await currentCall(ctx.db, m.id, t);
       const mine = on?.a_id === m.id;
       const until = on && (mine ? on.a_move_until : on.b_move_until);
-      const shared = (await ctx.db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [m.session]))[0]?.shared;
-      const moving = on && until && new Date(until) > t && (mine ? on.a_session : on.b_session) !== m.session && !shared ? await callView(ctx, on, m.id, m.session) : null;
-      return reply.send({ ok: true, call: c ? await callView(ctx, c, m.id, m.session) : null, invite: c ? null : await roomInvite(ctx, m.id), moving });
+      const moving = on && until && new Date(until) > t && (mine ? on.a_session : on.b_session) !== m.session && !(await isShared(ctx.db, m.session)) ? await callView(ctx, on, m.id, m.session) : null;
+      return reply.send({ ok: true, call: c ? await callView(ctx, c, m.id, m.session) : null, invite: c ? null : await roomInvite(ctx, m.id), moving, movingRoom: moving ? null : await roomMoving(ctx, m.id, m.session) });
     });
 
     // Go on on another device: offered from the one that holds the call, taken on another that is signed in and not shared.
-    app.post<{ Params: { id: string }; Body: { on?: unknown } }>('/v1/now/calls/:id/move', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { on?: unknown; camera?: unknown; mic?: unknown } }>('/v1/now/calls/:id/move', async (req, reply) => {
       const m = await who(req, reply);
       if (!m) return reply;
       const c = await myCall(req.params.id, m.id, reply);
@@ -642,8 +641,9 @@ export function nowModule(ctx: AppContext) {
       const side = c.a_id === m.id ? 'a' : 'b';
       if (c.kind !== 'go' || !c.answered_at || c.ended_at) return fail(reply, 'conflict', 'This call has ended.');
       if (movedAway(c, side === 'a', m.session)) return fail(reply, 'conflict', 'This call goes on on your other device.');
+      if (req.body?.on !== false && (await isRecording(ctx.db, 'yuhgo', c.id))) return fail(reply, 'conflict', 'Stop recording first, then move the call.');
       const until = req.body?.on === false ? null : new Date(ctx.now().getTime() + CALLS.incoming.move.offerSeconds * 1000).toISOString();
-      await ctx.db.query(`UPDATE now_calls SET ${side}_move_until = $2, ${side}_session = $3 WHERE id = $1`, [c.id, until, m.session]);
+      await ctx.db.query(`UPDATE now_calls SET ${side}_move_until = $2, ${side}_session = $3, ${side}_move_as = $4 WHERE id = $1`, [c.id, until, m.session, moveAs(req.body)]);
       return reply.send({ ok: true, until });
     });
     app.post<{ Params: { id: string } }>('/v1/now/calls/:id/take', async (req, reply) => {
@@ -652,12 +652,12 @@ export function nowModule(ctx: AppContext) {
       const c = await myCall(req.params.id, m.id, reply);
       if (!c) return reply;
       const side = c.a_id === m.id ? 'a' : 'b';
-      const shared = (await ctx.db.query<{ shared: boolean }>('SELECT shared FROM sessions WHERE id = $1', [m.session]))[0]?.shared;
-      if (shared) return fail(reply, 'forbidden', "A call can't be moved to a shared device.");
-      const taken = await ctx.db.query(`UPDATE now_calls SET ${side}_session = $2, ${side}_move_until = NULL, line = line + 1 WHERE id = $1 AND ended_at IS NULL AND ${side}_move_until > $3 RETURNING id`, [c.id, m.session, ctx.now().toISOString()]);
+      if (await isShared(ctx.db, m.session)) return fail(reply, 'forbidden', "A call can't be moved to a shared device.");
+      if (await isRecording(ctx.db, 'yuhgo', c.id)) return fail(reply, 'conflict', 'This call is being recorded on your other device.');
+      const taken = await ctx.db.query<{ as: string | null }>(`UPDATE now_calls SET ${side}_session = $2, ${side}_move_until = NULL, line = line + 1 WHERE id = $1 AND ended_at IS NULL AND ${side}_move_until > $3 RETURNING ${side}_move_as AS as`, [c.id, m.session, ctx.now().toISOString()]);
       if (!taken.length) return fail(reply, 'conflict', 'This call is no longer waiting for another device.');
       await ctx.db.query('DELETE FROM now_signals WHERE call_id = $1', [c.id]);
-      return reply.send({ ok: true, call: await callView(ctx, (await myCall(c.id, m.id, reply))!, m.id, m.session) });
+      return reply.send({ ok: true, call: await callView(ctx, (await myCall(c.id, m.id, reply))!, m.id, m.session), as: movedAs(taken[0]!.as) });
     });
 
     // The person being rung answers or declines; only they can. "I'll call you back" and a line in YuhChat are said to
