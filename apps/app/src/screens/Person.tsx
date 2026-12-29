@@ -148,7 +148,7 @@ function PersonPage({ who, nav }: { who: string; nav: Navigate }) {
         <View>
           <Cover picture={{ kind: 'none' } as never} hue={threadHue(userId)} lite={lite} />
           {p.self ? null : (
-            <View style={{ position: 'absolute', top: space.sm, end: space.sm, borderRadius: radius.full, backgroundColor: colors.background.card }}>
+            <View style={{ position: 'absolute', zIndex: 1, top: space.sm, end: space.sm, borderRadius: radius.full, backgroundColor: colors.background.card }}>
               <IconButton icon="more" accessibilityLabel={w.t('person.more', { name })} onPress={() => setSheet('more')} testID="person-more" />
             </View>
           )}
