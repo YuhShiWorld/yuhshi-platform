@@ -121,6 +121,8 @@ export async function keepComing(list: readonly Coming[], sound: 'device' | 'vib
       }
       rings.push(a);
     } catch {
+      // No room for all of its rings: YuhShi's server rings this one, so none of it stays here.
+      await closeAlerts([alarmId(a)]);
       break;
     }
   }

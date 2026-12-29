@@ -688,6 +688,11 @@
    "reason": "scale"
   },
   {
+   "id": "dont-miss-when",
+   "where": "app: components/DontMiss.tsx",
+   "reason": "amounts"
+  },
+  {
    "id": "try-mode",
    "where": "app: components/TryOut.tsx",
    "reason": "scale"
