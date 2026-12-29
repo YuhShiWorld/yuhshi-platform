@@ -5,9 +5,10 @@ import { campaign as R, campaignCost, campaignFee, type CampaignPost } from '@yu
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Choice, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
-import { dayWords, usd } from '../ads';
+import { usd } from '../ads';
 import type { ApiResult } from '../api';
 import { briefState, campaignOrg, campaignProblem, categoryWords, chosenBrief, keepBrief, postWords, type BrandBrief } from '../campaign';
+import { DayField } from '../components/DayField';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page } from '../components/Chrome';
 import { useApp } from '../context';
@@ -75,7 +76,6 @@ export function CampaignEdit({ nav }: { nav: Navigate }) {
   });
   const waiting = b?.state === 'team';
   const label = (k: WordKey) => <Text variant="label.control" aria-hidden>{w.t(k)}</Text>;
-  const days = Array.from({ length: R.applyDays.max }, (_, i) => dayKey(i + 1));
   const offline = snap.connection === 'offline';
   const known = ['title', 'brief', 'payCents', 'places', 'applyBy'];
   return (
@@ -123,8 +123,7 @@ export function CampaignEdit({ nav }: { nav: Navigate }) {
           <TextField label={w.t('camp.e.places')} hint={w.t('camp.e.placesHint', { n: w.number(R.places.max) })} value={f.places} onChangeText={(places2) => set({ places: places2 })} keyboardType="number-pad" maxLength={2} {...err('places')} testID="edit-places" />
           <TextField label={w.t('camp.e.pay')} hint={w.t('camp.e.payHint')} value={f.pay} onChangeText={(p) => set({ pay: p })} keyboardType="decimal-pad" maxLength={8} {...err('payCents')} testID="edit-pay" />
           <View style={{ gap: space.sm }}>
-            {label('camp.f.applyBy')}
-            <Choice flush label={w.t('camp.f.applyBy')} layout="menu" order={{ fixed: 'dates' }} value={f.applyBy} onChange={(applyBy) => set({ applyBy })} options={[...(days.includes(f.applyBy) ? [] : [{ value: f.applyBy, label: dayWords(w, f.applyBy) }]), ...days.map((d) => ({ value: d, label: dayWords(w, d) }))]} testID="edit-by" />
+            <DayField today={dayKey(0)} fields={[{ label: w.t('camp.f.applyBy'), value: f.applyBy, onChange: (applyBy) => set({ applyBy }), min: dayKey(1), max: dayKey(R.applyDays.max), testID: 'edit-by' }]} />
             {bad('applyBy')}
           </View>
           {pay !== null && pay >= R.pay.minCents && places >= 1 ? (

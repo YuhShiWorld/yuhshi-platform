@@ -374,6 +374,8 @@ export const parts = {
    */
   // Menus over 10 items open with a search (menu-order, owner 2026-12-18; was over 20).
   choice: { menuFrom: 5, searchFrom: 11 },
+  /** Choosing a day or a time (`DayPick`, `TimePick`; owner, 2026-12-29): hours in a row, fewer at very large text, and how faint a day that can't be chosen is. */
+  dayPick: { hours: 6, hoursWide: 3, off: 0.38 },
   /**
    * One gesture setting for every swipe and drag in YuhShi (owner, 2026-12-10: "as sensitive as that of YouTube … applied
    * to all screen gestures"): a release at 0.3 points per ms, or past 20% of the item (at most 120 points), completes it;

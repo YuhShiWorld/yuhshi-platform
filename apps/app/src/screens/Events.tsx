@@ -23,6 +23,7 @@ import { parts, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AdSlot } from '../components/AdSlot';
+import { DayField, dayHere, TimeField, timesEvery } from '../components/DayField';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { PictureImage } from '../components/Still';
@@ -42,6 +43,7 @@ export { chosenEventId, eventWhen, openEvent, type EventView } from '../event-bu
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 
+const QUARTERS = timesEvery(15);
 const eventChanging = changes<EventView>('world.event-new', idPrefixes.yuhEvent);
 // Hosting for a YuhSpace: its events are for its members only.
 let inSpace: string | null = null;
@@ -374,23 +376,6 @@ function EventForm({ nav, was }: { nav: Navigate; was: EventView | null }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ field?: string; message: string } | null>(null);
 
-  const days = useMemo(() => {
-    const out: { value: string; label: string }[] = [];
-    const now = new Date();
-    for (let i = 0; i <= E.startsAtMostDaysAhead; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
-      out.push({ value: dayKey(d), label: i === 0 ? w.t('events.today') : i === 1 ? w.t('events.tomorrow') : w.date(d, { weekday: 'short', day: 'numeric', month: 'short' }) });
-    }
-    return out;
-  }, [w]);
-  const times = useMemo(() => {
-    const out: { value: string; label: string }[] = [];
-    for (let m = 0; m < 24 * 60; m += 15) {
-      const d = new Date(2026, 0, 1, Math.floor(m / 60), m % 60);
-      out.push({ value: `${pad(d.getHours())}:${pad(d.getMinutes())}`, label: w.date(d, { hour: 'numeric', minute: '2-digit' }) });
-    }
-    return out;
-  }, [w]);
   const places = useMemo(() => [{ value: NONE, label: w.t('events.noPlace') }, ...placeOptions(w, w.lang)], [w]);
   const languages = useMemo(() => [{ value: NONE, label: w.t('events.noLanguage') }, ...languageOptions(w.lang)], [w]);
 
@@ -425,8 +410,8 @@ function EventForm({ nav, was }: { nav: Navigate; was: EventView | null }) {
           <TextField label={w.t('events.field.title')} value={title} onChangeText={setTitle} maxLength={E.titleMax} counter error={err('title')} testID="host-title" />
           <TextField label={w.t('events.field.about')} hint={w.t('events.field.aboutHint')} value={about} onChangeText={setAbout} maxLength={E.aboutMax} multiline counter error={err('about')} testID="host-about" />
           <Choice label={w.t('events.kind')} value={topic} onChange={setTopic} options={E.topics.map((t) => ({ value: t, label: w.t(`events.topic.${t}` as WordKey) }))} flush testID="host-topic" />
-          <Choice order={{ fixed: 'dates' }} label={w.t('events.field.day')} value={day} onChange={setDay} options={days} layout="menu" flush testID="host-day" />
-          <Choice order={{ fixed: 'dates' }} label={w.t('events.field.time')} value={time} onChange={setTime} options={times} layout="menu" flush testID="host-time" />
+          <DayField fields={[{ label: w.t('events.field.day'), value: day || null, onChange: setDay, min: dayHere(), max: dayHere(E.startsAtMostDaysAhead), testID: 'host-day' }]} />
+          <TimeField label={w.t('events.field.time')} value={time || null} onChange={setTime} times={QUARTERS} testID="host-time" />
           <Text variant="meta.footnote" tone="secondary">{w.t('events.field.timeHint', { zone: zoneName() })}</Text>
           <Choice order={{ fixed: 'amounts' }} label={w.t('events.field.length')} value={minutes} onChange={setMinutes} options={E.minutes.map((m) => ({ value: String(m), label: m < 60 ? w.t('events.minutes', { n: m }) : w.tn('events.hours', m / 60) }))} layout="menu" flush testID="host-length" />
           <Choice first={[NONE]} label={w.t('events.about.place')} value={place} onChange={setPlace} options={places} layout="menu" search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }} flush testID="host-place" />

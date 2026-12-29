@@ -814,11 +814,13 @@ def ads(page, setup):
         tid('ads-filter-choice').wait_for()
     if setup in ('m5-ad-where', 'm5-ad-format'):
         tid('ads-create').click()
-        tid('ad-place').wait_for()
-        tid('ad-place').get_by_role('radio').nth(1).click()
+        tid('ad-place-menu').click()
         if setup == 'm5-ad-format':
+            tid('ad-place').get_by_role('radio').nth(1).click()
             tid('ad-next').click()
-            tid('ad-format').wait_for()
+            page.wait_for_timeout(500)
+            if tid('ad-format-menu').count():
+                tid('ad-format-menu').click()
     elif setup.startswith('m5-ad-'):
         tid('ad-row-adv_1').click()
         tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()

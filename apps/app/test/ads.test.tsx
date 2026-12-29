@@ -65,9 +65,12 @@ describe('making an ad', () => {
     const home = { orgId: 'org_1', name: 'Okafor Textiles', totals: { spentCents: 0, reached: null, clicks: 0, costPerResultCents: null }, money: { leftCents: 0, backCents: 0 }, leastDaily: 500, test: true, ads: [] };
     const { asked } = start('/profile/business/ads', { 'GET /v1/orgs': { orgs: [{ id: 'org_1', name: 'Okafor Textiles', role: 'owner', asked: false, owner: { userId: 'usr_1' } }] }, 'GET /v1/ads': home, 'GET /v1/ads/things': { things: [] }, 'POST /v1/ads': { ad: VIEW }, 'PUT /v1/ads/adv_1': { ad: { ...VIEW, places: ['country'] } } });
     fireEvent.click(await screen.findByTestId('ads-create'));
-    expect(await screen.findByTestId('ad-place')).toBeTruthy();
+    fireEvent.click(await screen.findByTestId('ad-place-menu'));
     fireEvent.click(screen.getByTestId('ad-place-country'));
     fireEvent.click(screen.getByTestId('ad-next'));
+    // Automatic places need no choice; one place offers only what fits it.
+    expect((await screen.findByTestId('ad-format-menu')).textContent).toBeTruthy();
+    fireEvent.click(screen.getByTestId('ad-format-menu'));
     expect(await screen.findByTestId('ad-format-window')).toBeTruthy();
     expect(screen.queryByTestId('ad-format-listing')).toBeNull();
     expect(asked.filter((a) => a.path === '/v1/ads' && a.method === 'POST')).toHaveLength(0);

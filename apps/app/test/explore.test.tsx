@@ -40,6 +40,16 @@ async function openCard() {
   await screen.findByTestId('experience-title');
 }
 
+/** Tomorrow in the open calendar, on the next page when the month ends today. */
+async function tomorrow(id: string) {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const cell = `${id}-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  fireEvent.click(screen.getByTestId(`${id}-menu`));
+  if (!screen.queryByTestId(cell)) fireEvent.click(screen.getByTestId(`${id}-next`));
+  fireEvent.click(await screen.findByTestId(cell));
+}
+
 describe('YuhExplore', () => {
   it('lists what is coming up with no numbers, and books one time', async () => {
     let booked = false;
@@ -133,9 +143,9 @@ describe('YuhExplore', () => {
     fireEvent.change(await screen.findByTestId('offer-title'), { target: { value: 'Jollof from my kitchen' } });
     fireEvent.click(screen.getByTestId('offer-kind-menu'));
     fireEvent.click(await screen.findByTestId('offer-kind-cook-along'));
-    fireEvent.click(screen.getByTestId('when-day-menu'));
-    fireEvent.click(await screen.findByText('Tomorrow'));
+    await tomorrow('when-day');
     fireEvent.click(screen.getByTestId('when-time-menu'));
+    fireEvent.click(screen.getByTestId('when-time-h-19'));
     fireEvent.click(await screen.findByTestId('when-time-19:00'));
     fireEvent.click(screen.getByTestId('offer-save'));
     await waitFor(() => expect(screen.getByTestId('when-note').textContent).toBe('You are already hosting at that time.'));

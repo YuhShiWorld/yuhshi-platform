@@ -77,6 +77,8 @@ def prepare(page, setup):
         if k == '-week-day':
             tid('week-day-1').click()
             tid('week-range-2').wait_for()
+            # The hours of a day, all in view (rule "day-pick").
+            tid('week-from-1-menu').click()
         return
     if k == '-error':
         return tid('tutor-problem').wait_for()

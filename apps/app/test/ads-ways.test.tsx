@@ -81,14 +81,15 @@ describe('campaigns', () => {
   it('makes a campaign with its goal, then a new ad goes into its ad set', async () => {
     const { asked } = start('/profile/business/ads', { ...ORGS, 'GET /v1/ads': HOME, 'POST /v1/ads/campaigns': { id: 'acm_2', set: 'ads_2' }, 'GET /v1/ads/things': { things: [] }, 'POST /v1/ads': { ad: VIEW } });
     fireEvent.click(await screen.findByTestId('ads-new-campaign'));
+    fireEvent.click(await screen.findByTestId('ads-campaign-goal-menu'));
     fireEvent.click(await screen.findByTestId('ads-campaign-goal-leads'));
     fireEvent.click(screen.getByTestId('ads-campaign-save'));
     await waitFor(() => expect(asked.find((a) => a.path === '/v1/ads/campaigns')?.body).toMatchObject({ org: 'org_1', goal: 'leads' }));
-    expect(await screen.findByTestId('ad-place')).toBeTruthy();
-    expect(screen.queryByTestId('ad-goal')).toBeNull();
-    fireEvent.click(screen.getByTestId('ad-place-*'));
+    expect(await screen.findByTestId('ad-place-menu')).toBeTruthy();
+    expect(screen.queryByTestId('ad-goal-menu')).toBeNull();
     fireEvent.click(screen.getByTestId('ad-next'));
     // The menu stays A to Z; the goal's first kind is chosen and its kinds say so.
+    fireEvent.click(await screen.findByTestId('ad-format-menu'));
     expect((await screen.findByTestId('ad-format-lead')).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByTestId('ad-format-lead').getAttribute('aria-label')).toContain('Made for your goal');
     fireEvent.click(screen.getByTestId('ad-next'));

@@ -38,7 +38,8 @@ describe('tutoring', () => {
     expect((await screen.findByTestId('tutor-cost')).textContent).toContain('first lesson with this tutor is free');
     expect(screen.getByTestId('tutor-take').getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getByTestId('tutor-time-menu'));
-    fireEvent.click(await screen.findByTestId(`tutor-time-${T1}`));
+    // Its hour has one free time, so the hour is enough.
+    fireEvent.click(await screen.findByTestId(`tutor-time-h-${String(new Date(T1).getHours()).padStart(2, '0')}`));
     typeIn(screen.getByTestId('tutor-wish'), 'Greetings');
     fireEvent.click(screen.getByTestId('tutor-take'));
     await waitFor(() => expect(asked.find((a) => a.key === 'POST /v1/tutoring/offers/tut_1/lessons')?.body).toEqual({ startsAt: T1, wish: 'Greetings' }));

@@ -7,6 +7,7 @@ import { learn as L } from '@yuhshi/registers/learn';
 import { minuteOf, tutoring as T, weekProblem, type FreeRange, type TutorAudience } from '@yuhshi/registers/tutoring';
 import { control, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Row, Skeleton, Text, TextField } from '@yuhshi/ui';
+import { TimeField } from '../components/DayField';
 import { AppSheet } from '../components/AppSheet';
 import { BeingChanged } from '../components/BeingChanged';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -180,8 +181,8 @@ export function TutorWeek({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.md }}>
           {draft.map((r, k) => (
             <View key={k} style={{ gap: space.sm }} testID={`week-range-${k + 1}`}>
-              <Named order={{ fixed: 'dates' }} label={w.t('tutor.from')} value={r.from} onChange={(from) => put(k, { from, ...(minuteOf(r.to) <= minuteOf(from) ? { to: HALVES[Math.min(minuteOf(from) + 60, 1440) / T.week.stepMinutes]! } : {}) })} options={HALVES.slice(0, -1).map((t) => ({ value: t, label: clock(t) }))} layout="menu" flush testID={`week-from-${k + 1}`} />
-              <Named order={{ fixed: 'dates' }} label={w.t('tutor.to')} value={r.to} onChange={(to) => put(k, { to })} options={HALVES.filter((t) => minuteOf(t) > minuteOf(r.from)).map((t) => ({ value: t, label: clock(t) }))} layout="menu" flush testID={`week-to-${k + 1}`} />
+              <TimeField label={w.t('tutor.from')} value={r.from} onChange={(from) => put(k, { from, ...(minuteOf(r.to) <= minuteOf(from) ? { to: HALVES[Math.min(minuteOf(from) + 60, 1440) / T.week.stepMinutes]! } : {}) })} times={HALVES.slice(0, -1)} testID={`week-from-${k + 1}`} />
+              <TimeField label={w.t('tutor.to')} value={r.to} onChange={(to) => put(k, { to })} times={HALVES.filter((t) => minuteOf(t) > minuteOf(r.from))} testID={`week-to-${k + 1}`} />
               <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon="delete" label={w.t('common.remove')} accessibilityLabel={w.t('tutor.removeTime', { from: clock(r.from), to: clock(r.to) })} onPress={() => setDraft(draft.filter((_, i) => i !== k))} testID={`week-remove-${k + 1}`} /></View>
             </View>
           ))}

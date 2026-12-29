@@ -8,9 +8,10 @@ import { ecosystemNames } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { insights as R } from '@yuhshi/registers/insights';
 import { borderWidth, parts, space, touchTarget } from '@yuhshi/tokens';
-import { Banner, Button, Card, ChipTabs, Choice, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
+import { Banner, Button, Card, ChipTabs, Row, Skeleton, Text, TextField, useSpacing, useTheme } from '@yuhshi/ui';
 import { dayWords } from '../ads';
 import { chooseOrg, orgPersonName, orgToShow, type OrgLine } from '../business';
+import { DayField } from '../components/DayField';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { Charts, NumberTiles, ShareSheet } from '../components/InsightsParts';
@@ -161,19 +162,13 @@ function DaysSheet({ open, data, onClose, onChoose }: { open: boolean; data: Ins
   const { w } = useApp();
   const [from, setFrom] = useState(data.from);
   const [to, setTo] = useState(data.to);
-  const days: string[] = [];
-  for (let d = Date.parse(data.today); d >= Date.parse(data.first); d -= 86_400_000) days.push(new Date(d).toISOString().slice(0, 10));
-  const menu = (all: string[]) => all.map((d) => ({ value: d, label: w.date(`${d}T12:00:00.000Z`, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) }));
-  const search = { label: w.t('ins.findDay'), empty: (query: string) => w.t('country.noResults', { query }) };
   return (
     <AppSheet open={open} title={w.t('ins.custom')} onClose={onClose} testID="ins-days-sheet" footer={<Button fullWidth label={w.t('ins.showDays')} onPress={() => onChoose({ from, to })} testID="ins-days-show" />}>
       <View style={{ gap: space.lg }}>
-        {([['ins.from', from, (d: string) => { setFrom(d); if (d > to) setTo(d); }, days], ['ins.to', to, setTo, days.filter((d) => d >= from)]] as const).map(([k, v, set, all]) => (
-          <View key={k} style={{ gap: space.sm }}>
-            <Text variant="label.control" aria-hidden>{w.t(k)}</Text>
-            <Choice flush label={w.t(k)} layout="menu" order={{ fixed: 'dates' }} value={v} onChange={set} options={menu([...all])} search={search} testID={k === 'ins.from' ? 'ins-from' : 'ins-to'} />
-          </View>
-        ))}
+        <DayField today={data.today} fields={[
+          { label: w.t('ins.from'), value: from, onChange: (d) => { setFrom(d); if (d > to) setTo(d); }, min: data.first, max: data.today, testID: 'ins-from' },
+          { label: w.t('ins.to'), value: to, onChange: setTo, min: from, max: data.today, testID: 'ins-to' },
+        ]} />
         <Text variant="body.secondary" tone="secondary">{w.t('ins.daysHint', { n: w.number(R.backDays) })}</Text>
       </View>
     </AppSheet>

@@ -13,6 +13,7 @@ import { useApp } from '../context';
 import { centsOf, plain } from '../screens/MarketSell';
 import { useOwnMoney } from '../show-hide';
 import { PickCards } from './AdParts';
+import { AppSheet } from './AppSheet';
 
 const goalOf = (ad: AdView) => ad.campaign?.goal ?? 'traffic';
 export const wayOf = (ad: AdView): AdWay => ad.bidWay ?? 'cap';
@@ -25,7 +26,6 @@ export function WayToPay({ ad, bid, target, daily, onBid, onTarget, onWay, err }
   const result = resultOf(goalOf(ad));
   return (
     <>
-      <Text variant="label.control" aria-hidden>{w.t('ads.way.title')}</Text>
       <PickCards<AdWay> label={w.t('ads.way.title')} value={way} onChange={onWay} options={adWays.map((x) => ({ value: x, label: w.t(`ads.way.${x}` as WordKey), hint: w.t(`ads.way.${x}Hint` as WordKey) }))} testID="ad-way" />
       {way === 'cap' ? <TextField label={w.t(bidLabel[ad.payBy])} hint={w.t('ads.b.bidHint', { low: usd(w, lowestCents(ad.payBy)), high: usd(w, highestCents(ad.payBy)) })} value={bid} onChangeText={onBid} keyboardType="decimal-pad" maxLength={8} {...err('bidCents')} testID="ad-bid" /> : null}
       {way === 'target' ? <TextField label={w.t('ads.way.targetFor', { what: w.t(`ads.res.${result}` as WordKey) })} hint={`${w.t('ads.way.from', { low: usd(w, lowestCents(ad.payBy)) })} ${w.t(targetKept(ad.payBy, goalOf(ad)) ? 'ads.way.kept' : 'ads.way.aimed')}`} value={target} onChangeText={onTarget} keyboardType="decimal-pad" maxLength={8} {...err('targetCents')} testID="ad-target" /> : null}
@@ -39,22 +39,14 @@ export function LearnAgain({ ad, why }: { ad: AdView; why: 'content' | 'where' |
   const { w } = useApp();
   return ad.state === 'running' ? <Banner tone="info" icon="pending" message={w.t(`ads.learn.${why}` as WordKey)} testID="ad-learn-again" /> : null;
 }
-/** Whether what is typed is a change big enough for that. */
+/** Whether what is typed is a change big enough for that; what already waits was said when it was typed. */
 export const amountsStartAgain = (ad: AdView, x: { bid: number | null; target: number | null; daily: number | null }): boolean =>
-  (x.daily !== null && bigChange(ad.dailyCents, x.daily)) || (wayOf(ad) === 'cap' && x.bid !== null && bigChange(ad.bidCents, x.bid)) || (wayOf(ad) === 'target' && !!ad.targetCents && x.target !== null && bigChange(ad.targetCents, x.target));
+  (x.daily !== null && x.daily !== ad.later?.dailyCents && bigChange(ad.dailyCents, x.daily)) || (wayOf(ad) === 'cap' && x.bid !== null && x.bid !== ad.later?.bidCents && bigChange(ad.bidCents, x.bid)) || (wayOf(ad) === 'target' && !!ad.targetCents && x.target !== null && x.target !== ad.later?.targetCents && bigChange(ad.targetCents, x.target));
 
+/** One quiet line under where the ad stands. */
 export function StillLearning({ ad }: { ad: AdView }) {
   const { w } = useApp();
-  if (!ad.learning) return null;
-  return (
-    <Card testID="ad-learning">
-      <View style={{ gap: space.xs }}>
-        <Text variant="heading.card" accessibilityRole="header">{w.t('ads.learn.title')}</Text>
-        <Text variant="body.primary">{w.t('ads.learn.body', { days: w.number(R.learning.days) })}</Text>
-        <Text variant="body.secondary" tone="secondary">{w.t('ads.learn.soFar', { n: w.number(ad.learning.views), of: w.number(ad.learning.of) })}</Text>
-      </View>
-    </Card>
-  );
+  return ad.learning ? <Text variant="body.secondary" tone="secondary" testID="ad-learning">{w.t('ads.learn.soFar', { n: w.number(ad.learning.views), of: w.number(ad.learning.of) })}</Text> : null;
 }
 
 /** Higher amounts that wait until the day changes: what will change, now, or take it back. */
@@ -77,7 +69,6 @@ export function Waiting({ ad, busy, onChange }: { ad: AdView; busy: boolean; onC
             <Text variant="body.primary" style={{ fontWeight: '700' }}>{usd(w, v)}</Text>
           </View>
         ))}
-        <Text variant="body.secondary" tone="secondary">{w.t('ads.later.hint')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           <Button size="sm" label={w.t('ads.later.now')} disabled={busy} onPress={() => onChange({ now: true })} testID="ad-later-now" />
           <Button size="sm" variant="secondary" label={w.t('ads.later.back')} disabled={busy} onPress={() => onChange({ later: null })} testID="ad-later-back" />
@@ -95,6 +86,7 @@ export function WhatIsLeft({ ad, busy, onChange, err }: { ad: AdView; busy: bool
   const [cost, setCost] = useState(money(ad.left?.costCents ?? null));
   const [worth, setWorth] = useState(money(ad.left?.worthCents ?? null));
   const [wrong, setWrong] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   if (!ad.left) return null;
   const { left } = ad;
   const read = (t: string) => (t.trim() ? centsOf(t) : null);
@@ -102,26 +94,26 @@ export function WhatIsLeft({ ad, busy, onChange, err }: { ad: AdView; busy: bool
     const bad = cost.trim() && read(cost) === null ? 'costCents' : worth.trim() && read(worth) === null ? 'worthCents' : null;
     setWrong(bad);
     if (!bad) onChange({ costCents: read(cost), worthCents: read(worth) });
+    return !bad;
   };
   const said = (k: string) => (wrong === k ? { error: w.t('market.notAPrice') } : err(k));
   return (
     <Card testID="ad-left">
-      <View style={{ gap: space.md }}>
+      <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
           <Text variant="heading.card" accessibilityRole="header" style={{ flex: 1, minWidth: 0 }}>{w.t('ads.left.title')}</Text>
           {left.cents === null ? null : own.eye(w.t('ads.left.title'), 'ad-left-eye')}
         </View>
-        {left.cents === null ? <Text variant="body.primary" testID="ad-left-few">{w.t('ads.left.few', { n: w.number(R.few) })}</Text> : (
-          <View style={{ gap: space.xs }}>
-            <Text variant="heading.section" {...own.aloud} testID="ad-left-cents">{own.say(usd(w, left.cents))}</Text>
-            <Text variant="body.secondary" tone="secondary">{w.t('ads.left.from', { n: w.number(left.results ?? 0) })}</Text>
-          </View>
-        )}
-        <TextField label={w.t('ads.left.cost')} hint={w.t('ads.left.costHint')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" maxLength={10} {...said('costCents')} testID="ad-left-cost" />
-        <TextField label={w.t('ads.left.worth')} hint={w.t('ads.left.worthHint')} value={worth} onChangeText={setWorth} keyboardType="decimal-pad" maxLength={10} {...said('worthCents')} testID="ad-left-worth" />
-        <View><Button size="sm" variant="secondary" label={w.t('ads.left.save')} loading={busy} onPress={save} testID="ad-left-save" /></View>
-        <Text variant="meta.footnote" tone="secondary">{w.t('ads.left.hint')}</Text>
+        {left.cents === null ? <Text variant="body.primary" testID="ad-left-few">{w.t('ads.left.few', { n: w.number(R.few) })}</Text> : <Text variant="heading.section" {...own.aloud} testID="ad-left-cents">{own.say(usd(w, left.cents))}</Text>}
+        <View><Button size="sm" variant="secondary" label={w.t('ads.left.costs')} onPress={() => setOpen(true)} testID="ad-left-open" /></View>
       </View>
+      <AppSheet open={open} title={w.t('ads.left.costs')} onClose={() => setOpen(false)} testID="ad-left-sheet" footer={<Button fullWidth label={w.t('ads.left.save')} loading={busy} onPress={() => { if (save()) setOpen(false); }} testID="ad-left-save" />}>
+        <View style={{ gap: space.md }}>
+          <TextField label={w.t('ads.left.cost')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" maxLength={10} {...said('costCents')} testID="ad-left-cost" />
+          <TextField label={w.t('ads.left.worth')} hint={w.t('ads.left.worthHint')} value={worth} onChangeText={setWorth} keyboardType="decimal-pad" maxLength={10} {...said('worthCents')} testID="ad-left-worth" />
+          <Text variant="meta.footnote" tone="secondary">{w.t('ads.left.hint')}</Text>
+        </View>
+      </AppSheet>
     </Card>
   );
 }

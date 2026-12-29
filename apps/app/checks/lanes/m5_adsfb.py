@@ -8,7 +8,7 @@ C = 'm5-fb'
 ADS = '/profile/business/ads'
 EVENTS = '/world/events'
 MINE = '/profile/ads'
-OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-money', '-money-most', '-money-target', '-money-again', '-money-learn', '-money-left', '-results', '-results-foot']
+OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-money', '-money-most', '-money-target', '-money-again', '-money-days', '-money-learn', '-money-left', '-results', '-results-foot']
 SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo']
 MINE_S = ['-mine', '-mine-forms', '-mine-talks']
 STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
@@ -135,18 +135,18 @@ def prepare(page, setup):
         tid('ads-new-campaign').wait_for()
         if s == '-campaign':
             tid('ads-new-campaign').click()
-            tid('ads-campaign-goal').wait_for()
+            tid('ads-campaign-goal-menu').click()
             tid('ads-campaign-goal').get_by_role('radio').nth(3).click()
             tid('ads-campaign-name').fill('Workshops in January')
         if s == '-goal':
             tid('ads-create').click()
-            tid('ad-goal').wait_for()
+            tid('ad-goal-menu').click()
             tid('ad-goal').get_by_role('radio').nth(3).click()
-            tid('ad-place').get_by_role('radio').first.click()
+            tid('ad-place-menu').click()
     elif s in OWNER:
         tid('ad-row-adv_1').click()
         tid('ad-name' if the_ad(setup)['state'] == 'draft' else 'ad-state').wait_for()
-        for step in {**{a: ['ad-next'] for a in OWNER if a.startswith('-audience')}, '-budget': ['ad-step-budget'], **{'-money' + a: ['ad-step-budget'] for a in ('', '-most', '-target', '-again')}}.get(s, []):
+        for step in {**{a: ['ad-next'] for a in OWNER if a.startswith('-audience')}, '-budget': ['ad-step-budget'], **{'-money' + a: ['ad-step-budget'] for a in ('', '-most', '-target', '-again', '-days')}}.get(s, []):
             tid(step).click()
             page.wait_for_timeout(300)
         if s == '-audience-more':
@@ -168,9 +168,14 @@ def prepare(page, setup):
             tid('ad-daily').fill('40.00')
             tid('ad-learn-again').scroll_into_view_if_needed()
         if s in ('-money', '-money-most', '-money-target'):
+            tid('ad-how-menu').click()
             tid('ad-way').scroll_into_view_if_needed()
+        if s == '-money-days':
+            tid('ad-end-menu').click()
+            tid('ad-end-none').scroll_into_view_if_needed()
         if s == '-money-left':
-            tid('ad-left').scroll_into_view_if_needed()
+            tid('ad-left-open').click()
+            tid('ad-left-cost').wait_for()
         if s == '-results-foot':
             tid('ad-leads').scroll_into_view_if_needed()
     elif s in SHOWN:

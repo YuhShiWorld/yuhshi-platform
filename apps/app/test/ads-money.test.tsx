@@ -54,6 +54,7 @@ async function open(s: ReturnType<typeof start>, step = 'budget') {
   fireEvent.click(await screen.findByTestId('ad-row-adv_1'));
   await screen.findByTestId(s.ad().state === 'draft' ? 'ad-name' : 'ad-state');
   fireEvent.click(screen.getByTestId(`ad-step-${step}`));
+  if (step === 'budget') fireEvent.click(await screen.findByTestId('ad-how-menu'));
 }
 const RUN = { state: 'running', payBy: 'clicks', bidCents: 40, bidWay: 'cap', targetCents: null, later: null, learning: null };
 
@@ -114,7 +115,8 @@ describe('a running ad', () => {
     expect(screen.getByTestId('ad-left-cents').textContent).toMatch(/66\.80/);
     fireEvent.click(screen.getByTestId('ad-left-eye'));
     expect(screen.getByTestId('ad-left-cents').textContent).not.toMatch(/66/);
-    fireEvent.change(screen.getByTestId('ad-left-cost'), { target: { value: '' } });
+    fireEvent.click(screen.getByTestId('ad-left-open'));
+    fireEvent.change(await screen.findByTestId('ad-left-cost'), { target: { value: '' } });
     fireEvent.change(screen.getByTestId('ad-left-worth'), { target: { value: '9.50' } });
     fireEvent.click(screen.getByTestId('ad-left-save'));
     await waitFor(() => expect(s.puts.at(-1)).toEqual({ costCents: null, worthCents: 950 }));
