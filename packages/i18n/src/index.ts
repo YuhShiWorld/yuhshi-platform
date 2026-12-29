@@ -1,7 +1,10 @@
 import { en, type WordKey } from './packs/en';
 import { ar } from './packs/ar';
 import type { Pack } from './pack';
+import { keepPack, madePack } from './made';
+import { MADE } from './made-list';
 import { places } from '@yuhshi/registers';
+import languagesRegister from '../../../registers/languages.v1.json';
 
 export { en, ar };
 export * from './translation-testing';
@@ -21,12 +24,40 @@ export interface LanguageInfo {
   tested: boolean;
 }
 
+const madeInfo = (code: string, tested: boolean): LanguageInfo => {
+  const l = languagesRegister.languages.find((x) => x.code === code);
+  return { code, autonym: l?.native ?? code, dir: l?.direction === 'rtl' ? 'rtl' : 'ltr', tested };
+};
 export const LANGUAGES: readonly LanguageInfo[] = [
   { code: 'en', autonym: 'English', dir: 'ltr', tested: true },
-  { code: 'ar', autonym: 'العربية', dir: 'rtl', tested: false },
+  ...(MADE.some((l) => l.code === 'ar') ? [] : [{ code: 'ar', autonym: 'العربية', dir: 'rtl' as const, tested: false }]),
+  ...MADE.map((l) => madeInfo(l.code, l.tested)),
 ];
 
 const PACKS: Record<string, Pack> = { en, ar };
+/** A language the tool has made counts before one written into the code. */
+const packOf = (code: string): Pack | undefined => madePack(code) ?? PACKS[code];
+
+/** Whether this language's words are here. */
+export const languageReady = (code: string): boolean => !MADE.some((l) => l.code === code) || !!madePack(code);
+const coming = new Map<string, Promise<boolean>>();
+/** Fetches a language's words once. False when they couldn't come: English shows until they do. */
+export function loadLanguage(code: string): Promise<boolean> {
+  if (languageReady(code)) return Promise.resolve(true);
+  const now = coming.get(code);
+  if (now) return now;
+  const p = MADE.find((l) => l.code === code)!.load().then(
+    (pack) => (keepPack(code, pack), true),
+    () => (coming.delete(code), false),
+  );
+  coming.set(code, p);
+  return p;
+}
+/** Every language at once, for the server, which writes to people in all of them. */
+export async function loadLanguages(): Promise<void> {
+  const missing = (await Promise.all(MADE.map(async (l) => ((await loadLanguage(l.code)) ? null : l.code)))).filter(Boolean);
+  if (missing.length) throw new Error(`These languages couldn't be read: ${missing.join(', ')}`);
+}
 
 export const SOURCE_LANGUAGE = 'en';
 
@@ -47,8 +78,11 @@ export function directionOf(code: string): Direction {
 export function pickLanguage(preferred: readonly string[], preview: boolean): string {
   const ok = new Set(chooseableLanguages(preview).map((l) => l.code));
   for (const tag of preferred) {
-    const base = tag.toLowerCase().split(/[-_]/)[0]!;
-    if (ok.has(base)) return base;
+    const parts = tag.toLowerCase().split(/[-_]/);
+    const base = parts[0]!;
+    // Chinese is written two ways, and Norwegian and Filipino go by two names.
+    const one = base === 'zh' ? (parts.some((p) => ['hant', 'tw', 'hk', 'mo'].includes(p)) ? 'zh-Hant' : 'zh-Hans') : base === 'no' ? 'nb' : base === 'tl' ? 'fil' : base;
+    if (ok.has(one)) return one;
   }
   return SOURCE_LANGUAGE;
 }
@@ -101,8 +135,8 @@ export interface Words {
  * knows it by; null for the usual date alone.
  */
 export function words(lang: string, calendar: string | null = null): Words {
-  const code = PACKS[lang] ? lang : SOURCE_LANGUAGE;
-  const pack = PACKS[code]!;
+  const code = packOf(lang) ? lang : SOURCE_LANGUAGE;
+  const pack = packOf(code)!;
   const plurals = new Intl.PluralRules(code);
   const regions = (() => {
     try {

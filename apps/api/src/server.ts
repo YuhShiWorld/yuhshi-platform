@@ -1,3 +1,4 @@
+import { loadLanguages } from '@yuhshi/i18n';
 import hosting from '../../../registers/hosting.v1.json';
 import { guardMaintenance, mayRun } from './modules/maintenance';
 import { safePageFetch, type PageFetch } from './safe-fetch';
@@ -144,6 +145,8 @@ export function fail(reply: FastifyReply, code: ErrorCode, message: string, extr
  * own routes; modules talk through the event log, never through each other's tables.
  */
 export async function buildServer(opts: AppOptions): Promise<FastifyInstance> {
+  // YuhShi writes to people in every language it has.
+  await loadLanguages();
   // Logs keep only the path: sign-in codes, states and tokens in query strings never reach a log (L21, G5).
   const app = Fastify({
     // The same routes and answers over HTTP/2 without TLS; Fastify types that server apart.

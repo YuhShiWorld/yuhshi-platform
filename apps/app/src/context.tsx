@@ -1,5 +1,5 @@
-import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { directionOf, words, type Words } from '@yuhshi/i18n';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { directionOf, languageReady, loadLanguage, words, type Words } from '@yuhshi/i18n';
 import { currencyFor } from '@yuhshi/registers';
 import { calendarShown } from '@yuhshi/registers/calendars';
 import type { Platform } from './platform';
@@ -55,7 +55,18 @@ export function AppProvider({ platform, session, initial, children }: { platform
   // connection), and every list that loads "when the words change" emptied and loaded again: it blinked, and a tap in that
   // moment was lost (2026-12-24, seen as lost taps in Firefox and WebKit).
   const calendar = calendarShown(prefs.calendar, country);
-  const w = useMemo(() => words(lang, calendar), [lang, calendar]);
+  // A language's words come on their own (packages/i18n/src/made.ts). The words shown stay until the new ones are here;
+  // at the start nothing shows for that moment, so nobody sees English flash by. Without a connection it is English.
+  const [spoken, setSpoken] = useState(languageReady(initial.lang) ? initial.lang : null);
+  useEffect(() => {
+    let live = true;
+    void loadLanguage(lang).then(() => live && setSpoken(lang));
+    return () => {
+      live = false;
+    };
+  }, [lang]);
+  const said = languageReady(lang) ? lang : (spoken ?? lang);
+  const w = useMemo(() => words(said, calendar), [said, calendar, spoken]);
   const value = useMemo<AppContextValue>(() => {
     return {
       platform,
@@ -104,5 +115,5 @@ export function AppProvider({ platform, session, initial, children }: { platform
     };
   }, [platform, session, snap, w, lang, country, prefs, lowMemory, lastSignIn, restartNeeded, hidden]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={value}>{spoken === null && !languageReady(lang) ? null : children}</Ctx.Provider>;
 }

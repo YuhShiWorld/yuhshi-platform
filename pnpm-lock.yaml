@@ -968,6 +968,25 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16))
 
+  tools/translate:
+    dependencies:
+      '@yuhshi/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@yuhshi/registers':
+        specifier: workspace:*
+        version: link:../../packages/registers
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.12
+      typescript:
+        specifier: ^7.0.2
+        version: 7.1.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.16))
+
 packages:
 
   2g@1.0.1:
