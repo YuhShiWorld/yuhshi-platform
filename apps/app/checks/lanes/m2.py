@@ -77,6 +77,12 @@ STATES = [
     ('m2-screen-ask', '/discover', True, 'm2-screen-ask'),
     ('m2-screen-on', '/discover', True, 'm2-screen-on'),
     ('m2-screen-group', '/discover', True, 'm2-screen-group'),
+    # Reactions in a call: the eight, one shown in a YuhHop and in a G-YuhGo; and someone hidden for me.
+    ('m2-react-sheet', '/now', True, 'm2-react-sheet'),
+    ('m2-react', '/now', True, 'm2-react'),
+    ('m2-react-group', '/discover', True, 'm2-react-group'),
+    ('m2-hide', '/discover', True, 'm2-hide'),
+    ('m2-hidden', '/discover', True, 'm2-hidden'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
@@ -94,7 +100,7 @@ def _screen_open(page, more):
         page.get_by_test_id(more).click()
         page.get_by_test_id('call-screen').last.click()
     page.get_by_test_id('call-screen-sheet').wait_for()
-LIKE = {'m2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -451,6 +457,48 @@ def prepare(page, setup):
         page.get_by_test_id('call-screen-go').click()
         page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
         page.wait_for_timeout(500)
+        return
+    if setup in ('m2-react-sheet', 'm2-react', 'm2-react-group', 'm2-hide', 'm2-hidden'):
+        tid = page.get_by_test_id
+        group = setup not in ('m2-react-sheet', 'm2-react')
+        if group:
+            tid('tab-create').click()
+            tid('create').wait_for()
+            page.keyboard.press('4')
+            tid('create-live').wait_for()
+            page.locator('[data-testid="create-live-way-menu"], [data-testid="create-live-way"]').first.wait_for()
+            if tid('create-live-way-menu').count():
+                tid('create-live-way-menu').first.click()
+            tid('create-live-way').get_by_role('radio').nth(3).click()
+            tid('create-live-people').click()
+            tid('group-choose-usr_go1').click()
+            tid('group-choose-usr_go2').click()
+            tid('group-call-start').click()
+            tid('group-tile-usr_go1').wait_for(timeout=8000)
+        else:
+            tid('now-tools').wait_for()
+        page.wait_for_timeout(1000)
+        if tid('permission-blocked').count():
+            tid('permission-blocked-close').click()
+        if setup in ('m2-hide', 'm2-hidden'):
+            tid('group-tile-usr_go1').click()
+            tid('group-person-hide').wait_for()
+            if setup == 'm2-hidden':
+                tid('group-person-hide').click()
+                page.get_by_test_id('group-person-sheet').wait_for(state='hidden')
+                assert page.locator('[data-testid="group-tile-usr_go1"] video').count() == 0, 'someone hidden can still be seen'
+            page.wait_for_timeout(500)
+            return
+        if not (tid('call-react').count() and tid('call-react').first.is_visible()):
+            tid('group-more' if group else 'now-more').click()
+            page.wait_for_timeout(400)
+        tid('call-react').last.click()
+        tid('call-react-sheet').wait_for()
+        page.wait_for_timeout(500)
+        if setup != 'm2-react-sheet':
+            tid('call-react-countries' if group else 'call-react-clapping').click()
+            tid('call-reactions').wait_for()
+            page.wait_for_timeout(600)
         return
     if setup == 'm2-group-names':
         page.get_by_test_id('tab-create').click()

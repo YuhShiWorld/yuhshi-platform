@@ -35,6 +35,7 @@ import { useAppTogether } from '../together';
 import { CallCheck, sendWhenBack } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { CallCaptions } from './CallCaptions';
+import { CallReactions, pairFlags, ReactSheet, useCallReactions } from './reactions';
 import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
 import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
@@ -78,7 +79,7 @@ export type RoomView = {
 export type RoomEnd = 'left' | 'ended' | 'no-answer' | 'report' | 'block' | 'moved';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
-type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps' | 'lens' | 'screen';
+type Sheet = null | 'report' | 'block' | 'host' | 'person' | 'gift' | 'more' | 'apps' | 'lens' | 'screen' | 'react';
 const POLL = NOW.calls.signalPollMs;
 const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 
@@ -328,12 +329,14 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
       sender.current(localNow.current);
       setCaptionLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived));
       setAppLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, TOGETHER.topic));
+      setReactLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, CALLS.reactions.topic));
       setScreenLink(roomLink(r as unknown as Parameters<typeof roomLink>[0], lk.RoomEvent.DataReceived, SCREEN_TOPIC));
       refresh();
     })().catch(() => undefined);
     return () => {
       live = false;
       setCaptionLink(null);
+      setReactLink(null);
       setAppLink(null);
       setScreenLink(null);
       sender.current = null;
@@ -454,6 +457,16 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
   const grid = tileLayout(tiles.length, space_.w, space_.h - tuck, space.xs);
   // The preview has nobody on the other end: one person's greeting stands in for their words.
   const firstOther = view.people.find((p) => !p.isYou && p.state === 'in');
+  // Hidden for me (registers/calls.v1.json hideForMe): only here, only in this call.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const hide = (id: string, on: boolean) => {
+    setHidden((h) => new Set(on ? [...h, id] : [...h].filter((x) => x !== id)));
+    setSheet(null);
+  };
+  const [reactLink, setReactLink] = useState<CaptionLink | null>(null);
+  const myself = view.people.find((p) => p.isYou);
+  const personOf = (id: string) => view.people.find((p) => p.userId === id);
+  const reactions = useCallReactions(reactLink, { me: myself?.userId ?? 'you', hidden, nameOf: (id) => nameOf(personOf(id)) });
   const captions = useLiveCaptions(captionLink, {
     on: captionsOn && !onBreak,
     micOn,
@@ -468,8 +481,8 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
     // A narrow picture keeps only the icon in the middle and the name at the foot (all of it is read out).
     const narrow = small || (layout === 'grid' && grid.w < NARROW_TILE);
     const self = p.isYou;
-    const showVideo = p.state === 'in' && !p.onBreak && (self ? camera === 'on' && camOn && !onBreak && !videoOut : Boolean(streams[p.userId] || sampleSrc));
-    const talking = speaking.has(p.userId) && p.state === 'in';
+    const showVideo = p.state === 'in' && !p.onBreak && (self ? camera === 'on' && camOn && !onBreak && !videoOut : !hidden.has(p.userId) && Boolean(streams[p.userId] || sampleSrc));
+    const talking = speaking.has(p.userId) && p.state === 'in' && !hidden.has(p.userId);
     const label = self ? w.t('now.yourPicture') : p.isHost ? `${w.t('now.theirPicture', { name: nameOf(p) })}, ${w.t('group.host')}` : talking ? w.t('group.speaking', { name: nameOf(p) }) : w.t('now.theirPicture', { name: nameOf(p) });
     return (
       <Pressable
@@ -487,10 +500,10 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
           <VideoTile stream={self ? outgoing : (streams[p.userId] ?? null)} src={self ? undefined : sampleSrc} muted={self || !soundOn} mirror={self && lens.mirror && !screen.sharing} soft={false} whole={self ? screen.sharing : screen.theirs.has(p.userId)} label={!self && screen.theirs.has(p.userId) ? w.t('call.screen.theirs', { name: nameOf(p) }) : label} testID={`group-${p.userId}`} />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxs, padding: space.xs, paddingBottom: small ? space.xs : space.xl }}>
-            <Icon name={p.state === 'ringing' ? 'video' : p.onBreak || (self && onBreak) ? 'pause' : 'camera-off'} color={cinema.inkSoft} />
+            <Icon name={hidden.has(p.userId) ? 'hide' : p.state === 'ringing' ? 'video' : p.onBreak || (self && onBreak) ? 'pause' : 'camera-off'} color={cinema.inkSoft} />
             {narrow ? null : (
               <Text variant="meta.footnote" color={cinema.inkSoft} style={{ textAlign: 'center' }}>
-                {p.state === 'ringing' ? w.t('group.ringing') : p.onBreak || (self && onBreak) ? w.t('group.onBreak') : w.t('group.cameraOff')}
+                {hidden.has(p.userId) ? w.t('group.hidden') : p.state === 'ringing' ? w.t('group.ringing') : p.onBreak || (self && onBreak) ? w.t('group.onBreak') : w.t('group.cameraOff')}
               </Text>
             )}
           </View>
@@ -554,8 +567,9 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
 
   if (floated) {
     // Whoever is speaking shows, with their name; otherwise the first person in the room.
-    const shown = others.find((p) => speaking.has(p.userId)) ?? others[0] ?? null;
-    const talking = others.find((p) => speaking.has(p.userId)) ?? null;
+    const seen = others.filter((p) => !hidden.has(p.userId));
+    const shown = seen.find((p) => speaking.has(p.userId)) ?? seen[0] ?? null;
+    const talking = seen.find((p) => speaking.has(p.userId)) ?? null;
     const say = (p: (typeof others)[number] | null) => (p ? (p.displayName ?? (p.username ? `@${p.username}` : w.t('video.someone'))) : null);
     return <CallWindow title={w.t('float.callWith', { name: say(shown) ?? 'G-YuhGo' })} stream={shown ? (streams[shown.userId] ?? null) : local} src={shown ? sampleSrc : undefined} mirror={!shown && lens.mirror} soundOn={soundOn} micOn={micOn} onMic={() => setMicOn((v) => !v)} onLeave={() => void leaveRoom()} onOpen={() => setFloated(false)} since={floatSince} speaking={say(talking)} testID="group-window" />;
   }
@@ -612,10 +626,11 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
             {/* Live captions lie over the foot of the pictures, like a video's captions, so they never squeeze them. */}
             <View style={{ flex: 1, minHeight: 0 }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
               {pictures}
+              <CallReactions shown={reactions.shown} me={myself?.userId ?? 'you'} nameOf={(id) => nameOf(personOf(id))} flagsOf={(id) => pairFlags(personOf(id)?.country, view.people.map((p) => p.country))} />
               {captionsOn && !alone && !onBreak ? (
                 // Over the foot of the grid; at the top in the overlay layout, whose small pictures sit at the foot.
                 <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, alignItems: 'center', ...(layout === 'overlay' ? { top: space.xs } : { bottom: tuck ? 0 : space.xs }) }} onLayout={(e: LayoutChangeEvent) => setCaptionsTall(e.nativeEvent.layout.height)} testID="call-captions-over">
-                  <CallCaptions state={captions.state} lines={captions.lines} nameOf={(id) => nameOf(view.people.find((p) => p.userId === id))} compact />
+                  <CallCaptions state={captions.state} lines={captions.lines.filter((l) => !hidden.has(l.from))} nameOf={(id) => nameOf(view.people.find((p) => p.userId === id))} compact />
                 </View>
               ) : null}
             </View>
@@ -632,6 +647,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
               </View>
               <PassThroughTools testID="now-tools">
                 {alone ? null : <PassThroughTile icon="rail-gift" label={w.t('group.gift')} accessibilityLabel={w.t('group.giftLabel')} onPress={() => openGift('room')} compactIcon testID="group-gift" />}
+                {fold || alone ? null : <PassThroughTile icon="rail-react" label={w.t('call.react')} accessibilityLabel={w.t('call.react.label')} onPress={() => setSheet('react')} compactIcon testID="call-react" />}
                 {fold ? null : <PassThroughTile icon="link" label={w.t('store.call.title')} onPress={() => setSheet('apps')} compactIcon testID="group-apps" />}
                 {fold ? null : <LensTile lens={lens} onPress={() => setSheet('lens')} />}
                 {fold || !canMove ? null : <PassThroughTile icon="synced" label={w.t('call.move')} accessibilityLabel={w.t('call.moveLabel')} onPress={() => void move()} compactIcon testID="call-move" />}
@@ -695,6 +711,12 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
             ) : null}
             {view.youAreHost && targetPerson?.state === 'in' ? <Button fullWidth variant="secondary" icon="friends" label={w.t('group.makeHost')} loading={sending} onPress={() => void passHost(false)} testID="group-make-host" /> : null}
             {targetPerson?.state === 'in' ? <Button fullWidth variant="secondary" icon="rail-gift" label={w.t('gifts.title')} onPress={() => openGift(target ?? 'room')} testID="group-person-gift" /> : null}
+            {targetPerson?.state === 'in' && !targetPerson.isYou ? (
+              <View style={{ gap: space.xxs }}>
+                <Button fullWidth variant="secondary" icon={hidden.has(targetPerson.userId) ? 'show' : 'hide'} label={w.t(hidden.has(targetPerson.userId) ? 'group.show' : 'group.hide')} onPress={() => hide(targetPerson.userId, !hidden.has(targetPerson.userId))} testID="group-person-hide" />
+                {hidden.has(targetPerson.userId) ? null : <Text variant="meta.footnote" tone="secondary">{w.t('group.hideNote', { name: nameOf(targetPerson) })}</Text>}
+              </View>
+            ) : null}
             <Button fullWidth variant="secondary" icon="report" label={w.t('now.report')} onPress={() => openSheet('report', target)} testID="group-person-report" />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
             <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} loading={sending} onPress={() => void block()} testID="group-person-block" />
@@ -730,6 +752,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
           </View>
         </AppSheet>
 
+        <ReactSheet open={sheet === 'react'} onClose={() => setSheet(null)} onPick={reactions.send} flags={pairFlags(myself?.country, view.people.map((p) => p.country))} />
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <AppSheet open={sheet === 'more'} title={w.t('video.rail.more')} onClose={() => setSheet(null)} testID="group-more-sheet">
           {/* A to Z (rule 42). */}
@@ -738,6 +761,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
             <LensRow lens={lens} onPress={() => setSheet('lens')} />
             <Row icon="link" title={w.t('store.call.title')} detail={w.t('store.call.private')} onPress={() => setSheet('apps')} testID="group-apps" />
             {canMove ? <Row icon="synced" title={w.t('call.move')} detail={w.t('call.moveLabel')} onPress={() => { setSheet(null); void move(); }} testID="call-move" /> : null}
+            {alone ? null : <Row icon="rail-react" title={w.t('call.react')} detail={w.t('call.react.label')} onPress={() => setSheet('react')} testID="call-react" />}
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
             {/* Show screen sorts before Small player (rule 42). */}

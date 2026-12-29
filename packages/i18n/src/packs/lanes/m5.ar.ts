@@ -3178,4 +3178,22 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'assist.a.tutoring': "في YuhShi Tutor تختار معلّمًا ووقتًا متاحًا وتدفع إن كان للدرس سعر. تلتقيان مباشرة في غرفة لا يدخلها سواكما. ويمكنك أن تعلّم فيها أيضًا.",
   'assist.words.tutoring': "معلم، دروس خاصة، درس خصوصي، درس فردي، مدرس، علمني، تعلم لغة، إعطاء دروس",
   'assist.screen.tutoring': "YuhShi Tutor",
+
+  // Calls: reactions, and hiding someone for oneself.
+  'call.react': "تفاعل",
+  'call.react.label': "أرسل تفاعلًا",
+  'call.react.title': "أرسل تفاعلًا",
+  'call.react.from': "{name}: {what}",
+  'call.react.wave': "تلويح",
+  'call.react.laughing': "ضحك",
+  'call.react.clapping': "تصفيق",
+  'call.react.thinking': "تفكير",
+  'call.react.idea': "فكرة جيدة",
+  'call.react.hand': "يد مرفوعة",
+  'call.react.stamp': "ختم جواز السفر",
+  'call.react.countries': "بلدان",
+  'group.hide': "إخفاء عندي",
+  'group.hideNote': "لن ترى {name} ولن تسمعه في هذه المكالمة. لن يُخبَر أحد.",
+  'group.show': "إظهار من جديد",
+  'group.hidden': "مخفي عندك",
 };

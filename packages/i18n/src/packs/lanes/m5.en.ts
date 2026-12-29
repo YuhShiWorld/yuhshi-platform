@@ -2938,4 +2938,22 @@ export const m5En = {
   'assist.a.tutoring': "In YuhShi Tutor you choose a tutor and a free time, and pay if it costs something. You meet live in a room only the two of you can enter. You can teach there too.",
   'assist.words.tutoring': "tutor, tutoring, private lesson, one-to-one, teacher, teach me, learn a language, give lessons",
   'assist.screen.tutoring': "YuhShi Tutor",
+
+  // Calls: reactions, and hiding someone for oneself.
+  'call.react': "React",
+  'call.react.label': "Send a reaction",
+  'call.react.title': "Send a reaction",
+  'call.react.from': "{name}: {what}",
+  'call.react.wave': "Wave",
+  'call.react.laughing': "Laughing",
+  'call.react.clapping': "Clapping",
+  'call.react.thinking': "Thinking",
+  'call.react.idea': "Good idea",
+  'call.react.hand': "Raised hand",
+  'call.react.stamp': "Passport stamp",
+  'call.react.countries': "Two countries",
+  'group.hide': "Hide for me",
+  'group.hideNote': "You won’t see or hear {name} in this call. Nobody is told.",
+  'group.show': "Show again",
+  'group.hidden': "Hidden for you",
 } as const;
