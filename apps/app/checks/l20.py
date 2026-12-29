@@ -1696,6 +1696,9 @@ NOW = {}
 # video starts). Such a state is looked at again in a new browser and the run goes on from there; one it dies in three times,
 # or more than six in one run, fails: then it is not the browser's own mishap.
 DONE = set()
+# Firefox says so when a page is left while its letters are still coming (NS_BINDING_ABORTED): the leaving, not a fault.
+# Letters that really can't be had come with another number.
+LEFT_EARLY = re.compile(r'downloadable font: download failed .*status=2152398850')
 REPORT = []
 CRASHED = []
 
@@ -1726,7 +1729,7 @@ def stop_note():
         raise
 
 
-def run():
+def checks():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
     report = REPORT
@@ -1788,7 +1791,7 @@ def run():
                 # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
                 # browser's own note, not an error in the page.
                 # A screen that can't be loaded is what notice-not-here is about; React says it caught that.
-                page.on('console', lambda m, st=setup: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text and not (st == 'notice-not-here' and ('Loading module' in m.text or 'Failed to load resource' in m.text)) else None)
+                page.on('console', lambda m, st=setup: errors.append(m.text) if m.type == 'error' and 'interactive-widget' not in m.text and not LEFT_EARLY.search(m.text) and not (st == 'notice-not-here' and ('Loading module' in m.text or 'Failed to load resource' in m.text)) else None)
                 page.on('pageerror', lambda e: errors.append(str(e)))
                 api = FakeApi(signed_in=bool(signed), security_fails=(signed == 'fail'), signup=(signed == 'signup'), security={'full': 'full', 'reminder': 'reminder'}.get(str(signed), 'some'), age='done' if (setup or '').startswith('create-') or ((setup or '').startswith('now') and setup != 'now-age') else {'age-done': 'done', 'age-not-passed': 'not-passed'}.get(setup or '', 'needed'), picture={'photo-held': 'photo-held', 'initials': 'initials', 'cover-none': 'cover-none', 'cover-refused': 'cover-refused', 'no-country': 'no-country', 'home-new': 'home-new', 'mine-spotlight': 'mine-spotlight', 'thread-new-reply': 'thread-new-reply'}.get(setup or '', 'avatar'))
                 api.setup = setup
@@ -3975,15 +3978,19 @@ def run():
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
-while True:
-    before = len(CRASHED)
-    try:
-        run()
-        break
-    except Exception:
-        if len(CRASHED) == before or len(CRASHED) > 6 or CRASHED.count(CRASHED[-1]) >= 3:
-            raise
-        print(f'L20 goes on in a new browser after the crash; {len(DONE)} checked so far.', flush=True)
+def run():
+    while True:
+        before = len(CRASHED)
+        try:
+            checks()
+            return
+        except Exception:
+            if len(CRASHED) == before or len(CRASHED) > 6 or CRASHED.count(CRASHED[-1]) >= 3:
+                raise
+            print(f'L20 goes on in a new browser after the crash; {len(DONE)} checked so far.', flush=True)
+
+
+run()
 
 if __name__ == '__main__' and os.environ.get('L20_CI'):
     failing = [r for r in json.load(open(os.path.join(OUT, 'report.json'))) if 'state' in r]

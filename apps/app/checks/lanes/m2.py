@@ -316,6 +316,15 @@ def _text_photo(page):
     page.wait_for_timeout(300)
 
 
+def close_blocked(page):
+    """Closes YuhShi's card about the camera. l20.py's own handler may close it in the same moment, so a card that is gone is fine."""
+    try:
+        page.get_by_test_id('permission-blocked-close').click(timeout=2000)
+    except Exception:
+        if page.get_by_test_id('permission-blocked-close').count():
+            raise
+
+
 def prepare(page, setup):
     if setup in DAY_SETUPS:
         # The morning of the first YuhShi Day; the app works the Day out from the clock.
@@ -418,7 +427,7 @@ def prepare(page, setup):
         # WebKit has no pretend camera: the card that says it is off opens over the call, and is closed as a person would.
         if page.get_by_test_id('permission-blocked').count():
             assert page.get_by_test_id('yuhcheck').count() == 0, 'a check-in shows under the card about the camera'
-            page.get_by_test_id('permission-blocked-close').click()
+            close_blocked(page)
         page.get_by_test_id('now-phrases').click()
         page.get_by_test_id('now-tip').wait_for()
         page.wait_for_timeout(400)
@@ -466,7 +475,7 @@ def prepare(page, setup):
         page.get_by_test_id('group-call-start').click()
         page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
         if page.get_by_test_id('permission-blocked').count():
-            page.get_by_test_id('permission-blocked-close').click()
+            close_blocked(page)
         page.wait_for_timeout(1000)
         _screen_open(page, 'group-more')
         page.get_by_test_id('call-screen-go').click()
@@ -503,7 +512,7 @@ def prepare(page, setup):
             tid('now-tools').wait_for()
         page.wait_for_timeout(1000)
         if tid('permission-blocked').count():
-            tid('permission-blocked-close').click()
+            close_blocked(page)
         if setup in ('m2-goodbye', 'm2-goodbye-group'):
             tid('group-leave' if group else 'now-end').click()
             tid('goodbye').wait_for(timeout=8000)
@@ -558,7 +567,7 @@ def prepare(page, setup):
         page.get_by_test_id('group-call-start').click()
         page.get_by_test_id('group-tile-usr_go1').wait_for(timeout=8000)
         if page.get_by_test_id('permission-blocked').count():
-            page.get_by_test_id('permission-blocked-close').click()
+            close_blocked(page)
         page.get_by_test_id('call-captions-over').wait_for(timeout=10000)
         page.wait_for_timeout(600)
         return
