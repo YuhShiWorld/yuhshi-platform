@@ -77,15 +77,16 @@ describe('profile and availability', () => {
     const { asked } = start('/settings/profile-and-availability', { 'GET /v1/me/profile-mode': MODE, 'PUT /v1/me/profile-mode': { ...MODE, state: 'away', mode: { ...MODE.mode, state: 'away' } } });
     fireEvent.click(await screen.findByTestId('pmode-state-away', {}, slow));
     fireEvent.click(screen.getByTestId('pmode-apply'));
-    expect((await screen.findByTestId('pmode-apply-needs')).textContent).toContain('for how long');
+    expect((await screen.findByTestId('pmode-length-error')).textContent).toContain('for how long');
     expect(asked.some((a) => a.key.startsWith('PUT'))).toBe(false);
   });
-  it('says what changes before a profile becomes private, and does it on the second tap', async () => {
+  it('says what changes before a profile becomes private, and does it after a yes', async () => {
     const { asked } = start('/settings/profile-and-availability', { 'GET /v1/me/profile-mode': MODE, 'PUT /v1/me/profile-mode': { ...MODE, mode: { ...MODE.mode, private: true } } });
     fireEvent.click(await screen.findByTestId('pmode-who-private', {}, slow));
     fireEvent.click(screen.getByTestId('pmode-apply'));
-    expect((await screen.findByTestId('pmode-apply-warn')).textContent).toContain('only for people who keep up with you');
+    expect((await screen.findByTestId('pmode-apply-needs-attention')).textContent).toContain('only for people who keep up with you');
     expect(asked.some((a) => a.key.startsWith('PUT'))).toBe(false);
+    fireEvent.click(screen.getByTestId('pmode-apply-needs-seen'));
     fireEvent.click(screen.getByTestId('pmode-apply'));
     await waitFor(() => expect(asked.find((a) => a.key === 'PUT /v1/me/profile-mode')?.body).toEqual({ private: true }));
     expect(await screen.findByTestId('pmode-saved')).toBeTruthy();

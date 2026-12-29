@@ -1,7 +1,6 @@
 # Where YuhShi runs
 
-Google Cloud is not used (owner, 2026-12-29); `gcloud/` is from before that decision. YuhShi runs on a rented server from
-any company: `anywhere/`.
+Google Cloud is not used (owner, 2026-12-29). YuhShi runs on a rented server from any company: `anywhere/`.
 
 ## The private test address on one server
 
@@ -25,6 +24,7 @@ any company: `anywhere/`.
 | `anywhere/update.sh` | Every ten minutes: the newest version of main whose checks all passed, or back to the one before |
 | `anywhere/backup.sh` | Every night: the database, seven kept |
 | `anywhere/settings.sh` | The email company, typed by the owner |
+| `anywhere/close.sh` | Closes YuhShi and opens it again when the API itself is off; otherwise use the Console, Maintenance |
 | `anywhere/check.sh` | Uses every part once and says what doesn't work |
 
 `.github/workflows/server.yml` sets all of it up on a clean machine and uses it whenever it changes. While the repository

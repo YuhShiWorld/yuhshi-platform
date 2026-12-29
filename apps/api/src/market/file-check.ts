@@ -14,7 +14,7 @@ export type CheckRow = { storage_key: string; state: 'waiting' | 'clean' | 'harm
 
 /**
  * The service switched on: one passed in (tests), MetaDefender where its key is in the vault, else YuhShi's own ClamAV
- * server once it is set up (`infra/gcloud/deploy.sh` keeps its address and secret in the vault). Null: none yet.
+ * server once it is set up (`infra/anywhere/update.sh` keeps its address and secret in the vault). Null: none yet.
  */
 export async function fileScanner(ctx: AppContext): Promise<FileScanner | null> {
   if (ctx.providers.fileScan) return ctx.providers.fileScan;

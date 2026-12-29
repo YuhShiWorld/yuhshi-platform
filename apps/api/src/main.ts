@@ -32,7 +32,7 @@ const environment: 'test' | 'live' = process.env.YUHSHI_PARTNER_ENV === 'live' ?
 // Hosting is the owner's choice (registers/hosting.v1.json providers; owner, 2026-12-18: "I can also use a different
 // service for this and not only google cloud"). One vault for the keys pasted on the Connections page, the room
 // server's and relay's keys, and the partners that use them:
-//   YUHSHI_VAULT=google  Google Secret Manager (GOOGLE_CLOUD_PROJECT; set by infra/gcloud/deploy.sh)
+//   YUHSHI_VAULT=google  Google Secret Manager (GOOGLE_CLOUD_PROJECT; set by infra/anywhere/update.sh)
 //   YUHSHI_VAULT=sealed  any provider: sealed in the database under YUHSHI_VAULT_KEY (32 bytes, base64)
 //   unset                memory, on a laptop only
 const project = process.env.GOOGLE_CLOUD_PROJECT;

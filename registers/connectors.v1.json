@@ -2121,7 +2121,7 @@
    "docs": "https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html",
    "test": "manual",
    "coverage": "worldwide",
-   "note": "Every email YuhShi sends (registers/emails.v1.json) leaves through this one company, over TLS. Any company that takes SMTP works. The first staff sign-in needs it too, so infra/gcloud/settings.sh can set it before the Console is open.",
+   "note": "Every email YuhShi sends (registers/emails.v1.json) leaves through this one company, over TLS. Any company that takes SMTP works. The first staff sign-in needs it too, so infra/anywhere/settings.sh can set it before the Console is open.",
    "countries": "global"
   },
   {

@@ -12,7 +12,7 @@
       "vault": "Google Secret Manager (YUHSHI_VAULT=google) or, on any provider, keys sealed in the database with AES-256-GCM under a master key from the environment (YUHSHI_VAULT=sealed, YUHSHI_VAULT_KEY).",
       "servers": "infra/servers/rooms-startup.sh, relay-startup.sh and scan-startup.sh run on any Debian 12 server with a fixed public address (Compute Engine, EC2, Azure, Hetzner, OVH, DigitalOcean, Vultr), reading /etc/yuhshi/server.env when not on Google Cloud."
     },
-    "anotherProvider": "The scripts for Google Cloud (infra/gcloud) are from before the decision of 2026-12-29 and are not used. Live gets servers of its own, set up from the same parts, once the owner has chosen the company."
+    "anotherProvider": "Google Cloud's scripts were taken out (owner, 2026-12-29). Live gets servers of its own, set up from the same parts, once the owner has chosen the company."
   },
   "projects": {
     "staging": "yuhshi-staging",
@@ -74,7 +74,7 @@
     {
       "id": "api",
       "what": "The YuhShi API (apps/api) with its FFmpeg (LGPL build only, G10)",
-      "runsOn": "Cloud Run",
+      "runsOn": "a rented server (infra/anywhere)",
       "image": "apps/api/Dockerfile",
       "size": {
         "cpu": 2,
@@ -83,10 +83,10 @@
         "why": "Long videos (YuhSagas up to 2 GB, NEW UPDATE 2026-12-18) are put together and checked on disk, and Cloud Run's disk is in memory; the hour lets a long video finish its checks."
       },
       "env": {
-        "YUHSHI_VAULT": "google",
+        "YUHSHI_VAULT": "sealed",
         "YUHSHI_FILES_BUCKET": "<project>-media",
         "YUHSHI_PARTNER_ENV": "test on staging, live on live",
-        "DATABASE_URL": "from Secret Manager: database/<environment>/url",
+        "DATABASE_URL": "/etc/yuhshi/yuhshi.env on the server",
         "SITE_ORIGIN": "https://yuhshi.com on live, https://staging.yuhshi.com on staging",
         "YUHSHI_H2C": "1: HTTP/2 all the way, because Cloud Run takes at most 32 MiB in one HTTP/1 request"
       },
@@ -107,7 +107,7 @@
     {
       "id": "web",
       "what": "YuhShi's two web addresses from one image: the app with the Console (/staff) and the way to the API, and the public site (apps/edge)",
-      "runsOn": "Cloud Run",
+      "runsOn": "a rented server (infra/anywhere)",
       "image": "apps/edge/Dockerfile",
       "services": {
         "app": "app.yuhshi.com",
@@ -122,14 +122,14 @@
         "YUHSHI_SERVE": "app or site",
         "YUHSHI_API_ORIGIN": "where the API answers",
         "YUHSHI_H2C": "1, as for the API",
-        "YUHSHI_PRIVATE_PASSWORD": "staging only, from Secret Manager: private/<environment>/password"
+        "YUHSHI_PRIVATE_PASSWORD": "staging only, from /etc/yuhshi/yuhshi.env"
       },
       "headers": "What each address may use at all (Permissions-Policy) comes from registers/permissions.v1.json pages; the app also says it can never be shown inside another page"
     },
     {
       "id": "database",
       "what": "PostgreSQL 17 for the API",
-      "runsOn": "Cloud SQL",
+      "runsOn": "a rented server (infra/anywhere)",
       "tier": {
         "staging": "db-f1-micro",
         "live": "db-custom-2-7680"
@@ -139,14 +139,14 @@
     {
       "id": "media",
       "what": "Pictures, sounds, video copies and evidence frames",
-      "runsOn": "Cloud Storage",
+      "runsOn": "a rented server (infra/anywhere)",
       "bucket": "<project>-media",
       "rules": "Uniform access, no public objects, Archive after 90 days unwatched (registers/video.v1.json storage)"
     },
     {
       "id": "rooms",
       "what": "YuhShi's room server for G-YuhGo, YuhEvents, YuhSpace rooms and YuhPub (LiveKit, Apache-2.0)",
-      "runsOn": "Compute Engine",
+      "runsOn": "a rented server (infra/anywhere)",
       "machine": "e2-standard-2",
       "host": "rooms.yuhshi.com",
       "ports": {
@@ -161,7 +161,7 @@
     {
       "id": "relay",
       "what": "The relay (TURN) for YuhHop and YuhGo, so strangers never see each other's internet address (coturn, BSD-3-Clause)",
-      "runsOn": "Compute Engine",
+      "runsOn": "a rented server (infra/anywhere)",
       "machine": "e2-small",
       "host": "relay.yuhshi.com",
       "sharedName": "relay.yuhshi.com also receives Continue with YuhShi's forwarding addresses (owner, 2026-12-24). The two never meet: the relay is the name's A record, the mail its MX, SPF, DKIM and DMARC records. Never make the name a CNAME, and keep the A record when the email partner's records are added.",
@@ -176,7 +176,7 @@
     {
       "id": "scan",
       "what": "YuhCheck's own virus check on files sold, handed over or run as mini apps (ClamAV, GPL-2.0, unchanged, on a server of its own; registers/market.v1.json files.virusCheck)",
-      "runsOn": "Compute Engine",
+      "runsOn": "a rented server (infra/anywhere)",
       "machine": "e2-medium",
       "host": "scan.yuhshi.com",
       "ports": {
@@ -185,16 +185,8 @@
       "keys": "scan/<environment>/secret in Secret Manager, made by deploy.sh if missing; scan/<environment>/url says where it is. Until the server answers, new files wait and say they are being checked"
     }
   ],
-  "staging": "On staging the hosts are rooms.staging.yuhshi.com, relay.staging.yuhshi.com and scan.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it: app.staging.yuhshi.com and staging.yuhshi.com ask for one password first (infra/gcloud/settings.sh).",
+  "staging": "On staging the hosts are rooms.staging.yuhshi.com, relay.staging.yuhshi.com and scan.staging.yuhshi.com, the API runs with test partners (never real people), and only the owner and staff use it: app.staging.yuhshi.com and staging.yuhshi.com ask for one password first (infra/anywhere/setup.sh makes it).",
   "dns": "Cloud DNS zone yuhshi-com when the owner moves yuhshi.com's DNS there; otherwise deploy.sh prints the A records to add at the current DNS provider.",
-  "github": {
-    "variables": [
-      "GCP_PROJECT",
-      "GCP_WORKLOAD_IDENTITY_PROVIDER",
-      "GCP_DEPLOY_SERVICE_ACCOUNT"
-    ],
-    "rule": "No keys in GitHub: the deploy workflow signs in to Google with Workload Identity Federation (keyless). Until the three variables are saved it says so and stops, without failing."
-  },
   "programs": [
     {
       "name": "LiveKit server",

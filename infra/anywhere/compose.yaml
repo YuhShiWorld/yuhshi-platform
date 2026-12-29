@@ -43,7 +43,7 @@ services:
   app: &web
     <<: *logs
     image: "yuhshi-web:${YUHSHI_SHA}"
-    environment: &webenv { YUHSHI_SERVE: app, YUHSHI_API_ORIGIN: "http://api:8080", YUHSHI_PRIVATE_PASSWORD: "${PRIVATE_PASSWORD:?}" }
+    environment: &webenv { YUHSHI_SERVE: app, YUHSHI_API_ORIGIN: "http://api:8080", YUHSHI_PRIVATE_PASSWORD: "${PRIVATE_PASSWORD:?}", YUHSHI_MAINTENANCE: "${YUHSHI_MAINTENANCE:-}" }
     ports: ["127.0.0.1:8081:8080"]
   site:
     <<: *web

@@ -599,14 +599,14 @@ def prepare_modes(page, setup):
     if setup.endswith('private'):
         tap('pmode-who-private')
         tap('pmode-apply')
-        page.get_by_test_id('pmode-apply-warn').wait_for()
+        page.get_by_test_id('pmode-apply-needs-attention').wait_for()
     if setup.endswith(('-away', '-day')):
         tap('pmode-state-away')
         if setup.endswith('-day'):
             page.get_by_test_id('pmode-length-menu').click()
             tap('pmode-length-day')
         tap('pmode-apply')
-        page.get_by_test_id('pmode-apply-needs').wait_for()
+        page.get_by_test_id('pmode-length-error' if setup.endswith('-away') else 'pmode-apply-needs').wait_for()
     if setup.endswith('week'):
         page.get_by_test_id('pmode-day-sunday').scroll_into_view_if_needed()
     page.wait_for_timeout(400)
@@ -626,7 +626,7 @@ def prepare(page, setup):
     if setup == 'm3-needs-work':
         page.get_by_test_id('work-ask-wsv_1').first.click()
         page.get_by_test_id('work-ask-send').click()
-        page.get_by_test_id('work-ask-send-needs').wait_for()
+        page.get_by_test_id('work-ask-brief-error').wait_for()
         return page.wait_for_timeout(400)
     if setup.startswith('m3-basic'):
         page.get_by_test_id({'m3-basic-linked': 'basic-texts', 'm3-basic-locked': 'basic-stopped', 'm3-basic-offline': 'basic-problem'}.get(setup, 'basic-number')).wait_for()
