@@ -108,6 +108,6 @@ describe('the improvements (owner, 2026-12-17: "Apply and build all")', () => {
     expect(d).toMatch(/if \(input\.buttons \|\| inList\) return setSheet\('save'\)/);
     expect(d).toMatch(/'list\.saved', me, \{ list: 'later', video: item\.id \}/);
     const l = src('components/Lists.tsx');
-    for (const id of ['list-settings-sort', 'list-settings-gone', 'list-settings-share', 'list-settings-up', 'list-settings-remove-']) expect(l).toContain(id);
+    for (const id of ['list-settings-sort', 'list-settings-gone', 'list-settings-copy', 'list-settings-up', 'list-settings-remove-']) expect(l).toContain(id);
   });
 });

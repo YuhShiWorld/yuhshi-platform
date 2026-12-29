@@ -147,6 +147,9 @@ input, select, textarea { scroll-margin-block: var(--yh-keyboard-gap); }
 }
 .card > summary::-webkit-details-marker { display: none; }
 /* Down when closed, up when open: the forward icon turned a quarter, so it reads the same in right-to-left. */
+.copy-icon { flex: none; inline-size: var(--yh-control-height); block-size: var(--yh-control-height); display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: var(--yh-control-radius); background: none; color: var(--yh-text-secondary); cursor: pointer; }
+.copy-icon:hover { background: var(--yh-background-secondary); }
+.copy-icon.done { color: var(--yh-brand-text); }
 .chev { position: absolute; inset-inline-end: clamp(var(--yh-space-sm), 3vw, var(--yh-space-lg)); inset-block-start: clamp(var(--yh-space-md), 4vw, var(--yh-space-lg)); color: var(--yh-text-secondary); transform: rotate(90deg); line-height: 0; }
 .card[open] > summary .chev { transform: rotate(-90deg); }
 @media (prefers-reduced-motion: no-preference) { .chev { transition: transform var(--yh-motion-standard); } }

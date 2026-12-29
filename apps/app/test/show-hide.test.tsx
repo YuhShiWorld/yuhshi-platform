@@ -55,6 +55,13 @@ describe('the email address and phone number in Security', () => {
   });
 });
 
+it('copying is always the shared copying and the icon, never a word button', () => {
+  const src = join(process.cwd(), 'src');
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx$/.test(f));
+  const read = (f: string) => readFileSync(join(src, f), 'utf8');
+  expect(files.filter((f) => /<Button[^>]*(?:copy|Copy)(?:Now|Link|Secret|Text)?\(|<Button[^>]*'(?:links\.copy|codes\.copy|dev\.copy|store\.secretCopy|continueDev\.copy)'/.test(read(f)))).toEqual([]);
+});
+
 it('no screen draws its own hiding: dots and eyes come only from the shared part', () => {
   const src = join(process.cwd(), 'src');
   const own = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && /['"`]•{3,}|textSecurity/i.test(readFileSync(join(src, f), 'utf8')));

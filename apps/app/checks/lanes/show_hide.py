@@ -2,7 +2,7 @@
 P = 'show-hide-'
 STATES = [(P + n, path, 'full' if n.startswith('contacts') else True, P + n) for n, path in (
     ('wallet', '/profile/wallet'), ('name', '/profile/names'), ('name-shown', '/profile/names'),
-    ('contacts', '/settings/security'), ('contacts-shown', '/settings/security'), ('codes-shown', '/settings/security'))]
+    ('contacts', '/settings/security'), ('contacts-shown', '/settings/security'), ('codes-shown', '/settings/security'), ('codes-copied', '/settings/security'))]
 SECRETS = ('Serwaa', 'ama.serwaa.mensah@university-of-kumasi.example', '+233201234578', 'KQ7MP')
 
 
@@ -27,9 +27,11 @@ def prepare(page, setup):
             tid('contact-email-eye').click()
             tid('contact-phone-eye').click()
             page.get_by_text('+233201234578').wait_for()
-    if n == 'codes-shown':
+    if n in ('codes-shown', 'codes-copied'):
         tid('codes-new').click()
-        tid('codes-hidden-eye').click()
+        tid('codes-hidden-eye' if n == 'codes-shown' else 'codes-copy').click()
+        if n == 'codes-copied':
+            tid('codes-copy-said').wait_for()
         tid('codes-hidden').scroll_into_view_if_needed()
     page.wait_for_timeout(300)
 
@@ -37,7 +39,7 @@ def prepare(page, setup):
 def check(page, name):
     out = []
     n = name[len(P):]
-    if n in ('name', 'contacts'):
+    if n in ('name', 'contacts', 'codes-copied'):
         page_holds = page.evaluate("() => document.body.innerText + [...document.querySelectorAll('input,textarea')].map((e) => e.value).join(' ')")
         out += [f'{s} is on the page before its eye was tapped' for s in SECRETS if s in page_holds]
     if n == 'wallet' and page.get_by_test_id('wallet-spending').inner_text() != '••••••':

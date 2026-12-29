@@ -10,7 +10,7 @@ import { checkDisplayName, checkRealName, checkUsername } from '@yuhshi/contract
 import type { WordKey } from '@yuhshi/i18n';
 import { space } from '@yuhshi/tokens';
 import { HiddenDetails, Banner, Button, Check, HandleField, Logo, Text, TextField, type HandleStatus } from '@yuhshi/ui';
-import { CopyCodes } from '../components/CopySecret';
+import { useCopyCodes } from '../components/CopySecret';
 import { useApp } from '../context';
 import { Padded, Page, TopBar } from '../components/Chrome';
 import { LanguageCountry } from './LanguageCountry';
@@ -22,6 +22,7 @@ const MAX = 440;
 
 export function SignUp() {
   const { w, session, snap, platform, lite } = useApp();
+  const copyCodes = useCopyCodes();
   const offline = snap.connection === 'offline';
   const [at, setAt] = useState(0);
   const step: StepId = STEPS[at]!;
@@ -323,8 +324,8 @@ export function SignUp() {
           <Text variant="body.primary">{w.t('codes.intro')}</Text>
           {codes ? (
             <View style={{ gap: space.md }} testID="signup-codes">
-              <HiddenDetails what={w.t('codes.title')} groups={[{ label: w.t('codes.recovery'), values: [codes.recoveryCode], testID: 'codes-recovery' }, { label: w.t('codes.backup'), values: codes.backupCodes, testID: 'codes-backup' }]} testID="codes-hidden" />
-              <CopyCodes recoveryCode={codes.recoveryCode} backupCodes={codes.backupCodes} />
+              <HiddenDetails what={w.t('codes.title')} groups={[{ label: w.t('codes.recovery'), values: [codes.recoveryCode], testID: 'codes-recovery' }, { label: w.t('codes.backup'), values: codes.backupCodes, testID: 'codes-backup' }]} copy={copyCodes(codes)} testID="codes-hidden" />
+              
             </View>
           ) : null}
           <Check label={w.t('codes.saved')} checked={saved} onChange={setSaved} testID="codes-saved" />

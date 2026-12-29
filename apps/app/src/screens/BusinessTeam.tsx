@@ -10,13 +10,14 @@ import type { WordKey } from '@yuhshi/i18n';
 import { contacts, formatMoney } from '@yuhshi/registers';
 import { orgSeatsId, seatRange, type OrgPeriod } from '@yuhshi/registers/business';
 import { iconSize, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Card, Choice, Icon, Row, Segmented, Skeleton, Text, TextField, threadHue, useTheme } from '@yuhshi/ui';
+import { CopyLine, Avatar, Banner, Button, Card, Choice, Icon, Row, Segmented, Skeleton, Text, TextField, threadHue, useTheme } from '@yuhshi/ui';
 import { chooseOrg, orgPersonName, orgProblem, type Org, type OrgMember, type OrgPerson, type OrgPlanItem } from '../business';
 import type { ApiResult } from '../api';
 import { AppSheet } from '../components/AppSheet';
 import { CameThrough } from '../components/CameThrough';
 import { Padded, Page, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
 import { buy } from '../pay';
 import { asPrice } from '../price-words';
@@ -30,6 +31,7 @@ const ENTERPRISE = contacts.contacts.find((c) => c.id === 'enterprise')!.address
 
 export function BusinessTeam({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const copyOf = useCopyOf();
   const { orgs, org, setOrg, problem, setProblem, load } = useOrg();
   const [plans, setPlans] = useState<Plans | null>(null);
   const [period, setPeriod] = useState<OrgPeriod>('monthly');
@@ -143,7 +145,7 @@ export function BusinessTeam({ nav }: { nav: Navigate }) {
                 <View style={{ alignItems: 'flex-start' }}>
                   <Button size="sm" variant="secondary" label={w.t('biz.write')} accessibilityLabel={`${w.t('biz.write')}: ${ENTERPRISE}`} onPress={() => void Linking.openURL(`mailto:${ENTERPRISE}`).catch(() => undefined)} testID="team-write" />
                 </View>
-                <Text variant="meta.footnote" tone="secondary" selectable>{isolate(ENTERPRISE)}</Text>
+                <CopyLine copy={copyOf(ENTERPRISE, ENTERPRISE, 'team-copy')}><Text variant="meta.footnote" tone="secondary" selectable>{isolate(ENTERPRISE)}</Text></CopyLine>
               </View>
             </Card>
           </View>

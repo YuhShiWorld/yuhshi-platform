@@ -44,6 +44,7 @@ import { canShareOut, makeShareFiles, shareOut } from '../save/share-out';
 import { connectAccount, disconnectAccount, finished, postDirect, useDirectPosts, useShareLinks, type DirectPost, type ShareLink, type TikTokCreator } from '../share-direct';
 import { accountName, directFor, partsFor, platformsFor, type AccountId } from '@yuhshi/registers/platforms';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { openOutside } from '../outside';
 import { FromYuhShi } from '../components/FromYuhShi';
 import { AdGlint, useBreak } from '../components/AdGlint';
@@ -2071,23 +2072,17 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
             {item.card ? null : <DownloadButton item={item} who={who} />}
             <DuetRows id={item.id} open={item.duets === true && !mineVideo} first={item.duet ?? null} onClose={() => setSheet(null)} />
             {item.link ? (
-              // Its yuhshi.com address (never app.yuhshi.com): copied on the web, the phone's share sheet on phones.
+              // Its yuhshi.com address (never app.yuhshi.com): copied on every device; Share is on the rail.
               <Row
-                icon="share"
+                icon="copy"
                 title={w.t('links.copy')}
                 // Shown left to right and wrappable only after a full stop or a slash, so the code is never split (L20).
                 detail={`⁦${item.link.replace(/^https:\/\//, '').replace(/([./])/g, '$1​')}⁩`}
                 trailing={linkNote ? <Text variant="label.control" color={themedColors.brand.text} accessibilityLiveRegion="polite" testID="video-copied">{linkNote}</Text> : undefined}
                 onPress={async () => {
-                  try {
-                    if (Platform.OS === 'web') {
-                      await navigator.clipboard.writeText(item.link!);
-                      setLinkNote(w.t('video.more.copied'));
-                      setTimeout(() => setLinkNote(null), promptMs);
-                    } else await Share.share({ message: item.link! });
-                  } catch {
-                    setLinkNote(w.t('links.cantCopy'));
-                  }
+                  const ok = await copyText(item.link!);
+                  setLinkNote(w.t(ok ? 'video.more.copied' : 'links.cantCopy'));
+                  if (ok) setTimeout(() => setLinkNote(null), promptMs);
                 }}
                 action
                 testID="video-copy-link"

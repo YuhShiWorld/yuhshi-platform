@@ -11,9 +11,9 @@ import { Banner, Button, Card, Check, Choice, EmptyState, IconButton, Row, Skele
 import type { WordKey } from '@yuhshi/i18n';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page } from '../components/Chrome';
-import { LinkWords } from '../components/MarketLink';
 import { PieceCover, THING_ICONS } from '../components/PortfolioParts';
 import { PictureImage } from '../components/Still';
+import { CopyLink } from '../components/CopySecret';
 import { useApp } from '../context';
 import { pickPreviewPicture } from '../market-upload';
 import { chosenPiece, editPiece, keepPiece, openPortfolio, portfolioProblem, thingWords, type MyPiece, type MyPortfolio } from '../portfolio';
@@ -141,7 +141,7 @@ export function PortfolioHome({ nav }: { nav: Navigate }) {
               <Card testID="pf-site">
                 <View style={{ gap: space.sm }}>
                   <Check flush label={w.t('pf.site')} hint={w.t('pf.siteHint')} checked={p.onSite} onChange={(onSite) => void put('site', { onSite })} testID="pf-site-check" />
-                  {p.link ? <Text variant="meta.footnote" tone="secondary" selectable testID="pf-link"><LinkWords link={p.link} /></Text> : null}
+                  {p.link ? <CopyLink link={p.link} linkID="pf-link" testID="pf-link-copy" /> : null}
                 </View>
               </Card>
             ) : null}

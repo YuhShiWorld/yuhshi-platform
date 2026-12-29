@@ -14,6 +14,7 @@ import { findMatches } from '@yuhshi/registers/find';
 import { borderWidth, parts, space } from '@yuhshi/tokens';
 import { Avatar, Banner, Button, DoingNow, EmptyState, IconButton, KeyboardGroup, KeyboardScroll, NewLine, Row, Skeleton, Text, TextField, threadHue, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { copyText } from '../copy-text';
 import { useKindlyPerson } from '../components/Kindly';
 import { AppSheet } from '../components/AppSheet';
 import { ChatStarters } from '../components/AssistTips';
@@ -304,12 +305,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
   });
   const copy = async (m: ChatMessage) => {
     setMenu(null);
-    try {
-      await navigator.clipboard.writeText(m.words);
-      setNote(w.t('chat.copied'));
-    } catch {
-      setNote(w.t('links.cantCopy'));
-    }
+    setNote(w.t((await copyText(m.words)) ? 'chat.copied' : 'links.cantCopy'));
   };
   const block = () => once('block', async () => {
     setPersonSheet(null);
@@ -439,7 +435,7 @@ function Conversation({ userId, about, nav }: { userId: string; about: ChatAbout
                 setMenu(null);
                 setTimeout(() => bar.current?.focus(), 0);
               }} testID="chat-sheet-reply" /> : null}
-              {menu.words && Platform.OS === 'web' ? <Row icon="text" action title={w.t('chat.copy')} onPress={() => void copy(menu)} testID="chat-sheet-copy" /> : null}
+              {menu.words ? <Row icon="copy" action title={w.t('chat.copy')} onPress={() => void copy(menu)} testID="chat-sheet-copy" /> : null}
               {menu.words && canEdit(menu) ? <Row icon="edit" action title={w.t('chat.edit')} detail={w.t('chat.editLeft', { time: clockTime(left(menu)), n: menu.editsLeft ?? 0 })} onPress={() => {
                 setEditing({ m: menu, words: menu.words });
                 setMenu(null);

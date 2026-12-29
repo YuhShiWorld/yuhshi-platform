@@ -1,12 +1,13 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Platform, TextInput, View, type TextInputProps } from 'react-native';
 import { borderWidth, control, parts, space, typography } from '@yuhshi/tokens';
+import { useSpacing } from '../spacing';
 import { useTheme } from '../theme';
 import { fontFamilyFor } from '../fonts';
 import { maxFontSizeMultiplier } from '../logic';
 import { Text } from './Text';
 import { Icon } from './Icon';
-import { EyeButton, HIDDEN_DOTS, useShown } from './ShowHide';
+import { EyeButton, HIDDEN_DOTS, useCopyIcon, useShown, type CopyAction } from './ShowHide';
 import { useFieldGroup, useFieldReveal } from '../keyboard';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
@@ -23,9 +24,13 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style' | 'placehol
    * the eye is tapped the box holds only dots and can't be changed. An error shows it, so it can be put right.
    */
   secret?: 'typed' | 'kept';
+  /** The copy icon beside the eye, for a key shown once. */
+  copy?: CopyAction;
 }
 
-export function TextField({ label, hint, error, counter = false, secret, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
+export function TextField({ label, hint, error, counter = false, secret, copy, onFocus, onBlur, secureTextEntry, ...rest }: TextFieldProps) {
+  const c = useCopyIcon(copy);
+  const { compact } = useSpacing();
   const { colors, hideWords } = useTheme();
   const [shown, setShown] = useShown();
   const eye = secureTextEntry || !!secret;
@@ -49,8 +54,12 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
   return (
     // Label, box and hint from the one control definition, so every field in YuhShi looks and spaces the same.
     <View style={{ gap: control.fieldGap }}>
-      <View ref={name} collapsable={false} testID={rest.testID ? `${rest.testID}-label` : undefined}>
-        <Text variant={control.label} tone="primary">{label}</Text>
+      {/* Where a box is too narrow for two icons, copy stands at the end of the label's line. */}
+      <View style={copy && compact ? { flexDirection: 'row', alignItems: 'center', gap: space.sm } : undefined}>
+        <View ref={name} collapsable={false} style={copy && compact ? { flex: 1, minWidth: 0 } : undefined} testID={rest.testID ? `${rest.testID}-label` : undefined}>
+          <Text variant={control.label} tone="primary">{label}</Text>
+        </View>
+        {compact ? c.button : null}
       </View>
       <View>
       <TextInput
@@ -67,7 +76,7 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
         style={{
           minHeight: control.height,
           paddingStart: control.paddingInline,
-          paddingEnd: eye ? parts.showHide.touch + space.xs : control.paddingInline,
+          paddingEnd: eye ? parts.showHide.touch * (copy && !compact ? 2 : 1) + space.xs : control.paddingInline,
           paddingVertical: space.sm,
           borderRadius: control.radius,
           borderWidth: focused || error ? borderWidth.focus : control.borderWidth,
@@ -87,11 +96,13 @@ export function TextField({ label, hint, error, counter = false, secret, onFocus
         {...(covered ? { value: HIDDEN_DOTS, editable: false, multiline: false, numberOfLines: 1, accessibilityLabel: `${label}: ${hideWords?.hidden ?? 'Hidden'}` } : null)}
       />
       {eye ? (
-        <View style={{ position: 'absolute', top: 0, end: 0 }}>
+        <View style={{ position: 'absolute', top: 0, end: 0, flexDirection: 'row' }}>
+          {compact ? null : c.button}
           <EyeButton shown={!dotted && !covered} onPress={() => setShown(!shown)} what={label} testID={rest.testID ? `${rest.testID}-eye` : undefined} />
         </View>
       ) : null}
       </View>
+      {c.note}
       {error || hint || count ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm }}>
           <View style={{ flex: 1 }}>

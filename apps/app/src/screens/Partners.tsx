@@ -8,11 +8,12 @@ import type { WordKey } from '@yuhshi/i18n';
 import type { IconName } from '@yuhshi/icons';
 import { linkDays, PROGRAMMES, sharePercent, yuhpartners as R, type Programme } from '@yuhshi/registers/yuhpartners';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Card, Check, Choice, EmptyState, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
+import { CopyLine, Banner, Button, Card, Check, Choice, EmptyState, Icon, Row, Skeleton, Text, TextField, useTheme } from '@yuhshi/ui';
 import { usd } from '../ads';
 import { AppSheet } from '../components/AppSheet';
 import { LinkWords } from '../components/MarketLink';
 import { Padded, Page, Section } from '../components/Chrome';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
 import { shareInvite } from '../invite';
 import { partnersProblem, programmeName, type PartnerPlace, type Partners } from '../partners';
@@ -120,6 +121,7 @@ function Points({ points }: { points: string[] }) {
 function PlaceCard({ p, onAsk, onLeave }: { p: PartnerPlace; onAsk: () => void; onLeave: () => void }) {
   const { w } = useApp();
   const [note, setNote] = useState<string | null>(null);
+  const copyOf = useCopyOf();
   const percent = w.number(p.percent / 100, { style: 'percent' });
   const share = async () => {
     // Said with the link, so nobody has to find out later: a partner's link is an advertisement.
@@ -140,7 +142,10 @@ function PlaceCard({ p, onAsk, onLeave }: { p: PartnerPlace; onAsk: () => void; 
           <View style={{ gap: space.sm }}>
             <Text variant="label.control">{w.t('partners.link')}</Text>
             {/* Breaks only after a slash (rule 13). */}
-            <Text variant="body.primary" selectable testID="partners-link"><LinkWords link={p.link} /></Text>
+            {/* The words that say they earn a share go with it: a partner's link is an advertisement. */}
+            <CopyLine copy={copyOf(w.t('partners.link'), `${w.t('partners.shareWords')}\n${p.link}`, 'partners-copy', { copied: w.t('partners.copied'), cant: w.t('links.cantCopy') })}>
+              <Text variant="body.primary" selectable testID="partners-link"><LinkWords link={p.link} /></Text>
+            </CopyLine>
             <Text variant="body.secondary" tone="secondary">{w.t(p.programme === 'reseller' ? 'partners.linkReseller' : 'partners.linkAffiliate', { percent, days: w.number(linkDays) })}</Text>
             <Text variant="body.secondary" tone="secondary" testID="partners-paying">{p.paying === null ? w.t('partners.few', { n: w.number(R.few) }) : w.tn(p.programme === 'reseller' ? 'partners.businesses' : 'partners.people', p.paying, { count: w.number(p.paying) })}</Text>
             <View accessibilityLiveRegion="polite">{note ? <Text variant="body.secondary" testID="partners-copied">{note}</Text> : null}</View>
