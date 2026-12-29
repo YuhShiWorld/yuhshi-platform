@@ -681,6 +681,10 @@
   {
    "id": "drawing",
    "rule": "Drawing, blur and templates in YuhEdit (`registers/create.v1.json` editor `draw`, `templates`, `video.blur`): a line is data in the edit, drawn from `strokesOf` alone on the screen, in the saved photo and in every frame of the saved video, and is one step in Undo. Shapes are placed with buttons and keys, so nobody needs to draw. On phones everything put on a picture sits inside what is saved (`Preview`'s children). A blurred area on a video is painted into the frame under everything else, at most 8 blocks each way, and never said to follow anyone. A template's place nobody wrote in is never saved (`written`). A YuhShi's own drawing is white paper in YuhEdit (`drawPicture`), sent and checked like a photo. The whole photo always shows above the tools."
+  },
+  {
+   "id": "calendars",
+   "rule": "Other calendars (`registers/calendars.v1.json`; language system, owner, 2026-12-10, LOCKED): the Hijri, Persian, Ethiopian, Hebrew or Buddhist date stands in brackets after a whole date, never in its place, made only by `date()` and `when()` in `@yuhshi/i18n`. Until someone chooses, it is the one their place uses. The choice stays on the device and is never told, asked for a reason, or used for anything else, since a calendar can hint at a faith."
   }
  ]
 }

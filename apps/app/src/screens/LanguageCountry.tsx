@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { languageInfo } from '@yuhshi/i18n';
+import { languageInfo, type WordKey } from '@yuhshi/i18n';
 import { currencyFor } from '@yuhshi/registers';
+import { CALENDAR_IDS, calendarOfPlace, type CalendarChoice } from '@yuhshi/registers/calendars';
 import { Banner, Choice, Text } from '@yuhshi/ui';
 import { space } from '@yuhshi/tokens';
 import { useApp } from '../context';
@@ -16,7 +17,7 @@ import { appLanguageOptions, placeOptions } from '../lists';
  * territories and all 122 languages are listed equally, each with its honest readiness (owner, 2026-12-10).
  */
 export function LanguageCountry() {
-  const { w, lang, setLang, country, setCountry, restartNeeded, platform, session, snap } = useApp();
+  const { w, lang, setLang, country, setCountry, restartNeeded, platform, session, snap, prefs, setPrefs } = useApp();
   const [accountNote, setAccountNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
   // Signed in, the chosen country is also the passport country (stamps, matching), at most once every 90 days.
   const chooseCountry = async (c: string) => {
@@ -30,6 +31,7 @@ export function LanguageCountry() {
     } else setAccountNote({ tone: 'warning', text: r.kind === 'offline' ? w.t('yuhshi.offline') : (r.message ?? w.t('common.somethingWrong')) });
   };
   const languages = useMemo(() => appLanguageOptions(w, PREVIEW), [w]);
+  const own = calendarOfPlace(country);
   const countries = useMemo(() => placeOptions(w, lang), [w, lang]);
   // Your own first (rule "menu-order"): your language and your phone's, then all 122 A–Z; your country, then all A–Z.
   const ownLanguages = useMemo(() => {
@@ -89,6 +91,23 @@ export function LanguageCountry() {
           jumpLabel={w.t('menu.jump')}
           search={{ label: w.t('country.search'), empty: (query) => w.t('country.noResults', { query }) }}
         />
+      </Section>
+      <Section title={w.t('calendar.title')} hint={w.t('calendar.hint')}>
+        <Choice<CalendarChoice>
+          label={w.t('calendar.title')}
+          value={prefs.calendar ?? 'place'}
+          onChange={(calendar) => setPrefs({ calendar })}
+          first={['place', 'none']}
+          options={[
+            { value: 'place', label: own ? w.t('calendar.place', { calendar: w.t(`calendar.${own}` as WordKey) }) : w.t('calendar.placeNone') },
+            { value: 'none', label: w.t('calendar.none') },
+            ...CALENDAR_IDS.map((c) => ({ value: c, label: w.t(`calendar.${c}` as WordKey) })),
+          ]}
+          testID="calendar"
+        />
+        <Padded>
+          <Text variant="body.secondary" tone="secondary" testID="calendar-today">{w.t('calendar.today', { date: w.date(new Date(), { dateStyle: 'long' }) })}</Text>
+        </Padded>
       </Section>
       {/* RATING creator choices: whether your words are translated for others, words kept as written, where shown. */}
       <Section title={w.t('mine.title')}>

@@ -27,6 +27,7 @@
     "./quilt": "./src/quilt.ts",
     "./screen-help": "./src/screen-help.ts",
     "./speak": "./src/speak.ts",
+    "./calendars": "./src/calendars.ts",
     "./world-days": "./src/world-days.ts",
     "./voices": "./src/voices.ts",
     "./chat": "./src/chat.ts",
