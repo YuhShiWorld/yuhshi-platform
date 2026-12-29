@@ -242,10 +242,10 @@
    "quiet",
    "reopened",
    "closedBy",
-   "closedYou"
+   "closedYou", "unkind"
   ],
   "staffOnly": [
-   "assistTried",
+   "assistTried", "hurt",
    "assistSolved",
    "sorted",
    "sortedYou"

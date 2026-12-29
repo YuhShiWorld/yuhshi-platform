@@ -1,3 +1,4 @@
+import { kindWords } from '@yuhshi/registers/kind-words';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isId, newId } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
@@ -20,10 +21,11 @@ export type Purpose = 'helper' | 'specialist' | 'senior';
 export type EventKind = (typeof S.changes.kinds)[number] | (typeof S.changes.staffOnly)[number];
 type Q = Pick<Db, 'query'>;
 type Helper = { staff_id: string; name: string | null; langs: string[]; teams: string[]; lead: boolean; max_chats: number; status: string; seen_at: string | Date | null; free_since: string | Date | null; rest_until: string | Date | null; misses: number; services: string[]; places: string[] };
-export type LiveCase = { id: string; user_id: string | null; topic: string; lang: string; urgent: boolean; state: string; team: string | null; taken_by: string | null; live: boolean; with_ids: string[]; avoid: string[]; merged_into: string | null; service: string | null; area: string | null; fast: boolean; item: { title: string; number: string | null; state: string } | null; details: Record<string, string> };
+export type LiveCase = { id: string; user_id: string | null; topic: string; lang: string; urgent: boolean; state: string; team: string | null; taken_by: string | null; live: boolean; with_ids: string[]; avoid: string[]; merged_into: string | null; live_off_until?: string | Date | null; service: string | null; area: string | null; fast: boolean; item: { title: string; number: string | null; state: string } | null; details: Record<string, string> };
 type Want = { case_id: string; purpose: Purpose; team: string; since: string | Date; front: boolean; only_to: string | null; from_staff: string | null; prefer: string | null; skipped: string[]; skipped_at: string | Date | null; offered_to: string | null; offered_at: string | Date | null };
 
 const DAY = 86_400_000;
+const KW = kindWords.support;
 const ms = (d: string | Date | null) => (d === null ? 0 : new Date(d).getTime());
 const ago = (now: Date, by: number) => new Date(now.getTime() - by).toISOString();
 const lock = (tx: Q) => tx.query("SELECT pg_advisory_xact_lock(hashtext('support-assign'))");
@@ -51,9 +53,16 @@ export async function want(db: Q, now: Date, c: LiveCase, purpose: Purpose, o: {
 export const unwant = (db: Q, caseId: string) => db.query('DELETE FROM support_wants WHERE case_id = $1', [caseId]);
 
 /** A person wrote (or reopened): their helper has it if they are here; otherwise someone is found. */
+const liveOff = (c: LiveCase, now: Date) => !c.urgent && ms(c.live_off_until ?? null) > now.getTime();
+/** Hurtful messages to a helper since the last time a live chat was ended for them (registers/kind-words.v1.json support). */
+export const hurtIn = async (db: Q, caseId: string) =>
+  (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM support_events WHERE case_id = $1 AND kind = 'hurt' AND at > COALESCE((SELECT max(at) FROM support_events WHERE case_id = $1 AND kind = 'unkind'), '-infinity')", [caseId]))[0]!.n;
+
 export async function onWrote(db: Q, now: Date, caseId: string) {
   const c = (await db.query<LiveCase>('SELECT * FROM support_cases WHERE id = $1', [caseId]))[0];
   if (!c || c.merged_into) return;
+  // A helper ended the live chat because of hurtful words: it is answered in writing until then. Danger always gets a person.
+  if (liveOff(c, now)) return;
   if (c.taken_by) {
     const h = (await db.query('SELECT 1 FROM support_helpers WHERE staff_id = $1 AND status IN (\'here\', \'finishing\') AND seen_at > $2', [c.taken_by, ago(now, S.live.awaySeconds * 1000)])).length;
     if (h) return void (await db.query('UPDATE support_cases SET live = true WHERE id = $1', [c.id]));
@@ -216,7 +225,7 @@ export async function assignSupport(ctx: AppContext): Promise<{ offered: number 
 }
 
 /** What the header shows, from the same record as the lines. */
-export async function liveState(db: Q, c: LiveCase): Promise<{ state: 'looking' | 'queue' | 'next' | 'passing' | 'on' | 'away' | 'idle' | 'closed'; names: string[]; leave: boolean; tell: boolean; other: boolean }> {
+export async function liveState(db: Q, c: LiveCase, now: Date): Promise<{ state: 'looking' | 'queue' | 'next' | 'passing' | 'on' | 'away' | 'idle' | 'closed'; names: string[]; leave: boolean; tell: boolean; other: boolean }> {
   const base = { names: [] as string[], leave: false, tell: false, other: false };
   if (c.state === 'closed') return { ...base, state: 'closed' };
   const w = (await db.query<Want>("SELECT * FROM support_wants WHERE case_id = $1 AND purpose = 'helper'", [c.id]))[0];
@@ -224,7 +233,7 @@ export async function liveState(db: Q, c: LiveCase): Promise<{ state: 'looking' 
     const names = (await db.query<{ staff_id: string; name: string | null }>('SELECT staff_id, name FROM support_helpers WHERE staff_id = ANY($1)', [[c.taken_by, ...c.with_ids]])).sort((a, b) => Number(b.staff_id === c.taken_by) - Number(a.staff_id === c.taken_by)).map((h) => h.name ?? 'YuhSupport');
     return { ...base, state: w ? 'passing' : 'on', names, other: !w && c.avoid.length < A.askOtherOnce };
   }
-  if (!w) return { ...base, state: 'idle', tell: c.state === 'open' };
+  if (!w) return { ...base, state: 'idle', tell: c.state === 'open' && !liveOff(c, now) };
   const last = (await db.query<{ kind: string }>("SELECT kind FROM support_events WHERE case_id = $1 AND kind IN ('looking', 'queue', 'next', 'nobody') ORDER BY at DESC, id DESC LIMIT 1", [c.id]))[0]?.kind;
   return last === 'nobody' ? { ...base, state: 'away' } : { ...base, state: last === 'next' || last === 'queue' ? last : 'looking', leave: true };
 }
@@ -371,6 +380,25 @@ export function supportLiveModule(ctx: AppContext) {
       });
       if (!got) return fail(reply, 'conflict', 'This chat went to someone else.');
       await tellJoined(ctx, p.c.id);
+      await assignSupport(ctx);
+      return reply.send({ ok: true });
+    });
+    // Hurtful words went on after the warning: the helper ends the live chat. The conversation stays open and is answered in
+    // writing, so nobody loses help over words; never when someone may be in danger (registers/kind-words.v1.json support).
+    app.post<{ Params: { id: string } }>('/internal/v1/support/:id/unkind', async (req, reply) => {
+      const p = await desk(req, reply);
+      if (!p) return reply;
+      if (!withIt(p.c, p.staff) || !p.c.live) return fail(reply, 'conflict', 'You are not in this live chat.');
+      if (p.c.urgent) return fail(reply, 'forbidden', 'Someone may be in danger. This chat can’t be ended for words; ask the safety team to join.');
+      if ((await hurtIn(db, p.c.id)) < KW.endFrom) return fail(reply, 'forbidden', 'They have to be warned first. You can end the live chat if hurtful words go on.');
+      const now = ctx.now();
+      await db.transaction(async (tx) => {
+        await lock(tx);
+        await tx.query("UPDATE support_cases SET live = false, taken_by = NULL, taken_at = NULL, with_ids = '{}', live_off_until = $2 WHERE id = $1", [p.c.id, new Date(now.getTime() + KW.offHours * 3_600_000).toISOString()]);
+        await tx.query('DELETE FROM support_wants WHERE case_id = $1', [p.c.id]);
+        await say(tx, now, p.c.id, 'unkind', { name: await helperName(tx, p.staff), staff: p.staff });
+        await tx.query('UPDATE support_helpers SET free_since = $2 WHERE staff_id = $1', [p.staff, now.toISOString()]);
+      });
       await assignSupport(ctx);
       return reply.send({ ok: true });
     });

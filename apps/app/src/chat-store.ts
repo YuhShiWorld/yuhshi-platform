@@ -72,10 +72,15 @@ export async function loadOutgoing(session: AppSession): Promise<void> {
   void sendWaiting(session);
 }
 
+/** The ID of what was written last, for the bar that sent it (Kind Words steps). */
+let lastId: string | null = null;
+export const lastWritten = (): string | null => lastId;
+
 export function sendChat(session: AppSession, to: string, body: ChatBody): string {
   mine(session);
   const now = Date.now();
   const o: Outgoing = { id: newId('message'), to, body, at: new Date(now).toISOString(), goAt: now + UNDO_MS, state: 'holding' };
+  lastId = o.id;
   put([...list, o]);
   wasUseful('message-sent');
   void session.saveDraft(o.id, KIND, o as unknown as Record<string, unknown>);

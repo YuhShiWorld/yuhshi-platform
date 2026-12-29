@@ -1,6 +1,8 @@
 /** YuhComments in the YouTube style (owner, 2026-12-17): thread order, time links and the Kind Words nudge. */
 import { describe, expect, it } from 'vitest';
-import { commentTimes, isCommentOrder, mayLandHard, orderThreads, video } from '../src/video';
+import { mayLandHard } from '../src/kind-words';
+import { commentTimes, isCommentOrder, orderThreads, video } from '../src/video';
+
 
 const c = (id: string, min: number, extra: Partial<{ parentId: string | null; authorId: string; replyToId: string | null; mentionsMe: boolean }> = {}) => ({ id, at: new Date(Date.UTC(2026, 11, 17, 10, min)).toISOString(), parentId: null, ...extra });
 

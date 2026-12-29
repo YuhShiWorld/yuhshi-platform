@@ -14,6 +14,7 @@ import { useApp } from '../context';
 import { ComfortChoices } from '../components/Comfort';
 import { Discreet } from '../components/Discreet';
 import { FindMe } from '../components/FindMe';
+import { KindChoices } from '../components/KindWords';
 import { KindlyPeople } from '../components/Kindly';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -47,6 +48,7 @@ export function Safety({ nav }: { nav: Navigate }) {
       {/* Who can find you (owner, 2026-12-24). */}
       <Section><FindMe /></Section>
       <Section><Discreet /></Section>
+      <Section title={w.t('kw.set.title')}><KindChoices /></Section>
       {kindly ? <KindlyPeople onClose={() => setKindly(false)} /> : null}
       <Section title={w.t('comfort.title')} hint={w.t('comfort.hint')}><ComfortChoices /></Section>
     </Page>

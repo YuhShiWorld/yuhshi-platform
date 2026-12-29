@@ -6,12 +6,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { chat } from '@yuhshi/registers/chat';
-import { mayLandHard } from '@yuhshi/registers/video';
+import { hurts, mayBeJoking, type KindFlag } from '@yuhshi/registers/kind-words';
 import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Button, Composer, IconButton, Text, threadHue, useInputKind, useKeyboardOpen, useTheme, type ComposerHandle } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useTellDoing } from '../chat-signs';
-import type { ChatAttachment } from '../chat-store';
+import { lastWritten, type ChatAttachment } from '../chat-store';
+import { flagOf, useKindState, useKindSteps } from '../kind-words';
+import { KindAsk, KindPaused, useKindInSheet } from './KindWords';
 import { linkWhileWriting } from './LinkPreview';
 import { pendingLabel, quickRow } from './Comments';
 import { Picker } from './Picker';
@@ -49,11 +51,15 @@ export interface ChatBarProps {
   wordsOnly?: boolean;
   /** False where no person receives the words (YuhAssist): no Kind Words question and no emoji button. */
   person?: boolean;
+  /** YuhSupport: a helper reads the words, so Kind Words asks there too, but writing never pauses. */
+  helper?: boolean;
+  /** The person's short name, for Kind Words. */
+  name?: string;
   bar?: Ref<ComposerHandle>;
   testID: string;
 }
 
-export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachment, onSend, replying, over, extra, note, country = null, quick = true, collapsible = false, onTyping, onPanel, onUp, maxLength = chat.message.maxChars, wordsOnly = false, person = true, bar, testID }: ChatBarProps) {
+export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachment, onSend, replying, over, extra, note, country = null, quick = true, collapsible = false, onTyping, onPanel, onUp, maxLength = chat.message.maxChars, wordsOnly = false, person = true, helper = false, name = '', bar, testID }: ChatBarProps) {
   const { w, snap, prefs } = useApp();
   const { colors } = useTheme();
   // Only as many as the row holds beside the flag, so nothing runs off a very small screen.
@@ -62,10 +68,16 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
   const ref = bar ?? own;
   const touch = !useInputKind().buttons;
   const [open, setOpen] = useState(false);
-  const [kindAsk, setKindAsk] = useState(false);
+  const [kindAsk, setKindAsk] = useState<KindFlag | null>(null);
+  // What was written before calmer words took its place.
+  const [before, setBefore] = useState<string | null>(null);
+  const kind = useKindSteps(to);
+  const known = useKindState(person ? to : '');
   const typing = useKeyboardOpen();
   useEffect(() => onTyping?.(typing), [typing, onTyping]);
-  useEffect(() => onPanel?.(open), [open, onPanel]);
+  // The Kind Words sheet takes the keyboard's place like a panel, so what is being written stays open behind it.
+  const asking = useKindInSheet() && kindAsk !== null;
+  useEffect(() => onPanel?.(open || asking), [open, asking, onPanel]);
   // They see that you are writing or choosing (signs), never what; it ends by itself.
   const tell = useTellDoing(to, person);
   const wasOpen = useRef(false);
@@ -96,14 +108,24 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
   const go = (a: ChatAttachment | null, anyway = false) => {
     const text = words.trim();
     if (!text && !a) return;
-    // Kind Words: one gentle question before words that may land hard; it never blocks.
-    if (person && !anyway && text && mayLandHard(text, w.lang)) return setKindAsk(true);
-    setKindAsk(false);
+    // Kind Words: the rule is named and what happens next is said before hurtful words go (registers/kind-words.v1.json).
+    const found = (person || helper) && text ? flagOf(text) : null;
+    const flag = found && known.theirs && mayBeJoking(found) ? null : found;
+    const mild = flag?.level === 1;
+    if (flag && !anyway && !(mild && (helper || kind.noted))) return setKindAsk(flag);
+    if (flag && !mild && known.warned) return setKindAsk(flag);
+    setKindAsk(null);
+    setBefore(null);
     setOpen(false);
     tell(null);
     onSend({ words: text, attachment: a });
+    if (!person || !flag) return;
+    if (hurts(flag)) kind.sent(flag, lastWritten() ?? `${Date.now()}`);
+    else kind.note();
   };
   const chip = attachment ? pendingLabel(w, attachment) : null;
+  // Paused: the words stay in the box for later; Report, Block and help are where they always are.
+  if (person && kind.until) return <KindPaused until={kind.until} name={name || w.t('kw.them')} kept={!!words.trim()} testID={`${testID}-paused`} />;
   return (
     <Composer
       ref={ref}
@@ -113,7 +135,8 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
       hint={hint}
       value={words}
       onChangeText={(x) => {
-        setKindAsk(false);
+        setKindAsk(null);
+        if (!x.trim()) setBefore(null);
         tell(x.trim() ? 'writing' : null);
         onWords(x);
       }}
@@ -131,17 +154,31 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
         <>
         {over}
         {kindAsk ? (
-          <View style={{ gap: space.xs, padding: space.md, borderRadius: parts.card.radius, backgroundColor: colors.background.secondary }} accessibilityLiveRegion="polite" testID={`${testID}-kind`}>
-            <Text variant="body.secondary" style={{ fontWeight: '700' }}>{w.t('kind.title')}</Text>
-            <Text variant="meta.footnote" tone="secondary">{w.t('kind.body')}</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" variant="secondary" label={w.t('kind.edit')} onPress={() => {
-                setKindAsk(false);
-                focus();
-              }} testID={`${testID}-kind-edit`} />
-              <Button size="sm" variant="ghost" label={w.t('kind.post')} onPress={() => go(attachment, true)} testID={`${testID}-kind-send`} />
-            </View>
-          </View>
+          <KindAsk
+            flag={kindAsk}
+            words={words.trim()}
+            place={helper ? 'support' : 'chat'}
+            name={name || w.t('kw.them')}
+            steps={kind.steps}
+            warned={known.warned}
+            onChange={() => {
+              setKindAsk(null);
+              focus();
+            }}
+            onAnyway={() => go(attachment, true)}
+            onSwap={(x) => {
+              setBefore(words);
+              setKindAsk(null);
+              onWords(x);
+              focus();
+            }}
+            testID={`${testID}-kind`}
+          />
+        ) : before !== null ? (
+          <View style={{ flexDirection: 'row' }}><Button size="sm" variant="ghost" icon="undo" label={w.t('kw.putBack')} onPress={() => {
+            onWords(before);
+            setBefore(null);
+          }} testID={`${testID}-kind-back`} /></View>
         ) : null}
         </>
       }

@@ -378,15 +378,3 @@ export function commentTimes(words: string, seconds: number): { start: number; e
   }
   return out;
 }
-
-/**
- * Kind Words (registers/video.v1.json comments.kindWords, owner 2026-12-17): whether words may land hard, so the bar
- * can ask "Want to say it another way?" once before posting. It never blocks; the server's own checks still apply.
- * Whole words or phrases only, any case, in the writer's language and English.
- */
-export function mayLandHard(words: string, lang = 'en'): boolean {
-  const seed = videoRegister.comments.kindWords.seed as Record<string, string[]>;
-  const list = [...(seed[lang] ?? []), ...(lang === 'en' ? [] : (seed.en ?? []))];
-  const text = ` ${words.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
-  return list.some((w) => text.includes(` ${w.toLowerCase()} `));
-}

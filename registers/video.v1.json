@@ -1175,24 +1175,7 @@
    "where": "on the device, before posting (comments, replies, YuhShi turns, chat)",
    "nudge": "Want to say it another way? with Edit and Post anyway",
    "blocks": false,
-   "lists": "the safety team's word lists per language (W4); until they arrive, the English seed list below",
-   "seed": {
-    "en": [
-     "idiot",
-     "stupid",
-     "dumb",
-     "loser",
-     "ugly",
-     "shut up",
-     "trash",
-     "pathetic",
-     "worthless",
-     "moron",
-     "hate you",
-     "nobody likes you"
-    ]
-   },
-   "rule": "Kind Words never blocks: it asks once before posting words that may land hard, and the server's own checks still apply (owner, 2026-12-17)."
+   "lists": "registers/kind-words.v1.json and packages/registers/src/kind-words.ts, the one check everywhere", "rule": "Kind Words never blocks: it asks once before posting words that may land hard, and the server's own checks still apply (owner, 2026-12-17)."
   },
   "draft": {
    "kept": "on the device only, per video, until sent or cleared",

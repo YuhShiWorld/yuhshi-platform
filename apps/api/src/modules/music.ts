@@ -12,7 +12,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { vaultName } from '@yuhshi/providers';
-import { mayLandHard } from '@yuhshi/registers/video';
+import { mayLandHard } from '@yuhshi/registers/kind-words';
 import { creditOf, music, pixabayFile, pixabayPage, readTrackKey, trackKey, type PartnerSource, type PartnerTrack } from '@yuhshi/registers/music';
 import { appOrigin, requireUser } from '../auth';
 import { epidemicSound, type MusicEvent, type MusicFetch, type MusicPartner } from '../music/epidemic';

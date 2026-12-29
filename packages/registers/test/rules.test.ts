@@ -700,7 +700,7 @@ describe('rule "safety" (Part XVIII, Community Guidelines)', () => {
   });
 
   it('outcomes are the Community Guidelines levels, each told in plain words', () => {
-    expect(safety.outcomes.map((o) => o.level).filter(Boolean)).toEqual(['Reminder', 'Limit', 'Suspension', 'Removal']);
+    expect(safety.outcomes.map((o) => o.level).filter(Boolean)).toEqual(['Reminder', 'Warning', 'Limit', 'Suspension', 'Removal']);
     for (const o of safety.outcomes) {
       expect(o.forReporter.en.length, o.id).toBeGreaterThan(5);
       if (o.affects !== 'none') expect(o.forPerson?.en.length, o.id).toBeGreaterThan(5);
