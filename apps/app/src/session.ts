@@ -294,6 +294,7 @@ export class AppSession {
     this.platform.prefs.remove('yuh_invite');
     this.platform.prefs.remove('yuh_coming');
     this.platform.prefs.remove('yuh_opportunity');
+    this.platform.prefs.remove('yuh_parts');
     // Downloads for later belong to this account only: they go at sign-out (storage register).
     await clearDownloads().catch(() => undefined);
     await this.store?.delete('data', CURRENT);

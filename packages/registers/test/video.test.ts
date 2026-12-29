@@ -1,7 +1,8 @@
 /** Rule "video" (Master Blueprint L28): YuhGlints, YuhYarns and YuhLessons from one register. */
 import { describe, expect, it } from 'vitest';
 import reserved from '../../contracts/src/usernames.v1.reserved.json';
-import { exchanges, names, universal } from '../src/index';
+import { exchanges, names } from '../src/index';
+import universal from '../../../registers/universal.v1.json';
 import licences from '../../../registers/licences.v1.json';
 import { dataEstimateMb, defaultQuality, formatsFor, lengthProblem, renditionFor, setEstimateMb, video, videoFormat, bitsFor } from '../src/video';
 

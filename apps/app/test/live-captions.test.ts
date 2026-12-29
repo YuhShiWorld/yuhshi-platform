@@ -94,7 +94,8 @@ describe('live captions in calls', () => {
 
 describe('captions and names in a G-YuhGo', () => {
   it('sit over the pictures where there is room, and just low enough to leave every name in sight where there is not', async () => {
-    const { captionTuck, tileLayout } = await import('../src/calls/GroupStage');
+    const { captionTuck } = await import('../src/calls/GroupStage');
+    const { tileLayout } = await import('../src/calls/tiles');
     // A phone at usual text: no picture gives up room.
     expect(captionTuck(4, 336, 440, 4, 26)).toBe(0);
     expect(captionTuck(4, 156, 164, 4, 0)).toBe(0);

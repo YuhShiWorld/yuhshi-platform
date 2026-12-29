@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emojiSourceWords } from '@yuhshi/registers/emoji';
-import { ar, CHECKS, en, LANGUAGES, testTranslations, type Glossary, type Records } from '../src/index';
+import { ar, CHECKS, en, LANGUAGES, testTranslations, type Glossary, type Records } from '../src/all';
 import { EMOJI_WORDS } from '../src/emoji-words';
 
 const here = dirname(fileURLToPath(import.meta.url));

@@ -1,6 +1,7 @@
 /** Rule "market": YuhMarket categories, sale ways, previews and watermarks (owner, 2026-12-08 and 2026-12-09). */
 import { describe, expect, it } from 'vitest';
-import { names, orders, universal } from '../src/index';
+import { names, orders } from '../src/index';
+import universal from '../../../registers/universal.v1.json';
 import { bandOf, elsewhereFor, plainDigits, priceIn, pricesIn, market, marketCategories, marketCategory, previewMarked, priceProblem, fromPrice, keptOf, orderKindOf, readSaleId, saleId, SALE_WAYS, waysFor, fileTypesFor } from '../src/market';
 
 const ids = marketCategories().map((c) => c.id);

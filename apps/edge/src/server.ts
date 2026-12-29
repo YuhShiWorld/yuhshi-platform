@@ -31,7 +31,7 @@ export interface EdgeOptions {
   /** Closed for maintenance without asking the API, when everything behind is off (YUHSHI_MAINTENANCE=1). */
   closed?: boolean;
   /** What proves to iPhones and Android phones that app.yuhshi.com belongs to the YuhShi app; public by design, known once the store accounts exist. */
-  links?: { appleTeam?: string; androidCerts?: string[] };
+  links?: { appleTeam?: string; androidCerts?: string[]; liteCerts?: string[] };
   /** HTTP/2 without TLS, for hosts that end TLS themselves and hand HTTP/2 on (Cloud Run): then an upload has no size limit of theirs. */
   h2c?: boolean;
 }
@@ -54,8 +54,11 @@ const IN_APP = [...new Set(navigation.screens.flatMap((s) => ('path' in s && s.p
 function wellKnown(name: string, links: NonNullable<EdgeOptions['links']>): object | null {
   if (name === 'apple-app-site-association' && links.appleTeam)
     return { applinks: { details: [{ appIDs: [`${links.appleTeam}.${APP_ID}`], components: IN_APP.flatMap((s) => (s === '@' ? [{ '/': '/@*' }] : [{ '/': `/${s}` }, { '/': `/${s}/*` }])) }] } };
-  if (name === 'assetlinks.json' && links.androidCerts?.length)
-    return [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: app.expo.android.package, sha256_cert_fingerprints: links.androidCerts } }];
+  if (name === 'assetlinks.json') {
+    // The app from the store, and YuhShi Lite (apps/lite-android), which shows this very address without an address bar.
+    const says = ([[app.expo.android.package, links.androidCerts], ['com.yuhshi.lite', links.liteCerts]] as const).filter(([, certs]) => certs?.length);
+    if (says.length) return says.map(([package_name, certs]) => ({ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name, sha256_cert_fingerprints: certs } }));
+  }
   return null;
 }
 

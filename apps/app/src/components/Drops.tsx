@@ -20,7 +20,7 @@ import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { DropCard } from './DropCard';
 import { cleanCountries, type DropKind, type DropSummary } from '../drops';
-import { tileLayout } from '../calls/GroupStage';
+import { tileLayout } from '../calls/tiles';
 import { canCut, cutLengths, makeCut } from '../calls/drop-cut';
 import { editVideo } from '../create/video/host';
 import { preparePost, requestCreate } from '../viewer-bus';

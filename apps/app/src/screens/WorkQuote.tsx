@@ -9,7 +9,7 @@ import { Padded, Page } from '../components/Chrome';
 import { useApp } from '../context';
 import { isolate, money } from '../market';
 import { chosenJob, workProblem, type WorkJob, type WorkSeller } from '../work';
-import { centsOf, plain } from './MarketSell';
+import { centsOf, plain } from '../money-field';
 import type { Navigate } from './Shell';
 import { need, needOnline } from '../needs';
 

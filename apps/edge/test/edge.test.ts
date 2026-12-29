@@ -101,6 +101,9 @@ it('proves to phones that the address belongs to the app, once the store account
   expect(JSON.stringify(ios)).toContain('"/settings/*"');
   expect(JSON.stringify(ios)).not.toContain('/continue');
   expect((await (await fetch(`${at}/.well-known/assetlinks.json`)).json())[0].target).toMatchObject({ package_name: 'com.yuhshi.app', sha256_cert_fingerprints: ['14:6D:E9'] });
+  // YuhShi Lite for Android is named beside it, each with its own key.
+  const both = await start({ links: { androidCerts: ['14:6D:E9'], liteCerts: ['AA:BB'] } });
+  expect((await (await fetch(`${both}/.well-known/assetlinks.json`)).json()).map((x: { target: { package_name: string; sha256_cert_fingerprints: string[] } }) => [x.target.package_name, ...x.target.sha256_cert_fingerprints])).toEqual([['com.yuhshi.app', '14:6D:E9'], ['com.yuhshi.lite', 'AA:BB']]);
 });
 it('yuhshi.com is the public site alone', async () => {
   const at = await start({ serve: 'site' });

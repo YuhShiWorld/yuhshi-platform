@@ -17,7 +17,7 @@ import { languageLabel, languageOptions } from '../lists';
 import { isolate } from '../market';
 import { pickPreviewPicture } from '../market-upload';
 import { chosenOffer, kindWords, openOffer, workProblem, type MyService, type WorkSeller } from '../work';
-import { centsOf, plain } from './MarketSell';
+import { centsOf, plain } from '../money-field';
 import type { Navigate } from './Shell';
 import { need, needChoice, needTick, needWords } from '../needs';
 

@@ -22,7 +22,7 @@ import { languageLabel, languageOptions } from '../lists';
 import { isolate, money } from '../market';
 import { pickItemFile, pickPreviewPicture } from '../market-upload';
 import { appName, chosenMade, kindWords, openApp, openMade, runApp, storeProblem, useWords, type Developer, type MadeApp } from '../store';
-import { centsOf, plain } from './MarketSell';
+import { centsOf, plain } from '../money-field';
 import type { Navigate } from './Shell';
 import { need, needTick, needWords } from '../needs';
 

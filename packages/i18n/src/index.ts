@@ -1,9 +1,8 @@
 import { en, type WordKey } from './packs/en';
-import { ar } from './packs/ar';
 import type { Pack } from './pack';
 import { places } from '@yuhshi/registers';
 
-export { en, ar };
+export { en };
 export * from './translation-testing';
 export type { WordKey, Pack };
 
@@ -26,7 +25,37 @@ export const LANGUAGES: readonly LanguageInfo[] = [
   { code: 'ar', autonym: 'العربية', dir: 'rtl', tested: false },
 ];
 
-const PACKS: Record<string, Pack> = { en, ar };
+/**
+ * Only English comes with the app: with all 122 languages inside, the first download would be over 100 MB. Every other
+ * language is a file of its own, taken when someone reads in it (`loadLanguage`). On a server all of them are there from the
+ * start (`all.ts`, which is what `@yuhshi/i18n` means outside a browser and the phone apps).
+ */
+const PACKS: Record<string, Pack> = { en };
+const LOADERS: Record<string, () => Promise<Pack>> = {
+  ar: () => import('./packs/ar').then((m) => m.ar),
+};
+/** Every language with a pack, for the tests that keep the lists equal. */
+export const PACK_CODES: readonly string[] = ['en', ...Object.keys(LOADERS)];
+
+export function addPack(code: string, pack: Pack): void {
+  PACKS[code] = pack;
+}
+
+/** Whether this language's words are here now, so `words()` speaks it and not English. */
+export const hasLanguage = (code: string): boolean => code in PACKS;
+
+/** Takes a language's words; false when they can't be reached now (no internet), and nothing has changed then. */
+export async function loadLanguage(code: string): Promise<boolean> {
+  if (hasLanguage(code)) return true;
+  const load = LOADERS[code];
+  if (!load) return false;
+  try {
+    addPack(code, await load());
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const SOURCE_LANGUAGE = 'en';
 

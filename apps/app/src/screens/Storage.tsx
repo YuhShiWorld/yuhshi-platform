@@ -10,6 +10,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import { budgetFor, type StorageName, type Table } from '@yuhshi/sync';
 import { Banner, Button, Row, SyncStatus, Text, useTheme, useSpacing } from '@yuhshi/ui';
 import { useApp } from '../context';
+import { KeptParts } from '../components/KeptParts';
 import { Padded, Page, Section } from '../components/Chrome';
 
 const PARTS: Array<{ table: Table; name: StorageName; label: WordKey }> = [
@@ -180,11 +181,7 @@ export function Storage() {
         </Padded>
       </Section>
 
-      <Section title={w.t('storage.packs')}>
-        <Padded>
-          <Text variant="body.secondary" tone="secondary">{w.t('storage.noPacks')}</Text>
-        </Padded>
-      </Section>
+      <KeptParts />
 
       <Section title={w.t('storage.optional')}>
         <Padded>

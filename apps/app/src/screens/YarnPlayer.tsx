@@ -66,14 +66,12 @@ import { AskAnswers, AskSheet, AskSticker, GotSheet, ReactionFly, ReplyLayer, re
 import { canChat, openChat } from '../chat';
 import { sendChat, takeBack, UNDO_MS, useOutgoing, type ChatBody, type ChatReaction } from '../chat-store';
 import { ControlsCircle, fixedVolume, Timed, usePlayerState, type CircleAim, type Handle } from './watch-tools';
-import { ChatHost } from '../components/ChatHost';
-import { LeaveHost } from '../components/LeaveHost';
 import type { Navigate } from './Shell';
 import { YarnCollectionPicks } from '../components/YarnCollections';
 import { yarnAdDue } from '@yuhshi/registers/ads';
 import { useAd, useOpenAd, useSeen, WhySheet } from '../components/AdSlot';
 import { YarnAdStage } from '../components/AdKinds';
-import { addToTrail, firstUnwatched, laterInRound, nextInRound, onYarnRequest, openYarns, previousInRound, readTrail, roundFrom, shortAgo, tapZone, textSeconds, upNextNow, yarnOrder, yarnQuery, yarnsAhead, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest, type YarnTrail } from '../yarns';
+import { addToTrail, firstUnwatched, laterInRound, nextInRound, openYarns, previousInRound, readTrail, roundFrom, shortAgo, tapZone, textSeconds, upNextNow, yarnOrder, yarnQuery, yarnsAhead, YARN_RULES, type YarnPerson, type YarnPlace, type YarnRequest, type YarnTrail } from '../yarns';
 import { useOnce } from '../use-once';
 
 const Y = parts.yarn;
@@ -82,20 +80,6 @@ const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as c
 /** A YuhYarn as the player gets it: the viewer's Item with what only YuhYarns carry. */
 export type Yarn = Item & { seen: boolean; place?: string | null; replyable?: boolean; replyTo?: string | null; own?: boolean; watched?: number | null; sensitive?: boolean };
 type Sheet = 'reply' | 'answer' | 'asked' | 'got' | 'who' | 'ask' | 'react' | 'share' | 'save' | 'more' | 'report' | 'captions' | null;
-
-/** Mounted once by the app shell; any screen opens it with `openYarns()`. */
-export function YarnHost({ nav }: { nav: Navigate }) {
-  const [req, setReq] = useState<{ r: YarnRequest; key: number } | null>(null);
-  useEffect(() => onYarnRequest((r) => setReq({ r, key: Date.now() })), []);
-  return (
-    <>
-      {/* `openChat` from anywhere (YuhChat, build session M1) is listened to here, beside the YuhYarns. */}
-      <ChatHost nav={nav} />
-      <LeaveHost />
-      {req ? <YarnPlayer key={req.key} request={req.r} nav={nav} onClose={() => setReq(null)} /> : null}
-    </>
-  );
-}
 
 export function YarnPlayer({ request, nav, onClose }: { request: YarnRequest; nav: Navigate; onClose: () => void }) {
   const { w, session, snap, prefs, setPrefs, platform, lite } = useApp();

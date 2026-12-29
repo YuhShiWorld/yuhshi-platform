@@ -15,7 +15,7 @@ import { chosenProject, keepProject, openAnswers, openTalent, projectState, tale
 import { isolate } from '../text-breaks';
 import { kindWords } from '../work';
 import { Many } from './AdEdit';
-import { centsOf, plain } from './MarketSell';
+import { centsOf, plain } from '../money-field';
 import type { Navigate } from './Shell';
 import { needOnline } from '../needs';
 

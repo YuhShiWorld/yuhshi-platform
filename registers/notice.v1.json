@@ -656,7 +656,7 @@
    "yarns": {
     "shape": "full",
     "order": "doing",
-    "file": "apps/app/src/screens/YarnPlayer.tsx",
+    "file": "apps/app/src/components/YarnHost.tsx",
     "who": "the person who opened a YuhYarn",
     "often": "each time",
     "asked": true
@@ -664,7 +664,7 @@
    "pub": {
     "shape": "full",
     "order": "doing",
-    "file": "apps/app/src/calls/PubStage.tsx",
+    "file": "apps/app/src/calls/PubHost.tsx",
     "who": "the person who opened a YuhPub",
     "often": "each time",
     "asked": true

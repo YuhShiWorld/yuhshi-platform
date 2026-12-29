@@ -53,8 +53,8 @@ export async function pushOn(key: string): Promise<PushAddress | null> {
 export async function pushOff(): Promise<void> {
   if (preview || !able()) return;
   const r = await registration();
+  // The worker stays: it also keeps YuhShi's own files (kept-parts.ts).
   await (await r?.pushManager.getSubscription())?.unsubscribe();
-  await r?.unregister();
 }
 /** This device's address when alerts are on already, so a changed one is told when YuhShi opens. */
 export async function pushNow(): Promise<PushAddress | null> {

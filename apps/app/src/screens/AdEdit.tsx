@@ -30,7 +30,7 @@ import { languageLabel, languageOptions, placeOptions } from '../lists';
 import { groupName } from '../market';
 import { pickPicture } from '../pick-picture';
 import { isolate } from '../text-breaks';
-import { centsOf, plain } from './MarketSell';
+import { centsOf, plain } from '../money-field';
 import type { Navigate } from './Shell';
 import { need, needChoice, needWords } from '../needs';
 

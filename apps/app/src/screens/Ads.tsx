@@ -19,7 +19,7 @@ import { useApp } from '../context';
 import { buy } from '../pay';
 import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
-import { centsOf } from './MarketSell';
+import { centsOf } from '../money-field';
 import type { Navigate } from './Shell';
 import { need } from '../needs';
 

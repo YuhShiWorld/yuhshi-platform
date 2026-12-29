@@ -4,6 +4,7 @@
  * (2×, back, the controls circle with speed), captions, Even volume, sound first, Data Saver's still with Play, and
  * "Next in 5" between YuhSteps and into a course's next lesson. It tells its page what was really watched.
  */
+import { clock } from '../clock';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, PanResponder, Platform, useWindowDimensions, View } from 'react-native';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -27,12 +28,6 @@ import type { LessonView } from '../learn-bus';
 const HOLD_MS = 450;
 const NUDGE = 10;
 const fill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
-export const clock = (s: number) => {
-  const t = Math.max(0, Math.floor(s));
-  const h = Math.floor(t / 3600);
-  return `${h ? `${h}:` : ''}${h ? String(Math.floor((t % 3600) / 60)).padStart(2, '0') : Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-};
-
 export type Played = Pick<LessonView, 'id' | 'title' | 'aspect' | 'seconds' | 'copies' | 'still' | 'captionTracks' | 'loudness' | 'stepList'>;
 export type LessonPlayerHandle = { seek: (s: number) => void };
 

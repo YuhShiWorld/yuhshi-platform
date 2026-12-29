@@ -386,7 +386,7 @@ describe('G-YuhGo (owner 2026-12-16: "Own LiveKit server (Recommended)")', () =>
 
 describe('equal pictures', () => {
   it('chooses the columns that give every picture the most room', async () => {
-    const { gridColumns } = await import('../src/calls/GroupStage');
+    const { gridColumns } = await import('../src/calls/tiles');
     expect(gridColumns(1, 360, 500)).toBe(1);
     expect(gridColumns(2, 360, 600)).toBe(1);
     expect(gridColumns(4, 360, 500)).toBe(2);

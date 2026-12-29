@@ -4,6 +4,7 @@
  * which say honestly what they wait for. The form saves as you go, shows what you keep of each price, and says what is
  * still missing. What people already see stays on sale while a change waits.
  */
+import { centsOf, plain } from '../money-field';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -112,13 +113,6 @@ export function MarketSelling({ nav }: { nav: Navigate }) {
   );
 }
 
-/** "4.99" or "4,99" as cents; null when it isn't an amount. */
-export function centsOf(text: string): number | null {
-  const m = /^\s*(\d{1,6})(?:\.(\d{1,2}))?\s*$/.exec(plainDigits(text));
-  return m ? Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || 0) : null;
-}
-/** A price ready to edit, in the reader's own digits and decimal mark (geo formats). */
-export const plain = (w: Words, cents: number | undefined) => (cents === undefined ? '' : w.number(cents / 100, { minimumFractionDigits: 2, useGrouping: false }));
 
 export function MarketEdit({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();

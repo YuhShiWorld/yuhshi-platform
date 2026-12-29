@@ -11,7 +11,6 @@ import search from '../../../registers/search.v1.json';
 import breadcrumbs from '../../../registers/breadcrumbs.v1.json';
 import contacts from '../../../registers/contacts.v1.json';
 import placeholders from '../../../registers/placeholders.v1.json';
-import universal from '../../../registers/universal.v1.json';
 import company from '../../../registers/company.v1.json';
 import storage from '../../../registers/storage.v1.json';
 import navigation from '../../../registers/navigation.v1.json';
@@ -29,7 +28,7 @@ import languagesRegister from '../../../registers/languages.v1.json';
 import scriptsRegister from '../../../registers/scripts.v1.json';
 import languageWaves from '../../../registers/language-waves.v1.json';
 
-export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, universal, company, storage, navigation, countries, waysIn, orders, currencies };
+export { names, catalog, addresses, placements, search, breadcrumbs, contacts, placeholders, company, storage, navigation, countries, waysIn, orders, currencies };
 // Partner registers (partners, connectors, coverage) are staff and server only: '@yuhshi/registers/partners'.
 
 export type NameEntry = (typeof names.names)[number];

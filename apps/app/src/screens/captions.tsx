@@ -16,7 +16,7 @@ import { useApp } from '../context';
 import { languageLabel, languageOptions } from '../lists';
 import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
-import { LANGUAGE_CODES } from './Yuhshi';
+import { LANGUAGE_CODES } from '../language-codes';
 import { needWords } from '../needs';
 
 const C = video.captions;

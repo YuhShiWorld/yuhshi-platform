@@ -2,7 +2,8 @@
  * The maintenance page in the app, the same design as yuhshi.com's (apps/edge/src/closed.ts): the logo, YuhShi's bridge being
  * crossed, why, about when it is back, and that what someone made is safe. Get help now works here without a connection.
  */
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { part } from '../part';
+import { Suspense, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Easing, Platform, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { WordKey } from '@yuhshi/i18n';
@@ -13,7 +14,7 @@ import { useApp } from '../context';
 import { askClosed, isClosed, noticeOf, putAway, useClosed, useMinute } from '../maintenance';
 import { openOutside } from '../outside';
 
-const GetHelp = lazy(() => import('../screens/Help').then((m) => ({ default: m.GetHelpContent })));
+const GetHelp = part('Help.GetHelpContent', () => import('../screens/Help').then((m) => m.GetHelpContent));
 const ARC = 'M30 92C70 10 210 10 250 92';
 const STAR = 'M0-11C1.6-3.4 3.4-1.6 11 0C3.4 1.6 1.6 3.4 0 11C-1.6 3.4-3.4 1.6-11 0C-3.4-1.6-1.6-3.4 0-11Z';
 /** A point on the bridge, 0 to 1 across. */

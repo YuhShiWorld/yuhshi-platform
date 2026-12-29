@@ -1,62 +1,63 @@
 /** The app screens of build session M5 (plans, money and the Console). Only session M5 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. Load each screen with `lazy`, like Shell's. */
+import { part } from '../part';
 import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-const Plans = lazy(() => import('../screens/Plans').then((m) => ({ default: m.Plans })));
-const YuhCart = lazy(() => import('../components/YuhCart').then((m) => ({ default: m.YuhCart })));
-const Receipts = lazy(() => import('../screens/Receipts').then((m) => ({ default: m.Receipts })));
+const Plans = part('Plans.Plans', () => import('../screens/Plans').then((m) => m.Plans));
+const YuhCart = part('YuhCart.YuhCart', () => import('../components/YuhCart').then((m) => m.YuhCart));
+const Receipts = part('Receipts.Receipts', () => import('../screens/Receipts').then((m) => m.Receipts));
 
-const KeptFiles = lazy(() => import('../screens/KeptFiles').then((m) => ({ default: m.KeptFiles })));
-const GiftPass = lazy(() => import('../screens/GiftPass').then((m) => ({ default: m.GiftPass })));
-const Certificates = lazy(() => import('../screens/Certificates').then((m) => ({ default: m.Certificates })));
-const Paying = lazy(() => import('../screens/Paying').then((m) => ({ default: m.Paying })));
+const KeptFiles = part('KeptFiles.KeptFiles', () => import('../screens/KeptFiles').then((m) => m.KeptFiles));
+const GiftPass = part('GiftPass.GiftPass', () => import('../screens/GiftPass').then((m) => m.GiftPass));
+const Certificates = part('Certificates.Certificates', () => import('../screens/Certificates').then((m) => m.Certificates));
+const Paying = part('Paying.Paying', () => import('../screens/Paying').then((m) => m.Paying));
 
-const GettingPaid = lazy(() => import('../screens/GettingPaid').then((m) => ({ default: m.GettingPaid })));
+const GettingPaid = part('GettingPaid.GettingPaid', () => import('../screens/GettingPaid').then((m) => m.GettingPaid));
 
-const Gifts = lazy(() => import('../screens/Gifts').then((m) => ({ default: m.Gifts })));
+const Gifts = part('Gifts.Gifts', () => import('../screens/Gifts').then((m) => m.Gifts));
 
-const GiftCircles = lazy(() => import('../screens/GiftCircles').then((m) => ({ default: m.GiftCircles })));
-const GiftCircle = lazy(() => import('../screens/GiftCircle').then((m) => ({ default: m.GiftCircle })));
-const GiftAlbum = lazy(() => import('../screens/GiftAlbum').then((m) => ({ default: m.GiftAlbum })));
+const GiftCircles = part('GiftCircles.GiftCircles', () => import('../screens/GiftCircles').then((m) => m.GiftCircles));
+const GiftCircle = part('GiftCircle.GiftCircle', () => import('../screens/GiftCircle').then((m) => m.GiftCircle));
+const GiftAlbum = part('GiftAlbum.GiftAlbum', () => import('../screens/GiftAlbum').then((m) => m.GiftAlbum));
 
-const Business = lazy(() => import('../screens/Business').then((m) => ({ default: m.Business })));
-const Ads = lazy(() => import('../screens/Ads').then((m) => ({ default: m.Ads })));
-const CampaignHome = lazy(() => import('../screens/Campaign').then((m) => ({ default: m.CampaignHome })));
-const CampaignBrief = lazy(() => import('../screens/CampaignBrief').then((m) => ({ default: m.CampaignBrief })));
-const CampaignPlace = lazy(() => import('../screens/CampaignPlace').then((m) => ({ default: m.CampaignPlace })));
-const CampaignBrand = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignBrand })));
-const CampaignCreators = lazy(() => import('../screens/CampaignBrand').then((m) => ({ default: m.CampaignCreators })));
-const CampaignEdit = lazy(() => import('../screens/CampaignEdit').then((m) => ({ default: m.CampaignEdit })));
-const AdsMine = lazy(() => import('../screens/AdsMine').then((m) => ({ default: m.AdsMine })));
-const AdEdit = lazy(() => import('../screens/AdEdit').then((m) => ({ default: m.AdEdit })));
-const BusinessTeam = lazy(() => import('../screens/BusinessTeam').then((m) => ({ default: m.BusinessTeam })));
-const Insights = lazy(() => import('../screens/Insights').then((m) => ({ default: m.Insights })));
-const InsightsReport = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsReport })));
-const InsightsResults = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsResults })));
-const InsightsTrends = lazy(() => import('../screens/InsightsReport').then((m) => ({ default: m.InsightsTrends })));
-const SurveyEdit = lazy(() => import('../screens/SurveyEdit').then((m) => ({ default: m.SurveyEdit })));
-const Talent = lazy(() => import('../screens/Talent').then((m) => ({ default: m.Talent })));
-const TalentEdit = lazy(() => import('../screens/TalentEdit').then((m) => ({ default: m.TalentEdit })));
-const TalentAnswers = lazy(() => import('../screens/TalentAnswers').then((m) => ({ default: m.TalentAnswers })));
-const Projects = lazy(() => import('../screens/Projects').then((m) => ({ default: m.Projects })));
-const ProjectOne = lazy(() => import('../screens/Projects').then((m) => ({ default: m.ProjectOne })));
-const Portfolio = lazy(() => import('../screens/Portfolio').then((m) => ({ default: m.Portfolio })));
-const PortfolioHome = lazy(() => import('../screens/PortfolioEdit').then((m) => ({ default: m.PortfolioHome })));
-const PieceEdit = lazy(() => import('../screens/PortfolioEdit').then((m) => ({ default: m.PieceEdit })));
-const TutoringHome = lazy(() => import('../screens/Tutoring').then((m) => ({ default: m.TutoringHome })));
-const TutorPage = lazy(() => import('../screens/Tutoring').then((m) => ({ default: m.TutorPage })));
-const TutorLesson = lazy(() => import('../screens/Tutoring').then((m) => ({ default: m.TutorLesson })));
-const OfferEdit = lazy(() => import('../screens/TutoringEdit').then((m) => ({ default: m.OfferEdit })));
-const TutorWeek = lazy(() => import('../screens/TutoringEdit').then((m) => ({ default: m.TutorWeek })));
-const Opportunities = lazy(() => import('../screens/Opportunities').then((m) => ({ default: m.Opportunities })));
-const SurveyHome = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyHome })));
-const SurveyOne = lazy(() => import('../screens/Survey').then((m) => ({ default: m.SurveyOne })));
+const Business = part('Business.Business', () => import('../screens/Business').then((m) => m.Business));
+const Ads = part('Ads.Ads', () => import('../screens/Ads').then((m) => m.Ads));
+const CampaignHome = part('Campaign.CampaignHome', () => import('../screens/Campaign').then((m) => m.CampaignHome));
+const CampaignBrief = part('CampaignBrief.CampaignBrief', () => import('../screens/CampaignBrief').then((m) => m.CampaignBrief));
+const CampaignPlace = part('CampaignPlace.CampaignPlace', () => import('../screens/CampaignPlace').then((m) => m.CampaignPlace));
+const CampaignBrand = part('CampaignBrand.CampaignBrand', () => import('../screens/CampaignBrand').then((m) => m.CampaignBrand));
+const CampaignCreators = part('CampaignBrand.CampaignCreators', () => import('../screens/CampaignBrand').then((m) => m.CampaignCreators));
+const CampaignEdit = part('CampaignEdit.CampaignEdit', () => import('../screens/CampaignEdit').then((m) => m.CampaignEdit));
+const AdsMine = part('AdsMine.AdsMine', () => import('../screens/AdsMine').then((m) => m.AdsMine));
+const AdEdit = part('AdEdit.AdEdit', () => import('../screens/AdEdit').then((m) => m.AdEdit));
+const BusinessTeam = part('BusinessTeam.BusinessTeam', () => import('../screens/BusinessTeam').then((m) => m.BusinessTeam));
+const Insights = part('Insights.Insights', () => import('../screens/Insights').then((m) => m.Insights));
+const InsightsReport = part('InsightsReport.InsightsReport', () => import('../screens/InsightsReport').then((m) => m.InsightsReport));
+const InsightsResults = part('InsightsReport.InsightsResults', () => import('../screens/InsightsReport').then((m) => m.InsightsResults));
+const InsightsTrends = part('InsightsReport.InsightsTrends', () => import('../screens/InsightsReport').then((m) => m.InsightsTrends));
+const SurveyEdit = part('SurveyEdit.SurveyEdit', () => import('../screens/SurveyEdit').then((m) => m.SurveyEdit));
+const Talent = part('Talent.Talent', () => import('../screens/Talent').then((m) => m.Talent));
+const TalentEdit = part('TalentEdit.TalentEdit', () => import('../screens/TalentEdit').then((m) => m.TalentEdit));
+const TalentAnswers = part('TalentAnswers.TalentAnswers', () => import('../screens/TalentAnswers').then((m) => m.TalentAnswers));
+const Projects = part('Projects.Projects', () => import('../screens/Projects').then((m) => m.Projects));
+const ProjectOne = part('Projects.ProjectOne', () => import('../screens/Projects').then((m) => m.ProjectOne));
+const Portfolio = part('Portfolio.Portfolio', () => import('../screens/Portfolio').then((m) => m.Portfolio));
+const PortfolioHome = part('PortfolioEdit.PortfolioHome', () => import('../screens/PortfolioEdit').then((m) => m.PortfolioHome));
+const PieceEdit = part('PortfolioEdit.PieceEdit', () => import('../screens/PortfolioEdit').then((m) => m.PieceEdit));
+const TutoringHome = part('Tutoring.TutoringHome', () => import('../screens/Tutoring').then((m) => m.TutoringHome));
+const TutorPage = part('Tutoring.TutorPage', () => import('../screens/Tutoring').then((m) => m.TutorPage));
+const TutorLesson = part('Tutoring.TutorLesson', () => import('../screens/Tutoring').then((m) => m.TutorLesson));
+const OfferEdit = part('TutoringEdit.OfferEdit', () => import('../screens/TutoringEdit').then((m) => m.OfferEdit));
+const TutorWeek = part('TutoringEdit.TutorWeek', () => import('../screens/TutoringEdit').then((m) => m.TutorWeek));
+const Opportunities = part('Opportunities.Opportunities', () => import('../screens/Opportunities').then((m) => m.Opportunities));
+const SurveyHome = part('Survey.SurveyHome', () => import('../screens/Survey').then((m) => m.SurveyHome));
+const SurveyOne = part('Survey.SurveyOne', () => import('../screens/Survey').then((m) => m.SurveyOne));
 
-const Shop = lazy(() => import('../screens/Shop').then((m) => ({ default: m.Shop })));
-const ShopEdit = lazy(() => import('../screens/ShopEdit').then((m) => ({ default: m.ShopEdit })));
+const Shop = part('Shop.Shop', () => import('../screens/Shop').then((m) => m.Shop));
+const ShopEdit = part('ShopEdit.ShopEdit', () => import('../screens/ShopEdit').then((m) => m.ShopEdit));
 
-const DevelopersHome = lazy(() => import('../screens/Developers').then((m) => ({ default: m.DevelopersHome })));
-const PartnersHome = lazy(() => import('../screens/Partners').then((m) => ({ default: m.PartnersHome })));
+const DevelopersHome = part('Developers.DevelopersHome', () => import('../screens/Developers').then((m) => m.DevelopersHome));
+const PartnersHome = part('Partners.PartnersHome', () => import('../screens/Partners').then((m) => m.PartnersHome));
 
 export const m5: LaneScreens = {
   'dev.home': { title: 'dev.title', show: (nav) => <DevelopersHome nav={nav} /> },

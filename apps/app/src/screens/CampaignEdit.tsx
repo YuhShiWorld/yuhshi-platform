@@ -15,7 +15,7 @@ import { useApp } from '../context';
 import { languageOptions, placeOptions } from '../lists';
 import { isolate } from '../text-breaks';
 import { Many } from './AdEdit';
-import { centsOf, plain } from './MarketSell';
+import { centsOf, plain } from '../money-field';
 import type { Navigate } from './Shell';
 import { needOnline } from '../needs';
 

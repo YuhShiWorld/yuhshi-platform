@@ -1,5 +1,46 @@
-// YuhShi's alerts while the page is closed (registers/push.v1.json; build session M1). It only shows alerts and opens
-// what they are about: it keeps nothing, and never stands between the app and the network.
+// YuhShi's worker in a browser. Two things:
+// 1. Alerts while the page is closed (registers/push.v1.json; build session M1).
+// 2. YuhShi's own files, kept as they are fetched so it opens without internet (storage register `yuh_app_cache`;
+//    src/kept-parts.ts shows them in Storage, removes them and clears the old ones). Only the app's own code, fonts and
+//    pictures: whatever is a person's, and everything from the server, never passes through here.
+const FILES = 'yuh_app_cache';
+const PAGE = '/index.html';
+// A file whose name holds the print of its content never changes under that name.
+const settled = (path) => /^\/(_expo\/static|assets)\/.*[.-][0-9a-f]{16,}\.\w+$/.test(path);
+const keep = async (key, answer) => { try { await (await caches.open(FILES)).put(key, answer); } catch { /* No room: it works as before, with internet. */ } };
+const kept = async (key) => { try { return await (await caches.open(FILES)).match(key); } catch { return undefined; } };
+
+self.addEventListener('fetch', (e) => {
+  const { request } = e;
+  if (request.method !== 'GET' || request.headers.has('range')) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (settled(url.pathname)) {
+    e.respondWith((async () => {
+      const here = await kept(url.pathname);
+      if (here) return here;
+      const answer = await fetch(request);
+      if (answer.ok) e.waitUntil(keep(url.pathname, answer.clone()));
+      return answer;
+    })());
+    return;
+  }
+  // The page itself is always asked for first, so an update is never missed; without an answer in 6 seconds the kept one opens.
+  // An address of the server (/v1, /webhooks) or of a file is none of these.
+  if (request.mode === 'navigate' && !/^\/(v1|api|webhooks|internal)\//.test(url.pathname) && !/\.\w+$/.test(url.pathname) || url.pathname === '/start.js') {
+    const key = url.pathname === '/start.js' ? '/start.js' : PAGE;
+    e.respondWith((async () => {
+      const asked = fetch(request).then((answer) => {
+        if (answer.ok && !answer.redirected) e.waitUntil(keep(key, answer.clone()));
+        return answer;
+      });
+      const here = await kept(key);
+      if (!here) return asked;
+      return Promise.race([asked.catch(() => here), new Promise((go) => setTimeout(() => go(here), 6000))]);
+    })());
+  }
+});
+
 const shown = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
 // Safari takes alerts away from a site that receives one without showing it.
 const mustShow = /^((?!chrome|chromium|android|firefox).)*safari/i.test(self.navigator.userAgent);

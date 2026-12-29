@@ -1,7 +1,7 @@
 /** Other calendars beside whole dates (registers/calendars.v1.json). */
 import { describe, expect, it } from 'vitest';
 import { calendars, calendarOfPlace, calendarShown } from '@yuhshi/registers/calendars';
-import { words } from '../src';
+import { words } from '../src/all';
 
 const DAY = '2026-12-29T12:00:00Z';
 const LONG = { dateStyle: 'long', timeZone: 'UTC' } as const;

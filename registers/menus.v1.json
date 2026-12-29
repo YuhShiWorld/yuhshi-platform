@@ -89,17 +89,17 @@
   },
   {
    "id": "bring-amount",
-   "where": "app: components/BringHost.tsx",
+   "where": "app: components/BringSheet.tsx",
    "reason": "amounts"
   },
   {
    "id": "bring-days",
-   "where": "app: components/BringHost.tsx",
+   "where": "app: components/BringSheet.tsx",
    "reason": "amounts"
   },
   {
    "id": "bring-where",
-   "where": "app: components/BringHost.tsx",
+   "where": "app: components/BringSheet.tsx",
    "reason": "scale"
   },
   {

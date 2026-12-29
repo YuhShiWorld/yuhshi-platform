@@ -18,6 +18,7 @@ import { appLanguageOptions, placeOptions } from '../lists';
  */
 export function LanguageCountry() {
   const { w, lang, setLang, country, setCountry, restartNeeded, platform, session, snap, prefs, setPrefs } = useApp();
+  const [missing, setMissing] = useState(false);
   const [accountNote, setAccountNote] = useState<{ tone: 'success' | 'warning'; text: string } | null>(null);
   // Signed in, the chosen country is also the passport country (stamps, matching), at most once every 90 days.
   const chooseCountry = async (c: string) => {
@@ -50,13 +51,21 @@ export function LanguageCountry() {
         <Choice
           label={w.t('language.title')}
           value={lang}
-          onChange={setLang}
+          onChange={(l) => {
+            setMissing(false);
+            void setLang(l).then((here) => setMissing(!here));
+          }}
           testID="language"
           options={languages}
           first={ownLanguages}
           jumpLabel={w.t('menu.jump')}
           search={{ label: w.t('language.search'), empty: (query) => w.t('language.noResults', { query }) }}
         />
+        {missing ? (
+          <Padded>
+            <Banner tone="warning" icon="offline" message={w.t('language.needsConnection')} testID="language-missing" />
+          </Padded>
+        ) : null}
         {restartNeeded ? (
           <Padded>
             <Banner tone="info" icon="translate" message={w.t('language.restart')} action={{ label: w.t('language.restartNow'), onPress: platform.restart }} />
