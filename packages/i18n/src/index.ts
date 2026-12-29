@@ -1,13 +1,13 @@
 import { en, type WordKey } from './packs/en';
 import type { Pack } from './pack';
 import { MADE } from './made-list';
-import { isPseudo } from './pseudo';
+import { isPseudo, pseudoPack, type PseudoCode } from './pseudo';
 import { places } from '@yuhshi/registers';
 import languagesRegister from '../../../registers/languages.v1.json';
 
 export { en };
 export * from './translation-testing';
-export { isPseudo, makePseudo, PSEUDO, pseudoText } from './pseudo';
+export { isPseudo, PSEUDO, pseudoText } from './pseudo';
 export type { WordKey, Pack };
 
 export type Direction = 'ltr' | 'rtl';
@@ -52,6 +52,9 @@ export const PACK_CODES: readonly string[] = ['en', ...Object.keys(LOADERS)];
 export function addPack(code: string, pack: Pack): void {
   PACKS[code] = pack;
 }
+
+/** Makes a pretend language of the screen checks (pseudo.ts), ready to be used like any other. */
+export const makePseudo = (code: PseudoCode): void => addPack(code, pseudoPack(code));
 
 /** Whether this language's words are here now, so `words()` speaks it and not English. */
 export const hasLanguage = (code: string): boolean => code in PACKS;

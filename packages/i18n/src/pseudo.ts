@@ -5,7 +5,7 @@
  * holds in all three is ready for a language before that language is written.
  */
 import { en } from './packs/en';
-import { keepPack } from './made';
+import type { Pack } from './pack';
 
 /** The codes for pretend languages that `Intl` accepts (CLDR's own two, and one of the same kind). */
 export const PSEUDO = { 'en-XA': 'long', 'en-XB': 'tall', 'ar-XB': 'rtl' } as const;
@@ -51,7 +51,6 @@ function plain(text: string, how: (typeof PSEUDO)[PseudoCode]): string {
 export function pseudoText(text: string, code: PseudoCode): string {
   return text.split(KEPT).map((part, i) => (i % 2 ? part : plain(part, PSEUDO[code]))).join('');
 }
-/** Makes the pretend language, ready to be used like any other.. The filters keep their names. */
-export function makePseudo(code: PseudoCode): void {
-  keepPack(code, Object.fromEntries(Object.entries(en).map(([k, v]) => [k, k.startsWith('editor.filter.') ? v : pseudoText(v, code)])));
-}
+/** The words of a pretend language. The filters keep their names. */
+export const pseudoPack = (code: PseudoCode): Pack =>
+  Object.fromEntries(Object.entries(en).map(([k, v]) => [k, k.startsWith('editor.filter.') ? v : pseudoText(v, code)])) as Pack;
