@@ -1,4 +1,4 @@
-// YuhLearn (registers/learn.v1.json): YuhLessons, YuhSteps and YuhCourses. The lengths are the video register's.
+// YuhLearn (registers/learn.v1.json): YuhLessons, YuhSteps and YuhShi Courses. The lengths are the video register's.
 import learnRegister from '../../../registers/learn.v1.json';
 import { video } from './video';
 
@@ -77,7 +77,7 @@ export function shownAverage(stars: readonly number[]): number | null {
   return Math.round((stars.reduce((a, b) => a + b, 0) / stars.length) * 10) / 10;
 }
 
-/** Whether these YuhLessons can be a YuhCourse: at least 3, each 5 minutes or more. */
+/** Whether these YuhLessons can be a YuhShi Course: at least 3, each 5 minutes or more. */
 export function courseReady(lessonSeconds: readonly number[]): 'few' | 'short' | null {
   if (lessonSeconds.length < lessonRules.courseMin) return 'few';
   return lessonSeconds.some((s) => s < lessonRules.courseLessonMin) ? 'short' : null;

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { call } from '../lib/api';
 
 /**
- * YuhLearn (registers/learn.v1.json course.paid): paid YuhCourses waiting before anyone can see them. Two different
+ * YuhLearn (registers/learn.v1.json course.paid): paid YuhShi Courses waiting before anyone can see them. Two different
  * people approve each one, never its teacher; a refusal says what to change, and the teacher reads it.
  */
 type Waiting = { id: string; title: string; about: string | null; subject: string; level: string; outcomes: string[]; priceCents: number | null; teacher: string | null; approvals: number; youApproved: boolean; lessons: Array<{ id: string; title: string | null; about: string | null; seconds: number; preview: boolean }> };
@@ -44,7 +44,7 @@ export function LearnView({ announce }: { announce: (words: string) => void }) {
     <div className="stack">
       <div className="intro">
         <h1 className="name-title">YuhLearn</h1>
-        <p className="muted">Paid YuhCourses waiting. Watch the lessons, check they teach what the course says, then approve or send it back. {needed} different people approve each one.</p>
+        <p className="muted">Paid courses waiting. Watch the lessons, check they teach what the course says, then approve or send it back. {needed} different people approve each one.</p>
       </div>
       {error ? (
         <div className="message attention" role="alert">
@@ -54,9 +54,9 @@ export function LearnView({ announce }: { announce: (words: string) => void }) {
       ) : items === null ? (
         <p role="status" className="muted">Loading</p>
       ) : !items.length ? (
-        <div className="empty" data-part="card"><p><strong>No YuhCourses waiting.</strong></p></div>
+        <div className="empty" data-part="card"><p><strong>No courses waiting.</strong></p></div>
       ) : (
-        <ul className="cards" aria-label="YuhCourses waiting">
+        <ul className="cards" aria-label="Courses waiting">
           {items.map((c) => (
             <li key={c.id} data-part="card" className="card review stack">
               <h2 dir="auto">{c.title}</h2>

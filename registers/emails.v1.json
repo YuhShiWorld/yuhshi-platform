@@ -345,7 +345,7 @@
    "area": "learning",
    "send": "must",
    "sender": "bookings",
-   "what": "Joined a YuhCourse",
+   "what": "Joined a YuhShi Course",
    "when": "at-once",
    "opens": "/home/lessons",
    "by": "finder"
@@ -356,7 +356,7 @@
    "send": "choose",
    "choice": "learning",
    "sender": "notifications",
-   "what": "Finished a YuhCourse",
+   "what": "Finished a YuhShi Course",
    "when": "at-once",
    "opens": "/profile/certificates",
    "by": "finder"
@@ -367,7 +367,7 @@
    "send": "choose",
    "choice": "learning",
    "sender": "notifications",
-   "what": "New YuhLessons in a YuhCourse joined",
+   "what": "New YuhLessons in a YuhShi Course joined",
    "when": "weekly",
    "opens": "/home/lessons",
    "by": "finder"

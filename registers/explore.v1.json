@@ -19,7 +19,7 @@
     "minCents": 100,
     "maxCents": 50000,
     "share": "creatorShares.explore (85%)",
-    "note": "The lowest and highest price are the owner's (2026-12-23), the same as a YuhCourse",
+    "note": "The lowest and highest price are the owner's (2026-12-23), the same as a YuhShi Course",
     "geo": "each guest pays the host's price at the price level of the country on their account (the owner's geo standard, 2026-12-23); the host keeps the same share of what was paid",
     "moneyBackHoursBefore": 24,
     "moneyBackHoursAfterBooking": 1,

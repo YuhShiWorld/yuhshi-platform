@@ -10,4 +10,4 @@ export type PublicPortfolio = {
 export const isUsername = (u: string) => /^[a-z0-9._]{2,30}$/.test(u);
 export const portfolioFor = cache((username: string) => publicFetch<PublicPortfolio>(`/v1/public/people/${encodeURIComponent(username)}/portfolio`));
 /** Where a piece is on YuhShi too; it opens there, never from this page. */
-export const ON: Record<PortfolioThing, string> = { video: 'A video on YuhShi', listing: 'On YuhMarket', app: 'On YuhStore', service: 'On YuhWork', course: 'A YuhCourse' };
+export const ON: Record<PortfolioThing, string> = { video: 'A video on YuhShi', listing: 'On YuhMarket', app: 'On YuhStore', service: 'On YuhWork', course: 'A YuhShi Course' };

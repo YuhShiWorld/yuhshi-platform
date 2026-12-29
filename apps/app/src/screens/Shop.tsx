@@ -46,7 +46,7 @@ const LISTS: { [K in ShopSection]: { path: (of: string, after?: string) => strin
   experience: { path: (of) => `/v1/explore/experiences?host=${of}`, key: 'experiences', owner: (x) => x.host?.userId },
   event: { path: (of) => `/v1/events?host=${of}`, key: 'events', owner: (x) => x.host?.userId },
 };
-const NAMES: Record<ShopSection, string> = { market: 'YuhMarket', app: 'YuhStore', work: 'YuhWork', course: 'YuhCourses', lessons: '', experience: 'YuhExplore', event: 'YuhEvents' };
+const NAMES: Record<ShopSection, string> = { market: 'YuhMarket', app: 'YuhStore', work: 'YuhWork', course: 'YuhShi Courses', lessons: '', experience: 'YuhExplore', event: 'YuhEvents' };
 
 export function Shop({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();

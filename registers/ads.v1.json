@@ -941,7 +941,7 @@
   "rule": "One person can run the ads of every business they hold a seat in, switching business at the top of YuhAds. A reseller earns YuhPartners Reseller's share of what businesses they bring spend on ads that were shown (registers/yuhpartners.v1.json)."
  },
  "house": {
-  "rule": "With no paid ad, a list place may show one of YuhShi's own: YuhPass Plus (no ads at all), YuhCourses, YuhExplore. Never between YuhHop matches or between sets, never to people on YuhPass Plus, and it says \"From YuhShi\", never \"Ad\".",
+  "rule": "With no paid ad, a list place may show one of YuhShi's own: YuhPass Plus (no ads at all), YuhShi Courses, YuhExplore. Never between YuhHop matches or between sets, never to people on YuhPass Plus, and it says \"From YuhShi\", never \"Ad\".",
   "places": [
    "market",
    "events",

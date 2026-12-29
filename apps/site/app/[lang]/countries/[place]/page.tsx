@@ -32,7 +32,7 @@ async function sharedFrom(code: string, lang: string): Promise<Shared[]> {
   const few = <T,>(all: T[] | undefined, country: (x: T) => string | null | undefined, as: (x: T) => Shared) => (all ?? []).filter((x) => country(x) === code).slice(0, 4).map(as);
   return [
     ...few(events?.data?.events, (e) => e.host?.country, (e) => ({ title: e.title, path: eventPath(e, lang), what: 'YuhEvent' })),
-    ...few(courses?.data?.courses, (c) => c.teacher?.country, (c) => ({ title: c.title, path: `${siteFolder(lang)}${c.path}`, what: 'YuhCourse' })),
+    ...few(courses?.data?.courses, (c) => c.teacher?.country, (c) => ({ title: c.title, path: `${siteFolder(lang)}${c.path}`, what: 'YuhShi Course' })),
     ...few(lessons?.data?.lessons, (l) => l.teacher?.country, (l) => ({ title: l.title, path: `${siteFolder(lang)}${l.path}`, what: 'YuhLesson' })),
     ...few(market?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `${siteFolder(lang)}${x.path}`, what: 'YuhMarket' })),
     ...few(apps?.data?.items, (x) => x.by?.country, (x) => ({ title: x.title, path: `${siteFolder(lang)}${x.path}`, what: 'YuhStore' })),

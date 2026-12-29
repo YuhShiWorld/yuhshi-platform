@@ -1,5 +1,5 @@
 /**
- * Selling YuhCourses and places in YuhExplore (registers/learn.v1.json, explore.v1.json), through the one checkout
+ * Selling YuhShi Courses and places in YuhExplore (registers/learn.v1.json, explore.v1.json), through the one checkout
  * (entitlements.ts) and the one kind of order (market/orders.ts): the partner holds the money until the buyer has what
  * they paid for. A course is theirs at once and has its days to report a problem. A place is received once its session has
  * happened; a session that is cancelled, or that the host never opened, is paid back in full by itself.
@@ -46,13 +46,13 @@ export function sellLearning(): void {
   if (!priceSource('course')) {
     onPrice('course', async (ctx, id, buyerId) => {
       const p = await coursePrice(ctx.db, id, buyerId);
-      if (!p) return { refuse: 'This YuhCourse isn’t for sale.', code: 'notFound' };
-      if (p === 'has') return { refuse: 'You already have this YuhCourse.', code: 'conflict' };
+      if (!p) return { refuse: 'This course isn’t for sale.', code: 'notFound' };
+      if (p === 'has') return { refuse: 'You already have this course.', code: 'conflict' };
       return (await sellerProblem(ctx, p.teacherId)) ?? { title: p.title, amountMinor: await priceHere(ctx.db, buyerId, p.cents), sellerId: p.teacherId, sellerShare: creatorShares.market[(await byOwnLink(ctx.db, id, buyerId, ctx.now())) ? 'learnOwnLink' : 'learnThroughYuhshi'] };
     });
     onPaid('course', async ({ ctx, tx, order }) => {
       const c = (await tx.query<{ title: string }>('SELECT title FROM learn_courses WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [order.id]))[0];
-      if (!c) throw new CantGive('This YuhCourse isn’t for sale any more.');
+      if (!c) throw new CantGive('This course isn’t for sale any more.');
       await giveCourse(tx, order.userId, order.id, true, ctx.now(), await orderFor(tx, ctx.now(), order, 'file', 'course', order.id, c.title));
     });
   }

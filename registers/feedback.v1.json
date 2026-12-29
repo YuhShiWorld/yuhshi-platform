@@ -21,7 +21,7 @@
   { "id": "not-working", "en": "Something’s not working", "route": "support" },
   { "id": "safety", "en": "A safety matter", "route": "safety-report" }
  ],
- "ratings": { "min": 1, "max": 5, "words": { "1": "Poor", "2": "Fair", "3": "Good", "4": "Very good", "5": "Excellent" }, "better": "What would make it a 5?", "betterMax": 500, "groupsFrom": 5, "dropAlert": 0.3, "visibleTo": "staff only; every view logged", "exception": "the public star ratings on YuhLessons and YuhCourses are separate and stay as they are" },
+ "ratings": { "min": 1, "max": 5, "words": { "1": "Poor", "2": "Fair", "3": "Good", "4": "Very good", "5": "Excellent" }, "better": "What would make it a 5?", "betterMax": 500, "groupsFrom": 5, "dropAlert": 0.3, "visibleTo": "staff only; every view logged", "exception": "the public star ratings on YuhLessons and YuhShi Courses are separate and stay as they are" },
  "statuses": ["received", "looking", "planned", "built", "not-planned"],
  "statusWords": { "received": "Received", "looking": "Being looked at", "planned": "Planned", "built": "Built", "not-planned": "Not planned" },
  "context": ["service", "screen", "device", "language", "country", "version", "plan"],

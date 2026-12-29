@@ -1,4 +1,4 @@
-/** YuhLearn on the server (registers/learn.v1.json): YuhLessons, YuhSteps, YuhCourses. */
+/** YuhLearn on the server (registers/learn.v1.json): YuhLessons, YuhSteps, YuhShi Courses. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
@@ -232,7 +232,7 @@ describe('YuhLearn', () => {
     expect((await put(ana.sessionToken, `/v1/learn/questions/${late.id}`, { words: 'x' })).statusCode).toBe(409);
   });
 
-  it('a free YuhCourse needs 3 lessons of 5 minutes, opens at once, and is finished with its last lesson', async () => {
+  it('a free YuhShi Course needs 3 lessons of 5 minutes, opens at once, and is finished with its last lesson', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');
     const [a, b, c, tiny] = [await lesson(ama.userId, 400), await lesson(ama.userId, 400), await lesson(ama.userId, 700), await lesson(ama.userId, 100)];
@@ -270,7 +270,7 @@ describe('YuhLearn', () => {
     expect((await get(kofi.sessionToken, url)).statusCode).toBe(404);
   });
 
-  it('a paid YuhCourse: two different people approve it, its lessons open only to people who have it, one free preview', async () => {
+  it('a paid YuhShi Course: two different people approve it, its lessons open only to people who have it, one free preview', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ana = await member('ana@example.com', 'ana.souza');
     const [a, b, c] = [await lesson(ama.userId, 400), await lesson(ama.userId, 400), await lesson(ama.userId, 400)];
@@ -309,7 +309,7 @@ describe('YuhLearn', () => {
     expect((await get(ana.sessionToken, `/v1/learn/lessons/${c}/file`)).statusCode).toBe(200);
   });
 
-  it('a new lesson in a paid YuhCourse goes back to be looked at, and free never turns paid while open', async () => {
+  it('a new lesson in a paid YuhShi Course goes back to be looked at, and free never turns paid while open', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     const ids = [await lesson(ama.userId, 400), await lesson(ama.userId, 400), await lesson(ama.userId, 400)];
     const more = await lesson(ama.userId, 400);

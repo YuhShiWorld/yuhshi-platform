@@ -9,7 +9,8 @@ import names from '../../../registers/names.v1.json';
 type Named = { name: string; plainWord?: string; description?: string };
 const ALL: Named[] = [...((names as { names: Named[] }).names ?? [])].filter((n) => n.name && n.plainWord);
 const BY = new Map(ALL.map((n) => [n.name.toLowerCase(), n]));
-const YUH = /\bYuh[\p{Lu}][\p{L}]*/gu;
+// Two-word names first ("YuhShi Course"), so their second word is not lost.
+const YUH = /\bYuhShi (?:Course|Tutor)s?\b|\bYuh[\p{Lu}][\p{L}]*/gu;
 
 export function plainWordsFor(text: string): string[] {
   const out: string[] = [];

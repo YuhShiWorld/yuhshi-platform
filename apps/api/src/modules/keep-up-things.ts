@@ -14,7 +14,7 @@ import { maySee, people, type Post } from './posts';
 
 /**
  * Keep up with more than people (Keep up settings, section 1, LOCKED; build session M1): a YuhKin, a YuhSpace and a
- * YuhCourse someone is in, and a shop, a YuhTopic, a YuhAtlas place and a YuhBlog topic they chose. The same settings,
+ * YuhShi Course someone is in, and a shop, a YuhTopic, a YuhAtlas place and a YuhBlog topic they chose. The same settings,
  * round-ups and quiet hours as for people. Each is one line with the kinds of new things in it, never how many; nothing
  * they may not see, nothing across a block, and nobody learns what anyone chose.
  */
@@ -189,7 +189,7 @@ export async function thingNames(db: Db, me: string, list: { target: ThingTarget
 }
 
 /**
- * Every few minutes: what has no time of its own is noted when it is first seen (a YuhLesson put in a YuhCourse, a
+ * Every few minutes: what has no time of its own is noted when it is first seen (a YuhLesson put in a YuhShi Course, a
  * course that closed or opened again, a lower price). What was there before the first look is not news, and a lesson
  * that is only moved about isn't either.
  */

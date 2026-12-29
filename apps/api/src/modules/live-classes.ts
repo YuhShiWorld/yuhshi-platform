@@ -16,7 +16,7 @@ import { tellRoomServer } from './rooms';
 import { blockedEitherWay } from './safety';
 
 /**
- * Live classes in a YuhCourse (registers/learn.v1.json classes): the teacher meets the people in the course live, at
+ * Live classes in a YuhShi Course (registers/learn.v1.json classes): the teacher meets the people in the course live, at
  * times the teacher chooses. Being in the course is the only way in; there is nothing to book and nothing more to pay.
  * The room is the shared one (../stage-room.ts). Notices follow each person's own Keep up settings for the course.
  */
@@ -72,7 +72,7 @@ export function liveClassesModule(ctx: AppContext) {
       const s = await requireSession(db, ctx.now(), req, reply);
       return s ? ((await db.query<{ id: string; age_checked_at: string | Date | null }>('SELECT id, age_checked_at FROM users WHERE id = $1', [s.userId]))[0] ?? null) : null;
     }
-    const GONE = 'This YuhCourse isn’t available.';
+    const GONE = 'This course isn’t available.';
     /** The person and a course they may see, or null after the problem was sent. */
     async function course(id: string, req: FastifyRequest, reply: FastifyReply, teaching = false) {
       const m = await who(req, reply);
@@ -168,7 +168,7 @@ export function liveClassesModule(ctx: AppContext) {
       const r = await course(req.params.id, req, reply, true);
       if (!r) return reply;
       if (!r.m.age_checked_at) return fail(reply, 'ageCheckNeeded', AGE);
-      if (r.c.status !== 'open' && r.c.status !== 'closed') return fail(reply, 'conflict', 'Open your YuhCourse first, so people can be in it.');
+      if (r.c.status !== 'open' && r.c.status !== 'closed') return fail(reply, 'conflict', 'Open your course first, so people can be in it.');
       const f = words(req.body ?? {});
       if ('problem' in f) return fail(reply, 'invalid', f.problem, { field: f.field });
       const when = await times(req.body?.startsAt, f.minutes, r.m.id, reply);
@@ -218,7 +218,7 @@ export function liveClassesModule(ctx: AppContext) {
       at: async (req, reply, hosting) => {
         const r = await at(req, reply, hosting);
         if (!r) return null;
-        if (!(await inCourse(db, r.c, r.m.id))) return (fail(reply, 'forbidden', 'This class is for people in the YuhCourse.'), null);
+        if (!(await inCourse(db, r.c, r.m.id))) return (fail(reply, 'forbidden', 'This class is for people in the course.'), null);
         return { userId: r.m.id, ageChecked: Boolean(r.m.age_checked_at), id: r.k.id, hostId: r.c.teacher_id, title: r.k.title, minutes: r.k.minutes, starts_at: r.k.starts_at, started_at: r.k.started_at, ended_at: r.k.ended_at, cancelled_at: r.k.cancelled_at };
       },
       age: AGE,

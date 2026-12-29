@@ -1,5 +1,5 @@
 /**
- * Live classes in a YuhCourse (registers/learn.v1.json classes): the coming times on the course's page, Join when the
+ * Live classes in a YuhShi Course (registers/learn.v1.json classes): the coming times on the course's page, Join when the
  * teacher has opened the room, and planning them for the teacher. Every time is in the reader's own time zone; only
  * people in the course come in. No counts.
  */
@@ -205,7 +205,7 @@ export function LiveClasses({ course }: { course: CourseView }) {
   );
 }
 
-/** Your next live class in each YuhCourse you learn or teach, on YuhLearn's own page. Nothing when there is none. */
+/** Your next live class in each YuhShi Course you learn or teach, on YuhLearn's own page. Nothing when there is none. */
 export function NextClasses({ nav, teaching }: { nav: Navigate; teaching: boolean }) {
   const { w, session, snap } = useApp();
   const [list, setList] = useState<Next[]>([]);

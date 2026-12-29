@@ -432,7 +432,7 @@ export function AskSheet({ ad, open, onClose }: { ad: ShownAd; open: boolean; on
 }
 
 /**
- * YuhShi's own card, where a list place has no paid ad (registers/ads.v1.json house): YuhPass Plus, YuhCourses or
+ * YuhShi's own card, where a list place has no paid ad (registers/ads.v1.json house): YuhPass Plus, YuhShi Courses or
  * YuhExplore. It says "From YuhShi", never "Ad", and is never paid for.
  */
 function HouseSlot({ card, nav, place, frame }: { card: HouseCard; nav: Navigate; place: AdPlace; frame: boolean }) {

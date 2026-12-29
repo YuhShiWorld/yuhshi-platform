@@ -144,12 +144,12 @@
    "id": "courses",
    "kind": "service",
    "page": "courses",
-   "name": "YuhCourses"
+   "name": "YuhShi Course"
   },
   {
    "id": "tutoring",
-   "label": "Tutoring",
-   "kind": "feature",
+   "name": "YuhShi Tutor",
+   "kind": "service",
    "page": "tutoring"
   },
   {

@@ -129,7 +129,7 @@ export const idPrefixes = {
   giftSend: 'gsd',
   /** A held gift waiting for a person's review. */
   giftReview: 'grv',
-  /** A certificate of a finished YuhCourse or a language milestone. */
+  /** A certificate of a finished YuhShi Course or a language milestone. */
   certificate: 'crt',
   /** A 6-digit sign-in or confirm code (only its hash is kept). */
   code: 'cod',
@@ -152,7 +152,7 @@ export const idPrefixes = {
   /** One line of live chat in a YuhPub. */
   pubChat: 'pch',
   // Build session M4 (YuhLearn and YuhExplore). A YuhLesson keeps its video's ID.
-  /** A YuhCourse. */
+  /** A YuhShi Course. */
   course: 'crs',
   /** A learner's question on a YuhLesson. */
   lessonQuestion: 'lqn',
@@ -160,7 +160,7 @@ export const idPrefixes = {
   experience: 'exp',
   /** One time an experience happens. */
   exploreSession: 'exs',
-  /** One live class of a YuhCourse. */
+  /** One live class of a YuhShi Course. */
   liveClass: 'lcl',
   /** An invitation to YuhShi: a blank passport with a note. */
   invite: 'inv',

@@ -19,7 +19,7 @@ export const m3Ar: Readonly<Record<keyof typeof m3En, string>> & Readonly<Record
   'market.more': "عرض المزيد",
   'market.offline': "أنت غير متصل. يحتاج YuhMarket إلى اتصال، وما نزّلته لا يزال يعمل.",
   'market.cultureNote': "من صنع أبناء الثقافة نفسها، أو راجعها مستشار ثقافي أولًا.",
-  'market.coursesNote': "دورات YuhCourses من 3 دروس YuhLessons أو أكثر. تشتريها هنا وتفتحها في YuhLearn.",
+  'market.coursesNote': "YuhShi Courses من 3 دروس YuhLessons أو أكثر. تشتريها هنا وتفتحها في YuhLearn.",
   'market.appsNote': "تطبيقات من مطورين خارجيين، من YuhStore (التطبيقات).",
   'market.elsewhereTitle': "لا يُباع في YuhMarket",
   'market.elsewhere.YuhWork': "تُحجز الخدمات في YuhWork.",

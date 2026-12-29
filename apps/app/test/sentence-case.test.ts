@@ -23,8 +23,8 @@ const lower = new Set(Object.values(words).flatMap((s) => s.match(/\b[a-z][a-z�
 /** The capitalised common words after the first word of each sentence. */
 export function capitalisedWords(s: string): string[] {
   const out: string[] = [];
-  // YuhShi Day is one name (rule 16), so its Day keeps its capital.
-  for (const part of s.replace(/\{[^}]+\}/g, ' ').replace(/\bYuhShi Day\b/g, 'YuhShi').split(/(?<=[.!?:·])\s+/)) {
+  // YuhShi Day, YuhShi Course and YuhShi Tutor are one name each (rule 16), so their second word keeps its capital.
+  for (const part of s.replace(/\{[^}]+\}/g, ' ').replace(/\bYuhShi (?:Day|Courses?|Tutors?)\b/g, 'YuhShi').split(/(?<=[.!?:·])\s+/)) {
     for (const w of part.split(/\s+/).filter(Boolean).slice(1)) {
       const m = w.match(/^[(“"]?([A-Z][a-z’']+)[)”",.?!]*$/);
       if (m && !NAMES.has(m[1]!) && lower.has(m[1]!.toLowerCase())) out.push(m[1]!);

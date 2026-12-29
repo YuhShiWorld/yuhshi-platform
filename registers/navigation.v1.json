@@ -201,7 +201,7 @@
    "tab": "discover",
    "parent": "home.lessons",
    "title": {
-    "en": "Tutoring"
+    "en": "YuhShi Tutor"
    },
    "back": "pop",
    "needs": [
@@ -296,7 +296,7 @@
    "tab": "discover",
    "parent": "home.lessons",
    "title": {
-    "en": "YuhCourse"
+    "en": "YuhShi Course"
    },
    "back": "pop",
    "needs": [

@@ -1,4 +1,4 @@
-/** Keep up with more than people: YuhKin, YuhSpace, YuhCourses, shops, YuhTopics, places and YuhBlog topics (Keep up settings, section 1; build session M1). */
+/** Keep up with more than people: YuhKin, YuhSpace, YuhShi Courses, shops, YuhTopics, places and YuhBlog topics (Keep up settings, section 1; build session M1). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -152,7 +152,7 @@ describe('news from more than people', () => {
     expect(await notes(lin)).toHaveLength(0);
     expect(await roundUp(ama)).toEqual([{ target: 'space', id: 'spc_1', name: 'Weavers of Bonwire', kinds: ['posts', 'live'] }]);
   });
-  it('a YuhCourse: a new lesson once, never when lessons are only moved, and when it closes', async () => {
+  it('a YuhShi Course: a new lesson once, never when lessons are only moved, and when it closes', async () => {
     const [ama, kofi] = [await person('Ama'), await person('Kofi')];
     await course(kofi, [ama]);
     const v = await video(kofi, null, { format: 'lessons' });

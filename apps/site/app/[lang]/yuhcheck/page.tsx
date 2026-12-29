@@ -18,7 +18,7 @@ const WORDS: Record<CheckId, [name: string, looks: string, then: string]> = {
   videos: ['Videos', 'Every video, before other people see it.', 'A harmful video doesn’t go up. Its creator is told why, and can ask for a person.'],
   sound: ['Music and sound', 'Songs that belong to someone else.', 'The creator sees which part it is, and can mute, replace or cut it.'],
   words: ['Words', 'Contact and payment details, and words that may land hard.', 'Details aren’t sent. For the rest the writer is asked once, and chooses.'],
-  sale: ['Things for sale and ads', 'Items, apps, services, paid YuhCourses, ads and surveys.', 'Nothing shows until a person has said yes.'],
+  sale: ['Things for sale and ads', 'Items, apps, services, paid courses, ads and surveys.', 'Nothing shows until a person has said yes.'],
   'check-ins': ['Check-ins in calls', 'How a live call is going for you.', 'You’re asked now and then. No always offers Report and Leave, and your answer isn’t kept.'],
   calls: ['The picture in YuhHop', 'Nudity, on your own phone.', 'The picture blurs, camera and sound go off, and Report opens. No picture is sent unless you report.'],
   age: ['Age', 'Whether someone is an adult.', 'Nobody can meet, call or write to someone before it’s done.'],

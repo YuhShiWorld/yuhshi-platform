@@ -1,4 +1,4 @@
-/** Buying YuhCourses and YuhExplore places, and every way the money goes back (build session M4). */
+/** Buying YuhShi Courses and YuhExplore places, and every way the money goes back (build session M4). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
@@ -73,7 +73,7 @@ async function experience(h: Who, extra: Record<string, unknown> = {}, hours = 4
 const session = async (u: Who, x: string, s: string) => (await call('GET', u, `/v1/explore/experiences/${x}`)).json().experience.sessions.find((q: { id: string }) => q.id === s);
 const back = async (o: { id: string }) => (await db.query<{ step: string; money: string }>('SELECT step, money FROM market_orders WHERE id = $1', [o.id]))[0];
 
-describe('buying a YuhCourse', () => {
+describe('buying a YuhShi Course', () => {
   it('opens at once, at the price where the learner lives, with an order they can report a problem on', async () => {
     const [ama, ana, ken] = [await member('ama'), await member('ana'), await member('ken', 'KE')];
     const id = await course(ama);

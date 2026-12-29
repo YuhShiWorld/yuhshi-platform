@@ -38,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const blog = [{ url: `${ORIGIN}/blog`, alternates: { languages: langs('/blog') } }, ...posts.map((p) => ({ url: `${ORIGIN}/blog/${p.slug}`, lastModified: p.updatedAt ?? p.publishedAt ?? undefined, alternates: { languages: langs(`/blog/${p.slug}`) } }))];
   // YuhEvents' public pages: upcoming public events only (registers/events.v1.json publicPages).
   const events = ((await whole(eventList({})))?.data?.events ?? []).map((e) => ({ url: `${ORIGIN}${eventPath(e, 'en')}`, alternates: { languages: Object.fromEntries(siteLanguages.map((l) => [l, `${ORIGIN}${eventPath(e, l)}`])) } }));
-  // YuhLessons and YuhCourses: only the ones their teacher put on yuhshi.com (registers/learn.v1.json publicPages).
+  // YuhLessons and YuhShi Courses: only the ones their teacher put on yuhshi.com (registers/learn.v1.json publicPages).
   const learn = [...((await whole(courseList()))?.data?.courses ?? []), ...((await whole(lessonList()))?.data?.lessons ?? [])].map((x) => ({ url: `${ORIGIN}${x.path}`, alternates: { languages: langs(x.path) } }));
   // YuhMarket items, YuhStore apps and YuhWork services: only the ones their maker put there (registers/market.v1.json publicPages).
   const shops = await Promise.all((['market', 'app', 'work'] as const).map((k) => whole(shopList(k))));

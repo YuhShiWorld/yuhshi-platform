@@ -367,6 +367,7 @@ export type IconName =
   | 'yuh-yarns'
   | 'yuh-lessons'
   | 'yuh-courses'
+  | 'yuh-tutor'
   | 'yuh-step'
   | 'yuh-bit'
   | 'yuh-set'
@@ -2238,6 +2239,11 @@ export const icons: Record<IconName, IconEntry> = {
   "yuh-courses": {
     "group": "yuh",
     "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh courses\"><title>Yuh courses</title><path d=\"M12 3.25l9 4.25l-9 4.25l-9-4.25z\"/><path d=\"M3 12l9 4.25L21 12M3 16.5l9 4.25l9-4.25\"/></svg>",
+    "mirrorInRtl": false
+  },
+  "yuh-tutor": {
+    "group": "yuh",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"Yuh tutor\"><title>Yuh tutor</title><circle cx=\"7\" cy=\"5.75\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17\" cy=\"5.75\" r=\"2.25\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M12 20.75c-2.3-1.5-5.4-2.25-9.25-2.25V11.25c3.85 0 6.95.75 9.25 2.25c2.3-1.5 5.4-2.25 9.25-2.25v7.25c-3.85 0-6.95.75-9.25 2.25z\"/><path d=\"M12 13.5v7.25\"/></svg>",
     "mirrorInRtl": false
   },
   "yuh-step": {

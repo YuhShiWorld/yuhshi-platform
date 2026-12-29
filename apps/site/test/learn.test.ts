@@ -1,4 +1,4 @@
-/** YuhLessons and YuhCourses on yuhshi.com (registers/learn.v1.json publicPages). */
+/** YuhLessons and YuhShi Courses on yuhshi.com (registers/learn.v1.json publicPages). */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
