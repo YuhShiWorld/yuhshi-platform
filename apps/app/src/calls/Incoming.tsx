@@ -5,9 +5,10 @@
  * The app holds every answered call here, so it goes on over any screen. A call you started yourself is shown where
  * you started it.
  */
+import { part } from '../part';
 import { endHeldGroup, endHeldHop, endHeldRoom, holdGroup, useHeldGroup, useHeldHop, useHeldRoom } from './held';
 import { isRoom, useAnswer } from './answer';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
 import { calls as CALLS, laterNow, weakToAnswer, type CallAbout, type Later } from '@yuhshi/registers/calls';
 import { promptMs, space } from '@yuhshi/tokens';
@@ -28,10 +29,10 @@ import { BannerFrame, Glow, IncomingBanner, type Coming } from './IncomingParts'
 import { showOver, useCallOn } from './over';
 import { OverPage } from './over-page';
 // The call screen loads only when a call is answered, never with the app's first screen.
-const CallStage = lazy(() => import('../screens/Now').then((m) => ({ default: m.CallStage })));
-const GroupStage = lazy(() => import('./GroupStage').then((m) => ({ default: m.GroupStage })));
-const EventStage = lazy(() => import('./EventStage').then((m) => ({ default: m.EventStage })));
-const IncomingFull = lazy(() => import('./IncomingFull').then((m) => ({ default: m.IncomingFull })));
+const CallStage = part(() => import('../screens/Now').then((m) => m.CallStage));
+const GroupStage = part(() => import('./GroupStage').then((m) => m.GroupStage));
+const EventStage = part(() => import('./EventStage').then((m) => m.EventStage));
+const IncomingFull = part(() => import('./IncomingFull').then((m) => m.IncomingFull));
 
 declare module '../settings' {
   interface Prefs {

@@ -34,7 +34,7 @@ import { useCallMedia } from './use-media';
 import { OverCall, useOnCall } from './over';
 import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck } from './CallCheck';
-import { tileLayout } from './GroupStage';
+import { tileLayout } from './tiles';
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
 import { needChoice } from '../needs';
 const CAPTIONS = CALLS_REG.liveCaptions;

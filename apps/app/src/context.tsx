@@ -1,5 +1,5 @@
-import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { directionOf, words, type Words } from '@yuhshi/i18n';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { directionOf, hasLanguage, loadLanguage, words, type Words } from '@yuhshi/i18n';
 import { currencyFor } from '@yuhshi/registers';
 import { calendarShown } from '@yuhshi/registers/calendars';
 import type { Platform } from './platform';
@@ -13,7 +13,8 @@ export interface AppContextValue {
   snap: Snapshot;
   w: Words;
   lang: string;
-  setLang(lang: string): void;
+  /** False when that language's words can't be reached now (no internet): nothing has changed then. */
+  setLang(lang: string): Promise<boolean>;
   country: string | null;
   setCountry(code: string): void;
   currency: string | null;
@@ -49,6 +50,16 @@ export function AppProvider({ platform, session, initial, children }: { platform
   const [hidden, setHidden] = useState(false);
   // Before the first screen names itself, so the tab never says it even for a moment.
   useMemo(() => platform.setDiscreet?.(prefs.discreet === true), [platform, prefs.discreet]);
+  // Started in English because the person's language couldn't be reached: it comes back by itself with the connection.
+  const meant = initial.meant;
+  useEffect(() => {
+    if (!meant || lang !== initial.lang || snap.connection === 'offline') return;
+    void loadLanguage(meant).then((here) => {
+      if (!here) return;
+      setLangState(meant);
+      if (platform.applyLanguage(meant, directionOf(meant))) setRestart(true);
+    });
+  }, [meant, lang, initial.lang, snap.connection, platform]);
   const lowMemory = useMemo(() => platform.lowMemory(), [platform]);
 
   // Made again only for another language or calendar. Made with the rest, it was new at every change of the session (each sync, the
@@ -64,9 +75,14 @@ export function AppProvider({ platform, session, initial, children }: { platform
       w,
       lang,
       setLang(next) {
-        setLangState(next);
-        writeSetting(platform, 'yuh_lang', next);
-        if (platform.applyLanguage(next, directionOf(next))) setRestart(true);
+        const use = () => {
+          setLangState(next);
+          writeSetting(platform, 'yuh_lang', next);
+          if (platform.applyLanguage(next, directionOf(next))) setRestart(true);
+          return true;
+        };
+        // At once when its words are here; never the screen half in one language and half in another.
+        return hasLanguage(next) ? Promise.resolve(use()) : loadLanguage(next).then((here) => here && use());
       },
       country,
       setCountry(code) {
@@ -95,11 +111,15 @@ export function AppProvider({ platform, session, initial, children }: { platform
       clearSettings() {
         for (const name of ['yuh_lang', 'yuh_country', 'yuh_prefs', 'yuh_last_signin', 'yuh_last_place', 'yuh_recovery_wait', 'yuh_trusted_device', 'yuh_resume', 'yuh_yarn_trail', 'yuh_invite', 'yuh_call_back', 'yuh_coming', 'yuh_opportunity'] as PrefName[]) platform.prefs.remove(name);
         const fresh = readSettings(platform);
-        setLangState(fresh.lang);
+        const use = () => {
+          setLangState(fresh.lang);
+          if (platform.applyLanguage(fresh.lang, directionOf(fresh.lang))) setRestart(true);
+        };
+        if (hasLanguage(fresh.lang)) use();
+        else void loadLanguage(fresh.lang).then((here) => here && use());
         setCountryState(fresh.country);
         setPrefsState(fresh.prefs);
         setLast(null);
-        if (platform.applyLanguage(fresh.lang, directionOf(fresh.lang))) setRestart(true);
       },
     };
   }, [platform, session, snap, w, lang, country, prefs, lowMemory, lastSignIn, restartNeeded, hidden]);

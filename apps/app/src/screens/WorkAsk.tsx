@@ -9,7 +9,7 @@ import { PersonLine } from '../components/WorkParts';
 import { useApp } from '../context';
 import { isolate } from '../market';
 import { chosenService, openWork, personName, underName, workProblem, type WorkService } from '../work';
-import { centsOf } from './MarketSell';
+import { centsOf } from '../money-field';
 import type { Navigate } from './Shell';
 import { needOnline, needWords } from '../needs';
 

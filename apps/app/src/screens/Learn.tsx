@@ -3,6 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhShi Course. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
+import { clock } from '../clock';
 import { PersonDoor } from '../components/PersonDoor';
 import { BringButton } from '../components/BringHost';
 import { CouldntLoad } from '../components/CouldntLoad';
@@ -24,7 +25,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { languageName } from '../components/HopChoices';
 import { KeepUpUndo, useKeepUpToggle } from '../components/KeepUp';
 import { facts, LearnCard, LessonCard, Stars, stillPath, teacherName, usePrice } from '../components/LessonCard';
-import { clock, LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
+import { LessonPlayer, type LessonPlayerHandle } from '../components/LessonPlayer';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { ShopButton } from '../components/ShopButton';
 import { LiveClasses, NextClasses } from '../components/LiveClasses';

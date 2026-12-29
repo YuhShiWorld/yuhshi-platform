@@ -21,7 +21,7 @@ import { need, needChoice, needOnline, needWords } from '../needs';
 import { openOutside } from '../outside';
 import { buy } from '../pay';
 import { breakable } from '../text-breaks';
-import { centsOf } from './MarketSell';
+import { centsOf } from '../money-field';
 import type { Navigate } from './Shell';
 
 const day = (w: Words, at: string) => w.date(at, { day: 'numeric', month: 'long', year: 'numeric' });

@@ -47,19 +47,6 @@ const EVIDENCE = NOW.safety.reportEvidenceSeconds;
 type ReasonId = (typeof safety.reasons)[number]['id'];
 type How = 'left' | 'ended' | 'report' | 'block' | 'removed';
 
-/** Mounted once in the shell: opens a YuhPub when any screen asks (`watchPub`). */
-export function PubHost() {
-  const [id, setId] = useState<string | null>(null);
-  useEffect(() => onPubRequest(setId), []);
-  return (
-    <>
-      {id ? <PubStage key={id} pubId={id} onDone={() => setId(null)} /> : null}
-      {/* YuhDrop after a recorded call: the starter's offer and everyone else's ask (open build list B8). */}
-      <DropHost />
-    </>
-  );
-}
-
 export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) => void }) {
   const { w, session, prefs, snap } = useApp();
   const myId = snap.me?.userId ?? '';

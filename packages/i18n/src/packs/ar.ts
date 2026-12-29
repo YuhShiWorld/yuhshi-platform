@@ -231,6 +231,12 @@ export const ar: Pack = {
 
   'language.title': 'اللغة',
   'language.testing': 'مسودة: لا تزال تخضع لاختبارات الترجمة',
+  'part.title': "ليس على هذا الجهاز بعد",
+  'part.offline': "هذا الجزء من YuhShi ليس على هذا الجهاز بعد. اتصل بالإنترنت لفتحه.",
+  'part.failed': "لم يُفتح هذا الجزء. تحقق من اتصالك ثم حاول مرة أخرى.",
+  'part.updated': "هناك إصدار أحدث من YuhShi. افتحه من جديد للمتابعة؛ ستعود إلى هذا المكان.",
+  'part.openAgain': "افتح من جديد",
+  'language.needsConnection': 'يحتاج استخدام لغة لأول مرة إلى اتصال. اتصل بالإنترنت ثم اخترها من جديد.',
   'language.restart': 'أعد تشغيل YuhShi لتغيير اتجاه القراءة.',
   'language.restartNow': 'إعادة التشغيل الآن',
   'country.title': 'الدولة',

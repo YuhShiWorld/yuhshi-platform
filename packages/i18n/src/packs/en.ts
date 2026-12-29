@@ -228,6 +228,12 @@ export const en = {
 
   'language.title': 'Language',
   'language.testing': 'Draft: still going through the translation tests',
+  'part.title': "Not on this device yet",
+  'part.offline': "This part of YuhShi isn't on this device yet. Connect to the internet to open it.",
+  'part.failed': "This part didn't open. Check your connection, then try again.",
+  'part.updated': "YuhShi has a newer version. Open it again to go on; you come back to this place.",
+  'part.openAgain': "Open again",
+  'language.needsConnection': 'The first time, a language needs a connection. Connect to the internet, then choose it again.',
   'language.restart': 'Restart YuhShi to switch the reading direction.',
   'language.restartNow': 'Restart now',
   'country.title': 'Country',

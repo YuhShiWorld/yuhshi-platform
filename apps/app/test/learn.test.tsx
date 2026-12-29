@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { video } from '@yuhshi/registers/video';
 import { App } from '../src/App';
-import { clock } from '../src/components/LessonPlayer';
+import { clock } from '../src/clock';
 import { saveProgress, sendWaiting } from '../src/learn-bus';
 import { fakeApi, fakeDevice } from './fakes';
 

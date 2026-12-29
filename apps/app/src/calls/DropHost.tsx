@@ -8,7 +8,8 @@
  *   recording leaves the phone only when they tap Show me clearly. Remove me deletes it, here and on the server.
  * - Nothing is ever sent from a call that was not recorded, and a recording that is never dropped is forgotten.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { part } from '../part';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { video as VIDEO } from '@yuhshi/registers/video';
@@ -18,8 +19,9 @@ import { useApp } from '../context';
 import { AppSheet } from '../components/AppSheet';
 import { usePopUp } from '../popups';
 import { DROP_KIND_NAMES, onDropAsk, onDropRequest, type DropKind, type DropSummary } from '../drops';
-import { DropPlayer } from '../components/Drops';
 import { allKept, forget, kept, keyOf, onKeptChange, sendDropFile, type Kept } from './drop-record';
+
+const DropPlayer = part(() => import('../components/Drops').then((m) => m.DropPlayer), { over: true });
 
 const RULES = (VIDEO as unknown as { drops: { audiences: Array<'public' | 'keep-ups'>; upload: { askOnMobileData: boolean } } }).drops;
 /** How often the asks are looked at while this phone keeps a recording that may be dropped. */
@@ -238,7 +240,7 @@ export function DropHost() {
         </View>
       </AppSheet>
 
-      {playing ? <DropPlayer id={playing} onClose={() => setPlaying(null)} /> : null}
+      {playing ? <Suspense fallback={null}><DropPlayer id={playing} onClose={() => setPlaying(null)} /></Suspense> : null}
 
       {/* One quiet line while sending or after, read out politely; never over a call's tools. */}
       {sending || note ? (

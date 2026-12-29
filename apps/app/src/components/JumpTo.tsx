@@ -16,26 +16,6 @@ import { AllPlaces } from './AllPlaces';
 import { CONTENT_MAX, HomeBar, Padded, Section, TopBar } from './Chrome';
 import { SearchResults } from './SearchResults';
 
-/**
- * Search (owner, 2026-12-03: the search circle at the top right of every main screen and the viewer), also opened
- * with Ctrl+K or ⌘K (L16 section 10): screens by name in the person's language, and countries, each opening a set
- * of videos from there. Esc closes it and never counts toward Quick hide. People, videos and apps come from the server
- * (`SearchResults`; blocked people never show, and finding someone never opens a message).
- */
-export function useJumpKeys(open: () => void, about?: () => void) {
-  useEffect(() => {
-    if (RNPlatform.OS !== 'web' || typeof document === 'undefined') return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        open();
-      } else if (about && e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey && !writingIn(e.target) && !document.querySelector('[aria-modal="true"], video')) about();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, about]);
-}
-
 /** Other words people use for a screen (owner 2026-12-03: someone typing "dark" finds Appearance). */
 const ALSO: Partial<Record<string, WordKey>> = { 'settings.display': 'jump.also.display', 'tab.discover': 'jump.also.vids' };
 

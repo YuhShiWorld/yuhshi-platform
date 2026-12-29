@@ -6,6 +6,8 @@ const mock = (f: string) => fileURLToPath(new URL(`./test/mocks/${f}`, import.me
 export default defineConfig({
   resolve: {
     alias: [
+      // Every language at once, as on a server; parts.test.tsx tests how the app takes one when it is needed.
+      { find: /^@yuhshi\/i18n$/, replacement: fileURLToPath(new URL('../../packages/i18n/src/all.ts', import.meta.url)) },
       { find: /^react-native$/, replacement: 'react-native-web' },
       { find: /^react-native-svg$/, replacement: mock('react-native-svg.tsx') },
       { find: /^expo-status-bar$/, replacement: mock('expo.tsx') },

@@ -1,3 +1,4 @@
+import { LANGUAGE_CODES } from '../language-codes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { View } from 'react-native';
@@ -828,13 +829,6 @@ function FeedbackBox({ x, nav }: { x: ExchangeView; nav: Navigate }) {
     </View>
   );
 }
-
-/** Common languages people choose from for Shared language, named in the person's own language. */
-/**
- * The languages people choose from: all 122 of the shared CruxOmni list (121 codes; Norwegian is served by Bokmål), never
- * a short list of our own (owner, 2026-12-10: "All 122 languages … should be listed where applicable").
- */
-export const LANGUAGE_CODES: readonly string[] = languages.map((l) => l.code);
 
 function LanguagesPicker() {
   const { w, session, snap } = useApp();

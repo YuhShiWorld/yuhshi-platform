@@ -317,7 +317,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
 }
 
 /** Settings › Notifications: one switch per kind; never popularity, and what never comes is said plainly. */
-export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
+export function NotificationSettings({ nav }: { nav?: Navigate }) {
   const { w, session } = useApp();
   const [settings, setSettings] = useState<Record<string, boolean> | null>(null);
   const [note, setNote] = useState<string | null>(null);

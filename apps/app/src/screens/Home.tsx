@@ -8,7 +8,7 @@
  */
 import { PersonDoor } from '../components/PersonDoor';
 import { openYarns } from '../yarns';
-import { Fragment, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Fragment, Suspense, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, RefreshControl, ScrollView, View, PixelRatio } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newId } from '@yuhshi/contracts';
@@ -19,7 +19,7 @@ import { borderWidth, brand, cinemaDark, fusion, iconSize, neutral, parts, radiu
 import type { WordKey } from '@yuhshi/i18n';
 import { Avatar, Button, Flag, GlassButton, Icon, Logo, OnVideo, PassThroughScrims, Skeleton, Text, KeyboardScroll, move, pressStyle, threadHue, useOnVideoShadow, useSpacing, useTheme, useReducedMotion, type IconName } from '@yuhshi/ui';
 import { useApp } from '../context';
-import { AdSlot } from '../components/AdSlot';
+import { part } from '../part';
 import { adSpots } from '@yuhshi/registers/ads';
 import { DayCard } from '../components/DayCard';
 import { Bell, HomeBar } from '../components/Chrome';
@@ -38,6 +38,9 @@ import { useDayOn } from '../day';
 import { CHIPS, SOON_MINUTES, YARNS_NOW, blocksFor, clockPlaces, dayPart, finishCandidate, hasNewer, isNewPerson, minutesUntil, phraseOfTheDay, rowQuery, timeIn, topicTarget, yarnPeople, greetingIn, type ChipId } from '../home';
 import simple from '../../../../registers/simple.v1.json';
 import type { Navigate } from './Shell';
+
+// An ad, when there is one, comes after the page itself.
+const AdSlot = part(() => import('../components/AdSlot').then((m) => m.AdSlot), { silent: true });
 
 /** A video as the rows show it (the viewer's Item; only what a card needs is read here). */
 type Card = {
@@ -305,7 +308,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
               b === 'vista' ? (
                 <Fragment key={it.id}>
                   {/* One promoted card in the YuhVista row, the 4th (owner, 2026-12-24, for the locked HOME). */}
-                  {adSpots('home', r.items!.length).includes(k) ? <View style={{ width: parts.home.wide.width }}><AdSlot nav={nav} place="home" /></View> : null}
+                  {adSpots('home', r.items!.length).includes(k) ? <View style={{ width: parts.home.wide.width }}><Suspense fallback={null}><AdSlot nav={nav} place="home" /></Suspense></View> : null}
                   <WideCard item={it} onPress={() => playRow(r.items!, k, 'watch')} onMore={() => setWhy({ item: it, row: b })} />
                 </Fragment>
               ) : (
@@ -362,7 +365,7 @@ export function YuhHome({ nav, active }: { nav: Navigate; active: boolean }) {
               <Icon name="check" size={iconSize.md} color={neutral.white} />
             </View>
             {/* People have stopped watching: one ad here, never inside a row (registers/ads.v1.json places.end). */}
-            {offline ? null : <View style={{ alignSelf: 'stretch' }}><AdSlot nav={nav} place="end" /></View>}
+            {offline ? null : <View style={{ alignSelf: 'stretch' }}><Suspense fallback={null}><AdSlot nav={nav} place="end" /></Suspense></View>}
             <Text variant="heading.section" align="center" accessibilityRole="header">{w.t('home.caught')}</Text>
             <Text variant="body.secondary" tone="secondary" align="center">{w.t('home.caughtBody')}</Text>
             {offline ? null : <View><Button size="sm" variant="secondary" label={w.t('home.newSet')} onPress={toTop} testID="home-new-set" /></View>}
@@ -962,7 +965,7 @@ function WorldToday({ nav, now, clocks, name, languages }: { nav: Navigate; now:
           </View>
         ) : null}
         {/* Phrase of the day, brought to you by one business per country a day (registers/ads.v1.json places.today). */}
-        {note && phrase ? <View style={{ marginHorizontal: edge }}><AdSlot nav={nav} place="today" frame={false} /></View> : null}
+        {note && phrase ? <View style={{ marginHorizontal: edge }}><Suspense fallback={null}><AdSlot nav={nav} place="today" frame={false} /></Suspense></View> : null}
         {clocks.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="list" accessibilityLabel={w.t('home.clocks')} contentContainerStyle={{ paddingHorizontal: edge, gap: space.sm }} {...({ dataSet: { part: 'scroll-row' } } as object)} testID="home-clocks">
             {clocks.map((c) => {

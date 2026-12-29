@@ -10,7 +10,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Text, TextField } from '@yuhshi/ui';
 import { usd, type AdView } from '../ads';
 import { useApp } from '../context';
-import { centsOf, plain } from '../screens/MarketSell';
+import { centsOf, plain } from '../money-field';
 import { useOwnMoney } from '../show-hide';
 import { PickCards } from './AdParts';
 import { AppSheet } from './AppSheet';

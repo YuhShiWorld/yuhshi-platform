@@ -2,6 +2,7 @@
  * The YuhShi app (W3). Settings are read before the first screen, so the language, direction and theme
  * are right from the first frame; then the session opens, offline if need be, and the five tabs appear.
  */
+import { part } from './part';
 import { keepInvite } from './invite';
 import { keepPartner } from './partners';
 import { askHardToFind } from './hard-to-find';
@@ -18,17 +19,17 @@ import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
 import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
-import { directionOf } from '@yuhshi/i18n';
+import { directionOf, hasLanguage, loadLanguage, SOURCE_LANGUAGE } from '@yuhshi/i18n';
 import { useSpeakWays } from './speak';
 import { SpeakProvider, ThemeProvider, Waiting, useTheme, KeyboardRoom } from '@yuhshi/ui';
 import { platform as devicePlatform, type Platform } from './platform';
-import { readSettings } from './settings';
+import { readSettings, type DeviceSettings } from './settings';
 import { AppSession } from './session';
 import { AppProvider, useApp } from './context';
 // Signed-out screens load only for people who are signed out.
-const SignIn = lazy(() => import('./screens/SignIn').then((m) => ({ default: m.SignIn })));
+const SignIn = part(() => import('./screens/SignIn').then((m) => m.SignIn));
 // Sign-up steps load only while a new account is being set up.
-const SignUp = lazy(() => import('./screens/SignUp').then((m) => ({ default: m.SignUp })));
+const SignUp = part(() => import('./screens/SignUp').then((m) => m.SignUp));
 import { ConfirmHost } from './components/Confirm';
 import { Shell } from './screens/Shell';
 import { DiscreetHost } from './components/Discreet';
@@ -48,8 +49,21 @@ export function App(props: { platform?: Platform } = {}) {
   return out ? <Suspense fallback={null}><LiveOut /></Suspense> : <YuhShiApp {...props} />;
 }
 
+/** The person's language first: nothing draws in English and then changes. English comes with the app, so it never waits. */
 function YuhShiApp({ platform = devicePlatform }: { platform?: Platform } = {}) {
-  const initial = useMemo(() => readSettings(platform), [platform]);
+  const [initial, setInitial] = useState<DeviceSettings | null>(() => {
+    const was = readSettings(platform);
+    return hasLanguage(was.lang) ? was : null;
+  });
+  useEffect(() => {
+    if (initial) return;
+    const was = readSettings(platform);
+    void loadLanguage(was.lang).then((here) => setInitial(here ? was : { ...was, lang: SOURCE_LANGUAGE, meant: was.lang }));
+  }, [initial, platform]);
+  return initial ? <Ready platform={platform} initial={initial} /> : null;
+}
+
+function Ready({ platform, initial }: { platform: Platform; initial: DeviceSettings }) {
   // Apply the language before anything draws.
   useMemo(() => {
     platform.applyLanguage(initial.lang, directionOf(initial.lang));

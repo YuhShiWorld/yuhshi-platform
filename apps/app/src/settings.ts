@@ -92,6 +92,8 @@ export const DEFAULT_PREFS: Prefs = { theme: 'system', lite: 'auto', mediaOnWeak
 
 export interface DeviceSettings {
   lang: string;
+  /** The language that was asked for, when its words couldn't be reached at the start and English stands in for now. */
+  meant?: string;
   country: string | null;
   prefs: Prefs;
   lastSignIn: string | null;

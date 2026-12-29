@@ -9,7 +9,7 @@
  */
 import { video as VIDEO } from '@yuhshi/registers/video';
 import { recordTypes } from './drop-record';
-import { tileLayout } from './GroupStage';
+import { tileLayout } from './tiles';
 
 export type CutPerson = { file: string; clear: boolean; heard: boolean; offsetMs: number; seconds: number | null };
 type Format = { id: string; minSeconds: number; maxSeconds: number; suggestedSeconds: number[] };

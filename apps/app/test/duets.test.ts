@@ -19,16 +19,16 @@ describe('YuhDuet', () => {
     expect(got).toEqual(['vid_1']);
   });
   it('asks for the camera only through permissions.ts and lets go of it', () => {
-    const host = read('components/DuetHost.tsx');
+    const host = read('components/DuetRecorder.tsx');
     expect(host).toContain("openMedia('film'");
     expect(host).toContain('getTracks().forEach((t) => t.stop())');
     expect(host).not.toContain('getUserMedia');
   });
   it('sizes both pictures from the one frame, on the screen and in the recording', () => {
-    for (const f of ['components/DuetHost.tsx', 'duet-record.ts']) expect(read(f)).toContain('duetFrame(');
+    for (const f of ['components/DuetRecorder.tsx', 'duet-record.ts']) expect(read(f)).toContain('duetFrame(');
   });
   it('goes on through YuhEdit and YuhStudio like every video', () => {
-    const host = read('components/DuetHost.tsx');
+    const host = read('components/DuetRecorder.tsx');
     expect(host.indexOf('editVideo(')).toBeLessThan(host.indexOf('preparePost({'));
     expect(host).toContain('duetOf:');
   });
@@ -38,6 +38,6 @@ describe('YuhDuet', () => {
   });
   it('says honestly when it can’t record here', () => {
     expect(canDuet()).toBe(false);
-    expect(read('components/DuetHost.tsx')).toContain("w.t('duet.phones')");
+    expect(read('components/DuetRecorder.tsx')).toContain("w.t('duet.phones')");
   });
 });

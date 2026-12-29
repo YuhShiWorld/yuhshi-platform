@@ -1,6 +1,7 @@
 /** Rule "topics": YuhTopics, hashtags and rising YuhTopics (owner, 2026-12-09, ＋ Create brief decisions 7 and 8). */
 import { describe, expect, it } from 'vitest';
-import { create, names, universal } from '../src/index';
+import { create, names } from '../src/index';
+import universal from '../../../registers/universal.v1.json';
 import { HASHTAG_LIMIT, hashtagOf, hashtagsAllowedIn, hashtagsIn, risingTopics, topicKey, topicName, topics, withinLimit } from '../src/topics';
 
 describe('rule "topics"', () => {

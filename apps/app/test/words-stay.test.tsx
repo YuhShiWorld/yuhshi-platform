@@ -36,7 +36,7 @@ it('a list that loads with the words loads once, however often the session, the 
   expect(loads).toBe(1);
   // Another language is new words, and loads again.
   const was = screen.getByTestId('word').textContent;
-  act(() => app.setLang('ar'));
+  act(() => void app.setLang('ar'));
   expect(loads).toBe(2);
   expect(screen.getByTestId('word').textContent).not.toBe(was);
 });

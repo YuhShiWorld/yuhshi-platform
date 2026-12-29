@@ -13,7 +13,7 @@ import type { SecondPerson } from '../bring';
 import { openTeam } from '../business';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
-import { centsOf } from '../screens/MarketSell';
+import { centsOf } from '../money-field';
 import type { Navigate } from '../screens/Shell';
 import { AppSheet } from './AppSheet';
 import { Padded, Section } from './Chrome';

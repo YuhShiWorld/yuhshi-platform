@@ -1,20 +1,21 @@
 /** The app screens of build session M4 (YuhLearn and YuhExplore). Only session M4 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. Load each screen with `lazy`, like Shell's. */
+import { part } from '../part';
 import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-const LessonPage = lazy(() => import('../screens/Learn').then((m) => ({ default: m.LessonPage })));
-const CoursePage = lazy(() => import('../screens/Learn').then((m) => ({ default: m.CoursePage })));
-const LessonEdit = lazy(() => import('../screens/LearnEdit').then((m) => ({ default: m.LessonEdit })));
-const CourseEdit = lazy(() => import('../screens/LearnEdit').then((m) => ({ default: m.CourseEdit })));
-const ExploreHome = lazy(() => import('../screens/Explore').then((m) => ({ default: m.ExploreHome })));
-const ExperiencePage = lazy(() => import('../screens/Explore').then((m) => ({ default: m.ExperiencePage })));
-const ExperienceEdit = lazy(() => import('../screens/ExploreEdit').then((m) => ({ default: m.ExperienceEdit })));
-const InviteFriends = lazy(() => import('../screens/Invite').then((m) => ({ default: m.InviteFriends })));
-const GroupYuhshi = lazy(() => import('../screens/GroupYuhshi').then((m) => ({ default: m.GroupYuhshi })));
-const SpinWorld = lazy(() => import('../screens/WorldGames').then((m) => ({ default: m.SpinWorld })));
-const WorldQuiz = lazy(() => import('../screens/WorldGames').then((m) => ({ default: m.WorldQuiz })));
-const YuhshiDay = lazy(() => import('../screens/Day').then((m) => ({ default: m.YuhshiDay })));
-const Duets = lazy(() => import('../screens/Duets').then((m) => ({ default: m.Duets })));
+const LessonPage = part(() => import('../screens/Learn').then((m) => m.LessonPage));
+const CoursePage = part(() => import('../screens/Learn').then((m) => m.CoursePage));
+const LessonEdit = part(() => import('../screens/LearnEdit').then((m) => m.LessonEdit));
+const CourseEdit = part(() => import('../screens/LearnEdit').then((m) => m.CourseEdit));
+const ExploreHome = part(() => import('../screens/Explore').then((m) => m.ExploreHome));
+const ExperiencePage = part(() => import('../screens/Explore').then((m) => m.ExperiencePage));
+const ExperienceEdit = part(() => import('../screens/ExploreEdit').then((m) => m.ExperienceEdit));
+const InviteFriends = part(() => import('../screens/Invite').then((m) => m.InviteFriends));
+const GroupYuhshi = part(() => import('../screens/GroupYuhshi').then((m) => m.GroupYuhshi));
+const SpinWorld = part(() => import('../screens/WorldGames').then((m) => m.SpinWorld));
+const WorldQuiz = part(() => import('../screens/WorldGames').then((m) => m.WorldQuiz));
+const YuhshiDay = part(() => import('../screens/Day').then((m) => m.YuhshiDay));
+const Duets = part(() => import('../screens/Duets').then((m) => m.Duets));
 
 export const m4: LaneScreens = {
   'learn.lesson': { title: 'video.kind.lessons', show: (nav) => <LessonPage nav={nav} /> },

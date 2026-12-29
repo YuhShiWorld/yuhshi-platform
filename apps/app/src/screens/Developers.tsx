@@ -20,7 +20,7 @@ import { buy } from '../pay';
 import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import { devProblem, type DevAccount, type DevKey, type Developers } from '../yuhdev';
-import { centsOf } from './MarketSell';
+import { centsOf } from '../money-field';
 import type { Navigate } from './Shell';
 import { need, needChoice, needOnline, needTick, needWords } from '../needs';
 

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { placeholders } from '@yuhshi/registers';
 import { personNameMessages, TAGLINE, usernameMessages } from '@yuhshi/contracts';
-import { ar, chooseableLanguages, directionOf, en, LANGUAGES, pickLanguage, words, type WordKey } from '../src/index';
+import { ar, chooseableLanguages, directionOf, en, LANGUAGES, pickLanguage, words, type WordKey } from '../src/all';
 
 const PACKS = { en, ar } as Record<string, Record<string, string>>;
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

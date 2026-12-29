@@ -13,7 +13,7 @@ import { useLocalPrice } from '../local-price';
 import { isolate } from '../text-breaks';
 import { languageName } from './HopChoices';
 import { PictureImage } from './Still';
-import { clock } from './LessonPlayer';
+import { clock } from '../clock';
 import { openLesson, type LessonCardView, type Teacher } from '../learn-bus';
 import type { Navigate } from '../screens/Shell';
 

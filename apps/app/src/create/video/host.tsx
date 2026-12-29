@@ -1,7 +1,8 @@
+import { part } from '../../part';
 import type { SoundSection } from '@yuhshi/registers/rights';
 import type { LensPick } from '@yuhshi/registers/lenses';
 import type { PartnerUse, VideoEdit } from './timeline';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import type { VideoResult } from './VideoEditor';
 import { PREVIEW } from '../../settings';
@@ -11,7 +12,7 @@ import { PREVIEW } from '../../settings';
  * untouched, or null when the person cancels. Web only for now: phones edit through the YuhShi encoder module once
  * phone builds run on real devices, and until then send the video as chosen. Loads only the first time it opens.
  */
-const VideoEditor = lazy(() => import('./VideoEditor').then((m) => ({ default: m.VideoEditor })));
+const VideoEditor = part(() => import('./VideoEditor').then((m) => m.VideoEditor));
 /** What the camera chose before recording (Speed, Add sound); the editor opens with it, and the person can still change it. */
 /**
  * What the editor starts from. `edit` is an earlier edit of the same video to carry on with (a camera draft), and

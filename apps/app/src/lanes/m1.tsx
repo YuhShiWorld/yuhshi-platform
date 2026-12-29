@@ -1,25 +1,26 @@
 /** The app screens of build session M1 (YuhChat and talking). Only session M1 writes here (claude/build-split-m1-m5.md); the shared file reads it by itself. Load each screen with `lazy`, like Shell's. */
+import { part } from '../part';
 import { lazy } from 'react';
 import type { LaneScreens } from './index';
 
-const Chat = lazy(() => import('../screens/Chat').then((m) => ({ default: m.Chat })));
-const ChatWith = lazy(() => import('../screens/Chat').then((m) => ({ default: m.ChatWith })));
-const Assist = lazy(() => import('../screens/Assist').then((m) => ({ default: m.Assist })));
+const Chat = part(() => import('../screens/Chat').then((m) => m.Chat));
+const ChatWith = part(() => import('../screens/Chat').then((m) => m.ChatWith));
+const Assist = part(() => import('../screens/Assist').then((m) => m.Assist));
 
-const Letter = lazy(() => import('../screens/Letter').then((m) => ({ default: m.Letter })));
+const Letter = part(() => import('../screens/Letter').then((m) => m.Letter));
 
-const Leave = lazy(() => import('../screens/Leave').then((m) => ({ default: m.Leave })));
-const MyData = lazy(() => import('../screens/Leave').then((m) => ({ default: m.MyData })));
-const sup = (name: 'Support' | 'SupportWrite' | 'SupportCase' | 'HelpCentre') => lazy(() => import('../screens/Support').then((m) => ({ default: m[name] })));
+const Leave = part(() => import('../screens/Leave').then((m) => m.Leave));
+const MyData = part(() => import('../screens/Leave').then((m) => m.MyData));
+const sup = (name: 'Support' | 'SupportWrite' | 'SupportCase' | 'HelpCentre') => part(() => import('../screens/Support').then((m) => m[name]));
 const Support = sup('Support');
 const SupportWrite = sup('SupportWrite');
 const SupportCase = sup('SupportCase');
 const HelpCentre = sup('HelpCentre');
 
-const KeepUpNews = lazy(() => import('../screens/KeepUpNews').then((m) => ({ default: m.KeepUpNews })));
-const KeepUpsAll = lazy(() => import('../screens/KeepUpsAll').then((m) => ({ default: m.KeepUpsAll })));
-const Emails = lazy(() => import('../screens/Emails').then((m) => ({ default: m.Emails })));
-const Permissions = lazy(() => import('../screens/Permissions').then((m) => ({ default: m.Permissions })));
+const KeepUpNews = part(() => import('../screens/KeepUpNews').then((m) => m.KeepUpNews));
+const KeepUpsAll = part(() => import('../screens/KeepUpsAll').then((m) => m.KeepUpsAll));
+const Emails = part(() => import('../screens/Emails').then((m) => m.Emails));
+const Permissions = part(() => import('../screens/Permissions').then((m) => m.Permissions));
 
 export const m1: LaneScreens = {
   'settings.permissions': { title: 'perm.title', show: (nav) => <Permissions nav={nav} /> },
