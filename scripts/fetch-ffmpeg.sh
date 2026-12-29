@@ -16,7 +16,7 @@ if [ -n "${GH_TOKEN:-}" ] && command -v gh >/dev/null; then
   assets() { gh release view "$1" -R "$repo" --json assets --jq '.assets[].name'; }
   fetch() { gh release download "$1" -R "$repo" -p "$2" --clobber; }
 else
-  ask() { curl -fsS --retry 3 "https://api.github.com/repos/$repo/releases$1" | python3 -c "import json,sys; d=json.load(sys.stdin); [print(x['$2']) for x in (d if isinstance(d, list) else d['assets'])]"; }
+  ask() { curl -fsSL --retry 3 "https://api.github.com/repos/$repo/releases$1" | python3 -c "import json,sys; d=json.load(sys.stdin); [print(x['$2']) for x in (d if isinstance(d, list) else d['assets'])]"; }
   releases() { ask "?per_page=8" tag_name; }
   assets() { ask "/tags/$1" name; }
   fetch() { curl -fsSL --retry 3 -o "$2" "https://github.com/$repo/releases/download/$1/$2"; }
