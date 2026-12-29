@@ -265,7 +265,7 @@ with sync_playwright() as p:
             if d == 'rtl':
                 page.evaluate("document.documentElement.dir = 'rtl'")
             if state in (None, 'message', 'empty', 'error', 'choose', 'missing'):
-                page.get_by_role('tab', name='Reports').click()
+                page.get_by_role('tab', name='Reports', exact=True).click()
                 page.wait_for_timeout(400)
             if state == 'message':
                 page.get_by_test_id('open-message-msg_1').click()
