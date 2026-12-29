@@ -3826,7 +3826,7 @@ export function MyVideos({ nav }: { nav: Navigate }) {
       </Padded>
       <Row icon="split" title={w.t('duet.title')} detail={w.t('duet.mineDetail')} onPress={() => nav.open('discover.duets')} testID="mine-duets" />
       <Padded>
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: space.xs }} testID="mine-tabs">
+        <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }} testID="mine-tabs">
           {(['vertical', 'wide'] as const).map((t) => (
             <Button key={t} size="sm" variant={tab === t ? 'primary' : 'secondary'} selected={tab === t} label={t === 'vertical' ? w.t('discover.glints') : w.t('profile.wideVideos')} onPress={() => setTab(t)} testID={`mine-tab-${t}`} />
           ))}
