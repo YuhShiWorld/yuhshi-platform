@@ -32,6 +32,7 @@
   "careers": "home",
   "press": "home",
   "yuhsafe": "home",
+  "exhibitions": "home",
   "transparency": "yuhsafe",
   "yuhpartners": "home",
   "portfolios": "home",
@@ -66,6 +67,9 @@
   },
   "yuhsafe": {
    "en": "YuhSafe"
+  },
+  "exhibitions": {
+   "en": "Exhibitions"
   },
   "transparency": {
    "en": "Transparency reports"

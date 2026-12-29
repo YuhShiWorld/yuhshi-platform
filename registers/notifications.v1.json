@@ -493,6 +493,16 @@
    "what": "A person checked the words of your shop"
   },
   {
+   "id": "show-asked",
+   "default": true,
+   "what": "Someone would like to hang one of your works in their exhibition"
+  },
+  {
+   "id": "show-answered",
+   "default": true,
+   "what": "A person at YuhShi looked at your exhibition"
+  },
+  {
    "id": "portfolio-answered",
    "default": true,
    "what": "A person at YuhShi took something out of your portfolio"

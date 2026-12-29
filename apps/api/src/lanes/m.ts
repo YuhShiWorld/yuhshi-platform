@@ -8,11 +8,12 @@ import { tellOpenings, worldDaysModule } from '../modules/world-days';
 import { voicesModule } from '../modules/voices';
 import { maintenanceModule } from '../modules/maintenance';
 import { countSafetyDays, transparencyModule } from '../modules/transparency';
+import { exhibitionsModule } from '../modules/exhibitions';
 import { quiltModule } from '../modules/quilt';
 import { askWelcomers, welcomeCircleModule } from '../modules/welcome-circle';
 
 export const m: Lane = {
-  modules: [worldDaysModule, voicesModule, quiltModule, welcomeCircleModule, yuhcheckModule, statusModule, maintenanceModule, transparencyModule],
+  modules: [worldDaysModule, voicesModule, quiltModule, welcomeCircleModule, yuhcheckModule, statusModule, maintenanceModule, transparencyModule, exhibitionsModule],
   jobs: [
     { name: 'openings', every: 60 * 60_000, run: async (ctx) => void (await tellOpenings(ctx)) },
     { name: 'welcome-circle', every: 60 * 60_000, run: askWelcomers },

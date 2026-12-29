@@ -1,0 +1,16 @@
+{
+ "id": "exhibitions",
+ "version": 1,
+ "decided": "Master Blueprint 24.7 (digital exhibitions) and 24.5 (exhibitions); section 3 of the status list, built on the owner's \"Build everything in order\" (2026-12-25) and \"Go\" (2026-12-29). The plain word Exhibition, inside YuhExplore. Free on every plan. Numbers chosen by M.",
+ "what": "A small show of works people made, put together around one idea by one person, the curator. You walk through it on the screen: the curator's words, then each work large with its label. Anyone on YuhShi can come in while it is open.",
+ "rule": "Works come only from portfolios, so every picture is checked and credited already. Someone else's work hangs only after its maker says yes, and it is down the moment they take that back; nobody is told why. A person at YuhShi reads each exhibition before anyone sees it, and again after every change; until then visitors see the last approved one. Nobody is told who came or how many.",
+ "role": "content",
+ "words": { "titleMin": 3, "titleMax": 80, "aboutMin": 40, "aboutMax": 2000, "labelMax": 400, "noteMax": 300 },
+ "works": { "min": 3, "max": 24 },
+ "days": { "aheadMax": 180, "openMax": 366 },
+ "perCurator": 10,
+ "listMax": 60,
+ "reasons": ["misleading", "contact", "not-theirs", "unkind", "unclear"],
+ "onSite": { "address": "/exhibitions/{id}", "indexed": true, "cacheSeconds": 60, "rule": "Off until the curator turns it on. The makers are asked with that in the question, and turning it on later asks them again. It says usernames, never a country, a real name or a price." },
+ "never": ["how many people came", "ratings, prizes or a ranking of exhibitions", "a price or a Buy button beside a work", "a work across a block", "a paid place in the list", "a countdown"]
+}

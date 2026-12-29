@@ -119,6 +119,7 @@ export const plans: Record<string, Plan> = {
   // Shops (M5).
   company_pages: none('YuhShi’s own open roles and news, by staff.', ['sent_by']), company_page_steps: none('Staff steps.', ['by_id']),
   tutor_weeks: del('user_id'), tutor_offers: special('tutor_id', 'Closed and unnamed where someone had a lesson; otherwise deleted.'), tutor_lessons: del('learner_id', { others: ['tutor_id'] }), tutor_lesson_people: del('user_id'),
+  exhibitions: del('owner_id'), exhibition_works: del('maker_id'), exhibition_steps: none('What staff decided about an exhibition, as part of their work.', ['by_id']),
   portfolios: del('user_id'), portfolio_pieces: del('user_id'), portfolio_pictures: del('user_id', { files: ['storage_key'] }), portfolio_decisions: none('What staff decided about a portfolio.', ['by_id']),
   shops: del('user_id'), shop_decisions: none('What staff decided about a shop’s words.', ['by_id']),
   // YuhAds (M5).

@@ -53,7 +53,7 @@
   { "id": "world-games", "name": "World games", "screens": ["world.group", "world.spin", "world.quiz"] },
   { "id": "invites", "name": "Inviting friends", "screens": ["profile.invite"] },
   { "id": "yuhshi-day", "name": "YuhShi Day", "screens": ["day.home"] },
-  { "id": "yuhexplore", "name": "YuhExplore", "screens": ["explore.home", "explore.experience", "explore.edit"] },
+  { "id": "yuhexplore", "name": "YuhExplore", "screens": ["explore.home", "explore.experience", "explore.edit", "explore.exhibitions", "explore.exhibition", "explore.exhibitions-mine", "explore.exhibition-edit"] },
   { "id": "yuhevents", "name": "YuhEvents", "screens": ["world.events", "world.event", "world.event-new"] },
   { "id": "calls", "name": "YuhHop, YuhPub, YuhGo and G-YuhGo", "screens": ["world.now"] },
   { "id": "yuhshi-turns", "name": "YuhShi", "screens": ["world.yuhshi"] },

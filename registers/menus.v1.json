@@ -448,6 +448,13 @@
    "first": "[ANY]"
   },
   {
+   "id": "exe-whose",
+   "where": "app: screens/ExhibitionEdit.tsx",
+   "reason": "own-first",
+   "first": "['me']",
+   "note": "Your own works first, then the people you keep up with (exhibitions, 2026-12-29)"
+  },
+  {
    "id": "explore-language",
    "where": "app: screens/Explore.tsx",
    "reason": "own-first",

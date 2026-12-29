@@ -132,6 +132,7 @@ export function ExploreHome({ nav }: { nav: Navigate }) {
             {chosen ? <Button size="sm" variant="ghost" icon="close" label={w.t('learn.filterClear')} onPress={() => setFilters(NO_FILTER)} testID="explore-filter-clear" /> : null}
           </View>
         ) : null}
+        {view === 'open' ? <Row flush icon="photo" title={w.t('exb.title')} detail={w.t('exb.short')} onPress={() => nav.open('explore.exhibitions')} testID="open-exhibitions" /> : null}
         {view === 'hosting' ? (
           <>
             {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="explore-age" /> : null}

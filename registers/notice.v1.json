@@ -96,6 +96,7 @@
     "yarn-reaction",
     "group-ready",
     "duet-asked",
+    "show-asked",
     "duet-answered",
     "drop-ask",
     "kin-reply",
@@ -237,6 +238,7 @@
     "work-answered",
     "shop-answered",
     "portfolio-answered",
+    "show-answered",
     "card-agreed",
     "capsule-open",
     "quilt-finished",
@@ -797,6 +799,7 @@
   "kinds": [
    "drop-ask",
    "duet-asked",
+   "show-asked",
    "turn",
    "turn-asked",
    "comments-waiting",
