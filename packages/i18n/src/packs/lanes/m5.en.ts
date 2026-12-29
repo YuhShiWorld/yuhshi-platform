@@ -2958,7 +2958,7 @@ export const m5En = {
   'group.ending': "Ending for everyone",
   'group.endingIn': "Ending for everyone in {n}",
   'group.endingLabel': "The host is ending the call for everyone.",
-  'group.undoIn': "Undo · Ends in {n}",
+  'group.undoIn': "Undo · ends in {n}",
   'group.endUndo': "Undo, the call goes on",
   'group.hide': "Hide for me",
   'group.hideNote': "You won’t see or hear {name} in this call. Nobody is told.",
