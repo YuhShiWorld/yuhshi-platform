@@ -29,10 +29,10 @@ const FILTERS = create.editor.filters as FilterId[];
 let nextId = 0;
 
 
-export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; onDone: (base64: string) => void; onCancel: () => void }) {
+export function Editor({ uri, use, paper = false, onDone, onCancel }: { uri: string; use: Use; /** White paper to draw on instead of a photo. */ paper?: boolean; onDone: (base64: string) => void; onCancel: () => void }) {
   const { w, lite } = useApp();
   const [h, setH] = useState<History>(() => historyOf(startEdit(use)));
-  const [tool, setTool] = useState<Tool | null>(null);
+  const [tool, setTool] = useState<Tool | null>(paper ? 'draw' : null);
   const [original, setOriginal] = useState(false);
   const [busy, setBusy] = useState(false);
   const preview = useRef<PreviewHandle>(null);
@@ -66,7 +66,8 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
   }
 
   const icons: Record<Tool, IconName> = { crop: 'crop', light: 'light', filters: 'filters', text: 'text', draw: 'edit', blur: 'hide', lens: 'fusion' };
-  const tools = create.editor.tools.map((t) => ({
+  // Nothing on white paper needs light, filters or a blur.
+  const tools = create.editor.tools.filter((t) => !paper || t === 'draw' || t === 'text').map((t) => ({
     id: t as Tool,
     label: w.t(`editor.tool.${t}` as WordKey),
     icon: icons[t as Tool] ?? 'edit',
@@ -120,7 +121,7 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
 
   return (
     <EditorFrame<Tool>
-      title={w.t('editor.title')}
+      title={w.t(paper ? 'draw.title' : 'editor.title')}
       testID="editor"
       testPrefix="editor"
       onCancel={onCancel}
@@ -128,7 +129,8 @@ export function Editor({ uri, use, onDone, onCancel }: { uri: string; use: Use; 
       onRedo={() => setH(redo)}
       canUndo={h.past.length > 0}
       canRedo={h.future.length > 0}
-      doneLabel={w.t('editor.done')}
+      doneLabel={w.t(paper ? 'draw.done' : 'editor.done')}
+      doneDisabled={paper && !e.lines?.length && !e.texts.length}
       onDone={() => void done()}
       doneBusy={busy}
       picture={

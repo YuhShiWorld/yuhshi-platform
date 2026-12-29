@@ -1245,6 +1245,8 @@ export const ar: Pack = {
   'editor.tool.light': "الإضاءة",
   'editor.tool.filters': "المرشحات",
   'editor.tool.draw': "رسم",
+  'draw.title': "رسمة",
+  'draw.done': "استخدم هذه الرسمة",
   'draw.hint': "ارسم على الصورة.",
   'draw.eraseHint': "المس خطًا لمسحه.",
   'draw.full': "هذا أقصى عدد من الخطوط. امسح خطًا لترسم المزيد.",

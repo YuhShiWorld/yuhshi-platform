@@ -1230,6 +1230,8 @@ export const en = {
   'editor.tool.light': "Light",
   'editor.tool.filters': "Filters",
   'editor.tool.draw': "Draw",
+  'draw.title': "Drawing",
+  'draw.done': "Use this drawing",
   'draw.hint': "Draw on the picture.",
   'draw.eraseHint': "Touch a line to erase it.",
   'draw.full': "That is as many lines as fit. Erase one to draw more.",

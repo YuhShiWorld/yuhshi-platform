@@ -631,12 +631,13 @@ function TurnComposer(p: {
   const [sheet, setSheet] = useState<'attach' | 'cards' | null>(null);
   const touch = !useInputKind().buttons;
   const words = useRef<{ focus: () => void } | null>(null);
-  // The camera icon picks a photo or a video (owner, 2026-12-18); ＋ holds the sound file and emoji.
+  // The camera icon picks a photo or a video (owner, 2026-12-18); ＋ holds a drawing, the sound file and emoji.
   const mediaStart: StartRef = useRef(null);
   const cameraStart: StartRef = useRef(null);
   const photoTake: AssetRef = useRef(null);
   const videoTake: AssetRef = useRef(null);
   const soundStart: StartRef = useRef(null);
+  const drawStart: StartRef = useRef(null);
   const offline = snap.connection === 'offline';
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   // Close the panel first, then start: the photo and video editors open over the whole app.
@@ -672,7 +673,7 @@ function TurnComposer(p: {
       {/* The media tools run here without buttons of their own: their notes show in the turn. The turn's sound slot
           ("voice" in the turn) holds a chosen sound file; there are no voice notes (owner, 2026-12-18). */}
       <MediaButton start={mediaStart} camera={cameraStart} photo={photoTake} video={videoTake} onDoing={p.tell} />
-      <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} take={photoTake} />
+      <PhotoButton exchangeId={x.id} onAdded={p.setPhoto} take={photoTake} draw={drawStart} />
       <SoundFileButton exchangeId={x.id} onAdded={(id) => p.setVoice(id)} start={soundStart} />
       <VideoButton exchangeId={x.id} onAdded={(v) => p.setVideo(v.id)} take={videoTake} />
       {p.video ? <Check flush label={w.t('turn.markSigned')} checked={p.signed} onChange={p.setSigned} testID={`signed-new-${x.id}`} /> : null}
@@ -713,9 +714,10 @@ function TurnComposer(p: {
           sheet === 'attach' ? (
             <Picker
               onEmoji={(e) => p.setWords(p.words + e)}
-              attach={[
+              attach={sortMenu([
+                { id: 'drawing', label: w.t('draw.title'), icon: 'drawing', disabled: offline, onPress: () => { p.tell('photo'); begin(drawStart); } },
                 { id: 'sound', label: w.t('turn.addSound'), icon: 'audio-postcard', disabled: offline, onPress: () => begin(soundStart) },
-              ]}
+              ], (a) => a.label)}
               testID={`turn-emojis-${x.id}`}
             />
           ) : sheet === 'cards' ? (

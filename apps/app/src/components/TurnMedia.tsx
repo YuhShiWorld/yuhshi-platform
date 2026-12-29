@@ -13,7 +13,7 @@ import { Button, Check, Icon, OrbitProgress, Text, useTheme } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { mayPhotograph } from '../photograph';
 import { savePhoto } from '../save/save';
-import { editPhoto } from '../create/host';
+import { drawPicture, editPhoto } from '../create/host';
 import { editVideo } from '../create/video/host';
 import { canSaveVideo, saveVideo } from '../save/save-video';
 import { QuickCamera, type QuickDoing } from '../create/camera/QuickCamera';
@@ -68,7 +68,7 @@ export type AssetRef = { current: ((a: ImagePicker.ImagePickerAsset) => void) | 
 type Place = { base?: string; quiet?: boolean };
 const baseOf = (exchangeId: string, base?: string) => base ?? `/v1/exchanges/${exchangeId}`;
 
-export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef; take?: AssetRef } & Place) {
+export function PhotoButton({ exchangeId, onAdded, start, camera, draw, take, base, quiet }: { exchangeId: string; onAdded: (id: string, status: 'shown' | 'held' | 'checking') => void; start?: StartRef; camera?: StartRef; /** Draws one on white paper instead of choosing one; sent and checked like any photo. */ draw?: StartRef; take?: AssetRef } & Place) {
   const { w, session, snap } = useApp();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -99,7 +99,9 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, qu
     } catch {
       return setNote(w.t('turn.photoWrongType'));
     }
-    const edited = await editPhoto(start.uri, 'exchange');
+    await send(await editPhoto(start.uri, 'exchange'));
+  }
+  async function send(edited: string | null) {
     if (!edited) return;
     setBusy(true);
     setNote(null);
@@ -112,6 +114,7 @@ export function PhotoButton({ exchangeId, onAdded, start, camera, take, base, qu
   }
   if (start) start.current = offline ? null : () => void pick();
   if (camera) camera.current = offline ? null : () => void pick('camera');
+  if (draw) draw.current = offline ? null : () => void drawPicture('exchange').then(send);
   if (take) take.current = offline ? null : (a) => void use(a);
   if ((start || take) && !note && !busy) return null;
   return (

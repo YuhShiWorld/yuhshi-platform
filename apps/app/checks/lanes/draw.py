@@ -1,7 +1,7 @@
 """Drawing and blurred areas in YuhEdit (registers/create.v1.json editor.draw). Used by m.py."""
 import os
 P = 'draw-'
-STATES = [(P + n, '/discover', True, P + n) for n in ('photo', 'photo-shape', 'video', 'video-blur', 'saved')]
+STATES = [(P + n, '/discover', True, P + n) for n in ('photo', 'photo-shape', 'video', 'video-blur', 'saved')] + [(P + 'turn', '/yuhshi', True, P + 'turn')]
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PHOTO = """() => { const c = document.createElement('canvas'); c.width = 1200; c.height = 900; const x = c.getContext('2d');
   const g = x.createLinearGradient(0, 0, 1200, 900); g.addColorStop(0, '#d7bd96'); g.addColorStop(1, '#3a312a'); x.fillStyle = g; x.fillRect(0, 0, 1200, 900);
@@ -38,6 +38,19 @@ def _lines(page):
 def prepare(page, setup):
     n = setup[len(P):]
     tid = page.get_by_test_id
+    if n == 'turn':
+        # A YuhShi's own drawing: white paper in YuhEdit from ＋, and only its pens and words.
+        tid('composer-xch_2').scroll_into_view_if_needed()
+        tid('attach-xch_2').click()
+        if tid('turn-emojis-xch_2-tab-attach').count():
+            tid('turn-emojis-xch_2-tab-attach').click()
+        tid('turn-emojis-xch_2-attach-drawing').click()
+        tid('draw-tools').wait_for(timeout=15000)
+        page.wait_for_timeout(500)
+        assert tid('editor-tools-filters').count() == 0
+        _draw(page, [(0.2, 0.7), (0.5, 0.25), (0.8, 0.7), (0.2, 0.7)])
+        page.wait_for_timeout(400)
+        return
     page.wait_for_function("() => typeof window.yuhshiEditPhoto === 'function' && typeof window.yuhshiEditVideo === 'function'", timeout=20000)
     if n.startswith('photo') or n == 'saved':
         page.evaluate(PHOTO)
