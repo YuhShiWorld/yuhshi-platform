@@ -54,11 +54,14 @@ import { receiptLinksModule, sweepReceiptLinks } from '../modules/receipt-links'
 import { goodbyeModule } from '../modules/goodbye';
 import { picturesDeskModule } from '../modules/pictures-desk';
 import { sweepPrints } from '../picture-prints';
+import { sweepRoomReactions } from '../room-reactions';
 import type { Lane } from './index';
 
 export const m5: Lane = {
   modules: [billingModule, plansModule, cartModule, switchesModule, payNoticesModule, payDeskModule, bankDeskModule, payingModule, gettingPaidModule, payoutDeskModule, giftShopModule, orgsModule, adsBringModule, adsRunningModule, adsModule, campaignsModule, insightsModule, surveysModule, talentModule, shopsModule, portfoliosModule, tutoringModule, yuhpartnersModule, yuhdevModule, companyPagesModule, extrasModule, controlModule, giftCirclesModule, certificatesModule, pubOutsideModule, picturesDeskModule, goodbyeModule, receiptLinksModule],
   jobs: [
+    // Reactions in rooms: gone a few seconds after they were shown.
+    { name: 'room-reactions', every: 5 * 60_000, run: sweepRoomReactions },
     // Also live on: how each place is doing, and nothing left running after a YuhPub.
     { name: 'pub-outside', every: 60_000, run: sweepOutside },
     // Addresses of shown receipts that have ended.

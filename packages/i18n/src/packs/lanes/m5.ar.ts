@@ -3424,6 +3424,7 @@ export const m5Ar: Readonly<Record<keyof typeof m5En, string>> & Readonly<Record
   'call.react.stamp': "ختم جواز السفر",
   'call.react.countries': "بلدان",
   'pub.reactions': "التفاعلات",
+  'room.reactionsHint': "يمكن لكل من هنا إرسال تفاعل. أوقف هذا ولن يتمكن أحد.",
   'pub.reactionsHint': "يمكن لكل من يشاهد إرسال تفاعل. أوقفها فلا يستطيع أحد.",
   'pub.shareLabel': "شارك هذا الـYuhPub",
   'pub.shareWords': "مباشر الآن على YuhShi",

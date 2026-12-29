@@ -4,6 +4,7 @@
  * looking after it happen in one sheet each. Never a number: a poll ends in words, for the host too. YuhAssist can host a
  * light game when the host asks (`LiveGames.tsx`).
  */
+import type { Reacted } from '../calls/reactions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -26,7 +27,7 @@ export type Said = { id: string; words: string; meaning: string | null; lang: st
 export type AskView = { id: string; kind: AskKind; words: string | null; options: string[]; mine: { choice: number | null; words: string | null; meaning: string | null; lang: string | null } | null; outcome: Outcome | null; game: GameView | null; shown: Said | null; answers: Said[] | null; ready: boolean | null };
 export type PartyVideo = { id: string; title: string | null; seconds: number; wide: boolean; by: string | null };
 export type PartyView = PartyVideo & { may: boolean; aspect: number; copies: Copies; captions: Captions | null; loudness: Level | null; playing: boolean; at: number };
-export type MomentsView = { youAreHost: boolean; ask: AskView | null; party: PartyView | null };
+export type MomentsView = { youAreHost: boolean; ask: AskView | null; party: PartyView | null; /** Reactions of the last moment (calls/reactions.tsx); null where they come another way. */ reactions?: { on: boolean; list: Reacted[] } | null };
 type Words = ReturnType<typeof useApp>['w'];
 type Act = (method: 'post' | 'del', what: string, body?: Record<string, unknown>) => Promise<string | null>;
 export type LiveMoments = { view: MomentsView | null; /** When this view arrived, on this device's clock. */ since: number; act: Act; at: string; /** Its one sheet: answering, or the host's own. */ open: boolean; setOpen: (open: boolean) => void };

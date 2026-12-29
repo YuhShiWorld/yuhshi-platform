@@ -89,6 +89,11 @@ STATES = [
     ('m2-ending', '/discover', True, 'm2-ending'),
     # Reactions in a YuhPub, from people watching.
     ('m2-react-pub', '/keepups', True, 'm2-react-pub'),
+    # Reactions in a room (YuhEvent; YuhSpace rooms, classes and YuhExplore are the same stage): someone who only
+    # listens sends one and sees others'; the host's sheet with the switch; and switched off for everyone.
+    ('m2-react-event', '/world/events', True, 'm2-react-event'),
+    ('m2-react-event-host', '/world/events', True, 'm2-react-event-host'),
+    ('m2-react-event-off', '/world/events', True, 'm2-react-event-off'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
@@ -106,7 +111,7 @@ def _screen_open(page, more):
         page.get_by_test_id(more).click()
         page.get_by_test_id('call-screen').last.click()
     page.get_by_test_id('call-screen-sheet').wait_for()
-LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-react-pub': 'pub-viewer', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-react-event': 'event-room-audience', 'm2-react-event-host': 'event-room-host', 'm2-react-event-off': 'event-room-host', 'm2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-react-pub': 'pub-viewer', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -190,6 +195,14 @@ def answer(api, method, path, req):
         n = lambda i, kind, subject, link=None, person=None: {'id': f'ntf_w{i}', 'kind': kind, 'subject': subject, 'at': f'2026-12-24T0{9 - i}:40:00.000Z', 'unread': i < 3, 'others': 0, 'link': link or {}, 'person': person, 'actions': [], 'why': None, 'remindAt': None}
         kofi = {'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}
         return (200, {'ok': True, 'unread': 3, 'items': [n(0, 'drop-ask', 'drp_1', {'dropId': 'drp_1'}, kofi), n(1, 'market-harmful', 'lst_1'), n(2, 'report-shared', 'irp_1'), n(3, 'survey-answered', 'svy_1'), n(4, 'survey-moved', 'svy_2')]})
+    if path == '/v1/live/event/yev_1/moments' and method == 'GET':
+        st = mine or getattr(api, 'setup', None) or ''
+        if st.startswith(('event-', 'm2-')):
+            now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+            sent = [{'userId': 'usr_go2', 'name': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'NG', 'id': 'clapping', 'at': now}, {'userId': 'usr_go9', 'name': 'Priya Raman', 'country': 'IN', 'id': 'countries', 'at': now}] if mine == 'm2-react-event' else []
+            return (200, {'ok': True, 'youAreHost': st in ('event-room-host', 'event-hands', 'm2-react-event-host', 'm2-react-event-off', 'm2-yuhcheck-event-host'), 'ask': None, 'party': None, 'reactions': {'on': True, 'list': sent}})
+    if re.match(r'^/v1/live/event/yev_1/react', path):
+        return (200, {'ok': True, 'on': False})
     if mine == 'm2-react-pub' and path.endswith('/chat') and method == 'GET':
         now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
         return (200, {'ok': True, 'lines': [{'id': 'pch_1', 'userId': 'usr_go3', 'name': 'Priya Raman', 'isHost': False, 'words': 'Watching from Chennai!', 'at': '2026-12-18T10:01:00.000Z'}] if 'after=' not in req.url else [],
@@ -471,6 +484,25 @@ def prepare(page, setup):
         _screen_open(page, 'group-more')
         page.get_by_test_id('call-screen-go').click()
         page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
+        page.wait_for_timeout(500)
+        return
+    if setup in ('m2-react-event', 'm2-react-event-host', 'm2-react-event-off'):
+        host = setup != 'm2-react-event'
+        page.get_by_test_id('event-yev_1').click()
+        page.get_by_test_id('event-zone').wait_for()
+        page.get_by_test_id('event-open' if host else 'event-join').click()
+        page.get_by_test_id('event-tile-usr_go3').wait_for(timeout=8000)
+        page.wait_for_timeout(2500)
+        if not (page.get_by_test_id('call-react').count() and page.get_by_test_id('call-react').first.is_visible()):
+            page.get_by_test_id('event-more').click()
+        page.get_by_test_id('call-react').last.click()
+        page.get_by_test_id('call-react-sheet').wait_for()
+        if setup == 'm2-react-event-off':
+            page.get_by_test_id('react-for-all').click()
+            page.get_by_test_id('call-react-wave').wait_for(state='detached')
+        if not host:
+            page.get_by_test_id('call-react-wave').click()
+            page.get_by_test_id('call-reactions').wait_for(timeout=8000)
         page.wait_for_timeout(500)
         return
     if setup == 'm2-react-pub':
