@@ -1,10 +1,10 @@
 /** In the place of a part of YuhShi that couldn't come (part.tsx): what happened and the way on, never an empty page. */
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
-import { space } from '@yuhshi/tokens';
+import { Platform } from 'react-native';
 import { Banner } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
+import { Padded, Page } from './Chrome';
 
 export function PartMissing({ over, twice, onAgain, onClose }: { over: boolean; twice: boolean; onAgain: () => void; onClose?: (() => void) | undefined }) {
   const { w, snap } = useApp();
@@ -25,5 +25,6 @@ export function PartMissing({ over, twice, onAgain, onClose }: { over: boolean; 
     onClose?.();
   };
   if (over) return <AppSheet open={!closed} onClose={close} title={w.t('part.title')}>{said}</AppSheet>;
-  return <View style={{ padding: space.lg }}>{said}</View>;
+  // A page like any other, so it scrolls clear of the bottom bar at large text.
+  return <Page><Padded>{said}</Padded></Page>;
 }

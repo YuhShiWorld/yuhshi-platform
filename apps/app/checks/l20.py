@@ -910,6 +910,19 @@ CAPTIONS = {'tracks': [
     {'lang': 'en', 'made': 'creator', 'cues': [{'s': 0, 'e': 6.9, 't': 'The bottom of the pot is everyone’s favourite part, look how good it is', 'k': [7]}]},
 ]}
 
+
+def create_live(page):
+    """Chooses Live in Create with its key. The picture stands a moment before the keys are heard, so a key pressed in that
+    moment is pressed again, as a person would."""
+    live = page.get_by_test_id('create-live')
+    for _ in range(20):
+        if live.count():
+            break
+        page.keyboard.press('4')
+        page.wait_for_timeout(500)
+    live.wait_for()
+
+
 STATES = [
     # name, path, signed in, setup
     ('signin', '/signin', False, None),
@@ -2505,8 +2518,7 @@ def run():
                 if (setup or '').startswith('go-') and setup != 'go-incoming':
                     page.get_by_test_id('tab-create').click()
                     page.get_by_test_id('create').wait_for()
-                    page.keyboard.press('4')
-                    page.get_by_test_id('create-live').wait_for()
+                    create_live(page)
                     open_menu(page, 'create-live-way')
                     page.get_by_test_id('create-live-way').get_by_role('radio').nth(2).click()
                     page.get_by_test_id('create-live-people').click()
@@ -2543,8 +2555,7 @@ def run():
                 if (setup or '').startswith('group-') and setup != 'group-incoming':
                     page.get_by_test_id('tab-create').click()
                     page.get_by_test_id('create').wait_for()
-                    page.keyboard.press('4')
-                    page.get_by_test_id('create-live').wait_for()
+                    create_live(page)
                     open_menu(page, 'create-live-way')
                     page.get_by_test_id('create-live-way').get_by_role('radio').nth(3).click()
                     page.get_by_test_id('create-live-people').click()
