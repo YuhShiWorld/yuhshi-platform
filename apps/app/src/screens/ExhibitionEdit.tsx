@@ -201,7 +201,7 @@ export function ExhibitionEdit({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: space.xl, paddingTop: space.sm }}>
           <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
-            {x?.state === 'returned' && x.reason ? <Banner tone="warning" icon="failed" message={[w.t(`pf.reason.${x.reason}` as WordKey), x.note, w.t('exb.returnedHow')].filter(Boolean).join(' ')} testID="exe-returned" /> : null}
+            {x?.state === 'returned' && x.reason ? <Banner tone="warning" icon="failed" message={[w.t(`pf.reason.${x.reason}` as WordKey), x.note ? isolate(x.note) : null, w.t('exb.returnedHow')].filter(Boolean).join(' ')} testID="exe-returned" /> : null}
             {x?.state === 'waiting' && !changed ? <Banner tone="info" icon="pending" message={w.t('exb.waitingHint')} testID="exe-waiting" /> : null}
             {back ? <Banner tone="info" icon="edit" message={w.t('pf.draftBack')} testID="exe-draft" /> : null}
             {problem && !['title', 'about'].includes(problem.field ?? '') ? <Banner tone="info" icon="failed" message={problem.message} testID="exe-problem" /> : null}
