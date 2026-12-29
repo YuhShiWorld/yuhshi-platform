@@ -749,6 +749,10 @@
   {
    "id": "kind-words",
    "rule": "Kind Words (registers/kind-words.v1.json; owner, 2026-12-29: \"apply the insult regulation ... the system warns customer about the insult with the application action to be taken\"): words that may hurt are found only by kindCheck, which reads the whole sentence. The card names the rule and says what happens next (KindAsk); nobody is accused, and a person's own distress is never a break. In YuhChat and YuhYarn replies the check, the steps and the pause stay on the phone; YuhShi learns nothing unless someone reports. Hurtful words arrive covered. Only a person limits an account. In YuhSupport nobody loses help over words: a helper may end the live chat from the second time, never in danger. A language ships with its own words."
+  },
+  {
+   "id": "culture-art",
+   "rule": "Culture art (registers/lenses.v1.json culture.kinds, gifts.v1.json culture, avatars.v1.json culture): YuhGifts and patterns drawn by or with people of a culture wait for the same two cultural advisors as a culture lens, in the Console's Culture art. Every culture gift has the one value and none is ranked: one place at a time, A to Z, opening on a place with a culture day today, else the reader's own. Each shows where it is from, what it means and who drew it. The server looks each one up every time (giftFor, drawnPart), so one changed or taken down is not sold, sent or drawn, and the money for unused gifts goes back by itself. A pattern is one line of numbers, written again by patternPath, never a file; an avatar keeps only which one."
   }
  ]
 }

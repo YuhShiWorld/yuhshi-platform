@@ -863,6 +863,25 @@
     "refund": "Unused ones go back to the way they were paid with, within refundUnusedDays, all that are left of a purchase together. After that they stay usable without an end.",
     "waitsFor": ["The lawyer's confirmation for each country (countriesNote)", "The owner's payment accounts", "The app stores' price (inAppPrice) with the phone apps' device builds"]
   },
+  "culture": {
+   "name": "Culture gifts",
+   "source": "Giving framework section 4 and 5.4 (Culture Collections): drawn in the gift style by YuhShi's designers with a paid cultural advisor, or an artist, from that country; every place gets its own and none is ranked above another.",
+   "giftValueUsd": 1,
+   "valueNote": "One value for every culture gift, so no culture is worth more than another. Set by the build (2026-12-29) on the approved 1-2-5 ladder; the owner may change it before giving opens anywhere.",
+   "sound": "gift-human-connection",
+   "colours": [
+    "#F5B942",
+    "#20C6B2"
+   ],
+   "approval": "Two cultural advisors say yes (registers/lenses.v1.json culture). A changed one is hidden and asked again; one taken down is no longer sold or sent, and the money for unused ones goes back by itself.",
+   "order": "One place at a time, chosen from a list A to Z. It opens on a place with a culture day today, else the reader's own, else the first.",
+   "never": [
+    "a ranking or a bestseller",
+    "a price for one culture above another",
+    "a last day or a limited number",
+    "sacred, ceremonial or mourning designs"
+   ]
+  },
   "countriesNote": "Country switches for buying, receiving and converting live in registers/countries.v1.json (giving) and open only when the lawyer's confirmation date is recorded and partners are live (L21). Free Thanks works everywhere.",
   "look": "Glossy 3D (owner, 2026-12-01): bright round gradients, a white glaze on every shape, gloss spots and a soft shadow; no lighting filters. Lite stills keep the gradients only.",
   "safety": {

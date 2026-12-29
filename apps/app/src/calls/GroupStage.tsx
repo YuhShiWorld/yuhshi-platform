@@ -18,6 +18,7 @@ import { now as NOW } from '@yuhshi/registers/now';
 import { brand, cinemaFor, iconSize, parts, promptMs, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Flag, Icon, KeyboardRoom, Row, KeyboardScroll, OnVideo, PassThroughBar, PassThroughPill, PassThroughTile, PassThroughTools, PlayPrompt, RailButton, Text, useReducedMotion, useSpacing, type PromptCue } from '@yuhshi/ui';
 import { gift as giftById, type Gift } from '@yuhshi/registers/gifts';
+import { useCultureGifts } from '../culture-art';
 import { GiftSendBar, GiftsSheetBody } from '../components/GiftsSheet';
 import { useApp } from '../context';
 import { useCallLens } from './call-lens';
@@ -204,6 +205,8 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
   // Whoever is speaking now, other than you and the host: half of a room gift goes to them.
   const speakerNow = inside.find((p) => !p.isYou && !p.isHost && speaking.has(p.userId)) ?? null;
 
+  // A culture gift has its name from the server.
+  useCultureGifts();
   // A gift sent in the call: one short line for everyone in it, for the one prompt timing (rule 25), never a value.
   useEffect(() => {
     for (const g of view.gifts ?? []) {

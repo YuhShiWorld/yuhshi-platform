@@ -9,10 +9,11 @@ import { accountName, bandPriceUsd, money, newId, type LedgerLine, type PriceBan
 import type { Db } from '@yuhshi/db';
 import { placeByCode } from '@yuhshi/registers';
 import { circleSale } from '@yuhshi/registers/gift-circles';
-import { gift as giftById, giving as G, type Gift } from '@yuhshi/registers/gifts';
+import { giving as G, type Gift } from '@yuhshi/registers/gifts';
 import { giftMinimumPaymentUsd, giftOffer, giftPaymentMethodFor } from '@yuhshi/registers/partners';
 import { giftChoiceAllowed, giftSale, receiverPoints } from '@yuhshi/registers/points';
 import { CantGive, onPaid, onPrice, post, type NotSold } from './entitlements';
+import { giftFor } from './culture-art';
 import { circlePaid, circlePrice } from './gift-circles';
 import { decideBuy, type BuyDecision, type BuyRefusal } from './giving-rules';
 import { givingSettings } from './modules/giving';
@@ -25,10 +26,10 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const iso = (d: string | Date) => new Date(d).toISOString();
 
-/** A gift that is for sale, or null (Thanks is free, and an id can be wrong). */
-export function forSale(id: string): Gift | null {
-  const g = G.gifts.find((x) => x.id === id);
-  return g && g.giftValueUsd > 0 ? giftById(g.id) : null;
+/** A gift that is for sale, or null (Thanks is free, an id can be wrong, and a culture gift needs its advisors' yes). */
+export async function forSale(db: Db, id: string): Promise<Gift | null> {
+  const g = await giftFor(db, id);
+  return g && g.giftValueUsd > 0 ? g : null;
 }
 /** What one costs where this person lives, in US cents, and how many are bought together at least. */
 export function shopPrice(g: Gift, country: string | null): { eachCents: number; pack: number } {
@@ -83,7 +84,7 @@ const WORDS: Record<BuyRefusal, string> = {
 onPrice('gift', async (ctx, id, buyerId) => {
   if (circleSale(id)) return circlePrice(ctx, id, buyerId);
   const sale = giftSale(id);
-  const g = sale && forSale(sale.gift);
+  const g = sale && (await forSale(ctx.db, sale.gift));
   const gone: NotSold = { refuse: 'No longer available.', why: 'gone' };
   if (!sale || !g) return gone;
   const country = (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [buyerId]))[0]?.country ?? null;

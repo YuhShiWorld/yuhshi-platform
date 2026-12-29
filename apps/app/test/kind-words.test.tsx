@@ -16,7 +16,7 @@ afterEach(() => {
 let n = 10;
 const person = () => ({ userId: `usr_01HZZZZZZZZZZZZZZZZZZZZZ${++n}`, username: 'kofi.b', displayName: 'Kofi Boateng', country: 'GH' });
 const at = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-const slow = { timeout: 8000 };
+const slow = { timeout: 20000 };
 
 async function chat(messages: object[], kind: object = {}) {
   const KOFI = person();

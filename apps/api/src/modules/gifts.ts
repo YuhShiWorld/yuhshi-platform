@@ -2,13 +2,14 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { bandPriceUsd, newId, type PriceBand } from '@yuhshi/contracts';
 import type { Db } from '@yuhshi/db';
 import { placeByCode } from '@yuhshi/registers';
-import { giving as GIFTS, gift as giftById, type Gift } from '@yuhshi/registers/gifts';
+import { giving as GIFTS, type Gift } from '@yuhshi/registers/gifts';
 import { cashOutCents, cashOutMinimumPoints, giftChoiceAllowed, giftPoints, points as P, receiverPoints, roomSplit, spendFrom } from '@yuhshi/registers/points';
 import { requireSession, requireUser } from '../auth';
 import { decideGive, fraudSignals, type GiveRefusal } from '../giving-rules';
 import { arrivesAs, nextLot, putBack, takeOne, unusedGifts } from '../gift-shop';
 import { requireBothContacts, requireConfirmed } from '../sign-in';
 import { requireStaffRole } from '../staff';
+import { giftFor } from '../culture-art';
 import { fail, type AppContext } from '../server';
 import { givingSettings } from './giving';
 import { notify } from './notifications';
@@ -106,12 +107,8 @@ export function giftsModule(ctx: AppContext) {
       if (!giverId) return reply;
       const now = ctx.now();
       const b = req.body ?? {};
-      let g: Gift;
-      try {
-        g = giftById(String(b.gift ?? ''));
-      } catch {
-        return fail(reply, 'notFound', 'This gift isn’t available.', { field: 'gift' });
-      }
+      const g = await giftFor(ctx.db, b.gift);
+      if (!g) return fail(reply, 'notFound', 'This gift isn’t available.', { field: 'gift' });
       const place = typeof b.place === 'string' ? b.place : '';
       const placeId = typeof b.placeId === 'string' ? b.placeId : '';
       if (!placeId) return fail(reply, 'invalid', 'Say where the YuhGift goes.', { field: 'placeId' });

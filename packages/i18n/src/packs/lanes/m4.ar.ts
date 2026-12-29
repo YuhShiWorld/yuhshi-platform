@@ -904,6 +904,8 @@ export const m4Ar: Readonly<Record<keyof typeof m4En, string>> & Readonly<Record
   "lens.none": "بلا عدسة",
   "lens.culture": "من ثقافات العالم",
   "lens.cultureHint": "مرسومة مع أهل تلك الثقافة وبموافقة مستشاريها.",
+  "gifts.culture": "هدايا الثقافات",
+  "cultureArt.place": "البلد أو الإقليم",
   "lens.by": "رسم: {artist}",
   "lens.face": "توضع العدسة فوق الصورة. لا تبحث أبدًا عن وجهك أو جسمك ولا تغيّرهما.",
   "lens.wrong": "هناك خطأ ما",

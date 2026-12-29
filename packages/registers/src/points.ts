@@ -38,7 +38,7 @@ const planOf = (plan: string): Plan => (plan in pointsRegister.gifts.receiverSha
 
 /** "wingspark:10": which gift, and how many are bought together. Null for anything else. */
 export function giftSale(id: string): { gift: string; n: number } | null {
-  const m = /^([a-z]+):([1-9]\d{0,3})$/.exec(id);
+  const m = /^([a-z]+|lns_[0-9A-Z]{26}):([1-9]\d{0,3})$/.exec(id);
   return m ? { gift: m[1]!, n: Number(m[2]) } : null;
 }
 

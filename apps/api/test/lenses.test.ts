@@ -1,6 +1,7 @@
 /** Culture lenses on the server (registers/lenses.v1.json): hidden until two advisors say yes; any change asks them again. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { MemoryFileStore, TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
 import { decode, encodePng } from '@yuhshi/scan';
@@ -122,6 +123,31 @@ describe('culture lenses', () => {
     expect(await open(one.sessionToken)).toEqual([]);
     // A stamp never turns into a lens with the same picture.
     expect(await call(maker.sessionToken, 'PUT', `/internal/v1/lenses/${id}`, { ...FIELDS, way: 'top' })).toMatchObject({ ok: false, field: 'art' });
+  });
+
+  it('a pattern is one drawn line, on an avatar only after two yeses, and gone everywhere once it is taken down', async () => {
+    const maker = await staffer('maker@yuhshi.com', '{content}');
+    const [one, two] = [await staffer('one@yuhshi.com', '{culture}'), await staffer('two@yuhshi.com', '{culture}')];
+    const svg = (inner: string) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${inner}</svg>`).toString('base64');
+    const add = (art: string) => call(maker.sessionToken, 'POST', '/internal/v1/lenses', { ...FIELDS, way: 'pattern', art });
+    for (const bad of ['<script>1</script><path d="M0 0L9 9 0 9Z"/>', '<circle cx="5" cy="5" r="5"/>', '<path d="M0 0L9"/>', '<path onload="x" d="M0 0L9 9 0 9Z"/>', '<image href="https://x.y/z.png"/>']) expect(await add(svg(bad)), bad).toMatchObject({ ok: false, field: 'art' });
+    expect(await add(await png())).toMatchObject({ ok: false, field: 'art' });
+    const id = (await add(svg('<g><path d="M0,0 L10,10 0,10z"/><path fill="#000" d="M20 20h10v10z"/></g>'))).lenses[0].id as string;
+    const AVATAR = { head: 'spirit', background: 'soft', wings: 'leaf-pair', ring: 'none', sparks: 'few', pattern: 'none' };
+    const wear = async (culture: object) => (await call(one.sessionToken, 'POST', '/v1/ops', { ops: [{ opId: newId('operation'), type: 'profile.picture_set', subject: one.userId, payload: { use: 'avatar', avatar: { ...AVATAR, culture } }, occurredAt: '2026-12-26T10:00:00.000Z' }] })) as unknown;
+    const seen = async () => (await call(two.sessionToken, 'GET', `/v1/people/${one.userId}/picture`)).avatar;
+    await yes(one.sessionToken, id);
+    expect((await call(one.sessionToken, 'GET', '/v1/patterns')).patterns).toEqual([]);
+    expect(JSON.stringify(await wear({ id }))).toContain('isn’t offered');
+    await yes(two.sessionToken, id);
+    const d = 'M0 0L10 10 0 10zM20 20h10v10z';
+    expect((await call(one.sessionToken, 'GET', '/v1/patterns')).patterns).toMatchObject([{ id, d, places: ['CM'] }]);
+    expect(await open(one.sessionToken)).toEqual([]);
+    // Whatever line a device sends, the approved one is shown.
+    await wear({ id, d: 'M0 0L99 99 0 99z' });
+    expect(await seen()).toEqual({ ...AVATAR, culture: { id, d } });
+    await call(maker.sessionToken, 'POST', `/internal/v1/lenses/${id}/down`, { as: 'content', why: 'The family asked for it' });
+    expect(await seen()).toEqual(AVATAR);
   });
 
   it('stops at one no, which must say what is wrong', async () => {

@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { migrate, pgliteDb, type Db } from '@yuhshi/db';
 import { TestAgeCheckProvider, TestEmailProvider, TestImageScanner, TestPaymentsProvider, TestTextMessageProvider } from '@yuhshi/providers';
-import { releaseGifts } from '../src/gift-shop';
+import { refundLots, releaseGifts } from '../src/gift-shop';
 import { sweepOrders } from '../src/modules/billing';
 import { balances } from '../src/modules/points';
 import { readyMoney } from '../src/payouts';
@@ -234,5 +234,29 @@ describe('what reaches the receiver', () => {
     const both = await Promise.all([1, 2].map(() => post(u, '/v1/gifts/send', { gift: 'worldlet', place: 'post', placeId: place, pay: 'bought', confirm: true })));
     expect(both.map((r) => r.statusCode).sort()).toEqual([200, 409]);
     expect(await db.query('SELECT id FROM gifts_given')).toHaveLength(1);
+  });
+
+  it('a culture gift is sold and sent like the others once it is open, and its money goes back when it is taken down', async () => {
+    const [ama, kofi, staff] = [await member('ama@x.com'), await member('kofi@x.com'), await member('staff@x.com')];
+    const id = newId('lens');
+    const add = (status: string) => db.query("INSERT INTO culture_lenses (id, name, places, origin, meaning, artist, way, aspect, status, made_by, changed_at) VALUES ($1, 'Test basket', '{RW}', 'A test place', 'A test meaning', 'A test artist', 'gift', 1, $2, 'x', now()) ON CONFLICT (id) DO UPDATE SET status = $2", [id, status]);
+    await add('waiting');
+    expect((await get(ama, '/v1/gifts/culture')).gifts).toEqual([]);
+    expect((await get(ama, `/v1/gifts/${id}/offer`)).ok).toBe(false);
+    expect((await shop(ama)).prices[id]).toBeUndefined();
+    await add('open');
+    expect((await get(ama, '/v1/gifts/culture')).gifts).toMatchObject([{ id, name: 'Test basket', places: ['RW'] }]);
+    const { pack, eachCents } = (await shop(ama)).prices[id];
+    expect(eachCents).toBe(99);
+    expect(await buy(ama, `${id}:${pack}`)).toMatchObject({ status: 'paid' });
+    expect((await send(ama, id, kofi)).statusCode).toBe(200);
+    // Taken down by staff (the Console's own door is tested with the lenses): not sold, not sent, the rest given back, its name kept.
+    await add('down');
+    expect((await send(ama, id, kofi)).statusCode).toBe(404);
+    expect((await order(ama, `${id}:${pack}`)).ok).toBe(false);
+    expect((await get(kofi, '/v1/gifts/culture'))).toMatchObject({ gifts: [], had: [{ id, name: 'Test basket' }] });
+    expect(await refundLots(ctx(), 'l.gift_id = $1 AND l.circle_id IS NULL', [id])).toBe(pack - 1);
+    expect((await shop(ama)).mine).toEqual([]);
+    expect((await get(staff, '/v1/gifts/culture')).had).toEqual([]);
   });
 });

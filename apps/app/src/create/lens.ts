@@ -4,12 +4,12 @@
  * YuhShi's own address and kept for the visit.
  */
 import { isOwnLens, lensShapes, type LensPick, type Shape } from '@yuhshi/registers/lenses';
-import { platform } from '../platform';
+import { lensArtUri } from './lens-uri';
 
 const paths = new Map<string, Path2D>();
 const path = (d: string) => paths.get(d) ?? (paths.size > 60 && paths.clear(), paths.set(d, new Path2D(d)), paths.get(d)!);
 const arts = new Map<string, HTMLImageElement>();
-export const lensArtUri = (id: string) => `${platform.apiBase}/v1/lenses/${id}/art`;
+export { lensArtUri };
 
 /** Loads what a lens needs. False when a culture lens's picture can't be had: it was taken down, or there is no connection. */
 export async function readyLens(lens: LensPick | null | undefined): Promise<boolean> {

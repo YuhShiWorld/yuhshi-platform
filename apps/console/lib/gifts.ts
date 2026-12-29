@@ -1,8 +1,9 @@
+import { isCultureId } from '@yuhshi/registers/culture-art';
 import { giving } from '@yuhshi/registers/gifts';
 
 /** A gift's name from the register; an id the console doesn't know yet stays as it is. */
 export function giftName(id: string): string {
-  return giving.gifts.find((g) => g.id === id)?.name ?? id;
+  return giving.gifts.find((g) => g.id === id)?.name ?? (isCultureId(id) ? 'A culture gift' : id);
 }
 
 const SIGNALS: Record<string, string> = {

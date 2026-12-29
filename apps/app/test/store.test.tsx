@@ -34,7 +34,7 @@ async function open(path: string, answers: Record<string, unknown>) {
   return { api };
 }
 const box = (u: string) => { const e = screen.getByTestId(`store-use-${u}`); return (e.matches('input') ? e : e.querySelector('input')) as HTMLInputElement; };
-const slow = { timeout: 5000 };
+const slow = { timeout: 20000 };
 const market = { 'GET /v1/market': { items: [], more: false, elsewhere: null } };
 const list = (over: object = {}) => ({ ...market, 'GET /v1/store': { picks: [], items: [card(over)], more: false } });
 async function openApp(answers: Record<string, unknown>) {

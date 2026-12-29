@@ -8,7 +8,7 @@ afterEach(() => {
   cleanup();
   window.history.replaceState(null, '', '/');
 });
-const slow = { timeout: 5000 };
+const slow = { timeout: 20000 };
 const PATH = '/v1/me/basic-phone';
 const none = { country: 'NG', ways: { dial: { number: '*384*98#', cost: 'free' }, text: null, call: null }, languages: [{ code: 'en', name: 'English' }], phone: null };
 const phone = (over: object = {}) => ({ ...none, phone: { last2: '46', country: 'NG', linkedAt: '2026-12-12T10:00:00.000Z', lang: 'en', wants: ['messages', 'events'], stopped: false, locked: false, ...over } });

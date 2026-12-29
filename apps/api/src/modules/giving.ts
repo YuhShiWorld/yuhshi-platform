@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
-import { giving as gifts, gift as giftById } from '@yuhshi/registers/gifts';
+import { giving as gifts } from '@yuhshi/registers/gifts';
 import { giftMinimumPaymentUsd, giftOffer, giftPaymentMethodFor } from '@yuhshi/registers/partners';
 import { placeByCode } from '@yuhshi/registers';
 import { bandPriceUsd, type PriceBand } from '@yuhshi/contracts';
 import { requireSession, requireUser } from '../auth';
 import { requireBothContacts, requireConfirmed } from '../sign-in';
+import { giftFor } from '../culture-art';
 import { fail, type AppContext } from '../server';
 import { activeLimit } from './safety';
 import { isNewAccount, pauseEnd } from '../giving-rules';
@@ -55,12 +56,8 @@ export function givingModule(ctx: AppContext) {
     app.get<{ Params: { id: string } }>('/v1/gifts/:id/offer', async (req, reply) => {
       const userId = await requireUser(ctx.db, ctx.now(), req, reply);
       if (!userId) return reply;
-      let g;
-      try {
-        g = giftById(req.params.id);
-      } catch {
-        return fail(reply, 'notFound', 'This gift isn’t available.');
-      }
+      const g = await giftFor(ctx.db, req.params.id);
+      if (!g) return fail(reply, 'notFound', 'This gift isn’t available.');
       const country = (await ctx.db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [userId]))[0]?.country ?? null;
       const band = ((country && placeByCode(country)?.priceBand) || 'A') as PriceBand;
       const each = g.giftValueUsd === 0 ? 0 : bandPriceUsd(Math.round(g.giftValueUsd * 100), band).minor;

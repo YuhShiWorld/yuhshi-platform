@@ -1692,6 +1692,19 @@ def settled(page, test_id):
 
 # Where the run is, so a step that stops says which state and size it was in and what the page last said (rule 32).
 NOW = {}
+# What this run has checked, and which states the browser's own page process died in (headless WebKit, now and then, while a
+# video starts). Such a state is looked at again in a new browser and the run goes on from there; one it dies in three times,
+# or more than six in one run, fails: then it is not the browser's own mishap.
+DONE = set()
+REPORT = []
+CRASHED = []
+
+
+def close_blocked(page):
+    """Closes YuhShi's card about the camera as a person would. It may be gone by itself between being seen and the tap."""
+    with contextlib.suppress(Exception):
+        page.get_by_test_id('permission-blocked-close').click(timeout=2000)
+
 
 
 @contextlib.contextmanager
@@ -1716,7 +1729,7 @@ def stop_note():
 def run():
     httpd = serve()
     base = f'http://127.0.0.1:{httpd.server_address[1]}'
-    report = []
+    report = REPORT
     with sync_playwright() as p, stop_note():
         # A fake camera and microphone (a moving test picture), allowed without asking, for the ＋ Create states.
         # Videos start with sound (owner, 2026-12-10): the states show a browser that allows it, as most do after the
@@ -1761,6 +1774,8 @@ def run():
             states = states[i::n]
         for width, scheme, lang, zoom in combos:
             for name, path, signed, setup in states:
+                if (name, width, scheme, lang, zoom) in DONE:
+                    continue
                 # 200% text is browser zoom: half as many CSS pixels across, drawn at twice the density.
                 # Phones and tablets are touch devices (sheets swipe, no Close); 1280 px is a computer with a mouse (Close shows).
                 ctx = browser.new_context(viewport={'width': width // zoom, 'height': 800 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce', has_touch=width < 1024)
@@ -1768,7 +1783,7 @@ def run():
                 # Say which state and size a browser crash happened in, so a crash is never a mystery (rule 32).
                 recent = []
                 page.on('console', lambda m, r=recent: (r.append(f'{m.type}: {m.text[:200]}'), r.__delitem__(slice(0, max(0, len(r) - 8)))))
-                page.on('crash', lambda _p, n=name, w=width, sc=scheme, lg=lang, z=zoom, r=recent: print(f'L20 page crashed: {n} {w} {sc} {lg} x{z}; last console lines: {r}', flush=True))
+                page.on('crash', lambda _p, n=name, w=width, sc=scheme, lg=lang, z=zoom, r=recent: (CRASHED.append((n, w, sc, lg, z)), print(f'L20 page crashed: {n} {w} {sc} {lg} x{z}; last console lines: {r}', flush=True)))
                 errors = []
                 # Safari's notice that it doesn't know interactive-widget (kept for Chrome on Android, rule 23) is the
                 # browser's own note, not an error in the page.
@@ -1789,7 +1804,7 @@ def run():
                 if os.environ.get('L20_NO_CAMERA'):
                     page.add_init_script("navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('blocked', 'NotAllowedError'));")
                 if not str(setup).startswith('m1-perm'):
-                    page.add_locator_handler(page.get_by_test_id('permission-blocked'), lambda: page.get_by_test_id('permission-blocked-close').click(), no_wait_after=True)
+                    page.add_locator_handler(page.get_by_test_id('permission-blocked'), lambda pg=page: close_blocked(pg), no_wait_after=True)
                 if setup in ('mini-player', 'float-upright', 'float-buttons', 'float-large'):
                     # These states look at the in-app window; the computer window has its own state (float-desktop).
                     page.add_init_script("try { Object.defineProperty(window, 'documentPictureInPicture', { value: undefined, configurable: true }); } catch (e) {}")
@@ -3939,6 +3954,7 @@ def run():
                     # Said at once too: a run that is stopped half way (a time limit, a crash) keeps what it found.
                     print('L20 found:', report[-1], flush=True)
                 ctx.close()
+                DONE.add((name, width, scheme, lang, zoom))
 
         # Keyboard only: every control on the sign-in screen is reachable and shows focus.
         ctx = browser.new_context(viewport={'width': 390, 'height': 800})
@@ -3959,7 +3975,15 @@ def run():
     print(json.dumps(report, indent=1, ensure_ascii=False))
 
 
-run()
+while True:
+    before = len(CRASHED)
+    try:
+        run()
+        break
+    except Exception:
+        if len(CRASHED) == before or len(CRASHED) > 6 or CRASHED.count(CRASHED[-1]) >= 3:
+            raise
+        print(f'L20 goes on in a new browser after the crash; {len(DONE)} checked so far.', flush=True)
 
 if __name__ == '__main__' and os.environ.get('L20_CI'):
     failing = [r for r in json.load(open(os.path.join(OUT, 'report.json'))) if 'state' in r]

@@ -3,6 +3,7 @@
  * The JSON lives in /registers at the repo root; this package types it, joins it and is where
  * the universal rules are tested.
  */
+import { isCulturePart, type CulturePart } from './culture-art';
 import names from '../../../registers/names.v1.json';
 import catalog from '../../../registers/catalog.v1.json';
 import addresses from '../../../registers/addresses.v1.json';
@@ -280,23 +281,25 @@ export function crisisCurrent(country: string, on: Date): boolean {
 /** Profile and cover photos (L26): sizes, who sees them, what never happens to them and the checks before anyone else sees one. */
 export { photos };
 
+/** Nothing beside the register's parts but a culture pattern (avatars.v1.json culture). */
+const ofRegister = (o: Record<string, unknown>, keys: readonly string[]) => Object.keys(o).every((k) => keys.includes(k) || k === 'culture') && (o.culture === undefined || isCulturePart(o.culture));
 /** YuhShi avatar parts (L26): every part free, drawn on the phone. */
 export { avatars };
-export type AvatarParts = { [K in keyof typeof avatars.parts]: (typeof avatars.parts)[K]['options'][number] };
+export type AvatarParts = { [K in keyof typeof avatars.parts]: (typeof avatars.parts)[K]['options'][number] } & { culture?: CulturePart };
 /** True when every avatar part is one of the register's options; the app and the server use the same check. */
 export function isAvatarSpec(v: unknown): v is AvatarParts {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const o = v as Record<string, unknown>;
   const keys = Object.keys(avatars.parts) as (keyof typeof avatars.parts)[];
-  return Object.keys(o).length === keys.length && keys.every((k) => (avatars.parts[k].options as readonly string[]).includes(o[k] as string));
+  return ofRegister(o, keys) && keys.every((k) => (avatars.parts[k].options as readonly string[]).includes(o[k] as string));
 }
-export type CoverParts = { [K in keyof typeof avatars.cover.parts]: (typeof avatars.cover.parts)[K]['options'][number] };
+export type CoverParts = { [K in keyof typeof avatars.cover.parts]: (typeof avatars.cover.parts)[K]['options'][number] } & { culture?: CulturePart };
 /** True when every YuhShi cover part is one of the register's options. */
 export function isCoverSpec(v: unknown): v is CoverParts {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const o = v as Record<string, unknown>;
   const keys = Object.keys(avatars.cover.parts) as (keyof typeof avatars.cover.parts)[];
-  return Object.keys(o).length === keys.length && keys.every((k) => (avatars.cover.parts[k].options as readonly string[]).includes(o[k] as string));
+  return ofRegister(o, keys) && keys.every((k) => (avatars.cover.parts[k].options as readonly string[]).includes(o[k] as string));
 }
 
 // Cases from outside the in-app reports (YuhSafe, G6, L14, L19): mail, copyright, trademark, brand and username review.

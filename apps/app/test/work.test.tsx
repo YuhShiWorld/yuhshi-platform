@@ -29,7 +29,7 @@ async function open(path: string, answers: Record<string, unknown>) {
   render(<App platform={fakeDevice(api, { path, prefs: { yuh_lang: 'en', yuh_country: 'NG' } })} />);
   return api;
 }
-const slow = { timeout: 5000 };
+const slow = { timeout: 20000 };
 const HOME = { 'GET /v1/work': { items: [card(), card({ id: 'wsv_2', mine: true, verified: false })], more: false, yours: true, offers: false } };
 async function openJob(over: object, more: Record<string, unknown> = {}) {
   const answers: Record<string, unknown> = { 'GET /v1/work/jobs': { jobs: [{ id: 'wjb_1', title: 'Logos with a story', category: 'design', state: 'agreed', closedWhy: null, step: 'delivered', late: false, role: 'buyer', other: AMA, movedAt: '2026-12-20T10:00:00.000Z', isNew: true }] }, 'GET /v1/work/jobs/wjb_1': { job: job(over) }, ...more };

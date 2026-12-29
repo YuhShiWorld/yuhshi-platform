@@ -14,6 +14,7 @@ import { Padded, Page } from '../components/Chrome';
 import { GiftStill } from '../components/GiftsSheet';
 import { useShopWords } from '../components/ShopWords';
 import { useApp } from '../context';
+import { useCultureGifts } from '../culture-art';
 import { albumSide, albumTaken, circleProblem, nameOf, reasonWords, wordsMax, type AlbumGift, type AlbumThanks } from '../gift-circles';
 import { isolate } from '../text-breaks';
 import { useTaken } from '../use-taken';
@@ -23,6 +24,7 @@ import { needWords } from '../needs';
 type Side = 'gifts' | 'thanks';
 const TOGETHER = '+';
 export function GiftAlbum() {
+  useCultureGifts();
   const { w, session, lite } = useApp();
   const [side, setSide] = useState<Side>(useTaken(albumSide, albumTaken));
   const [gifts, setGifts] = useState<{ rows: AlbumGift[]; more: boolean } | null>(null);

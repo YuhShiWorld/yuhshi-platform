@@ -2338,7 +2338,12 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE INDEX exhibition_works_piece ON exhibition_works (piece_id);
       CREATE TABLE exhibition_steps (n bigserial PRIMARY KEY, exhibition_id text NOT NULL, did text NOT NULL, reason text, note text, by_id text REFERENCES users (id), at timestamptz NOT NULL);
     `,
+  },  {
+    id: 'm_016_culture_art',
+    // Culture gifts and patterns beside lenses and stamps (registers/lenses.v1.json culture.kinds): a pattern's drawn line.
+    sql: `ALTER TABLE culture_lenses ADD COLUMN pattern text;`,
   },
+
   ...noticeMigrations,
 ];
 

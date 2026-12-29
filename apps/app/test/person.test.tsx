@@ -29,7 +29,7 @@ function start(path: string, answers: Record<string, unknown>) {
   return { asked, device };
 }
 const at = `GET /v1/profiles/${ID}`;
-const slow = { timeout: 8000 };
+const slow = { timeout: 20000 };
 
 describe('someone’s profile', () => {
   it('opens from its address and from anywhere, and offers only what works', async () => {

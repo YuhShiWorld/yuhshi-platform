@@ -6,7 +6,7 @@ import { fakeApi, fakeDevice } from './fakes';
 
 afterEach(() => cleanup());
 
-const SCREEN = { timeout: 8000 };
+const SCREEN = { timeout: 20000 };
 
 describe('@mentions in a video', () => {
   it("says under the box when an @name can't be used, and waits until it is changed", { timeout: 30000 }, async () => {

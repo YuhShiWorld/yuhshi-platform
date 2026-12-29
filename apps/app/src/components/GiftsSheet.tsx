@@ -2,20 +2,33 @@ import { Image, Platform, Pressable, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
 import { countryPack, formatMoney } from '@yuhshi/registers';
 import type { WordKey, Words } from '@yuhshi/i18n';
-import { giftsByCollection, giving as GIVING, type Gift } from '@yuhshi/registers/gifts';
+import { isCultureId, type CultureGift } from '@yuhshi/registers/culture-art';
+import { cultureGiftOf, giftsByCollection, giving as GIVING, type Gift } from '@yuhshi/registers/gifts';
 import { parts, radius, space } from '@yuhshi/tokens';
-import { Banner, Button, Text, useTheme } from '@yuhshi/ui';
-import { useEffect, useRef, useState } from 'react';
+import { Banner, Button, Choice, Icon, Text, useTheme } from '@yuhshi/ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../context';
 import { isolate } from '../text-breaks';
 import { giftStills } from '../gift-art';
 import { buy } from '../pay';
+import { lensArtUri } from '../create/lens-uri';
+import { useCultureGifts, usePlaceOf } from '../culture-art';
+import { AboutCulture } from './AboutCulture';
 
 const STILL = 64;
 
+/** A culture gift's picture comes from YuhShi's server; a plain gift stands there when it can't be had (taken down, no connection). */
+function CultureStill({ id, size }: { id: string; size: number }) {
+  const { colors } = useTheme();
+  const [gone, setGone] = useState(false);
+  if (gone) return <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}><Icon name="rail-gift" size={size / 2} color={colors.text.secondary} /></View>;
+  return <Image source={{ uri: lensArtUri(id) }} resizeMode="contain" onError={() => setGone(true)} style={{ width: size, height: size }} accessibilityIgnoresInvertColors />;
+}
+
 /** A gift's still picture: the Lite still in Lite mode, light or dark with the theme (L25: lists show stills only). */
-export function GiftStill({ id, lite }: { id: string; lite: boolean }) {
+export function GiftStill({ id, lite, size = STILL }: { id: string; lite: boolean; /** Larger for a culture gift, which has one still and no moment. */ size?: number }) {
   const { scheme } = useTheme();
+  if (isCultureId(id)) return <CultureStill key={id} id={id} size={size} />;
   const art = giftStills[id];
   if (!art) return <View style={{ width: STILL, height: STILL }} />;
   const source = lite ? (scheme === 'dark' ? art.liteDark : art.liteLight) : scheme === 'dark' ? art.dark : art.light;
@@ -44,34 +57,35 @@ export function GiftsSheetBody({ creator, picked, onPick }: { creator: string; p
 }
 
 /** What a gift means, in the reader's language. */
-export const giftMeaning = (w: Words, g: Gift): string => w.t(`gifts.m.${g.id}` as WordKey);
+export const giftMeaning = (w: Words, g: Gift): string => (isCultureId(g.id) ? g.meaning.en : w.t(`gifts.m.${g.id}` as WordKey));
 
 /** Every gift, by collection. `under`: a line under each name (its price in the Gift Shop); `sold`: only those for sale. */
 export function GiftGrid({ picked, onPick, under, sold }: { picked: Gift | null; onPick: (g: Gift) => void; under?: (g: Gift) => string | null; sold?: boolean }) {
   const { w, lite } = useApp();
   const { colors } = useTheme();
   const meaning = (g: Gift) => giftMeaning(w, g);
+  const tile = (g: Gift) => (
+    <Pressable
+      key={g.id}
+      accessibilityRole="button"
+      accessibilityLabel={[g.name, under?.(g), meaning(g)].filter(Boolean).join('. ')}
+      accessibilityState={{ selected: picked?.id === g.id }}
+      onPress={() => onPick(g)}
+      testID={`gift-${g.id}`}
+      style={({ pressed }) => ({ width: STILL + space.lg, alignItems: 'center', gap: space.xxs, paddingVertical: space.xs, borderRadius: radius.lg, opacity: pressed ? 0.7 : 1, borderWidth: parts.focus.width, borderColor: picked?.id === g.id ? colors.brand.text : 'transparent' })}
+    >
+      <GiftStill id={g.id} lite={lite} />
+      <Text variant="meta.footnote" style={{ textAlign: 'center' }}>{isolate(g.name)}</Text>
+      {under?.(g) ? <Text variant="meta.footnote" tone="secondary" style={{ textAlign: 'center' }}>{under(g)}</Text> : null}
+    </Pressable>
+  );
   return (
     <>
       {giftsByCollection().filter((c) => !sold || c.id !== 'free').map((c) => (
         <View key={c.id} style={{ gap: space.sm }} testID={`gifts-${c.id}`}>
           <Text variant="heading.section" accessibilityRole="header">{c.name}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm }}>
-            {c.gifts.map((g) => (
-              <Pressable
-                key={g.id}
-                accessibilityRole="button"
-                accessibilityLabel={[g.name, under?.(g), meaning(g)].filter(Boolean).join('. ')}
-                accessibilityState={{ selected: picked?.id === g.id }}
-                onPress={() => onPick(g)}
-                testID={`gift-${g.id}`}
-                style={({ pressed }) => ({ width: STILL + space.lg, alignItems: 'center', gap: space.xxs, paddingVertical: space.xs, borderRadius: radius.lg, opacity: pressed ? 0.7 : 1, borderWidth: parts.focus.width, borderColor: picked?.id === g.id ? colors.brand.text : 'transparent' })}
-              >
-                <GiftStill id={g.id} lite={lite} />
-                <Text variant="meta.footnote" numberOfLines={2} style={{ textAlign: 'center' }}>{g.name}</Text>
-                {under?.(g) ? <Text variant="meta.footnote" tone="secondary" style={{ textAlign: 'center' }}>{under(g)}</Text> : null}
-              </Pressable>
-            ))}
+            {c.gifts.map(tile)}
           </View>
           {/* What the chosen gift means, right under its row. */}
           {picked && picked.collection === c.id ? (
@@ -82,7 +96,31 @@ export function GiftGrid({ picked, onPick, under, sold }: { picked: Gift | null;
           ) : null}
         </View>
       ))}
+      <CultureGifts picked={picked} tile={tile} />
     </>
+  );
+}
+
+/** Where a culture gift is from, what it means and who drew it. */
+export function AboutGift({ gift: g }: { gift: CultureGift }) {
+  const { w } = useApp();
+  return <AboutCulture key={g.id} id={g.id} lines={[`${g.name} · ${g.origin}`, g.meaning, w.t('lens.by', { artist: isolate(g.artist) })]} />;
+}
+
+/** Gifts drawn with people of a culture, one place at a time. Nothing shows while there are none. */
+function CultureGifts({ picked, tile }: { picked: Gift | null; tile: (g: Gift) => ReactNode }) {
+  const { w } = useApp();
+  const all = useCultureGifts();
+  const { place, choose, options, shown } = usePlaceOf(all, picked?.id);
+  const chosen = shown.find((c) => c.id === picked?.id);
+  if (!all.length) return null;
+  return (
+    <View style={{ gap: space.sm }} testID="gifts-culture">
+      <Text variant="heading.section" accessibilityRole="header">{w.t('gifts.culture')}</Text>
+      <Choice flush layout="menu" label={w.t('cultureArt.place')} options={options} value={place} onChange={choose} testID="gifts-culture-place" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space.sm }}>{shown.map((c) => tile(cultureGiftOf(c)))}</View>
+      {chosen ? <AboutGift gift={chosen} /> : null}
+    </View>
   );
 }
 

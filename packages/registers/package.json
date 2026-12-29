@@ -29,6 +29,7 @@
     "./speak": "./src/speak.ts",
     "./calendars": "./src/calendars.ts",
     "./checks": "./src/checks.ts",
+    "./culture-art": "./src/culture-art.ts",
     "./day-grid": "./src/day-grid.ts",
     "./form-checks": "./src/form-checks.ts",
     "./maintenance": "./src/maintenance.ts",
