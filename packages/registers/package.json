@@ -83,6 +83,7 @@
     "./name-words": "./src/name-words.ts",
     "./rights": "./src/rights.ts",
     "./pub": "./src/pub.ts",
+    "./live-elsewhere": "./src/live-elsewhere.ts",
     "./link-previews": "./src/link-previews.ts",
     "./all-places": "./src/all-places.ts",
     "./billing": "./src/billing.ts",

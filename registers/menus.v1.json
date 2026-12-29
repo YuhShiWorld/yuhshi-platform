@@ -899,6 +899,12 @@
    "note": "Who can see a portfolio, from only you to everyone (portfolios, 2026-12-25)"
   },
   {
+   "id": "outside-shape",
+   "where": "app: components/LiveElsewhere.tsx",
+   "reason": "pairs",
+   "note": "Wide or tall picture for a place a live also goes to (also live on, 2026-12-29)"
+  },
+  {
    "id": "tutor-tab",
    "where": "app: screens/Tutoring.tsx",
    "reason": "steps",

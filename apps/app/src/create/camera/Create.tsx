@@ -25,6 +25,7 @@ import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../..
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { LivePlace } from '../../components/LivePlace';
+import { chosenCount, LiveElsewhereRow, NOTHING, type Chosen } from '../../components/LiveElsewhere';
 import { ImportantLive } from '../../components/ImportantLive';
 import { GROUP_MAX_CHOSEN, roomEndWords, type RoomView } from '../../calls/GroupStage';
 import { holdGroup, sayLeftOut } from '../../calls/held';
@@ -1275,6 +1276,8 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
   }, [way, offline, session]);
   const [important, setImportant] = useState(false);
   const [place, setPlace] = useState<string | null>(null);
+  // Also live on: never ticked beforehand, chosen for each live.
+  const [outside, setOutside] = useState<Chosen>(NOTHING);
   const goLive = async () => {
     if (!pubMe) return;
     if (pubMe.live) return watchPub(pubMe.live);
@@ -1283,7 +1286,11 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
     setStarting(true);
     const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay, important: important && audience !== 'private', place });
     setStarting(false);
-    if (r.ok) watchPub(r.data.pub.id);
+    if (r.ok) {
+      // Every place says for itself, on the live's own sheet, whether it took it.
+      if (audience === 'public' && chosenCount(outside)) void session.api.post(`/v1/pub/${r.data.pub.id}/outside`, outside);
+      watchPub(r.data.pub.id);
+    }
     else setLocked(r.kind === 'offline' ? w.t('create.live.offline') : (r.message ?? w.t('pub.chatFailed')));
   };
   // YuhHop (owner, 2026-12-10): its honest state, its choices and finding someone all stay inside this box; the
@@ -1432,6 +1439,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
             testID="create-live-audience"
           />
           <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
+          {pubMe?.plan === 'ok' && audience === 'public' ? <LiveElsewhereRow value={outside} onChange={setOutside} /> : null}
           {pubMe?.plan === 'ok' ? <Check label={w.t('pub.replay')} hint={w.t('pub.replayHint')} checked={replay} onChange={setReplay} testID="create-live-replay" flush /> : null}
           {pubMe?.plan === 'ok' ? <LivePlace value={place} onChange={setPlace} /> : null}
           {pubMe?.plan === 'ok' && audience !== 'private' ? <ImportantLive value={important} onChange={setImportant} /> : null}

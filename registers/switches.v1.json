@@ -417,7 +417,8 @@
    "on": true,
    "screens": [],
    "stops": [
-    "POST /v1/pub"
+    "POST /v1/pub",
+    "POST /v1/pub/:id/outside"
    ],
    "kinds": [
     "hours"

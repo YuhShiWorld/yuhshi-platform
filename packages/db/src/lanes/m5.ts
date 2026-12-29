@@ -1703,4 +1703,49 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // Also live on (registers/live-elsewhere.v1.json): a YuhPub that also goes out on the host's accounts elsewhere.
+    id: 'm5_036_live_elsewhere',
+    sql: `
+      -- One place one YuhPub goes out to. 'sealed' is the address with its key, only while it is live.
+      CREATE TABLE pub_outside (
+        id          text        PRIMARY KEY,
+        stream_id   text        NOT NULL REFERENCES pub_streams (id) ON DELETE CASCADE,
+        user_id     text        NOT NULL REFERENCES users (id),
+        place       text        NOT NULL,
+        name        text        NOT NULL,
+        shape       text        NOT NULL CHECK (shape IN ('tall', 'wide')),
+        state       text        NOT NULL DEFAULT 'starting' CHECK (state IN ('starting', 'live', 'ended', 'failed')),
+        sealed      text,
+        host        text,
+        remote_id   text,
+        link        text,
+        egress_id   text,
+        problem     text,
+        closing_at  timestamptz,
+        checked_at  timestamptz,
+        created_at  timestamptz NOT NULL,
+        live_at     timestamptz,
+        ended_at    timestamptz
+      );
+      CREATE INDEX pub_outside_stream ON pub_outside (stream_id);
+      CREATE UNIQUE INDEX pub_outside_once ON pub_outside (stream_id, place) WHERE ended_at IS NULL AND place IN ('youtube', 'facebook');
+      CREATE INDEX pub_outside_user ON pub_outside (user_id, created_at DESC);
+      CREATE INDEX pub_outside_open ON pub_outside (created_at) WHERE ended_at IS NULL;
+      -- Stream addresses someone kept for next time; the key is sealed and never shown again.
+      CREATE TABLE pub_outside_saved (
+        id          text        PRIMARY KEY,
+        user_id     text        NOT NULL REFERENCES users (id),
+        kind        text        NOT NULL,
+        name        text        NOT NULL,
+        shape       text        NOT NULL CHECK (shape IN ('tall', 'wide')),
+        host        text        NOT NULL,
+        sealed      text        NOT NULL,
+        created_at  timestamptz NOT NULL
+      );
+      CREATE INDEX pub_outside_saved_user ON pub_outside_saved (user_id);
+      -- Someone on screen who said yes to being seen and heard outside too, for this live alone.
+      ALTER TABLE pub_people ADD COLUMN outside_ok boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];
