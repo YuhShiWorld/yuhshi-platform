@@ -1,0 +1,9 @@
+{
+ "id": "speak",
+ "version": 1,
+ "rule": "Speak instead of type (section 2 of the status list): every box for ordinary words and every writing bar has one microphone. Speech becomes words on the device itself; the sound goes nowhere and is not kept. The words come into the box, where the person reads and changes them; nothing is sent by itself. Where a device can't do this there is no microphone. Never on passwords, codes, numbers, emails, usernames or links, and never while a call has the microphone.",
+ "quietSeconds": 8,
+ "waitsFor": [
+  "the phone apps' own speech recognition, with their device builds; until then the microphone of the phone's own keyboard"
+ ]
+}

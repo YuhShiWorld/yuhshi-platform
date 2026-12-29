@@ -19,6 +19,7 @@ import type { Navigate } from './Shell';
 
 import { watchPub, type PubLive } from '../calls/pub';
 import { MeetSomeoneNow } from '../calls/MeetNow';
+import { needOnline } from '../needs';
 
 export type KeptPerson = { userId: string; displayName: string | null; username: string | null; country?: string | null };
 
@@ -91,11 +92,11 @@ export function KeepUps({ nav }: { nav: Navigate }) {
             <Text variant="body.secondary" tone="secondary" testID="keepups-none">{w.t('video.keepingNone')}</Text>
           ) : (
             <>
-              <Button
+              <Button needs={[needOnline(w, offline ? 'offline' : 'online')]}
                 fullWidth
                 icon="video"
                 label={w.t('keepups.watch')}
-                disabled={offline}
+               
                 onPress={() => {
                   requestWatch({ kind: 'keep-up' });
                   nav.switchTo('discover');
@@ -106,12 +107,12 @@ export function KeepUps({ nav }: { nav: Navigate }) {
                 <View key={c.userId} style={{ gap: space.xs }} testID={`keeping-${c.userId}`}>
                   <PersonName displayName={c.displayName} username={c.username} fallback={w.t('video.someone')} />
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-                    <Button
+                    <Button needs={[needOnline(w, offline ? 'offline' : 'online')]}
                       size="sm"
                       variant="secondary"
                       icon="video"
                       label={w.t('keepups.yarns', { name: nameOf(c) })}
-                      disabled={offline}
+                     
                       onPress={() => {
                         openYarns({ from: c.userId });
                         nav.switchTo('discover');

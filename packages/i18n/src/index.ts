@@ -96,7 +96,11 @@ export interface Words {
   country(code: string): string;
 }
 
-export function words(lang: string): Words {
+/**
+ * `calendar` is the other calendar shown in brackets after a whole date (registers/calendars.v1.json), by the name `Intl`
+ * knows it by; null for the usual date alone.
+ */
+export function words(lang: string, calendar: string | null = null): Words {
   const code = PACKS[lang] ? lang : SOURCE_LANGUAGE;
   const pack = PACKS[code]!;
   const plurals = new Intl.PluralRules(code);
@@ -108,6 +112,17 @@ export function words(lang: string): Words {
     }
   })();
   const t = (key: WordKey, vars?: Vars) => fill(pack[key] ?? en[key], vars, code);
+  // The same day in the person's other calendar. Only for whole dates written out; a device that doesn't know the calendar
+  // shows the usual date alone rather than a wrong one.
+  const beside = (d: Date, opts: Intl.DateTimeFormatOptions): string => {
+    if (!calendar || !(opts.dateStyle ? opts.dateStyle === 'long' || opts.dateStyle === 'full' : opts.month === 'long' && opts.day)) return '';
+    try {
+      const f = new Intl.DateTimeFormat(code, { calendar, day: 'numeric', month: 'long', year: 'numeric', ...(opts.timeZone ? { timeZone: opts.timeZone } : {}) });
+      return f.resolvedOptions().calendar === calendar ? ` (${f.format(d)})` : '';
+    } catch {
+      return '';
+    }
+  };
   const number = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(code, opts).format(n);
   return {
     lang: code,
@@ -120,7 +135,8 @@ export function words(lang: string): Words {
     },
     number,
     date(d, opts = { dateStyle: 'medium' }) {
-      return new Intl.DateTimeFormat(code, opts).format(typeof d === 'string' ? new Date(d) : d);
+      const at = typeof d === 'string' ? new Date(d) : d;
+      return new Intl.DateTimeFormat(code, opts).format(at) + beside(at, opts);
     },
     ago(at, now = new Date()) {
       const then = typeof at === 'string' ? new Date(at) : at;
@@ -145,7 +161,8 @@ export function words(lang: string): Words {
       return { short: day, spoken: new Intl.DateTimeFormat(code, { dateStyle: 'long' }).format(then) };
     },
     when(at) {
-      return new Intl.DateTimeFormat(code, { dateStyle: 'medium', timeStyle: 'short' }).format(typeof at === 'string' ? new Date(at) : at);
+      const d = typeof at === 'string' ? new Date(at) : at;
+      return new Intl.DateTimeFormat(code, { dateStyle: 'medium', timeStyle: 'short' }).format(d) + beside(d, { dateStyle: 'long' });
     },
     size(bytes) {
       if (bytes < 1024) return t('size.bytes', { n: bytes });

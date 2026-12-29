@@ -2,6 +2,7 @@
  * Delete my account and Download my data (registers/leave.v1.json; owner approved, 2026-12-23; build session M1):
  * plainly what goes, what stays and for how long, a copy first for those who want one, and thirty days to change one's mind.
  */
+import { needTick } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -119,7 +120,7 @@ export function Leave({ nav }: { nav: Navigate }) {
           </Section>
           <Padded>
             {problem ? <Banner icon="text" tone="warning" message={problem} testID="leave-problem" /> : null}
-            <Button variant="destructive" label={w.t('leave.go')} onPress={() => void go()} disabled={!sure} loading={busy} testID="leave-go" />
+            <Button variant="destructive" label={w.t('leave.go')} onPress={() => void go()} needs={[needTick(w, sure, { label: w.t('leave.sure', { days }), field: 'leave-sure' })]} loading={busy} testID="leave-go" />
           </Padded>
         </>
       )}

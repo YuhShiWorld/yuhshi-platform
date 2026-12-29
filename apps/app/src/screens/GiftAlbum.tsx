@@ -2,6 +2,7 @@
  * The album of thanks (registers/gift-circles.v1.json): the gifts someone was given, by country, with their thank-you, and
  * the thank-yous they were written. Private, with no amounts and no totals.
  */
+import { needWords } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -172,7 +173,7 @@ function Say({ gift, to, onClose, onSaid }: { gift: AlbumGift; to: string; onClo
     setProblem(circleProblem(w, r));
   };
   return (
-    <AppSheet closesWithKeyboard={false} open title={w.t('album.sayThanks')} onClose={onClose} footer={<Button fullWidth icon="send" label={w.t('album.send')} disabled={!words.trim()} loading={busy} onPress={() => void send()} testID="album-send" />} testID="album-say-sheet">
+    <AppSheet closesWithKeyboard={false} open title={w.t('album.sayThanks')} onClose={onClose} footer={<Button fullWidth icon="send" label={w.t('album.send')} needs={[needWords(w, words, { label: w.t('album.words'), field: 'album-words' })]} loading={busy} onPress={() => void send()} testID="album-send" />} testID="album-say-sheet">
       <View style={{ gap: space.md }}>
         <Text variant="body.secondary" tone="secondary">{to}</Text>
         <TextField label={w.t('album.words')} hint={w.t(gift.from.length > 1 ? 'album.wordsAll' : 'album.wordsOne')} value={words} onChangeText={(t) => { setWords(t); setProblem(null); }} multiline counter maxLength={wordsMax} error={problem ?? undefined} testID="album-words" />

@@ -1,4 +1,5 @@
 /** What someone teaches one-to-one, and when they are free each week, in their own time zone (registers/tutoring.v1.json). */
+import { needChoice, needOnline, needWords } from '../needs';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -68,7 +69,7 @@ function OfferForm({ nav, was }: { nav: Navigate; was: OfferView | null }) {
   };
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
   return (
-    <Page testID="screen-learn.tutor-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="teach-problem" /> : null}<Button fullWidth label={w.t('learn.save')} disabled={title.trim().length < T.words.titleMin || !subject || !speaks.length} loading={busy} onPress={() => void save()} testID="teach-save" /></>}>
+    <Page testID="screen-learn.tutor-edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="teach-problem" /> : null}<Button fullWidth label={w.t('learn.save')} needs={[needWords(w, title, { label: w.t('tutor.field.title'), field: 'teach-title' }, T.words.titleMin), needChoice(w, subject, { label: w.t('learn.subject'), field: 'teach-subject' }), needChoice(w, speaks.length, { label: w.t('tutor.speaks'), field: 'teach-speaks-1' })]} loading={busy} onPress={() => void save()} testID="teach-save" /></>}>
       <Padded>
         <View style={{ gap: space.md }}>
           {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="teach-age" /> : null}
@@ -160,7 +161,7 @@ export function TutorWeek({ nav }: { nav: Navigate }) {
       </Page>
     );
   return (
-    <Page testID="screen-learn.tutor-week" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem} testID="week-problem" /> : null}<Button fullWidth label={w.t('learn.save')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void save()} testID="week-save" /></>}>
+    <Page testID="screen-learn.tutor-week" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem} testID="week-problem" /> : null}<Button fullWidth label={w.t('learn.save')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void save()} testID="week-save" /></>}>
       <Padded>
         <View style={{ gap: space.md }}>
           <Text variant="body.primary">{w.t('tutor.weekLead')}</Text>

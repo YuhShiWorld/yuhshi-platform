@@ -17,6 +17,7 @@ import { kindWords } from '../work';
 import { Many } from './AdEdit';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { needOnline } from '../needs';
 
 const P = R.project;
 type Fields = { title: string; brief: string; lang: string; category: string; languages: string[]; people: string; budget: string; wanted: string; openDays: number };
@@ -121,11 +122,11 @@ export function TalentEdit({ nav }: { nav: Navigate }) {
           </View>
           {problem && !known.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} {...(problem.age ? { action: { label: w.t('market.checkAge'), onPress: () => nav.open('settings.age-check') } } : {})} testID="project-problem" /> : saved ? <Banner tone="success" icon="check" message={w.t('camp.saved')} testID="project-saved" /> : null}
           <View style={{ gap: space.sm }}>
-            {state === 'team' ? null : <Button fullWidth icon="send" label={w.t('ins.send')} loading={busy === 'send'} disabled={offline} onPress={() => run('send', async () => {
+            {state === 'team' ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth icon="send" label={w.t('ins.send')} loading={busy === 'send'} onPress={() => run('send', async () => {
               const x = await save();
               if (x) took(await session.api.post<{ project: TeamProject }>(`/v1/talent/projects/${x.id}/send`, {}));
             })} testID="project-send" />}
-            <Button fullWidth variant="secondary" label={w.t(state === 'team' ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} disabled={offline} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="project-save" />
+            <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t(state === 'team' ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="project-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('talent.never')}</Text>
           </View>
           {p ? <Row icon="delete" danger action title={w.t('talent.delete')} onPress={() => setSure(true)} testID="project-delete" /> : null}

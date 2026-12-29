@@ -1,4 +1,5 @@
 /** Your shop's words and whether it is on yuhshi.com. A person reads the words before anyone sees them; the shop itself is always there. */
+import { needChange, needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { shops as R, type ShopDraft } from '@yuhshi/registers/shops';
@@ -6,7 +7,7 @@ import { space } from '@yuhshi/tokens';
 import { Banner, Button, Card, Check, EmptyState, Skeleton, Text, TextField } from '@yuhshi/ui';
 import type { WordKey } from '@yuhshi/i18n';
 import { Padded, Page } from '../components/Chrome';
-import { LinkWords } from '../components/MarketLink';
+import { CopyLink } from '../components/CopySecret';
 import { useApp } from '../context';
 import { openShop, type MyShop } from '../shop';
 import type { Navigate } from './Shell';
@@ -77,7 +78,7 @@ export function ShopEdit({ nav }: { nav: Navigate }) {
           <TextField label={w.t('shop.lineLabel')} hint={w.t('shop.lineHint')} value={f.line} onChangeText={(line) => set({ line })} maxLength={R.words.lineMax} counter {...err('line')} testID="shop-edit-line" />
           <TextField label={w.t('shop.aboutLabel')} hint={w.t('shop.aboutHint')} value={f.about} onChangeText={(about) => set({ about })} multiline maxLength={R.words.aboutMax} counter {...err('about')} testID="shop-edit-about" />
           <View style={{ gap: space.sm }}>
-            <Button fullWidth label={w.t('shop.send')} loading={busy} disabled={!changed || !f.name.trim() || snap.connection === 'offline'} onPress={() => void send()} testID="shop-send" />
+            <Button fullWidth label={w.t('shop.send')} loading={busy} needs={[needChange(w, changed), needWords(w, f.name, { label: w.t('shop.name'), field: 'shop-edit-name' }), needOnline(w, snap.connection)]} onPress={() => void send()} testID="shop-send" />
             {me ? <Button fullWidth variant="secondary" icon="market" label={w.t('shop.seeYours')} onPress={() => openShop(nav, me)} testID="shop-see-mine" /> : null}
           </View>
           {s?.shown ? (
@@ -85,7 +86,7 @@ export function ShopEdit({ nav }: { nav: Navigate }) {
               <View style={{ gap: space.sm }}>
                 <Check flush label={w.t('learn.public')} hint={w.t('shop.siteHint')} checked={s.onSite} onChange={(on) => void site(on)} testID="shop-site-check" />
                 {/* Breaks only after a slash (rule 13). */}
-                {s.link ? <Text variant="meta.footnote" tone="secondary" selectable testID="shop-site-link"><LinkWords link={s.link} /></Text> : null}
+                {s.link ? <CopyLink link={s.link} linkID="shop-site-link" testID="shop-site-copy" /> : null}
               </View>
             </Card>
           ) : null}

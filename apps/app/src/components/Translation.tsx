@@ -1,3 +1,4 @@
+import { need, needChoice } from '../needs';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -96,7 +97,7 @@ export function TranslationSheet({ open, onClose, textKind, textId, from, to, or
                 <TextField label={w.t('translation.better')} value={better} onChangeText={setBetter} multiline maxLength={T.betterWordingMax} testID="translation-better" />
               </View>
             ) : null}
-            <Button label={w.t('translation.send')} disabled={!stars} onPress={send} testID="translation-send" />
+            <Button label={w.t('translation.send')} needs={[need(!!stars, w.t('need.stars'))]} onPress={send} testID="translation-send" />
           </View>
         )}
         {/* Tap a word: its meaning, a culture note and Save to My phrases (RATING improvements 4, 10, 13). */}

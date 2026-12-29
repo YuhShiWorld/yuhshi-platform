@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { letter as L } from '@yuhshi/registers/letter';
 import { call } from '../lib/api';
+import { Go } from './Go';
 
 /**
  * YuhLetter's desk (registers/letter.v1.json; build session M1): an issue makes itself from the approved YuhBlog posts
@@ -114,7 +115,7 @@ function IssueCard({ i, act }: { i: Issue; act: (path: string, body: object, sai
           </div>
           <div className="row">
             {i.mayApprove ? <button type="button" className="button primary" disabled={busy} onClick={() => void step({ step: 'approve' }, 'Approved. It now goes out by itself.')}>Approve</button> : null}
-            <button type="button" className="button secondary" disabled={busy || !why.trim()} onClick={() => void step({ step: 'return', note: why }, 'Sent back.')}>Send back</button>
+            <Go look="secondary" busy={busy} needs={[[!!why.trim(), 'Write what needs changing first.', `${id}-why`]]} onClick={() => void step({ step: 'return', note: why }, 'Sent back.')}>Send back</Go>
           </div>
         </>
       ) : null}

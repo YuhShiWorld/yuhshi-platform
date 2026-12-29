@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { darkTheme, lightTheme, parts } from '@yuhshi/tokens';
 import { fontFor, fontStyles } from '@yuhshi/fonts';
 import { siteLanguages } from '@yuhshi/registers';
+import { FormChecks } from '../../components/FormChecks';
 import { LanguageBar } from '../../components/LanguageBar';
 import languages from '../../../../registers/languages.v1.json';
 import { DayBanner } from '../../components/DayBanner';
@@ -66,6 +67,7 @@ export default async function LangLayout({ children, params }: { children: React
         ))}
         <DayBanner lang={lang} />
         {children}
+        <FormChecks />
         {OFFERED.length > 1 ? <LanguageBar lang={lang} languages={OFFERED} close="Close" /> : null}
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculationRules }} />
       </body>

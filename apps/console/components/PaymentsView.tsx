@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { formatMoney } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { breakable } from './CasesView';
+import { CopyIcon } from './CopyIcon';
 
 /**
  * Payments a person has to look at (registers/billing.v1.json orders, refunds): give the money back, or say it already is
@@ -107,9 +108,8 @@ function PaymentCard({ item: i, onChange, announce }: { item: Item; onChange: (d
       </div>
       {i.partnerRef ? (
         <div className="row">
-          <button type="button" className="button secondary" onClick={() => void navigator.clipboard.writeText(ref.join(':') || i.partnerRef!).then(() => announce('Copied. Search for it in the partner’s own dashboard.'), () => setProblem(`It couldn’t be copied. It ends in ${end(i.partnerRef!)}.`))}>
-            {`Copy ${PARTNER[partner!] ?? 'the partner'}’s number`}
-          </button>
+          <span>{`${PARTNER[partner!] ?? 'The partner'}’s number ends in ${end(i.partnerRef)}`}</span>
+          <CopyIcon label={`Copy ${PARTNER[partner!] ?? 'the partner'}’s number`} value={ref.join(':') || i.partnerRef!} onCopied={() => announce('Copied. Search for it in the partner’s own dashboard.')} onCant={() => setProblem(`It couldn’t be copied. It ends in ${end(i.partnerRef!)}.`)} />
         </div>
       ) : null}
       <p className="message attention">{WHY[i.why]}</p>

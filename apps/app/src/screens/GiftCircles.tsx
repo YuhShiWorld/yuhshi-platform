@@ -2,6 +2,7 @@
  * Gift Circles (registers/gift-circles.v1.json): the circles someone is in or was asked to, and beginning one: which gift,
  * for whom, why, in how many parts, for how long, and who is asked. The person it is for never sees any of it before.
  */
+import { need, needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { giftCircles as R, giftsTogether, partsFor, type CircleReason } from '@yuhshi/registers/gift-circles';
@@ -103,7 +104,7 @@ function Begin({ gift: chosen, onClose, onMade }: { gift: string | null; onClose
       footer={
         step === 'who' ? undefined : (
           <View style={{ gap: space.sm }}>
-            {step === 'what' ? <Button fullWidth label={w.t('common.continue')} disabled={!ready} onPress={() => { setProblem(null); setStep('ask'); }} testID="circle-next" /> : <Button fullWidth label={w.t('circle.start')} disabled={!ask.length} loading={busy} onPress={() => void make()} testID="circle-start" />}
+            {step === 'what' ? <Button fullWidth label={w.t('common.continue')} needs={[need(!!gift, w.t('need.gift')), need(!!reason, w.t('need.occasion')), need(!!parts, w.t('need.parts'))]} onPress={() => { setProblem(null); setStep('ask'); }} testID="circle-next" /> : <Button fullWidth label={w.t('circle.start')} needs={[needChoice(w, ask.length)]} loading={busy} onPress={() => void make()} testID="circle-start" />}
             <Button fullWidth variant="ghost" label={w.t('common.back')} onPress={() => { setProblem(null); setStep(step === 'ask' ? 'what' : 'who'); }} testID="circle-back" />
           </View>
         )

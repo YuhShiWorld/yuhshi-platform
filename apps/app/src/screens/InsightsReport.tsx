@@ -1,4 +1,5 @@
 /** One kept report, a survey's results, and YuhInsights Trends (registers/insights.v1.json). */
+import { needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { countriesAlphabetical } from '@yuhshi/geo';
@@ -84,7 +85,7 @@ export function InsightsReport({ nav }: { nav: Navigate }) {
         ) : null}
       </Section>
       <ShareSheet open={sheet === 'share'} id={r.id} team={team} value={r.sharedWith ?? []} onClose={() => setSheet(null)} onSaved={(sharedWith) => setReport({ ...r, sharedWith })} />
-      <AppSheet open={sheet === 'name'} title={w.t('ins.rename')} onClose={() => setSheet(null)} testID="report-name-sheet" footer={<Button fullWidth label={w.t('biz.save')} disabled={!name.trim()} loading={busy === 'name'} onPress={() => void change('name', { name }).then((ok) => ok && setSheet(null))} testID="report-name-save" />}>
+      <AppSheet open={sheet === 'name'} title={w.t('ins.rename')} onClose={() => setSheet(null)} testID="report-name-sheet" footer={<Button fullWidth label={w.t('biz.save')} needs={[needWords(w, name, { label: w.t('ins.reportName'), field: 'report-name-field' })]} loading={busy === 'name'} onPress={() => void change('name', { name }).then((ok) => ok && setSheet(null))} testID="report-name-save" />}>
         <TextField label={w.t('ins.reportName')} value={name} onChangeText={setName} maxLength={R.reports.nameMax} {...(problem ? { error: problem } : {})} testID="report-name-field" />
       </AppSheet>
       <AppSheet open={sheet === 'delete'} title={w.t('ins.deleteReport')} onClose={() => setSheet(null)} testID="report-delete-sheet">

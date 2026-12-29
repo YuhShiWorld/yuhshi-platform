@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { call } from '../lib/api';
+import { Go } from './Go';
 
 /**
  * The rights registry desk (the copyright check; owner 2026-12-10, registers/rights.v1.json): songs people registered,
@@ -72,7 +73,7 @@ function SongCard({ s, onDecide }: { s: Song; onDecide: (id: string, approve: bo
       </div>
       <div className="row">
         <button type="button" className="button primary" onClick={() => onDecide(s.id, true, note)}>Approve</button>
-        <button type="button" className="button secondary" disabled={!note.trim()} onClick={() => onDecide(s.id, false, note)}>Refuse</button>
+        <Go look="secondary" needs={[[!!note.trim(), 'Write why first. The person reads it.', noteId]]} onClick={() => onDecide(s.id, false, note)}>Refuse</Go>
       </div>
     </li>
   );

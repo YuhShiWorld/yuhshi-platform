@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "what": "Other calendars beside the usual (Gregorian) date, never in its place (language system, owner, 2026-12-10, LOCKED). A person chooses one in Settings › Language and country; until then YuhShi shows the calendar their place uses in law or daily life beside the usual one. It only changes how dates read on this device: nothing is sent, and nobody is asked or told why someone chose one.",
+ "calendars": [
+  { "id": "ethiopic", "intl": "ethiopic", "places": ["ET"] },
+  { "id": "hebrew", "intl": "hebrew", "places": ["IL"] },
+  { "id": "hijri", "intl": "islamic-umalqura", "places": ["SA"], "canMove": true },
+  { "id": "persian", "intl": "persian", "places": ["AF", "IR"] },
+  { "id": "buddhist", "intl": "buddhist", "places": ["TH"] }
+ ],
+ "shownWith": "whole dates written with their month in words, and exact dates; never a short date in a list, a time, or a date typed in a form"
+}

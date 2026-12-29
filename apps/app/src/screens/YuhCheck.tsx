@@ -2,6 +2,7 @@
  * YuhCheck (registers/yuhcheck.v1.json; owner, 2026-12-24): what YuhShi checks, honestly on or not running yet; a link or
  * a file someone checks themselves; and their own things that are waiting or were stopped, each leading to its place.
  */
+import { needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -96,7 +97,7 @@ function CheckALink({ offline }: { offline: boolean }) {
         <KeyboardGroup>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
             <TextField label={w.t('yc.address')} hint={w.t('yc.addressHint')} {...(problem ? { error: problem } : {})} value={url} onChangeText={(t) => { setUrl(t); setSays(null); setProblem(null); }} onSubmitEditing={() => { if (url.trim() && !offline) void look(); }} autoCapitalize="none" autoCorrect={false} inputMode="url" maxLength={2048} testID="yuhcheck-address" />
-            <Button fullWidth icon="search" label={w.t('yc.check')} disabled={!url.trim() || offline} loading={busy} onPress={() => void look()} testID="yuhcheck-look" />
+            <Button fullWidth icon="search" label={w.t('yc.check')} needs={[needWords(w, url, { label: w.t('yc.address'), field: 'yuhcheck-address' }), needOnline(w, offline ? 'offline' : 'online')]} loading={busy} onPress={() => void look()} testID="yuhcheck-look" />
             {says === 'ours' ? <Banner tone="success" icon="check" message={w.t('yc.link.ours')} testID="yuhcheck-says-ours" /> : says ? <LinkSays check={says} testID="yuhcheck-says" /> : null}
           </View>
         </KeyboardGroup>
@@ -149,7 +150,7 @@ function CheckAFile({ offline, on }: { offline: boolean; on: boolean | null }) {
       <Padded>
         <View style={{ gap: space.md, paddingVertical: space.md }}>
           <Text variant="body.secondary" tone="secondary">{on === false ? w.t('yc.fileNotYet') : w.t('yc.fileHint', { size: w.size(yuhcheck.own.maxBytes) })}</Text>
-          {on === null && !offline ? <Skeleton shape="text" rows={1} /> : on ? <Button fullWidth variant="secondary" icon="add" label={w.t(file ? 'yc.anotherFile' : 'yc.chooseFile')} loading={busy} disabled={offline} onPress={() => void choose()} testID="yuhcheck-file" /> : null}
+          {on === null && !offline ? <Skeleton shape="text" rows={1} /> : on ? <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" icon="add" label={w.t(file ? 'yc.anotherFile' : 'yc.chooseFile')} loading={busy} onPress={() => void choose()} testID="yuhcheck-file" /> : null}
           {problem ? <Banner tone="warning" icon="failed" message={problem} testID="yuhcheck-file-problem" /> : null}
           {file ? <Banner tone={TONE[file.says]} icon={ICON[file.says]} message={`${file.name}\n${w.t(`yc.file.${file.says}` as WordKey)}`} testID={`yuhcheck-file-${file.says}`} /> : null}
         </View>

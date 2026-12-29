@@ -2,6 +2,7 @@
  * Report one message: why, and whether to block too. It leaves your chat at once; the safety team reads that message
  * and the few around it, and nothing else (registers/chat.v1.json reported).
  */
+import { needChoice } from '../needs';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -33,7 +34,7 @@ export function ReportMessage({ messageId, userId, name, onClose }: { messageId:
       open
       title={w.t('safety.why')}
       onClose={() => onClose(done !== null)}
-      footer={done ? undefined : <Button fullWidth label={w.t('safety.send')} disabled={!reason} onPress={() => void send()} testID="chat-report-send" />}
+      footer={done ? undefined : <Button fullWidth label={w.t('safety.send')} needs={[needChoice(w, reason, { label: w.t('chat.reportPerson', { name }), field: 'chat-report-reason' })]} onPress={() => void send()} testID="chat-report-send" />}
       testID="chat-report"
     >
       {done ? (

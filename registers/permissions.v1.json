@@ -41,7 +41,7 @@
    "id": "microphone",
    "icon": "audio",
    "ask": "when-needed",
-   "for": "Calls, YuhPub, YuhEvent stages, ＋ Create, voice-over and saying your name",
+   "for": "Calls, YuhPub, YuhEvent stages, ＋ Create, voice-over, saying your name and speaking instead of typing",
    "when": "When someone first starts something that records sound",
    "without": "Words and captions instead",
    "android": [
@@ -49,7 +49,7 @@
     "android.permission.MODIFY_AUDIO_SETTINGS"
    ],
    "ios": {
-    "NSMicrophoneUsageDescription": "YuhShi uses the microphone only while you record a video, your name or are in a call you started or answered."
+    "NSMicrophoneUsageDescription": "YuhShi uses the microphone only while you record a video or your name, speak instead of typing, or are in a call you started or answered."
    },
    "web": [
     "microphone"

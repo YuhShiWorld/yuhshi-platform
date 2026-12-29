@@ -43,11 +43,19 @@ WELCOME = {'ok': True, 'people': [
     {'userId': 'usr_2', 'username': 'mariana.quispe', 'state': 'active', 'held': True, 'note': None, 'country': 'BO', 'languages': ['es'], 'askedAt': AT, 'reports': ['harassment'], 'reason': None},
     {'userId': 'usr_3', 'username': 'jonas.berg', 'state': 'stopped', 'held': False, 'note': None, 'country': 'NO', 'languages': ['no'], 'askedAt': AT, 'reports': [], 'reason': 'Asked two new people for their phone number'}]}
 TWINS = {'ok': True, 'twins': [{'id': 't1', 'a_city': 'Douala', 'a_country': 'CM', 'b_city': 'Osaka', 'b_country': 'JP', 'day': '2027-03-06', 'state': 'waiting', 'mine': False, 'past': False}, {'id': 't2', 'a_city': 'San Miguel de Tucumán', 'a_country': 'AR', 'b_city': 'Thiruvananthapuram', 'b_country': 'IN', 'day': '2027-04-10', 'state': 'approved', 'mine': True, 'past': False}]}
+CLOSED = {'on': True, 'scope': 'all', 'reason': 'better', 'words': 'Your videos are moving too.', 'startsAt': AT, 'backAt': '2026-12-24T10:00:00.000Z', 'id': 'mnt_1', 'door': 'k' * 24}
+
+
+def maintenance(state):
+    return {'ok': True, 'now': CLOSED if state == 'maintenance-closed' else None, 'running': {'calls': 2 if state != 'maintenance-closed' else 0, 'paying': 0}, 'trouble': ['media'] if state == 'maintenance-closed' else [],
+            'log': [{'did': 'opened', 'at': AT, 'by': 'kofi.asante', 'note': None}, {'did': 'closed', 'at': AT, 'by': 'kofi.asante', 'note': 'Stronger servers'}]}
+
+
 problems = {}
 with sync_playwright() as p:
     browser = getattr(p, os.environ.get('L20_BROWSER', 'chromium')).launch()
     for width, scheme, d, zoom in [(360, 'light', 'ltr', 1), (390, 'dark', 'rtl', 1), (768, 'light', 'ltr', 1), (1280, 'dark', 'ltr', 1), (360, 'light', 'ltr', 2)]:
-        for state in ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty'):
+        for state in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ('full', 'new', 'error', 'stop', 'status', 'status-wrong', 'meetings', 'meetings-report', 'meetings-empty', 'welcome', 'welcome-why', 'welcome-empty', 'twins', 'twins-wrong', 'twins-empty', 'maintenance', 'maintenance-wrong', 'maintenance-later', 'maintenance-closed')):
             ctx = browser.new_context(viewport={'width': width // zoom, 'height': 900 // zoom}, device_scale_factor=zoom, color_scheme=scheme, reduced_motion='reduce')
             page = ctx.new_page()
             found = []
@@ -56,7 +64,9 @@ with sync_playwright() as p:
             def handle(route, request, state=state):
                 url = request.url
                 if 'whoami' in url:
-                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'content']}
+                    data = {'ok': True, 'signedIn': True, 'staff': True, 'passkey': True, 'roles': ['safety', 'connections', 'content', 'maintenance']}
+                elif '/internal/v1/maintenance' in url:
+                    data = maintenance(state)
                 elif '/internal/v1/status' in url:
                     data = {'ok': False, 'code': 'invalid', 'message': 'Choose what it is about.', 'field': 'parts'} if request.method == 'POST' else {'ok': True, 'status': STATUS}
                 elif '/internal/v1/first-meetings' in url:
@@ -84,7 +94,24 @@ with sync_playwright() as p:
                 page.get_by_text('Everything is read.' if state == 'meetings-empty' else 'Nothing wrong').first.wait_for()
                 if state == 'meetings-report':
                     page.get_by_role('button', name='Report…').click()
-                    page.get_by_role('button', name='Send the report').wait_for()
+                    page.get_by_role('button', name='Send the report').click()
+                    page.get_by_role('alert').get_by_text('Choose who it is about.').wait_for()
+            elif state.startswith('maintenance'):
+                page.get_by_role('tab', name='Maintenance').click()
+                page.get_by_text('What was done').wait_for()
+                if state == 'maintenance-closed':
+                    page.get_by_role('button', name='Open YuhShi now').click()
+                    page.get_by_text('isn’t working yet').wait_for()
+                else:
+                    # Said before anyone tries: closing now would cut calls short.
+                    page.get_by_text('People are in calls or lives right now.').wait_for()
+                if state == 'maintenance-later':
+                    page.get_by_label('At a time, and people are told ahead').check()
+                if state in ('maintenance-wrong', 'maintenance-later'):
+                    page.get_by_role('button', name='Plan it' if state == 'maintenance-later' else 'Close YuhShi now').click()
+                    page.get_by_role('alert').get_by_text('Put this right').wait_for()
+                    page.get_by_role('button', name='Go there').first.click()
+                    assert page.evaluate("document.activeElement.tagName") == 'SELECT', 'Go there does not lead to the box'
             elif state.startswith('twins'):
                 page.get_by_role('tab', name='City twin days').click()
                 page.get_by_text('No city twin days yet.' if state == 'twins-empty' else 'Douala and Osaka').first.wait_for()

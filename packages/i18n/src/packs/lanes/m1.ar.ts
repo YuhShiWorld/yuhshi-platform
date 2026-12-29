@@ -1112,6 +1112,7 @@ export const m1Ar: Readonly<Record<keyof typeof m1En, string>> & Readonly<Record
   "perm.why.photo": "حتى تلتقط صورة من هنا.",
   "perm.why.name": "حتى يسمع الناس كيف يُنطق.",
   "perm.why.voice": "حتى تتحدث فوق الفيديو.",
+  "perm.why.speak": "حتى تتحدث بدلًا من الكتابة. تتحول كلماتك إلى نص على هذا الجهاز، ولا يُحفظ الصوت.",
   "perm.why.keep": "حتى لا يمسح متصفحك الفيديوهات والمسودات والرسائل المحفوظة من تلقاء نفسه.",
   "perm.next.phone": "سيسألك هاتفك بعد ذلك: اختر السماح.",
   "perm.next.browser": "سيسألك متصفحك بعد ذلك: اختر السماح.",

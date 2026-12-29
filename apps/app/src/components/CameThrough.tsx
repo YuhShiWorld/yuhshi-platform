@@ -2,6 +2,7 @@
  * Whose link someone came through, where they see what they pay (Plans, YuhBusiness): that a part of what they pay goes
  * to a partner, that their price is the same, and End this. Nothing at all for everyone else.
  */
+import { needOnline } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -38,7 +39,7 @@ export function CameThrough({ org }: { org?: string }) {
         <Text variant="body.primary">{w.t(!x.paid ? 'partners.through.before' : x.until ? 'partners.through.year' : 'partners.through.always', vars)}</Text>
         <Text variant="body.secondary" tone="secondary">{w.t('partners.through.fair')}</Text>
         {problem ? <Banner tone="info" icon="offline" message={problem} testID="through-problem" /> : null}
-        <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('partners.through.end')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void end()} testID="through-end" /></View>
+        <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t('partners.through.end')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void end()} testID="through-end" /></View>
       </View>
     </Card>
   );

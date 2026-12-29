@@ -1,6 +1,7 @@
 import { siteFolder } from '@yuhshi/registers';
 import type { Metadata } from 'next';
 import { status, statusLine, STATUS_PARTS, type StatusNote, type StatusNow } from '@yuhshi/registers/status';
+import { maintenance as R } from '@yuhshi/registers/maintenance';
 import { PublicPage } from '../../../components/PublicPage';
 import { WhenHere } from '../../../components/WhenHere';
 import styles from '../../../components/status.module.css';
@@ -36,6 +37,12 @@ export default async function Status({ params }: { params: Promise<{ lang: strin
   return (
     <PublicPage pageId="status" lang={lang} title="Does YuhShi work?">
       <p className="lead" role="status">{now ? `${statusLine(now.parts)}.` : 'YuhShi’s server isn’t answering this page right now.'}</p>
+      {now?.maintenance ? (
+        <p className="note">
+          {now.maintenance.on ? `${R.scopes[now.maintenance.scope].name === 'yuhshi.com' ? 'yuhshi.com' : 'YuhShi'} is closed for maintenance. ${R.reasons[now.maintenance.reason].words}` : <>YuhShi closes for maintenance on <WhenHere iso={now.maintenance.startsAt} lang={lang} />. {R.reasons[now.maintenance.reason].words}</>}
+          {now.maintenance.backAt && Date.parse(now.maintenance.backAt) > Date.parse(now.at) ? <> Back about <WhenHere iso={now.maintenance.backAt} lang={lang} />.</> : null}
+        </p>
+      ) : null}
       {now ? null : <p>What you write in the app is kept on your phone and sent when it’s back.</p>}
       {now ? (
         <ul className={styles.parts}>

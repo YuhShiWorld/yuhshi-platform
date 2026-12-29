@@ -4,6 +4,7 @@
  * restored for 30 days; the creator fixes their own translations per language; and several videos' YuhTopic or
  * hashtags change together.
  */
+import { need, needChange } from '../needs';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -94,7 +95,7 @@ export function MineWords({ v, open, onClose, onSaved }: { v: EditableVideo; ope
       title={w.t('edits.editVideoWords')}
       onClose={onClose}
       testID={`mine-words-${v.id}`}
-      footer={tab === 'words' ? <Button fullWidth label={w.t('edits.save')} loading={busy} disabled={Boolean(titleMention || descriptionMention)} onPress={() => void save()} testID={`mine-words-save-${v.id}`} /> : tab === 'translations' ? <Button fullWidth label={w.t('edits.saveTranslation')} disabled={Boolean(tTitleMention || tDescriptionMention)} onPress={() => void saveTranslation()} testID={`mine-translation-save-${v.id}`} /> : undefined}
+      footer={tab === 'words' ? <Button fullWidth label={w.t('edits.save')} loading={busy} needs={[need(!titleMention, titleMention ?? '', `mine-title-${v.id}`), need(!descriptionMention, descriptionMention ?? '', `mine-description-${v.id}`)]} onPress={() => void save()} testID={`mine-words-save-${v.id}`} /> : tab === 'translations' ? <Button fullWidth label={w.t('edits.saveTranslation')} needs={[need(!tTitleMention, tTitleMention ?? '', `mine-translation-title-${v.id}`), need(!tDescriptionMention, tDescriptionMention ?? '', `mine-translation-description-${v.id}`)]} onPress={() => void saveTranslation()} testID={`mine-translation-save-${v.id}`} /> : undefined}
     >
       <View style={{ gap: space.lg }}>
         <OptionRow
@@ -169,7 +170,7 @@ export function BulkEdit({ ids, open, onClose, onDone }: { ids: string[]; open: 
     onDone();
   }
   return (
-    <AppSheet open={open} title={w.tn('edits.bulkTitle', ids.length)} onClose={onClose} testID="bulk-edit" footer={<Button fullWidth label={w.t('edits.bulkApply')} loading={busy} disabled={!topic && !add.length && !remove.length} onPress={() => void apply()} testID="bulk-apply" />}>
+    <AppSheet open={open} title={w.tn('edits.bulkTitle', ids.length)} onClose={onClose} testID="bulk-edit" footer={<Button fullWidth label={w.t('edits.bulkApply')} loading={busy} needs={[needChange(w, !!topic || add.length > 0 || remove.length > 0)]} onPress={() => void apply()} testID="bulk-apply" />}>
       <View style={{ gap: space.lg }}>
         <TopicPicker value={topic} onChange={setTopic} testID="bulk-topic" />
         <HashtagsField label={w.t('edits.bulkAdd')} value={add} onChange={setAdd} testID="bulk-add" />

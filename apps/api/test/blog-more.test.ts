@@ -129,4 +129,24 @@ describe('YuhBlog, the rest: every language, YuhLetter, the From YuhShi card and
     clock = new Date(clock.getTime() + 15 * 86_400_000);
     expect((await get(reader.sessionToken, '/v1/blog/card')).json().post).toBeNull();
   });
+
+  it('Search in the app finds a post by the start of a word, in the reader’s language, only while readers may see it', async () => {
+    const reader = await member('lee@example.com', 'lee.a');
+    const find = async (words: string, lang?: string) => (await post(reader.sessionToken, '/v1/search', { words, ...(lang ? { lang } : {}) })).json().things as Array<{ kind: string; id: string; name: string }>;
+    const { id, slug } = await published('Greetings in twelve languages');
+    expect(await find('gree')).toEqual([expect.objectContaining({ kind: 'post', id: slug, name: 'Greetings in twelve languages' })]);
+    expect((await find('twel')).map((p) => p.id)).toEqual([slug]);
+    // A topic's name and the summary count too; the middle of a word never does.
+    expect((await find('product')).map((p) => p.id)).toEqual([slug]);
+    expect((await find('swipe')).map((p) => p.id)).toEqual([slug]);
+    expect(await find('reetings')).toEqual([]);
+    expect((await find('gree', 'ar'))[0]!.name).toBe('[ar] Greetings in twelve languages');
+    // A translation of older words is never shown.
+    await db.query("UPDATE blog_posts SET live_title = 'Greetings in many languages' WHERE id = $1", [id]);
+    expect((await find('gree', 'ar'))[0]!.name).toBe('Greetings in many languages');
+    await db.query("UPDATE blog_posts SET publish_at = $2 WHERE id = $1", [id, new Date(clock.getTime() + 3_600_000).toISOString()]);
+    expect(await find('gree')).toEqual([]);
+    await db.query("UPDATE blog_posts SET publish_at = NULL, status = 'unpublished' WHERE id = $1", [id]);
+    expect(await find('gree')).toEqual([]);
+  });
 });

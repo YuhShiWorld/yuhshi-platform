@@ -5,6 +5,7 @@
  */
 import { currencies, storageItem } from '@yuhshi/registers';
 import { chooseableLanguages, pickLanguage } from '@yuhshi/i18n';
+import type { CalendarChoice } from '@yuhshi/registers/calendars';
 import type { GenderPreference } from '@yuhshi/registers/now';
 import type { Platform, PrefName } from './platform';
 
@@ -23,6 +24,8 @@ export interface Prefs {
   roomy?: boolean;
   /** Simple mode (registers/simple.v1.json): fewer things on a page; everything stays in Search. */
   simple?: boolean;
+  /** Another calendar beside whole dates (registers/calendars.v1.json); left out means the one the person's place uses. */
+  calendar?: CalendarChoice;
   lite: LiteChoice;
   /** Send photos and video on slow connections (off saves data). */
   mediaOnWeak: boolean;

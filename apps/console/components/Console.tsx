@@ -22,7 +22,7 @@ import { laneTabs, type LaneTab } from './lanes/index';
 
 type Phase = 'loading' | Gate | 'ready';
 type Tab = 'partners' | 'country' | 'reports' | 'appeals' | 'videos' | 'cases' | 'legal' | 'spotlight' | 'kin' | 'gifts' | 'blog' | 'feedback' | 'translation' | 'rights' | LaneTab['id'];
-export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation' | 'culture' | 'control';
+export type Role = 'connections' | 'safety' | 'legal' | 'content' | 'blog' | 'feedback' | 'support' | 'translation' | 'culture' | 'control' | 'maintenance';
 
 const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
   { id: 'reports', label: 'Reports', role: 'safety', area: 'Safety' },
@@ -45,7 +45,7 @@ const ALL_TABS: Array<{ id: Tab; label: string; role: Role; area: string }> = [
 /** The tab the address names (…/staff#reports), so a refresh, a kept link and the browser's Back stay where the work was. */
 const tabInAddress = (): Tab | null => ALL_TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? null;
 /** Where someone starts: the first of these their roles open, so nobody lands on a tab they may not see. */
-const FIRST: Role[] = ['safety', 'legal', 'support', 'blog', 'feedback', 'content', 'translation', 'control'];
+const FIRST: Role[] = ['safety', 'legal', 'support', 'blog', 'feedback', 'content', 'translation', 'control', 'maintenance'];
 
 /**
  * The private side (L21): staff paste keys once, test, switch countries on and go live with a second

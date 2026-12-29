@@ -75,37 +75,39 @@ const app = await buildServer({
   // HTTP/2 from a host that ends TLS itself (Cloud Run, set by deploy.sh): without it one upload may hold at most 32 MiB there.
   h2c: process.env.YUHSHI_H2C === '1',
 });
+// Timed work waits while YuhShi is closed for maintenance; safety and checking go on (registers/maintenance.v1.json).
+const quiet = async (name: string, run: () => Promise<unknown>) => void ((await app.mayRun(name)) && (await run()));
 // The 90-day media rule (G9) runs every hour; it is safe to run twice.
-setInterval(() => void app.jobs.expireMedia().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('expireMedia', app.jobs.expireMedia).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Copyright waits, withheld photos and case keeping periods, hourly.
-setInterval(() => void app.jobs.caseTimers().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('caseTimers', app.jobs.caseTimers).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Yuhshis: pair people who both asked every minute; end what ran out of time and remove old turn words hourly.
-setInterval(() => void app.jobs.pairExchanges().catch((err) => app.log.error(err)), 60 * 1000).unref();
-setInterval(() => void app.jobs.expireExchanges().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('pairExchanges', app.jobs.pairExchanges).catch((err) => app.log.error(err)), 60 * 1000).unref();
+setInterval(() => void quiet('expireExchanges', app.jobs.expireExchanges).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Pictures left Checking while the scan service was busy or down are scanned again every minute.
-setInterval(() => void app.jobs.rescanPhotos().catch((err) => app.log.error(err)), 60 * 1000).unref();
+setInterval(() => void quiet('rescanPhotos', app.jobs.rescanPhotos).catch((err) => app.log.error(err)), 60 * 1000).unref();
 // Video turns wait Checking until their frames are scanned; checked every 5 seconds.
-setInterval(() => void app.jobs.checkVideos().catch((err) => app.log.error(err)), 5 * 1000).unref();
-setInterval(() => void app.jobs.checkVideoPosts().catch((err) => app.log.error(err)), 5 * 1000).unref();
+setInterval(() => void quiet('checkVideos', app.jobs.checkVideos).catch((err) => app.log.error(err)), 5 * 1000).unref();
+setInterval(() => void quiet('checkVideoPosts', app.jobs.checkVideoPosts).catch((err) => app.log.error(err)), 5 * 1000).unref();
 // Earlier versions of edited words are deleted after 30 days (editing and change rules, owner 2026-12-09).
-setInterval(() => void app.jobs.sweepVersions().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
-setInterval(() => void app.jobs.sweepNotifications().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
-setInterval(() => void app.jobs.sweepYarns().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('sweepVersions', app.jobs.sweepVersions).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('sweepNotifications', app.jobs.sweepNotifications).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('sweepYarns', app.jobs.sweepYarns).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // Public engagement levels: words and minerals worked out every hour (owner, 2026-12-11).
-setInterval(() => void app.jobs.engagementSweep().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('engagementSweep', app.jobs.engagementSweep).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // RATING: translations rated low by 5 or more people are translated again, checked, and their raters told.
-setInterval(() => void app.jobs.retranslateSweep().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('retranslateSweep', app.jobs.retranslateSweep).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
 // YuhEvents reminders a day and 10 minutes before: checked every 2 minutes.
-setInterval(() => void app.jobs.sweepEventReminders().catch((err) => app.log.error(err)), 2 * 60 * 1000).unref();
+setInterval(() => void quiet('sweepEventReminders', app.jobs.sweepEventReminders).catch((err) => app.log.error(err)), 2 * 60 * 1000).unref();
 // YuhPub: ends a YuhPub whose host's phone went away, every minute.
-setInterval(() => void app.jobs.sweepPubs().catch((err) => app.log.error(err)), 60 * 1000).unref();
+setInterval(() => void quiet('sweepPubs', app.jobs.sweepPubs).catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhPub replays: finished recordings checked (image scan, copyright check) and old ones deleted, every minute.
-setInterval(() => void app.jobs.checkPubReplays().catch((err) => app.log.error(err)), 60 * 1000).unref();
+setInterval(() => void quiet('checkPubReplays', app.jobs.checkPubReplays).catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhSpace rooms nobody has been in for a few minutes close (an app closed without Leave).
-setInterval(() => void app.jobs.sweepQuietRooms().catch((err) => app.log.error(err)), 60 * 1000).unref();
+setInterval(() => void quiet('sweepQuietRooms', app.jobs.sweepQuietRooms).catch((err) => app.log.error(err)), 60 * 1000).unref();
 // YuhPass monthly bonus points (and YuhPass Life's welcome) once each calendar month, checked every hour.
-setInterval(() => void app.jobs.sweepPlanPoints().catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
-setInterval(() => void app.jobs.sweepNowEvidence().catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
+setInterval(() => void quiet('sweepPlanPoints', app.jobs.sweepPlanPoints).catch((err) => app.log.error(err)), 60 * 60 * 1000).unref();
+setInterval(() => void quiet('sweepNowEvidence', app.jobs.sweepNowEvidence).catch((err) => app.log.error(err)), 24 * 60 * 60 * 1000).unref();
 // The build sessions' own timed work (src/lanes).
-for (const j of app.laneJobs) setInterval(() => void j.run().catch((err) => app.log.error(err)), j.every).unref();
+for (const j of app.laneJobs) setInterval(() => void quiet(j.name, j.run).catch((err) => app.log.error(err)), j.every).unref();
 await app.listen({ port: Number(process.env.PORT ?? 8080), host: '0.0.0.0' });

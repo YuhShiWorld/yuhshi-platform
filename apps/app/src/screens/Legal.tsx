@@ -6,6 +6,7 @@ import { control, space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Choice, Text, TextField } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page } from '../components/Chrome';
+import { needOnline, needTick, needWords } from '../needs';
 
 /**
  * Copyright, trademark and brand notices (W4, G6; registers/cases.v1.json). Open before sign-in, because rights
@@ -68,6 +69,10 @@ function Fields({ names, values, set, problem, testID }: { names: readonly strin
   );
 }
 
+/** What a form still needs, box by box. */
+const needsOf = (w: ReturnType<typeof useApp>['w'], names: readonly string[], values: Record<string, string | boolean>, testID: string) =>
+  names.filter((n) => n !== 'explanation').map((n) => (STATEMENTS.has(n) ? needTick(w, values[n], { label: w.t(LABEL[n]!), field: `${testID}-${n}` }) : needWords(w, typeof values[n] === 'string' ? (values[n] as string) : '', { label: w.t(LABEL[n]!), field: `${testID}-${n}` })));
+
 /** The notice form, used on its own screen and from the sign-in page. */
 export function LegalNoticeForm() {
   const { w, session, snap } = useApp();
@@ -81,8 +86,6 @@ export function LegalNoticeForm() {
 
   async function send() {
     if (!kind) return;
-    const missing = needs.find((n) => (STATEMENTS.has(n) ? values[n] !== true : typeof values[n] !== 'string' || !(values[n] as string).trim()));
-    if (missing) return setProblem(missing);
     setProblem(null);
     setBusy(true);
     const r = await session.api.post<{ caseId: string; dueBy: string }>('/v1/legal/notices', { kind, ...values });
@@ -117,7 +120,7 @@ export function LegalNoticeForm() {
       {kind ? (
         <>
           <Fields names={needs} values={values} set={(k, v) => setValues((o) => ({ ...o, [k]: v }))} problem={problem} testID="legal" />
-          <Button fullWidth label={w.t('legal.send')} loading={busy} disabled={offline} onPress={() => void send()} testID="legal-send" />
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online'), ...needsOf(w, needs, values, 'legal')]} fullWidth label={w.t('legal.send')} loading={busy} onPress={() => void send()} testID="legal-send" />
         </>
       ) : null}
     </View>
@@ -154,8 +157,6 @@ export function CounterNoticeBox({ decisionId }: { decisionId: string }) {
     );
   }
   async function send() {
-    const missing = names.find((n) => n !== 'explanation' && (STATEMENTS.has(n) ? values[n] !== true : typeof values[n] !== 'string' || !(values[n] as string).trim()));
-    if (missing) return setProblem(missing);
     setProblem(null);
     setBusy(true);
     const r = await session.api.post('/v1/legal/counter-notices', { decisionId, ...values });
@@ -173,7 +174,7 @@ export function CounterNoticeBox({ decisionId }: { decisionId: string }) {
         {offline || error ? <Banner tone="warning" icon={offline ? 'offline' : 'failed'} message={error ?? w.t('legal.needsConnection')} /> : null}
         <Fields names={names} values={values} set={(k, v) => setValues((o) => ({ ...o, [k]: v }))} problem={problem} testID={`counter-${decisionId}`} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-          <Button label={w.t('legal.send')} loading={busy} disabled={offline} onPress={() => void send()} testID={`counter-send-${decisionId}`} />
+          <Button needs={[needOnline(w, offline ? 'offline' : 'online'), ...needsOf(w, names, values, `counter-${decisionId}`)]} label={w.t('legal.send')} loading={busy} onPress={() => void send()} testID={`counter-send-${decisionId}`} />
           <Button label={w.t('common.cancel')} variant="ghost" onPress={() => setOpen(false)} />
         </View>
       </View>

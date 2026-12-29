@@ -3,6 +3,7 @@
 import { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { meeting } from '@yuhshi/registers/meeting';
 import { call } from '../lib/api';
+import { Go } from './Go';
 
 /**
  * First meetings (registers/meeting.v1.json review): YuhShis between two people who are both new, with turns nobody has
@@ -50,7 +51,7 @@ function Card({ x, reasons, act }: { x: Item; reasons: Board['reasons']; act: (i
       <div className="row">
         {telling ? (
           <>
-            <button type="button" className="button danger" disabled={busy || !about || !reason} onClick={() => void run({ about, reason, note }, 'Reported. Someone else decides it, in Safety.')}>Send the report</button>
+            <Go look="danger" busy={busy} needs={[[!!about, 'Choose who it is about.', `${id}-a`], [!!reason, 'Choose what is wrong.', `${id}-r`]]} onClick={() => void run({ about, reason, note }, 'Reported. Someone else decides it, in Safety.')}>Send the report</Go>
             <button type="button" className="button secondary" disabled={busy} onClick={() => setTelling(false)}>Cancel</button>
           </>
         ) : (

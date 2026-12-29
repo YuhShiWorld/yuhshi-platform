@@ -286,7 +286,7 @@ def answer(api, method, path, req):
                        clip(3, None, 'Lucía Torres', 'ES', topic='Cultures'), clip(4, 'Cultivo de café paso a paso', 'Mateo Rojas', 'CO', format='lessons')],
             'things': [{'kind': k, 'id': f'{k}_1', 'name': n, 'by': b, 'place': p, 'at': a} for k, n, b, p, a in (
                 ('course', 'Cultures at the table: cooking from six kitchens', 'Amara Okafor', None, None), ('event', 'Culture swap: greetings and good manners', 'Mateo Rojas', 'CO', '2027-01-09T17:00:00.000Z'),
-                ('item', 'Cultivating indigo, a dyer’s notebook', 'Efua Sarpong', None, None), ('space', 'Culture keepers of the Grassfields', None, None, None), ('shop', 'Culture cloth by Efua', 'Efua Sarpong', None, None))],
+                ('item', 'Cultivating indigo, a dyer’s notebook', 'Efua Sarpong', None, None), ('space', 'Culture keepers of the Grassfields', None, None, None), ('post', 'Culture notes: why a gift is given with both hands', None, None, '2026-12-20T09:00:00.000Z'), ('shop', 'Culture cloth by Efua', 'Efua Sarpong', None, None))],
             'more': {'people': True, 'videos': False, 'things': ['item']}}
     if path == '/v1/kin':
         return 200, {'ok': True, 'groups': [{'id': 'kin_1', 'interest': 'food', 'core': False, 'name': 'Cultural dances', 'about': None, 'joined': False}]}

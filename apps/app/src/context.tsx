@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { directionOf, words, type Words } from '@yuhshi/i18n';
 import { currencyFor } from '@yuhshi/registers';
+import { calendarShown } from '@yuhshi/registers/calendars';
 import type { Platform } from './platform';
 import { liteOn, readSettings, writeSetting, type DeviceSettings, type Prefs } from './settings';
 import type { PrefName } from './platform';
@@ -50,10 +51,11 @@ export function AppProvider({ platform, session, initial, children }: { platform
   useMemo(() => platform.setDiscreet?.(prefs.discreet === true), [platform, prefs.discreet]);
   const lowMemory = useMemo(() => platform.lowMemory(), [platform]);
 
-  // Made again only for another language. Made with the rest, it was new at every change of the session (each sync, the
+  // Made again only for another language or calendar. Made with the rest, it was new at every change of the session (each sync, the
   // connection), and every list that loads "when the words change" emptied and loaded again: it blinked, and a tap in that
   // moment was lost (2026-12-24, seen as lost taps in Firefox and WebKit).
-  const w = useMemo(() => words(lang), [lang]);
+  const calendar = calendarShown(prefs.calendar, country);
+  const w = useMemo(() => words(lang, calendar), [lang, calendar]);
   const value = useMemo<AppContextValue>(() => {
     return {
       platform,
