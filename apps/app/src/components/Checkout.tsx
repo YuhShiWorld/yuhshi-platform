@@ -4,6 +4,7 @@
  * payment partner's own page, so YuhShi never sees a card. Closing the sheet or the app never loses a payment: YuhShi's
  * server asks the partner by itself. Honest in every state: closed in this country, offline, waiting, refused, paid.
  */
+import { needOnline } from '../needs';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform as RNPlatform, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -337,11 +338,11 @@ function Checkout({ ask, onClose, onMissing, onHelp }: { ask: Ask & { orderId?: 
         <Button fullWidth variant="secondary" label={w.t('pay.close')} onPress={close} testID="pay-close" />
       ) : way && price.amountMinor ? (
         <View style={{ gap: space.sm }}>
-          <Button fullWidth icon="lock" label={w.t('pay.withWay', { price: shown(price.amountMinor), way: wayWords(w, way) })} loading={busy && withWay} disabled={snap.connection === 'offline' || busy} onPress={() => void pay(way.id)} testID="pay-way" />
-          <Button fullWidth variant="ghost" label={w.t('pay.another')} loading={busy && !withWay} disabled={snap.connection === 'offline' || busy} onPress={() => void pay()} testID="pay-go" />
+          <Button fullWidth icon="lock" label={w.t('pay.withWay', { price: shown(price.amountMinor), way: wayWords(w, way) })} loading={busy && withWay} disabled={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void pay(way.id)} testID="pay-way" />
+          <Button fullWidth variant="ghost" label={w.t('pay.another')} loading={busy && !withWay} disabled={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void pay()} testID="pay-go" />
         </View>
       ) : (
-        <Button fullWidth icon="lock" label={price.amountMinor ? w.t('pay.button', { price: shown(price.amountMinor) }) : w.t('pay.buttonFree')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void pay()} testID="pay-go" />
+        <Button fullWidth icon="lock" label={price.amountMinor ? w.t('pay.button', { price: shown(price.amountMinor) }) : w.t('pay.buttonFree')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void pay()} testID="pay-go" />
       );
   }
   return (

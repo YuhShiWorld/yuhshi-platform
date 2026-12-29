@@ -7,6 +7,7 @@
  * Wi-Fi in Plus and above. Gender-based matching is a Plus choice that both sides must agree to (women-only is free for
  * women), off in every country until counsel clears it there.
  */
+import { needChoice } from '../needs';
 import { holdHop, useHeldHop } from '../calls/held';
 import { CallWindow } from '../calls/CallWindow';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -957,7 +958,7 @@ function Stage({ call, plus, onDone, onMet, camera: withCamera = true }: { call:
             />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} loading={sending} onPress={() => void report()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'now-report-reason' })]} loading={sending} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
 

@@ -10,7 +10,7 @@ import type { StoreCard } from './store';
 
 export type FoundPerson = { userId: string; username: string | null; displayName: string | null; nameScript: string | null; country: string | null; keepingUp: boolean };
 export type FoundVideo = { id: string; format: string; title: string | null; topic: string | null; hashtags: string[]; seconds: number; wide: boolean; country: string | null; by: string | null };
-export type ThingKind = 'course' | 'event' | 'experience' | 'item' | 'service' | 'shop' | 'space' | 'kin';
+export type ThingKind = 'course' | 'event' | 'experience' | 'item' | 'service' | 'shop' | 'space' | 'kin' | 'post';
 export type FoundThing = { kind: ThingKind; id: string; name: string; by: string | null; place: string | null; at: string | null };
 export type Found = { state: 'idle' | 'looking' | 'ready' | 'offline' | 'slow'; words: string; people: FoundPerson[]; videos: FoundVideo[]; apps: StoreCard[]; things: FoundThing[]; more: { people: boolean; videos: boolean; things?: ThingKind[] } };
 const NOTHING: Found = { state: 'idle', words: '', people: [], videos: [], apps: [], things: [], more: { people: false, videos: false, things: [] } };
@@ -33,7 +33,7 @@ export function useFound(query: string): Found & { again: () => void } {
     setFound((f) => ({ ...f, state: 'looking' }));
     const timer = setTimeout(() => {
       void Promise.all([
-        session.api.post<Pick<Found, 'people' | 'videos' | 'things' | 'more'>>('/v1/search', { words }),
+        session.api.post<Pick<Found, 'people' | 'videos' | 'things' | 'more'>>('/v1/search', { words, lang: w.lang }),
         // YuhStore isn't open everywhere: then there are simply no apps here.
         session.api.get<{ items: StoreCard[] }>(`/v1/store?q=${encodeURIComponent(words)}`),
         kin.current ? null : session.api.get<{ groups: Array<{ id: string; interest: string; core: boolean; name: string | null }> }>('/v1/kin').then((k) => void (k.ok && (kin.current = (k.data.groups ?? []).map((g) => ({ id: g.id, interest: g.interest, name: g.core ? null : g.name }))))),

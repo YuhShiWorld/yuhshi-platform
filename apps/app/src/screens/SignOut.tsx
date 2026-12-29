@@ -2,6 +2,7 @@
  * Signing out never throws work away silently (L15): the person sees what has not been sent and chooses
  * to send it first, keep it locked (sealed with their key) for their next sign-in, or discard it.
  */
+import { need, needChoice } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -77,7 +78,7 @@ export function SignOut({ nav }: { nav: Navigate }) {
             variant="destructive"
             label={busy && waiting === 'send-first' ? w.t('signOut.sending') : w.t('signOut.confirm')}
             loading={busy}
-            disabled={!ready}
+            needs={[need(!check.waiting || !!waiting, w.t('need.waiting')), need(!check.drafts || !!drafts, w.t('need.drafts'))]}
             onPress={() => void go()}
             testID="confirm-sign-out"
           />

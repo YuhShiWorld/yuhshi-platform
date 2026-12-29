@@ -16,6 +16,7 @@ import { pagePolicy } from '@yuhshi/registers/permissions';
 import { forward, type Req, type Res } from './forward';
 import { sendFile } from './files';
 import { passes } from './gate';
+import { closedWatch, isOpen } from './closed';
 
 export interface EdgeOptions {
   serve: 'app' | 'site';
@@ -27,6 +28,8 @@ export interface EdgeOptions {
   files?: string;
   /** The test address's password; null on live. */
   password?: string | null;
+  /** Closed for maintenance without asking the API, when everything behind is off (YUHSHI_MAINTENANCE=1). */
+  closed?: boolean;
   /** What proves to iPhones and Android phones that app.yuhshi.com belongs to the YuhShi app; public by design, known once the store accounts exist. */
   links?: { appleTeam?: string; androidCerts?: string[] };
   /** HTTP/2 without TLS, for hosts that end TLS themselves and hand HTTP/2 on (Cloud Run): then an upload has no size limit of theirs. */
@@ -58,6 +61,7 @@ function wellKnown(name: string, links: NonNullable<EdgeOptions['links']>): obje
 
 export function edge(o: EdgeOptions) {
   const root = resolve(o.files ?? '.');
+  const watch = closedWatch(o.api, o.closed === true);
   const answer = async (req: Req, res: Res): Promise<void> => {
     const path = (req.url ?? '/').split('?')[0]!;
     if (path === '/health') {
@@ -73,6 +77,7 @@ export function edge(o: EdgeOptions) {
       res.writeHead(308, { location: `https://${host.split('.').slice(1).join('.')}${page}`, 'cache-control': 'public, max-age=3600' });
       return void res.end();
     }
+    if (!(await isOpen(req, res, watch, o.serve, o.closed === true))) return;
     if (o.serve === 'site') return forward(req, res, o.site!, hidden);
     if (/^\/(v1|internal)\//.test(path) || path === '/.well-known/openid-configuration') return forward(req, res, o.api);
     if (path === '/staff' || path.startsWith('/staff/')) return forward(req, res, o.console!);

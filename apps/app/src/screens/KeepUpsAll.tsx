@@ -3,6 +3,7 @@
  * you keep up with and what you hear from each, your own start for new Keep ups, and one change for many at once, with
  * Undo. Works offline through the outbox; the people in it are never told anything.
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -201,7 +202,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
             ))}
             {/* A long list: Undo is also here, where the change was just made. */}
             {!picked && shown.length > SEARCH_FROM ? <Padded><View style={{ paddingVertical: undo.pending ? space.sm : 0 }}><UndoBar state={undo} testID="keep-all-undo-end" /></View></Padded> : null}
-            {picked ? <Padded><View style={{ paddingVertical: space.md }}><Button fullWidth label={w.t('keepAll.change')} disabled={!picked.size} onPress={() => setChanging(true)} testID="keep-all-change" /></View></Padded> : null}
+            {picked ? <Padded><View style={{ paddingVertical: space.md }}><Button fullWidth label={w.t('keepAll.change')} needs={[needChoice(w, picked.size)]} onPress={() => setChanging(true)} testID="keep-all-change" /></View></Padded> : null}
           </Section>
         </KeyboardGroup>
       )}

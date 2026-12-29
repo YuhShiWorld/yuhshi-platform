@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useState } from 'react';
 import { formatMoney } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { breakable } from './CasesView';
+import { CopyIcon } from './CopyIcon';
 
 /**
  * Payments a buyer asked their bank to take back (registers/billing.v1.json claims). A person reads the facts, then sends
@@ -164,9 +165,8 @@ function ClaimCard({ item: i, onChange, announce }: { item: Item; onChange: (d: 
       </p>
       {i.state === 'look' ? <p>{`${partner} says this is over, but not how. Look in its own dashboard, then say it here.`}</p> : <p>{i.answerBy ? <strong>{`Answer before ${when(i.answerBy)}`}</strong> : `${partner} doesn’t say until when. Answer today.`}</p>}
       <div className="row">
-        <button type="button" className="button secondary" onClick={() => void navigator.clipboard.writeText(i.partnerRef.split(':').slice(1).join(':')).then(() => announce('Copied. Search for it in the partner’s own dashboard.'), () => setProblem(`It couldn’t be copied. It ends in ${end(i.partnerRef)}.`))}>
-          {`Copy ${partner}’s number`}
-        </button>
+        <span>{`${partner}’s number ends in ${end(i.partnerRef)}`}</span>
+        <CopyIcon label={`Copy ${partner}’s number`} value={i.partnerRef.split(':').slice(1).join(':')} onCopied={() => announce('Copied. Search for it in the partner’s own dashboard.')} onCant={() => setProblem(`It couldn’t be copied. It ends in ${end(i.partnerRef)}.`)} />
       </div>
       {i.facts.length ? (
         <div>

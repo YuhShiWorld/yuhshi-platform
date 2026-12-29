@@ -7,8 +7,8 @@ import { useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Check, Text } from '@yuhshi/ui';
+import { CopyLink } from './CopySecret';
 import { useApp } from '../context';
-import { LinkWords } from './MarketLink';
 
 type Said = { on: boolean; link: string | null };
 export function OnSite({ kind, id }: { kind: 'market' | 'app' | 'work'; id: string }) {
@@ -36,10 +36,7 @@ export function OnSite({ kind, id }: { kind: 'market' | 'app' | 'work'; id: stri
   };
   const share = async () => {
     try {
-      if (Platform.OS === 'web') {
-        await navigator.clipboard.writeText(now.link!);
-        setCopied(w.t('video.more.copied'));
-      } else await Share.share({ message: now.link! });
+      await Share.share({ message: now.link! });
     } catch {
       setCopied(w.t('links.cantCopy'));
     }
@@ -49,8 +46,9 @@ export function OnSite({ kind, id }: { kind: 'market' | 'app' | 'work'; id: stri
       <Check flush label={w.t('learn.public')} hint={w.t('learn.publicHint')} checked={now.on} onChange={(on) => void turn(on)} testID="on-site-check" />
       {now.link ? (
         <>
-          <Text variant="meta.footnote" tone="secondary" selectable testID="on-site-link"><LinkWords link={now.link} /></Text>
-          <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="share" label={copied ?? w.t('lists.shareLink')} onPress={() => void share()} testID="on-site-share" /></View>
+          <CopyLink link={now.link} linkID="on-site-link" testID="on-site-copy" />
+          {/* On the web the copy icon does it; phones have their own share sheet. */}
+          {Platform.OS === 'web' ? null : <View style={{ flexDirection: 'row' }}><Button size="sm" variant="secondary" icon="share" label={copied ?? w.t('lists.shareLink')} onPress={() => void share()} testID="on-site-share" /></View>}
         </>
       ) : null}
       {note ? <Banner tone="warning" icon="failed" message={note} testID="on-site-note" /> : null}

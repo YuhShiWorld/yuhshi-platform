@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
 import { Image, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ColorMatrix } from 'react-native-color-matrix-image-filters';
@@ -19,7 +19,7 @@ export interface PreviewHandle {
   export(maxSide: number): Promise<string>;
 }
 
-export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; original: boolean; label: string }>(function Preview({ uri, edit, original, label }, ref) {
+export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; original: boolean; label: string; children?: ReactNode }>(function Preview({ uri, edit, original, label, children }, ref) {
   const { colors } = useTheme();
   const [cut, setCut] = useState<{ uri: string; width: number; height: number } | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -92,9 +92,10 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
                 ))
               : null}
             {edit.lens ? <LensSvg lens={edit.lens} width={size.width} height={size.height} /> : null}
-            {/* Texts, emoji, flags and stickers are drawn by the shared text layer over the picture (B11). */}
           </>
         ) : null}
+        {/* What is drawn and placed on the picture sits inside what is captured, so the saved photo has it (B11). */}
+        {children}
       </View>
     </View>
   );

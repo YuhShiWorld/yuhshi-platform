@@ -6,6 +6,7 @@
  * standard (rule 28): Leave at the top, glass tiles at the bottom; Report and Block always on screen and taking you
  * out at once.
  */
+import { needChoice } from '../needs';
 import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
@@ -491,7 +492,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="now-report-reason" flush />
             <Check label={w.t('safety.alsoBlock')} hint={w.t('safety.alsoBlockHint')} checked={alsoBlock} onChange={setAlsoBlock} testID="now-report-block" flush />
             {notSent ? <Banner tone="error" icon="failed" message={notSent} testID="safety-not-sent" /> : null}
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason || (!target && (others.length > 1 || Boolean(room?.youAreHost)))} loading={busy} onPress={() => void report()} testID="now-report-send" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[(others.length > 1 || Boolean(room?.youAreHost)) && needChoice(w, target, { label: w.t('group.reportWho'), field: 'event-report-who' }), needChoice(w, reason, { label: w.t('safety.why'), field: 'now-report-reason' })]} loading={busy} onPress={() => void report()} testID="now-report-send" />
           </View>
         </AppSheet>
 
@@ -499,7 +500,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           <View style={{ gap: space.md }}>
             {others.length > 1 ? <Choice layout="list" label={w.t('group.blockWho')} value={target} onChange={setTarget} options={others.map((p) => ({ value: p.userId, label: nameOf(p) }))} testID="event-block-who" flush /> : null}
             <Text variant="body.secondary" tone="secondary">{say('blockNote')}</Text>
-            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} disabled={!target && (others.length > 1 || Boolean(room?.youAreHost))} loading={busy} onPress={() => void block()} testID="group-block-send" />
+            <Button fullWidth variant="destructive" icon="block" label={w.t('group.blockSend')} needs={[(others.length > 1 || Boolean(room?.youAreHost)) && needChoice(w, target, { label: w.t('group.blockWho'), field: 'event-block-who' })]} loading={busy} onPress={() => void block()} testID="group-block-send" />
           </View>
         </AppSheet>
         <OverCall />

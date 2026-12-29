@@ -5,6 +5,7 @@
  * video has it, otherwise the video's. Every control is
  * a labelled button or field, so it works by touch, keyboard and screen reader, at 200% text and right to left.
  */
+import { needWords } from '../needs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
@@ -223,7 +224,7 @@ export function CaptionEditor({ source, seconds, lang, value, onSave, onCancel, 
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              <Button size="sm" variant="secondary" label={marking === i ? w.t('captions.keyWordsDone') : w.t('captions.markKeyWords')} onPress={() => setMarking(marking === i ? null : i)} disabled={!l.t.trim()} testID={`caption-mark-${i}`} />
+              <Button size="sm" variant="secondary" label={marking === i ? w.t('captions.keyWordsDone') : w.t('captions.markKeyWords')} onPress={() => setMarking(marking === i ? null : i)} needs={[needWords(w, l.t, { label: w.t('captions.lineN', { n: i + 1, language: nameOf(lang) }), field: `caption-text-${i}` })]} testID={`caption-mark-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.shorter')} onPress={() => nudge(i, -0.5)} testID={`caption-shorter-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.longer')} onPress={() => nudge(i, 0.5)} testID={`caption-longer-${i}`} />
               <Button size="sm" variant="secondary" label={w.t('captions.watchLine')} onPress={() => { player.currentTime = l.s; player.play(); }} testID={`caption-watch-${i}`} />

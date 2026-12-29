@@ -1,4 +1,5 @@
 /** Offering an experience in YuhExplore, or changing one: what it is, for how many, what to have ready, and its first time. */
+import { needChoice, needWords } from '../needs';
 import { BeingChanged } from '../components/BeingChanged';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -51,9 +52,8 @@ function ExperienceForm({ nav, was }: { nav: Navigate; was: ExperienceView | nul
     if (!was) openExperience(nav, r.data.experience.id);
   };
   const err = (f: string) => (problem?.field === f ? problem.message : undefined);
-  const missing = title.trim().length < 3 || !kind || (!was && (!when.day || !when.time));
   return (
-    <Page testID="screen-explore.edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="offer-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'explore.create')} disabled={missing} loading={busy} onPress={() => void send()} testID="offer-save" /></>}>
+    <Page testID="screen-explore.edit" footer={<>{problem ? <Banner tone="warning" icon="failed" message={problem.message} testID="offer-problem" /> : null}<Button fullWidth label={w.t(was ? 'learn.save' : 'explore.create')} needs={[needWords(w, title, { label: w.t('events.field.title'), field: 'offer-title' }, 3), needChoice(w, kind, { label: w.t('events.kind') }), ...(was ? [] : [needChoice(w, when.day, { label: w.t('events.field.day'), field: 'when-day' }), needChoice(w, when.time, { label: w.t('events.field.time'), field: 'when-time' })])]} loading={busy} onPress={() => void send()} testID="offer-save" /></>}>
       <Padded>
         {was ? null : <Text variant="body.secondary" tone="secondary">{w.t('explore.hostHint', { count: w.number(X.group.max) })}</Text>}
         {snap.me && !snap.me.ageChecked ? <Banner tone="info" icon="safety" message={w.t('learn.ageFirst')} action={{ label: w.t('age.title'), onPress: () => nav.open('settings.age-check') }} testID="offer-age" /> : null}

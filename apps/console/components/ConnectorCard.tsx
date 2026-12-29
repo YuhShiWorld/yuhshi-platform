@@ -5,6 +5,7 @@ import { HOW_SURE_WORDS, ROLE_WORDS, STATUS_WORDS, envSummary, type Connector } 
 import { iconSvg } from '@yuhshi/icons';
 import { promptMs } from '@yuhshi/tokens';
 import { EnvPanel } from './EnvPanel';
+import { CopyIcon } from './CopyIcon';
 
 // Decorative: the summary already says it can open; the icon (from @yuhshi/icons) is hidden from screen readers.
 const chevron = iconSvg('forward').replace(/ role="img" aria-label="[^"]*"/, '').replace(/<title>.*?<\/title>/, '');
@@ -13,7 +14,6 @@ const chevron = iconSvg('forward').replace(/ role="img" aria-label="[^"]*"/, '')
 export function ConnectorCard(props: { connector: Connector; me: string; open: boolean; onOpened: () => void; refresh: () => Promise<boolean>; announce: (w: string) => void }) {
   const { connector: c } = props;
   const ref = useRef<HTMLDetailsElement>(null);
-  const [copied, setCopied] = useState(false);
   const test = envSummary(c, c.environments.test);
   const live = envSummary(c, c.environments.live);
   const coverage = c.countries === 'global' ? 'Every country' : `${c.countries.length} ${c.countries.length === 1 ? 'country' : 'countries'}`;
@@ -25,18 +25,6 @@ export function ConnectorCard(props: { connector: Connector; me: string; open: b
     ref.current.querySelector('summary')?.focus();
     props.onOpened();
   }, [props.open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(c.requestMessage);
-      setCopied(true);
-      props.announce(`Request message for ${c.name} copied.`);
-      // The one prompt timing across YuhShi (owner, 2026-12-11), the same as the app's notices.
-      setTimeout(() => setCopied(false), promptMs);
-    } catch {
-      props.announce('Copying is blocked in this browser. Select the message and copy it by hand.');
-    }
-  };
 
   return (
     <details className="card" data-part="card" id={`partner-${c.id}`} ref={ref}>
@@ -75,9 +63,7 @@ export function ConnectorCard(props: { connector: Connector; me: string; open: b
           <p id={`req-help-${c.id}`} className="muted">
             Send it from a CruxOmni Group address. Keys come back to you, never by chat or email to anyone else.
           </p>
-          <button type="button" className="button secondary" onClick={() => void copy()}>
-            {copied ? 'Copied' : 'Copy the message'}
-          </button>
+          <CopyIcon label="Copy the message" value={c.requestMessage} onCopied={() => props.announce(`Request message for ${c.name} copied.`)} onCant={() => props.announce('Copying is blocked in this browser. Select the message and copy it by hand.')} />
         </section>
         <div className="env-grid">
           <EnvPanel connector={c} env="test" me={props.me} refresh={props.refresh} announce={props.announce} />

@@ -4,6 +4,7 @@
  * about how many chances a day it has to be seen, worked out here at once from the totals the server gave, before it is
  * made; and the whole can be saved under a name and used again.
  */
+import { needChoice, needTick, needWords } from '../needs';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
@@ -128,7 +129,7 @@ function Saved({ ad, onAd }: { ad: AdView; onAd: (a: AdView) => void }) {
         {!uses || uses.changed ? <Button size="sm" variant="ghost" icon="add" label={w.t('ads.sc.save')} onPress={() => { setProblem(null); setSheet('save'); }} testID="ad-choice-save" /> : <Button size="sm" variant="ghost" icon="delete" label={w.t('ads.sc.delete', { name: isolate(uses.name) })} onPress={() => { setProblem(null); setSheet('delete'); }} testID="ad-choice-delete" />}
       </View>
       {problem && !sheet ? <Banner tone="warning" icon="failed" message={problem} testID="ad-choice-problem" /> : null}
-      <AppSheet open={sheet === 'save'} title={w.t('ads.sc.save')} onClose={() => setSheet(null)} testID="ad-choice-sheet" footer={<Button fullWidth label={w.t('ads.sc.saveYes')} loading={busy} disabled={!name.trim()} onPress={() => void go(session.api.post<{ ad: AdView }>('/v1/ads/choices', { from: ad.id, name }))} testID="ad-choice-save-yes" />}>
+      <AppSheet open={sheet === 'save'} title={w.t('ads.sc.save')} onClose={() => setSheet(null)} testID="ad-choice-sheet" footer={<Button fullWidth label={w.t('ads.sc.saveYes')} loading={busy} needs={[needWords(w, name, { label: w.t('ads.sc.name'), field: 'ad-choice-name' })]} onPress={() => void go(session.api.post<{ ad: AdView }>('/v1/ads/choices', { from: ad.id, name }))} testID="ad-choice-save-yes" />}>
         <TextField label={w.t('ads.sc.name')} hint={w.t('ads.sc.nameHint')} value={name} onChangeText={setName} maxLength={R.choices.nameMax} {...(problem ? { error: problem } : {})} testID="ad-choice-name" />
       </AppSheet>
       <AppSheet open={sheet === 'delete'} title={w.t('ads.sc.delete', { name: isolate(uses?.name ?? '') })} onClose={() => setSheet(null)} testID="ad-choice-delete-sheet" footer={
@@ -142,7 +143,7 @@ function Saved({ ad, onAd }: { ad: AdView; onAd: (a: AdView) => void }) {
       </AppSheet>
       <AppSheet open={sheet === 'update'} title={w.t('ads.sc.update', { name: isolate(uses?.name ?? '') })} onClose={() => setSheet(null)} testID="ad-choice-update-sheet" footer={
         <View style={{ gap: space.sm }}>
-          <Button fullWidth label={w.t('ads.sc.updateYes')} loading={busy} disabled={!touches} onPress={() => void go(session.api.put<{ ad: AdView }>(`/v1/ads/choices/${uses!.id}`, { from: ad.id, sure: true }))} testID="ad-choice-update-yes" />
+          <Button fullWidth label={w.t('ads.sc.updateYes')} loading={busy} needs={[needTick(w, !!touches)]} onPress={() => void go(session.api.put<{ ad: AdView }>(`/v1/ads/choices/${uses!.id}`, { from: ad.id, sure: true }))} testID="ad-choice-update-yes" />
           <Button fullWidth variant="ghost" label={w.t('common.cancel')} onPress={() => setSheet(null)} testID="ad-choice-update-no" />
         </View>
       }>
@@ -174,8 +175,8 @@ function Paste({ open, onClose, onAdd }: { open: boolean; onClose: () => void; o
       <View style={{ gap: space.sm }}>
         {text.trim() ? <Text variant="body.primary" testID="ad-paste-found">{w.tn('ads.a.pasteFound', got.found.length, { count: w.number(got.found.length) })}</Text> : null}
         {got.not.length ? <Text variant="body.secondary" tone="secondary" testID="ad-paste-not">{w.t('ads.a.pasteNot', { names: got.not.slice(0, 10).map((x) => isolate(x)).join(', ') })}</Text> : null}
-        <Button fullWidth label={w.t('ads.a.pasteAdd')} disabled={!got.found.length} onPress={() => add(false)} testID="ad-paste-add" />
-        <Button fullWidth variant="secondary" label={w.t('ads.a.pasteOut')} disabled={!got.found.length} onPress={() => add(true)} testID="ad-paste-out" />
+        <Button fullWidth label={w.t('ads.a.pasteAdd')} needs={[needChoice(w, got.found.length)]} onPress={() => add(false)} testID="ad-paste-add" />
+        <Button fullWidth variant="secondary" label={w.t('ads.a.pasteOut')} needs={[needChoice(w, got.found.length)]} onPress={() => add(true)} testID="ad-paste-out" />
       </View>
     }>
       <View style={{ gap: space.sm }}>
@@ -258,7 +259,7 @@ export function AdWhere({ ad: saved, over, onChange, onAd, error }: { ad: AdView
             <Text variant="label.control" accessibilityRole="header">{w.t('ads.a.towns')}</Text>
             <Text variant="meta.footnote" tone="secondary">{w.t('ads.a.townsHint')}</Text>
             <TextField label={w.t('ads.a.townName')} value={town} onChangeText={setTown} maxLength={R.where.towns.nameMax} testID="ad-town" />
-            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ads.a.townAdd')} disabled={town.trim().length < 2 || where.towns.length >= R.where.towns.max} onPress={() => { onChange({ towns: [...where.towns.filter((t) => t.toLowerCase() !== town.trim().toLowerCase()), town.trim()] }); setTown(''); }} testID="ad-town-add" /></View>
+            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ads.a.townAdd')} disabled={where.towns.length >= R.where.towns.max} needs={[needWords(w, town, { field: 'ad-town' }, 2)]} onPress={() => { onChange({ towns: [...where.towns.filter((t) => t.toLowerCase() !== town.trim().toLowerCase()), town.trim()] }); setTown(''); }} testID="ad-town-add" /></View>
             {where.towns.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{where.towns.map((t) => <Button key={t} size="sm" variant="secondary" icon="close" label={isolate(t)} accessibilityLabel={w.t('market.removeName', { name: t })} onPress={() => onChange({ towns: where.towns.filter((x) => x !== t) })} testID={`ad-town-${t}`} />)}</View> : null}
           </View>
           <View style={{ gap: space.sm }}>
@@ -266,7 +267,7 @@ export function AdWhere({ ad: saved, over, onChange, onAd, error }: { ad: AdView
             <Text variant="meta.footnote" tone="secondary">{w.t('ads.a.avoidHint')}</Text>
             {topics.length ? <Choice flush label={w.t('ads.a.avoidTopic')} layout="menu" value={null} onChange={(t) => onChange({ avoid: [...where.avoid, t] })} options={topics.filter((t) => !where.avoid.includes(t)).map((t) => ({ value: t, label: topicWords(w, ad.format, t), ...hint({ avoid: [...where.avoid, t] }) }))} testID="ad-avoid-pick" /> : null}
             <TextField label={w.t('ads.a.avoidAdd')} value={topic} onChangeText={setTopic} maxLength={40} testID="ad-avoid-topic" />
-            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ads.a.avoidAddButton')} disabled={!topic.trim()} onPress={() => { onChange({ avoid: [...where.avoid, topic.trim()] }); setTopic(''); }} testID="ad-avoid-add" /></View>
+            <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="add" label={w.t('ads.a.avoidAddButton')} needs={[needWords(w, topic, { label: w.t('ads.a.avoidAdd'), field: 'ad-avoid-topic' })]} onPress={() => { onChange({ avoid: [...where.avoid, topic.trim()] }); setTopic(''); }} testID="ad-avoid-add" /></View>
             {where.avoid.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{where.avoid.map((t) => <Button key={t} size="sm" variant="secondary" icon="close" label={awayName(t)} accessibilityLabel={w.t('market.removeName', { name: awayName(t) })} onPress={() => onChange({ avoid: where.avoid.filter((x) => x !== t) })} testID={`ad-avoid-${t}`} />)}</View> : null}
           </View>
           {fit.length > 1 ? <Many label={w.t('ads.a.places')} all={w.t('ads.placesAuto')} value={where.places} onChange={(v) => onChange({ places: v })} options={fit.map((p) => ({ value: p, label: w.t(`ads.place.${p}` as WordKey), ...hint({ places: [...where.places, p] }) }))} testID="ad-places" /> : null}

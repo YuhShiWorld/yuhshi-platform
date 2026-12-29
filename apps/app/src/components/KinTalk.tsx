@@ -3,6 +3,7 @@
  * the one thread design (rule 24) and written in the one docked bar. A tap on YuhReply writes to that person; the
  * bar goes back to a new post with Cancel. Everything is read in the reader's own language (rule 40).
  */
+import { needChoice } from '../needs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -298,7 +299,7 @@ function ItemSheet({ t }: { t: KinTalkState }) {
           <>
             <Choice order={{ fixed: 'scale' }} layout="list" label={w.t('safety.why')} value={reason} onChange={setReason} options={safety.reasons.map((r) => ({ value: r.id as ReasonId, label: w.t(`safety.reason.${r.id}` as WordKey) }))} testID="kin-item-reason" flush />
             <Check flush label={w.t('safety.alsoBlock')} hint={w.t('kinTalk.blockHint', { name: nameOf(w, it.author) })} checked={block} onChange={setBlock} testID="kin-item-block" />
-            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} disabled={!reason} onPress={() => reason && void t.report(it, reason, block)} testID="kin-item-report" />
+            <Button fullWidth variant="destructive" icon="report" label={w.t('now.sendReport')} needs={[needChoice(w, reason, { label: w.t('safety.why'), field: 'kin-item-reason' })]} onPress={() => reason && void t.report(it, reason, block)} testID="kin-item-report" />
           </>
         ) : null}
       </View>

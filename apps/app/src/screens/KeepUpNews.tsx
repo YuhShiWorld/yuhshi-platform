@@ -3,6 +3,7 @@
  * what you may still see. Play all plays the videos as one set. "Change what you hear" says why it came and opens that
  * person's Keep up settings. No counts anywhere.
  */
+import { needOnline } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -72,7 +73,7 @@ export function KeepUpNews({ nav }: { nav: Navigate }) {
   if (!groups.length && !more.length) return <Page testID="keep-up-news"><EmptyState kind="all-done" icon="notifications" title={w.t('notifications.allRead')} body={w.t('news.none')} testID="news-none" /></Page>;
   return (
     <Page testID="keep-up-news">
-      {videos.length > 1 ? <Padded><View style={{ alignItems: 'flex-start' }}><Button size="sm" icon="play" label={w.t('news.play')} loading={busy} disabled={snap.connection === 'offline'} onPress={() => void play()} testID="news-play" /></View></Padded> : null}
+      {videos.length > 1 ? <Padded><View style={{ alignItems: 'flex-start' }}><Button size="sm" icon="play" label={w.t('news.play')} loading={busy} needs={[needOnline(w, snap.connection)]} onPress={() => void play()} testID="news-play" /></View></Padded> : null}
       {problem ? <Padded><Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite">{problem}</Text></Padded> : null}
       {groups.map((g) => {
         const p = g.person;

@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from 'react';
 import { Image, View } from 'react-native';
 import { radius } from '@yuhshi/tokens';
 import { useTheme } from '@yuhshi/ui';
@@ -14,7 +14,7 @@ export interface PreviewHandle {
 
 const PREVIEW_SIDE = 720;
 
-export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; original: boolean; label: string }>(function Preview({ uri, edit, original, label }, ref) {
+export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; original: boolean; label: string; children?: ReactNode }>(function Preview({ uri, edit, original, label, children }, ref) {
   const { colors } = useTheme();
   const img = useRef<HTMLImageElement | null>(null);
   const [shown, setShown] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
     void loadImage(uri).then((i) => {
       if (!live) return;
       img.current = i;
-      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', lens: null, dayFrame: null, texts: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
+      setPlain(renderEdit(i, { ...edit, light: { ...edit.light, brightness: 0, contrast: 0, exposure: 0, saturation: 0, warmth: 0, tint: 0, fade: 0, vignette: 0 }, filter: 'original', lens: null, dayFrame: null, texts: [], lines: [], blurs: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8));
     });
     return () => {
       live = false;
@@ -42,7 +42,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
     // The texts, emoji, flags and stickers are drawn over the picture by the text layer, so they can be moved; the saved
     // picture has them painted in (export).
     let live = true;
-    const t = setTimeout(() => void changedBack(img.current!, edit.lens).then((i) => live && i && setShown(renderEdit(i, { ...edit, texts: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8))), 40);
+    const t = setTimeout(() => void changedBack(img.current!, edit.lens).then((i) => live && i && setShown(renderEdit(i, { ...edit, texts: [], lines: [] }, PREVIEW_SIDE).toDataURL('image/jpeg', 0.8))), 40);
     return () => {
       live = false;
       clearTimeout(t);
@@ -60,6 +60,7 @@ export const Preview = forwardRef<PreviewHandle, { uri: string; edit: Edit; orig
   return (
     <View style={{ width: '100%', aspectRatio: ratio(edit.aspect), borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.background.secondary }}>
       {src ? <Image source={{ uri: src }} style={{ width: '100%', height: '100%' }} accessibilityLabel={label} testID="editor-preview" /> : null}
+      {children}
     </View>
   );
 });

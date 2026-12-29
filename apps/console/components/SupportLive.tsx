@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { support as S } from '@yuhshi/registers/support';
 import { call } from '../lib/api';
 import { aboutName, keyName, serviceIds, type Names } from './SupportRouting';
+import { Go } from './Go';
 
 /**
  * YuhLive Support on the desk (owner approved, 2026-12-24; registers/support.v1.json assigning): I say whether I'm here,
@@ -314,7 +315,7 @@ export function PassOn({ id, helpers, guess, inChat, step }: { id: string; helpe
             <textarea id={`${field}-why`} rows={2} maxLength={S.desk.notes.maxChars} required value={words} onChange={(e) => setWords(e.target.value)} aria-describedby={`${field}-why-hint`} />
             <p id={`${field}-why-hint`} className="muted">Needed, so the person doesn’t have to explain again. They don’t see it in the chat; it is part of Download my data.</p>
           </div>
-          <div className="row"><button type="submit" className="button primary" disabled={busy || !words.trim()}>{names[what]}</button><button type="button" className="button secondary" onClick={() => setWhat(null)}>Cancel</button></div>
+          <div className="row"><Go busy={busy} needs={[[!!words.trim(), 'Write a short note first. Only staff see it.', `${field}-why`]]} type="submit">{names[what]}</Go><button type="button" className="button secondary" onClick={() => setWhat(null)}>Cancel</button></div>
         </form>
       ) : null}
     </div>

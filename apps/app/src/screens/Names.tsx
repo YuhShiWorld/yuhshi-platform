@@ -17,6 +17,7 @@ import { useApp } from '../context';
 import { mayStart } from '../permissions';
 import { Padded, Page } from '../components/Chrome';
 import type { Navigate } from './Shell';
+import { needOnline } from '../needs';
 
 export function Names({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();
@@ -100,7 +101,7 @@ export function Names({ nav }: { nav: Navigate }) {
             {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'failed'} message={notice.text} testID="names-notice" /> : null}
             {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} /> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-              <Button label={w.t('names.save')} onPress={() => void save()} loading={busy} disabled={offline} testID="save-names" />
+              <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} label={w.t('names.save')} onPress={() => void save()} loading={busy} testID="save-names" />
               <Button label={w.t('common.back')} variant="ghost" onPress={nav.back} />
             </View>
           </View>

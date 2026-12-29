@@ -4,6 +4,7 @@ import { findMatches, foldForSearch, SEARCH_WORDS_FROM } from '@yuhshi/registers
 import { requireUser } from '../auth';
 import { fail, type AppContext } from '../server';
 import { keepUpsOnly, people, type Post } from './posts';
+import { findPosts } from './blog';
 import { linkable } from './links';
 import { findThings, thingWords, THING_KINDS } from '../search-things';
 
@@ -83,7 +84,7 @@ export function searchModule(ctx: AppContext) {
       return reply.send({ ok: true, on: req.body.on });
     });
 
-    app.post<{ Body: { words?: unknown } }>('/v1/search', async (req, reply) => {
+    app.post<{ Body: { words?: unknown; lang?: unknown } }>('/v1/search', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       if (!me) return reply;
       const typed = typeof req.body?.words === 'string' ? req.body.words.trim().slice(0, 80) : '';
@@ -138,12 +139,14 @@ export function searchModule(ctx: AppContext) {
       const videos = findMatches(mayWatch, q, { name: (v) => v.title ?? '', also: (v) => [...(other.get(v.id) ?? []), v.topic, ...(v.hashtags ?? [])] });
       const makers = await people(db, [...new Set(videos.slice(0, SHOWN).map((v) => v.owner_id))], ctx.now());
       const rest = await findThings(ctx, me, q, SHOWN, READ);
+      const home = (await db.query<{ country: string | null }>('SELECT country FROM users WHERE id = $1', [me]))[0]?.country ?? null;
+      const blog = await findPosts(ctx, home, q, typeof req.body.lang === 'string' && /^[a-z]{2,3}$/.test(req.body.lang) ? req.body.lang : null, SHOWN);
       return reply.send({
         ok: true,
-        things: rest.things,
+        things: [...rest.things, ...blog.posts.map((p) => ({ kind: 'post' as const, id: p.slug, name: p.title, by: null, place: null, at: p.at }))],
         people: persons.slice(0, SHOWN).map((p) => ({ userId: p.userId, username: p.username, displayName: p.displayName, nameScript: p.nameScript, country: p.country, keepingUp: keep.get(p.userId) === true })),
         videos: videos.slice(0, SHOWN).map((v) => ({ id: v.id, format: v.format, title: v.title, topic: v.topic ?? null, hashtags: v.hashtags ?? [], seconds: Math.round(Number(v.seconds)), wide: v.width > v.height, country: v.country, by: makers.get(v.owner_id)?.displayName ?? makers.get(v.owner_id)?.username ?? null })),
-        more: { people: persons.length > SHOWN, videos: videos.length > SHOWN, things: rest.more },
+        more: { people: persons.length > SHOWN, videos: videos.length > SHOWN, things: [...rest.more, ...(blog.more ? ['post' as const] : [])] },
       });
     });
   };

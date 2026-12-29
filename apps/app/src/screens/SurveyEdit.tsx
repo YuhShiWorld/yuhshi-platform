@@ -19,6 +19,7 @@ import { isolate } from '../text-breaks';
 import { Many } from './AdEdit';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { needOnline } from '../needs';
 
 const S = R.survey;
 type Fields = { address: string; title: string; purpose: string; lang: string; countries: string[]; questions: Question[]; minutes: number; hour: string; people: string; openDays: number; registered: string };
@@ -127,7 +128,7 @@ export function SurveyEdit({ nav, kind = 'survey' }: { nav: Navigate; /** A user
                 <Text variant="heading.card" accessibilityRole="header">{w.t(`ins.state.${state}` as WordKey)}</Text>
                 <Text variant="body.primary">{state === 'declined' ? w.t(`ins.reason.${s.reason ?? 'unclear'}` as WordKey) : w.t(`ins.stSays.${state}` as WordKey)}</Text>
                 {s.note ? <Banner tone="warning" icon="text" message={isolate(s.note)} testID="survey-note" /> : null}
-                {state === 'ready' ? <View style={{ alignItems: 'flex-start' }}><Button label={w.t('ins.payOpen', { price: usd(w, s.totalCents) })} disabled={offline} onPress={() => void buy({ kind: 'survey', id: s.id }).then(async () => {
+                {state === 'ready' ? <View style={{ alignItems: 'flex-start' }}><Button needs={[needOnline(w, offline ? 'offline' : 'online')]} label={w.t('ins.payOpen', { price: usd(w, s.totalCents) })} onPress={() => void buy({ kind: 'survey', id: s.id }).then(async () => {
                   const x = await load(false);
                   if (x?.state === 'open') openResults(nav, x.id);
                 })} testID="survey-pay" /></View> : null}
@@ -220,11 +221,11 @@ export function SurveyEdit({ nav, kind = 'survey' }: { nav: Navigate; /** A user
           ) : null}
           {problem && !known.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="survey-problem" /> : saved ? <Banner tone="success" icon="check" message={w.t('camp.saved')} testID="survey-saved" /> : null}
           <View style={{ gap: space.sm }}>
-            {state === 'team' ? null : <Button fullWidth icon="send" variant={state === 'ready' ? 'secondary' : 'primary'} label={w.t('ins.send')} loading={busy === 'send'} disabled={offline} onPress={() => run('send', async () => {
+            {state === 'team' ? null : <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth icon="send" variant={state === 'ready' ? 'secondary' : 'primary'} label={w.t('ins.send')} loading={busy === 'send'} onPress={() => run('send', async () => {
               const x = await save();
               if (x) took(await session.api.post<{ survey: SurveyDraft }>(`/v1/surveys/${x.id}/send`, {}));
             })} testID="survey-send" />}
-            <Button fullWidth variant="secondary" label={w.t(state === 'team' ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} disabled={offline} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="survey-save" />
+            <Button needs={[needOnline(w, offline ? 'offline' : 'online')]} fullWidth variant="secondary" label={w.t(state === 'team' ? 'camp.saveAgain' : 'camp.saveDraft')} loading={busy === 'save'} onPress={() => run('save', async () => setSaved((await save()) !== null))} testID="survey-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t(test ? 'tst.never' : 'ins.never')}</Text>
           </View>
           {s ? <Row icon="delete" danger action title={w.t(test ? 'tst.delete' : 'ins.deleteSurvey')} onPress={() => setSure(true)} testID="survey-delete" /> : null}

@@ -5,6 +5,9 @@
 import { keepInvite } from './invite';
 import { keepPartner } from './partners';
 import { askHardToFind } from './hard-to-find';
+import { ClosedHost, ClosedNotice } from './components/Closed';
+import { useAskClosed, useClosed } from './maintenance';
+import { useInTheMiddle } from './popups';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Platform as RNPlatform, View } from 'react-native';
 import { stage } from '@yuhshi/tokens';
@@ -16,7 +19,8 @@ import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import { directionOf } from '@yuhshi/i18n';
-import { ThemeProvider, Waiting, useTheme, KeyboardRoom } from '@yuhshi/ui';
+import { useSpeakWays } from './speak';
+import { SpeakProvider, ThemeProvider, Waiting, useTheme, KeyboardRoom } from '@yuhshi/ui';
 import { platform as devicePlatform, type Platform } from './platform';
 import { readSettings } from './settings';
 import { AppSession } from './session';
@@ -78,6 +82,9 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
   // The search every long menu opens with (rule "menu-order"); "Hard to find something?" goes to YuhFeedback from there.
   const menuWords = useMemo(() => ({ search: app.w.t('menu.search'), empty: (query: string) => app.w.t('menu.none', { query }), pinned: app.w.t('menu.pinned'), pin: app.w.t('menu.pin'), unpin: app.w.t('menu.unpin'), hardToFind: app.w.t('menu.hardToFind'), onHardToFind: askHardToFind }), [app.w]);
   const hideWords = useMemo(() => ({ show: app.w.t('showHide.show'), hide: app.w.t('showHide.hide'), hidden: app.w.t('showHide.hidden') }), [app.w]);
+  const needWords = useMemo(() => ({ error: app.w.t('need.error'), attention: app.w.t('need.attention'), warning: app.w.t('need.warning'), seen: app.w.t('need.seen'), go: app.w.t('need.go') }), [app.w]);
+  // The microphone of every box and writing bar (rule "speak"); null where this device can't.
+  const speakWays = useSpeakWays();
   // Pins are the person's own, at most 3 a menu, kept with their settings.
   const menuPins = useMemo(() => ({ of: (menu: string) => app.prefs.menuPins?.[menu] ?? [], set: (menu: string, values: string[]) => app.setPrefs({ menuPins: { ...(app.prefs.menuPins ?? {}), [menu]: values.slice(-3) } }) }), [app]);
   prefsRef.current = app.prefs;
@@ -88,14 +95,20 @@ function Themed({ prefsRef, ready }: { prefsRef: { current: unknown }; ready: bo
     if (RNPlatform.OS === 'web') loadOwnFonts(reads.split(' '), light);
   }, [reads, light]);
   return (
-    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} hideWords={hideWords} menuPins={menuPins}>
-      <Root ready={ready} />
+    <ThemeProvider preference={app.prefs.theme} contrast={app.prefs.contrast} roomy={app.prefs.roomy} direction={app.w.dir} lang={app.w.lang} menuWords={menuWords} hideWords={hideWords} needWords={needWords} menuPins={menuPins}>
+      <SpeakProvider ways={speakWays}>
+        <Root ready={ready} />
+      </SpeakProvider>
     </ThemeProvider>
   );
 }
 
 function Root({ ready }: { ready: boolean }) {
-  const { snap, w, hidden } = useApp();
+  const { snap, w, hidden, session } = useApp();
+  // YuhShi closed for maintenance (registers/maintenance.v1.json): one page over everything but a call or a payment.
+  useAskClosed(session.api);
+  const { opened } = useClosed();
+  const middle = useInTheMiddle();
   useQuickHideKeys();
   useHideAgain(snap.status);
   const { colors, scheme } = useTheme();
@@ -130,7 +143,10 @@ function Root({ ready }: { ready: boolean }) {
       <StatusBar style={statusBarStyle(scheme, immersive)} animated />
       {/* Quick hide covers the app without unmounting it, so everything comes back exactly as it was. */}
       <View style={{ flex: 1, display: hidden ? 'none' : 'flex' }} aria-hidden={hidden}>
-        {body}
+        {/* Everything is asked for afresh once YuhShi opens again. */}
+        {snap.status === 'signed-in' ? <ClosedNotice /> : null}
+        <View key={opened} style={{ flex: 1 }}>{body}</View>
+        <ClosedHost busy={middle} />
       </View>
       {hidden ? <NeutralScreen /> : null}
       <DiscreetHost />

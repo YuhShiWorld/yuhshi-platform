@@ -10,19 +10,21 @@ import type { WordKey } from '@yuhshi/i18n';
 import { contacts, formatMoney } from '@yuhshi/registers';
 import { orgSeatsId, seatRange, type OrgPeriod } from '@yuhshi/registers/business';
 import { iconSize, space } from '@yuhshi/tokens';
-import { Avatar, Banner, Button, Card, Choice, Icon, Row, Segmented, Skeleton, Text, TextField, threadHue, useTheme } from '@yuhshi/ui';
+import { CopyLine, Avatar, Banner, Button, Card, Choice, Icon, Row, Segmented, Skeleton, Text, TextField, threadHue, useTheme } from '@yuhshi/ui';
 import { chooseOrg, orgPersonName, orgProblem, type Org, type OrgMember, type OrgPerson, type OrgPlanItem } from '../business';
 import type { ApiResult } from '../api';
 import { AppSheet } from '../components/AppSheet';
 import { CameThrough } from '../components/CameThrough';
 import { Padded, Page, Section } from '../components/Chrome';
 import { withConfirm } from '../components/Confirm';
+import { useCopyOf } from '../components/CopySecret';
 import { useApp } from '../context';
 import { buy } from '../pay';
 import { asPrice } from '../price-words';
 import { breakable, isolate } from '../text-breaks';
 import { useOrg } from './Business';
 import type { Navigate } from './Shell';
+import { need, needChange } from '../needs';
 
 type Plans = { items: OrgPlanItem[]; currency: string };
 type Sheet = { kind: 'ask' | 'seats' | 'leave' | 'close' } | { kind: 'person' | 'out' | 'hand'; person: OrgMember } | null;
@@ -30,6 +32,7 @@ const ENTERPRISE = contacts.contacts.find((c) => c.id === 'enterprise')!.address
 
 export function BusinessTeam({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const copyOf = useCopyOf();
   const { orgs, org, setOrg, problem, setProblem, load } = useOrg();
   const [plans, setPlans] = useState<Plans | null>(null);
   const [period, setPeriod] = useState<OrgPeriod>('monthly');
@@ -143,7 +146,7 @@ export function BusinessTeam({ nav }: { nav: Navigate }) {
                 <View style={{ alignItems: 'flex-start' }}>
                   <Button size="sm" variant="secondary" label={w.t('biz.write')} accessibilityLabel={`${w.t('biz.write')}: ${ENTERPRISE}`} onPress={() => void Linking.openURL(`mailto:${ENTERPRISE}`).catch(() => undefined)} testID="team-write" />
                 </View>
-                <Text variant="meta.footnote" tone="secondary" selectable>{isolate(ENTERPRISE)}</Text>
+                <CopyLine copy={copyOf(ENTERPRISE, ENTERPRISE, 'team-copy')}><Text variant="meta.footnote" tone="secondary" selectable>{isolate(ENTERPRISE)}</Text></CopyLine>
               </View>
             </Card>
           </View>
@@ -269,7 +272,7 @@ function SeatsSheet({ org, busy, onClose, onSet, onAdd }: { org: Org; busy: bool
       open
       title={w.t('biz.changeSeats')}
       onClose={onClose}
-      footer={<Button fullWidth loading={busy} disabled={wrong !== null || same} label={more > 0 ? w.tn('biz.addSeats', more, { count: w.number(more) }) : w.t('biz.save')} onPress={() => {
+      footer={<Button fullWidth loading={busy} needs={[need(wrong === null, wrong ?? ''), wrong === null && needChange(w, !same)]} label={more > 0 ? w.tn('biz.addSeats', more, { count: w.number(more) }) : w.t('biz.save')} onPress={() => {
         // The keyboard goes first, so what opens next has the whole screen.
         Keyboard.dismiss();
         if (more > 0) onAdd(more);

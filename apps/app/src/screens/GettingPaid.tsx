@@ -3,6 +3,7 @@
  * goes, and what was sent. One thing to do at a time: what is missing is named, and the button does that. What a payout
  * costs and brings is always shown before it is sent. Only its owner sees any of it.
  */
+import { need } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform as RNPlatform, View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
@@ -317,7 +318,7 @@ function Where({ open, name, has, busy, onRemove, onClose, onSaved }: { open: bo
       onClose={onClose}
       footer={
         <View style={{ gap: space.sm }}>
-          <Button fullWidth label={w.t('payouts.save')} disabled={!chosen || (chosen.branches && !branch) || !account.trim()} loading={saving} onPress={() => void save()} testID="payouts-save" />
+          <Button fullWidth label={w.t('payouts.save')} needs={[need(!!chosen, w.t('need.bank')), need(!chosen?.branches || !!branch, w.t('need.branch')), need(!!account.trim(), w.t('need.account'))]} loading={saving} onPress={() => void save()} testID="payouts-save" />
           {has ? <Button fullWidth variant="destructive" label={w.t('payouts.remove')} loading={busy} onPress={onRemove} testID="payouts-remove" /> : null}
         </View>
       }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { safety } from '@yuhshi/registers';
 import { call } from '../lib/api';
+import { Go } from './Go';
 
 export interface VideoItem {
   id: string;
@@ -170,12 +171,12 @@ function VideoCard({ item, onDone }: { item: VideoItem; onDone: (words: string) 
         </p>
       ) : null}
       <div className="row">
-        <button type="button" className="button primary" disabled={!!busy || !watching} onClick={() => void decide('post')}>
+        <Go busy={!!busy} needs={[[watching, 'Watch it to the end first.']]} onClick={() => void decide('post')}>
           {busy === 'post' ? 'Working' : 'Post it'}
-        </button>
-        <button type="button" className="button secondary" disabled={!!busy || !watching} onClick={() => void decide('remove')}>
+        </Go>
+        <Go look="secondary" busy={!!busy} needs={[[watching, 'Watch it to the end first.']]} onClick={() => void decide('remove')}>
           {busy === 'remove' ? 'Working' : 'Remove it'}
-        </button>
+        </Go>
       </div>
       {!watching ? <p className="muted small">Watch the video before deciding.</p> : null}
     </li>

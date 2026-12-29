@@ -6,6 +6,7 @@ import { twoCopies, type Shared, type TogetherWay } from '@yuhshi/registers/toge
 import { call } from '../lib/api';
 import { dollars, Handle, List, reasonOf, size, useDecision, useList, type Announce } from './MarketViews';
 import { FileCheckWords, type FileCheck } from './FileCheckWords';
+import { Go } from './Go';
 
 /**
  * The YuhStore desk (session M3; safety assessment S1). Content staff go through every check on every app and every new
@@ -110,8 +111,8 @@ function AppCard({ a, announce, done }: { a: Waiting; announce: Announce; done: 
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
           <div className="row">
-            <button type="button" className="button primary" disabled={Boolean(busy) || !all} aria-busy={busy === 'yes'} onClick={() => void send('yes', base(a.id), { approve: true, checks: checked }, `Approved. ${a.name} is in YuhStore.`)}>Approve</button>
-            <button type="button" className="button secondary" disabled={Boolean(busy) || !reason.trim()} aria-busy={busy === 'no'} onClick={() => void send('no', base(a.id), { approve: false, reason }, 'Declined. The developer reads your reason and can send it again.')}>Decline</button>
+            <Go busy={Boolean(busy)} working={busy === 'yes'} needs={[[all, 'Tick each thing you checked first.']]} onClick={() => void send('yes', base(a.id), { approve: true, checks: checked }, `Approved. ${a.name} is in YuhStore.`)}>Approve</Go>
+            <Go look="secondary" busy={Boolean(busy)} working={busy === 'no'} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('no', base(a.id), { approve: false, reason }, 'Declined. The developer reads your reason and can send it again.')}>Decline</Go>
           </div>
         </>
       )}
@@ -250,7 +251,7 @@ function SafetyCard({ a, announce, done }: { a: Found; announce: Announce; done:
             <textarea id={id} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           {problem ? <p className="error" role="alert">{problem}</p> : null}
-          <div className="row"><button type="button" className="button danger" disabled={Boolean(busy) || !reason.trim()} aria-busy={Boolean(busy)} onClick={() => void send('off', `${base(a.id)}/off`, { reason }, `${a.name} is off for everyone.`)}>Switch off for everyone</button></div>
+          <div className="row"><Go look="danger" busy={Boolean(busy)} working={Boolean(busy)} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('off', `${base(a.id)}/off`, { reason }, `${a.name} is off for everyone.`)}>Switch off for everyone</Go></div>
         </>
       )}
     </li>
