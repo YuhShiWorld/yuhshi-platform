@@ -14,6 +14,8 @@ import { deviceFacts, installNow, installWay, onInstall, type InstallWay } from 
 import { onUseful, usePopUp } from '../popups';
 import { AppSheet } from './AppSheet';
 import { useWide } from './Chrome';
+import { HomeCode } from './HomeCode';
+import { InsideSheet } from './InsideApp';
 import { QrCode } from './QrCode';
 
 declare module '../settings' {
@@ -56,7 +58,7 @@ export function InstallHost() {
     setOffered(false);
     setAsked(false);
   };
-  return asked || mine ? <InstallSheet way={way} onClose={close} /> : null;
+  return asked || mine ? way === 'inside' ? <InsideSheet onClose={close} /> : <InstallSheet way={way} onClose={close} /> : null;
 }
 
 function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }) {
@@ -93,10 +95,12 @@ function InstallSheet({ way, onClose }: { way: InstallWay; onClose: () => void }
           <View style={{ gap: space.sm }} testID="install-steps">
             <Text variant="label.control">{w.t('install.how')}</Text>
             {[1, 2].map((n) => <Text key={n} variant="body.primary">{`${w.number(n)}. ${w.t(`install.${words}.${n}` as WordKey)}`}</Text>)}
+            {way === 'ios' ? <HomeCode /> : null}
           </View>
         ) : (
           <>
             <Text variant="body.primary">{w.t(lite ? 'install.bodyLite' : 'install.body')}</Text>
+            {way === 'ios' ? <Text variant="body.secondary" tone="secondary" testID="install-signed-out">{w.t('homeCode.before')}</Text> : null}
             <Button fullWidth icon="download" label={w.t(lite ? 'install.doLite' : 'install.do')} onPress={() => void go(kind)} testID="install-go" />
             <Button fullWidth variant="secondary" label={w.t('install.no')} onPress={onClose} testID="install-no" />
             <Button variant="ghost" size="sm" label={w.t(`install.other.${other}`)} onPress={() => void go(other)} testID="install-other" />

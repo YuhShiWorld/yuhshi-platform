@@ -15,6 +15,8 @@ import { Padded, Section } from './Chrome';
 import { openEveryKeepUp } from './KeepUp';
 import { onAllowedChange } from '../alert-health';
 import { AlertHealth } from './AlertHealth';
+import { useInsideName } from './InsideApp';
+import { openInstall } from './InstallHost';
 import { TryOut } from './TryOut';
 import { FromTo, QuietWeek, useHours } from './QuietWeek';
 import { setRingPrefs } from '../tones/ring-prefs';
@@ -106,6 +108,8 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const [health, setHealth] = useState<'look' | 'test' | null>(null);
   const [trying, setTrying] = useState(false);
   const { state, data } = push;
+  // Shown inside another app, alerts wait for the browser, not for the Home Screen.
+  const inside = useInsideName();
   if (!data || !state) return <Section title={w.t('push.title')}>{push.problem ? <Padded><Banner tone="warning" icon="offline" message={push.problem} action={{ label: w.t('common.tryAgain'), onPress: push.again }} testID="push-offline" /></Padded> : <Skeleton shape="list" rows={2} />}</Section>;
   const p = data.prefs;
   const mode = p.mode ?? 'everything';
@@ -113,13 +117,15 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
   const holiday = p.holidayUntil && Date.parse(p.holidayUntil) > Date.now() ? p.holidayUntil : null;
   const others = data.devices.filter((d) => !d.here);
   const words: WordKey = data.shared ? 'push.shared' : state === 'on' ? 'push.on' : state === 'off' ? 'push.off' : (`push.${state}` as WordKey);
-  const can = !data.shared && (state === 'on' || state === 'off');
+  const elsewhere = !data.shared && inside !== null && state !== 'on';
+  const can = !data.shared && !elsewhere && (state === 'on' || state === 'off');
   return (
     <>
       <Section title={w.t('push.title')}>
         <Padded>
           <View style={{ gap: space.md, paddingVertical: space.md }}>
-            <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`push-${data.shared ? 'shared' : state}`}>{w.t(words)}</Text>
+            <Text variant="body.secondary" tone="secondary" accessibilityLiveRegion="polite" testID={`push-${data.shared ? 'shared' : state}`}>{elsewhere ? w.t('inside.alerts', { app: inside }) : w.t(words)}</Text>
+            {elsewhere ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('inside.title')} onPress={openInstall} testID="push-inside" /></View> : null}
             {can ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
                 {state === 'on' ? (
@@ -137,7 +143,7 @@ export function PushSettings({ onSounds }: { onSounds?: () => void }) {
         </Padded>
         {can ? <Row icon="play" title={w.t('try.row')} detail={w.t('try.rowHint')} onPress={() => setTrying(true)} testID="push-try" /> : null}
         {trying ? <TryOut push={push} onClose={() => setTrying(false)} /> : null}
-        {data.shared || state === 'unsupported' ? null : <Row icon="notifications" title={w.t('health.title')} detail={w.t('health.row')} onPress={() => setHealth('look')} testID="push-health" />}
+        {data.shared || elsewhere || state === 'unsupported' ? null : <Row icon="notifications" title={w.t('health.title')} detail={w.t('health.row')} onPress={() => setHealth('look')} testID="push-health" />}
         {health ? <AlertHealth push={push} testNow={health === 'test'} onClose={() => setHealth(null)} /> : null}
         {others.length ? <Padded><Text variant="label.control" tone="secondary">{w.t('push.others')}</Text></Padded> : null}
         {others.map((d) => {

@@ -3,7 +3,7 @@
  * worked out on the device and never sent. The phone apps are installed already.
  */
 import { Platform } from 'react-native';
-import type { DeviceFacts } from '@yuhshi/registers/notice';
+import { insideApp, type DeviceFacts, type InsideApp } from '@yuhshi/registers/notice';
 
 type Offer = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let offer: Offer | null = null;
@@ -25,13 +25,28 @@ export const onInstall = (f: () => void): (() => void) => {
   return () => void heard.delete(f);
 };
 
-/** `button`: one tap. The others are two steps in that browser's own menu. `none`: this browser can't. */
-export type InstallWay = 'button' | 'ios' | 'mac' | 'firefox' | 'other' | 'none' | 'here';
+/** `button`: one tap. The others are two steps in that browser's own menu. `none`: this browser can't. `inside`: a page shown inside another app. */
+export type InstallWay = 'inside' | 'button' | 'ios' | 'mac' | 'firefox' | 'other' | 'none' | 'here';
 const fixed = () => (globalThis as { __yuhInstall?: InstallWay }).__yuhInstall;
+/** The app YuhShi is shown inside, or null. Opened from the Home Screen it never is. */
+export function insideHere(): InsideApp | 'other' | null {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null;
+  const f = (globalThis as { __yuhInside?: InsideApp | 'other' }).__yuhInside;
+  if (f) return f;
+  if (fixed() || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return null;
+  return insideApp(navigator.userAgent);
+}
+/** On an iPhone or iPad, opened from the Home Screen: Apple keeps no sign-in from Safari there. */
+export function onAppleHome(): boolean {
+  const f = (globalThis as { __yuhAppleHome?: boolean }).__yuhAppleHome;
+  if (f !== undefined) return f;
+  return Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true;
+}
 export function installWay(): InstallWay {
   if (Platform.OS !== 'web' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'here';
   const f = fixed();
   if (f) return f;
+  if (insideHere()) return 'inside';
   if (window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return 'here';
   if (offer) return 'button';
   const ua = navigator.userAgent;
