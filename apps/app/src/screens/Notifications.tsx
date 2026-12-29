@@ -40,6 +40,7 @@ import { openDropAsk } from '../drops';
 import { openCampaignNews } from '../campaign';
 import { openInsightNews } from '../insights';
 import { openProjectNews } from '../talent';
+import { openRequest } from '../licences';
 import { openWork } from '../work';
 import { openEvent } from './Events';
 import { openDiscussion, openSpace } from './Spaces';
@@ -51,7 +52,7 @@ type Person = { userId: string; displayName: string | null; username: string | n
 export type Note = { id: string; kind: NotificationKind; subject: string; at: string; unread: boolean; others: number; /** What waits because of one cause. */ held?: Note[]; link: { part?: string; back?: string; needs?: boolean; chatWith?: string; videoId?: string; commentId?: string; exchangeId?: string; country?: string; eventId?: string; experienceId?: string; orderId?: string; spaceId?: string; discussionId?: string; kinId?: string; postId?: string; pubId?: string; dropId?: string; supportId?: string; thing?: Thing; live?: 'yes'; circleId?: string }; person: Person | null; /** Several Keep ups Live at once: one line. */ several?: boolean; actions: AlertAction[]; /** Which Keep up setting sent it. */ why: { because: string; what?: string } | null; /** It can come less often. */ fewer?: boolean; remindAt: string | null };
 
 const MANY: Partial<Record<NotificationKind, PluralKey>> = { reply: 'notifications.replyMany', mention: 'notifications.mentionMany', 'kin-reply': 'notifications.kinReplyMany' };
-const ICONS: Partial<Record<NotificationKind, IconName>> = { 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
+const ICONS: Partial<Record<NotificationKind, IconName>> = { 'licence-moved': 'pay-receipt', 'keep-ask': 'add', 'keep-yes': 'check', 'service-trouble': 'pending', chat: 'text', support: 'text', 'support-joined': 'friends', 'keep-up-new': 'live', 'keep-up-round-up': 'time-capsule', 'keep-up-week': 'time-capsule', 'keep-up-thing': 'friends', 'yarn-reaction': 'rail-react', reply: 'reply', 'kin-reply': 'reply', mention: 'rail-comments', turn: 'exchange', stamp: 'stamp', 'card-asked': 'exchange', 'card-agreed': 'mutual-yes', 'capsule-open': 'time-capsule', 'quilt-finished': 'mission', 'country-open': 'world', welcomed: 'friends', 'welcome-ask': 'friends', 'welcome-thanks': 'mutual-yes', 'welcome-answered': 'friends', 'comments-waiting': 'pending', spotlight: 'play', 'new-sign-in': 'lock', 'account-recovered': 'lock', 'missed-call': 'call-end', 'call-back': 'call', 'pub-live': 'live', 'pub-guest': 'live', 'feedback-moved': 'mutual-yes' };
 
 const PLACES: Record<string, Parameters<Navigate['open']>[0]> = { 'group-answer': 'world.group', 'renew-fix': 'profile.paying', 'survey-finish': 'survey.home' };
 
@@ -158,6 +159,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'app-answered') nav.open('discover.store-making');
     else if (n.kind === 'app-access' || n.kind === 'app-off') nav.open('settings.apps');
     // YuhWork: a service was checked, or something moved in a piece of work.
+    else if (['licence-moved', 'licence-asked', 'licence-priced'].includes(n.kind)) openRequest(nav, n.subject);
     else if (n.kind === 'work-answered') nav.open('discover.work-mine');
     else if (n.kind === 'work-moved') (n.subject ? openWork(nav, n.subject) : nav.open('discover.work-mine'));
     // Renewals and payouts (M5): your own plan or money, each opens where it is settled.
@@ -179,6 +181,8 @@ export function Notifications({ nav }: { nav: Navigate }) {
     else if (n.kind === 'ad-lead' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
     else if (n.kind === 'ad-reply' && n.subject.startsWith('ask:')) setAnswer(n.subject.slice(4));
     else if (n.kind === 'ad-answered' || n.kind === 'ad-money') nav.open('ads.home');
+    else if (n.kind === 'ad-ready' && /^ad:(adv_[^:]+)/.test(n.subject)) openAd(nav, null, n.subject.split(':')[1]!);
+    else if (n.kind === 'ad-held' && n.subject.split(':')[1]) openAds(nav, n.subject.split(':')[1]!);
     // A second person for a big daily amount: YuhAds of that business, where the question stands.
     else if (n.kind === 'ad-second') (n.subject.split(':')[1] ? openAds(nav, n.subject.split(':')[1]!) : nav.open('ads.home'));
     else if (n.kind === 'gift-received') nav.open('profile.wallet');
@@ -192,6 +196,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
     // YuhInsights and YuhSurvey: shared numbers, your business's survey, or a survey you answered.
     else if (n.kind === 'report-shared' || n.kind === 'survey-answered' || n.kind === 'survey-moved') openInsightNews(nav, n.kind, n.subject);
     else if (n.kind === 'shop-answered') nav.open('discover.shop-edit');
+    else if (n.kind === 'show-asked' || n.kind === 'show-answered') nav.open('explore.exhibitions-mine');
     else if (n.kind === 'portfolio-answered') nav.open('profile.portfolio');
     else if (n.kind.startsWith('dev-')) nav.open('dev.home');
     else if (n.kind === 'partner-answered' || n.kind === 'partner-share') nav.open('partners.home');
@@ -342,7 +347,7 @@ export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
   };
   return (
     <Page testID="notification-settings">
-      <PushSettings {...(nav ? { onSounds: () => nav.open('settings.sounds') } : {})} />
+      <PushSettings {...(nav ? { onSounds: () => nav.open('settings.sounds'), onEmails: () => nav.open('settings.emails') } : {})} />
       <Section>
         <Padded>
           <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>

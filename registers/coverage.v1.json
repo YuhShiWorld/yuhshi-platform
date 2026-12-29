@@ -14,11 +14,11 @@
   "ussd": "USSD menus for basic phones (L9)"
  },
  "companyWide": {
-  "hosting, translation and AI": {
+  "translation, Android alerts and AI": {
    "partners": [
     "google-cloud"
    ],
-   "note": "Decided (L5); serves every country Google Cloud serves"
+   "note": "Owner, 2026-12-29: Google for everything the build needs except hosting, which is Vultr and Cloudflare (registers/hosting.v1.json)"
   },
   "file storage": {
    "partners": [

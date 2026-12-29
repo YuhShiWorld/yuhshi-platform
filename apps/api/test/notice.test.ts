@@ -275,6 +275,10 @@ describe('what alerts, and how', () => {
     expect(await tellSignIns(ctx)).toEqual({ told: 0 });
     await sendAlerts(ctx);
     expect(reads(b).map((x) => [x.title, x.group])).toEqual([['Something new in YuhShi', 'safety']]);
+    // A code for the Home Screen gives the same device name as Safari did, and is told all the same.
+    later(2);
+    await db.query("INSERT INTO sessions (token_hash, id, user_id, method, device_name, created_at, expires_at, shared) VALUES ('y', 'ses_home', $1, 'home-code', 'Firefox on Linux', $2, $3, false)", [ama.id, clock.toISOString(), new Date(clock.getTime() + 1e9).toISOString()]);
+    expect(await tellSignIns(ctx)).toEqual({ told: 1 });
   });
 });
 

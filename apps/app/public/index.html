@@ -17,12 +17,19 @@
       html, body { height: 100%; margin: 0; }
       body { overflow: hidden; }
       #root { display: flex; height: 100%; flex: 1; }
-      @media (prefers-color-scheme: dark) { html, body { background: #171923; } }
+      #start { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: auto; padding: 24px 16px; font: 16px/1.5 Figtree, "Noto Sans", "Noto Sans Arabic", sans-serif; color: #171923; background: #FFFFFF; }
+      #start > * { max-width: 480px; margin: 0 auto 16px; }
+      #start h1 { font-size: 24px; line-height: 1.25; }
+      #start button { display: block; min-height: 48px; width: 100%; padding: 8px 16px; border: 0; border-radius: 24px; font: inherit; font-weight: 700; color: #FFFFFF; background: #5141D7; }
+      #start a { display: inline-block; padding: 10px 0; color: #5141D7; }
+      @media (prefers-color-scheme: dark) { html, body, #start { background: #171923; } #start { color: #FFFFFF; } #start a { color: #A69AFF; } }
       @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
     </style>
   </head>
   <body>
-    <noscript>YuhShi needs JavaScript to run in a browser. The public pages at yuhshi.com work without it.</noscript>
+    <noscript>YuhShi needs JavaScript to run in a browser. <a href="https://yuhshi.com">The public pages at yuhshi.com</a> work without it, and you can also use <a href="https://yuhshi.com/basic-phones">YuhShi on a basic phone</a>.</noscript>
     <div id="root"></div>
+    <!-- Says so when a browser can't run YuhShi, instead of an empty page (NOTICE 118). -->
+    <script src="/start.js"></script>
   </body>
 </html>

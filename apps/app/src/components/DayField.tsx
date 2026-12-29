@@ -13,7 +13,7 @@ export function dayHere(ahead = 0, from = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 /** The first day of the week where the reader lives; Monday where the device can't say. */
-function weekStartOf(lang: string, country: string | null): number {
+export function weekStartOf(lang: string, country: string | null): number {
   try {
     const l = new Intl.Locale(lang, country ? { region: country } : {}) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
     return ((l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1) % 7;
@@ -23,7 +23,7 @@ function weekStartOf(lang: string, country: string | null): number {
 }
 
 /** Very large text or a very narrow screen: one under the other, and short names. */
-function useNarrow(): boolean {
+export function useNarrow(): boolean {
   const { width } = useWindowDimensions();
   return PixelRatio.getFontScale() > 1.4 || width < 300;
 }

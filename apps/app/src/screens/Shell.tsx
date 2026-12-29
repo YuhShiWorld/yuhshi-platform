@@ -83,6 +83,10 @@ const Security = lazy(() => import('./Security').then((m) => ({ default: m.Secur
 const SafetyHub = lazy(() => import('./Safety').then((m) => ({ default: m.Safety })));
 const WorldDays = lazy(() => import('./WorldDays').then((m) => ({ default: m.WorldDays })));
 const Voices = lazy(() => import('./Voices').then((m) => ({ default: m.Voices })));
+const Exhibitions = lazy(() => import('./Exhibitions').then((m) => ({ default: m.Exhibitions })));
+const Exhibition = lazy(() => import('./Exhibitions').then((m) => ({ default: m.Exhibition })));
+const ExhibitionsMine = lazy(() => import('./ExhibitionEdit').then((m) => ({ default: m.ExhibitionsMine })));
+const ExhibitionEdit = lazy(() => import('./ExhibitionEdit').then((m) => ({ default: m.ExhibitionEdit })));
 const Quilt = lazy(() => import('./Quilt').then((m) => ({ default: m.Quilt })));
 const WelcomeCircle = lazy(() => import('./WelcomeCircle').then((m) => ({ default: m.WelcomeCircle })));
 const YuhCheck = lazy(() => import('./YuhCheck').then((m) => ({ default: m.YuhCheck })));
@@ -159,6 +163,10 @@ const TITLE_KEYS: Record<string, WordKey> = {
   'world.yuhshi': 'tabs.yuhshi',
   'world.passport': 'world.passport',
   'world.welcome': 'welcome.title',
+  'explore.exhibitions': 'exb.title',
+  'explore.exhibition': 'exb.one',
+  'explore.exhibitions-mine': 'exb.yours',
+  'explore.exhibition-edit': 'exb.one',
   'discover.quilt': 'quilt.title',
   'discover.voices': 'voices.title',
   'world.days': 'days.title',
@@ -230,6 +238,14 @@ function body(id: string, nav: Navigate): ReactNode {
       return <WorldDays nav={nav} />;
     case 'discover.voices':
       return <Voices nav={nav} />;
+    case 'explore.exhibitions':
+      return <Exhibitions nav={nav} />;
+    case 'explore.exhibition':
+      return <Exhibition nav={nav} />;
+    case 'explore.exhibitions-mine':
+      return <ExhibitionsMine nav={nav} />;
+    case 'explore.exhibition-edit':
+      return <ExhibitionEdit nav={nav} />;
     case 'discover.quilt':
       return <Quilt nav={nav} />;
     case 'world.welcome':
@@ -753,7 +769,7 @@ export function Shell() {
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
-        <InstallHost />
+        <InstallHost nav={nav} />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

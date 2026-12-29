@@ -25,9 +25,10 @@ import { HopChoices, useHopChoices, useHopStatus, type HopCallView } from '../..
 import { KeyboardHides } from '@yuhshi/ui';
 import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { LivePlace } from '../../components/LivePlace';
+import { chosenCount, LiveElsewhereRow, NOTHING, type Chosen } from '../../components/LiveElsewhere';
 import { ImportantLive } from '../../components/ImportantLive';
 import { GROUP_MAX_CHOSEN, roomEndWords, type RoomView } from '../../calls/GroupStage';
-import { holdGroup } from '../../calls/held';
+import { holdGroup, sayLeftOut } from '../../calls/held';
 import { CALL_ABOUT, nightIn, type CallAbout, type Later } from '@yuhshi/registers/calls';
 import { openChat } from '../../chat';
 import { watchPub, type PubMe } from '../../calls/pub';
@@ -1275,6 +1276,8 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
   }, [way, offline, session]);
   const [important, setImportant] = useState(false);
   const [place, setPlace] = useState<string | null>(null);
+  // Also live on: never ticked beforehand, chosen for each live.
+  const [outside, setOutside] = useState<Chosen>(NOTHING);
   const goLive = async () => {
     if (!pubMe) return;
     if (pubMe.live) return watchPub(pubMe.live);
@@ -1283,7 +1286,11 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
     setStarting(true);
     const r = await session.api.post<{ pub: { id: string } }>('/v1/pub', { audience, except, invited: [], keepReplay: replay, important: important && audience !== 'private', place });
     setStarting(false);
-    if (r.ok) watchPub(r.data.pub.id);
+    if (r.ok) {
+      // Every place says for itself, on the live's own sheet, whether it took it.
+      if (audience === 'public' && chosenCount(outside)) void session.api.post(`/v1/pub/${r.data.pub.id}/outside`, outside);
+      watchPub(r.data.pub.id);
+    }
     else setLocked(r.kind === 'offline' ? w.t('create.live.offline') : (r.message ?? w.t('pub.chatFailed')));
   };
   // YuhHop (owner, 2026-12-10): its honest state, its choices and finding someone all stay inside this box; the
@@ -1432,6 +1439,7 @@ function LivePanel({ onPeople, onMatched, onAge, onSchedule, onOpen, offline, no
             testID="create-live-audience"
           />
           <ExceptButton chosen={except} onChange={setExcept} testID="create-live-except" />
+          {pubMe?.plan === 'ok' && audience === 'public' ? <LiveElsewhereRow value={outside} onChange={setOutside} /> : null}
           {pubMe?.plan === 'ok' ? <Check label={w.t('pub.replay')} hint={w.t('pub.replayHint')} checked={replay} onChange={setReplay} testID="create-live-replay" flush /> : null}
           {pubMe?.plan === 'ok' ? <LivePlace value={place} onChange={setPlace} /> : null}
           {pubMe?.plan === 'ok' && audience !== 'private' ? <ImportantLive value={important} onChange={setImportant} /> : null}
@@ -1652,9 +1660,13 @@ function PeopleSheet({ first, open, way, onClose, onCall, onRoom, onWrite }: { /
   const ringGroup = async () => {
     setCalling('group');
     setNote(null);
-    const r = await session.api.post<{ room: RoomView }>('/v1/go/rooms', { people: chosen, ...(about ? { about } : {}) });
+    const r = await session.api.post<{ room: RoomView; away?: string[] }>('/v1/go/rooms', { people: chosen, ...(about ? { about } : {}) });
     setCalling(null);
-    if (r.ok && r.data.room) return onRoom(r.data.room);
+    if (r.ok && r.data.room) {
+      // Someone became unavailable meanwhile: the call says who isn't rung.
+      if (r.data.away?.length) sayLeftOut(r.data.room.id, r.data.away.map((id) => nameOf(people?.find((p) => p.userId === id))));
+      return onRoom(r.data.room);
+    }
     if (r.ok) return setNote(w.t('now.failed'));
     failed(r, chosen.length === 1 ? nameOf(people?.find((p) => p.userId === chosen[0])) : w.t('group.everyone'));
   };
@@ -1709,10 +1721,12 @@ function PeopleSheet({ first, open, way, onClose, onCall, onRoom, onWrite }: { /
                   key={p.userId}
                   icon="video"
                   title={nameOf(p)}
-                  detail={p.country ? w.country(p.country) : undefined}
-                  trailing={<Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => { setNote(null); setAsking(p); }} testID={`go-call-${p.userId}`} />}
+                  detail={p.away ? w.t('go.awayNow') : p.country ? w.country(p.country) : undefined}
+                  trailing={p.away ? <Button size="sm" variant="secondary" icon="yuh-chat" label={w.t('go.write')} onPress={() => { onClose(); onWrite(p.userId); }} testID={`go-write-${p.userId}`} /> : <Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => { setNote(null); setAsking(p); }} testID={`go-call-${p.userId}`} />}
                   testID={`create-person-${p.userId}`}
                 />
+              ) : p.away ? (
+                <Row key={p.userId} flush icon="timer" title={nameOf(p)} detail={w.t('go.awayNow')} trailing={<Button size="sm" variant="secondary" icon="yuh-chat" label={w.t('go.write')} onPress={() => { onClose(); onWrite(p.userId); }} testID={`go-write-${p.userId}`} />} testID={`group-away-${p.userId}`} />
               ) : (
                 <Check
                   key={p.userId}

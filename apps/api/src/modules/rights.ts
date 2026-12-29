@@ -5,6 +5,7 @@ import { blocking, type SoundSection } from '@yuhshi/registers/rights';
 import { librarySongs, matchSections, printBytes, printFrom, type RegistrySong } from '@yuhshi/sound-print';
 import { media } from '@yuhshi/registers/media';
 import { requireUser } from '../auth';
+import { hearItems } from '../market/licences';
 import { fail, type AppContext } from '../server';
 import { requireStaffRole } from '../staff';
 import { audioFileType, takeAudioFile } from '../video';
@@ -34,9 +35,32 @@ async function songs(db: Db, now: Date): Promise<RegistrySong[]> {
   return list;
 }
 
+/**
+ * A song someone registered never stops their own videos and items, and a licence for it bought in YuhMarket from that same
+ * person clears it for whoever holds it (market.v1.json licensing.sound). Songs from an upheld notice are never cleared.
+ */
+async function clearedFor(db: Db, now: Date, userId: string, sections: SoundSection[]): Promise<SoundSection[]> {
+  const ids = [...new Set(sections.filter((s) => s.kind === 'registered').map((s) => s.song))];
+  if (!ids.length) return sections;
+  const own = new Set((await db.query<{ id: string }>('SELECT id FROM rights_songs WHERE id = ANY($1) AND sent_by = $2', [ids, userId])).map((r) => r.id));
+  const licensed = new Set(
+    (
+      await db.query<{ id: string }>(
+        `SELECT DISTINCT r.id FROM rights_songs r JOIN market_listings l ON l.owner_id = r.sent_by AND NOT (l.taken_down_at IS NOT NULL AND l.state <> 'removed')
+           JOIN market_licences c ON c.listing_id = l.id AND c.holder_id = $2 AND (c.kind IN ('commercial', 'extended') OR (c.kind = 'own' AND c.videos))
+           JOIN market_owned o ON o.user_id = c.holder_id AND o.listing_id = c.listing_id AND o.way = c.way AND o.ended_at IS NULL AND (o.until IS NULL OR o.until > $3)
+           JOIN sound_checks k ON k.file_id LIKE 'market:' || l.id || ':%' AND k.sections @> jsonb_build_array(jsonb_build_object('song', r.id))
+          WHERE r.id = ANY($1) AND r.kind = 'registered' AND r.status = 'active'`,
+        [ids, userId, now.toISOString()],
+      )
+    ).map((r) => r.id),
+  );
+  return sections.map((s) => (own.has(s.song) ? { ...s, cleared: 'own' as const } : licensed.has(s.song) ? { ...s, cleared: 'licence' as const } : s));
+}
+
 /** The sections of a sound that match the registry, kept against the file they came from. */
 export async function checkSound(db: Db, now: Date, fileId: string, ownerId: string, print: Uint32Array | null): Promise<SoundSection[]> {
-  const sections = print ? matchSections(print, await songs(db, now)) : [];
+  const sections = print ? await clearedFor(db, now, ownerId, matchSections(print, await songs(db, now))) : [];
   await db.query('INSERT INTO sound_checks (file_id, owner_id, sections, checked_at) VALUES ($1, $2, $3, $4) ON CONFLICT (file_id) DO UPDATE SET sections = $3, checked_at = $4', [fileId, ownerId, JSON.stringify(sections), now.toISOString()]);
   return sections;
 }
@@ -133,6 +157,8 @@ export function rightsModule(ctx: AppContext) {
       if (!approve && !note) return fail(reply, 'invalid', 'Say why, so the person who registered it knows what to send.', { field: 'note' });
       await db.query('UPDATE rights_songs SET status = $2, decided_by = $3, decided_at = $4, note = $5 WHERE id = $1', [row.id, approve ? 'active' : 'refused', staff, ctx.now().toISOString(), note]);
       registryChanged();
+      // Items they already sell are heard again, so a licence for one clears this song too.
+      if (approve && row.sent_by) await hearItems(ctx, row.sent_by).catch((err: unknown) => app.log.error(err));
       return reply.send({ ok: true });
     });
 

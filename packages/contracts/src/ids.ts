@@ -27,6 +27,9 @@ export const idPrefixes = {
   appeal: 'apl',
   consent: 'cns',
   listing: 'lst',
+  /** A YuhMarket licence, and a request for one of its own. */
+  licence: 'lic',
+  licenceAsk: 'lca',
   order: 'ord',
   payment: 'pay',
   /** A way to pay someone asked to keep (build session M5). */
@@ -50,6 +53,7 @@ export const idPrefixes = {
   adSet: 'ads',
   adCard: 'acd',
   adChoice: 'awc',
+  adStop: 'ast',
   adLead: 'ald',
   adLine: 'aln',
   /** YuhCampaign: a business's brief, one creator's place in it, and one line of its story. */
@@ -70,6 +74,8 @@ export const idPrefixes = {
   talentAnswer: 'tan',
   /** One piece in someone's portfolio. */
   portfolioPiece: 'pfp',
+  /** An exhibition of works from portfolios (registers/exhibitions.v1.json). */
+  exhibition: 'exb',
   /** What a tutor helps with, one-to-one. */
   tutorOffer: 'tut',
   /** One lesson with a tutor. */

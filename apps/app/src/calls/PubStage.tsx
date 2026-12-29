@@ -24,6 +24,7 @@ import { LensSheet, LensTile } from './CallLenses';
 import { shareInvite } from '../invite';
 import { AppSheet } from '../components/AppSheet';
 import { AskButton, AskCard, MomentSheets, useLiveMoments } from '../components/LiveMoments';
+import { OutsideButton, OutsideLine, OutsideRow, OutsideSheet, useOutside } from '../components/LiveElsewhere';
 import { Picker } from '../components/Picker';
 import { signWords } from '../chat-signs';
 import { PREVIEW } from '../settings';
@@ -140,6 +141,8 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
   const live = Boolean(pub?.live);
   // Asking the room (registers/live-moments.v1.json): a poll, questions or Teach me a word, one at a time.
   const moments = useLiveMoments('pub', pubId, live && !gone);
+  // Also live on (registers/live-elsewhere.v1.json): the host's other places, and a guest's own yes to being shown there.
+  const outside = useOutside(pubId, live && !gone, Boolean(pub?.youAreHost || pub?.youOnScreen || pub?.youInvited));
 
   // The YuhPub, every couple of seconds (it also says you are here); its end keeps the screen with a short note.
   useEffect(() => {
@@ -422,20 +425,26 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
             </View>
             <PassThroughScrims />
             <View style={{ flex: 1, paddingTop: insets.top + space.sm, paddingBottom: space.sm, paddingHorizontal: edge, gap: space.sm }} pointerEvents="box-none">
-              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}{pub?.link && !gone ? <RailButton icon={copied ? 'check' : 'share'} size={iconSize.md + 4} accessibilityLabel={w.t(copied ? 'pub.linkCopied' : 'pub.shareLabel')} onPress={() => void share()} testID="pub-share" /> : null}</View>}>
+              <PassThroughBar start={<View style={{ flexDirection: 'row' }}><RailButton icon="close" size={iconSize.md + 4} accessibilityLabel={w.t(pub?.youAreHost && !gone ? 'pub.end' : 'call.leave')} onPress={() => void leave()} testID="pub-leave" />{pub?.youAreHost && live && !gone ? <AskButton m={moments} /> : null}{pub?.link && !gone ? <RailButton icon={copied ? 'check' : 'share'} size={iconSize.md + 4} accessibilityLabel={w.t(copied ? 'pub.linkCopied' : 'pub.shareLabel')} onPress={() => void share()} testID="pub-share" /> : null}{live && !gone ? <OutsideButton m={outside} host={Boolean(pub?.youAreHost)} /> : null}</View>}>
                 <PassThroughPill {...(compact && pub?.link && !gone ? {} : { icon: 'live' as const })} label={gone ? w.t('pub.ended') : 'YuhPub'} detail={gone ? undefined : pill} testID="pub-who" />
               </PassThroughBar>
 
               <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', gap: space.sm }} pointerEvents="box-none">
                 {pub?.youInvited && !gone ? (
+                  // Its own scrolling space, so at large text every answer can be reached.
+                  <KeyboardScroll style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ alignItems: 'center', gap: space.xs }} showsVerticalScrollIndicator={false}>
                   <View style={{ alignItems: 'center', gap: space.xs }} accessibilityLiveRegion="polite" testID="pub-invited">
                     <PassThroughPill icon="friends" label={w.t('pub.invited', { name: nameOf(pub.host) })} testID="pub-invited-title" />
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' }}>
                       <PassThroughPill icon="check" label={w.t('pub.comeOn')} onPress={() => void post('invite/answer', { yes: true }).then(apply)} testID="pub-invited-yes" />
                       <PassThroughPill icon="close" label={w.t('events.notNow')} onPress={() => void post('invite/answer', { yes: false }).then(apply)} testID="pub-invited-no" />
                     </View>
+                    {/* Before they answer, they know where else it goes; nobody is shown there without their own yes. */}
+                    <OutsideLine m={outside} />
                   </View>
+                  </KeyboardScroll>
                 ) : null}
+                {compact && pub?.youOnScreen && !pub.youAreHost && !gone ? <View style={{ alignItems: 'center' }}><OutsideLine m={outside} /></View> : null}
                 {gone ? null : <AskCard m={moments} host={nameOf(pub?.host)} />}
                 {pub?.counts?.warn && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="time-capsule" label={w.t('pub.fewMinutes')} testID="pub-few-minutes" /></View> : null}
                 {rec.on && !gone ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="live" label={w.t('drops.recording')} accessibilityLabel={w.t(rec.can ? 'drops.recordingLabel' : 'drops.cantRecord')} detail={rec.can ? undefined : w.t('drops.cantRecord')} testID="call-recording" /></View> : null}
@@ -553,8 +562,10 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
         {/* The host's people: who is on screen (take off) and who is watching (ask on screen, take out). */}
         <LensSheet lens={lens} open={sheet === 'lens'} onClose={() => setSheet(null)} />
         <ReactSheet open={sheet === 'react'} onClose={() => setSheet(null)} onPick={reactions.send} flags={pairFlags(myCountry, [pub?.host.country])} />
+        <OutsideSheet m={outside} host={Boolean(pub?.youAreHost)} isPublic={pub?.audience === 'public'} />
         <AppSheet open={sheet === 'people'} title={w.t('pub.people')} onClose={() => setSheet(null)} testID="pub-people-sheet">
           <View>
+            {compact && live ? <OutsideRow m={outside} /> : null}
             {pub?.onScreen.filter((p) => p.userId !== pub.host.userId).map((p) => (
               <Row key={p.userId} icon="video" title={nameOf(p)} detail={w.t('pub.onScreen')} trailing={<Button size="sm" variant="secondary" label={w.t('pub.takeOff')} onPress={() => void post('off', { userId: p.userId })} testID={`pub-take-off-${p.userId}`} />} testID={`pub-on-${p.userId}`} />
             ))}

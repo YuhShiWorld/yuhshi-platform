@@ -96,6 +96,7 @@
     "yarn-reaction",
     "group-ready",
     "duet-asked",
+    "show-asked",
     "duet-answered",
     "drop-ask",
     "kin-reply",
@@ -169,6 +170,7 @@
    "kinds": [
     "order-moved",
     "work-moved",
+    "licence-moved",
     "renews-soon",
     "ends-soon",
     "renewed",
@@ -237,6 +239,7 @@
     "work-answered",
     "shop-answered",
     "portfolio-answered",
+    "show-answered",
     "card-agreed",
     "capsule-open",
     "quilt-finished",
@@ -261,6 +264,8 @@
     "ad-reply",
     "ad-lead",
     "ad-second",
+    "ad-ready",
+    "ad-held",
     "campaign-answered",
     "campaign-moved",
     "project-moved",
@@ -803,6 +808,7 @@
   "kinds": [
    "drop-ask",
    "duet-asked",
+   "show-asked",
    "turn",
    "turn-asked",
    "comments-waiting",
@@ -818,6 +824,8 @@
    "renew-fix",
    "survey-finish",
    "survey-open",
+   "licence-asked",
+   "licence-priced",
    "work-asked",
    "work-quoted",
    "work-check",
@@ -874,6 +882,44 @@
   "from": 8,
   "withinMinutes": 10,
   "calmMinutes": 30
+ },
+ "inside": {
+  "what": "YuhShi opened from a link inside another app (point 114). Those apps show pages in a window of their own, where installing, alerts and signing in with Google usually don't work. YuhShi says so and how to open it in the browser, and never offers an install there. The name is read only to say which app, on the device, and is never sent.",
+  "apps": {
+   "facebook": "Facebook",
+   "google": "Google",
+   "instagram": "Instagram",
+   "line": "LINE",
+   "linkedin": "LinkedIn",
+   "messenger": "Messenger",
+   "pinterest": "Pinterest",
+   "reddit": "Reddit",
+   "snapchat": "Snapchat",
+   "threads": "Threads",
+   "tiktok": "TikTok",
+   "wechat": "WeChat",
+   "x": "X"
+  }
+ },
+ "noService": {
+  "what": "Alerts are allowed but nothing brings them (point 117): Android phones without Google's services, and browsers whose own alert service is missing or off. Told only after switching on failed that way while online; kept on the device, never sent. The screen says what still comes and offers the daily summary of Settings, Emails (registers/emails.v1.json summary); nothing new is sent. Try again is always there."
+ },
+ "cantRun": {
+  "what": "A browser that can't run YuhShi (point 118) says so in place of an empty page: apps/app/public/start.js, understood by very old browsers, with the way on (another browser, yuhshi.com, a basic phone, YuhSupport). A browser that runs YuhShi but can't install or alert is never offered either.",
+  "slowSeconds": 20
+ },
+ "phones": {
+  "what": "Phone makers that stop apps to save battery, so alerts that are allowed still don't come (point 115). Steps in the alert check. The maker is read on the device where it can be told, can be chosen by hand, and is never sent.",
+  "makers": {
+   "huawei": { "name": "Huawei, Honor", "steps": ["list", "switch"] },
+   "oppo": { "name": "Oppo, realme, OnePlus", "steps": ["list", "switch"] },
+   "samsung": { "name": "Samsung", "steps": ["list", "list"] },
+   "tecno": { "name": "Tecno, Infinix, itel", "steps": ["switch-off", "switch"] },
+   "vivo": { "name": "vivo, iQOO", "steps": ["switch", "list"] },
+   "xiaomi": { "name": "Xiaomi, Redmi, POCO", "steps": ["switch", "list"] },
+   "other": { "name": null, "steps": ["list", "list"] }
+  },
+  "sources": "Looked up on 29 December 2026: consumer.huawei.com and honor.com support, dontkillmyapp.com (Tecno, vivo, Xiaomi, general), help pages of AdGuard, Freedom and Alfred for the others. To be tried once on real phones."
  },
  "health": {
   "what": "Do alerts reach this device? What the device allows, whether YuhShi can reach it, what holds alerts back now, and a real test: it says arrived only when the alert came, and works only when the person says they saw it.",
@@ -976,6 +1022,7 @@
    "market-update",
    "work-answered",
    "work-moved",
+   "licence-moved",
    "app-answered",
    "app-access",
    "app-off",
@@ -987,6 +1034,8 @@
    "space-request",
    "support",
    "support-joined",
+   "licence-asked",
+   "licence-priced",
    "work-asked",
    "work-quoted",
    "work-check",
@@ -1012,7 +1061,8 @@
  },
  "levelOf": {
   "what": "A kind that matters more than the rest of its group.",
-  "service-trouble": "important"
+  "service-trouble": "important",
+  "ad-held": "important"
  },
  "cause": {
   "what": "One cause, one line: while a part of YuhShi isn't working (registers/status.v1.json: seen by YuhShi's own clock or written by a person), a person it touches gets one line about it, never one for each thing. What it holds back stands under that line in Notifications, so nothing is lost. When it works again the same line says so, once, and what waited is in the list again. Only what is really known is said: never who or what caused it, never when it is fixed.",

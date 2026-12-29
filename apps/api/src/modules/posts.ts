@@ -1621,6 +1621,7 @@ export function postsModule(ctx: AppContext) {
       // YuhSpotlight (MVP2): asked and waiting for the creator's answer, or in it now.
       const spot = new Map((await ctx.db.query<{ video_id: string; answer: string | null; removed_at: string | null }>('SELECT video_id, answer, removed_at FROM spotlight WHERE video_id = ANY($1)', [ids])).map((r) => [r.video_id, r.removed_at ? 'out' : (r.answer ?? 'asked')]));
       const from = (n: number | undefined) => (n !== undefined && n >= FROM ? n : null);
+      const chosen = new Map((await ctx.db.query<{ video_id: string; was: string }>('SELECT video_id, was FROM mode_videos WHERE video_id = ANY($1)', [rows.map((v) => v.id)])).map((r) => [r.video_id, r.was]));
       return reply.send({
         ok: true,
         items: (await withCodes(ctx.db, rows)).map((v) => {
@@ -1630,6 +1631,8 @@ export function postsModule(ctx: AppContext) {
             ...item(v, me.get(userId)),
             translations: translations.get(v.id) ?? {},
             visibility: v.visibility,
+            // What they chose, while a private or hidden profile holds it back.
+            ...(chosen.has(v.id) ? { chosen: chosen.get(v.id) } : {}),
             holdComments: v.hold_comments,
             ...ownerStatus(v),
             mayAskAgain: v.status === 'removed' && !v.appealed,

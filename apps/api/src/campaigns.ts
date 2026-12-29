@@ -135,6 +135,13 @@ export async function closeCampaign(tx: Db, now: Date, id: string): Promise<void
   await tx.query("UPDATE campaigns SET state = 'closed', updated_at = $2 WHERE id = $1 AND state = 'open'", [id, now.toISOString()]);
   await answerRest(tx, now, id);
 }
+
+// ---- A creator's video as an ad (registers/ads.v1.json creators) ----
+
+export type LentState = 'asked' | 'yes' | 'no' | 'ended';
+export type Lent = { video_id: string; place_id: string; org_id: string; creator_id: string; state: LentState; until: string };
+export const lentOf = async (db: Db, videoId: string): Promise<Lent | null> => (await db.query<Lent>("SELECT video_id, place_id, org_id, creator_id, state, to_char(until, 'YYYY-MM-DD') AS until FROM campaign_video_ads WHERE video_id = $1", [videoId]))[0] ?? null;
+
 /** The business closes: open briefs close, drafts go. */
 export async function closeCampaigns(tx: Db, orgId: string, now: Date): Promise<void> {
   await tx.query("UPDATE campaigns SET state = 'gone', title = '', brief = '', updated_at = $2 WHERE org_id = $1 AND state IN ('draft', 'team', 'declined')", [orgId, now.toISOString()]);

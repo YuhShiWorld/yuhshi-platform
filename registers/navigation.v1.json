@@ -386,6 +386,82 @@
    "path": "/market/order"
   },
   {
+   "id": "discover.market-licensing",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market",
+   "title": {
+    "en": "Licensing"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/licensing"
+  },
+  {
+   "id": "discover.market-licence-ask",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-licensing",
+   "title": {
+    "en": "Ask for your own"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/licensing/ask"
+  },
+  {
+   "id": "discover.market-licence",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-library",
+   "title": {
+    "en": "Your licence"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/library/licence"
+  },
+  {
+   "id": "discover.market-licence-request",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "discover.market-library",
+   "title": {
+    "en": "Request for a licence"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/market/library/request"
+  },
+  {
    "id": "discover.market-selling",
    "kind": "screen",
    "tab": "discover",
@@ -1508,6 +1584,82 @@
    "offline": "needs-connection",
    "status": "live",
    "path": "/world/explore/experience"
+  },
+  {
+   "id": "explore.exhibitions",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.home",
+   "title": {
+    "en": "Exhibitions"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/exhibitions"
+  },
+  {
+   "id": "explore.exhibition",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.exhibitions",
+   "title": {
+    "en": "Exhibition"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/exhibitions/one"
+  },
+  {
+   "id": "explore.exhibitions-mine",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.exhibitions",
+   "title": {
+    "en": "Your exhibitions"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/exhibitions/yours"
+  },
+  {
+   "id": "explore.exhibition-edit",
+   "kind": "screen",
+   "tab": "world",
+   "parent": "explore.exhibitions-mine",
+   "title": {
+    "en": "Your exhibition"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/world/explore/exhibitions/details"
   },
   {
    "id": "explore.edit",

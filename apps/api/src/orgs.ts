@@ -119,6 +119,7 @@ export async function endOrgPlans(db: Db, now: Date): Promise<{ ended: number }>
 export async function leaveOrg(tx: Db, orgId: string, userId: string, now: Date): Promise<boolean> {
   const gone = await tx.query<{ state: string }>("DELETE FROM org_people WHERE org_id = $1 AND user_id = $2 AND role <> 'owner' RETURNING state", [orgId, userId]);
   await tx.query('DELETE FROM insight_shares WHERE org_id = $1 AND user_id = $2', [orgId, userId]);
+  await tx.query('DELETE FROM ad_people WHERE org_id = $1 AND user_id = $2', [orgId, userId]);
   if (gone[0]?.state === 'in') await settlePass(tx, userId, now);
   return gone.length > 0;
 }

@@ -16,10 +16,12 @@ import { LanguageCountry, languageLabel } from './LanguageCountry';
 import { GetHelpContent } from './Help';
 import { LegalNoticeForm } from './Legal';
 import { Recover } from './Recover';
+import { InsideSheet, useInsideName } from '../components/InsideApp';
 import { QrCode } from '../components/QrCode';
+import { onAppleHome } from '../install';
 import { Footer } from '../components/Footer';
 import { assertionToJSON, passkeysSupported, requestOptionsFromJSON } from '../webauthn';
-import { needOnline } from '../needs';
+import { needOnline, needWords } from '../needs';
 
 type Channel = 'email' | 'phone';
 type Step =
@@ -28,6 +30,7 @@ type Step =
   | { kind: 'password' }
   | { kind: 'username' }
   | { kind: 'device'; mode: 'other' | 'qr'; id?: string; poll?: string; code?: string; qrUrl?: string; status?: 'waiting' | 'declined' | 'expired' }
+  | { kind: 'home-code' }
   | { kind: 'recover' }
   | { kind: 'language' }
   | { kind: 'help' }
@@ -72,6 +75,9 @@ export function SignIn() {
   // A shared phone (W4, storage.sharedPhone): a 12-hour session that ends with the browser, and nothing remembered.
   const [phone, setPhone] = useState<'own' | 'shared'>('own');
   const shared = phone === 'shared';
+  // Shown inside another app: some ways in don't work there (Google refuses them), so the browser is offered first.
+  const inside = useInsideName();
+  const [leaving, setLeaving] = useState(false);
   const started = useRef(false);
   // Where the person arrived: an ID check for "Can't sign in?" returns to /recover.
   const arrivedAt = useRef(platform.location.path());
@@ -118,6 +124,7 @@ export function SignIn() {
     password: 'password.signInTitle',
     username: 'signIn.withUsername',
     device: 'device.title',
+    'home-code': 'homeCode.enter',
     recover: 'recover.title',
     language: 'signIn.languageAndCountry',
     help: 'help.title',
@@ -236,6 +243,18 @@ export function SignIn() {
     if (res.ok) return finish(res.data, step.viaUsername ? 'username' : step.channel);
     // The app's own words, so the message is in the person's language (the API answers in English).
     if (res.field === 'code') return setFieldError(w.t('code.wrong'));
+    failed(res);
+  }
+
+  /** A code made where YuhShi is signed in already (an iPhone's Home Screen starts signed out). */
+  async function finishHomeCode() {
+    if (!code.trim() || offline) return;
+    setFieldError(undefined);
+    setBusy('home-code');
+    const res = await session.api.post<SignedInData>('/v1/auth/home-code', { code, deviceName: platform.deviceName(), cookie: platform.kind === 'web' });
+    setBusy(null);
+    if (res.ok) return finish(res.data, 'home-code');
+    if (res.field === 'code') return setFieldError(w.t('homeCode.wrong'));
     failed(res);
   }
 
@@ -514,6 +533,18 @@ export function SignIn() {
     );
   }
 
+  if (step.kind === 'home-code') {
+    return stepPage(
+      w.t('homeCode.enter'),
+      'signin-home-code',
+      <>
+        <Text variant="body.primary">{w.t('homeCode.where')}</Text>
+        <TextField label={w.t('homeCode.label')} error={fieldError} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} autoComplete="off" onSubmitEditing={() => void finishHomeCode()} testID="home-code-field" />
+        <Button needs={[needWords(w, code, { label: w.t('homeCode.label'), field: 'home-code-field' }), needOnline(w, offline ? 'offline' : 'online')]} fullWidth label={w.t('homeCode.go')} loading={busy === 'home-code'} onPress={() => void finishHomeCode()} testID="home-code-go" />
+      </>,
+    );
+  }
+
   const showPasskey = platform.kind === 'web' && passkeysSupported();
   const last = (id: string) => (app.lastSignIn === id || (id === 'email' && app.lastSignIn === 'email-link') ? <Text variant="meta.timestamp" tone="secondary" align="center">{w.t('signIn.lastUsed')}</Text> : null);
   const dial = (() => {
@@ -537,6 +568,9 @@ export function SignIn() {
           </View>
           {offline ? <Banner tone="info" icon="offline" message={w.t('signIn.needsConnection')} testID="signin-offline" /> : null}
           {notice ? <Banner tone={notice.tone} icon={notice.tone === 'success' ? 'check' : 'safety'} message={notice.text} testID="signin-notice" /> : null}
+          {inside ? <Banner tone="info" icon="world" message={w.t('inside.signIn', { app: inside })} action={{ label: w.t('inside.title'), onPress: () => setLeaving(true) }} testID="signin-inside" /> : null}
+          {leaving ? <InsideSheet onClose={() => setLeaving(false)} /> : null}
+          {onAppleHome() ? <Banner tone="info" icon="lock" message={w.t('homeCode.first')} action={{ label: w.t('homeCode.have'), onPress: () => reset({ kind: 'home-code' }) }} testID="signin-home-code-first" /> : null}
           <View style={{ gap: control.groupGap }}>
             <Text variant={control.label} aria-hidden>{w.t('signIn.phoneQuestion')}</Text>
             <Choice order={{ fixed: 'pairs' }} layout="list"

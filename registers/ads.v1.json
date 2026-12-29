@@ -1804,5 +1804,81 @@
   "rule": "The preview shades what words and buttons cover on a full-screen ad and says what always shows (YA-26): Ad, who pays, and Skip.",
   "top": 0.13,
   "foot": 0.32
+ },
+ "extra": {
+  "rule": "One thing people can do or see in an ad (YA-20): a poll with the business's own answers, a question with ready answers, or a countdown to a real day. Answering is free for the business and never a must. Each person answers once. Only totals are kept, apart from the mark that someone answered, so nobody, YuhShi included, can tell who chose what; the business sees them from few answers on, and people who answered see no numbers. A poll never asks about anything private (where.searchPrivate).",
+  "formats": [
+   "photo",
+   "video",
+   "carousel",
+   "slideshow",
+   "vista",
+   "post"
+  ],
+  "kinds": [
+   "poll",
+   "question",
+   "countdown"
+  ],
+  "questionMax": 80,
+  "options": {
+   "min": 2,
+   "max": 4,
+   "textMax": 30
+  },
+  "ready": [
+   "yes",
+   "no",
+   "notSure"
+  ],
+  "countdowns": [
+   "starts",
+   "opens",
+   "ends"
+  ],
+  "countdownRule": "A countdown shows whole days, never seconds, and is gone when its day is over. With an event it follows the event's own day. An ad that says Ends stops with that day, and once it has run that day can't be moved to a later one, so it is never made up."
+ },
+ "creators": {
+  "rule": "A creator's video as an ad (YA-21): only a video made in a YuhCampaign, posted for everyone, and only while its creator's yes lasts. The business asks on the page both share, with a last day; the creator says yes, with that day or an earlier one, or no, which is never explained. The creator can take the yes back at any time: every ad with the video stops at once. The ad says Paid partnership and whose video it is, and never shows to someone the creator is in a block with.",
+  "maxDays": 365,
+  "defaultDays": 30
+ },
+ "running": {
+  "rule": "Looking after running ads (YA-29 to YA-36).",
+  "calendar": "Every ad by its days. A business's own ads that want the same area on the same days are named.",
+  "tired": {
+   "rule": "An ad is tired when its taps for each view fell by this share, its last days against its first ones, with enough views in both. A fresh version is suggested as a copy to test: the one that runs goes on.",
+   "days": 7,
+   "minViews": 1000,
+   "fall": 0.4
+  },
+  "stops": {
+   "rule": "A word or a product taken out of every ad at once: every ad that has it stops, now and later, until it is allowed again. A business does it for its own ads; one person from YuhShi for every business, and another allows it again. Each business is told why.",
+   "wordMin": 2,
+   "wordMax": 60,
+   "most": 50
+  },
+  "watch": {
+   "rule": "Someone who signed in somewhere new within newDeviceHours and raises all the ads together to timesUsual the most the business ever used in a day (30 days), or fromCents if that is more, stops the spending until the owner or a manager confirms it is them. A page that doesn't open is asked again every hour and stops its ad after pageLooks looks. Far more taps than an ad usually gets are said to the business.",
+   "newDeviceHours": 24,
+   "timesUsual": 3,
+   "fromCents": 5000,
+   "usualDays": 30,
+   "pageLooks": 3,
+   "tapsTimes": 5,
+   "tapsFrom": 50
+  },
+  "roles": {
+   "rule": "Who does what with a business's ads. The owner and the managers (admins) do everything; only the owner gets money back and sees what is left. Someone who makes ads prepares them, and the owner or a manager sends them. Someone who only looks changes nothing. Forms people sent and their questions are for the owner and managers.",
+   "member": [
+    "make",
+    "look"
+   ]
+  },
+  "byWords": "Where and when, said in a sentence, read on the device with fixed words (YuhAssist). It only fills choices; the person checks them. What wasn't understood is left alone.",
+  "practice": {
+   "rule": "A practice ad goes through the same checks, is never shown to anyone, never asks a person at YuhShi and never uses money. Its figures are made up and always marked as practice.",
+   "days": 7
+  }
  }
 }

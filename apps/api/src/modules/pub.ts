@@ -25,6 +25,7 @@ import { decidePhoto } from './photos';
 import { checkSound, soundSections } from './rights';
 import { scanVideo } from './videos';
 import { teamHours } from '../org-hours';
+import { closeOutside, openPubRoom, stopOutside, tellOutside } from '../pub-outside';
 import { livePicture, pruneLive, sendLivePicture, sendPicture, sweepLiveStills } from '../live-pictures';
 
 /**
@@ -146,6 +147,37 @@ async function watchingNow(db: Pick<Db, 'query'>, s: Stream, now: Date): Promise
   return Number((await db.query<{ n: number | string }>('SELECT count(*) AS n FROM pub_people WHERE stream_id = $1 AND user_id <> $2 AND left_at IS NULL AND removed_at IS NULL AND seen_at >= $3', [s.id, s.host_id, new Date(now.getTime() - SEEN_MS).toISOString()]))[0]?.n ?? 0);
 }
 
+/** Ends a YuhPub, and every copy of it elsewhere (registers/live-elsewhere.v1.json): at once when it is stopped for safety or nobody is there, otherwise after the closing. */
+export async function endPub(ctx: AppContext, id: string, reason: string): Promise<void> {
+  const db = ctx.db;
+  const t = ctx.now().toISOString();
+  const done = await db.query<{ id: string; replay_egress: string | null }>("UPDATE pub_streams SET ended_at = $2, end_reason = $3, replay_status = CASE WHEN keep_replay AND replay_egress IS NULL THEN 'failed' ELSE replay_status END WHERE id = $1 AND ended_at IS NULL RETURNING id, replay_egress", [id, t, reason]);
+  if (!done.length) return;
+  await db.query('UPDATE pub_people SET left_at = $2 WHERE stream_id = $1 AND left_at IS NULL', [id, t]);
+  await db.query('UPDATE pub_people SET reaction = NULL, reacted_at = NULL WHERE stream_id = $1 AND reacted_at IS NOT NULL', [id]);
+  if (done[0]!.replay_egress) await egressCall(ctx, 'StopEgress', { egress_id: done[0]!.replay_egress }, roomOf(id));
+  const takeAway = () => tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(id) });
+  if (reason === 'safety' || reason === 'host-away') {
+    await Promise.all([stopOutside(ctx, id), takeAway()]);
+  } else if (!(await closeOutside(ctx, id, takeAway))) await takeAway();
+  // The live stills go with it (held ones stay for the safety team).
+  await pruneLive(ctx, id, true);
+}
+
+/** Whether YuhShi's safety team stopped this person from going live for now (suspended or removed). */
+export async function liveStopped(db: Pick<Db, 'query'>, userId: string, now: Date): Promise<boolean> {
+  return (await db.query("SELECT 1 FROM decisions WHERE target_id = $1 AND outcome IN ('suspension', 'removal') AND reversed_at IS NULL AND (until IS NULL OR until > $2) LIMIT 1", [userId, now.toISOString()])).length > 0;
+}
+
+/** A safety decision stops what is live: the reported YuhPub, or everything a suspended or removed person has on. */
+export async function stopLivesFor(ctx: AppContext, d: { outcome: string; targetId: string | null; subjectKind: string; subjectId: string }): Promise<number> {
+  const all = ['suspension', 'removal'].includes(d.outcome);
+  if (!all && !(d.outcome === 'content-removed' && d.subjectKind === 'pub')) return 0;
+  const rows = await ctx.db.query<{ id: string }>('SELECT id FROM pub_streams WHERE ended_at IS NULL AND (id = $1 OR ($2 AND host_id = $3))', [d.subjectKind === 'pub' ? d.subjectId : '', all, d.targetId]);
+  for (const r of rows) await endPub(ctx, r.id, 'safety');
+  return rows.length;
+}
+
 export function pubModule(ctx: AppContext) {
   const pictureScanner: ImageScanner = ctx.providers.imageScan ?? new TestImageScanner();
   return async function (app: FastifyInstance) {
@@ -181,17 +213,7 @@ export function pubModule(ctx: AppContext) {
       return (await getStream(db, s.id))!;
     }
 
-    async function end(s: Stream, reason: string) {
-      const t = ctx.now().toISOString();
-      const done = await db.query<{ id: string; replay_egress: string | null }>("UPDATE pub_streams SET ended_at = $2, end_reason = $3, replay_status = CASE WHEN keep_replay AND replay_egress IS NULL THEN 'failed' ELSE replay_status END WHERE id = $1 AND ended_at IS NULL RETURNING id, replay_egress", [s.id, t, reason]);
-      if (!done.length) return;
-      await db.query('UPDATE pub_people SET left_at = $2 WHERE stream_id = $1 AND left_at IS NULL', [s.id, t]);
-      await db.query('UPDATE pub_people SET reaction = NULL, reacted_at = NULL WHERE stream_id = $1 AND reacted_at IS NOT NULL', [s.id]);
-      if (done[0]!.replay_egress) await egressCall(ctx, 'StopEgress', { egress_id: done[0]!.replay_egress }, roomOf(s.id));
-      await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(s.id) });
-      // The live stills go with it (held ones stay for the safety team).
-      await pruneLive(ctx, s.id, true);
-    }
+    const end = (s: Stream, reason: string) => endPub(ctx, s.id, reason);
 
     async function view(s: Stream, m: Member) {
       const t = ctx.now();
@@ -249,6 +271,7 @@ export function pubModule(ctx: AppContext) {
       if (!m.age_checked_at) return fail(reply, 'forbidden', 'Finish the age check before going live. It takes a minute.');
       if (!planCanGoLive(m.plan)) return fail(reply, 'forbidden', 'YuhPub is on YuhPass Plus and above.');
       const t = ctx.now();
+      if (await liveStopped(db, m.id, t)) return fail(reply, 'forbidden', 'You can\'t go live while your account is suspended. You can appeal the decision in Settings › Safety.');
       if ((await minutesLeft(db, m, t)) <= 0) return fail(reply, 'forbidden', 'Your YuhPub minutes for this month are used. YuhAddon YuhPub Hours add more.');
       if ((await db.query('SELECT 1 FROM pub_streams WHERE host_id = $1 AND ended_at IS NULL', [m.id])).length) return fail(reply, 'conflict', 'You are already live. End that YuhPub first.');
       // Nobody is told and no minutes are used until YuhShi's room server is on (rule 47: built, honest until connected).
@@ -345,7 +368,10 @@ export function pubModule(ctx: AppContext) {
       const name = (await people(db, [m.id], ctx.now())).get(m.id)?.displayName ?? undefined;
       const pass = roomPass({ key: server.key, secret: server.secret, identity: m.id, name, room: roomOf(s.id), grants: { roomJoin: true, canPublish: sends, canSubscribe: true, canPublishData: sends }, now: ctx.now(), minutes: NOW.calls.relayCredentialMinutes });
       // Keep a replay: the room server's recorder starts once, when the host first joins (the room exists from then).
-      if (s.host_id === m.id && s.keep_replay && !s.replay_egress) await startReplay(ctx, s);
+      if (s.host_id === m.id && s.keep_replay && !s.replay_egress) {
+        await openPubRoom(ctx, s.id);
+        await startReplay(ctx, s);
+      }
       return reply.send({ ok: true, url: server.url, sends, ...pass });
     });
 
@@ -357,6 +383,7 @@ export function pubModule(ctx: AppContext) {
       if (s.host_id === m.id) await end(s, 'host');
       else {
         await db.query('UPDATE pub_people SET left_at = $3, on_screen = false WHERE stream_id = $1 AND user_id = $2', [s.id, m.id, ctx.now().toISOString()]);
+        await tellOutside(ctx, s.id);
         await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity: m.id, permission: { canPublish: false, canSubscribe: true, canPublishData: false } });
       }
       return reply.send({ ok: true });
@@ -387,6 +414,7 @@ export function pubModule(ctx: AppContext) {
       if (!me?.invited_at || s.ended_at) return fail(reply, 'conflict', 'There is no invitation to answer.');
       const yes = req.body?.yes === true;
       await db.query('UPDATE pub_people SET on_screen = $3, invited_at = NULL WHERE stream_id = $1 AND user_id = $2', [s.id, m.id, yes]);
+      await tellOutside(ctx, s.id);
       if (yes) await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity: m.id, permission: { canPublish: true, canSubscribe: true, canPublishData: true } });
       return reply.send({ ok: true, pub: await view((await getStream(db, s.id))!, m) });
     });
@@ -400,6 +428,7 @@ export function pubModule(ctx: AppContext) {
       const target = s.host_id === m.id && typeof req.body?.userId === 'string' ? req.body.userId : m.id;
       if (target === s.host_id) return fail(reply, 'invalid', 'Choose who goes off the screen.', { field: 'userId' });
       await db.query('UPDATE pub_people SET on_screen = false, invited_at = NULL WHERE stream_id = $1 AND user_id = $2', [s.id, target]);
+      await tellOutside(ctx, s.id);
       await tellRoomServer(ctx, 'UpdateParticipant', { room: roomOf(s.id), identity: target, permission: { canPublish: false, canSubscribe: true, canPublishData: false } });
       return reply.send({ ok: true });
     });
@@ -413,6 +442,7 @@ export function pubModule(ctx: AppContext) {
       const target = typeof req.body?.userId === 'string' ? req.body.userId : '';
       if (!target || target === m.id) return fail(reply, 'invalid', 'Choose who to take out.', { field: 'userId' });
       await db.query('UPDATE pub_people SET removed_at = $3, left_at = $3, on_screen = false WHERE stream_id = $1 AND user_id = $2', [s.id, target, ctx.now().toISOString()]);
+      await tellOutside(ctx, s.id);
       await tellRoomServer(ctx, 'RemoveParticipant', { room: roomOf(s.id), identity: target });
       return reply.send({ ok: true });
     });
@@ -543,6 +573,7 @@ export function pubModule(ctx: AppContext) {
       await clearBetween(db, m.id, target);
       const gone = target === s.host_id ? m.id : target;
       await db.query('UPDATE pub_people SET left_at = $3, on_screen = false WHERE stream_id = $1 AND user_id = $2', [s.id, gone, ctx.now().toISOString()]);
+      await tellOutside(ctx, s.id);
       await tellRoomServer(ctx, 'RemoveParticipant', { room: roomOf(s.id), identity: gone });
       return reply.send({ ok: true });
     });
@@ -713,9 +744,7 @@ export async function sweepPubs(ctx: AppContext): Promise<{ ended: number }> {
   const stale = new Date(ctx.now().getTime() - 2 * SEEN_MS).toISOString();
   const rows = await ctx.db.query<{ id: string }>(`SELECT s.id FROM pub_streams s JOIN pub_people p ON p.stream_id = s.id AND p.user_id = s.host_id WHERE s.ended_at IS NULL AND p.seen_at < $1`, [stale]);
   for (const r of rows) {
-    await ctx.db.query("UPDATE pub_streams SET ended_at = $2, end_reason = 'host-away' WHERE id = $1 AND ended_at IS NULL", [r.id, ctx.now().toISOString()]);
-    await tellRoomServer(ctx, 'DeleteRoom', { room: roomOf(r.id) });
-    await pruneLive(ctx, r.id, true);
+    await endPub(ctx, r.id, 'host-away');
   }
   await sweepLiveStills(ctx);
   return { ended: rows.length };

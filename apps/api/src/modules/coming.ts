@@ -92,6 +92,7 @@ export async function comingFor(db: Db, userId: string, lang: string, now: Date)
 const OPEN = `
   SELECT 'drop-ask' AS kind, d.id AS subject, d.starter_id AS actor, jsonb_build_object('dropId', d.id) AS link, p.asked_at AS at FROM drop_people p JOIN drops d ON d.id = p.drop_id WHERE p.user_id = $1 AND p.answer = 'asked' AND d.status IN ('gathering', 'live')
   UNION ALL SELECT 'duet-asked', video_id, maker_id, '{}', asked_at FROM duets WHERE creator_id = $1 AND status = 'waiting' AND asked_at IS NOT NULL
+  UNION ALL SELECT 'show-asked', x.id, x.owner_id, '{}', min(k.asked_at) FROM exhibition_works k JOIN exhibitions x ON x.id = k.exhibition_id WHERE k.maker_id = $1 AND k.answer = 'waiting' GROUP BY x.id, x.owner_id
   UNION ALL SELECT 'turn', x.id, CASE WHEN x.asker_id = $1 THEN x.partner_id ELSE x.asker_id END, jsonb_build_object('exchangeId', x.id), coalesce((SELECT max(created_at) FROM exchange_turns t WHERE t.exchange_id = x.id), x.matched_at) FROM exchanges x WHERE x.status = 'active' AND x.due_at > $2 AND $1 IN (x.asker_id, x.partner_id)
     AND CASE WHEN x.capsule THEN NOT EXISTS (SELECT 1 FROM exchange_turns t WHERE t.exchange_id = x.id AND t.user_id = $1) ELSE CASE WHEN x.asker_id = $1 THEN 'asker' ELSE 'partner' END = ($3::text[])[1 + (SELECT count(*) FROM exchange_turns t WHERE t.exchange_id = x.id)] END
   UNION ALL SELECT 'turn-asked', x.id, x.asker_id, jsonb_build_object('exchangeId', x.id), x.created_at FROM exchanges x WHERE x.status = 'asked' AND x.asked_to = $1 AND x.due_at > $2
@@ -110,6 +111,8 @@ const OPEN = `
   UNION ALL SELECT 'renew-fix', kind || ':' || item_id, NULL, '{}', coalesce(tried_at, told_at, ends_at) FROM pay_renewals WHERE user_id = $1 AND problem IS NOT NULL AND ends_at > $2
   UNION ALL SELECT 'survey-finish', id, NULL, '{}', started_at FROM survey_takes WHERE user_id = $1 AND state = 'started' AND until > $2
   UNION ALL SELECT 'survey-open', id, NULL, '{}', decided_at FROM surveys WHERE maker_id = $1 AND state = 'ready'
+  UNION ALL SELECT 'licence-asked', id, asker_id, '{}', moved_at FROM market_licence_asks WHERE maker_id = $1 AND state = 'asked'
+  UNION ALL SELECT 'licence-priced', id, maker_id, '{}', moved_at FROM market_licence_asks WHERE asker_id = $1 AND state = 'priced' AND good_until > $2
   UNION ALL SELECT 'work-asked', id, buyer_id, '{}', moved_at FROM work_jobs WHERE seller_id = $1 AND state = 'asked'
   UNION ALL SELECT 'work-quoted', id, seller_id, '{}', moved_at FROM work_jobs WHERE buyer_id = $1 AND state = 'quoted' AND quote_until > $2
   UNION ALL SELECT CASE WHEN j.seller_id = $1 THEN 'work-stop' WHEN o.step = 'delivered' THEN 'work-check' ELSE 'work-date' END, j.id, CASE WHEN j.seller_id = $1 THEN j.buyer_id ELSE j.seller_id END, '{}', max(j.moved_at) FROM work_stages s JOIN work_jobs j ON j.id = s.job_id JOIN market_orders o ON o.id = s.order_id

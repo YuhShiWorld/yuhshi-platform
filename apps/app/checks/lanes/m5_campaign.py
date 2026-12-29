@@ -9,8 +9,8 @@ C = 'm5-camp'
 
 # Creator side: name, the tab to open. Then the page of one place, by its state. Then the business's side.
 CREATOR = ['', '-more', '-empty', '-error', '-applied', '-making', '-done', '-none', '-brief', '-brief-foot', '-checks', '-samples', '-report']
-MINE = ['-mine-waiting', '-mine-chosen', '-mine-late', '-mine-add', '-mine-add-none', '-mine-show', '-mine-shown', '-mine-ok', '-mine-post', '-mine-posted', '-mine-done', '-mine-write', '-mine-foot']
-SHOP = ['-brand', '-brand-new', '-brand-none', '-creators', '-creators-close', '-their-applied', '-their-look', '-their-changes', '-their-posted', '-their-accept', '-their-problem', '-edit', '-edit-foot', '-edit-declined', '-edit-problem', '-biz']
+MINE = ['-mine-waiting', '-mine-chosen', '-mine-late', '-mine-add', '-mine-add-none', '-mine-show', '-mine-shown', '-mine-ok', '-mine-post', '-mine-posted', '-mine-done', '-mine-write', '-mine-foot', '-mine-lend', '-mine-lent']
+SHOP = ['-brand', '-brand-new', '-brand-none', '-creators', '-creators-close', '-their-applied', '-their-look', '-their-changes', '-their-posted', '-their-accept', '-their-problem', '-their-lend', '-edit', '-edit-foot', '-edit-declined', '-edit-problem', '-biz']
 STATES = [(C + n, HOME, True, C + n) for n in CREATOR + MINE] + [(C + n, '/profile/business' if n == '-biz' else BRAND, True, C + n) for n in SHOP]
 
 # The label on videos stands in M2's and M1's screens (claude/patches/m5-campaign-doors.patch); looked at once it is there.
@@ -42,7 +42,7 @@ def mine(i, state, **more):
 
 # What stands behind each place's picture.
 PLACE = {
-    '-mine-waiting': 'applied', '-mine-chosen': 'chosen', '-mine-late': 'chosen', '-mine-add': 'chosen', '-mine-add-none': 'chosen', '-mine-show': 'chosen', '-mine-shown': 'shown', '-mine-ok': 'ok', '-mine-post': 'ok', '-mine-posted': 'posted', '-mine-done': 'done', '-mine-write': 'chosen', '-mine-foot': 'chosen',
+    '-mine-waiting': 'applied', '-mine-chosen': 'chosen', '-mine-late': 'chosen', '-mine-add': 'chosen', '-mine-add-none': 'chosen', '-mine-show': 'chosen', '-mine-shown': 'shown', '-mine-ok': 'ok', '-mine-post': 'ok', '-mine-posted': 'posted', '-mine-done': 'done', '-mine-write': 'chosen', '-mine-foot': 'chosen', '-mine-lend': 'done', '-mine-lent': 'done', '-their-lend': 'done',
     '-their-applied': 'applied', '-their-look': 'shown', '-their-changes': 'shown', '-their-posted': 'posted', '-their-accept': 'posted', '-their-problem': 'posted',
 }
 
@@ -55,6 +55,11 @@ def place(kind):
     state = PLACE[kind]
     brand = kind.startswith('-their')
     made = [] if state in ('applied',) or kind in ('-mine-chosen', '-mine-late', '-mine-add', '-mine-add-none') else [video(1)] if kind == '-mine-write' else [video(1, state in ('posted', 'done')), video(2, state in ('posted', 'done'))]
+    if made and state in ('posted', 'done'):
+        # Using a video as an ad (registers/ads.v1.json creators): asked for, answered, and what may be asked.
+        made[0]['mayAd'] = made[1]['mayAd'] = True
+        if kind in ('-mine-lend', '-mine-lent', '-their-lend'):
+            made[1 if kind == '-their-lend' else 0]['ad'] = {'state': 'yes' if kind == '-mine-lent' else 'asked', 'until': '2027-03-31'}
     note = lambda i, by, event, words='': {'id': f'cpn_{i}', 'mine': by == ('brand' if brand else 'creator'), 'by': by, 'event': event, 'words': words, 'at': '2026-12-23T10:00:00.000Z'}
     notes = [note(1, 'creator', 'applied')]
     if state != 'applied':
@@ -150,9 +155,9 @@ def prepare(page, setup):
         if k.startswith('-their'):
             tid('creator-cpl_1').click()
             tid('place-next').wait_for()
-            for t in {'-their-changes': ['place-changes'], '-their-accept': ['place-accept']}.get(k, []):
+            for t in {'-their-lend': ['lend-ask-vid_C1'], '-their-changes': ['place-changes'], '-their-accept': ['place-accept']}.get(k, []):
                 tid(t).click()
-                tid('place-act-yes').wait_for()
+                tid('lend-yes' if k == '-their-lend' else 'place-act-yes').wait_for()
         if k in ('-edit', '-edit-problem'):
             tid('brand-new').click()
             tid('edit-title').wait_for()
@@ -169,7 +174,7 @@ def prepare(page, setup):
         tid('campaign-problem').wait_for()
     else:
         tid('campaign-empty' if k == '-empty' else 'campaign-briefs').wait_for()
-        tab = 'applied' if k in ('-applied', '-none', '-mine-waiting') else 'done' if k in ('-done', '-mine-done') else 'making' if k == '-making' or k.startswith('-mine') else None
+        tab = 'applied' if k in ('-applied', '-none', '-mine-waiting') else 'done' if k in ('-done', '-mine-done', '-mine-lend', '-mine-lent') else 'making' if k == '-making' or k.startswith('-mine') else None
         if tab:
             tid(f'campaign-tab-{tab}').click()
         if k == '-none':
@@ -182,6 +187,11 @@ def prepare(page, setup):
             if k in ('-mine-add', '-mine-add-none'):
                 tid('place-add').click()
                 tid('place-add-none' if k == '-mine-add-none' else 'place-add-vid_C1').wait_for()
+            if k == '-mine-lend':
+                tid('lend-answer-vid_C1').click()
+                tid('lend-yes').wait_for()
+            if k == '-mine-lent':
+                tid('lend-stop-vid_C1').scroll_into_view_if_needed()
             if k == '-mine-post':
                 tid('place-post').click()
                 tid('place-act-yes').wait_for()

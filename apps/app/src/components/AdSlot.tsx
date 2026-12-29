@@ -24,6 +24,7 @@ import { eventWhen, openEvent, type EventView } from '../event-bus';
 import type { Navigate } from '../screens/Shell';
 import { isolate } from '../text-breaks';
 import { requestCreate, requestWatch } from '../viewer-bus';
+import { AdCreator, AdExtraPart } from './AdExtra';
 import { AdBy, AdHead } from './AdHead';
 import { AdVideo } from './AdVideo';
 import { AdTalk, BoostAd, CarouselAd, CollectionAd, LeadSheet, PhotoAd, ShopAd, SlideshowAd, VideoAd } from './AdKinds';
@@ -382,6 +383,8 @@ export function AdSlot({ nav, width, frame = true, onAd, footer, ...ask }: Ask &
     <View ref={ref} collapsable={false} style={listing ? { flexDirection: 'row', ...(width ? { width } : { flexGrow: 1 }) } : frame ? { padding: space.md, gap: space.xs, backgroundColor: colors.background.card, borderWidth: parts.card.border, borderColor: colors.border.subtle, borderRadius: parts.card.radius, ...cardLift(colors.elevation.card) } : { gap: space.xs }} testID={`ad-${ask.place}`}>
       {/* Over a picture the mark sits on it; in a list it shares its line with the business. */}
       {over ? <><MarkButton over onPress={() => setWhy(true)} />{inside}</> : <AdHead mark={<MarkButton onPress={() => setWhy(true)} />} by={ad.format === 'shop' ? null : ad.by}>{inside}</AdHead>}
+      <AdCreator ad={ad} />
+      <AdExtraPart key={ad.show} ad={ad} />
       {ad.ai ? <Text variant="meta.footnote" tone="secondary" testID="ad-ai-mark">{w.t('ads.ai')}</Text> : null}
       {/* Ask the business: the words reach it, never who asked; its answer comes back as a notice. */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>

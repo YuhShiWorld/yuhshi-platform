@@ -6,6 +6,8 @@ export type PubPerson = { userId: string; username: string | null; displayName: 
 export type PubView = {
   id: string;
   title: string | null;
+  /** Only for the host. */
+  audience?: 'public' | 'keepups' | 'private';
   host: PubPerson;
   youAreHost: boolean;
   startedAt: string;

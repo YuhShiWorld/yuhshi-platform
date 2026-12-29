@@ -9,6 +9,10 @@ import '../person';
 const MarketHome = lazy(() => import('../screens/MarketHome').then((m) => ({ default: m.MarketHome })));
 const MarketLibrary = lazy(() => import('../screens/MarketLibrary').then((m) => ({ default: m.MarketLibrary })));
 const MarketOrder = lazy(() => import('../screens/MarketLibrary').then((m) => ({ default: m.MarketOrder })));
+const Licensing = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.Licensing })));
+const LicencePage = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.LicencePage })));
+const LicenceAskPage = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.LicenceAskPage })));
+const LicenceRequest = lazy(() => import('../screens/Licensing').then((m) => ({ default: m.LicenceRequest })));
 const MarketSelling = lazy(() => import('../screens/MarketSell').then((m) => ({ default: m.MarketSelling })));
 const MarketEdit = lazy(() => import('../screens/MarketSell').then((m) => ({ default: m.MarketEdit })));
 const StoreAppPage = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAppPage })));
@@ -34,6 +38,10 @@ export const m3: LaneScreens = {
   'discover.market': { title: 'discover.market', show: (nav) => <MarketHome nav={nav} /> },
   'discover.market-library': { title: 'market.library', show: (nav) => <MarketLibrary nav={nav} /> },
   'discover.market-order': { title: 'market.orderTitle', show: (nav) => <MarketOrder nav={nav} /> },
+  'discover.market-licensing': { title: 'market.lic.title', show: (nav) => <Licensing nav={nav} /> },
+  'discover.market-licence-ask': { title: 'market.lic.askTitle', show: (nav) => <LicenceAskPage nav={nav} /> },
+  'discover.market-licence': { title: 'market.lic.oneTitle', show: (nav) => <LicencePage nav={nav} /> },
+  'discover.market-licence-request': { title: 'market.lic.requestTitle', show: (nav) => <LicenceRequest nav={nav} /> },
   'discover.market-selling': { title: 'market.sellingTitle', show: (nav) => <MarketSelling nav={nav} /> },
   'discover.market-edit': { title: 'market.editTitle', show: (nav) => <MarketEdit nav={nav} /> },
   'discover.store-app': { title: 'store.appTitle', show: (nav) => <StoreAppPage nav={nav} /> },

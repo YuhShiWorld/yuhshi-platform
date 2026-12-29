@@ -1,0 +1,46 @@
+{
+ "id": "live-elsewhere",
+ "version": 1,
+ "source": "Master Blueprint L22; Share Out: YuhShi Social Sharing Framework, During a live (locked by the owner, 2026-12-01: \"live streaming out on paid plans with clips for Free\"); status list 25. What each platform takes was read from its own documentation on 2026-12-29.",
+ "what": "Also live on: a YuhPub that is Public also goes out live on the host's own accounts on other platforms, at the same time. Plain words, no Yuh name.",
+ "rules": {
+  "who": "Everyone who can go live with YuhPub (YuhPass Plus and above); no extra price and no extra minutes.",
+  "publicOnly": "Only a Public YuhPub. Keep ups only and Private never leave YuhShi.",
+  "chosen": "Nothing goes out unless the host ticked that place for this live. Nothing is ticked beforehand.",
+  "picture": "Only the host's own camera, screen and voice go out. Someone on screen is seen and heard there only after their own yes for that live, which they can take back at any time. The chat, the people watching and every number stay in YuhShi.",
+  "mark": "The YuhShi mark moves over the picture as on saved videos, with the host's @username, and the closing plays when the host ends the live.",
+  "safety": "When YuhShi stops a live for safety, every copy outside stops at the same moment, without the closing.",
+  "keys": "A stream key is sealed on YuhShi's server, never shown again and never sent to the app. The one used for a live is deleted when that live ends; one the host kept is deleted when they remove it or their account.",
+  "official": "YouTube and Facebook Pages through their own live interfaces, on the account connected in Share out. Everywhere else the host copies the stream address and key the platform gives them."
+ },
+ "maxPlaces": 4,
+ "maxSaved": 6,
+ "keptDays": 30,
+ "closingSeconds": 4,
+ "startMinutes": 3,
+ "shapes": {
+  "tall": { "width": 720, "height": 1280 },
+  "wide": { "width": 1280, "height": 720 }
+ },
+ "video": { "framesPerSecond": 30, "kbps": 3500, "audioKbps": 128, "keyFrameSeconds": 2 },
+ "accounts": {
+  "facebook": { "shape": "wide" },
+  "youtube": { "shape": "wide", "scopes": ["https://www.googleapis.com/auth/youtube.force-ssl"] }
+ },
+ "addresses": [
+  { "id": "facebook-key", "name": "Facebook", "shape": "wide", "server": "rtmps://live-api-s.facebook.com:443/rtmp" },
+  { "id": "instagram", "name": "Instagram", "shape": "tall" },
+  { "id": "kick", "name": "Kick", "shape": "wide" },
+  { "id": "linkedin", "name": "LinkedIn", "shape": "wide" },
+  { "id": "tiktok", "name": "TikTok", "shape": "tall", "notIn": ["IN"] },
+  { "id": "twitch", "name": "Twitch", "shape": "wide", "server": "rtmp://live.twitch.tv/app" },
+  { "id": "x", "name": "X", "shape": "wide" },
+  { "id": "youtube-key", "name": "YouTube", "shape": "wide", "server": "rtmps://a.rtmps.youtube.com/live2" },
+  { "id": "other", "name": null, "shape": "wide" }
+ ],
+ "address": { "schemes": ["rtmp:", "rtmps:"], "serverMaxChars": 300, "keyMaxChars": 500, "nameMaxChars": 40 },
+ "waitsFor": [
+  "roomServer: YuhShi's room server and its recorder, as for YuhPub",
+  "Google's and Meta's review of YuhShi's app for live video; stream addresses work without them"
+ ]
+}

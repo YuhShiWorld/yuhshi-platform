@@ -227,3 +227,52 @@ it('finds nobody who is hidden, and brings up nobody who is away', async () => {
   await mode(ama, { state: 'hidden', length: 'back' });
   expect(await found()).toBe(0);
 });
+
+it('says who can’t be called now, and never that someone is hidden', async () => {
+  const [ama, ben, chi] = [await member('ama'), await member('ben'), await member('chi')];
+  for (const [a, b] of [[ama, ben], [ben, ama], [chi, ben], [ben, chi]] as const) await keep(a, b);
+  const list = async () => ((await call(ben, 'GET', '/v1/go/people')).json().people as { displayName: string; away?: boolean }[]).map((p) => `${p.displayName}${p.away ? ' away' : ''}`).sort();
+  expect(await list()).toEqual(['ama', 'chi']);
+  await mode(ama, { state: 'away', length: 'back' });
+  expect(await list()).toEqual(['ama away', 'chi']);
+  const r = await call(ben, 'POST', '/v1/go/rooms', { people: [ama.userId, chi.userId] });
+  expect(r.json()).toMatchObject({ ok: true, away: [ama.userId] });
+  await mode(ama, { reach: [ben.userId] });
+  expect(await list()).toEqual(['ama', 'chi']);
+  await mode(ama, { state: 'hidden', length: 'back' });
+  expect(await list()).toEqual(['chi']);
+});
+
+it('tells only the owner what a held back video goes back to', async () => {
+  const ama = await member('ama');
+  const id = await video(ama, 'everyone');
+  const mine = async () => ((await call(ama, 'GET', '/v1/me/videos')).json().items as { id: string; visibility: string; chosen?: string }[]).find((v) => v.id === id)!;
+  expect((await mine()).chosen).toBeUndefined();
+  await mode(ama, { private: true });
+  expect(await mine()).toMatchObject({ visibility: await vis(id), chosen: 'everyone' });
+  expect((await mine()).visibility).not.toBe('everyone');
+  await mode(ama, { private: false });
+  expect(await mine()).toMatchObject({ visibility: 'everyone' });
+  expect((await mine()).chosen).toBeUndefined();
+});
+
+it('names what goes on before someone hides, and nothing that is over', async () => {
+  const [ama, ben] = [await member('ama'), await member('ben')];
+  const goes = async (w: Who) => (await call(w, 'GET', '/v1/me/profile-mode/goes-on')).json();
+  expect(await goes(ama)).toMatchObject({ items: [], more: false });
+  const soon = new Date(clock.getTime() + 86_400_000).toISOString();
+  const event = (id: string, title: string, over: string | null) =>
+    db.query("INSERT INTO yuh_events (id, host_id, title, topic, starts_at, minutes, audience, created_at, updated_at, cancelled_at) VALUES ($1, $2, $3, 'culture', $4, 60, 'public', $5, $5, $6)", [id, ama.userId, title, soon, clock.toISOString(), over]);
+  await event('evt_1', 'Tea with the world', null);
+  await event('evt_2', 'Called off', clock.toISOString());
+  expect((await goes(ama)).items).toMatchObject([{ kind: 'event', title: 'Tea with the world', with: null, at: soon }]);
+  expect((await goes(ben)).items).toEqual([]);
+  await db.query("INSERT INTO work_services (id, owner_id, code, category, created_at, updated_at) VALUES ('wsv_1', $1, 'logo', 'design', $2, $2)", [ama.userId, clock.toISOString()]);
+  const job = (id: string, title: string, state: string) =>
+    db.query("INSERT INTO work_jobs (id, service_id, buyer_id, seller_id, title, category, brief, state, moved_at, created_at) VALUES ($1, 'wsv_1', $2, $3, $4, 'design', 'A logo', $5, $6, $6)", [id, ben.userId, ama.userId, title, state, clock.toISOString()]);
+  await job('wjb_1', 'A logo for a bakery', 'agreed');
+  await job('wjb_2', 'Finished already', 'done');
+  expect((await goes(ama)).items).toMatchObject([{ kind: 'work', title: 'A logo for a bakery', with: 'ben' }, { kind: 'event' }]);
+  expect((await goes(ben)).items).toMatchObject([{ kind: 'work', with: 'ama' }]);
+  expect((await call(null, 'GET', '/v1/me/profile-mode/goes-on')).statusCode).toBe(401);
+});

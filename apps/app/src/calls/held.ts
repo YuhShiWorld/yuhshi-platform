@@ -71,6 +71,10 @@ export function HeldRoom(props: HeldRoomView): null {
  * aside while the call is in the small player.
  */
 export interface HeldGroup { room: GroupView; /** Answered with sound only: false. */ camera?: boolean; /** Moved here with the microphone off: false. */ mic?: boolean; onDone: (how: GroupEnd) => void; onFloat?: () => void }
+/** Who a new G-YuhGo could not ring, because they are unavailable (rule "profile-modes"): said once, in the call. */
+let left: { room: string; names: string[] } | null = null;
+export const sayLeftOut = (room: string, names: string[]): void => void (left = { room, names });
+export const leftOut = (room: string): string[] => (left?.room === room ? left.names : []);
 let group: HeldGroup | null = null;
 const groupSubs = new Set<() => void>();
 export function holdGroup(next: HeldGroup): void {

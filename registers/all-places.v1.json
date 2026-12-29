@@ -118,6 +118,10 @@
      "art": "lantern"
     },
     {
+     "screen": "explore.exhibitions",
+     "art": "well-done"
+    },
+    {
      "screen": "home.lessons",
      "art": "book"
     },

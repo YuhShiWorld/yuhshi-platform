@@ -6,57 +6,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
-import { fixPictures, notice as N, type FixPicture } from '@yuhshi/registers/notice';
-import { borderWidth, iconSize, radius, space } from '@yuhshi/tokens';
-import { Button, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { fixPictures, notice as N } from '@yuhshi/registers/notice';
+import { space } from '@yuhshi/tokens';
+import { Button, Text } from '@yuhshi/ui';
 import { fixHere, onAllowedChange, onTestCame, savesBattery } from '../alert-health';
 import { useApp } from '../context';
 import { canOpenSettings, openSettings } from '../media-door';
 import { useOnce } from '../use-once';
 import { AppSheet } from './AppSheet';
+import { Line } from './HealthLine';
+import { useInsideName } from './InsideApp';
 import { openInstall } from './InstallHost';
+import { NoService } from './NoService';
+import { PhoneSteps } from './PhoneSteps';
+import { StepPicture } from './StepPicture';
 import type { usePush } from './PushSettings';
 
 declare module '../settings' {
   interface Prefs {
-    /** Alerts on this device (device only): they were on, the person was told that they stopped, and a test was seen. */
-    alerts?: { on?: boolean; told?: boolean; seen?: number };
+    /** Alerts on this device (device only): they were on, the person was told that they stopped, a test was seen, and nothing brings alerts here. */
+    alerts?: { on?: boolean; told?: boolean; seen?: number; noService?: boolean };
   }
 }
 type Health = { here: boolean; reachedAt: string | null; quiet: boolean; quietUntil: string | null; mode: string; full: boolean; storm?: boolean };
 type Test = 'none' | 'waiting' | 'came' | 'seen' | 'unseen' | 'lost';
 
-/** Where to look, as a small picture: the thing to touch is ringed. Beside words that say the same, so it isn't read out. */
-export function StepPicture({ kind }: { kind: FixPicture }) {
-  const { colors } = useTheme();
-  const line = (w: number, on = false) => <View style={{ height: 4, width: w, borderRadius: 2, backgroundColor: on ? colors.brand.fill : colors.border.control }} />;
-  const ring = { borderWidth: 2, borderColor: colors.brand.fill, borderRadius: radius.sm };
-  return (
-    <View aria-hidden testID={`step-${kind}`} style={{ width: 88, height: 60, borderRadius: radius.sm, borderWidth: borderWidth.control, borderColor: colors.border.control, backgroundColor: colors.background.card, overflow: 'hidden' }}>
-      {kind === 'address' || kind === 'menu' ? (
-        <View style={{ height: 20, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4, borderBottomWidth: borderWidth.control, borderBottomColor: colors.border.control, direction: 'ltr' }}>
-          <View style={[{ width: 14, height: 14, alignItems: 'center', justifyContent: 'center' }, kind === 'address' ? ring : null]}><View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: kind === 'address' ? colors.brand.fill : colors.border.control }} /></View>
-          <View style={{ flex: 1 }}>{line(36)}</View>
-          <View style={[{ width: 14, height: 14, alignItems: 'center', justifyContent: 'center', gap: 2 }, kind === 'menu' ? ring : null]}>{[0, 1, 2].map((i) => <View key={i} style={{ width: 6, height: 1, backgroundColor: kind === 'menu' ? colors.brand.fill : colors.border.control }} />)}</View>
-        </View>
-      ) : null}
-      <View style={{ flex: 1, justifyContent: 'center', gap: 6, paddingHorizontal: 8 }}>
-        {kind === 'address' || kind === 'menu' ? <>{line(52)}{line(34)}</> : kind === 'list' ? (
-          <>
-            {line(40)}
-            <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, padding: 3 }, ring]}><Icon name="notifications" size={iconSize.xs - 4} color={colors.brand.fill} />{line(34, true)}</View>
-            {line(48)}
-          </>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            {kind === 'switch' ? <Icon name="notifications" size={iconSize.xs} color={colors.brand.fill} /> : <View style={{ width: iconSize.xs, height: iconSize.xs, borderRadius: iconSize.xs / 2, borderWidth: 2, borderColor: colors.border.control, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 6, height: 2, backgroundColor: colors.border.control }} /></View>}
-            <View style={{ width: 32, height: 18, borderRadius: 9, borderWidth: borderWidth.control, borderColor: kind === 'switch' ? colors.brand.fill : colors.border.control, backgroundColor: kind === 'switch' ? colors.brand.fill : colors.background.card, alignItems: kind === 'switch' ? 'flex-end' : 'flex-start', justifyContent: 'center', paddingHorizontal: 2 }}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: kind === 'switch' ? colors.brand.onFill : colors.border.control }} /></View>
-          </View>
-        )}
-      </View>
-    </View>
-  );
-}
 function Steps({ kind, title }: { kind: 'blocked' | 'notSeen'; title: string }) {
   const { w } = useApp();
   const way = fixHere()[kind];
@@ -73,22 +47,6 @@ function Steps({ kind, title }: { kind: 'blocked' | 'notSeen'; title: string }) 
     </View>
   );
 }
-function Line({ ok, title, detail, testID }: { ok: boolean | null; title: string; detail?: string; testID: string }) {
-  const { w } = useApp();
-  const { colors } = useTheme();
-  const icon: IconName = ok === null ? 'pending' : ok ? 'check' : 'close';
-  const c = ok === null ? colors.text.secondary : ok ? colors.state.success.text : colors.state.error.text;
-  return (
-    <View accessible accessibilityLabel={`${w.t(ok === null ? 'health.note' : ok ? 'health.good' : 'health.bad')}: ${title}${detail ? `. ${detail}` : ''}`} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }} testID={testID}>
-      <Icon name={icon} size={iconSize.md} color={c} />
-      <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-        <Text variant="body.primary">{title}</Text>
-        {detail ? <Text variant="body.secondary" tone="secondary">{detail}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
 export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeof usePush>; /** Opened by Send a test. */ testNow?: boolean; onClose: () => void }) {
   const { w, session, prefs, setPrefs } = useApp();
   const once = useOnce();
@@ -99,6 +57,7 @@ export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeo
   const [problem, setProblem] = useState<string | null>(null);
   const waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const { state, data, again } = push;
+  const inside = useInsideName();
   const load = useCallback(async () => {
     void savesBattery().then(setSaving);
     const r = await session.api.get<Health>('/v1/me/push/health');
@@ -149,7 +108,12 @@ export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeo
   return (
     <AppSheet open title={w.t('health.title')} onClose={onClose} testID="alert-health">
       <View style={{ gap: space.lg, paddingBottom: space.md }}>
-        {data?.shared ? <Line ok={null} title={w.t('push.shared')} testID="health-shared" /> : state === 'unsupported' ? <Line ok={null} title={w.t('push.unsupported')} testID="health-unsupported" /> : state === 'install' ? (
+        {data?.shared ? <Line ok={null} title={w.t('push.shared')} testID="health-shared" /> : inside && state !== 'on' ? (
+          <>
+            <Line ok={false} title={w.t('inside.alerts', { app: inside })} testID="health-inside" />
+            <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('inside.title')} onPress={() => { onClose(); openInstall(); }} testID="health-inside-how" /></View>
+          </>
+        ) : state === 'unsupported' ? <Line ok={null} title={w.t('push.unsupported')} testID="health-unsupported" /> : state === 'noService' ? <NoService push={push} /> : state === 'install' ? (
           <>
             <Line ok={false} title={w.t('health.install')} detail={w.t('push.install')} testID="health-install" />
             <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('install.how')} onPress={() => { onClose(); openInstall(); }} testID="health-install-how" /></View>
@@ -174,6 +138,7 @@ export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeo
                   ) : test === 'waiting' ? null : <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" label={w.t(test === 'none' ? 'push.test' : 'health.again')} onPress={() => void send()} testID="health-send" /></View>}
                 </View>
                 {test === 'unseen' || test === 'lost' ? <Steps kind="notSeen" title={w.t('health.look')} /> : null}
+                <PhoneSteps open={saving || test === 'unseen' || test === 'lost'} />
               </>
             ) : null}
           </>

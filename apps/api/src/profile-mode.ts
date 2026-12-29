@@ -136,3 +136,21 @@ export async function partOpen(db: Q, viewer: string | null, owner: string, part
   const look = await lookAt(db, viewer, owner, now);
   return look === 'open' && partShown(m.parts[part], { self: false, keepsUp: await keepsUp(db, viewer, owner) });
 }
+
+/** What goes on while this person is hidden, soonest first: named before they hide, and never ended by it. */
+export type GoesOn = { kind: 'work' | 'order' | 'lesson' | 'event' | 'explore' | 'class'; id: string; title: string | null; other: string | null; at: string | null };
+export const GOES_ON_MOST = 10;
+export async function goesOn(db: Q, me: string, now: Date): Promise<{ items: GoesOn[]; more: boolean }> {
+  const rows = await db.query<Omit<GoesOn, 'at'> & { at: string | Date | null }>(
+    `SELECT * FROM (
+       SELECT 'work' AS kind, id, title, CASE WHEN buyer_id = $1 THEN seller_id ELSE buyer_id END AS other, NULL::timestamptz AS at FROM work_jobs WHERE $1 IN (buyer_id, seller_id) AND state = 'agreed'
+       UNION ALL SELECT 'order', id, title, CASE WHEN buyer_id = $1 THEN seller_id ELSE buyer_id END, NULL FROM market_orders WHERE $1 IN (buyer_id, seller_id) AND kind <> 'work' AND money = 'held'
+       UNION ALL SELECT 'lesson', id, NULL, CASE WHEN tutor_id = $1 THEN learner_id ELSE tutor_id END, starts_at FROM tutor_lessons WHERE $1 IN (tutor_id, learner_id) AND booked_at IS NOT NULL AND cancelled_at IS NULL AND ended_at IS NULL AND starts_at > $2
+       UNION ALL SELECT 'event', id, title, NULL, starts_at FROM yuh_events WHERE host_id = $1 AND cancelled_at IS NULL AND ended_at IS NULL AND starts_at > $2
+       UNION ALL SELECT 'explore', s.id, x.title, NULL, s.starts_at FROM explore_sessions s JOIN explore_experiences x ON x.id = s.experience_id WHERE x.host_id = $1 AND s.cancelled_at IS NULL AND s.ended_at IS NULL AND s.starts_at > $2
+       UNION ALL SELECT 'class', k.id, k.title, NULL, k.starts_at FROM learn_classes k JOIN learn_courses c ON c.id = k.course_id AND c.deleted_at IS NULL WHERE c.teacher_id = $1 AND k.cancelled_at IS NULL AND k.ended_at IS NULL AND k.starts_at > $2
+     ) q ORDER BY at NULLS FIRST, kind, id LIMIT ${GOES_ON_MOST + 1}`,
+    [me, now.toISOString()],
+  );
+  return { items: rows.slice(0, GOES_ON_MOST).map((r) => ({ ...r, at: r.at ? new Date(r.at).toISOString() : null })), more: rows.length > GOES_ON_MOST };
+}

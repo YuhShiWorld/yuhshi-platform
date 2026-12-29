@@ -4,7 +4,7 @@ import type { Db } from '@yuhshi/db';
 import { endOf, LENGTHS, partShown, PARTS, profileModes as R, REASONS, STATES, type AwayLength, type AwayWeek, type PartFor, type ProfileMode, type ProfilePart, type ProfileState } from '@yuhshi/registers/profile-modes';
 import { WEEKDAYS, type Weekday } from '@yuhshi/registers/push';
 import { requireUser } from '../auth';
-import { awayNow, lookAt, modeOf, settleVideos, writing } from '../profile-mode';
+import { awayNow, goesOn, lookAt, modeOf, settleVideos, writing } from '../profile-mode';
 import { fail, type AppContext } from '../server';
 import { notify } from './notifications';
 import { people } from './posts';
@@ -39,6 +39,15 @@ export function profilesModule(ctx: AppContext) {
     app.get('/v1/me/profile-mode', async (req, reply) => {
       const me = await requireUser(db, ctx.now(), req, reply);
       return me ? reply.send(await mine(me)) : reply;
+    });
+
+    // Before hiding: what other people are in with them, by name (profile-mode.ts goesOn).
+    app.get('/v1/me/profile-mode/goes-on', async (req, reply) => {
+      const me = await requireUser(db, ctx.now(), req, reply);
+      if (!me) return reply;
+      const { items, more } = await goesOn(db, me, ctx.now());
+      const who = await people(db, items.map((i) => i.other).filter((x): x is string => !!x), ctx.now());
+      return reply.send({ ok: true, more, items: items.map(({ other, ...i }) => ({ ...i, with: other ? (who.get(other)?.displayName ?? null) : null })) });
     });
 
     app.put<{ Body: { private?: unknown; state?: unknown; length?: unknown; day?: unknown; reason?: unknown; week?: unknown; reach?: unknown; parts?: unknown } }>('/v1/me/profile-mode', async (req, reply) => {

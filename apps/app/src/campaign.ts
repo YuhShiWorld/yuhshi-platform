@@ -18,7 +18,7 @@ export type BrandHome = { orgId: string; name: string; daySponsorFrom: number; t
 export type CreatorRow = { id: string; state: PlaceState; person: WorkPerson | null; line: string; dueAt: string | null; late: boolean; isNew: boolean };
 export type MyPlace = { id: string; campaignId: string; title: string; brand: string; state: PlaceState; step: string | null; post: { kind: CampaignPost; count: number }; dueAt: string | null; late: boolean; youGetCents: number; isNew: boolean; at: string };
 export type SomeVideo = { id: string; title: string; format: string; seconds: number; everyone: boolean };
-export type MadeVideo = { id: string; title: string; format: string; seconds: number; up: boolean; status: string; visibility: string; aspect: number };
+export type MadeVideo = { id: string; title: string; format: string; seconds: number; up: boolean; status: string; visibility: string; aspect: number; /** The business may ask to use it as an ad, and how that stands. */ mayAd?: boolean; ad?: { state: 'asked' | 'yes' | 'no' | 'ended'; until: string } };
 export type CampaignNote = { id: string; mine: boolean; by: 'brand' | 'creator' | null; event: string | null; words: string; at: string };
 export type PlaceView = {
   id: string; campaign: BriefCard & { brief: string; open: boolean; placesLeft: number | null }; role: 'brand' | 'creator'; person: WorkPerson | null; words: string; samples: Array<{ id: string; title: string; format: string; aspect: number }>; state: PlaceState; dueAt: string | null; late: boolean;

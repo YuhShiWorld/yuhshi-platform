@@ -35,11 +35,13 @@ export interface RowProps {
   action?: boolean;
   /** What was typed in a search: the matching letters of the title show in bold (menu-order). */
   match?: string;
+  /** Lined up with ticks and words that have no side space of their own, like `Check`. */
+  flush?: boolean;
   testID?: string;
 }
 
 /** A list row for settings and lists: whole row is the touch target (≥ 48), with words never cut off. */
-export function Row({ title, detail, detailTone, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, chosen, danger = false, action = false, match, testID }: RowProps) {
+export function Row({ title, detail, detailTone, icon, leading, onPress, trailing, accessibilityHint, accessibilityLabel, checked, chosen, danger = false, action = false, match, flush = false, testID }: RowProps) {
   const ticking = checked !== undefined;
   const { colors } = useTheme();
   const { rowInline } = useSpacing();
@@ -79,7 +81,7 @@ export function Row({ title, detail, detailTone, icon, leading, onPress, trailin
     alignItems: 'center' as const,
     gap: parts.row.gap,
     paddingVertical: parts.row.paddingBlock,
-    paddingHorizontal: rowInline,
+    paddingHorizontal: flush ? 0 : rowInline,
     borderBottomWidth: borderWidth.hairline,
     borderBottomColor: colors.border.subtle,
   };

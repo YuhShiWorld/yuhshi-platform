@@ -358,6 +358,7 @@
      }
     }
    },
+   "licensing": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Licensing on YuhMarket: music, photos, patterns", "description": "Which licence you need for your channel, a client, an advert or a product, how to ask a maker for one of its own, and how to check that a licence is real."}}},
    "certificates": {
     "index": true,
     "structuredData": ["Organization", "BreadcrumbList"],
@@ -369,6 +370,7 @@
     }
    },
    "tutoring": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhShi Tutor: one-to-one lessons, live", "description": "Tutoring on YuhShi: choose a tutor and a time that suits you both, and meet live, just the two of you. Or teach what you know, at your own price."}}},
+   "exhibitions": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Exhibitions: works people made, on YuhShi", "description": "Small online shows of works people made, put together around one idea. Walk through at your own pace, or make one from your portfolio."}}},
    "portfolios": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Portfolios: a page of your best work", "description": "Show what you are proud of on YuhShi, piece by piece. Free on every plan. You choose who sees it, and only you do until you say so."}}},
    "yuhmpay": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhMPay: how paying works on YuhShi", "description": "One checkout for everything on YuhShi, in your own money. What the button says is what you pay, and nothing renews unless you switch it on."}}},
    "yuhbusiness": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhBusiness: one place for your team", "description": "Bring your team together on YuhShi. Sell, advertise, find people for work, ask questions and see how it goes, with one plan for everyone."}}},

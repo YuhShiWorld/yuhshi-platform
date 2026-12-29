@@ -62,6 +62,9 @@ class Api(BaseHTTPRequestHandler):
         path = self.path.split('?')[0].replace('/v1/public/', '')
         if '/pictures/' in path:
             return self.say(200, STILL, 'image/jpeg')
+        if path.startswith('licences/'):
+            c = LICENCES.get(path.removeprefix('licences/').upper())
+            return self.say(200, {'ok': True, 'licence': c}) if c else self.say(404, {'ok': False, 'code': 'notFound'})
         if path == 'basic-phones':
             return self.say(200, {'ok': True, 'places': [{'country': 'NG', 'ways': [{'way': 'dial', 'number': '*384*98*2210#', 'cost': 'free'}, {'way': 'text', 'number': '20880', 'cost': 'usual'}, {'way': 'call', 'number': '+2341700000', 'cost': 'usual'}]}, {'country': 'CI', 'ways': [{'way': 'text', 'number': '+2250700000000', 'cost': 'usual'}]}]})
         m = re.match(r'^shop/(market|app|work)$', path)
@@ -84,7 +87,12 @@ class Api(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
+LICENCES = {
+    'YL-7KQ4-M2XD': {'number': 'YL-7KQ4-M2XD', 'kind': 'commercial', 'title': 'Lights on the lagoon', 'maker': 'Tunde Adebayo', 'terms': None, 'what': None, 'place': None, 'length': None, 'only': False, 'at': '2026-12-29T10:00:00.000Z', 'until': None, 'name': None},
+    'YL-3HNB-W8RT': {'number': 'YL-3HNB-W8RT', 'kind': 'own', 'title': 'Riverside weave, 24 seamless patterns', 'maker': LONG['displayName'], 'terms': None, 'what': 'Curtains, cushions and wallpaper for a small group of family hotels on the coast.', 'place': 'several', 'length': '3y', 'only': True, 'at': '2026-12-29T10:00:00.000Z', 'until': '2029-12-29T10:00:00.000Z', 'name': 'Adaeze Obi'},
+}
 PAGES = {
+    'licensing': '/licensing', 'licence': '/licence/yl-7kq4-m2xd', 'licence-own': '/licence/yl-3hnb-w8rt', 'licence-none': '/licence/yl-0000-0000',
     'basic-phones': '/basic-phones',
     'market': '/market', 'market-books': '/market/books', 'market-none': '/market/music-audio/beats', 'item': f"{BOOK['path']}", 'item-font': f"{FONT['path']}", 'item-closed': '/market/c9xz4tyw',
     'apps': '/apps', 'app': f"{GAME['path']}", 'app-paid': f"{TUTOR['path']}", 'work': '/work', 'work-none': '/work?category=music', 'service': f"{LOGOS['path']}",
@@ -134,7 +142,7 @@ try:
                 tag = f'm3-{name}-{w}-{scheme}-x{z}'
                 problems = pg.evaluate(CHECK)
                 robots = pg.evaluate("() => document.querySelector('meta[name=robots]')?.content ?? ''")
-                if ('noindex' in robots) != (name in ('service', 'item-closed')):
+                if ('noindex' in robots) != (name in ('service', 'item-closed', 'licence', 'licence-own', 'licence-none')):
                     problems = [*problems, f'robots says {robots!r}']
                 pg.screenshot(path=os.path.join(OUT, tag + '.png'), full_page=True)
                 if problems or errs:

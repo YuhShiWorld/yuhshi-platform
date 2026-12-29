@@ -39,7 +39,16 @@ import { loadOwnFonts } from './own-fonts';
 import { useHideAgain } from './show-hide';
 import { startFlags } from './flags';
 
-export function App({ platform = devicePlatform }: { platform?: Platform } = {}) {
+/** The picture of a YuhPub that also goes out elsewhere, opened only by YuhShi's own recorder (registers/live-elsewhere.v1.json). Never the app itself: no sign-in, no session. */
+const LiveOut = lazy(() => import('./live-out/LiveOut'));
+const isLiveOut = () => RNPlatform.OS === 'web' && typeof window !== 'undefined' && window.location.pathname === '/live-out';
+
+export function App(props: { platform?: Platform } = {}) {
+  const [out] = useState(isLiveOut);
+  return out ? <Suspense fallback={null}><LiveOut /></Suspense> : <YuhShiApp {...props} />;
+}
+
+function YuhShiApp({ platform = devicePlatform }: { platform?: Platform } = {}) {
   const initial = useMemo(() => readSettings(platform), [platform]);
   // Apply the language before anything draws.
   useMemo(() => {

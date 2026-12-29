@@ -2298,6 +2298,47 @@ export const migrations: Array<{ id: string; sql: string }> = [
       CREATE TABLE transparency_steps (n bigserial PRIMARY KEY, half text NOT NULL REFERENCES transparency_reports (half), did text NOT NULL, note text, by_id text REFERENCES users (id), at timestamptz NOT NULL);
     `,
   },
+  {
+    id: 'm_015_exhibitions',
+    // Exhibitions: works from portfolios, put together by one person (registers/exhibitions.v1.json).
+    sql: `
+      CREATE TABLE exhibitions (
+        id         text        PRIMARY KEY,
+        owner_id   text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        title      text        NOT NULL DEFAULT '',
+        about      text        NOT NULL DEFAULT '',
+        opens      date        NOT NULL,
+        closes     date,
+        on_site    boolean     NOT NULL DEFAULT false,
+        state      text        NOT NULL DEFAULT 'draft' CHECK (state IN ('draft', 'waiting', 'approved', 'returned')),
+        -- What visitors see: the last approved words, days and works.
+        live       jsonb,
+        reason     text,
+        note       text,
+        decided_at timestamptz,
+        sent_at    timestamptz,
+        created_at timestamptz NOT NULL,
+        updated_at timestamptz NOT NULL
+      );
+      CREATE INDEX exhibitions_owner ON exhibitions (owner_id);
+      CREATE INDEX exhibitions_live ON exhibitions (opens) WHERE live IS NOT NULL;
+      CREATE TABLE exhibition_works (
+        exhibition_id text        NOT NULL REFERENCES exhibitions (id) ON DELETE CASCADE,
+        piece_id      text        NOT NULL REFERENCES portfolio_pieces (id) ON DELETE CASCADE,
+        maker_id      text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        label         text        NOT NULL DEFAULT '',
+        place         integer     NOT NULL,
+        answer        text        NOT NULL CHECK (answer IN ('waiting', 'yes', 'no')),
+        -- The maker's yes covers yuhshi.com too.
+        site_ok       boolean     NOT NULL DEFAULT false,
+        asked_at      timestamptz NOT NULL,
+        PRIMARY KEY (exhibition_id, piece_id)
+      );
+      CREATE INDEX exhibition_works_maker ON exhibition_works (maker_id);
+      CREATE INDEX exhibition_works_piece ON exhibition_works (piece_id);
+      CREATE TABLE exhibition_steps (n bigserial PRIMARY KEY, exhibition_id text NOT NULL, did text NOT NULL, reason text, note text, by_id text REFERENCES users (id), at timestamptz NOT NULL);
+    `,
+  },
   ...noticeMigrations,
 ];
 

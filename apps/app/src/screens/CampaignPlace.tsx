@@ -3,7 +3,7 @@
  * what was agreed, and their messages in the one docked bar (rule 24). Choosing a creator is paying for them, in the one
  * checkout. Anything that sends money back or can't be taken back is asked about once more first.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { campaign as R } from '@yuhshi/registers/campaign';
 import { space } from '@yuhshi/tokens';
@@ -11,6 +11,7 @@ import { Banner, Button, Card, Composer, IconButton, Row, Skeleton, Text, TextFi
 import { usd } from '../ads';
 import { campaignProblem, chosenPlace, openBrief, otherName, placeState, postWords, type MadeVideo, type PlaceView, type SomeVideo } from '../campaign';
 import { AppSheet } from '../components/AppSheet';
+import { LendVideo } from '../components/CampaignAd';
 import { LookAt, StoryLine } from '../components/CampaignParts';
 import { PaidLabel } from '../components/PaidLabel';
 import { Padded, Page, Section } from '../components/Chrome';
@@ -161,7 +162,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
           {p.videos.length ? (
             <View style={{ gap: space.md }} testID="place-videos">
               <Text variant="heading.card" accessibilityRole="header">{w.t('camp.made')}</Text>
-              {p.videos.map((v) => <Made key={v.id} v={v} p={p} onOut={() => void session.api.del<{ place: PlaceView }>(`/v1/campaigns/places/${p.id}/videos/${v.id}`).then((r) => (r.ok ? setPlace(r.data.place) : setNote({ words: campaignProblem(w, r)!, good: false })))} />)}
+              {p.videos.map((v) => <Made key={v.id} v={v} p={p} lend={<LendVideo v={v} p={p} name={name} nav={nav} act={(path, body) => act('lend', path, body)} />} onOut={() => void session.api.del<{ place: PlaceView }>(`/v1/campaigns/places/${p.id}/videos/${v.id}`).then((r) => (r.ok ? setPlace(r.data.place) : setNote({ words: campaignProblem(w, r)!, good: false })))} />)}
             </View>
           ) : null}
         </View>
@@ -197,7 +198,7 @@ export function CampaignPlace({ nav }: { nav: Navigate }) {
 }
 
 /** One video made for the campaign, with the label it carries and who can watch it now. */
-function Made({ v, p, onOut }: { v: MadeVideo; p: PlaceView; onOut: () => void }) {
+function Made({ v, p, lend, onOut }: { v: MadeVideo; p: PlaceView; /** Using it as an ad. */ lend: ReactNode; onOut: () => void }) {
   const { w } = useApp();
   const title = v.title || w.t('search.video');
   const waits = v.status === 'checking' || v.status === 'held';
@@ -210,6 +211,7 @@ function Made({ v, p, onOut }: { v: MadeVideo; p: PlaceView; onOut: () => void }
           <PaidLabel brand={p.campaign.brand} />
           <Text variant="body.secondary" tone="secondary">{w.t(v.status === 'removed' ? 'camp.v.removed' : v.up ? 'camp.v.everyone' : waits || v.status === 'review' ? 'camp.v.checking' : 'camp.v.private')}</Text>
         </View>
+        {lend}
         {p.role === 'creator' && p.state === 'chosen' ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="delete" label={w.t('camp.takeOut')} accessibilityLabel={`${w.t('camp.takeOut')}: ${title}`} onPress={onOut} testID={`made-out-${v.id}`} /></View> : null}
       </View>
     </Card>

@@ -40,7 +40,7 @@ import { roomLink, useLiveCaptions, type CaptionLink } from './live-captions';
 import { SCREEN_TOPIC, screenAllowed, useScreenShare } from './screen-share';
 import { ScreenLine, ScreenSheet, ScreenTile } from './ScreenShare';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from './keep-safety';
-import { heldGroupFloats } from './held';
+import { heldGroupFloats, leftOut } from './held';
 import { useMove } from './move';
 import { openStoreKind } from '../market';
 import { openApp } from '../store';
@@ -204,6 +204,13 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
   const [giftTo, setGiftTo] = useState<string>('room');
   const [giftPicked, setGiftPicked] = useState<Gift | null>(null);
   const [giftCue, setGiftCue] = useState<PromptCue | null>(null);
+  const [startedAs] = useState(room.id);
+  useEffect(() => {
+    const names = leftOut(startedAs);
+    if (names.length) setGiftCue({ key: Date.now(), text: w.t('group.leftOut', { names: new Intl.ListFormat(w.lang, { type: 'conjunction' }).format(names) }), icon: 'timer' });
+    // Once, as the call opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startedAs]);
   // Who was speaking when Send YuhGift opened: the split said in the sheet and the one sent are the same person.
   const [giftSpeaker, setGiftSpeaker] = useState<string | null>(null);
   const giftsSeen = useRef<Set<string>>(new Set());

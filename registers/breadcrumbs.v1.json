@@ -24,6 +24,7 @@
   "yuhlessons": "home",
   "courses": "home",
   "yuhmarket": "home",
+  "licensing": "yuhmarket",
   "yuhwork": "home",
   "yuhstore": "home",
   "yuhdev": "home",
@@ -32,6 +33,7 @@
   "careers": "home",
   "press": "home",
   "yuhsafe": "home",
+  "exhibitions": "home",
   "transparency": "yuhsafe",
   "yuhpartners": "home",
   "portfolios": "home",
@@ -67,6 +69,9 @@
   },
   "yuhsafe": {
    "en": "YuhSafe"
+  },
+  "exhibitions": {
+   "en": "Exhibitions"
   },
   "transparency": {
    "en": "Transparency reports"
@@ -130,6 +135,9 @@
   },
   "courses": {
    "en": "YuhShi Course"
+  },
+  "licensing": {
+   "en": "Licensing"
   },
   "yuhmarket": {
    "en": "YuhMarket"
