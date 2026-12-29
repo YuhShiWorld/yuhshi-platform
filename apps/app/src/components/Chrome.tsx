@@ -167,6 +167,8 @@ export function TopBar({
   const { compact } = useSpacing();
   const reduced = useReducedMotion();
   // Hidden only to the eye: screen readers still hear the screen's name. Eased with the mood timing, instant when reduced.
+  // A word as long as German's "Benachrichtigungen" keeps one line beside the buttons in the next smaller letters.
+  const longWord = width < 480 && title.split(/[\s-]+/).some((p) => [...p].length > 15);
   const titleLook = [
     { opacity: titleHidden ? 0 : 1 },
     !reduced && RNPlatform.OS === 'web' ? ({ transitionProperty: 'opacity', transitionDuration: `${parts.mood.duration}ms` } as object) : null,
@@ -196,7 +198,7 @@ export function TopBar({
             </View>
           </View>
           <View style={{ paddingBottom: space.sm }}>
-            <Text variant="heading.card" testID="screen-title" style={titleLook}>
+            <Text variant={longWord ? 'label.button' : 'heading.card'} testID="screen-title" accessibilityRole="header" style={titleLook}>
               {title}
             </Text>
           </View>
@@ -207,7 +209,7 @@ export function TopBar({
           {back ? <BackButton label={back.label} onPress={back.onPress} /> : <View style={{ width: space.sm }} />}
           <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, paddingVertical: space.sm }}>
             {wide && crumbs && crumbs.length > 1 ? <Crumbs crumbs={crumbs} /> : null}
-            <Text variant="heading.card" testID="screen-title" style={titleLook}>
+            <Text variant={longWord ? 'label.button' : 'heading.card'} testID="screen-title" accessibilityRole="header" style={titleLook}>
               {title}
             </Text>
           </View>
@@ -262,6 +264,8 @@ export const useBarOverVideo = () => useContext(BarOverVideo);
 export const BarPlain = createContext<(plain: boolean) => void>(() => {});
 /** The bar's short names keep their own letter spacing with More space in text, so each stays one whole word on small phones. */
 const wholeNames = { letterSpacing: 0 };
+/** A tab's name of more than nine letters in one word stays on its line in slightly closer letters. */
+const closeNames = { letterSpacing: -0.4 };
 
 /**
  * A video playing on Discover's stage says so (owner, 2026-12-18: pass-through "is meant only for video play"): only
@@ -323,7 +327,8 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
                 justifyContent: 'center',
                 gap: space.xxs,
                 paddingVertical: space.xs,
-                paddingHorizontal: space.xxs,
+                // The whole tile for its word: some languages' names are long.
+                paddingHorizontal: 0,
                 borderRadius: parts.navBar.tileRadius,
                 borderWidth: borderWidth.hairline,
                 borderColor: colors.border.subtle,
@@ -358,7 +363,7 @@ export function TabBar({ tabs, active, onChoose, onCreate, dots = {}, overVideo 
           ) : null}
         </View>
         {compact ? null : (
-          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : undefined} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }, wholeNames] : tiles ? [{ fontWeight: on ? '800' : '600' }, wholeNames] : undefined}>
+          <Text variant={tiles ? 'meta.timestamp' : 'label.navigation'} color={overVideo ? (on ? cinema.ink : cinema.inkSoft) : on ? colors.brand.text : colors.text.secondary} align="center" numberOfLines={tiles ? 2 : undefined} style={overVideo ? [videoShadow.text, on ? { fontWeight: '800' } : { fontWeight: '600' }, wholeNames] : tiles ? [{ fontWeight: on ? '800' : '600' }, label.split(/\s/).some((p) => [...p].length > 9) ? closeNames : wholeNames] : undefined}>
             {label}
           </Text>
         )}

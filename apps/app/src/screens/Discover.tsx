@@ -3793,18 +3793,18 @@ function MineLevels({ v }: { v: Mine }) {
   const icons = { YuhLike: 'rail-react', YuhComment: 'rail-comments', YuhDate: 'yuh-date' } as const;
   const word = (kind: 'YuhLike' | 'YuhComment' | 'YuhDate', role: 'pulse' | 'human' | 'horizon', id: string | null) =>
     id ? (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
+      <View style={{ maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
         {mark(icons[kind], role)}
-        <EngagementWord word={w.t(`engagement.${kind}.${id}` as WordKey)} level={wordStrength(kind, id)} tint={engagementTint(colors, role)} />
+        <View style={{ flexShrink: 1 }}><EngagementWord word={w.t(`engagement.${kind}.${id}` as WordKey)} level={wordStrength(kind, id)} tint={engagementTint(colors, role)} /></View>
       </View>
     ) : null;
   const mineral = e?.mineral ? w.t(`engagement.mineral.${e.mineral}` as WordKey) : w.t('engagement.notYet');
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }} testID={`levels-${v.id}`}>
-      <View accessible accessibilityLabel={`${w.t('engagement.spoken', { name: 'YuhViews', word: mineral })}. ${from(v.totals?.views)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+      <View accessible accessibilityLabel={`${w.t('engagement.spoken', { name: 'YuhViews', word: mineral })}. ${from(v.totals?.views)}`} style={{ maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
         {mark('yuh-views', 'orbit')}
         {e?.mineral ? <Mineral id={e.mineral} size={20} testID={`levels-mineral-${v.id}`} /> : null}
-        <Text variant="meta.footnote" style={{ fontWeight: '700' }}>{`${mineral} · ${from(v.totals?.views)}`}</Text>
+        <Text variant="meta.footnote" style={{ fontWeight: '700', flexShrink: 1 }}>{`${mineral} · ${from(v.totals?.views)}`}</Text>
       </View>
       {word('YuhLike', 'pulse', e?.like ?? null)}
       {v.comments === 'off' ? null : word('YuhComment', 'human', e?.comment ?? null)}

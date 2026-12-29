@@ -1059,7 +1059,7 @@ function Bottom(props: {
           {props.recording ? null : between ? (
             <PassThroughTile icon="undo" label={w.t('create.undoClip')} onPress={props.onUndo} testID="create-undo" />
           ) : (
-            <PassThroughTile icon="photo" label={w.t('create.upload')} onPress={props.onUpload} testID="create-upload-open" />
+            <PassThroughTile icon="photo" label={w.t('create.upload')} compactIcon={[...w.t('create.upload')].length > 8} onPress={props.onUpload} testID="create-upload-open" />
           )}
         </View>
         <RecordButton {...props} />
@@ -1067,7 +1067,7 @@ function Bottom(props: {
           {props.recording ? null : between ? (
             <PassThroughTile icon="forward" label={w.t('create.next')} onPress={props.onNext} main testID="create-next" />
           ) : (
-            <PassThroughTile icon="saved-locally" label={props.drafts ? w.t('create.draftsCount', { n: props.drafts }) : w.t('create.drafts')} onPress={props.onDrafts} testID="create-drafts-open" />
+            <PassThroughTile icon="saved-locally" label={props.drafts ? w.t('create.draftsCount', { n: props.drafts }) : w.t('create.drafts')} compactIcon={[...w.t('create.drafts')].length > 8} onPress={props.onDrafts} testID="create-drafts-open" />
           )}
         </View>
       </View>
