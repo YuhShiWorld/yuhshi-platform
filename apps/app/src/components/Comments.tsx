@@ -609,7 +609,7 @@ function ReactPanel({ name, chosen, onPick, testID }: { name: string; chosen: st
   const { colors } = useTheme();
   const [more, setMore] = useState(false);
   const tile = (k: string) => (
-    <View key={k} style={{ alignItems: 'center', minWidth: C.reactionTile, maxWidth: C.reactionTile * 1.5 }}>
+    <View key={k} style={{ alignItems: 'center', width: w.t(`video.reaction.${k}` as WordKey).split(/\s/).some((p) => [...p].length > 10) ? C.reactionTile * 1.5 : C.reactionTile }}>
       <IconButton icon={REACTION_ICONS[k] ?? 'rail-react'} accessibilityLabel={w.t(`video.reaction.${k}` as WordKey)} selected={chosen === k} onPress={() => onPick(k)} testID={`${testID}-${k}`} />
       <Text variant="meta.footnote" tone={chosen === k ? 'primary' : 'secondary'} numberOfLines={3} style={{ textAlign: 'center' }}>{w.t(`video.reaction.${k}` as WordKey)}</Text>
     </View>

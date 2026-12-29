@@ -31,11 +31,11 @@ async function run(records: R[], token = 'good') {
 }
 const mail: R = { id: 'm', type: 'MX', name: 'staging.yuhshi.com', content: 'mail' };
 
-it('adds the seven names straight to the server, once, and touches nothing else', async () => {
+it('adds the eight names straight to the server, once, and touches nothing else', async () => {
   const first = await run([mail]);
   expect(first.code, first.said).toBe(0);
   const ours = first.records.filter((r) => r.type === 'A');
-  expect(ours.map((r) => r.name)).toEqual(['', 'app.', 'api.', 'status.', 'partners.', 'rooms.', 'relay.'].map((n) => `${n}staging.yuhshi.com`));
+  expect(ours.map((r) => r.name)).toEqual(['', 'app.', 'api.', 'status.', 'partners.', 'pay.', 'rooms.', 'relay.'].map((n) => `${n}staging.yuhshi.com`));
   expect(ours.every((r) => r.content === '203.0.113.7' && r.proxied === false)).toBe(true);
   expect(first.records[0]).toEqual(mail);
   expect((await run(first.records)).changed).toEqual([]);
