@@ -1964,7 +1964,7 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
   },
   {
     // Reactions in YuhEvents, YuhSpace rooms, live classes and YuhExplore sessions: each person's newest, for seconds.
-    id: 'm5_044_room_reactions',
+    id: 'm5_045_room_reactions',
     sql: `
       CREATE TABLE room_reactions (
         room text NOT NULL,
