@@ -1450,13 +1450,13 @@
   "neverRankedAgainstOthers": true
  },
  "storage": {
-  "where": "Google Cloud Storage, Europe and Johannesburg",
+  "where": "Cloudflare R2, or any storage that speaks S3 (registers/hosting.v1.json; owner, 2026-12-29)",
   "originalsKeptAfterPreparation": false,
   "tempFilesClearedHours": 24,
   "archiveAfterDaysUnwatched": 90,
-  "delivery": "Google Cloud CDN (Media CDN quote at volume)",
-  "preparation": "YuhShi's own FFmpeg with OpenH264 as Cloud Run jobs; Google's Transcoder API as fallback, never its automatic subtitles",
-  "live": "Google Live Stream API, paid plans only (L22)"
+  "delivery": "YuhShi's own server behind Cloudflare; every video is sent only after checking who may see it",
+  "preparation": "YuhShi's own FFmpeg with OpenH264 on YuhShi's own server",
+  "live": "YuhShi's own room server (LiveKit) and its recorder, paid plans only (L22)"
  },
  "plans": {
   "freeForEveryone": [

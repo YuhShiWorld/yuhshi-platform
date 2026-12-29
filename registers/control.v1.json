@@ -6,8 +6,8 @@
  "role": "control",
  "few": 5,
  "things": [
-  { "id": "video", "name": "Videos, pictures and sound sent", "unit": "GB", "per": 1000000000, "usd": 0.08, "from": "Google Cloud CDN's list price is US$0.02 to US$0.20 a GB, depending on the country (read 2026-12-02); the middle until the first bill." },
-  { "id": "kept", "name": "Files kept", "unit": "GB for a month", "per": 1000000000, "usd": 0.023, "from": "An estimate for standard cloud storage until the first bill." },
+  { "id": "video", "name": "Videos, pictures and sound sent", "unit": "GB", "per": 1000000000, "usd": 0.01, "from": "An estimate for a rented server's traffic beyond what its price includes (hosting on Cloudflare and Vultr, owner, 2026-12-29), until the first bill. Cloudflare R2 itself charges nothing for sending." },
+  { "id": "kept", "name": "Files kept", "unit": "GB for a month", "per": 1000000000, "usd": 0.015, "from": "Cloudflare R2's list price for standard storage (read 2026-12-29); reading and writing are charged by the million and hardly count." },
   { "id": "translate", "name": "Cloud translation", "unit": "million characters", "per": 1000000, "usd": 20, "from": "Google Cloud Translation's list price (2026-12-08)." },
   { "id": "texts", "name": "Text messages", "unit": "text", "per": 1, "usd": 0.05, "from": "An estimate until the first bill; it differs much by country." },
   { "id": "emails", "name": "Emails", "unit": "1,000 emails", "per": 1000, "usd": 0.1, "from": "An estimate until the first bill." },

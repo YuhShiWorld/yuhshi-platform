@@ -120,7 +120,7 @@ describe('what each country costs', () => {
     await used('GH', 'month', 10, 'paid');
     await used('GH', 'translate', 2_000_000);
     await used('GH', 'translate', 9_000_000, 'paid');
-    await used('GH', 'video', 100e9);
+    await used('GH', 'video', 800e9);
     await used('', 'translate', 1_000_000, 'shared');
     await used('TO', 'month', 3);
     await used('TO', 'video', 10e9);

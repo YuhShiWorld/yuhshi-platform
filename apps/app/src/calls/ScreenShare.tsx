@@ -11,7 +11,7 @@ import { AppSheet } from '../components/AppSheet';
 /** The tile in the call's tools: Show screen, or Stop showing while it is on. */
 export function ScreenTile({ sharing, onPress }: { sharing: boolean; onPress: () => void }) {
   const { w } = useApp();
-  return <PassThroughTile icon="share" label={w.t(sharing ? 'call.screen.stop' : 'call.screen.show')} accessibilityLabel={w.t(sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={onPress} compactIcon testID="call-screen" />;
+  return <PassThroughTile icon="show-screen" label={w.t(sharing ? 'call.screen.stop' : 'call.screen.show')} accessibilityLabel={w.t(sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={onPress} compactIcon testID="call-screen" />;
 }
 
 /** Why first (registers/permissions.v1.json: YuhShi says why before the browser asks), then the browser's picker. */
@@ -24,7 +24,7 @@ export function ScreenSheet({ open, who, onClose, onGo }: { open: boolean; /** W
         <Text variant="body.secondary" tone="secondary">{w.t('call.screen.kept')}</Text>
         <Button
           fullWidth
-          icon="share"
+          icon="show-screen"
           label={w.t('call.screen.choose')}
           onPress={() => {
             onClose();
@@ -45,7 +45,7 @@ export function ScreenLine({ mine, names, onStop }: { mine: boolean; names: stri
   return (
     // One row where it fits; at large text Stop goes under the words rather than squeezing them.
     <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.sm, alignSelf: 'stretch' }} testID="call-screen-line">
-      <PassThroughPill icon="share" label={words} testID="call-screen-words" />
+      <PassThroughPill icon="show-screen" label={words} testID="call-screen-words" />
       {mine ? <PassThroughPill icon="close" label={w.t('call.screen.stop')} accessibilityLabel={w.t('call.screen.stopLabel')} onPress={onStop} bold testID="call-screen-stop" /> : null}
     </View>
   );

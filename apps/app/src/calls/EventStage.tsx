@@ -400,7 +400,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
             {/* A video for everyone: over the people, or beside them on wide screens. */}
             <View style={{ flex: 1, minHeight: 0, gap: space.sm, flexDirection: moments.view?.party && besideStage(width) ? 'row' : 'column' }}>
             <ScreenLine mine={screen.sharing} names={[...screen.theirs].map((id) => nameOf(room?.stage.find((p) => p.userId === id)))} onStop={screen.stop} />
-            {screenNote ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="share" label={w.t('call.screen.none')} testID="call-screen-none" /></View> : null}
+            {screenNote ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="show-screen" label={w.t('call.screen.none')} testID="call-screen-none" /></View> : null}
             <WatchTogether m={moments} host={hostName} soundOn={soundOn} />
             <View style={{ flex: 1, minHeight: 0, overflow: 'hidden' }} onLayout={(e: LayoutChangeEvent) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} testID="event-stage">
               {grid.scroll ? (
@@ -446,7 +446,7 @@ export function EventStage({ eventId, title, onDone, base, kind = 'event' }: { e
           <MenuGroup>
             <Row icon="fusion" title={w.t('lens.title')} detail={w.t('lens.call.label')} onPress={() => setSheet('lens')} testID="call-lens" />
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="event-small" />
-            {screen.can ? <Row icon="share" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
+            {screen.can ? <Row icon="show-screen" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
           </MenuGroup>
         </AppSheet>
         <ScreenSheet open={sheet === 'screen'} who={w.t('call.screen.everyone')} onClose={() => setSheet(null)} onGo={() => void screen.start().then((ok) => { setScreenNote(!ok); if (!ok) setTimeout(() => setScreenNote(false), promptMs); })} />

@@ -612,7 +612,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
             )}
 
             <ScreenLine mine={screen.sharing} names={[...screen.theirs].map((id) => nameOf(view.people.find((p) => p.userId === id)))} onStop={screen.stop} />
-            {screenNote ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="share" label={w.t('call.screen.none')} testID="call-screen-none" /></View> : null}
+            {screenNote ? <View style={{ alignItems: 'center' }}><PassThroughPill icon="show-screen" label={w.t('call.screen.none')} testID="call-screen-none" /></View> : null}
             <AppTogetherNote
               apps={apps}
               nameOf={appShower}
@@ -763,7 +763,7 @@ export function GroupStage({ room, onDone, nav, camera: withCamera = true, mic: 
             {/* Record sorts before Small player, Stop recording after it. */}
             {canRecord && !rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
             {/* Show screen sorts before Small player (rule 42). */}
-            {screen.can ? <Row icon="share" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
+            {screen.can ? <Row icon="show-screen" title={w.t(screen.sharing ? 'call.screen.stop' : 'call.screen.show')} detail={w.t(screen.sharing ? 'call.screen.stopLabel' : 'call.screen.showLabel')} onPress={() => { if (screen.sharing) { setSheet(null); screen.stop(); } else setSheet('screen'); }} testID="call-screen" /> : null}
             <Row icon="picture-in-picture" title={w.t('float.small')} detail={w.t('float.smallCall')} onPress={() => { setSheet(null); setFloated(true); }} testID="group-small" />
             {canRecord && rec.on ? <Row icon="live" title={w.t(rec.on ? 'drops.stop' : 'drops.record')} detail={w.t(rec.on ? 'drops.stop' : 'drops.recordLabel')} onPress={() => { setSheet(null); void rec.toggle(!rec.on); }} testID="call-record" /> : null}
           </View>
