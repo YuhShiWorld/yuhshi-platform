@@ -612,3 +612,20 @@ export function topicWord(f: AdFormat, t: string): string | null {
   const from = f === 'listing' ? 'market' : f === 'event' ? 'events' : f === 'post' ? 'kin' : f === 'lesson' ? 'learn' : (placesOf(f).find((p) => (register.places[p].topics as string[]).includes(t)) ?? 'learn');
   return `${from === 'market' ? 'market.group' : from === 'events' ? 'events.topic' : from === 'kin' || from === 'space' ? 'interest' : 'learn.subject'}.${t}`;
 }
+
+/** What someone wants to see fewer ads about, and when one last came (registers/ads.v1.json less). Kept on their device alone. */
+export type LessOf = Record<string, number>;
+export const canSeeLess = (subject: string | null | undefined): subject is string => !!subject && (register.subjects as string[]).includes(subject) && !(register.less.notFor as string[]).includes(subject);
+export function readLess(raw: string | null): LessOf {
+  try {
+    const all = JSON.parse(raw ?? '{}') as unknown;
+    return all && typeof all === 'object' ? Object.fromEntries(Object.entries(all).filter(([k, at]) => canSeeLess(k) && typeof at === 'number')) : {};
+  } catch {
+    return {};
+  }
+}
+/** Whether an ad about this may come now. A clock that was set back never holds one longer than the days themselves. */
+export const lessAllows = (less: LessOf, subject: string | null | undefined, now: number): boolean => {
+  const at = subject ? less[subject] : undefined;
+  return at === undefined || Math.abs(now - at) >= register.less.everyDays * 86_400_000;
+};

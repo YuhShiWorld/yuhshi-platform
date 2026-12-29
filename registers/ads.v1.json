@@ -1974,5 +1974,12 @@
    "rule": "A practice ad goes through the same checks, is never shown to anyone, never asks a person at YuhShi and never uses money. Its figures are made up and always marked as practice.",
    "days": 7
   }
+ },
+ "less": {
+  "rule": "See less of this (YA-45), under Why am I seeing this: ads about that subject come at most once in everyDays days on this device, until the person shows them again in Ads and you. Kept on the device alone and never sent: YuhShi's server chooses ads as before, and the device leaves this one out before it is seen, so nobody pays for it. No business is told.",
+  "everyDays": 7,
+  "notFor": [
+   "other"
+  ]
  }
 }

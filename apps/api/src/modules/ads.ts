@@ -1123,7 +1123,7 @@ export function adsModule(ctx: AppContext) {
       const extra = !x ? null : x.kind === 'countdown' ? (x.day ? (x.day >= dayOf(new Date(now.getTime() - DAY / 2)) ? { ...x, at: null } : null) : starts && new Date(starts) > now ? { ...x, at: new Date(starts).toISOString() } : null) : { ...x, done: !!userId && !!a.key && (await db.query('SELECT 1 FROM ad_answered WHERE ad_id = $1 AND who = $2', [a.id, whoOf(a.key, userId)])).length > 0 };
       const saved = userId ? (await db.query('SELECT 1 FROM ad_saved WHERE ad_id = $1 AND user_id = $2', [a.id, userId])).length > 0 : false;
       return {
-        show, id: a.id, format: a.format, by: org, lang: a.lang, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host,
+        show, id: a.id, format: a.format, by: org, lang: a.lang, subject: a.subject, ...(f.headline ? { headline: a.headline, words: a.words } : {}), thing: { kind: a.thing_kind, id: a.thing_id, ...(title ? { title } : {}) }, host: a.link_host,
         ...(a.tag ? { tag: a.tag, reward: a.reward } : {}), ...(moving ? { video: { id: moving.id, seconds: moving.seconds, ...(moving.whole > moving.seconds ? { from: moving.from } : {}), aspect: moving.aspect, copies: moving.copies } } : {}),
         picture: f.headline && !f.cards && !f.photos ? `/v1/ads/${a.id}/picture?shape=${encodeURIComponent(shape)}` : null, shape,
         ...(cards.length ? { cards: cardOut } : {}), ...(items.length ? { items } : {}), ...(f.photos ? { secondsEach: f.photos.secondsEach } : {}),

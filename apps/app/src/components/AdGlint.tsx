@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { WordKey } from '@yuhshi/i18n';
 import { parts, space, stage } from '@yuhshi/tokens';
 import { Button, gestureEnd, OnVideo, PassThroughPill, PassThroughScrims, PlayResting, Text, useCinema, useScreenReader, YarnProgress } from '@yuhshi/ui';
-import { adAllowedNow, adAskNow, adShownNow, withOf, type ShownAd } from '../ads';
+import { adAllowedNow, adAskNow, adShownNow, mayShowAd, withOf, type ShownAd } from '../ads';
 import { useApp } from '../context';
 import { StagePlayer, type Item } from '../screens/Discover';
 import type { Navigate } from '../screens/Shell';
@@ -37,11 +37,11 @@ export function useBreak(): { ad: ShownAd | null; ask: () => Promise<void>; done
     // The same as in every other place: ads for some hours or one kind of device come here too.
     const now = adAskNow();
     const r = await Promise.race([session.api.post<{ ad: ShownAd | null }>('/v1/ads/one', { place: 'sets', lang: w.lang, ...now }), slow]);
-    if (r?.ok && r.data.ad?.video) {
+    if (r?.ok && r.data.ad?.video && mayShowAd(platform, r.data.ad)) {
       adShownNow('sets');
       setAd(withOf(r.data.ad, { language: w.lang, topic: null, device: now.device, hour: now.hour }));
     }
-  }, [session, quiet, w.lang]);
+  }, [session, quiet, w.lang, platform]);
   return { ad, ask, done: useCallback(() => setAd(null), []) };
 }
 

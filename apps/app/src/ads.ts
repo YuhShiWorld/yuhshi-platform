@@ -4,7 +4,7 @@ import { idPrefixes } from '@yuhshi/contracts';
 import { keepsThing, severalThings } from './thing-address';
 import type { WordKey, Words } from '@yuhshi/i18n';
 import { formatMoney } from '@yuhshi/registers';
-import { visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdRole, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
+import { canSeeLess, lessAllows, readLess, visitAllows, visitApart, type AdDevice, type AdExtra, type AdFormat, type AdGoal, type AdPay, type AdPlace, type AdRight, type AdRole, type AdThing, type AdVersion, type AdWay } from '@yuhshi/registers/ads';
 import type { Copies } from './video-data';
 import { asPrice } from './price-words';
 import type { Navigate } from './screens/Shell';
@@ -37,7 +37,7 @@ export type AdsHome = {
 };
 /** One ad a place was given. */
 export type ShownAd = {
-  show: string; id: string; format: AdFormat; by: string; lang: string; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
+  show: string; id: string; format: AdFormat; by: string; lang: string; /** What it is about, for See less of this. */ subject?: string | null; headline?: string; words?: string; thing: { kind: AdThing | null; id: string | null; /** What it promotes, for an app, a service or an experience. */ title?: string }; host: string | null;
   /** Its moving picture: one of the maker's own posted videos. */ video?: { id: string; seconds: number; /** Where the part it plays begins. */ from?: number; aspect: number; copies: Copies }; /** A creator's video, lent with their yes: their username, and who paid. */ creator?: string | null; paidLabel?: string; /** A code for the business's own shop. */ offer?: string; /** `done`: this person has answered. */ extra?: Exclude<AdExtra, { kind: 'countdown' }> & { done: boolean } | (Extract<AdExtra, { kind: 'countdown' }> & { at: string | null }); /** Its picture was made with AI. */ ai?: boolean; /** A free event they can be reminded of. */ remind?: boolean; /** A sponsored mission's own YuhTopic and reward. */ tag?: string; reward?: string;
   /** What was open when it was asked for: told with the view, never kept with the person. */ of?: { language: string; topic: string | null; device: string; hour: number };
   why: { country: boolean; language: boolean; topic: string | null; search: boolean; hour?: boolean; device?: boolean; town?: boolean };
@@ -115,6 +115,26 @@ export const stateKey = (a: Pick<AdView, 'state' | 'paused' | 'startsOn'> & { pr
 export const adProblem = (w: Words, r: { ok: boolean; kind?: string; message?: string | null }) => (r.ok ? null : r.kind === 'offline' ? w.t('ads.offline') : (r.message ?? w.t('common.somethingWrong')));
 /** A day without its clock, said in the reader's language. */
 export const dayWords = (w: Words, day: string) => w.date(`${day}T12:00:00.000Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+// ---- See less of this (registers/ads.v1.json less): on this device alone, never sent ----
+
+type Kept = { prefs: { get(name: 'yuh_ads_less'): string | null; set(name: 'yuh_ads_less', value: string): void; remove(name: 'yuh_ads_less'): void } };
+/** What this person wants to see fewer ads about. */
+export const lessOf = (p: Kept): string[] => Object.keys(readLess(p.prefs.get('yuh_ads_less')));
+export function seeLess(p: Kept, subject: string, on: boolean): void {
+  const less = readLess(p.prefs.get('yuh_ads_less'));
+  if (on && canSeeLess(subject)) less[subject] = Date.now();
+  else delete less[subject];
+  if (Object.keys(less).length) p.prefs.set('yuh_ads_less', JSON.stringify(less));
+  else p.prefs.remove('yuh_ads_less');
+}
+/** Whether an ad that came may show here. One about something they want less of may, once in the register's days. */
+export function mayShowAd(p: Kept, ad: Pick<ShownAd, 'subject'>): boolean {
+  const less = readLess(p.prefs.get('yuh_ads_less'));
+  if (!lessAllows(less, ad.subject, Date.now())) return false;
+  if (ad.subject && less[ad.subject] !== undefined) p.prefs.set('yuh_ads_less', JSON.stringify({ ...less, [ad.subject]: Date.now() }));
+  return true;
+}
 
 /** What an ad is asked for with: the hour and the day by this device's own clock, and its kind; nothing about the person. */
 export const adAskNow = () => {

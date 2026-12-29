@@ -11,8 +11,8 @@ ADS = '/profile/business/ads'
 EVENTS = '/world/events'
 MINE = '/profile/ads'
 OWNER = ['-home', '-campaign', '-goal', '-carousel', '-carousel-foot', '-lead-edit', '-audience', '-audience-more', '-audience-narrow', '-audience-none', '-audience-menu', '-audience-paste', '-audience-save', '-audience-update', '-budget', '-make', '-make-more', '-make-words', '-make-langs', '-make-rights', '-make-cut', '-make-poll', '-make-countdown', '-make-say', '-make-start', '-money', '-money-most', '-money-target', '-money-again', '-money-days', '-money-learn', '-money-left', '-results', '-results-foot', '-results-answers', '-run-more', '-run-calendar', '-run-out', '-run-out-touches', '-run-team', '-run-held', '-run-looks', '-run-tired', '-run-practice', '-run-ready', '-run-refused', '-run-say', '-see', '-see-best', '-see-hours', '-see-video', '-see-changed', '-see-help', '-see-offer', '-see-notes', '-see-reports', '-see-report', '-make-offer', '-make-worked']
-SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo', '-show-remind', '-show-poll', '-show-answered', '-show-countdown', '-show-creator', '-show-code']
-MINE_S = ['-mine', '-mine-forms', '-mine-talks']
+SHOWN = ['-show-carousel', '-show-collection', '-show-slideshow', '-show-lead', '-show-lead-sent', '-show-message', '-show-photo', '-show-remind', '-show-poll', '-show-answered', '-show-countdown', '-show-creator', '-show-code', '-show-why', '-show-less']
+MINE_S = ['-mine', '-mine-forms', '-mine-talks', '-mine-less']
 STATES = [(C + n, ADS, True, C + n) for n in OWNER] + [(C + n, EVENTS, True, C + n) for n in SHOWN] + [(C + n, MINE, True, C + n) for n in MINE_S]
 
 BUSINESS = 'Okafor and Daughters Textile Studio'
@@ -119,7 +119,7 @@ def home(st):
             'ads': [first, two, three], 'campaigns': [CAMPAIGN, CAMPAIGN2]}
 
 
-SHOW = {'show': 'ash_1', 'id': 'adv_1', 'by': BUSINESS, 'lang': 'en', 'why': {'country': True, 'language': True, 'topic': None, 'search': False, 'hour': True}, 'host': None, 'thing': {'kind': None, 'id': None}, 'saved': False}
+SHOW = {'subject': 'clothes', 'show': 'ash_1', 'id': 'adv_1', 'by': BUSINESS, 'lang': 'en', 'why': {'country': True, 'language': True, 'topic': None, 'search': False, 'hour': True}, 'host': None, 'thing': {'kind': None, 'id': None}, 'saved': False}
 SHOWN_CARDS = [{'id': c['id'], 'headline': c['headline'], 'thing': c['thing'] or {'kind': 'link', 'id': None}, 'host': 'okafordaughters.example' if c['link'] else None, 'picture': f"/v1/ads/adv_1/cards/{c['id']}/picture" if c['picture'] else None, **({'priceCents': 1250} if c['thing'] else {})} for c in CARDS]
 
 
@@ -314,6 +314,12 @@ def prepare(page, setup):
         page.wait_for_timeout(500)
         tid('ad-events').first.wait_for(timeout=8000)
         tid('ad-events').first.scroll_into_view_if_needed()
+        if s in ('-show-why', '-show-less'):
+            tid('ad-mark').first.click()
+            tid('ad-less').wait_for()
+            if s == '-show-less':
+                tid('ad-less').click()
+                tid('ad-less-says').wait_for()
         if s == '-show-code':
             tid('ad-code').first.scroll_into_view_if_needed()
         if s in ('-show-poll', '-show-answered'):
@@ -334,8 +340,10 @@ def prepare(page, setup):
             tid('ad-collection-page').wait_for()
     elif s in MINE_S:
         # Asked for again, so the saved ads' pictures come from the pretend server.
+        if s == '-mine-less':
+            page.evaluate("() => localStorage.setItem('yuh_ads_less', JSON.stringify({clothes: Date.now(), home: Date.now(), work: Date.now()}))")
         page.reload()
         tid('ads-mine-tabs').wait_for()
         if s != '-mine':
-            tid('ads-mine-tabs-forms' if s == '-mine-forms' else 'ads-mine-tabs-talks').click()
+            tid('ads-mine-tabs-' + s[len('-mine-'):]).click()
     page.wait_for_timeout(700)
