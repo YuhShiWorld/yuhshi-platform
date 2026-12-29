@@ -39,8 +39,9 @@ export interface Providers {
   /** The identity partner for the ID-check way back in; without it, that way is not offered. */
   identityCheck?: IdentityCheckProvider;
   /** Typed-text translation (B23) for "See in English" under comments; without it, that link is not offered. */
-  translate?: TextTranslator;
+  translate?: TextTranslator | undefined;
   /** Free GIF partners for the GIF tab (KLIPY); without one, the tab shows only YuhShi's own GIFs. Tests pass `testGifs`. */
   gifs?: GifPartner;
 }
 export * from './google';
+export * from './google-key';

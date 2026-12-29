@@ -2,7 +2,9 @@
  * "Test connection" for each partner: one harmless read with the keys the owner pasted.
  * Never moves money or sends a message. `fetch` is passed in so tests run offline.
  */
-export type Fetch = (url: string, init?: { method?: string; headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number }>;
+import { googleKey, googleToken, TRANSLATION_SCOPE } from './google-key';
+
+export type Fetch = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number }>;
 
 export interface ConnectionTestResult {
   ok: boolean;
@@ -58,6 +60,17 @@ connectionTesters['web-risk-search'] = async (c, f) => {
     return res;
   }, `https://webrisk.googleapis.com/v1/uris:search?threatTypes=MALWARE&uri=${encodeURIComponent('http://testsafebrowsing.appspot.com/s/malware.html')}`, { 'x-goog-api-key': c.apiKey! });
   return r.ok && !found ? { ok: false, message: 'The key works, but Google’s own test page was not found. Test again in a few minutes.' } : r;
+};
+
+/** Google: the key file signs in, and translation answers with it. */
+connectionTesters['google-translation'] = async (c, f) => {
+  const key = googleKey(c.serviceAccount);
+  if (!key) return { ok: false, message: 'This is not a key file. Paste everything in the .json file Google gave you, from the first { to the last }.' };
+  type Full = Parameters<typeof googleToken>[2];
+  const pass = await googleToken(key, TRANSLATION_SCOPE, f as Full)().catch(() => null);
+  if (!pass) return { ok: false, message: 'Google refused this key. Make a new one for the same service account, then paste it.' };
+  const r = await check(f, `https://translation.googleapis.com/v3/projects/${encodeURIComponent(key.project_id)}/locations/global/supportedLanguages`, { authorization: `Bearer ${pass}` });
+  return !r.ok && r.message.startsWith('The partner refused') ? { ok: false, message: 'The key works, but not for translation. In Google, switch on the Cloud Translation API and give the service account the role Cloud Translation API User.' } : r;
 };
 
 /** Runs the tester for a connector, or explains that this partner is confirmed by hand. */
