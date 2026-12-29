@@ -137,7 +137,7 @@ describe('YuhPoints', () => {
     expect(await award(db, ama.userId, 'report-confirmed', 'rpt_next', clock)).toBe(50);
   });
 
-  it('finishing a YuhLesson earns 30 and a YuhCourse 100, once for each', async () => {
+  it('finishing a YuhLesson earns 30 and a YuhShi Course 100, once for each', async () => {
     const ama = await member('ama@example.com', 'ama.mensah');
     expect(await award(db, ama.userId, 'lesson-complete', 'les_1', clock)).toBe(30);
     expect(await award(db, ama.userId, 'lesson-complete', 'les_1', clock)).toBe(0);

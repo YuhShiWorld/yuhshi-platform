@@ -111,7 +111,7 @@ export async function tellKeepUps(ctx: AppContext): Promise<{ told: number }> {
       if (await notify(db, { userId: r.user_id, kind: 'keep-up-new', subject: t.owner, actorId: t.owner, link: { news: [[t.what, t.id]] }, why: first ? { because: 'first' } : { because: (r.setting ?? startSetting(p.start)).level as Why['because'], what: t.kind }, now })) told += 1;
     }
   }
-  // More than people: a YuhSpace's live room, a YuhCourse, a shop… (keep-up-things.ts), one notice an hour for each.
+  // More than people: a YuhSpace's live room, a YuhShi Course, a shop… (keep-up-things.ts), one notice an hour for each.
   const readers = new Map<string, Awaited<ReturnType<typeof readerOf>>>();
   told += await thingsNow(db, from.toISOString(), now, async (k, h) => {
     const subject = `${k.target}:${k.id}`;
@@ -162,7 +162,7 @@ async function roundUp(db: Db, u: { id: string; zone: string | null }, p: PushPr
 }
 
 /**
- * The calm week (improvement 29): new YuhCourses, YuhEvents of the coming days and Lives missed, from everyone who
+ * The calm week (improvement 29): new YuhShi Courses, YuhEvents of the coming days and Lives missed, from everyone who
  * isn't set to Nothing or paused, and only the kinds they chose to hear about.
  */
 async function calmWeek(db: Db, u: { id: string }, p: PushPrefs, now: Date): Promise<Thing[]> {

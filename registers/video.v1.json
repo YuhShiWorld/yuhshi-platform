@@ -142,10 +142,10 @@
     "decided": "owner, 2026-12-09 (create brief, decision 4); replaces the 2026-12-08 note 'aim for about 5 minutes, videos up to 10'"
    },
    "course": {
-    "name": "YuhCourse",
+    "name": "YuhShi Course",
     "minLessons": 3,
     "minLessonSeconds": 300,
-    "offer": "Make it a YuhCourse in one tap; keeps order, comments and ratings",
+    "offer": "Make it a YuhShi Course in one tap; keeps order, comments and ratings",
     "below": "separate linked lessons"
    }
   }
@@ -1890,7 +1890,7 @@
    "newest": 5
   },
   "comingTo": {
-   "rule": "Save to lists reaches every kind of thing worth keeping as it opens (owner, 2026-12-17: \"Apply this Everywhere applicable\"): YuhLessons now (as videos), YuhMarket items and YuhCourses when they open, using the same lists, Save Video panel and rules.",
+   "rule": "Save to lists reaches every kind of thing worth keeping as it opens (owner, 2026-12-17: \"Apply this Everywhere applicable\"): YuhLessons now (as videos), YuhMarket items and YuhShi Courses when they open, using the same lists, Save Video panel and rules.",
    "when": [
     "market",
     "courses"

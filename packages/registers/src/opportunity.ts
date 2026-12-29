@@ -10,7 +10,7 @@ export const labelOf = (s: ChanceSource): ChanceLabel => register.sources[s].lab
 
 export type Chance = {
   id: string; source: ChanceSource; title: string; /** The language its words are written in. */ lang: string | null; by: string | null;
-  /** The kind of YuhWork, or the subject of a YuhCourse. */
+  /** The kind of YuhWork, or the subject of a YuhShi Course. */
   work: string | null; subject: string | null;
   /** The languages it needs or is in; empty: any. */
   languages: string[];

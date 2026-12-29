@@ -117,7 +117,7 @@ export function Notifications({ nav }: { nav: Navigate }) {
       chooseNews(n.id);
       nav.open('keep-up-news');
     }
-    // A YuhKin, a YuhSpace, a YuhCourse, a shop…: straight to it.
+    // A YuhKin, a YuhSpace, a YuhShi Course, a shop…: straight to it.
     else if ((n.kind === 'keep-up-thing' || n.kind.startsWith('class-')) && n.link.thing) openThing(n.link.thing);
     else if ((n.kind === 'support' || n.kind === 'support-joined') && n.link.supportId) openCase(nav, n.link.supportId);
     // A new sign-in or a recovery: where that device can be signed out.

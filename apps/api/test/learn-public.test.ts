@@ -1,4 +1,4 @@
-/** YuhLessons and YuhCourses for people without an account (registers/learn.v1.json publicPages). */
+/** YuhLessons and YuhShi Courses for people without an account (registers/learn.v1.json publicPages). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';

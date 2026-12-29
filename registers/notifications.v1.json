@@ -65,7 +65,7 @@
   {
    "id": "class-reminder",
    "default": true,
-   "what": "A live class of a YuhCourse you are in is coming up (a day before and 10 minutes before), as set in Keep up settings for the course"
+   "what": "A live class of a YuhShi Course you are in is coming up (a day before and 10 minutes before), as set in Keep up settings for the course"
   },
   {
    "id": "class-live",
@@ -519,12 +519,12 @@
   {
    "id": "keep-up-week",
    "default": true,
-   "what": "This week from your Keep ups, only for who chose it: once a week, new YuhCourses, YuhEvents coming up and Lives missed"
+   "what": "This week from your Keep ups, only for who chose it: once a week, new YuhShi Courses, YuhEvents coming up and Lives missed"
   },
   {
    "id": "keep-up-thing",
    "default": true,
-   "what": "Something new in a YuhKin, a YuhSpace or a YuhCourse you are in, or from a shop, a place or a YuhBlog topic you keep up with; only what you chose to hear right away (a YuhSpace's live room at the start), one notice an hour for each at most, never a count"
+   "what": "Something new in a YuhKin, a YuhSpace or a YuhShi Course you are in, or from a shop, a place or a YuhBlog topic you keep up with; only what you chose to hear right away (a YuhSpace's live room at the start), one notice an hour for each at most, never a count"
   }
  ],
  "never": [

@@ -120,7 +120,7 @@
   {
    "id": "courses",
    "label": { "en": "Courses" },
-   "description": "YuhCourses of 3 or more YuhLessons, sold here and opened in YuhLearn",
+   "description": "YuhShi Courses of 3 or more YuhLessons, sold here and opened in YuhLearn",
    "opensIn": "YuhLearn",
    "categories": [
     { "id": "courses", "label": { "en": "Courses" }, "kinds": ["file", "subscription"], "preview": "video", "minLessons": 3 }

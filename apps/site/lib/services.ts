@@ -112,7 +112,7 @@ export const services: Record<ServiceId, ServicePage> = {
     cards: [
       { title: 'Paid work', words: 'Projects from businesses, and videos they would like made.', points: ['You see what it pays before you answer', 'Money is held until the work is done'] },
       { title: 'Paid for your time', words: 'Surveys to answer and new pages to try.', points: ['You know how long it takes and what it pays'] },
-      { title: 'Learning and events', words: 'YuhCourses and YuhEvents from people around the world.', points: ['Each says whether it is free or what it costs'] },
+      { title: 'Learning and events', words: 'YuhShi Courses and YuhEvents from people around the world.', points: ['Each says whether it is free or what it costs'] },
       { title: 'Together', words: 'Small missions people everywhere take part in.', points: ['For the joy of it, not paid'] },
     ],
     door: { to: `${APP}/profile/opportunities`, label: 'Open YuhOpportunity', note: 'What you choose there stays on your own device.' },
@@ -120,11 +120,11 @@ export const services: Record<ServiceId, ServicePage> = {
       { title: 'What fits you, and why', points: ['Say what you would like to do or learn. That comes first, and each line says why it is there.', 'It uses your choices, the services you offer and the languages in your profile. Never your messages, calls, purchases or where you are.', 'You can switch it off, and leave out what isn’t for you.'] },
       { title: 'Never here', points: ['A promise of what you could earn.', 'Places that someone paid for.', 'Unpaid work for a business.', 'How many others answered.'] },
     ],
-    beside: [{ page: 'projects', label: 'Projects' }, { page: 'yuhsurvey', label: 'YuhSurvey' }, { page: 'yuhcampaign', label: 'YuhCampaign' }, { page: 'courses', label: 'YuhCourses' }, { page: 'yuhevents', label: 'YuhEvents' }],
+    beside: [{ page: 'projects', label: 'Projects' }, { page: 'yuhsurvey', label: 'YuhSurvey' }, { page: 'yuhcampaign', label: 'YuhCampaign' }, { page: 'courses', label: 'YuhShi Course' }, { page: 'yuhevents', label: 'YuhEvents' }],
   },
   tutoring: {
-    title: 'Tutoring',
-    lead: 'Lessons for two, live on YuhShi. You learn from someone who knows it, or teach what you know, at a time that suits you both.',
+    title: 'YuhShi Tutor',
+    lead: 'Tutoring for two, live on YuhShi. You learn from someone who knows it, or teach what you know, at a time that suits you both.',
     cards: [
       { title: 'Learn', words: 'A language, maths, a dish, a song. You see when a tutor is free on your own clock, and say what you would like to learn.', points: ['Some lessons, and some first lessons, are free', 'Choose another time if yours no longer suits you'] },
       { title: 'Teach', big: `You keep ${Math.round(creatorShares.market.learnThroughYuhshi * 100)}%`, words: `You choose what you teach, your hours and your price, free or from ${usd(tutoring.paid.minCents)} to ${usd(tutoring.paid.maxCents)} a lesson.`, points: ['Your hours stay in your own time zone', `Lessons of ${Math.min(...tutoring.minutes)} to ${Math.max(...tutoring.minutes)} minutes`] },
@@ -135,14 +135,14 @@ export const services: Record<ServiceId, ServicePage> = {
       { title: 'Your money', points: ['It is held until the lesson has happened.', `You get all of it back if your tutor cancels or doesn’t come, or if you cancel at least ${explore.paid.moneyBackHoursBefore} hours before.`, 'You see the price in your own money, at the price level of your country.'] },
       { title: 'Good to know', points: ['Tutors are people like you. YuhShi doesn’t say that someone is a qualified teacher.', 'No stars and no ranking: whoever is free soonest comes first.', 'Report and Block are always one tap away.', 'Never pay or write to a tutor outside YuhShi.'] },
     ],
-    beside: [{ page: 'courses', label: 'YuhCourses' }, { page: 'certificates', label: 'Certificates' }, { page: 'yuhwork', label: 'Services on YuhWork' }],
+    beside: [{ page: 'courses', label: 'YuhShi Course' }, { page: 'certificates', label: 'Certificates' }, { page: 'yuhwork', label: 'Services on YuhWork' }],
   },
   portfolios: {
     title: 'Portfolios',
     lead: 'A page of your best work, on YuhShi. You choose every piece, and who can see it.',
     cards: [
       { title: 'Something you made', words: 'A poster, a song’s cover, a repaired chair, a lesson plan: up to six pictures, its story, and which part was yours.', points: [`Up to ${P.piecesMax} pieces, in the order you like`, 'Write it with no connection, and save it later'] },
-      { title: 'Something on YuhShi', words: 'Your public videos and YuhCourses, and what you offer on YuhMarket, YuhStore and YuhWork.', points: ['One tap adds it', 'It opens in its own place'] },
+      { title: 'Something on YuhShi', words: 'Your public videos and courses, and what you offer on YuhMarket, YuhStore and YuhWork.', points: ['One tap adds it', 'It opens in its own place'] },
       { title: 'Free', words: 'On every plan, for adults who have checked their age.', points: ['Beside your shop and your services', 'Businesses see it when you answer their project, if you let them'] },
     ],
     door: { to: `${APP}/profile/portfolio`, label: 'Make your portfolio', note: 'Only you see it until you choose who else may.' },

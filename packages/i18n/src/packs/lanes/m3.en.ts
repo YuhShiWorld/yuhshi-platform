@@ -17,7 +17,7 @@ export const m3En = {
   'market.more': "Show more",
   'market.offline': "You’re offline. YuhMarket needs a connection; what you downloaded still works.",
   'market.cultureNote': "Made by people from the culture, or checked by a cultural advisor first.",
-  'market.coursesNote': "YuhCourses of 3 or more YuhLessons. You buy them here and open them in YuhLearn.",
+  'market.coursesNote': "YuhShi Courses of 3 or more YuhLessons. You buy them here and open them in YuhLearn.",
   'market.appsNote': "Apps from outside developers, from YuhStore (Apps).",
   'market.elsewhereTitle': "Not sold in YuhMarket",
   'market.elsewhere.YuhWork': "Services are booked in YuhWork.",

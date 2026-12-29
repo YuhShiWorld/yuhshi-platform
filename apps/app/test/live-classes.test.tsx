@@ -1,4 +1,4 @@
-/** Live classes in YuhCourses, in the app (build session M4; registers/learn.v1.json classes). */
+/** Live classes in YuhShi Courses, in the app (build session M4; registers/learn.v1.json classes). */
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { classTimeAllowed, everyWeek } from '@yuhshi/registers/learn';
@@ -67,7 +67,7 @@ describe('live classes', () => {
     await openTheCourse(course({ joined: false }), () => [one('lcl_1', { live: true })], false);
     await open();
     fireEvent.click(await screen.findByTestId('class-lcl_1'));
-    expect((await screen.findByTestId('class-join-first')).textContent).toContain('Join this YuhCourse');
+    expect((await screen.findByTestId('class-join-first')).textContent).toContain('Join this course');
     expect(screen.queryByTestId('class-now-lcl_1')).toBeNull();
     cleanup();
     await openTheCourse(course(), () => [one('lcl_1', { live: true })]);

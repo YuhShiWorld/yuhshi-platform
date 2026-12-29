@@ -18,7 +18,7 @@
   },
   "parts": ["events", "exchange", "learn", "live", "market", "missions", "stamp", "studio"],
   "shelf": { "max": 24, "rule": "Made around the world: the newest YuhMarket item from each country, one a country, never by sales. No fee changes on the day." },
-  "taster": { "max": 12, "rule": "A teacher can choose one YuhLesson of a paid YuhCourse to be free on YuhShi Day. Nothing becomes free unless they choose it." },
+  "taster": { "max": 12, "rule": "A teacher can choose one YuhLesson of a paid YuhShi Course to be free on YuhShi Day. Nothing becomes free unless they choose it." },
   "hello": [
     { "words": "Akwaaba", "lang": "tw", "place": "GH" },
     { "words": "Olá", "lang": "pt", "place": "BR" },

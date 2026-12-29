@@ -1,6 +1,6 @@
 /**
  * YuhLearn (registers/learn.v1.json): the lessons and courses everyone shares, what you have started, and what you
- * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhCourse. No streaks
+ * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhShi Course. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
 import { need, needChoice } from '../needs';
@@ -157,7 +157,7 @@ export function LearnHome({ nav }: { nav: Navigate }) {
         {loading ? <Skeleton shape="list" rows={4} /> : null}
       </Padded>
       <Section>
-        <Row icon="friends" title={w.t('tutor.word')} detail={w.t('tutor.row')} onPress={() => openTutoring(nav, view === 'teaching' ? 'teach' : view === 'started' ? 'lessons' : 'find')} testID="learn-tutoring" />
+        <Row icon="yuh-tutor" title={w.t('tutor.word')} detail={w.t('tutor.row')} onPress={() => openTutoring(nav, view === 'teaching' ? 'teach' : view === 'started' ? 'lessons' : 'find')} testID="learn-tutoring" />
       </Section>
       {view === 'started' ? <Padded><Row icon="learn" title={w.t('cert.title')} detail={w.t('cert.row')} onPress={() => openCertificates(nav)} testID="learn-certificates" /></Padded> : null}
       {browsing ? null : <NextClasses nav={nav} teaching={view === 'teaching'} />}

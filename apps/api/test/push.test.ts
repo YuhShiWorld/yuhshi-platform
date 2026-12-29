@@ -862,7 +862,7 @@ describe('YuhEvent reminders, where a Live is from, and the calm week', () => {
     expect(got).toHaveLength(1);
     expect(got[0]!.to).toBe(ama.email);
     expect(got[0]!.text.match(/Kofi: Harvest/g)).toHaveLength(1);
-    expect(got[0]!.text).toContain('Kofi: Basket weaving, a new YuhCourse');
+    expect(got[0]!.text).toContain('Kofi: Basket weaving, a new course');
     expect(got[0]!.text).not.toContain('Silent course');
     expect(await notes(ama)).toHaveLength(0);
   });

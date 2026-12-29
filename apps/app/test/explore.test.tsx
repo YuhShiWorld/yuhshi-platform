@@ -93,7 +93,7 @@ describe('YuhExplore', () => {
     expect(screen.getByTestId('experience-facts').textContent).toContain('$12');
     expect(screen.queryByTestId('time-book-exs_1')).toBeNull();
     expect(screen.getByTestId('time-buy-exs_1').getAttribute('aria-label')).toContain('Buy a place');
-    // Full offers nothing to press; the cart is only for YuhCourses.
+    // Full offers nothing to press; the cart is only for YuhShi Courses.
     expect(screen.queryByTestId('time-buy-exs_2')).toBeNull();
     expect(screen.queryByTestId('cart-add')).toBeNull();
   });

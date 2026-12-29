@@ -17,7 +17,7 @@ export function lengthWords(w: Words, seconds: number): string {
   return [...(minutes >= 60 ? [unit(Math.floor(minutes / 60), 'hour')] : []), ...(minutes % 60 ? [unit(minutes % 60, 'minute')] : [])].join(' ');
 }
 export const hourWords = (w: Words, n: number): string => w.tn('cert.hours', n, { count: w.number(n) });
-/** What was finished: the YuhCourse's own title, or "20 hours of Swahili". */
+/** What was finished: the YuhShi Course's own title, or "20 hours of Swahili". */
 export const whatWords = (w: Words, f: Finished): string => (f.kind === 'course' ? isolate(f.title ?? w.t('cert.courseAlone')) : w.t('cert.hoursOf', { hours: hourWords(w, f.hours ?? 0), language: isolate(languageName(f.language ?? '', w.lang)) }));
 /** The same as a line of its own: it starts where the page's lines start, whatever its letters. */
 export const whatLine = (w: Words, f: Finished): string => (w.dir === 'rtl' ? '\u200f' : '\u200e') + whatWords(w, f);
@@ -29,7 +29,7 @@ export const factWords = (w: Words, f: Finished): string[] => [
   w.t('cert.finishedOn', { date: w.date(f.finishedAt, { dateStyle: 'long' }) }),
 ];
 
-/** The one thing to make a certificate of when the page opens (from its YuhCourse). */
+/** The one thing to make a certificate of when the page opens (from its YuhShi Course). */
 let wanted: string | null = null;
 export function openCertificates(nav: Navigate, item?: string): void {
   wanted = item ?? null;

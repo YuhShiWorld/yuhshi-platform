@@ -35,7 +35,7 @@ export const SHOPS: Record<ShopKind, Words> = {
 const APP_KINDS: Record<string, string> = { learning: 'Learning', calls: 'For calls', business: 'Business', tools: 'Tools' };
 /** What an app may ask for, in the same words as the app says it. */
 export const USES: Record<string, string> = { name: 'Your name and @username', languages: 'The languages you speak', phrases: 'Your saved phrases', save: 'A small place to keep your progress', 'market-sales': 'Your YuhMarket sales' };
-/** YuhMarket's groups with something of their own: Courses are YuhCourses and Apps are YuhStore, each with its own pages. */
+/** YuhMarket's groups with something of their own: Courses are YuhShi Courses and Apps are YuhStore, each with its own pages. */
 export const GROUPS = M.groups.filter((g) => !('opensIn' in g));
 export type Tab = { id: string; label: string; href: string };
 export const categoryLabel = (kind: ShopKind, id: string): string => (kind === 'market' ? M.groups.flatMap((g) => g.categories).find((c) => c.id === id)?.label.en : kind === 'app' ? APP_KINDS[id] : W.categories.find((c) => c.id === id)?.label.en) ?? id;

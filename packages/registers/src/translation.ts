@@ -17,7 +17,7 @@ export const isLow = (stars: number) => stars <= translationRegister.rating.lowU
 
 /** The parts of a text kept as written in every translation: @usernames, #tags and Yuh names. */
 export function keptAsWritten(text: string): string[] {
-  return [...new Set(text.match(/(?:@[a-z0-9._]{2,30}|#[\p{L}\p{N}_]+|\bYuh[A-Z][A-Za-z]+\b|\bG-YuhGo\b)/gu) ?? [])];
+  return [...new Set(text.match(/(?:@[a-z0-9._]{2,30}|#[\p{L}\p{N}_]+|\bYuhShi (?:Course|Tutor)s?\b|\bYuh[A-Z][A-Za-z]+\b|\bG-YuhGo\b)/gu) ?? [])];
 }
 
 /** A translation lost something that must be kept (a name, tag or Yuh name went missing). */

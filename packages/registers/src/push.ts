@@ -200,7 +200,7 @@ export function eventStart(): KeepUpSetting {
 export type ThingTarget = keyof typeof push.things.of;
 export const THINGS = Object.keys(push.things.of) as ThingTarget[];
 export const isThing = (t: string): t is ThingTarget => (THINGS as string[]).includes(t);
-/** Kept up with by being in it (a YuhKin, a YuhSpace, a YuhCourse), so it is left there, never here. */
+/** Kept up with by being in it (a YuhKin, a YuhSpace, a YuhShi Course), so it is left there, never here. */
 export const byBeingIn = (t: ThingTarget): boolean => push.things.of[t].by === 'member';
 /** The kinds that can really tell something today; the rest of the locked list waits for what it needs. */
 export const thingKinds = (t: ThingTarget): readonly string[] => push.things.of[t].kinds;

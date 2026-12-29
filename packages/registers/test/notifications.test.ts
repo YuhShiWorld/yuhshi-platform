@@ -15,7 +15,7 @@ describe('notifications', () => {
     // pub-live is one person you keep up with going live (or inviting you to a private YuhPub); pub-guest is that host
     // asking you on screen. Neither ever says how many are watching.
     // The explore kinds are about an experience you booked, never who else did or how many.
-    // The class kinds are about a YuhCourse you are in, never who else is or how many came.
+    // The class kinds are about a YuhShi Course you are in, never who else is or how many came.
     // translation-improved is a text you rated low, fixed and retested (RATING), never a count.
     // support-joined is one person from YuhShi joining your own conversation while you're away from it (2026-12-24).
     // chat is one person writing to you in YuhChat, once for each person, never how many messages; yarn-reaction is one

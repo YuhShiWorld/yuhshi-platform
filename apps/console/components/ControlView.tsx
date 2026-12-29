@@ -28,7 +28,7 @@ type Loaded = {
 };
 const KIND: Record<string, string> = {
   plan: 'YuhPass', org: 'YuhOrg', hours: 'YuhAddon YuhPub Hours', storage: 'YuhAddon Storage', 'gift-pass': 'YuhAddon Gift Pass', 'event-extras': 'YuhAddon Event Extras', gift: 'YuhGifts', listing: 'YuhMarket', app: 'YuhStore', work: 'YuhWork',
-  course: 'YuhCourses', ticket: 'Tickets', ads: 'YuhAds', campaign: 'YuhCampaign', survey: 'YuhSurvey', trends: 'YuhInsights Trends', dev: 'YuhDev',
+  course: 'YuhShi Courses', ticket: 'Tickets', ads: 'YuhAds', campaign: 'YuhCampaign', survey: 'YuhSurvey', trends: 'YuhInsights Trends', dev: 'YuhDev',
 };
 const STATE = { fine: ['good', 'Inside its budget'], near: ['attention', 'Close to its budget'], over: ['attention', 'Over its budget'] } as const;
 const n = (x: number) => Math.round(x).toLocaleString('en-GB');

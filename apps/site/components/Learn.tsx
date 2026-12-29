@@ -54,7 +54,7 @@ export function LearnCard({ x, lang, note }: { x: PublicLesson | PublicCourse; l
 
 /** yuhshi.com/lessons and /courses: what teachers chose to show here, by subject. */
 export function LearnList({ lang, kind, subject, list }: { lang: string; kind: 'lessons' | 'courses'; subject?: string; list: Array<PublicLesson | PublicCourse> | null }) {
-  const name = kind === 'lessons' ? 'YuhLessons' : 'YuhCourses';
+  const name = kind === 'lessons' ? 'YuhLessons' : 'YuhShi Courses';
   const base = `${siteFolder(lang)}/${kind}`;
   return (
       <div className={s.page}>
@@ -72,7 +72,7 @@ export function LearnList({ lang, kind, subject, list }: { lang: string; kind: '
         ) : (
           <ul className={s.cards} aria-label={name}>{list.map((x) => <li key={x.code}><LearnCard x={x} lang={lang} /></li>)}</ul>
         )}
-        <p>{kind === 'lessons' ? <a href={`${siteFolder(lang)}/courses`}>See YuhCourses</a> : <a href={`${siteFolder(lang)}/lessons`}>See YuhLessons</a>}</p>
+        <p>{kind === 'lessons' ? <a href={`${siteFolder(lang)}/courses`}>See courses</a> : <a href={`${siteFolder(lang)}/lessons`}>See YuhLessons</a>}</p>
         {list?.length ? <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: list.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${ORIGIN}${siteFolder(lang)}${x.path}` })) })} /> : null}
       </div>
   );
@@ -86,7 +86,7 @@ export function Chapters({ list }: { list: { title: string; at: number }[] }) {
 
 /** An address that can't be shown: only for some people, or the server is out of reach. Never says which lesson it is. */
 export function Closed({ lang, kind, why, open }: { lang: string; kind: 'lesson' | 'course'; why: 'private' | 'unreachable'; open: string }): ReactNode {
-  const what = kind === 'lesson' ? 'YuhLesson' : 'YuhCourse';
+  const what = kind === 'lesson' ? 'YuhLesson' : 'YuhShi Course';
   return (
     <PublicPage pageId={kind === 'lesson' ? 'yuhlessons' : 'courses'} className={PAGE} lang={lang} title={`A ${what}`} inside>
       <div className={s.page}>

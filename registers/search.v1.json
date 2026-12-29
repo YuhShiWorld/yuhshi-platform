@@ -354,11 +354,11 @@
     "words": {
      "en": {
       "title": "YuhShi certificates: what they say, and how to check one",
-      "description": "A certificate says what someone finished on YuhShi: a YuhCourse, or hours of a language. See what it is, what it is not, and how to check one."
+      "description": "A certificate says what someone finished on YuhShi: a YuhShi Course, or hours of a language. See what it is, what it is not, and how to check one."
      }
     }
    },
-   "tutoring": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Tutoring: one-to-one lessons on YuhShi", "description": "Choose a tutor and a time that suits you both, and meet live in a room for two. Or teach what you know, at the hours and the price you choose."}}},
+   "tutoring": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhShi Tutor: one-to-one lessons, live", "description": "Tutoring on YuhShi: choose a tutor and a time that suits you both, and meet live, just the two of you. Or teach what you know, at your own price."}}},
    "portfolios": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "Portfolios: a page of your best work", "description": "Show what you are proud of on YuhShi, piece by piece. Free on every plan. You choose who sees it, and only you do until you say so."}}},
    "yuhbusiness": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhBusiness: one place for your team", "description": "Bring your team together on YuhShi. Sell, advertise, find people for work, ask questions and see how it goes, with one plan for everyone."}}},
    "yuhcampaign": {"index": true, "structuredData": ["Organization", "BreadcrumbList"], "words": {"en": {"title": "YuhCampaign: work with creators", "description": "Write what you would like made and what you pay. Creators from many countries apply, you choose, and the money is held until the videos are posted."}}},
@@ -403,7 +403,7 @@
    "structuredData": ["ItemList", "BreadcrumbList"],
    "words": {
     "en": {
-     "title": "YuhCourses: learn step by step from people around the world",
+     "title": "YuhShi Course: learn step by step, person to person",
      "description": "Courses of 3 or more YuhLessons, taught by people on YuhShi in the language they live in, at your own pace."
     }
    }

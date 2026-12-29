@@ -21,14 +21,14 @@ import { maySee, offPlatform, offPlatformWords, people, postFor, withCodes, type
 import { blockedEitherWay } from './safety';
 
 /**
- * YuhLearn (registers/learn.v1.json; Video Framework, YuhLessons inside YuhLearn): YuhLessons, YuhSteps, YuhCourses.
+ * YuhLearn (registers/learn.v1.json; Video Framework, YuhLessons inside YuhLearn): YuhLessons, YuhSteps, YuhShi Courses.
  *
  * A YuhLesson is its video: posted, checked, reviewed, captioned, saved and removed exactly like every video
  * (modules/posts.ts), so nothing here can show what those rules hide. This module adds what learning needs: the
  * subject, what you will learn, chapters, the YuhSteps (stretches of the one video), where each person is, questions
  * and answers, star ratings from people who finished, and courses.
  *
- * A paid YuhCourse's lessons are "Only me" videos, so the ordinary video routes refuse them to everyone; only this
+ * A paid YuhShi Course's lessons are "Only me" videos, so the ordinary video routes refuse them to everyone; only this
  * module opens them, to people who have the course. Learners' progress is theirs alone; the teacher sees totals from 5.
  */
 type Lesson = { video_id: string; subject: string; teaches: string | null; level: string; outcomes: string[]; chapters: Chapter[]; steps: Step[]; updated_at: string | Date };
@@ -180,7 +180,7 @@ export function learnModule(ctx: AppContext) {
     }
     async function teaching(id: string, userId: string, reply: FastifyReply): Promise<Course | null> {
       const c = await courseOf(db, id);
-      return c && c.teacher_id === userId ? c : gone(reply, 'YuhCourse');
+      return c && c.teacher_id === userId ? c : gone(reply, 'course');
     }
 
     // ── YuhLessons ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -395,7 +395,7 @@ export function learnModule(ctx: AppContext) {
         return { kind, id: o.v.id, owner: o.v.owner_id, finished: (await db.query('SELECT 1 FROM learn_progress WHERE user_id = $1 AND lesson_id = $2 AND finished_at IS NOT NULL', [userId, o.v.id])).length > 0 };
       }
       const c = kind === 'course' ? await courseOf(db, String(id)) : null;
-      if (!c || !(await maySeeCourse(db, userId, c))) return gone(reply, 'YuhCourse');
+      if (!c || !(await maySeeCourse(db, userId, c))) return gone(reply, 'course');
       return { kind: 'course', id: c.id, owner: c.teacher_id, finished: Boolean((await enrolled(db, c.id, userId))?.finished_at) };
     }
     app.get<{ Querystring: { kind?: string; id?: string } }>('/v1/learn/ratings', async (req, reply) => {
@@ -525,7 +525,7 @@ export function learnModule(ctx: AppContext) {
       return reply.send({ ok: true, questions: await questions(v, userId) });
     });
 
-    // ── YuhCourses ─────────────────────────────────────────────────────────────────────────────────────────────
+    // ── YuhShi Courses ─────────────────────────────────────────────────────────────────────────────────────────────
     const lessonsIn = (id: string) => db.query<Post>("SELECT v.* FROM learn_course_lessons l JOIN video_posts v ON v.id = l.lesson_id WHERE l.course_id = $1 AND v.status NOT IN ('deleted', 'escalated') ORDER BY l.position", [id]);
 
     async function courseView(c: Course, userId: string, whole: boolean) {
@@ -599,7 +599,7 @@ export function learnModule(ctx: AppContext) {
       const userId = await user(req, reply);
       if (!userId) return reply;
       const c = await courseOf(db, req.params.id);
-      if (!c || !(await maySeeCourse(db, userId, c))) return fail(reply, 'notFound', 'This YuhCourse isn’t available.');
+      if (!c || !(await maySeeCourse(db, userId, c))) return fail(reply, 'notFound', 'This course isn’t available.');
       return reply.send({ ok: true, course: await courseView(c, userId, true) });
     });
 
@@ -609,7 +609,7 @@ export function learnModule(ctx: AppContext) {
       const out = { title: was?.title ?? '', about: was?.about ?? null, subject: was?.subject ?? '', level: was?.level ?? 'any', language: was?.language ?? null, outcomes: was?.outcomes ?? [], audience: was?.audience ?? 'everyone', price_cents: was?.price_cents ?? null, preview_id: was?.preview_id ?? null, taster_id: was?.taster_id ?? null, searchable: was?.searchable ?? false, lessons: null as string[] | null };
       if (!was || b.title !== undefined) {
         out.title = tidy(b.title);
-        if (out.title.length < 3 || long(out.title, C.titleMaxChars)) return no('title', `Give the YuhCourse a title of 3 to ${C.titleMaxChars} characters.`);
+        if (out.title.length < 3 || long(out.title, C.titleMaxChars)) return no('title', `Give the course a title of 3 to ${C.titleMaxChars} characters.`);
       }
       if (b.about !== undefined) {
         out.about = typeof b.about === 'string' ? b.about.trim() || null : null;
@@ -634,7 +634,7 @@ export function learnModule(ctx: AppContext) {
         out.outcomes = o;
       }
       if (b.audience !== undefined) {
-        if (!C.audiences.includes(String(b.audience))) return no('audience', 'Choose who can see the YuhCourse.');
+        if (!C.audiences.includes(String(b.audience))) return no('audience', 'Choose who can see the course.');
         out.audience = b.audience as 'everyone' | 'connected';
       }
       if (b.priceCents !== undefined) {
@@ -644,7 +644,7 @@ export function learnModule(ctx: AppContext) {
       }
       if (b.lessons !== undefined) {
         const ids = Array.isArray(b.lessons) ? [...new Set(b.lessons.map(String))] : [];
-        if (ids.length > C.lessonsMax) return no('lessons', `A YuhCourse holds up to ${C.lessonsMax} YuhLessons.`);
+        if (ids.length > C.lessonsMax) return no('lessons', `A course holds up to ${C.lessonsMax} YuhLessons.`);
         const mine = new Set((await db.query<{ id: string }>("SELECT id FROM video_posts WHERE id = ANY($1) AND owner_id = $2 AND format = 'lessons' AND status NOT IN ('deleted', 'escalated', 'removed')", [ids, userId])).map((r) => r.id));
         if (ids.some((id) => !mine.has(id))) return no('lessons', 'Choose your own YuhLessons.');
         out.lessons = ids;
@@ -653,12 +653,12 @@ export function learnModule(ctx: AppContext) {
       if (b.previewId !== undefined) out.preview_id = b.previewId === null ? null : String(b.previewId);
       const inIt = out.lessons ?? (was ? (await lessonsIn(was.id)).map((v) => v.id) : []);
       if (out.preview_id && !inIt.includes(out.preview_id)) {
-        if (b.previewId !== undefined && b.previewId !== null) return no('previewId', 'Choose the free preview from this YuhCourse’s lessons.');
+        if (b.previewId !== undefined && b.previewId !== null) return no('previewId', 'Choose the free preview from this course’s lessons.');
         out.preview_id = null;
       }
       if (b.tasterId !== undefined) out.taster_id = b.tasterId === null ? null : String(b.tasterId);
       if (out.taster_id && !inIt.includes(out.taster_id)) {
-        if (b.tasterId !== undefined && b.tasterId !== null) return no('tasterId', 'Choose the YuhShi Day lesson from this YuhCourse’s lessons.');
+        if (b.tasterId !== undefined && b.tasterId !== null) return no('tasterId', 'Choose the YuhShi Day lesson from this course’s lessons.');
         out.taster_id = null;
       }
       return out;
@@ -673,7 +673,7 @@ export function learnModule(ctx: AppContext) {
       if (!userId) return reply;
       if (!(await checked(userId, reply, 'teaching'))) return reply;
       const n = Number((await db.query<{ n: number }>('SELECT count(*)::int AS n FROM learn_courses WHERE teacher_id = $1 AND deleted_at IS NULL', [userId]))[0]?.n ?? 0);
-      if (n >= C.coursesPerTeacher) return fail(reply, 'rateLimited', `You can have up to ${C.coursesPerTeacher} YuhCourses.`);
+      if (n >= C.coursesPerTeacher) return fail(reply, 'rateLimited', `You can have up to ${C.coursesPerTeacher} courses.`);
       const f = await courseFields(req.body ?? {}, userId, null, reply);
       if (!f) return reply;
       const id = newId('course');
@@ -705,7 +705,7 @@ export function learnModule(ctx: AppContext) {
         if (bad) return fail(reply, 'invalid', bad, { field: 'lessons' });
       }
       // Free stays free for the people in it, and turning it paid is a new course: nobody is ever asked to pay for what they have.
-      if (live && Boolean(c.price_cents) !== Boolean(f.price_cents)) return fail(reply, 'conflict', 'Close the YuhCourse before changing between free and paid.', { field: 'priceCents' });
+      if (live && Boolean(c.price_cents) !== Boolean(f.price_cents)) return fail(reply, 'conflict', 'Close the course before changing between free and paid.', { field: 'priceCents' });
       // New lessons in a paid course are looked at by two people again before anyone new sees it.
       const again = Boolean(f.price_cents) && c.status === 'open' && moved;
       await db.transaction(async (tx) => {
@@ -725,7 +725,7 @@ export function learnModule(ctx: AppContext) {
       const vs = await db.query<Post>('SELECT * FROM video_posts WHERE id = ANY($1)', [ids]);
       if (vs.some((v) => !posted(v))) return 'One of the YuhLessons is still being checked. Try again once it is posted.';
       const bad = courseReady(vs.map((v) => Number(v.seconds)));
-      return bad === 'few' ? 'A YuhCourse has at least 3 YuhLessons.' : bad === 'short' ? 'Each YuhLesson in a YuhCourse is at least 5 minutes long.' : null;
+      return bad === 'few' ? 'A course has at least 3 YuhLessons.' : bad === 'short' ? 'Each YuhLesson in a course is at least 5 minutes long.' : null;
     }
     /** A paid course's lessons leave the open: only its teacher and the people who have it see them, except the preview. */
     async function keepForCourse(tx: Db, courseId: string, previewId: string | null, userId: string) {
@@ -739,14 +739,14 @@ export function learnModule(ctx: AppContext) {
       if (!(await checked(userId, reply, 'teaching'))) return reply;
       const c = await teaching(req.params.id, userId, reply);
       if (!c) return reply;
-      if (c.status === 'open' || c.status === 'review') return fail(reply, 'conflict', 'This YuhCourse is already open or being looked at.');
+      if (c.status === 'open' || c.status === 'review') return fail(reply, 'conflict', 'This course is already open or being looked at.');
       const vs = await lessonsIn(c.id);
       const bad = await lessonsProblem(vs.map((v) => v.id));
       if (bad) return fail(reply, 'invalid', bad, { field: 'lessons' });
       if (!c.price_cents) {
         // Every lesson of a free course must be open to the people the course is for, or they would meet a locked door.
         const hidden = vs.filter((v) => v.visibility === 'only-me' || (c.audience === 'everyone' && v.visibility !== 'everyone'));
-        if (hidden.length) return fail(reply, 'invalid', `Fewer people can see “${hidden[0]!.title ?? 'one of the YuhLessons'}” than this YuhCourse. Change who sees it in Your videos first.`, { field: 'lessons' });
+        if (hidden.length) return fail(reply, 'invalid', `Fewer people can see “${hidden[0]!.title ?? 'one of the YuhLessons'}” than this course. Change who sees it in Your videos first.`, { field: 'lessons' });
       }
       const t = ctx.now().toISOString();
       await db.transaction(async (tx) => {
@@ -769,7 +769,7 @@ export function learnModule(ctx: AppContext) {
       if (!userId) return reply;
       const c = await teaching(req.params.id, userId, reply);
       if (!c) return reply;
-      if ((await db.query('SELECT 1 FROM learn_enrolments WHERE course_id = $1 AND paid LIMIT 1', [c.id])).length) return fail(reply, 'conflict', 'People have bought this YuhCourse, so it can’t be deleted. Close it instead: they keep it and nobody new joins.');
+      if ((await db.query('SELECT 1 FROM learn_enrolments WHERE course_id = $1 AND paid LIMIT 1', [c.id])).length) return fail(reply, 'conflict', 'People have bought this course, so it can’t be deleted. Close it instead: they keep it and nobody new joins.');
       // Its live classes still to come go too, and the people in it are told.
       await cancelClasses(ctx, c.id);
       await db.query('UPDATE learn_courses SET deleted_at = $2 WHERE id = $1', [c.id, ctx.now().toISOString()]);
@@ -791,11 +791,11 @@ export function learnModule(ctx: AppContext) {
       const userId = await user(req, reply);
       if (!userId) return reply;
       const c = await courseOf(db, req.params.id);
-      if (!c || !(await maySeeCourse(db, userId, c))) return fail(reply, 'notFound', 'This YuhCourse isn’t available.');
-      if (c.teacher_id === userId) return fail(reply, 'forbidden', 'This is your own YuhCourse.');
+      if (!c || !(await maySeeCourse(db, userId, c))) return fail(reply, 'notFound', 'This course isn’t available.');
+      if (c.teacher_id === userId) return fail(reply, 'forbidden', 'This is your own course.');
       if (!(await enrolled(db, c.id, userId))) {
-        if (c.price_cents) return fail(reply, 'conflict', 'This YuhCourse is paid. Buy it from its page.');
-        if (c.status !== 'open') return fail(reply, 'conflict', 'This YuhCourse is closed to new people.');
+        if (c.price_cents) return fail(reply, 'conflict', 'This course is paid. Buy it from its page.');
+        if (c.status !== 'open') return fail(reply, 'conflict', 'This course is closed to new people.');
         await giveCourse(db, userId, c.id, false, ctx.now());
       }
       return reply.send({ ok: true, course: await courseView(c, userId, true) });
@@ -810,7 +810,7 @@ export function learnModule(ctx: AppContext) {
       return reply.send({ ok: true, course: await courseView(c, userId, true) });
     });
 
-    // ── Staff: paid YuhCourses waiting, approved by two different people or refused with the reason ────────────
+    // ── Staff: paid YuhShi Courses waiting, approved by two different people or refused with the reason ────────────
     app.get('/internal/v1/learn/courses', async (req, reply) => {
       const staff = await requireStaffRole(ctx, req, reply, 'content');
       if (!staff) return reply;
@@ -840,8 +840,8 @@ export function learnModule(ctx: AppContext) {
       const staff = await requireStaffRole(ctx, req, reply, 'content');
       if (!staff) return reply;
       const c = await courseOf(db, req.params.id);
-      if (!c || c.status !== 'review') return fail(reply, 'notFound', 'This YuhCourse isn’t waiting.');
-      if (c.teacher_id === staff) return fail(reply, 'forbidden', 'Someone else decides about your own YuhCourse.');
+      if (!c || c.status !== 'review') return fail(reply, 'notFound', 'This course isn’t waiting.');
+      if (c.teacher_id === staff) return fail(reply, 'forbidden', 'Someone else decides about your own course.');
       const t = ctx.now().toISOString();
       if (req.body?.approve !== true) {
         const reason = tidy(req.body?.reason);

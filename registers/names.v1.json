@@ -499,15 +499,26 @@
    "mark": "yuh-bit"
   },
   {
-   "name": "YuhCourses",
+   "name": "YuhShi Course",
    "kind": "service",
    "plainWord": "Courses",
-   "description": "Courses of three or more YuhLessons, sold through YuhMarket.",
+   "description": "A course of three or more YuhLessons in order, free or paid.",
    "spoken": {
-    "respelling": "You-Courses",
-    "ipa": "/ˈjuː.kɔː.sɪz/"
+    "respelling": "You-She Course",
+    "ipa": "/ˈjuː.ʃi kɔːs/"
    },
    "mark": "yuh-courses"
+  },
+  {
+   "name": "YuhShi Tutor",
+   "kind": "service",
+   "plainWord": "Tutoring",
+   "description": "One-to-one lessons with a tutor, live, at a time that suits you both.",
+   "spoken": {
+    "respelling": "You-She Tutor",
+    "ipa": "/ˈjuː.ʃi ˈtjuː.tər/"
+   },
+   "mark": "yuh-tutor"
   },
   {
    "name": "YuhStep",
@@ -1116,6 +1127,11 @@
    "name": "YuhCut",
    "nowCalled": "YuhEdit",
    "since": "2026-12-18"
+  },
+  {
+   "name": "YuhCourses",
+   "nowCalled": "YuhShi Course",
+   "since": "2026-12-29"
   }
  ]
 }
