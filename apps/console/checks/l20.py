@@ -401,7 +401,7 @@ with sync_playwright() as p:
                 page.get_by_role('button', name='Decide').first.click()
                 page.wait_for_timeout(200)
             if state == 'choose':
-                page.get_by_label('Limit for 7 days').first.check()
+                page.get_by_role('radio', name='It breaks a rule').first.check()
                 page.get_by_label('Community Guidelines rule').first.select_option('no-threats')
             if state == 'missing':
                 page.get_by_role('button', name='Decide').first.click()
