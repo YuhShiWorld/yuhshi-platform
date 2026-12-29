@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import feedback from '../../../registers/feedback.v1.json';
 import notifications from '../../../registers/notifications.v1.json';
 import push from '../../../registers/push.v1.json';
-import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, NOTICE_GROUPS, stepDown, toneFor, tones, whileAway } from '../src/notice';
+import { fits, groupOf, hasGroup, hiddenOutside, holdKey, holds, levelOf, mayAlert, mayAskAgain, mayCalm, mayOfferInstall, mayRing, nextPopUp, notice, kindsOf, NOTICE_GROUPS, stepDown, TONE_SETS, toneFor, tones, toneSet, whileAway } from '../src/notice';
 import { keepUp, newKeepUp } from '../src/keepup';
 import { isQuiet, pushPrefs, roundUpAt, tryOut } from '../src/push';
 
@@ -224,5 +224,25 @@ describe('try it before you switch it on', () => {
     const day = tryOut(Array.from({ length: 23 }, (_, i) => n(`d${i}`, 'chat', at(i))), pushPrefs({}), 'UTC');
     expect([...day.values()].filter((x) => x === 'comes')).toHaveLength(notice.dailyMost);
     expect(day.get('d22')).toBe('much');
+  });
+});
+
+describe('a sound for one kind, and ready sets', () => {
+  it('follows its group until it has its own, also when that is the device’s own sound', () => {
+    const t = tones({ messages: 'bell', 'kind:mention': 'device', 'kind:chat': 'tine', 'kind:evil': 'bell', 'kind:order-moved': '../x', 'kind:support': 'drum' });
+    expect(t).toEqual({ messages: 'bell', 'kind:mention': 'device', 'kind:chat': 'tine', 'kind:support': 'drum' });
+    expect([toneFor(t, 'messages', 'chat'), toneFor(t, 'messages', 'mention'), toneFor(t, 'messages', 'reply'), toneFor(t, 'messages')]).toEqual(['tine', 'device', 'bell', 'bell']);
+    // A kind and a group may share a name: they never answer for each other.
+    expect([toneFor(t, 'support'), toneFor(t, 'support', 'support')]).toEqual(['device', 'drum']);
+  });
+  it('no set makes calls or safety quiet, and each is something else', () => {
+    for (const s of TONE_SETS) {
+      expect(tones(toneSet(s))).toEqual(toneSet(s));
+      for (const g of ['calls', 'safety'] as const) expect(['silent', 'vibrate']).not.toContain(toneFor(toneSet(s), g));
+    }
+    expect(new Set(TONE_SETS.map((s) => JSON.stringify(toneSet(s)))).size).toBe(TONE_SETS.length);
+    // Hard of hearing: every group is heard, and never with the drum, which small speakers can hardly play.
+    for (const g of NOTICE_GROUPS) expect(['drum', 'silent', 'vibrate', 'device']).not.toContain(toneFor(toneSet('hearing'), g));
+    expect(kindsOf('messages')).toContain('chat');
   });
 });

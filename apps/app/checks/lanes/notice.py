@@ -7,7 +7,7 @@ import wave
 
 SOUNDS = '/settings/notifications/sounds'
 P = 'notice-'
-STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file')]
+STATES = [(P + n, SOUNDS, True, P + n) for n in ('sounds', 'sheet', 'choose', 'editor', 'tools', 'made', 'bad-file', 'sets', 'set-on', 'favourite', 'kinds', 'kind', 'kind-end', 'join', 'joined', 'take', 'first-tap')]
 STATES += [(P + n, '/settings/notifications', True, P + n) for n in ('mode', 'quiet')]
 STATES += [(P + 'install' + n, '/settings', True, P + 'install' + n) for n in ('', '-little', '-iphone', '-steps', '-none', '-here')]
 STATES += [(P + 'top' + n, '/notifications', True, P + 'top' + n) for n in ('', '-group', '-waiting', '-waiting-end', '-coming', '-offline')]
@@ -229,12 +229,51 @@ def prepare(page, setup):
             tid('install-steps').wait_for()
     else:
         tid('tones-calls').wait_for()
+        if n == 'first-tap':
+            # A finger that comes down and lifts a moment later: nothing may move under it, or the tap is lost.
+            tid('tones-messages').scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            b = tid('tones-messages').bounding_box()
+            page.mouse.move(b['x'] + 60, b['y'] + 12)
+            page.mouse.down()
+            page.wait_for_timeout(150)
+            page.mouse.up()
+            tid('tones-sheet').first.wait_for()
+        if n in ('sets', 'set-on'):
+            tid('tones-sets').click()
+            tid('tones-set').wait_for()
+        if n == 'set-on':
+            tid('tones-set-friends').click()
+            tid('tones-put-back').wait_for()
+        if n in ('kinds', 'kind', 'kind-end', 'favourite'):
+            tid('tones-messages').click()
+            tid('tones-ours').wait_for()
+            tid('tones-ours-bell').click()
+            tid('tones-like').click()
+            tid('tones-favourites').wait_for()
+        if n in ('kinds', 'kind', 'kind-end'):
+            tid('tones-inside').click()
+            tid('tones-kind-chat').wait_for()
+        if n in ('kind', 'kind-end'):
+            tid('tones-kind-chat').click()
+            tid('tones-basic').wait_for()
+        if n == 'kind-end':
+            # Back out: the kind has its own sound, the group says so. Not too fast: Escape twice is Quick hide.
+            tid('tones-ours-tine').click()
+            page.keyboard.press('Escape')
+            tid('tones-kind-chat').wait_for()
+            page.wait_for_timeout(1100)
+            page.keyboard.press('Escape')
+            tid('tones-inside').wait_for()
+            page.wait_for_timeout(1100)
+            page.keyboard.press('Escape')
+            tid('tones-sheet').first.wait_for(state='hidden')
         if n in ('sheet', 'choose', 'made'):
             tid('tones-calls').click()
             tid('tones-basic').wait_for()
         if n == 'choose':
             tid('tones-ours').get_by_text('Bell').or_(tid('tones-ours').get_by_text('جرس')).first.click()
-        if n in ('editor', 'tools', 'made', 'bad-file'):
+        if n in ('editor', 'tools', 'made', 'bad-file', 'join', 'joined', 'take'):
             with page.expect_file_chooser() as chosen:
                 tid('tones-pick').last.click()
             chosen.value.set_files({'name': 'rain on the roof.wav', 'mimeType': 'audio/wav', 'buffer': b'nothing' if n == 'bad-file' else rain()})
@@ -247,6 +286,16 @@ def prepare(page, setup):
                 tid('tone-more').click()
                 tid('tone-name').wait_for()
                 tid('tone-bass').scroll_into_view_if_needed()
+            if n in ('join', 'joined', 'take'):
+                tid('tone-more').click()
+                tid('tone-join').wait_for()
+                tid('tone-take' if n == 'take' else 'tone-join-pick').scroll_into_view_if_needed()
+            if n == 'joined':
+                with page.expect_file_chooser() as second:
+                    tid('tone-join-pick').click()
+                second.value.set_files({'name': 'bell.wav', 'mimeType': 'audio/wav', 'buffer': rain()})
+                tid('tone-said').wait_for()
+                tid('tone-said').scroll_into_view_if_needed()
             if n == 'made':
                 tid('tone-save').click()
                 tid('tones-mine').wait_for()
@@ -256,6 +305,12 @@ def prepare(page, setup):
 
 def check(page, name):
     out = []
+    if name == P + 'kind-end':
+        said = page.get_by_test_id('tones-messages').inner_text()
+        if not any(x in said for x in ('Bell, and others', 'جرس، وغيره')):
+            out.append(f'the group does not say that one kind inside is different: {said!r}')
+    if name == P + 'set-on' and not page.get_by_test_id('tones-note').count():
+        out.append('nothing says which set is on')
     if name == P + 'made' and not page.get_by_test_id('tones-note').count():
         out.append('nothing says that the sound was saved')
     if name.startswith(P + 'top') and '-coming' not in name and '-waiting' not in name:

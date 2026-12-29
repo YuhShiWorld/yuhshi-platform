@@ -204,6 +204,23 @@ describe('what alerts, and how', () => {
     await sendAlerts(ctx);
     expect(reads(b)[1]!.silent).toBeUndefined();
   });
+  it('one kind can have a sound of its own, and discreet mode never says which kind came', async () => {
+    const [ama, kofi] = [await person('ama', 'Ama'), await person('kofi', 'Kofi')];
+    const b = browser('one');
+    await on(ama, b);
+    expect((await call('POST', '/v1/me/push/tones', ama.token, { tones: { messages: 'silent', 'kind:chat': 'bell', 'kind:evil': 'bell' } })).json()).toEqual({ ok: true, tones: { messages: 'silent', 'kind:chat': 'bell' } });
+    await tell(ama, kofi, 'chat');
+    await tell(ama, kofi, 'reply');
+    await sendAlerts(ctx);
+    const got = Object.fromEntries(reads(b).map((a) => [(a as { kind?: string }).kind, a.silent === true]));
+    expect(got).toEqual({ chat: false, reply: true });
+    await call('POST', '/v1/me/push/discreet', ama.token, { on: true });
+    later(60);
+    await tell(ama, kofi, 'mention');
+    await sendAlerts(ctx);
+    expect(Object.keys(reads(b)[2]!)).not.toContain('kind');
+    expect(Object.keys(reads(b)[2]!)).not.toContain('group');
+  });
   it('says only that something is new about money, safety and YuhSupport', async () => {
     const ama = await person('ama', 'Ama');
     const b = browser('one');

@@ -45,9 +45,9 @@ async function phones(ctx: AppContext): Promise<Phones> {
 
 /** The devices of these people where alerts are on and they are still signed in. */
 export const devicesOf = (db: Db, users: string[], now: Date): Promise<Device[]> => db.query<Device>(`${DEVICES} AND d.user_id = ANY($1)`, [[...new Set(users)], now.toISOString()]);
-/** What rings on this device for a group: its own choice, or the device's own sound. Alerts without sound stay without. */
-export function soundTo(d: Pick<Device, 'tones'>, group: NoticeGroup, sounds: boolean): NonNullable<Alert['sound']> | null {
-  const t = toneFor(tones(d.tones), group);
+/** What rings on this device for a kind of notice: its own choice, its group's, or the device's own sound. Alerts without sound stay without. */
+export function soundTo(d: Pick<Device, 'tones'>, group: NoticeGroup, sounds: boolean, kind?: string): NonNullable<Alert['sound']> | null {
+  const t = toneFor(tones(d.tones), group, kind);
   return !sounds || t === 'silent' ? null : t === 'own' ? `own:${group}` : t;
 }
 
@@ -78,14 +78,14 @@ async function handOver(ctx: AppContext, d: Device, a: Alert & { group?: NoticeG
     // It stopped ringing: the plain line already there stays true, and a second one would say too much.
     if (a.ring === 'off') return 'ok';
     // Discreet mode: one plain line for everything, in one place, with no name, button, picture or sound of YuhShi's own.
-    const { actions: _a, group: _g, ring: _r, ...rest } = a;
+    const { actions: _a, group: _g, kind: _k, ring: _r, ...rest } = a;
     a = { ...rest, title: words(a.lang).t('notice.plain' as never), tag: 'new', plain: true, sound: a.sound === null || a.sound === 'vibrate' ? a.sound : 'device' };
   }
   try {
     if (d.kind !== 'web') return (await (await phones(ctx))[d.kind]?.(d.address, a)) ?? 'refused';
     if (!isPushAddress(d.address) || !d.p256dh || !d.auth) return 'gone';
     const keys = await webKeys(ctx.vault);
-    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
+    const body = sealed(JSON.stringify({ id: a.id, title: a.title, tag: a.tag, url: a.url, lang: a.lang, dir: words(a.lang).dir, ...(a.plain ? { plain: true } : {}), ...(a.actions?.length ? { actions: a.actions, undo: words(a.lang).t('notice.undo' as never) } : {}), ...(a.sound === null ? { silent: true } : {}), ...(a.group ? { group: a.group, ...(a.kind ? { kind: a.kind } : {}) } : {}), ...(a.ring ? { ring: a.ring } : {}), ...(a.gone?.length ? { gone: a.gone } : {}) }), { p256dh: d.p256dh, auth: d.auth });
     const r = await ctx.httpFetch(d.address, {
       method: 'POST',
       headers: { authorization: vapid(d.address, keys, ctx.siteOrigin, ctx.now()), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: String(a.keep ?? (a.live ? P.keepSeconds.live : P.keepSeconds.other)), urgency: a.live ? 'high' : 'normal' },
@@ -207,8 +207,9 @@ export async function sendAlerts(ctx: AppContext): Promise<{ sent: number }> {
         url: `/notifications?open=${encodeURIComponent(several ? SEVERAL : n.id)}`,
         lang: d.lang,
         live: LIVE.includes(n.kind),
-        sound: prefs.sounds && theirs ? theirs : soundTo(d, group, prefs.sounds),
+        sound: prefs.sounds && theirs ? theirs : soundTo(d, group, prefs.sounds, n.kind),
         group,
+        kind: n.kind,
         gone,
         actions: actions.map((id) => ({ id, title: actionWords(d.lang, id, prefs.names ? name : null) })),
       });

@@ -4,7 +4,7 @@
  * has its own; signing out takes them away. YuhShi's server only learns the word "own", never a sound.
  */
 import { storageItem } from '@yuhshi/registers';
-import { isTone, notice, type NoticeGroup, type Tone } from '@yuhshi/registers/notice';
+import { isTone, notice, type NoticeGroup, type Tone, type ToneKey } from '@yuhshi/registers/notice';
 import type { ToneEdit } from './edit';
 import { fromKept, keptSize, toKept, type KeptFile } from '../kept-file';
 
@@ -12,10 +12,12 @@ export type OwnSound = { id: string; owner: string; name: string; seconds: numbe
 /** As it lies in the browser's database (kept-file.ts). */
 type Stored = Omit<OwnSound, 'file' | 'made'> & { file: KeptFile | Blob | null; made: KeptFile | Blob };
 const whole = (s: Stored): OwnSound => ({ ...s, file: s.file && fromKept(s.file), made: fromKept(s.made) });
-/** For each group: a word, or a sound of your own by its id. */
+/** For each group, or one kind of notice: a word, or a sound of your own by its id. */
 export type Choice = { tone: Tone; own?: string };
-export type Choices = Partial<Record<NoticeGroup, Choice>>;
-export type Rang = { group: NoticeGroup; tone: Tone; own?: string; at: number };
+export type Choices = Partial<Record<ToneKey, Choice>>;
+/** One kind's own sound, else its group's, else the device's. */
+export const choiceFor = (c: Choices, group: NoticeGroup, kind?: string | null): Choice => (kind ? c[`kind:${kind}`] : undefined) ?? c[group] ?? { tone: 'device' };
+export type Rang = { group: NoticeGroup; /** Only where this kind had a sound of its own. */ kind?: string; tone: Tone; own?: string; at: number };
 
 const DB = 'yuh_sounds';
 export const soundsSupported = (): boolean => typeof indexedDB !== 'undefined' && typeof OfflineAudioContext !== 'undefined';
@@ -78,11 +80,16 @@ export const readPeople = async (owner: string): Promise<Record<string, PersonCh
 export const keepPeople = (owner: string, p: Record<string, PersonChoice>): Promise<unknown> => write(`people:${owner}`, p);
 export const keepChoices = (owner: string, c: Choices): Promise<unknown> => write(`choices:${owner}`, c);
 
+/** Favourites, shown first when choosing: a word for one of YuhShi's sounds, or `own:` and an ID. */
+export const readFavourites = async (owner: string): Promise<string[]> => ((await read<unknown[]>(`favourites:${owner}`).catch(() => null)) ?? []).filter((x): x is string => typeof x === 'string');
+export const keepFavourites = (owner: string, f: string[]): Promise<unknown> => write(`favourites:${owner}`, f);
+
 /** A sound taken away: whatever rang with it rings with the device's own again, never with nothing. */
 export async function removeSound(owner: string, id: string): Promise<Choices> {
   await run('sounds', 'readwrite', (s) => s.delete(id));
   const next = Object.fromEntries(Object.entries(await readChoices(owner)).filter(([, c]) => c?.own !== id)) as Choices;
   await keepChoices(owner, next);
+  await keepFavourites(owner, (await readFavourites(owner)).filter((f) => f !== `own:${id}`));
   await keepPeople(owner, Object.fromEntries(Object.entries(await readPeople(owner)).filter(([, c]) => c.own !== id)));
   return next;
 }
@@ -94,5 +101,5 @@ export const noteRang = async (owner: string, r: Rang): Promise<unknown> => writ
 export async function forgetSounds(owner: string): Promise<void> {
   if (!canKeep()) return;
   for (const s of await listSounds(owner)) await run('sounds', 'readwrite', (x) => x.delete(s.id));
-  for (const k of [`choices:${owner}`, `diary:${owner}`, `people:${owner}`]) await run('kept', 'readwrite', (x) => x.delete(k));
+  for (const k of [`choices:${owner}`, `diary:${owner}`, `people:${owner}`, `favourites:${owner}`]) await run('kept', 'readwrite', (x) => x.delete(k));
 }

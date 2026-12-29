@@ -5,27 +5,30 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import type { WordKey } from '@yuhshi/i18n';
-import { acceptFor, media, pickedOk } from '@yuhshi/registers/media';
-import { notice, NOTICE_GROUPS, YUHSHI_SOUNDS, type NoticeGroup, type Tone } from '@yuhshi/registers/notice';
+import { kindsOf, notice, NOTICE_GROUPS, TONE_SETS, toneSet, YUHSHI_SOUNDS, type NoticeGroup, type Tone, type ToneKey, type ToneSet, type YuhShiSound } from '@yuhshi/registers/notice';
 import { space } from '@yuhshi/tokens';
-import { Banner, Button, Choice, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
+import { Banner, Button, Choice, MenuGroup, Row, Skeleton, Text, type IconName } from '@yuhshi/ui';
 import { AppSheet } from '../components/AppSheet';
 import { Padded, Page, Section } from '../components/Chrome';
 import { useApp } from '../context';
-import { mayStart } from '../permissions';
-import { pickSoundFile } from '../pick-file';
 import { newTone } from '../tones/edit';
 import { hearTone, mayPlay, stopTone } from '../tones/play';
-import { keepChoices, keepPeople, listSounds, mostSounds, readChoices, readDiary, readPeople, removeSound, soundsSupported, type Choice as Pick, type Choices, type OwnSound, type PersonChoice, type Rang } from '../tones/store';
+import { chooseSound, Record } from '../tones/Record';
+import { choiceFor, keepChoices, keepFavourites, keepPeople, listSounds, mostSounds, readChoices, readDiary, readFavourites, readPeople, removeSound, soundsSupported, type Choice as Pick, type Choices, type OwnSound, type PersonChoice, type Rang } from '../tones/store';
 import { readSound, ToneEditor, type Draft } from '../tones/ToneEditor';
 import { tellTones } from '../tones/tell';
 import type { KeptPerson } from './KeepUps';
 
 const OWN = notice.sounds.own;
 const ICONS: Record<NoticeGroup, IconName> = { calls: 'video', live: 'live', messages: 'yuh-chat', 'keep-ups': 'mutual-yes', events: 'events', groups: 'yuh-space', orders: 'market', support: 'yuh-support', safety: 'safety', own: 'profile', business: 'yuh-business' };
-const FILE = media.kinds.audioFile;
+/** A ready set as choices: what it doesn't name rings with the device's own sound again, and no kind keeps one of its own. */
+const fromSet = (s: ToneSet): Choices => Object.fromEntries(Object.entries(toneSet(s)).map(([g, tone]) => [g, { tone }])) as Choices;
+const same = (a: Choices, b: Choices) => {
+  const plain = (c: Choices) => JSON.stringify(Object.entries(c).filter(([k, x]) => k.startsWith('kind:') || x?.tone !== 'device').map(([k, x]) => [k, x?.tone, x?.own ?? null]).sort());
+  return plain(a) === plain(b);
+};
+const ours = (v: string): v is YuhShiSound => (YUHSHI_SOUNDS as readonly string[]).includes(v);
 
 export function Sounds() {
   const { w, session, snap, lite, platform } = useApp();
@@ -34,6 +37,13 @@ export function Sounds() {
   const [choices, setChoices] = useState<Choices>({});
   const [diary, setDiary] = useState<Rang[]>([]);
   const [group, setGroup] = useState<NoticeGroup | null>(null);
+  /** One kind of notice inside the group, and the list of them. */
+  const [kind, setKind] = useState<string | null>(null);
+  const [inside, setInside] = useState(false);
+  const [sets, setSets] = useState(false);
+  const [favourites, setFavourites] = useState<string[]>([]);
+  /** What rang before everything was changed in one tap. */
+  const [before, setBefore] = useState<{ choices: Choices; people: Record<string, PersonChoice> } | null>(null);
   // One person's calls (point 23), and who can be chosen.
   const [people, setPeople] = useState<Record<string, PersonChoice>>({});
   const [person, setPerson] = useState<{ id: string; name: string } | null>(null);
@@ -41,9 +51,21 @@ export function Sounds() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
+  // Gone only once the first tap is over: the browser allows sounds the moment a finger comes down, and a list that moved
+  // up right then lost the tap.
+  const [blocked, setBlocked] = useState(() => platform.kind === 'web' && !mayPlay());
+  useEffect(() => {
+    if (!blocked || typeof document === 'undefined') return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const over = () => (t = setTimeout(() => mayPlay() && setBlocked(false), 400));
+    const ends = ['click', 'keyup'] as const;
+    ends.forEach((x) => document.addEventListener(x, over));
+    return () => (ends.forEach((x) => document.removeEventListener(x, over)), clearTimeout(t));
+  }, [blocked]);
   const own = soundsSupported();
   const load = useCallback(async () => {
-    const [s, c, d, p] = await Promise.all([listSounds(me).catch(() => []), readChoices(me), readDiary(me), readPeople(me)]);
+    const [s, c, d, p, f] = await Promise.all([listSounds(me).catch(() => []), readChoices(me), readDiary(me), readPeople(me), readFavourites(me)]);
+    setFavourites(f);
     setPeople(p);
     setSounds(s);
     setChoices(c);
@@ -63,6 +85,19 @@ export function Sounds() {
     void keepChoices(me, next);
     void tellTones(session, next);
   };
+  /** Everything at once, with one tap to put it back. */
+  const changeAll = (next: Choices, said: string) => {
+    setBefore({ choices, people });
+    change(next, said);
+  };
+  const putBack = () => {
+    if (!before) return;
+    setPeople(before.people);
+    void keepPeople(me, before.people);
+    change(before.choices, w.t('tones.putBackDone'));
+    setBefore(null);
+  };
+  const key: ToneKey | null = kind ? `kind:${kind}` : group;
   const changePerson = (id: string, c: PersonChoice | null) => {
     const { [id]: _was, ...rest } = people;
     const next = c ? { ...rest, [id]: c } : rest;
@@ -72,7 +107,11 @@ export function Sounds() {
   const choose = (v: string) => {
     const c: Pick = v.startsWith('own:') ? { tone: 'own', own: v.slice(4) } : { tone: v as Tone };
     if (person) changePerson(person.id, v === 'others' ? null : { ...c, name: person.name });
-    else if (group) change({ ...choices, [group]: c });
+    else if (key) {
+      const { [key]: _was, ...rest } = choices;
+      setBefore(null);
+      change(v === 'others' ? rest : { ...rest, [key]: c });
+    }
     if (v === 'others') return stopTone();
     // Heard at once, as it will ring; the device's own sound is the device's to play.
     if (c.tone === 'device') stopTone();
@@ -95,10 +134,9 @@ export function Sounds() {
   };
   const pick = async () => {
     if (!room()) return;
-    const f = await pickSoundFile(acceptFor('audioFile'));
+    const f = await chooseSound(w);
     if (!f) return;
-    if (!pickedOk('audioFile', f)) return setNote(w.t('tones.badType'));
-    if (f.size > FILE.pickedMaxBytes) return setNote(w.t('tones.tooBig'));
+    if ('problem' in f) return setNote(f.problem);
     await open(f.blob, f.name ?? w.t('tone.new'));
   };
   const edit = async (s: OwnSound) => {
@@ -111,18 +149,37 @@ export function Sounds() {
   };
   const remove = async (s: OwnSound) => {
     stopTone();
+    setBefore(null);
     const next = await removeSound(me, s.id);
     await load();
     change(next, w.t('tones.removed'));
   };
-  const picked = person ? people[person.id] : group ? choices[group] : undefined;
-  const value = picked?.tone === 'own' ? `own:${picked.own}` : (picked?.tone ?? (person ? 'others' : 'device'));
+  const picked = person ? people[person.id] : key ? choices[key] : undefined;
+  const value = picked?.tone === 'own' ? `own:${picked.own}` : (picked?.tone ?? (person || kind ? 'others' : 'device'));
   const mine = picked?.tone === 'own' ? sounds?.find((s) => s.id === picked.own) : undefined;
-  const say = note ? <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="tones-note">{note}</Text> : null;
+  const mayLike = ours(value) || !!mine;
+  const liked = favourites.includes(value);
+  const like = () => {
+    const next = liked ? favourites.filter((f) => f !== value) : [...favourites, value];
+    setFavourites(next);
+    void keepFavourites(me, next);
+  };
+  const isFavourite = (v: string) => favourites.includes(v);
+  const oursAll = YUHSHI_SOUNDS.map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }));
+  const mineAll = (sounds ?? []).map((s) => ({ value: `own:${s.id}`, label: s.name }));
+  const kindWord = (k: string) => w.t(`notifications.setting.${k}` as WordKey);
+  const groupWord = group ? w.t(`tones.group.${group}` as WordKey) : '';
+  const setNow = TONE_SETS.find((s) => same(choices, fromSet(s))) ?? null;
+  const say = note ? (
+    <View style={{ gap: space.xs, alignItems: 'flex-start' }}>
+      <Text variant="meta.footnote" tone="secondary" accessibilityLiveRegion="polite" testID="tones-note">{note}</Text>
+      {before ? <Button size="sm" variant="ghost" icon="undo" label={w.t('tones.putBack')} onPress={putBack} testID="tones-put-back" /> : null}
+    </View>
+  ) : null;
   const add = own ? (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
       <Button size="sm" variant="secondary" icon="sound" label={w.t('tones.pick')} loading={reading} onPress={() => void pick()} testID="tones-pick" />
-      <Record onStart={room} onNote={setNote} onDone={(b) => void open(b, w.t('tone.new'))} />
+      <Record label={w.t('tones.record')} onStart={room} onNote={setNote} onDone={(b) => void open(b, w.t('tone.new'))} testID="tones-record" />
     </View>
   ) : <Text variant="body.secondary" tone="secondary" testID="tones-phone">{w.t('tones.phoneSoon')}</Text>;
   return (
@@ -132,11 +189,12 @@ export function Sounds() {
           <View style={{ gap: space.sm, paddingVertical: space.md }}>
             <Text variant="body.secondary" tone="secondary">{w.t('tones.intro')}</Text>
             {platform.kind === 'web' ? <Text variant="meta.footnote" tone="secondary" testID="tones-web">{w.t('tones.web')}</Text> : null}
-            {platform.kind === 'web' && !mayPlay() ? <Banner tone="info" icon="sound" message={w.t('tones.blocked')} testID="tones-blocked" /> : null}
-            {!group && !person ? say : null}
+            {blocked ? <Banner tone="info" icon="sound" message={w.t('tones.blocked')} testID="tones-blocked" /> : null}
+            {!group && !person && !sets ? say : null}
           </View>
         </Padded>
-        {sounds === null ? <Skeleton shape="list" /> : NOTICE_GROUPS.map((g) => <Row key={g} icon={ICONS[g]} title={w.t(`tones.group.${g}` as WordKey)} detail={nameOf(choices[g])} onPress={() => { setNote(null); setGroup(g); }} testID={`tones-${g}`} />)}
+        {sounds === null ? null : <Row icon="sound" title={w.t('tones.sets')} detail={setNow ? w.t(`tones.set.${setNow}`) : w.t('tones.setsLine')} onPress={() => { setNote(null); setBefore(null); setSets(true); }} testID="tones-sets" />}
+        {sounds === null ? <Skeleton shape="list" /> : NOTICE_GROUPS.map((g) => <Row key={g} icon={ICONS[g]} title={w.t(`tones.group.${g}` as WordKey)} detail={kindsOf(g).some((k) => choices[`kind:${k}`]) ? w.t('tones.andOthers', { sound: nameOf(choices[g]) }) : nameOf(choices[g])} onPress={() => { setNote(null); setBefore(null); setGroup(g); }} testID={`tones-${g}`} />)}
       </Section>
       <Section title={w.t('tones.people')}>
         <Padded><Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.sm }}>{w.t('tones.peopleLine')}</Text></Padded>
@@ -173,20 +231,35 @@ export function Sounds() {
         ))}
       </Section>
       <Section title={w.t('tones.diary')}>
-        {diary.length ? diary.map((d, i) => <Row key={`${d.at}-${i}`} icon={ICONS[d.group]} title={nameOf(d)} detail={`${w.t(`tones.group.${d.group}` as WordKey)} · ${w.date(new Date(d.at).toISOString(), { dateStyle: 'medium', timeStyle: 'short' })}`} accessibilityHint={w.t('tones.diaryChange')} onPress={() => { setNote(null); setGroup(d.group); }} testID={`tones-rang-${i}`} />) : <Padded><Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.md }} testID="tones-diary-none">{w.t('tones.diaryNone')}</Text></Padded>}
+        {diary.length ? diary.map((d, i) => <Row key={`${d.at}-${i}`} icon={ICONS[d.group]} title={nameOf(d)} detail={`${d.kind ? kindWord(d.kind) : w.t(`tones.group.${d.group}` as WordKey)} · ${w.date(new Date(d.at).toISOString(), { dateStyle: 'medium', timeStyle: 'short' })}`} accessibilityHint={w.t('tones.diaryChange')} onPress={() => { setNote(null); setBefore(null); setGroup(d.group); setKind(d.kind ?? null); }} testID={`tones-rang-${i}`} />) : <Padded><Text variant="body.secondary" tone="secondary" style={{ paddingVertical: space.md }} testID="tones-diary-none">{w.t('tones.diaryNone')}</Text></Padded>}
       </Section>
-      <Padded><Button variant="ghost" size="sm" label={w.t('tones.reset')} onPress={() => { setPeople({}); void keepPeople(me, {}); change({}, w.t('edits.saved')); }} testID="tones-reset" /></Padded>
+      <Padded><Button variant="ghost" size="sm" label={w.t('tones.reset')} onPress={() => { setPeople({}); void keepPeople(me, {}); changeAll({}, w.t('tones.resetDone')); }} testID="tones-reset" /></Padded>
 
-      <AppSheet open={(group !== null || person !== null) && !draft} title={person ? w.t('tones.personRings', { name: person.name }) : group ? w.t('tones.choose', { group: w.t(`tones.group.${group}` as WordKey) }) : ''} onClose={() => { stopTone(); setGroup(null); setPerson(null); setNote(null); }} testID="tones-sheet" footer={<Button fullWidth variant="secondary" label={w.t('tones.useAll')} onPress={() => { change(Object.fromEntries(NOTICE_GROUPS.map((g) => [g, picked ?? { tone: 'device' }])), w.t('tones.usedAll')); }} testID="tones-use-all" />}>
+      <AppSheet open={(group !== null || person !== null) && !draft && !(inside && !kind)} title={person ? w.t('tones.personRings', { name: person.name }) : kind ? w.t('tones.choose', { group: kindWord(kind) }) : group ? w.t('tones.choose', { group: w.t(`tones.group.${group}` as WordKey) }) : ''} onClose={() => { stopTone(); setNote(null); if (kind && inside) return setKind(null); setKind(null); setGroup(null); setPerson(null); }} testID="tones-sheet" footer={kind || person ? undefined : <Button fullWidth variant="secondary" label={w.t('tones.useAll')} onPress={() => { changeAll(Object.fromEntries(NOTICE_GROUPS.map((g) => [g, picked ?? { tone: 'device' }])), w.t('tones.usedAll')); }} testID="tones-use-all" />}>
         <View style={{ gap: space.lg, paddingBottom: space.md }}>
           {say}
-          <Choice flush layout="full" order={{ fixed: 'scale' }} label={w.t('tones.basic')} options={[...(person ? [{ value: 'others', label: w.t('tones.asOthers') }] : []), ...(['device', 'vibrate', 'silent'] as const).map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))]} value={value} onChange={choose} testID="tones-basic" />
-          {sounds?.length ? <Text variant="label.control" aria-hidden>{w.t('tones.yours')}</Text> : null}
-          {sounds?.length ? <Choice flush layout="full" label={w.t('tones.yours')} options={sounds.map((s) => ({ value: `own:${s.id}`, label: s.name }))} value={value} onChange={choose} testID="tones-mine" /> : null}
+          {favourites.length ? <Text variant="label.control" aria-hidden>{w.t('tones.favourites')}</Text> : null}
+          {favourites.length ? <Choice flush layout="full" label={w.t('tones.favourites')} options={[...oursAll, ...mineAll].filter((o) => isFavourite(o.value))} value={value} onChange={choose} testID="tones-favourites" /> : null}
+          <Choice flush layout="full" order={{ fixed: 'scale' }} label={w.t('tones.basic')} options={[...(person || kind ? [{ value: 'others', label: person ? w.t('tones.asOthers') : w.t('tones.asGroup', { group: groupWord }) }] : []), ...(['device', 'vibrate', 'silent'] as const).map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))]} value={value} onChange={choose} testID="tones-basic" />
+          {mayLike ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="ghost" icon={liked ? 'close' : 'add'} label={w.t(liked ? 'tones.unlike' : 'tones.like', { sound: nameOf(picked) })} onPress={like} testID="tones-like" /></View> : null}
+          {mineAll.some((o) => !isFavourite(o.value)) ? <Text variant="label.control" aria-hidden>{w.t('tones.yours')}</Text> : null}
+          {mineAll.some((o) => !isFavourite(o.value)) ? <Choice flush layout="full" label={w.t('tones.yours')} options={mineAll.filter((o) => !isFavourite(o.value))} value={value} onChange={choose} testID="tones-mine" /> : null}
           {mine ? <Button size="sm" variant="secondary" icon="edit" label={w.t('tones.edit', { sound: mine.name })} onPress={() => void edit(mine)} testID="tones-edit" /> : null}
           {add}
-          <Text variant="label.control" aria-hidden>{w.t('tones.yuhshi')}</Text>
-          <Choice flush layout="full" label={w.t('tones.yuhshi')} options={YUHSHI_SOUNDS.map((t) => ({ value: t as string, label: w.t(`tones.${t}`) }))} value={value} onChange={choose} testID="tones-ours" />
+          {oursAll.some((o) => !isFavourite(o.value)) ? <Text variant="label.control" aria-hidden>{w.t('tones.yuhshi')}</Text> : null}
+          {oursAll.some((o) => !isFavourite(o.value)) ? <Choice flush layout="full" label={w.t('tones.yuhshi')} options={oursAll.filter((o) => !isFavourite(o.value))} value={value} onChange={choose} testID="tones-ours" /> : null}
+          {group && !kind && kindsOf(group).length ? <Row icon="settings" title={w.t('tones.inside')} detail={w.t('tones.insideLine')} onPress={() => { stopTone(); setNote(null); setBefore(null); setInside(true); }} testID="tones-inside" /> : null}
+        </View>
+      </AppSheet>
+      <AppSheet open={inside && group !== null && !kind && !draft} title={w.t('tones.insideOf', { group: groupWord })} onClose={() => setInside(false)} testID="tones-kinds">
+        <MenuGroup>
+          {(group ? kindsOf(group) : []).map((k) => <Row key={k} title={kindWord(k)} detail={choices[`kind:${k}`] ? nameOf(choices[`kind:${k}`]) : w.t('tones.asGroup', { group: groupWord })} onPress={() => setKind(k)} testID={`tones-kind-${k}`} />)}
+        </MenuGroup>
+      </AppSheet>
+      <AppSheet open={sets} title={w.t('tones.sets')} onClose={() => { stopTone(); setSets(false); }} testID="tones-sets-sheet">
+        <View style={{ gap: space.lg, paddingBottom: space.md }}>
+          <Text variant="body.secondary" tone="secondary">{w.t('tones.setsWhat')}</Text>
+          <Choice flush layout="list" label={w.t('tones.sets')} options={TONE_SETS.map((s) => ({ value: s, label: w.t(`tones.set.${s}`), hint: w.t(`tones.setHint.${s}`) }))} value={setNow} onChange={(s) => { setSets(false); changeAll(fromSet(s), w.t('tones.setDone', { set: w.t(`tones.set.${s}`) })); void hearTone(me, choiceFor(fromSet(s), 'messages')); }} testID="tones-set" />
         </View>
       </AppSheet>
       {draft ? (
@@ -199,41 +272,11 @@ export function Sounds() {
             setDraft(null);
             // Made for the group that was open: it rings there from now on.
             if (person) changePerson(person.id, { tone: 'own', own: s.id, name: person.name });
-            const next = group ? { ...choices, [group]: { tone: 'own' as const, own: s.id } } : choices;
+            const next = key ? { ...choices, [key]: { tone: 'own' as const, own: s.id } } : choices;
             void load().then(() => change(next, w.t('tone.saved')));
           }}
         />
       ) : null}
     </Page>
   );
-}
-
-/** Records a sound with the microphone, on only while it records (rule "permissions"). */
-function Record({ onStart, onNote, onDone }: { onStart: () => boolean; onNote: (n: string) => void; onDone: (b: Blob) => void }) {
-  const { w } = useApp();
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const state = useAudioRecorderState(recorder, 200);
-  const on = state.isRecording;
-  const start = async () => {
-    if (!onStart()) return;
-    try {
-      if (!(await mayStart('voice')) || !(await requestRecordingPermissionsAsync()).granted) return onNote(w.t('tones.cantRecord'));
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-      await recorder.prepareToRecordAsync();
-      recorder.record();
-    } catch {
-      onNote(w.t('tones.cantRecord'));
-    }
-  };
-  const stop = useCallback(async () => {
-    await recorder.stop().catch(() => undefined);
-    await setAudioModeAsync({ allowsRecording: false }).catch(() => undefined);
-    if (recorder.uri) onDone(await (await fetch(recorder.uri)).blob());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recorder]);
-  const long = on && state.durationMillis >= OWN.maxSeconds * 1000;
-  useEffect(() => {
-    if (long) void stop();
-  }, [long, stop]);
-  return <Button size="sm" variant="secondary" selected={on} icon="audio" label={w.t(on ? 'tones.recording' : 'tones.record')} onPress={() => void (on ? stop() : start())} testID="tones-record" />;
 }

@@ -643,6 +643,11 @@
    "reason": "amounts"
   },
   {
+   "id": "tone-side",
+   "where": "app: tones/ToneEditor.tsx",
+   "reason": "pairs"
+  },
+  {
    "id": "tones-basic",
    "where": "app: screens/Sounds.tsx",
    "reason": "scale"
