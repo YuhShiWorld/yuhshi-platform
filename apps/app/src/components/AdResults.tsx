@@ -296,7 +296,7 @@ function ReportsSheet({ ad, reports, mine, onChange, onClose }: { ad: AdView; re
   const at = `/v1/ads/${ad.id}/reports`;
   if (one)
     return (
-      <AppSheet open title={range(w, one.report)} onClose={() => setOpen(null)} testID="ad-report" footer={mine ? (one.link ? <Button fullWidth variant="secondary" loading={busy === 'link'} label={w.t('ads.see.reports.stop')} needs={[online]} onPress={() => void run('link', () => session.api.put<{ reports: Kept[] }>(`${at}/${one.id}/link`, { days: null })).then(did)} testID="ad-report-stop" /> : <Button fullWidth loading={busy === 'link'} label={w.t('ads.see.reports.share')} needs={[online]} onPress={() => void run('link', () => session.api.put<{ reports: Kept[] }>(`${at}/${one.id}/link`, { days: Number(long) })).then(did)} testID="ad-report-share" />) : undefined}>
+      <AppSheet key="one" open title={range(w, one.report)} onClose={() => setOpen(null)} testID="ad-report" footer={mine ? (one.link ? <Button fullWidth variant="secondary" loading={busy === 'link'} label={w.t('ads.see.reports.stop')} needs={[online]} onPress={() => void run('link', () => session.api.put<{ reports: Kept[] }>(`${at}/${one.id}/link`, { days: null })).then(did)} testID="ad-report-stop" /> : <Button fullWidth loading={busy === 'link'} label={w.t('ads.see.reports.share')} needs={[online]} onPress={() => void run('link', () => session.api.put<{ reports: Kept[] }>(`${at}/${one.id}/link`, { days: Number(long) })).then(did)} testID="ad-report-share" />) : undefined}>
         <View style={{ gap: space.lg }}>
           <Text variant="body.secondary" tone="secondary">{w.t('ads.see.reports.made', { day: dayWords(w, one.report.madeAt.slice(0, 10)) })}</Text>
           {said}
@@ -320,7 +320,7 @@ function ReportsSheet({ ad, reports, mine, onChange, onClose }: { ad: AdView; re
       </AppSheet>
     );
   return (
-    <AppSheet open title={w.t('ads.see.reports')} onClose={onClose} testID="ad-reports" footer={mine ? <Button fullWidth loading={busy === 'make'} label={w.t('ads.see.reports.make')} needs={[online]} onPress={() => void run('make', () => session.api.post<{ reports: Kept[] }>(at, { days: Number(days) })).then(did)} testID="ad-report-make" /> : undefined}>
+    <AppSheet key="all" open title={w.t('ads.see.reports')} onClose={onClose} testID="ad-reports" footer={mine ? <Button fullWidth loading={busy === 'make'} label={w.t('ads.see.reports.make')} needs={[online]} onPress={() => void run('make', () => session.api.post<{ reports: Kept[] }>(at, { days: Number(days) })).then(did)} testID="ad-report-make" /> : undefined}>
       <View style={{ gap: space.md }}>
         {mine ? (
           <>

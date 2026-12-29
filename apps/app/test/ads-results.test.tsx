@@ -135,6 +135,10 @@ describe('results of an ad', () => {
     expect(s.sent.at(-1)!.body).toEqual({ days: 7 });
     fireEvent.click(screen.getByTestId('ad-report-stop'));
     await screen.findByTestId('ad-report-share');
+    // Closing a report goes back to the list, open and ready.
+    fireEvent.click(screen.getByTestId('ad-report-close'));
+    fireEvent.click(await screen.findByTestId('ad-report-arp_1'));
+    expect(await screen.findByTestId('ad-report-facts')).toBeTruthy();
   });
   it('offers what worked before in the next ad, and shows a looker nothing to change', async () => {
     const note = { id: 'ano_1', format: 'photo', about: 'Shoes', words: 'Evenings in Ghana', at: '2026-12-20T10:00:00.000Z' };
