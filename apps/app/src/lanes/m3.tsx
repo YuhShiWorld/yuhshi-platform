@@ -3,6 +3,8 @@ import { lazy } from 'react';
 import type { LaneScreens } from './index';
 // Reads what an outside app asked for before any screen changes the address (Sign in with YuhShi).
 import '../store';
+// Which profile an address names.
+import '../person';
 
 const MarketHome = lazy(() => import('../screens/MarketHome').then((m) => ({ default: m.MarketHome })));
 const MarketLibrary = lazy(() => import('../screens/MarketLibrary').then((m) => ({ default: m.MarketLibrary })));
@@ -12,6 +14,8 @@ const MarketEdit = lazy(() => import('../screens/MarketSell').then((m) => ({ def
 const StoreAppPage = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAppPage })));
 const ConnectedApps = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.ConnectedApps })));
 const BasicPhone = lazy(() => import('../screens/BasicPhone').then((m) => ({ default: m.BasicPhone })));
+const Person = lazy(() => import('../screens/Person').then((m) => ({ default: m.Person })));
+const ProfileModes = lazy(() => import('../screens/ProfileModes').then((m) => ({ default: m.ProfileModes })));
 const BusinessApps = lazy(() => import('../screens/StoreTeam').then((m) => ({ default: m.BusinessApps })));
 const StoreAllow = lazy(() => import('../screens/StoreApp').then((m) => ({ default: m.StoreAllow })));
 const StoreRun = lazy(() => import('../screens/StoreRun').then((m) => ({ default: m.StoreRun })));
@@ -38,6 +42,8 @@ export const m3: LaneScreens = {
   'discover.store-making': { title: 'store.makingTitle', show: (nav) => <StoreMaking nav={nav} /> },
   'discover.store-edit': { title: 'store.editTitle', show: (nav) => <StoreEdit nav={nav} /> },
   'discover.store-allow': { title: 'store.allowTitle', show: (nav) => <StoreAllow nav={nav} /> },
+  'discover.person': { title: 'person.title', show: (nav) => <Person nav={nav} /> },
+  'settings.profile-mode': { title: 'pmode.title', show: (nav) => <ProfileModes nav={nav} /> },
   'business.apps': { title: 'store.team.title', show: (nav) => <BusinessApps nav={nav} /> },
   'settings.basic-phone': { title: 'basicPhone.title', show: () => <BasicPhone /> },
   'settings.apps': { title: 'store.connected', show: (nav) => <ConnectedApps nav={nav} /> },

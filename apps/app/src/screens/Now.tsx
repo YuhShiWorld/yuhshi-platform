@@ -7,7 +7,6 @@
  * Wi-Fi in Plus and above. Gender-based matching is a Plus choice that both sides must agree to (women-only is free for
  * women), off in every country until counsel clears it there.
  */
-import { needChoice } from '../needs';
 import { holdHop, useHeldHop } from '../calls/held';
 import { CallWindow } from '../calls/CallWindow';
 import { useMove } from '../calls/move';
@@ -50,6 +49,7 @@ import { isolate } from '../text-breaks';
 import { calls as CALLS, readWrapAt, type CheckChoice } from '@yuhshi/registers/calls';
 import type { Navigate } from './Shell';
 import { reportedKey, sendBlock, sendReport as sendCallReport } from '../calls/keep-safety';
+import { needChoice } from '../needs';
 
 export type CallView = HopCallView;
 type Status = HopStatus;

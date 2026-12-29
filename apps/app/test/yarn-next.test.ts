@@ -62,7 +62,7 @@ describe('YuhYarns move on to the next person (owner, 2026-12-24; yarns.nextPers
   it('opens a round wherever a person’s YuhYarns open, and a link, chat answer or collection on its own', () => {
     expect(yarnQuery({ from: 'usr_1' })).toBe('/v1/yarns');
     expect(yarnQuery({ user: 'usr_1' })).toBe('/v1/yarns?user=usr_1');
-    for (const f of [['screens', 'Home.tsx'], ['screens', 'KeepUps.tsx'], ['components', 'Mentions.tsx'], ['screens', 'Chat.tsx']]) expect(src(...f)).toContain('openYarns({ from:');
+    for (const f of [['screens', 'Home.tsx'], ['screens', 'KeepUps.tsx'], ['screens', 'Person.tsx'], ['screens', 'Chat.tsx']]) expect(src(...f)).toContain('openYarns({ from:');
     const player = src('screens', 'YarnPlayer.tsx');
     expect(player).toContain('const alone = Boolean(request.one || request.collection || request.user);');
   });

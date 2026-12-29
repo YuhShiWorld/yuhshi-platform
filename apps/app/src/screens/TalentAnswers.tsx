@@ -1,5 +1,4 @@
 /** One project of a business and the people who answered it, in the order they did. Asking someone for a quote goes on in YuhWork. */
-import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -15,6 +14,7 @@ import { isolate } from '../text-breaks';
 import { openService, openWork, personName } from '../work';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { needChoice } from '../needs';
 
 export function TalentAnswers({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();

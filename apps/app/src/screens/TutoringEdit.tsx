@@ -1,5 +1,4 @@
 /** What someone teaches one-to-one, and when they are free each week, in their own time zone (registers/tutoring.v1.json). */
-import { needChoice, needOnline, needWords } from '../needs';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -16,6 +15,7 @@ import { useApp } from '../context';
 import { languageOptions } from '../lists';
 import { offerChanging, openTutoring, tutorProblem, type OfferPage, type OfferView, type WeekView } from '../tutoring';
 import type { Navigate } from './Shell';
+import { need, needChoice, needOnline, needWords } from '../needs';
 
 const NONE = '__none';
 
@@ -190,8 +190,8 @@ export function TutorWeek({ nav }: { nav: Navigate }) {
           {draft.length ? null : <Text variant="body.primary">{w.t('tutor.notFreeDay')}</Text>}
           {more() ? <Button fullWidth variant="secondary" icon="add" label={w.t('tutor.addTime')} onPress={() => setDraft([...draft, more()!])} testID="week-add" /> : null}
           {wrong ? <Banner tone="warning" icon="failed" message={w.t(wrong === 'overlap' ? 'tutor.overlap' : 'tutor.tooShort', { minutes: w.number(Math.min(...T.minutes)) })} testID="week-wrong" /> : null}
-          <Button fullWidth label={w.t('tutor.done')} disabled={Boolean(wrong)} onPress={() => keep([day!])} testID="week-done" />
-          {day !== null && WEEKDAYS.includes(day) ? <Button fullWidth variant="secondary" label={w.t('tutor.everyWeekday')} disabled={Boolean(wrong)} onPress={() => keep(WEEKDAYS)} testID="week-weekdays" /> : null}
+          <Button fullWidth label={w.t('tutor.done')} needs={[need(!(Boolean(wrong)), w.t('need.hours'))]} onPress={() => keep([day!])} testID="week-done" />
+          {day !== null && WEEKDAYS.includes(day) ? <Button fullWidth variant="secondary" label={w.t('tutor.everyWeekday')} needs={[need(!(Boolean(wrong)), w.t('need.hours'))]} onPress={() => keep(WEEKDAYS)} testID="week-weekdays" /> : null}
         </View>
       </AppSheet>
     </Page>

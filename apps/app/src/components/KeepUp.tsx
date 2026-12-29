@@ -4,6 +4,7 @@
  * or users during YuhHop, YuhPub, YuhGo, G-YuhGo call"). Keeping up is private, works offline (queued) and never tells
  * the other person; a block ends it.
  */
+import { markAsked, useAsked } from '../person';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { edits } from '@yuhshi/registers/edits';
@@ -274,6 +275,7 @@ export function useKeepUpToggle() {
       if (on) {
         set(true);
         void session.queue('keep_up.started', me, { creator }, 'essential');
+        askedYet(session, creator);
         wasUseful('keep-up');
         // The person's own start for new Keep ups, or the starting setting (LOCKED): Live, rooms and new YuhGlints right away, the rest daily.
         void session.queue('keep_up.settings_set', me, { target: 'person', targetId: creator, setting: startSetting(prefs.keepUpStart) }, 'essential');
@@ -291,6 +293,11 @@ export function useKeepUpToggle() {
       // In a list the person leaves the list, so the row's own place keeps Undo (a page, never over a video).
       undo.offer(w.t('video.stoppedKeepingUp', { name }), () => void session.queue('keep_up.stopped', me, { creator }, 'essential'), () => set(true));
     },
+    /** A private profile: asks to keep up, or takes the question back. Nothing starts before their yes. */
+    ask: (creator: string, on: boolean) => {
+      void session.queue(on ? 'keep_up.started' : 'keep_up.stopped', me, { creator }, 'essential');
+      markAsked(creator, on);
+    },
     undo,
     line,
     change: () => {
@@ -299,6 +306,11 @@ export function useKeepUpToggle() {
       openKeepUpSettings(line);
     },
   };
+}
+
+/** Whether Keep up only asked (a private profile): known once YuhShi's server has it. */
+function askedYet(session: ReturnType<typeof useApp>['session'], userId: string): void {
+  setTimeout(() => void session.api.get<{ asked: boolean; keepsUp: boolean }>(`/v1/profiles/${userId}`).then((r) => r.ok && markAsked(userId, r.data.asked && !r.data.keepsUp)), 1500);
 }
 
 /** In place where Keep up was tapped: the starting setting once ("· Change"), and the Undo line after stopping. */
@@ -314,6 +326,8 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
   const { w, session, snap, prefs } = useApp();
   const [own, setOwn] = useState(false);
   const keeping = value ?? own;
+  // A private profile was only asked: the pill says so (person.ts).
+  const asked = useAsked(userId);
   const me = snap.me?.userId ?? '';
   const toggle = () => {
     if (keeping) {
@@ -323,6 +337,7 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
     setOwn(true);
     onChange?.(true);
     void session.queue('keep_up.started', me, { creator: userId }, 'essential');
+    askedYet(session, userId);
     wasUseful('keep-up');
     void session.queue('keep_up.settings_set', me, { target: 'person', targetId: userId, setting: startSetting(prefs.keepUpStart) }, 'essential');
     // Alerts opens over the video too (owner, 2026-12-23).
@@ -331,9 +346,9 @@ export function KeepUpPill({ userId, name, value, onChange, testID = 'keep-up' }
   // The same pill as Add sound on the ＋ camera (owner, 2026-12-11), so every pass-through screen has one pill.
   return (
     <PassThroughPill
-      icon={keeping ? 'check' : 'add'}
-      label={keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
-      accessibilityLabel={keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
+      icon={keeping && asked ? 'timer' : keeping ? 'check' : 'add'}
+      label={keeping && asked ? w.t('person.asked') : keeping ? w.t('video.rail.keeping') : w.t('video.rail.keepUp')}
+      accessibilityLabel={keeping && asked ? w.t('person.askedSpoken', { name }) : keeping ? w.t('video.keepingUpName', { name }) : w.t('video.keepUpWith', { name })}
       selected={keeping}
       onPress={toggle}
       bold

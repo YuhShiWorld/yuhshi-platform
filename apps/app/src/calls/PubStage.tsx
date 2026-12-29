@@ -6,7 +6,6 @@
  * the bottom, Report and Block always one tap away. Built now (rule 47): it works the moment YuhShi's room server is on,
  * and says so honestly until then.
  */
-import { needChoice } from '../needs';
 import { CallWindow } from './CallWindow';
 import { LinkPreviewFor, linkWhileWriting } from '../components/LinkPreview';
 import { Fragment, useEffect, useRef, useState, type ComponentRef } from 'react';
@@ -39,6 +38,7 @@ import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck } from './CallCheck';
 import { useDropRecording } from './drop-record';
 import { DropHost } from './DropHost';
+import { need, needChoice } from '../needs';
 
 const CAPTIONS = CALLS_REG.liveCaptions;
 const POLL = NOW.calls.signalPollMs;
@@ -532,7 +532,7 @@ export function PubStage({ pubId, onDone }: { pubId: string; onDone: (how: How) 
                   icon="friends"
                   title={nameOf(p)}
                   detail={p.invited ? w.t('pub.asked') : p.country ? w.country(p.country) : undefined}
-                  trailing={p.invited ? undefined : <Button size="sm" label={w.t('pub.ask')} accessibilityLabel={w.t('pub.askLabel', { name: nameOf(p) })} disabled={(pub.onScreen.length - 1) >= P.guests.max} onPress={() => void post('invite', { userId: p.userId })} testID={`pub-ask-${p.userId}`} />}
+                  trailing={p.invited ? undefined : <Button size="sm" label={w.t('pub.ask')} accessibilityLabel={w.t('pub.askLabel', { name: nameOf(p) })} needs={[need(!((pub.onScreen.length - 1) >= P.guests.max), w.t('need.full', { n: w.number(P.guests.max) }))]} onPress={() => void post('invite', { userId: p.userId })} testID={`pub-ask-${p.userId}`} />}
                   testID={`pub-watcher-${p.userId}`}
                 />
               ))

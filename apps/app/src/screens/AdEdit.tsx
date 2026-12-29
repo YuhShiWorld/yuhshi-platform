@@ -3,7 +3,6 @@
  * what it may cost, and every check it has to pass. Sizes, lengths and lowest prices are set by the register. Once it was
  * sent, the last step says where it stands and what it brought.
  */
-import { need, needChoice, needWords } from '../needs';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -31,6 +30,7 @@ import { pickPicture } from '../pick-picture';
 import { isolate } from '../text-breaks';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { need, needChoice, needWords } from '../needs';
 
 const STEPS = ['where', 'format', 'content', 'audience', 'budget', 'checks'] as const;
 type Step = (typeof STEPS)[number];

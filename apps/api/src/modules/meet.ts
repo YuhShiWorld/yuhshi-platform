@@ -8,6 +8,7 @@
  * YuhSpotlight: staff choose a posted video with a reason, the creator is asked, and it shows only after their yes,
  * until they take it out.
  */
+import { isHere } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import { isId } from '@yuhshi/contracts';
 import { isCountryCode } from '@yuhshi/geo';
@@ -85,6 +86,7 @@ export function meetModule(ctx: AppContext) {
             AND u.frozen_at IS NULL AND (u.restricted_until IS NULL OR u.restricted_until < $2)
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = u.id) OR (b.blocker_id = u.id AND b.blocked_id = $1))
             AND ${notAway('$1', 'u.id')}
+            AND ${isHere('u.id')}
             AND ($3::text IS NULL OR u.country = $3)
             AND ($4::text IS NULL OR $4 = ANY(u.languages))
             AND ($5::text IS NULL OR $5 = ANY(u.interests))

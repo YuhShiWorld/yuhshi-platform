@@ -103,6 +103,16 @@
    "what": "Someone you invited joined and chose to tell you, never who else did or how many"
   },
   {
+   "id": "keep-ask",
+   "default": true,
+   "what": "Someone asks to keep up with your private profile"
+  },
+  {
+   "id": "keep-yes",
+   "default": true,
+   "what": "Someone with a private profile said yes to you"
+  },
+  {
    "id": "card-asked",
    "default": true,
    "what": "Someone you finished a YuhShi with chose a word for your Fusion Card and it waits for your yes; it can't be shared before"

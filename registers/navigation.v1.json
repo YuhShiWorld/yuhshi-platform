@@ -747,6 +747,25 @@
    "path": "/settings/apps"
   },
   {
+   "id": "settings.profile-mode",
+   "kind": "screen",
+   "tab": "profile",
+   "parent": "settings",
+   "title": {
+    "en": "Profile and availability"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/settings/profile-and-availability"
+  },
+  {
    "id": "settings.basic-phone",
    "kind": "screen",
    "tab": "profile",
@@ -3019,6 +3038,25 @@
    "offline": "cached",
    "status": "live",
    "path": "/profile/portfolio/piece"
+  },
+  {
+   "id": "discover.person",
+   "kind": "screen",
+   "tab": "discover",
+   "parent": "tab.discover",
+   "title": {
+    "en": "Profile"
+   },
+   "back": "pop",
+   "needs": [
+    "sign-in"
+   ],
+   "restore": [
+    "scroll"
+   ],
+   "offline": "needs-connection",
+   "status": "live",
+   "path": "/person"
   },
   {
    "id": "discover.portfolio",

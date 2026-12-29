@@ -2,7 +2,6 @@
  * One Gift Circle (registers/gift-circles.v1.json): the gift, who it is for and why, who is in, and putting in a part with
  * YuhPoints or in the one checkout. How full it is shows in words and quarters; who gave how much shows nowhere.
  */
-import { needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { circleSaleId } from '@yuhshi/registers/gift-circles';
@@ -21,6 +20,7 @@ import { buy } from '../pay';
 import { asPrice } from '../price-words';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { need, needChoice } from '../needs';
 
 type Sure = 'back' | 'leave' | 'end';
 export function GiftCircle({ nav }: { nav: Navigate }) {
@@ -106,7 +106,7 @@ export function GiftCircle({ nav }: { nav: Navigate }) {
             <View style={{ gap: space.md }}>
               <Choice flush order={{ fixed: 'amounts' }} layout="list" label={w.t('circle.yourPart')} value={String(chosen.n)} onChange={(v) => { setN(v); setConfirm(null); }} options={c.choices.map((x) => ({ value: String(x.n), label: w.tn('circle.partsN', x.n, { count: w.number(x.n) }), hint: [w.tn('circle.points', x.points, { count: w.number(x.points) }), ...(x.amountMinor === null ? [] : [money(x.amountMinor)])].join(' · ') }))} testID="circle-put-parts" />
               <View style={{ gap: space.sm }}>
-                <Button fullWidth icon="rail-gift" label={confirm !== null ? w.t('circle.putSure', { points: w.number(confirm) }) : w.t('circle.putPoints', { points: w.number(chosen.points) })} disabled={short} loading={busy === 'put'} onPress={() => put(confirm !== null)} testID="circle-put" />
+                <Button fullWidth icon="rail-gift" label={confirm !== null ? w.t('circle.putSure', { points: w.number(confirm) }) : w.t('circle.putPoints', { points: w.number(chosen.points) })} needs={[need(!(short), w.t('need.points'))]} loading={busy === 'put'} onPress={() => put(confirm !== null)} testID="circle-put" />
                 {short ? <Text variant="meta.footnote" tone="secondary" align="center" testID="circle-short">{w.t('gifts.youHave', { points: w.number(c.balance) })}</Text> : null}
                 {chosen.amountMinor === null ? <Text variant="meta.footnote" tone="secondary" align="center" testID="circle-points-only">{w.t('circle.pointsOnly')}</Text> : <Button fullWidth variant="secondary" icon="lock" label={w.t('circle.putMoney', { price: money(chosen.amountMinor) })} onPress={() => void pay()} testID="circle-pay" />}
               </View>

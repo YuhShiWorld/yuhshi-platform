@@ -3,7 +3,6 @@
  * teacher has opened the room, and planning them for the teacher. Every time is in the reader's own time zone; only
  * people in the course come in. No counts.
  */
-import { needChoice, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -19,6 +18,7 @@ import { AppSheet } from './AppSheet';
 import { Padded, Section } from './Chrome';
 import { facts, teacherName } from './LessonCard';
 import { momentOf, whenFrom, WhenFields, zoneName, type When } from './WhenFields';
+import { needChoice, needWords } from '../needs';
 
 const C = L.classes;
 const AUTO = { dir: 'auto' } as object;

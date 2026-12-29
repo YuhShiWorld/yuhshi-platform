@@ -2,7 +2,6 @@
  * YuhAds (registers/ads.v1.json; the approved boards): a business's ads. What was spent and what it brought in the last
  * 30 days, the ads as a list (a table where there is room), the money for them, and who sees them, said plainly.
  */
-import { need, needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -21,6 +20,7 @@ import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import { centsOf } from './MarketSell';
 import type { Navigate } from './Shell';
+import { need } from '../needs';
 
 const today = () => new Date().toISOString().slice(0, 10);
 type Show = 'all' | AdState;

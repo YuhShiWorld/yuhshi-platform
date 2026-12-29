@@ -6,7 +6,6 @@
  * standard (rule 28): Leave at the top, glass tiles at the bottom; Report and Block always on screen and taking you
  * out at once.
  */
-import { needChoice } from '../needs';
 import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
@@ -37,6 +36,7 @@ import { MediaDot } from '../components/PermissionsHost';
 import { CallCheck } from './CallCheck';
 import { tileLayout } from './GroupStage';
 import { sendBlock, sendReport as sendCallReport } from './keep-safety';
+import { needChoice } from '../needs';
 const CAPTIONS = CALLS_REG.liveCaptions;
 
 type StagePerson = { userId: string; username: string | null; displayName: string | null; country: string | null; isHost: boolean; isYou: boolean };

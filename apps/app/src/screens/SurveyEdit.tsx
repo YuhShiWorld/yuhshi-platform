@@ -158,7 +158,7 @@ export function SurveyEdit({ nav, kind = 'survey' }: { nav: Navigate; /** A user
                   ))}
                 </View>
               ) : null}
-              {(s?.pictures.length ?? 0) < R.test.picturesMax ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || offline} onPress={() => run('picture', addPicture)} testID="survey-add-picture" /></View> : null}
+              {(s?.pictures.length ?? 0) < R.test.picturesMax ? <View style={{ alignItems: 'flex-start' }}><Button size="sm" variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} needs={[needOnline(w, offline ? 'offline' : 'online')]} disabled={busy !== null} onPress={() => run('picture', addPicture)} testID="survey-add-picture" /></View> : null}
             </>
           ) : null}
           <Text variant="heading.section" accessibilityRole="header">{w.t(test ? 'tst.steps' : 'ins.questions')}</Text>

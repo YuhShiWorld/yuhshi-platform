@@ -4,7 +4,6 @@
  * about how many chances a day it has to be seen, worked out here at once from the totals the server gave, before it is
  * made; and the whole can be saved under a name and used again.
  */
-import { needChoice, needTick, needWords } from '../needs';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { languageCodes } from '@yuhshi/registers';
@@ -19,6 +18,7 @@ import { groupName } from '../market';
 import { isolate } from '../text-breaks';
 import { AppSheet } from './AppSheet';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
+import { needChoice, needTick, needWords } from '../needs';
 
 const EVERY = '*';
 

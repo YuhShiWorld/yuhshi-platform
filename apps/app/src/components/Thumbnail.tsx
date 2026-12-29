@@ -5,7 +5,6 @@
  * frame), A moment (one of the suggested frames) or Your photo (cropped to the video's shape in the photo editor and
  * checked like every picture). Used when posting and from Your videos.
  */
-import { needOnline } from '../needs';
 import { useEffect, useState } from 'react';
 import { Image, Platform, Pressable, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -18,6 +17,7 @@ import { useApp } from '../context';
 import { editPhoto } from '../create/host';
 import { watchChooser } from '../pick-file';
 import { suggestFrames, type SuggestedFrame } from '../thumbnail-frames';
+import { needOnline } from '../needs';
 
 export type ThumbnailChoice = { kind: 'auto' } | { kind: 'frame'; at: number } | { kind: 'photo'; id: string; preview: string };
 

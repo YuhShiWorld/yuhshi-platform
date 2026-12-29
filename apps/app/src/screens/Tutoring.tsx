@@ -3,7 +3,6 @@
  * teach; one page for each tutor with the times they are free, and one for each lesson. Every time is on this device's own
  * clock. No stars, counts or rankings: whoever is free soonest comes first.
  */
-import { need, needChange, needChoice, needOnline } from '../needs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { creatorShares } from '@yuhshi/contracts';
@@ -33,6 +32,7 @@ import { byDay, chosenLesson, chosenTutor, editOffer, keepTutorTab, lessonWhen, 
 import { breakable } from '../text-breaks';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { need, needChange, needOnline } from '../needs';
 
 const ANY = '__any';
 const AUTO = { dir: 'auto' } as object;

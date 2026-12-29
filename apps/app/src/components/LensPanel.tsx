@@ -3,7 +3,6 @@
  * under them the culture lenses the advisors approved, each with where it is from, what it means and who drew it, and a way to say
  * something is wrong. Nothing shows about culture lenses while there are none. Last, what is behind the person.
  */
-import { needWords } from '../needs';
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -15,6 +14,7 @@ import { readyPick } from '../create/backdrop';
 import { useCultureLenses } from '../create/lens-list';
 import { isolate } from '../text-breaks';
 import { BackSvg, LensSvg } from './LensSvg';
+import { needWords } from '../needs';
 
 const P = parts.optionRow.preview;
 /** The part of the picture where a lens shows best, twice as large, so it reads at this size. */

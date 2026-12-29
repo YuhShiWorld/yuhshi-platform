@@ -2,7 +2,6 @@
  * Choose or change your username (Username and Handle Framework): the one handle box, checked on the device as you
  * type with the shared rules, then with YuhShi for names already taken, with one reason and three suggestions.
  */
-import { need, needChange, needOnline } from '../needs';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { checkUsername } from '@yuhshi/contracts';
@@ -13,6 +12,7 @@ import { useApp } from '../context';
 import { edits } from '@yuhshi/registers/edits';
 import { Padded, Page } from '../components/Chrome';
 import type { Navigate } from './Shell';
+import { need, needChange, needOnline } from '../needs';
 
 const CHECK_AFTER_MS = 400;
 

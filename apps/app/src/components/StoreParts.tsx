@@ -2,7 +2,6 @@
  * The parts every YuhStore screen shares (approved preview, 2026-12-08): an app's icon, its row, and the one way to choose
  * what an app can use: each thing its own switch, off at the start, with what it can never use said beside it.
  */
-import { needChoice } from '../needs';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -16,6 +15,7 @@ import { appName, appPriceWords, kindWords, starSpoken, starWords, storeProblem,
 import { AppSheet } from './AppSheet';
 import { MarketTag } from './ListingCard';
 import { PictureImage } from './Still';
+import { needChoice } from '../needs';
 
 /** The app's own icon, or its first letters on its category's colour until it has one. Decorative: the name is beside it. */
 export function AppIcon({ app, size = parts.store.icon, path }: { app: { id: string; name: string; category: string; icon?: unknown }; size?: number; path?: string }) {

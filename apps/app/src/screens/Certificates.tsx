@@ -2,7 +2,6 @@
  * Certificates (registers/certificates.v1.json; YuhAddon Certificate): what someone finished in YuhLearn, what a
  * certificate can be made of, and the ones they have. Finishing is what counts; nothing here pushes anyone to buy.
  */
-import { needChange, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
@@ -22,6 +21,7 @@ import { asPrice } from '../price-words';
 import { saveFile } from '../save/save-file';
 import { isolate } from '../text-breaks';
 import { useTaken } from '../use-taken';
+import { needChange, needWords } from '../needs';
 
 const web = Platform.OS === 'web';
 const KEPT = 'certificates';

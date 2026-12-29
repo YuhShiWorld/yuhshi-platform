@@ -5,7 +5,6 @@
  * video has it, otherwise the video's. Every control is
  * a labelled button or field, so it works by touch, keyboard and screen reader, at 200% text and right to left.
  */
-import { needWords } from '../needs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PixelRatio, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useVideoPlayer, VideoView, type VideoSource } from 'expo-video';
@@ -18,6 +17,7 @@ import { languageLabel, languageOptions } from '../lists';
 import { AppSheet } from '../components/AppSheet';
 import { usePlayerState } from './watch-tools';
 import { LANGUAGE_CODES } from './Yuhshi';
+import { needWords } from '../needs';
 
 const C = video.captions;
 

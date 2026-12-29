@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useState } from 'react';
 import { findMatches } from '@yuhshi/registers/find';
+import { Go } from './Go';
 import { countryName, type Connector, type Env } from '../lib/model';
 import { FOUNDING, coveredBy } from '../lib/places';
 
@@ -40,9 +41,9 @@ export function CountryPicker(props: { connector: Connector; env: Env; initial: 
             Add the Founding Exchange ({founding.length})
           </button>
         ) : null}
-        <button type="button" className="button quiet" onClick={() => setChosen(new Set())} disabled={!chosen.size}>
+        <Go look="quiet" needs={[[chosen.size > 0, 'Choose at least one country.']]} onClick={() => setChosen(new Set())}>
           Clear
-        </button>
+        </Go>
       </div>
       {shown.length ? (
         <ul className="country-list" aria-label="Countries this partner serves">

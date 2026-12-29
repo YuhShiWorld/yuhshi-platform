@@ -116,7 +116,7 @@ export function roundUpAt(p: Quiet & Pick<PushPrefs, 'roundUpHour'>, weekday: st
   return p.roundUpHour;
 }
 
-export type LastWeek = { id: string; kind: string; at: string; /** Live from someone let through quiet hours. */ chosen?: boolean };
+export type LastWeek = { id: string; kind: string; at: string; /** Live from someone let through quiet hours. */ chosen?: boolean; /** It came while they are unavailable every week (profile-modes). */ held?: boolean };
 /** What became of it: an alert, or why it would have waited in the list. */
 export type Ends = 'comes' | 'fewer' | 'quiet' | 'mode' | 'much';
 /** Try-out (registers/notice.v1.json tryOut): what these choices would have done, in the order things happened and by the rules of real alerts. */
@@ -134,7 +134,7 @@ export function tryOut(items: readonly LastWeek[], p: PushPrefs, zone: string | 
     const end = ((): Ends => {
       if (p.calm.includes(n.kind)) return 'fewer';
       if (!may(false, 0)) return 'mode';
-      if (!may(isQuiet(p, clock), 0)) return 'quiet';
+      if (n.held || !may(isQuiet(p, clock), 0)) return 'quiet';
       if (!may(false, today)) return 'much';
       if (urgent) return 'comes';
       const s = stormNow(came.filter((x) => t - x < notice.storm.withinMinutes * 60_000).length + 1, last, t);

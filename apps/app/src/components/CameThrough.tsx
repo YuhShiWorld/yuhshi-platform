@@ -2,7 +2,6 @@
  * Whose link someone came through, where they see what they pay (Plans, YuhBusiness): that a part of what they pay goes
  * to a partner, that their price is the same, and End this. Nothing at all for everyone else.
  */
-import { needOnline } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -10,6 +9,7 @@ import { Banner, Button, Card, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { partnersProblem, type Through } from '../partners';
 import { isolate } from '../text-breaks';
+import { needOnline } from '../needs';
 
 export function CameThrough({ org }: { org?: string }) {
   const { w, session, snap } = useApp();

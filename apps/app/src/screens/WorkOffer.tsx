@@ -2,7 +2,6 @@
  * Offering a service: the rules once, the services with how far each has come, the seller checks (the same as
  * YuhMarket's), and the form. People keep seeing the approved version while a change waits for its check.
  */
-import { need, needChoice, needTick } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -20,6 +19,7 @@ import { pickPreviewPicture } from '../market-upload';
 import { chosenOffer, kindWords, openOffer, workProblem, type MyService, type WorkSeller } from '../work';
 import { centsOf, plain } from './MarketSell';
 import type { Navigate } from './Shell';
+import { need, needChoice, needTick, needWords } from '../needs';
 
 const L = W.service;
 type Offers = { seller: WorkSeller; services: MyService[] };
@@ -68,7 +68,7 @@ export function WorkOffers({ nav }: { nav: Navigate }) {
           ) : s ? (
             <>
               {s.paused !== null ? <Banner tone="warning" icon="pause" message={w.t('market.sellerPaused', { why: s.paused })} testID="work-offers-paused" /> : null}
-              <Button fullWidth icon="add" label={w.t('work.newService')} disabled={s.paused !== null || data!.services.length >= L.maxServices} onPress={() => openOffer(nav, null)} testID="work-new" />
+              <Button fullWidth icon="add" label={w.t('work.newService')} needs={[need(!(s.paused !== null), w.t('need.paused')), need(!(data!.services.length >= L.maxServices), w.t('need.full', { n: w.number(L.maxServices) }))]} onPress={() => openOffer(nav, null)} testID="work-new" />
               {data!.services.length ? null : <Text variant="body.secondary" tone="secondary" testID="work-no-services">{w.t('work.noServices')}</Text>}
             </>
           ) : null}
@@ -212,7 +212,7 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
                 ))}
               </View>
             ) : null}
-            <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} disabled={busy !== null || (s?.pictures.length ?? 0) >= L.maxPictures} onPress={() => void addPicture()} testID="work-edit-picture" />
+            <Button fullWidth variant="secondary" icon="photo" label={w.t('market.addPicture')} loading={busy === 'picture'} needs={[need(!((s?.pictures.length ?? 0) >= L.maxPictures), w.t('need.full', { n: w.number(L.maxPictures) }))]} disabled={busy !== null} onPress={() => void addPicture()} testID="work-edit-picture" />
             {err('pictures') ? <Text variant="meta.footnote" color={colors.state.error.text}>{err('pictures')}</Text> : null}
           </View>
           {s ? <OnSite kind="work" id={s.id} /> : null}
@@ -220,7 +220,7 @@ export function WorkEdit({ nav }: { nav: Navigate }) {
           {problem && !fields.includes(problem.field ?? '') ? <Banner tone="warning" icon="failed" message={problem.message} testID="work-edit-problem" /> : null}
           {note ? <Banner tone="success" icon="check" message={note} testID="work-edit-note" /> : null}
           <View style={{ gap: space.sm }}>
-            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(s?.state !== 'waiting', w.t('need.beingChecked')), needChoice(w, f.category, { label: w.t('work.f.kind'), field: 'work-edit-kind' })]} onPress={() => void send()} testID="work-edit-send" />
+            <Button fullWidth icon="send" label={w.t('market.sendCheck')} loading={busy === 'send'} disabled={busy !== null} needs={[need(s?.state !== 'waiting', w.t('need.beingChecked')), needChoice(w, f.category, { label: w.t('work.f.kind'), field: 'work-edit-kind' }), ...(f.category ? [needWords(w, f.title, { label: w.t('work.f.title'), field: 'work-edit-title' }, L.titleMin), needWords(w, f.about, { label: w.t('work.f.about'), field: 'work-edit-about' }, L.aboutMin), needChoice(w, f.languages.length, { label: w.t('work.f.languages'), field: 'work-edit-language' })] : [])]} onPress={() => void send()} testID="work-edit-send" />
             <Button fullWidth variant="secondary" label={w.t('market.saveDraft')} loading={busy === 'save'} disabled={busy !== null} needs={[needChoice(w, f.category, { label: w.t('work.f.kind'), field: 'work-edit-kind' })]} onPress={() => void run('save', async () => { if (await save()) setNote(w.t('market.saved')); })} testID="work-edit-save" />
             <Text variant="meta.footnote" tone="secondary">{w.t('market.checkedBy')}</Text>
             {s?.hasLive && !s.takenDown ? <Button fullWidth variant="secondary" icon={s.paused ? 'show' : 'hide'} label={w.t(s.paused ? 'work.show' : 'work.hide')} loading={busy === 'pause'} disabled={busy !== null} onPress={() => void change('pause', () => session.api.post(`/v1/work/offers/${s.id}/pause`, { on: !s.paused }))} testID="work-edit-pause" /> : null}

@@ -154,7 +154,9 @@
     "org-invite",
     "org-owner",
     "invite-joined",
-    "card-asked"
+    "card-asked",
+    "keep-ask",
+    "keep-yes"
    ]
   },
   "orders": {
@@ -813,7 +815,8 @@
    "work-check",
    "work-date",
    "work-stop",
-   "card-asked"
+   "card-asked",
+   "keep-ask"
   ],
   "most": 100
  },

@@ -1,4 +1,5 @@
 /** Someone's portfolio (registers/portfolios.v1.json): their best work, in the order they gave it. No counts, no ratings, no price: what is for sale opens in its own service. */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { iconSize, parts, radius, space } from '@yuhshi/tokens';
@@ -59,7 +60,7 @@ export function Portfolio({ nav }: { nav: Navigate }) {
         <View style={{ gap: space.lg, paddingTop: space.sm }} onLayout={(e) => setBox(e.nativeEvent.layout.width)}>
           <View style={{ gap: space.md }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md }}>
-              <Avatar name={p.by.displayName ?? p.by.username ?? '?'} size={parts.work.avatarLarge as never} hue={threadHue(p.userId)} />
+              <PersonDoor person={{ ...p.by, userId: p.userId }}><Avatar name={p.by.displayName ?? p.by.username ?? '?'} size={parts.work.avatarLarge as never} hue={threadHue(p.userId)} /></PersonDoor>
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: space.xxs }}>
                 <Text variant="heading.section" accessibilityRole="header" {...({ dir: 'auto' } as object)} testID="portfolio-name">{isolate(p.by.displayName ?? who)}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }}>

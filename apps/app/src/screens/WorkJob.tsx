@@ -4,7 +4,6 @@
  * or closes the work is asked about once more first. The money itself is the one checkout's (session M5): the
  * buyer accepts and pays a stage there, in their own money; the seller's side stays in the dollars they quoted in.
  */
-import { need, needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { work as W, workFileTypes } from '@yuhshi/registers/work';
@@ -25,6 +24,7 @@ import { chosenJob, kindWords, roundsLeftWords, roundsWords, shortPersonName, st
 import { useWritingBar } from '../typing';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { need, needChoice, needOnline, needWords } from '../needs';
 
 type Asking = { what: 'cancel' | 'cancel-ask' | 'changes' | 'date' | 'deliver' | 'stop'; stage: WorkStage | null };
 /** The one checkout takes a stage of YuhWork once it knows the kind (registers/billing.v1.json kinds). Until then the quote says so. */

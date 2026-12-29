@@ -4,7 +4,6 @@
  * message ad, full-screen YuhYarn ads and in-stream ads. Each is drawn only inside `AdSlot` (or the YuhYarn player and
  * the long-video player), always with the "Ad" mark and why it is shown.
  */
-import { needWords } from '../needs';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -25,6 +24,7 @@ import { useAd, useOpenAd, useSeen, WhySheet } from './AdSlot';
 import { AppSheet } from './AppSheet';
 import { MarketCardView } from './ListingCard';
 import { PictureImage, StillImage } from './Still';
+import { needWords } from '../needs';
 
 const A = parts.ads;
 const ratio = (shape: string | undefined) => {

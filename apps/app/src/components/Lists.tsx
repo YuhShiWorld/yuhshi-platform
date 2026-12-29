@@ -6,7 +6,6 @@
  * public list needs the age check. Saving never tells the creator. Public lists show on the person's profile and in
  * their person card; others see only the videos in them they may see (the server decides).
  */
-import { need, needChange, needWords } from '../needs';
 import { CouldntLoad, useLoaded } from './CouldntLoad';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Platform, Share, View } from 'react-native';
@@ -23,6 +22,7 @@ import { AppSheet } from './AppSheet';
 import { Section } from './Chrome';
 import { breakable, isolate } from '../text-breaks';
 import type { Navigate } from '../screens/Shell';
+import { need, needChange, needWords } from '../needs';
 
 // YuhMarket's sheet loads only when someone opens an item, so the video screens stay as light as before.
 const MarketItemSheet = lazy(() => import('./MarketItemSheet').then((m) => ({ default: m.MarketItemSheet })));

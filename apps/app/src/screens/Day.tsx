@@ -3,6 +3,7 @@
  * itself, this year's stamp once it is earned, and the look back the morning after. The date is worked out on the device,
  * so it is right with no connection. Nobody sees how many people take part; a person's own numbers are theirs alone.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, Pressable, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -446,7 +447,7 @@ function LookBack({ at, recap, onStamp }: { at: At; recap: DayRecap | null | 'no
             return (
               <Row
                 key={p.userId}
-                leading={<View><Avatar name={name} hue={threadHue(p.userId)} size={40} />{p.country ? <View style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs }}><Flag code={p.country} size={iconSize.xs} ring={neutral.white} /></View> : null}</View>}
+                leading={<View><PersonDoor person={p} name={name} inside><Avatar name={name} hue={threadHue(p.userId)} size={40} /></PersonDoor>{p.country ? <View style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs }}><Flag code={p.country} size={iconSize.xs} ring={neutral.white} /></View> : null}</View>}
                 title={name}
                 detail={place || undefined}
                 trailing={<Button size="sm" variant="primary" selected={on} icon={on ? 'check' : 'add'} label={w.t(on ? 'video.rail.keeping' : 'video.rail.keepUp')} accessibilityLabel={w.t(on ? 'video.keepingUpName' : 'video.keepUpWith', { name })} onPress={() => keep.toggle(p.userId, name, !on, (v) => setKeeping((k) => ({ ...k, [p.userId]: v })))} testID={`day-keep-${p.userId}`} />}

@@ -4,7 +4,6 @@
  * payment partner's own page, so YuhShi never sees a card. Closing the sheet or the app never loses a payment: YuhShi's
  * server asks the partner by itself. Honest in every state: closed in this country, offline, waiting, refused, paid.
  */
-import { needOnline } from '../needs';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Linking, Platform as RNPlatform, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -26,6 +25,7 @@ import { useBusy, wasUseful } from '../popups';
 import { AppSheet } from './AppSheet';
 import { AddToCart } from './CartButton';
 import { WIDE } from './Chrome';
+import { needOnline } from '../needs';
 
 const CartPanel = lazy(() => import('./YuhCart').then((m) => ({ default: m.CartPanel })));
 

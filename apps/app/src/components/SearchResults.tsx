@@ -23,7 +23,7 @@ import { openApp } from '../store';
 import { requestWatch } from '../viewer-bus';
 import { AdSlot } from './AdSlot';
 import { Padded } from './Chrome';
-import { PersonSheet } from './Mentions';
+import { openPerson } from '../person';
 import { StillImage } from './Still';
 import { AppIcon } from './StoreParts';
 
@@ -63,7 +63,6 @@ function Kind<T>({ id, title, all, more = false, row }: { id: 'people' | 'videos
 export function SearchResults({ found, onGo, onClose, again }: { found: Found; onGo: (id: string) => void; onClose: () => void; again: () => void }) {
   const { w } = useApp();
   const { colors } = useTheme();
-  const [person, setPerson] = useState<string | null>(null);
   // Search closes when a screen opens; the shell does it for `onGo`, and here for a video.
   const nav = { open: onGo } as unknown as Navigate;
   const play = (v: FoundVideo) => {
@@ -92,7 +91,7 @@ export function SearchResults({ found, onGo, onClose, again }: { found: Found; o
       <Kind id="people" title={w.t('search.people')} all={found.people} more={found.more.people} row={(p) => (
         <Row key={p.userId} leading={<Avatar name={name(p)} size={FACE} hue={threadHue(p.userId)} />} title={p.nameScript ? `${name(p)} · ⁨${p.nameScript}⁩` : name(p)} match={found.words.replace(/^@/, '')}
           detail={[p.displayName && p.username ? handleText(p.username) : null, p.country ? w.country(p.country) : null, p.keepingUp ? w.t('video.rail.keeping') : null].filter(Boolean).join(' · ')}
-          onPress={() => p.username && setPerson(p.username)} testID={`search-person-${p.userId}`} />
+          onPress={() => openPerson(p)} testID={`search-person-${p.userId}`} />
       )} />
       <Kind id="videos" title={w.t('search.videos')} all={found.videos} more={found.more.videos} row={(v) => (
         <Row key={v.id} leading={<View style={{ width: FACE * 1.4, height: FACE, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: colors.background.secondary, alignItems: 'center', justifyContent: 'center' }}><Icon name="video" size={iconSize.sm} color={colors.text.muted} /><StillImage id={v.id} cover thumb /></View>}
@@ -106,7 +105,6 @@ export function SearchResults({ found, onGo, onClose, again }: { found: Found; o
           <Row key={x.id} icon={t.icon} title={x.name} match={found.words} detail={[x.by, x.place ? w.country(x.place) : null, x.at ? w.date(x.at) : null].filter(Boolean).join(' · ') || undefined} onPress={() => t.open(nav, x.id, w.lang)} testID={`search-${t.kind}-${x.id}`} />
         )} />
       ))}
-      {person ? <PersonSheet username={person} onClose={() => setPerson(null)} /> : null}
     </View>
   );
 }

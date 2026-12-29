@@ -3,7 +3,6 @@
  * YuhYarns to their profile, kept past 24 hours. Everything else goes to the private archive as before. Others see
  * only collections with YuhYarns they may see; never across a block. They open in the YuhYarn player.
  */
-import { needWords } from '../needs';
 import { CouldntLoad } from './CouldntLoad';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -12,6 +11,7 @@ import { Button, Check, IconButton, Row, Text, TextField } from '@yuhshi/ui';
 import { video } from '@yuhshi/registers/video';
 import { useApp } from '../context';
 import { openYarns } from '../yarns';
+import { needWords } from '../needs';
 
 export type YarnCollection = { id: string; name: string; cover: { id: string } | null; items?: string[] };
 const RULES = (video as unknown as { yarns: { collections: { max: number; nameMaxChars: number; itemsMax: number } } }).yarns.collections;

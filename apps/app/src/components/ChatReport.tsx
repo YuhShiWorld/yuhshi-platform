@@ -2,7 +2,6 @@
  * Report one message: why, and whether to block too. It leaves your chat at once; the safety team reads that message
  * and the few around it, and nothing else (registers/chat.v1.json reported).
  */
-import { needChoice } from '../needs';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -13,6 +12,7 @@ import { Banner, Button, Check, Choice, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { AppSheet } from './AppSheet';
 import { useOnce } from '../use-once';
+import { needChoice } from '../needs';
 
 type ReasonId = (typeof safety.reasons)[number]['id'];
 

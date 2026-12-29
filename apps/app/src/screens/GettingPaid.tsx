@@ -3,7 +3,6 @@
  * goes, and what was sent. One thing to do at a time: what is missing is named, and the button does that. What a payout
  * costs and brings is always shown before it is sent. Only its owner sees any of it.
  */
-import { need } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform as RNPlatform, View } from 'react-native';
 import { formatMoney } from '@yuhshi/registers';
@@ -18,6 +17,7 @@ import { asPrice } from '../price-words';
 import { useOwnMoney } from '../show-hide';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { need } from '../needs';
 
 type Need = 'age' | 'name' | 'email' | 'phone';
 type Sent = { id: string; status: 'looking' | 'sending' | 'sent' | 'failed' | 'stopped'; why: 'details' | null; sendMinor: number; sendCurrency: string; usdMinor: number; feeMinor: number; place: string | null; last4: string | null; at: string };

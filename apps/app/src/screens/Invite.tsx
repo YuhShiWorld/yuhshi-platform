@@ -2,7 +2,7 @@
  * Inviting friends (registers/invites.v1.json; Master Blueprint: a blank passport with a personal note). The person
  * shares it themselves; YuhShi reads no contacts and writes to nobody. Nothing here is counted or shown to anyone else.
  */
-import { needChoice } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -15,6 +15,7 @@ import { Padded, Page, Section } from '../components/Chrome';
 import { shareInvite, type Invites, type InviteView } from '../invite';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { need } from '../needs';
 
 /** 200 YuhPoints for a friend who joined and checked their age (owner, 2026-12-24), said only while the points register gives them. */
 const pointsRule = earnRule(I.points.rule);
@@ -91,7 +92,7 @@ export function InviteFriends({ nav }: { nav: Navigate }) {
           </View>
         ) : <Text variant="meta.footnote" tone="secondary" align="center" testID="invite-covers-later">{w.t('invite.coversLater')}</Text>}
         <TextField label={w.t('invite.note')} hint={w.t('invite.noteHint')} value={note} onChangeText={setNote} maxLength={I.note.maxChars} counter multiline error={problem?.field === 'note' ? problem.message : undefined} testID="invite-note" />
-        <Button fullWidth icon="passport" label={w.t('invite.make')} disabled={unchecked || !data} loading={busy === 'make'} onPress={() => void make()} testID="invite-make" />
+        <Button fullWidth icon="passport" label={w.t('invite.make')} needs={[{ ...need(!(unchecked), w.t('need.age')), go: { label: w.t('now.checkAge'), onPress: () => nav.open('settings.age-check') } }]} disabled={!data} loading={busy === 'make'} onPress={() => void make()} testID="invite-make" />
       </Padded>
       {!data ? (problem ? null : <Padded><Skeleton shape="list" rows={2} /></Padded>) : (
         <Section title={w.t('invite.open')}>
@@ -120,7 +121,7 @@ export function InviteFriends({ nav }: { nav: Navigate }) {
         <Section title={w.t('invite.joined')} hint={w.t('invite.joinedHint')}>
           {data.joined.map((p) => {
             const name = p.displayName ?? p.username ?? w.t('invite.someone');
-            return <Row key={p.userId} leading={<Avatar name={name} size={40} hue={threadHue(p.userId)} />} title={name} {...(p.username ? { detail: isolate(`@${p.username}`) } : {})} trailing={p.country ? <Flag code={p.country} size={20} /> : undefined} testID={`invite-joined-${p.userId}`} />;
+            return <Row key={p.userId} leading={<PersonDoor person={p} inside><Avatar name={name} size={40} hue={threadHue(p.userId)} /></PersonDoor>} title={name} {...(p.username ? { detail: isolate(`@${p.username}`) } : {})} trailing={p.country ? <Flag code={p.country} size={20} /> : undefined} testID={`invite-joined-${p.userId}`} />;
           })}
         </Section>
       ) : null}

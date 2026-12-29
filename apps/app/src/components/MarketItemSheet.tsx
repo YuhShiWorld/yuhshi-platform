@@ -4,7 +4,6 @@
  * The server draws the marks and decides who gets which copy. Buying is the one checkout (`pay.ts`); what is sold once can
  * wait in YuhCart, a monthly pack is bought on its own. YuhSave keeps it in the same lists as videos (rule 34).
  */
-import { needChoice, needOnline } from '../needs';
 import { BringButton } from './BringHost';
 import { KeepUpThing } from './ThingAlerts';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
@@ -29,6 +28,7 @@ import { AddToCart } from './CartButton';
 import { listIcon, listName, useMyLists } from './Lists';
 import { MarketTag } from './ListingCard';
 import { ShopButton } from './ShopButton';
+import { needChoice, needOnline } from '../needs';
 
 export function useMediaHeaders(): Record<string, string> | undefined {
   const { platform } = useApp();

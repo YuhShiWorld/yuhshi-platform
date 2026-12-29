@@ -2,7 +2,6 @@
  * YuhInsights (registers/insights.v1.json; the approved boards): what a business sells and to where, over the last 7, 30
  * or 90 days or chosen ones, and its reports and surveys. Only the owner sees sales; others see what was shared with them.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Pressable, useWindowDimensions, View } from 'react-native';
 import { ecosystemNames } from '@yuhshi/contracts';
@@ -20,6 +19,7 @@ import { useApp } from '../context';
 import { editSurvey, editTest, insightsOrg, insightsProblem, keepPeriod, keptPeriod, openListed, openReport, openTrends, periodQuery, periodWords, underWords, type InsightsHome, type Listed, type Period, type Report } from '../insights';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { needWords } from '../needs';
 
 export function Insights({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();

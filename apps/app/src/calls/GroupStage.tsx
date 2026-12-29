@@ -6,7 +6,6 @@
  * picture the same size (equal presence), a ring round whoever is speaking, and YuhCheck above the pictures, never over
  * Leave, Mic, Camera, Sound, Report or Block. Grid or Overlay is each person's own choice for their own screen.
  */
-import { needChoice } from '../needs';
 import { CallWindow } from './CallWindow';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
@@ -45,6 +44,7 @@ import { useMove } from './move';
 import { openStoreKind } from '../market';
 import { openApp } from '../store';
 import type { Navigate } from '../screens/Shell';
+import { needChoice } from '../needs';
 
 export type RoomPerson = {
   userId: string;

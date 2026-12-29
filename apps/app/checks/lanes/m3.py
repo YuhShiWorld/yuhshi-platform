@@ -4,6 +4,7 @@ STATES: (name, path, signed in, setup), like l20.py's; names start with 'm3-'.
 answer(api, method, path, req): what the pretend server says, as (status, data), or None to leave it to l20.py.
 prepare(page, setup): taps and typing before the picture. check(page, name): a list of problems in plain words.
 """
+import json
 import re
 from urllib.parse import parse_qs, urlparse
 
@@ -57,6 +58,27 @@ STATES = [
     ('m3-together-needs', '/discover', True, 'group-m3-together-needs'),
     ('m3-together-ask', '/discover', True, 'group-m3-together-ask'),
     ('m3-together-joined', '/discover', True, 'group-m3-together-joined'),
+    # Profiles, their modes and first messages (owner, 2026-12-29).
+    ('m3-person', '/person?name=amara.ngozi', True, 'm3-person'),
+    ('m3-person-both', '/person?name=amara.ngozi', True, 'm3-person-both'),
+    ('m3-person-first', '/person?name=amara.ngozi', True, 'm3-person-first'),
+    ('m3-person-private', '/person?name=amara.ngozi', True, 'm3-person-private'),
+    ('m3-person-asks', '/person?name=amara.ngozi', True, 'm3-person-asks'),
+    ('m3-person-away', '/person?name=amara.ngozi', True, 'm3-person-away'),
+    ('m3-person-gone', '/person?name=amara.ngozi', True, 'm3-person-gone'),
+    ('m3-person-self', '/person?name=amara.ngozi', True, 'm3-person-self'),
+    ('m3-person-more', '/person?name=amara.ngozi', True, 'm3-person-more'),
+    ('m3-person-write', '/person?name=amara.ngozi', True, 'm3-person-write'),
+    ('m3-person-answer', '/person?name=amara.ngozi', True, 'm3-person-answer'),
+    ('m3-modes', '/settings/profile-and-availability', True, 'm3-modes'),
+    ('m3-modes-asks', '/settings/profile-and-availability', True, 'm3-modes-asks'),
+    ('m3-modes-private', '/settings/profile-and-availability', True, 'm3-modes-private'),
+    ('m3-modes-away', '/settings/profile-and-availability', True, 'm3-modes-away'),
+    ('m3-modes-day', '/settings/profile-and-availability', True, 'm3-modes-day'),
+    ('m3-modes-week', '/settings/profile-and-availability', True, 'm3-modes-week'),
+    # Ready to send: a tap too early says what is missing, above a full button and under a small one.
+    ('m3-needs-work', '/work', True, 'm3-needs-work'),
+    ('m3-needs-new', '/market/selling', True, 'm3-needs-new'),
     ('m3-store-connected', '/settings/apps', True, 'm3-store'),
     # Settings › Basic phone (owner, 2026-12-25): nothing linked yet, the code, a linked phone, stopped and locked, no code here.
     ('m3-basic', '/settings/basic-phone', True, 'm3-basic'),
@@ -291,8 +313,49 @@ def work(setup, method, path, q):
     return 200, {'ok': True}
 
 
+AMARA = {'userId': 'usr_amara1', 'displayName': 'Amara Ngozi Adaeze Okafor', 'username': 'amara.ngozi', 'country': 'NG'}
+
+
+def answer_person(setup, method, path):
+    how = setup.replace('m3-person', '').strip('-')
+    if path.startswith('/v1/profiles/'):
+        if how == 'gone':
+            return 404, {'ok': False, 'code': 'notFound', 'message': 'This profile isn’t here.'}
+        p = {'ok': True, 'person': AMARA, 'self': False, 'private': False, 'closed': False, 'state': 'here', 'away': None, 'keepsUp': False, 'withYou': False, 'asked': False, 'asksYou': False, 'write': 'no', 'call': False, 'languages': ['en', 'ig', 'fr'], 'lists': True, 'collections': True, 'videos': True}
+        p.update({
+            'both': {'keepsUp': True, 'withYou': True, 'write': 'yes', 'call': True}, 'more': {'keepsUp': True, 'withYou': True, 'write': 'yes', 'call': True},
+            'first': {'withYou': True, 'write': 'first'}, 'write': {'withYou': True, 'write': 'first'}, 'answer': {'keepsUp': True, 'write': 'answer'},
+            'private': {'private': True, 'closed': True, 'videos': False, 'lists': False, 'collections': False, 'languages': [], 'person': {**AMARA, 'country': None}},
+            'asks': {'asksYou': True}, 'self': {'self': True},
+            'away': {'keepsUp': True, 'withYou': True, 'write': 'yes', 'state': 'away', 'away': {'until': '2027-01-08T17:00:00.000Z', 'reason': 'travelling'}},
+        }.get(how, {}))
+        return 200, p
+    if path == '/v1/videos/sets':
+        one = lambda n, t, wide: {'id': f'vid_p{n}', 'title': t, 'seconds': 42, 'format': 'glints', 'still': False, 'creator': AMARA, 'country': 'NG', 'hashtags': [], 'captions': None, 'comments': 'everyone'}
+        return 200, {'ok': True, 'set': {'items': [one(1, 'Jollof on an open fire, the way my grandmother taught us in Enugu', False), one(2, 'Morning market in Onitsha', False), one(3, None, False), one(4, 'How we tie a gele in two minutes', False)]}}
+    if path == '/v1/yarns':
+        return 200, {'ok': True, 'yarns': [{'id': 'vid_y1'}]}
+    if path.startswith('/v1/chat/with/') and method == 'GET':
+        msgs = [{'id': 'msg_01JD3Z8K7Q2M4N5P6R7S8T9V0W', 'mine': False, 'at': '2026-12-28T10:00:00.000Z', 'words': 'Hello, I saw your video about the night market in Kumasi. May I ask you something about the stalls?', 'edited': False}] if how == 'answer' else []
+        return 200, {'ok': True, 'person': AMARA, 'canWrite': how == 'answer', 'how': 'answer' if how == 'answer' else 'first', 'translates': False, 'more': False, 'messages': msgs}
+    return None
+
+
+def answer_modes(setup):
+    asks = [{'person': AMARA, 'at': '2026-12-28T09:00:00.000Z'}, {'person': {'userId': 'usr_k1', 'displayName': 'Kwame Asante', 'username': 'kwame', 'country': 'GH'}, 'at': '2026-12-27T09:00:00.000Z'}] if setup.endswith('asks') else []
+    week = {'from': 22, 'to': 7, 'days': ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']} if setup.endswith('week') else None
+    away = setup.endswith('asks')
+    return 200, {'ok': True, 'state': 'away' if away else 'here', 'asks': asks, 'reach': [AMARA] if away else [], 'mode': {'private': away, 'state': 'away' if away else 'here', 'until': '2027-01-08T17:00:00.000Z' if away else None, 'reason': 'travelling' if away else None, 'week': week, 'reach': [AMARA['userId']] if away else [], 'parts': {'country': 'everyone', 'languages': 'everyone', 'lists': 'keep-ups', 'collections': 'everyone'}}}
+
+
 def answer(api, method, path, req):
     setup = getattr(api, 'setup', None) or ''
+    if setup.startswith('m3-person'):
+        said = answer_person(setup, method, path)
+        if said:
+            return said
+    if path == '/v1/me/profile-mode' and setup.startswith('m3-modes'):
+        return answer_modes(setup)
     if path.startswith('/v1/me/basic-phone') and setup.startswith('m3-basic'):
         if setup == 'm3-basic-offline':
             return 503, {'ok': False, 'code': 'unavailable', 'message': 'YuhShi can’t be reached right now. Try again in a moment.'}
@@ -514,7 +577,57 @@ def prepare_call(page, setup):
     page.wait_for_timeout(500)
 
 
+def prepare_person(page, setup):
+    see = lambda tid: page.get_by_test_id(tid).first.wait_for()
+    see('person-missing' if setup.endswith('gone') else 'person-self' if setup.endswith('self') else 'person-actions')
+    if setup in ('m3-person', 'm3-person-both'):
+        see('person-video-vid_p1')
+    if setup.endswith('more'):
+        page.get_by_test_id('person-more').click()
+        see('person-more-sheet')
+    if setup.endswith(('write', 'answer')):
+        # The chat's own answers belong to m1.py; here one with a first message.
+        page.route(re.compile(r'/v1/chat/with/usr_amara1(\?|$)'), lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps(answer_person(setup, 'GET', '/v1/chat/with/usr_amara1')[1])))
+        page.get_by_test_id('person-write').click()
+        see('chat-first-line' if setup.endswith('write') else 'chat-first-ask')
+    page.wait_for_timeout(400)
+
+
+def prepare_modes(page, setup):
+    tap = lambda tid: page.get_by_test_id(tid).first.click()
+    page.get_by_test_id('pmode-now').wait_for()
+    if setup.endswith('private'):
+        tap('pmode-who-private')
+        tap('pmode-apply')
+        page.get_by_test_id('pmode-apply-warn').wait_for()
+    if setup.endswith(('-away', '-day')):
+        tap('pmode-state-away')
+        if setup.endswith('-day'):
+            page.get_by_test_id('pmode-length-menu').click()
+            tap('pmode-length-day')
+        tap('pmode-apply')
+        page.get_by_test_id('pmode-apply-needs').wait_for()
+    if setup.endswith('week'):
+        page.get_by_test_id('pmode-day-sunday').scroll_into_view_if_needed()
+    page.wait_for_timeout(400)
+
+
 def prepare(page, setup):
+    if setup.startswith('m3-person'):
+        return prepare_person(page, setup)
+    if setup.startswith('m3-modes'):
+        return prepare_modes(page, setup)
+    if setup == 'm3-needs-new':
+        page.get_by_test_id('market-new').click()
+        page.get_by_test_id('market-edit-send').click()
+        page.get_by_test_id('market-edit-send-needs').wait_for()
+        page.get_by_test_id('market-edit-send-needs').scroll_into_view_if_needed()
+        return page.wait_for_timeout(400)
+    if setup == 'm3-needs-work':
+        page.get_by_test_id('work-ask-wsv_1').first.click()
+        page.get_by_test_id('work-ask-send').click()
+        page.get_by_test_id('work-ask-send-needs').wait_for()
+        return page.wait_for_timeout(400)
     if setup.startswith('m3-basic'):
         page.get_by_test_id({'m3-basic-linked': 'basic-texts', 'm3-basic-locked': 'basic-stopped', 'm3-basic-offline': 'basic-problem'}.get(setup, 'basic-number')).wait_for()
         if setup == 'm3-basic-code':

@@ -1,5 +1,4 @@
 /** Offering an experience in YuhExplore, or changing one: what it is, for how many, what to have ready, and its first time. */
-import { needChoice, needWords } from '../needs';
 import { BeingChanged } from '../components/BeingChanged';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -14,6 +13,7 @@ import { momentOf, WhenFields, type When } from '../components/WhenFields';
 import { experienceChanging, openExperience, type ExperienceView } from '../explore-bus';
 import { languageOptions, placeOptions } from '../lists';
 import type { Navigate } from './Shell';
+import { needChoice, needWords } from '../needs';
 
 const NONE = '__none';
 

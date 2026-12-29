@@ -6,6 +6,7 @@
  * end, never an endless feed. Only real things are shown: a row with nothing in it is left out, a row that fails says
  * so in place, and offline puts what is on the phone first.
  */
+import { PersonDoor } from '../components/PersonDoor';
 import { openYarns } from '../yarns';
 import { Fragment, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Animated, Platform, Pressable, RefreshControl, ScrollView, View, PixelRatio } from 'react-native';
@@ -692,7 +693,7 @@ function TallCard({ item, drop = false, onPress, onMore }: { item: Card; drop?: 
           <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.xs }}>
             <View aria-hidden>
               <View style={{ borderRadius: radius.full, borderWidth: 2, borderColor: neutral.white }}>
-                <Avatar name={nameOf(w, item.creator)} size={26} hue={threadHue(item.creator?.userId)} />
+                <PersonDoor person={item.creator} inside><Avatar name={nameOf(w, item.creator)} size={26} hue={threadHue(item.creator?.userId)} /></PersonDoor>
               </View>
               {item.country ? (
                 <View style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs }}>
@@ -753,7 +754,7 @@ function WideCard({ item, onPress, onMore, ready = false, at }: { item: Card; on
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
         <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Avatar name={nameOf(w, item.creator)} size={32} hue={threadHue(item.creator?.userId)} />
+          <PersonDoor person={item.creator} inside><Avatar name={nameOf(w, item.creator)} size={32} hue={threadHue(item.creator?.userId)} /></PersonDoor>
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
           <Text variant="body.secondary" numberOfLines={2} style={{ fontWeight: '700' }}>{titleOf(w, item)}</Text>
@@ -896,7 +897,7 @@ function Yarns({ yarns, me }: { yarns: Card[] | null; me: string | null }) {
             <View aria-hidden style={{ alignSelf: 'flex-start' }}>
               {/* A new YuhYarn: the Fusion ring (indigo into teal); one you have watched: grey (the agreed design). */}
               <View style={{ borderRadius: radius.full, padding: 2, borderWidth: 2, ...(y.seen ? { borderColor: neutral.borderGrey } : { borderTopColor: fusion.indigo, borderStartColor: fusion.indigo, borderBottomColor: fusion.teal, borderEndColor: fusion.teal }) }} testID={`home-yarn-ring-${y.seen ? 'seen' : 'new'}`}>
-                <Avatar name={name} size={32} hue={threadHue(p.userId)} />
+                <PersonDoor person={p} inside><Avatar name={name} size={32} hue={threadHue(p.userId)} /></PersonDoor>
               </View>
               {p.country ? (
                 <View style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs }}>
@@ -1045,7 +1046,7 @@ function MeetTop({ nav, people, asked, onHello }: { nav: Navigate; people: MeetP
             {people.map((p) => (
               <View key={p.userId} style={{ width: big ? 240 : 176, borderRadius: parts.home.cardRadius, backgroundColor: colors.background.card, padding: space.md, alignItems: 'center', gap: space.xxs }} testID={`home-person-${p.userId}`}>
                 <View aria-hidden>
-                  <Avatar name={nameOf(w, p)} size={56} hue={threadHue(p.userId)} />
+                  <PersonDoor person={p} inside><Avatar name={nameOf(w, p)} size={56} hue={threadHue(p.userId)} /></PersonDoor>
                   {p.country ? (
                     <View style={{ position: 'absolute', end: -space.xxs, bottom: -space.xxs }}>
                       <Flag code={p.country} size={iconSize.sm} ring={colors.background.card} />

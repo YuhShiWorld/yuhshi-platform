@@ -4,7 +4,6 @@
  * minutes before, and an event room. Upcoming, Going and Hosting; one page per event; a host form. No public numbers:
  * only the host sees how many are going and how many came.
  */
-import { needChoice, needWords } from '../needs';
 import { wasUseful } from '../popups';
 import { BringButton } from '../components/BringHost';
 import { changes, keepsThing } from '../thing-address';
@@ -39,6 +38,7 @@ import { EventAlertsButton } from '../components/EventAlerts';
 import { HostPart, RecordingPart, TicketPart, type TicketFacts } from '../components/EventTickets';
 import { chooseEvent, chosenEventId, eventWhen, openEvent, type EventView } from '../event-bus';
 import { useLocalPrice } from '../local-price';
+import { needChoice, needWords } from '../needs';
 
 export { chosenEventId, eventWhen, openEvent, type EventView } from '../event-bus';
 

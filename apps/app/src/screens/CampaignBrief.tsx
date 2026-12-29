@@ -1,5 +1,4 @@
 /** One brief for a creator: what is asked, what they would receive, how it goes, and applying. Applying is free and only the business sees it. */
-import { needOnline, needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { campaign as R } from '@yuhshi/registers/campaign';
@@ -15,6 +14,7 @@ import { isolate } from '../text-breaks';
 import { Many } from './AdEdit';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { needOnline, needWords } from '../needs';
 
 /** What was typed stays while the person looks around. */
 const kept = new Map<string, { words: string; samples: string[] }>();

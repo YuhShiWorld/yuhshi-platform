@@ -1,5 +1,4 @@
 /** Your shop's words and whether it is on yuhshi.com. A person reads the words before anyone sees them; the shop itself is always there. */
-import { needChange, needChoice, needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { shops as R, type ShopDraft } from '@yuhshi/registers/shops';
@@ -11,6 +10,7 @@ import { CopyLink } from '../components/CopySecret';
 import { useApp } from '../context';
 import { openShop, type MyShop } from '../shop';
 import type { Navigate } from './Shell';
+import { needChange, needOnline, needWords } from '../needs';
 
 const EMPTY: ShopDraft = { name: '', line: '', about: '' };
 const ICON = { waiting: 'pending', listed: 'check', declined: 'failed' } as const;

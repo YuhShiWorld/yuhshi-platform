@@ -3,7 +3,6 @@
  * draws nothing when there is none. Every ad says "Ad"; tapping that says why it is shown, with Hide and Report. On YuhShi
  * Lite and with less data nothing is asked for. A view counts once half of it was on the screen for a second.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject, type ReactNode } from 'react';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { newId } from '@yuhshi/contracts';
@@ -32,6 +31,7 @@ import { AppSheet } from './AppSheet';
 import { LearnCard, LessonCard, stillPath } from './LessonCard';
 import { MarketCardView } from './ListingCard';
 import { PictureImage, StillImage } from './Still';
+import { needWords } from '../needs';
 
 const A = parts.ads;
 type Ask = { place: AdPlace; country?: string | null; topic?: string | null; query?: string | null; /** The title of what it stands beside, for ads about a town; compared and not kept. */ near?: string | null; /** A YuhSpace feed: the space (its owner switches ads on). */ space?: string | null; /** In-stream: the long video it comes in. */ video?: string | null; /** An ad already here (saved ads): shown as it is, nothing asked. */ given?: ShownAd | null };

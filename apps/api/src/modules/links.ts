@@ -1,3 +1,4 @@
+import { modeOf, notHidden } from '../profile-mode';
 import type { FastifyInstance } from 'fastify';
 import type { Db } from '@yuhshi/db';
 import { isCode, itemPath, links as L, type ItemKind } from '@yuhshi/registers/links';
@@ -20,6 +21,7 @@ export async function linkable(db: Db, viewerId: string, texts: readonly (string
     `SELECT n.name, c.name AS current FROM usernames n
        JOIN usernames c ON c.owner_id = n.owner_id AND c.status = 'current'
       WHERE lower(n.name) = ANY($2)
+        AND ${notHidden('n.owner_id')}
         AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = $1 AND b.blocked_id = n.owner_id) OR (b.blocker_id = n.owner_id AND b.blocked_id = $1))`,
     [viewerId, names],
   );
@@ -78,6 +80,9 @@ export function linksModule(ctx: AppContext) {
       if (!row) return fail(reply, 'notFound', 'There is nobody here with that name.');
       const current = (await ctx.db.query<{ name: string }>("SELECT name FROM usernames WHERE owner_id = $1 AND status = 'current'", [row.owner_id]))[0]?.name;
       if (!current) return fail(reply, 'notFound', 'There is nobody here with that name.');
+      // Private, unlisted for a while, or hidden: the page is closed, and it reads the same as a name nobody has.
+      const m = await modeOf(ctx.db, row.owner_id, ctx.now());
+      if (m.private || m.now === 'hidden') return fail(reply, 'notFound', 'There is nobody here with that name.');
       if (current.toLowerCase() !== name) return reply.send({ ok: true, moved: current });
       const who = (await people(ctx.db, [row.owner_id], ctx.now())).get(row.owner_id);
       // Only the name people see and the username: never the real name, country or anything private.

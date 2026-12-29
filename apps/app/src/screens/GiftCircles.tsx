@@ -2,7 +2,6 @@
  * Gift Circles (registers/gift-circles.v1.json): the circles someone is in or was asked to, and beginning one: which gift,
  * for whom, why, in how many parts, for how long, and who is asked. The person it is for never sees any of it before.
  */
-import { need, needChoice } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { giftCircles as R, giftsTogether, partsFor, type CircleReason } from '@yuhshi/registers/gift-circles';
@@ -18,6 +17,7 @@ import { useLocalPrice } from '../local-price';
 import { isolate } from '../text-breaks';
 import { useTaken } from '../use-taken';
 import type { Navigate } from './Shell';
+import { need, needChoice } from '../needs';
 
 type Data = { open: boolean; circles: CircleLine[] };
 export function GiftCircles({ nav }: { nav: Navigate }) {

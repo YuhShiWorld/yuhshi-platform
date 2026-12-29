@@ -3,7 +3,6 @@
  * what was agreed, and their messages in the one docked bar (rule 24). Choosing a creator is paying for them, in the one
  * checkout. Anything that sends money back or can't be taken back is asked about once more first.
  */
-import { needOnline, needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { campaign as R } from '@yuhshi/registers/campaign';
@@ -25,6 +24,7 @@ import { useWritingBar } from '../typing';
 import { requestCreate } from '../viewer-bus';
 import type { Navigate } from './Shell';
 import { ReportSheet } from './WorkService';
+import { needOnline, needWords } from '../needs';
 
 type Ask = 'stop' | 'withdraw' | 'no' | 'post' | 'accept' | 'changes' | 'add';
 

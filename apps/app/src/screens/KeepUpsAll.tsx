@@ -3,7 +3,7 @@
  * you keep up with and what you hear from each, your own start for new Keep ups, and one change for many at once, with
  * Undo. Works offline through the outbox; the people in it are never told anything.
  */
-import { needChoice } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
@@ -29,6 +29,7 @@ import { downloadsSupported } from '../downloads';
 import { roundUpOfflineOn } from '../round-up-offline';
 import type { KeptPerson } from './KeepUps';
 import type { Navigate } from './Shell';
+import { needChoice } from '../needs';
 
 const SEARCH_FROM = 10;
 type Entry = { key: string; target: 'person' | ThingTarget; id: string; name: string; also: string | null };
@@ -192,7 +193,7 @@ export function KeepUpsAll({ nav }: { nav: Navigate }) {
             {shown.map((p) => (
               <Row
                 key={p.key}
-                leading={p.target === 'person' ? <Avatar name={p.name} hue={threadHue(p.id)} size={parts.chat.face} /> : <View style={{ width: parts.chat.face, alignItems: 'center' }}><Icon name={THING_ICONS[p.target]} size={iconSize.md} color={colors.text.secondary} /></View>}
+                leading={p.target === 'person' ? <PersonDoor person={{ userId: p.id }} name={p.name} inside><Avatar name={p.name} hue={threadHue(p.id)} size={parts.chat.face} /></PersonDoor> : <View style={{ width: parts.chat.face, alignItems: 'center' }}><Icon name={THING_ICONS[p.target]} size={iconSize.md} color={colors.text.secondary} /></View>}
                 title={p.name}
                 detail={said(p)}
                 {...(picked ? { checked: picked.has(p.key) } : { accessibilityHint: w.t('keepAll.open') })}

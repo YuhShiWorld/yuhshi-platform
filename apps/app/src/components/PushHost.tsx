@@ -24,6 +24,7 @@ import { onEmailSettings } from './LetterNote';
 import { openCourse } from '../learn-bus';
 import { openShop } from '../shop';
 import { onPortfolio, openPortfolio } from '../portfolio';
+import { onPerson } from '../person';
 import { onOpenThing } from '../things';
 import { requestWatch } from '../viewer-bus';
 import { openBlog } from '../blog-link';
@@ -75,6 +76,7 @@ export function PushHost({ nav }: { nav: Navigate }) {
       nav.switchTo('discover');
     }
   }), [nav, lang]);
+  useEffect(() => onPerson(() => nav.open('discover.person')), [nav]);
   useEffect(() => onPortfolio((id) => openPortfolio(nav, id)), [nav]);
   useEffect(() => onEmailSettings(() => nav.open('settings.emails')), [nav]);
   // The phone's names for each sound, and the words on the buttons, in the app's language.

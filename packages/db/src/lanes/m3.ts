@@ -610,4 +610,46 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // A person's profile: its mode, who asked to keep up, and first messages (registers/profile-modes.v1.json; owner, 2026-12-29).
+    id: 'm3_012_profile_modes',
+    sql: `
+      CREATE TABLE profile_modes (
+        user_id   text        PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+        private   boolean     NOT NULL DEFAULT false,
+        state     text        NOT NULL DEFAULT 'here' CHECK (state IN ('here', 'away', 'hidden')),
+        until     timestamptz,
+        reason    text,
+        week      jsonb,
+        reach     text[]      NOT NULL DEFAULT '{}',
+        parts     jsonb       NOT NULL DEFAULT '{}',
+        at        timestamptz NOT NULL
+      );
+      CREATE INDEX profile_modes_ends ON profile_modes (until) WHERE state <> 'here' AND until IS NOT NULL;
+      -- Who could watch a video before its maker's profile was made private or hidden, so it comes back as it was.
+      CREATE TABLE mode_videos (
+        video_id text PRIMARY KEY REFERENCES video_posts (id) ON DELETE CASCADE,
+        was      text NOT NULL
+      );
+      -- Asks to keep up with a private profile. A no stays here quietly for a while and is never told.
+      CREATE TABLE keep_asks (
+        asker_id  text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        person_id text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        at        timestamptz NOT NULL,
+        no_at     timestamptz,
+        PRIMARY KEY (asker_id, person_id)
+      );
+      CREATE INDEX keep_asks_person ON keep_asks (person_id, at) WHERE no_at IS NULL;
+      -- One message to someone who keeps up with you. Both can write and call once it is answered.
+      CREATE TABLE first_messages (
+        from_id     text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        to_id       text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        at          timestamptz NOT NULL,
+        answered_at timestamptz,
+        no_at       timestamptz,
+        PRIMARY KEY (from_id, to_id)
+      );
+      CREATE INDEX first_messages_to ON first_messages (to_id);
+    `,
+  },
 ];

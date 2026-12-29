@@ -1,4 +1,5 @@
-import { need, needChoice, needOnline } from '../needs';
+import { PrivateNote } from '../components/PrivateNote';
+import { PersonDoor } from '../components/PersonDoor';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { DropsSide } from '../components/Drops';
 import { PaidLabel } from '../components/PaidLabel';
@@ -92,6 +93,7 @@ import { openYarns } from '../yarns';
 import { watchPub } from '../calls/pub';
 import { yarnRingColors, type YarnRingState } from '@yuhshi/ui';
 import { YARNS_NOW, yarnPeople } from '../home';
+import { need, needChoice, needOnline } from '../needs';
 
 /**
  * YuhGlints and YuhYarns in Discover (Master Blueprint L28; registers/video.v1.json). Videos come in sets. Since
@@ -1794,7 +1796,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
               <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: parts.videoZones.sidewaysWordsMin, minWidth: 0, gap: space.xxs }} testID="video-sideways-who">
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xxs }} testID="video-who">
                   {item.country ? <Flag code={item.country} size={20} ring={cinema.ink} /> : null}
-                  <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
+                  <PersonDoor person={item.creator} name={item.country ? `${who}, ${w.country(item.country)}` : who} style={{ flexShrink: 1 }} testID="video-who-door"><Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text></PersonDoor>
                   {item.creator && !mineVideo ? <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} /> : null}
                 </View>
                 {item.duet ? <DuetWith first={item.duet} /> : null}
@@ -1827,7 +1829,7 @@ function Watch({ item, at, total, nav, active, onNext, onPrevious, onMoreFrom, o
                 {/* Approved YuhGlint layout: a small flag, the name and a small Keep up beside it; the caption under. */}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs, rowGap: space.xxs }} testID="video-who">
                   {item.country ? <Flag code={item.country} size={20} ring={cinema.ink} /> : null}
-                  <Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text>
+                  <PersonDoor person={item.creator} name={item.country ? `${who}, ${w.country(item.country)}` : who} style={{ flexShrink: 1 }} testID="video-who-door"><Text variant="body.secondary" color={cinema.ink} style={[{ fontWeight: '700', flexShrink: 1 }, vshadow.text]} accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who} testID="video-name">{who}</Text></PersonDoor>
                   {item.creator && !mineVideo ? (
                     // A small glass Keep up pill beside the name (approved YuhGlint layout); the same part as in calls.
                     <KeepUpPill userId={item.creator.userId} name={who} value={keeping} onChange={setKeeping} />
@@ -2486,9 +2488,9 @@ function WatchPageBelow({ item, who, mine, keeping, onKeeping, reaction, inList,
       {item.creator ? (
         <View style={{ paddingHorizontal: edge, flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="watch-page-who">
           <View accessible accessibilityLabel={item.country ? `${who}, ${w.country(item.country)}` : who}>
-            <Avatar name={who} size={36} hue={threadHue(item.creator.userId)} />
+            <PersonDoor person={item.creator} name={who}><Avatar name={who} size={36} hue={threadHue(item.creator.userId)} /></PersonDoor>
           </View>
-          <Text variant="body.secondary" style={{ fontWeight: '600', flex: 1, minWidth: 0 }} aria-hidden testID="watch-page-who-name">{who}</Text>
+          <PersonDoor person={item.creator} name={who} inside style={{ flex: 1, minWidth: 0 }}><Text variant="body.secondary" style={{ fontWeight: '600' }} aria-hidden testID="watch-page-who-name">{who}</Text></PersonDoor>
           {!mine ? <View style={{ flexShrink: 0 }}><KeepUpButton userId={item.creator.userId} name={who} value={keeping} onChange={onKeeping} /></View> : null}
         </View>
       ) : null}
@@ -2673,7 +2675,7 @@ function PageCard({ it, onPress, onLater, onMore }: { it: Item; onPress: () => v
       </Pressable>
       <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}>
         {/* Little room (small phones, zoom, very large text): the words keep the width; the name is in the line. */}
-        {compact ? null : <Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} />}
+        {compact ? null : <PersonDoor person={it.creator} inside><Avatar name={who} size={36} hue={threadHue(it.creator?.userId)} /></PersonDoor>}
         <Pressable accessible={false} onPress={onPress} style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
           <Text variant="body.primary" style={{ fontWeight: '600' }}>{title}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
@@ -3670,6 +3672,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
                   testID="post-visibility"
                   options={(['everyone', 'connected', 'only-me'] as const).map((v) => ({ value: v, label: w.t(`video.visibility.${v}` as WordKey), hint: w.t(`video.visibility.${v}Hint` as WordKey) }))}
                 />
+                <PrivateNote everyone={visibility === 'everyone'} />
                 {visibility && visibility !== 'only-me' ? <ExceptButton chosen={except} onChange={setExcept} testID="post-except" /> : null}
             </View>
           </AppSheet>
@@ -3988,6 +3991,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
       >
         {v.status !== 'requires-attention' ? <Text variant={control.label}>{w.t('video.whoSees')}</Text> : null}
         {v.status !== 'requires-attention' ? (
+          <>
           <Choice<'everyone' | 'connected' | 'only-me'> order={{ fixed: 'scale' }}
             label={w.t('video.whoSees')}
             flush
@@ -3999,6 +4003,8 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
             testID={`mine-visibility-${v.id}`}
             options={(['everyone', 'connected', 'only-me'] as const).map((x) => ({ value: x, label: w.t(`video.visibility.${x}` as WordKey) }))}
           />
+          <PrivateNote everyone={visibility === 'everyone'} />
+          </>
         ) : null}
         {live && !v.card ? <Row icon="edit" title={w.t('edits.editVideoWordsAction')} detail={w.t('edits.editVideoWordsDetail')} onPress={() => switchTo('words')} testID={`mine-edit-words-${v.id}`} /> : null}
         {live && !v.card ? <Row icon="captions" title={v.captions ? w.tn('captions.linesButton', captionCount(v.captions)) : w.t('captions.write')} onPress={() => switchTo('captions')} testID={`mine-captions-${v.id}`} /> : null}

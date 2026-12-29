@@ -2,7 +2,6 @@
  * Signing out never throws work away silently (L15): the person sees what has not been sent and chooses
  * to send it first, keep it locked (sealed with their key) for their next sign-in, or discard it.
  */
-import { need, needChoice } from '../needs';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -11,6 +10,7 @@ import { Banner, Button, Choice, Text, Waiting } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { Padded, Page, Section } from '../components/Chrome';
 import type { Navigate } from './Shell';
+import { need } from '../needs';
 
 export function SignOut({ nav }: { nav: Navigate }) {
   const { w, session, snap } = useApp();

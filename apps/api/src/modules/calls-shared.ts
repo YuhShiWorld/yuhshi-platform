@@ -1,3 +1,4 @@
+import { answeredWith } from '../profile-mode';
 import type { Db } from '@yuhshi/db';
 import { calls as CALLS } from '@yuhshi/registers/calls';
 import type { AppContext } from '../server';
@@ -17,7 +18,17 @@ export async function mutualsOf(db: Db, userId: string): Promise<string[]> {
      ORDER BY at DESC LIMIT 500`,
     [userId],
   );
-  return r.map((x) => x.id);
+  // Hidden for a while: nobody finds them, here either (profile-mode.ts).
+  const hidden = new Set((await db.query<{ user_id: string }>("SELECT user_id FROM profile_modes WHERE state = 'hidden' AND user_id = ANY($1)", [r.map((x) => x.id)])).map((x) => x.user_id));
+  return r.map((x) => x.id).filter((id) => !hidden.has(id));
+}
+/** Who someone can write to and ring: people who keep up both ways, and those whose first message was answered. */
+export async function talkTo(db: Db, userId: string): Promise<string[]> {
+  const both = await mutualsOf(db, userId);
+  const more = (await answeredWith(db, userId)).filter((id) => !both.includes(id));
+  if (!more.length) return both;
+  const hidden = new Set((await db.query<{ user_id: string }>("SELECT user_id FROM profile_modes WHERE state = 'hidden' AND user_id = ANY($1)", [more])).map((x) => x.user_id));
+  return [...both, ...more.filter((id) => !hidden.has(id))];
 }
 
 /** Invitations nobody answered within ringSeconds stop ringing ("didn't answer"). */

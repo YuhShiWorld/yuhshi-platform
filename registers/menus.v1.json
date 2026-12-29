@@ -997,6 +997,30 @@
    "id": "ad-cut",
    "where": "app: components/AdMore.tsx",
    "reason": "scale"
+  },
+  {
+   "id": "profile-who",
+   "where": "app: screens/ProfileModes.tsx",
+   "reason": "scale",
+   "note": "From everyone to only those who are let in (profile modes, 2026-12-29)"
+  },
+  {
+   "id": "profile-state",
+   "where": "app: screens/ProfileModes.tsx",
+   "reason": "scale",
+   "note": "From available to hidden"
+  },
+  {
+   "id": "profile-length",
+   "where": "app: screens/ProfileModes.tsx",
+   "reason": "scale",
+   "note": "From one hour to a day of one's own"
+  },
+  {
+   "id": "profile-parts",
+   "where": "app: screens/ProfileModes.tsx",
+   "reason": "scale",
+   "note": "From everyone to only me"
   }
  ],
  "notMenus": [

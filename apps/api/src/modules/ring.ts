@@ -1,3 +1,4 @@
+import { awayNow } from '../profile-mode';
 import type { Db } from '@yuhshi/db';
 import { words } from '@yuhshi/i18n';
 import type { KeepUpSetting } from '@yuhshi/registers/keepup';
@@ -47,6 +48,7 @@ export async function sendRings(ctx: AppContext): Promise<{ rang: number; stoppe
         const prefs = pushPrefs(u.push_prefs);
         const quiet = isQuiet(prefs, clockIn(u.push_zone, now));
         const own = (await db.query<{ setting: KeepUpSetting }>("SELECT setting FROM keep_up_settings WHERE user_id = $1 AND target_kind = 'person' AND target_id = $2", [r.user_id, r.caller]))[0]?.setting;
+        if (await awayNow(db, r.user_id, r.caller, now)) continue;
         if (!mayRing({ quiet, calls: prefs.callsQuiet, chosen: own?.liveThroughQuiet === true })) continue;
         const name = nameOf(who.get(r.caller));
         await db.query('UPDATE call_rings SET sent = true WHERE call_id = $1 AND user_id = $2', [r.call_id, r.user_id]);

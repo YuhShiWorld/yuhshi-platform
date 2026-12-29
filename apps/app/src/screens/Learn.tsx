@@ -3,7 +3,7 @@
  * teach; one page per YuhLesson with its YuhSteps, chapters, questions and ratings; one page per YuhShi Course. No streaks
  * and no public counts: only stars, from people who finished, once five have rated.
  */
-import { need, needChoice } from '../needs';
+import { PersonDoor } from '../components/PersonDoor';
 import { BringButton } from '../components/BringHost';
 import { CouldntLoad } from '../components/CouldntLoad';
 import { ThingAlertsButton } from '../components/ThingAlerts';
@@ -39,6 +39,7 @@ import { creatorShares } from '@yuhshi/contracts';
 import { buy } from '../pay';
 import { isolate } from '../text-breaks';
 import type { Navigate } from './Shell';
+import { need } from '../needs';
 
 /** YuhLessons can be posted once the video register opens the format (registers/video.v1.json posting.formatsOpen). */
 const canPost = () => (VIDEO as unknown as { posting: { formatsOpen: string[] } }).posting.formatsOpen.includes('lessons');
@@ -281,7 +282,7 @@ export function LessonPage({ nav }: { nav: Navigate }) {
           {note ? <Banner tone="success" icon="check" message={note} {...(own ? {} : { action: { label: w.t('learn.rate'), onPress: () => setSheet('ratings') } })} testID="lesson-note" /> : null}
           {l.status ? <Banner tone="info" icon="pending" message={w.t(l.status === 'removed' ? 'learn.removedLine' : 'learn.checkingLine')} testID="lesson-status" /> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm }}>
-            <Avatar name={who} size={parts.thread.avatar} hue={threadHue(l.teacher?.userId)} />
+            <PersonDoor person={l.teacher}><Avatar name={who} size={parts.thread.avatar} hue={threadHue(l.teacher?.userId)} /></PersonDoor>
             <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: space.giant * 2 }}>
               <Text variant="body.primary" style={{ fontWeight: '600' }} testID="lesson-teacher">{who}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -513,7 +514,7 @@ function RatingSheet({ kind, id, onClose, onChange }: { kind: 'lesson' | 'course
           </View>
         ) : data ? <Text variant="body.secondary" tone="secondary" testID="ratings-finish-first">{w.t('learn.finishFirst')}</Text> : null}
         {data?.reviews.map((r) => (
-          <ThreadItem key={r.userId} avatar={<Avatar name={r.name ?? r.username ?? ''} size={parts.thread.avatar} hue={threadHue(r.userId)} />} meta={<Text variant="meta.footnote" tone="secondary" accessibilityLabel={`${r.username ? `@${r.username}` : (r.name ?? '')}. ${w.t('learn.starsSaid', { n: w.number(r.stars) })}`}>{facts([r.username ? `@${r.username}` : (r.name ?? w.t('video.someone')), `★ ${w.number(r.stars)}`, w.ago(r.editedAt ?? r.at).short, r.editedAt ? w.t('learn.edited') : null])}</Text>} testID={`review-${r.userId}`}>
+          <ThreadItem key={r.userId} avatar={<PersonDoor person={r} name={r.name ?? r.username ?? ''}><Avatar name={r.name ?? r.username ?? ''} size={parts.thread.avatar} hue={threadHue(r.userId)} /></PersonDoor>} meta={<Text variant="meta.footnote" tone="secondary" accessibilityLabel={`${r.username ? `@${r.username}` : (r.name ?? '')}. ${w.t('learn.starsSaid', { n: w.number(r.stars) })}`}>{facts([r.username ? `@${r.username}` : (r.name ?? w.t('video.someone')), `★ ${w.number(r.stars)}`, w.ago(r.editedAt ?? r.at).short, r.editedAt ? w.t('learn.edited') : null])}</Text>} testID={`review-${r.userId}`}>
             <Text variant="body.primary" {...AUTO}>{r.words}</Text>
           </ThreadItem>
         ))}

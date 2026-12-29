@@ -3,7 +3,6 @@
  * why, never brings it up again by itself, and the other one is never told. The same row stands in a chat, in Keep up
  * settings and, for everyone at once, in Settings › Safety.
  */
-import { needWords } from '../needs';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { space } from '@yuhshi/tokens';
@@ -11,6 +10,7 @@ import { Button, HandleField, handleText, Row, Text } from '@yuhshi/ui';
 import { useApp } from '../context';
 import { useOnce } from '../use-once';
 import { AppSheet } from './AppSheet';
+import { needWords } from '../needs';
 
 type Person = { userId: string; displayName: string | null; username: string | null };
 

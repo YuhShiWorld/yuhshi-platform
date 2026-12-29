@@ -3,7 +3,6 @@
  * with what changed in new versions; what you saved; and your orders. An order's page shows its number and steps, Received,
  * and Report a problem while its review time runs; the seller's side answers there too.
  */
-import { needWords } from '../needs';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey, Words } from '@yuhshi/i18n';
@@ -27,6 +26,7 @@ import { breakable } from '../text-breaks';
 import { openPlace } from '../campaign';
 import { openWork } from '../work';
 import type { Navigate } from './Shell';
+import { needWords } from '../needs';
 
 type Tab = 'items' | 'saved' | 'orders';
 let keptTab: Tab = 'items';
