@@ -2,6 +2,7 @@
  * Calls to the YuhShi API. The web sends the sign-in cookie (same origin) with "Yuhshi-Request: 1";
  * phones send their session as a Bearer token. Every failure becomes plain words, never a code.
  */
+import { saidLimited } from './account-status';
 import { saidClosed } from './maintenance';
 
 export type ApiResult<T> =
@@ -62,6 +63,8 @@ export function createApi(opts: { base: string; fetch: typeof fetch; token: () =
     const message = typeof data.message === 'string' ? data.message : null;
     const code = typeof data.code === 'string' ? data.code : undefined;
     const field = typeof data.field === 'string' ? data.field : undefined;
+    // Off for this person after a violation: one window says until when and why (registers/violations.v1.json).
+    if (field?.startsWith('limited:')) saidLimited(field);
     const kind = res.status === 401 ? 'signed-out' : res.status >= 500 || res.status === 0 ? 'server' : 'refused';
     return { ok: false, status: res.status, kind, message, ...(code ? { code } : {}), ...(field ? { field } : {}) };
   }

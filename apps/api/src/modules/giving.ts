@@ -119,7 +119,7 @@ export function givingModule(ctx: AppContext) {
         if (b.receiving) {
           const user = (await ctx.db.query<{ age_checked_at: string | null }>('SELECT age_checked_at FROM users WHERE id = $1', [userId]))[0];
           if (!user?.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Finish the age check before turning on gifts.');
-          if (await activeLimit(ctx.db, userId, now)) return fail(reply, 'forbidden', 'Gifts are paused on your account for now. See Decisions about you in Safety.');
+          if (await activeLimit(ctx.db, userId, now, 'gifts')) return fail(reply, 'forbidden', 'Gifts are paused on your account for now. See Account status in Safety.');
           // Receiving gifts is money: it needs a confirmed email and phone number (owner, 2026-12-03).
           if (!(await requireBothContacts(ctx.db, userId, reply))) return reply;
           // Turning gifts on is money: "Confirm it's you" first. Turning them off never waits (owner, 2026-12-03).

@@ -41,7 +41,7 @@ async function may(ctx: AppContext, db: Db, giver: Member, to: Member, usd: numb
   return decideGive({
     place: 'post', giverId: giver.id, recipientId: to.id, valueUsd: usd, now, giverAgeChecked: !!giver.age, recipientAgeChecked: !!to.age,
     blockedEitherWay: (await db.query('SELECT 1 FROM blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [giver.id, to.id])).length > 0,
-    recipientReceiving: theirs.receiving, recipientCountryReceive: ctx.givingOpen(to.country, 'receive'), giverRestricted: !!(await activeLimit(db, giver.id, now)), recipientRestricted: !!(await activeLimit(db, to.id, now)),
+    recipientReceiving: theirs.receiving, recipientCountryReceive: ctx.givingOpen(to.country, 'receive'), giverRestricted: !!(await activeLimit(db, giver.id, now, 'gifts')), recipientRestricted: !!(await activeLimit(db, to.id, now)),
     giverPausedUntil: mine.pausedUntil ? new Date(mine.pausedUntil) : null, giverAccountCreatedAt: new Date(giver.created_at),
     givenToRecipientLastDayUsd: await worth('giver_id = $1 AND recipient_id = $2 AND created_at >= $3', [giver.id, to.id, since(1)]),
     recipientGiftsBefore: Number((await db.query<{ n: number | string }>("SELECT count(*) AS n FROM gifts_given WHERE recipient_id = $1 AND paid_with = 'money' AND status <> 'returned'", [to.id]))[0]!.n),
@@ -52,7 +52,7 @@ async function may(ctx: AppContext, db: Db, giver: Member, to: Member, usd: numb
 const WORDS: Partial<Record<GiveRefusal, string>> = {
   'age-check-giver': 'Finish the age check before giving YuhGifts.',
   'giver-paused': 'You paused your gifts. They come back when your pause ends.',
-  'giver-restricted': 'Gifts are paused on your account for now. See Decisions about you in Safety.',
+  'giver-restricted': 'Gifts are paused on your account for now. See Account status in Safety.',
   'new-account-limit': 'New accounts can give up to $50 to one person a day.',
 };
 export async function whyNotGive(ctx: AppContext, db: Db, giverId: string, toId: string, usd = 0): Promise<string | null> {

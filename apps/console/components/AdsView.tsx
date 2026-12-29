@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState } from 'react';
+import { violations } from '@yuhshi/registers/violations';
 import { safety } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { breakable } from './CasesView';
@@ -205,11 +206,14 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
   const several = !running && (i.together ?? 0) > 1 ? i.together! : 0;
   const [all, setAll] = useState(true);
   const both = several > 0 && all;
+  // Misleading ads, scams, banned things and someone else's brand can count; what only has to be put right never does.
+  const [counts, setCounts] = useState(false);
+  const canCount = Boolean((violations.adRules as Record<string, string | null>)[reason]);
   const act = async (did: 'approve' | 'decline') => {
     if (did === 'decline' && !reason) return setProblem('Choose the reason. The business reads it.');
     setBusy(true);
     setProblem('');
-    const r = await call<Loaded>('POST', `/internal/v1/ads/${encodeURIComponent(i.id)}`, { did, ...(did === 'decline' ? { reason, note: note.trim() } : {}), ...(both ? { together: true } : {}) });
+    const r = await call<Loaded>('POST', `/internal/v1/ads/${encodeURIComponent(i.id)}`, { did, ...(did === 'decline' ? { reason, note: note.trim(), ...(canCount && counts ? { counts: true } : {}) } : {}), ...(both ? { together: true } : {}) });
     setBusy(false);
     if (!r.ok) return setProblem(r.message);
     onChange(r);
@@ -311,6 +315,15 @@ function AdCard({ item: i, reasons, onChange, announce }: { item: Item; reasons:
                 <label htmlFor={`${uid}-n`}>What to change (the business reads this)</label>
                 <textarea id={`${uid}-n`} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
+              {canCount ? (
+                <label className="check">
+                  <input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} />
+                  <span>
+                    It breaks the rules: count it as a violation for the business
+                    <span className="muted small block">The first is a warning. After that its ads are off for longer each time. Leave this empty for an honest mistake.</span>
+                  </span>
+                </label>
+              ) : null}
             </>
           ) : null}
           {several ? (

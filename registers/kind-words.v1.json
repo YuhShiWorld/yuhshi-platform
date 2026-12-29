@@ -42,8 +42,8 @@
   "rule": "Nobody loses help over words. The person is warned; from the second hurtful message to a helper, the helper may end the live chat, and the conversation stays open and is answered in writing. Live help for it is back after 24 hours. Never when someone may be in danger: danger comes first, whatever the words. A helper's own answer with hurtful words can't be sent."
  },
  "people": {
-  "steps": ["reminder", "warning", "limit", "suspension", "removal"],
-  "fadeMonths": 12,
-  "rule": "After a report a person at YuhShi decides, one step at a time, and says which rule. A threat can start at any step. Every decision can be appealed within 30 days, to someone else."
+  "register": "violations.v1.json",
+  "lines": ["first", "then", "more", "last"],
+  "rule": "After a report a person at YuhShi decides and says which rule. What follows comes from the count in registers/violations.v1.json, the same for everyone. Every decision can be appealed within 30 days, to someone else."
  }
 }

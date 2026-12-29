@@ -12,7 +12,9 @@ import { safety } from '@yuhshi/registers';
 import { adSpots } from '@yuhshi/registers/ads';
 import { kin as K } from '@yuhshi/registers/kin';
 import { hurtful } from '../kind-words';
-import { KindAsk } from './KindWords';
+import { KindAsk, PublicWords, type WordsCover } from './KindWords';
+import { OffBar } from './Violation';
+import { useOff } from '../account-status';
 import type { KindFlag } from '@yuhshi/registers/kind-words';
 import { parts, space } from '@yuhshi/tokens';
 import { Avatar, Button, Check, Choice, Composer, handleText, IconButton, ReadMore, RemovedAvatar, Skeleton, Text, ThreadItem, ThreadLine, ThreadToggle, threadHue, useInputKind, useSpacing, useTheme, type ComposerHandle } from '@yuhshi/ui';
@@ -32,8 +34,8 @@ import { useShopWords, type ShopWords } from './ShopWords';
 import { needChoice } from '../needs';
 
 type Person = { userId: string; username: string | null; displayName: string | null; country: string | null };
-export type KinPost = { id: string; author: Person | null; body: string; at: string; yours: boolean; removed?: boolean; replies?: number };
-type KinReply = { id: string; author: Person; replyTo: Person | null; body: string; at: string; yours: boolean };
+export type KinPost = { id: string; author: Person | null; body: string; at: string; yours: boolean; removed?: boolean; replies?: number; kindWords?: WordsCover };
+type KinReply = { id: string; author: Person; replyTo: Person | null; body: string; at: string; yours: boolean; kindWords?: WordsCover };
 type News = { id: string; body: string; at: string };
 type Answers = { replies: KinReply[]; more: boolean };
 type Item = { post: string; reply?: string; yours: boolean; author: Person };
@@ -220,7 +222,7 @@ function PostThread({ t, p, joined, said, onPerson }: { t: KinTalkState; p: KinP
   const mine = said.has([p.id]) || !under.has([p.id]) ? said : under;
   return (
     <View testID={`kin-thread-${p.id}`}>
-      <One {...both} said={mine} id={p.id} author={p.author} body={p.body} at={p.at} yours={p.yours} removed={p.removed} lineBelow={count ? hue : null} onReply={p.author ? () => t.reply(p.id, null, p.author!) : undefined} onMore={p.author ? () => t.setItem({ post: p.id, yours: p.yours, author: p.author! }) : undefined} testID={`kin-post-${p.id}`} />
+      <One {...both} said={mine} cover={p.kindWords} id={p.id} author={p.author} body={p.body} at={p.at} yours={p.yours} removed={p.removed} lineBelow={count ? hue : null} onReply={p.author ? () => t.reply(p.id, null, p.author!) : undefined} onMore={p.author ? () => t.setItem({ post: p.id, yours: p.yours, author: p.author! }) : undefined} testID={`kin-post-${p.id}`} />
       {count ? <ThreadToggle label={open ? w.t('replies.hide') : w.tn('replies.count', count)} accessibilityLabel={open ? w.t('replies.hide') : w.tn('replies.view', count)} open={open} color={hue} continues={open && !!has?.replies.length} onPress={() => t.toggle(p.id)} testID={`kin-toggle-${p.id}`} /> : null}
       {open && !has && count ? (
         got === 'failed' ? <Button size="sm" variant="ghost" label={w.t('age.tryAgain')} accessibilityLabel={w.t('kinTalk.noReplies')} onPress={() => void t.read(p.id)} testID={`kin-replies-again-${p.id}`} /> : <Skeleton shape="list" rows={1} />
@@ -235,7 +237,7 @@ function PostThread({ t, p, joined, said, onPerson }: { t: KinTalkState; p: KinP
             </ThreadLine>
           ) : null}
           {has.replies.map((r, i) => (
-            <One key={r.id} {...both} said={under} reply id={r.id} author={r.author} replyTo={r.replyTo} body={r.body} at={r.at} yours={r.yours} elbow={threadHue(r.author.userId)} spark={!!seen.current && !seen.current.has(r.id)} lineBelow={i < has.replies.length - 1 ? hue : null} onReply={() => t.reply(p.id, r.id, r.author)} onMore={() => t.setItem({ post: p.id, reply: r.id, yours: r.yours, author: r.author })} testID={`kin-reply-${r.id}`} />
+            <One key={r.id} {...both} said={under} reply cover={r.kindWords} id={r.id} author={r.author} replyTo={r.replyTo} body={r.body} at={r.at} yours={r.yours} elbow={threadHue(r.author.userId)} spark={!!seen.current && !seen.current.has(r.id)} lineBelow={i < has.replies.length - 1 ? hue : null} onReply={() => t.reply(p.id, r.id, r.author)} onMore={() => t.setItem({ post: p.id, reply: r.id, yours: r.yours, author: r.author })} testID={`kin-reply-${r.id}`} />
           ))}
           {under.sheet((id) => (id === p.id ? p.body : (has.replies.find((r) => r.id === id)?.body ?? '')))}
         </>
@@ -244,7 +246,7 @@ function PostThread({ t, p, joined, said, onPerson }: { t: KinTalkState; p: KinP
   );
 }
 
-function One({ joined, said, links, onPerson, id, author, replyTo, body, at, yours, removed = false, reply = false, lineBelow, elbow, spark, onReply, onMore, testID }: { t: KinTalkState; joined: boolean; said: ShopWords; links: Record<string, string>; onPerson: (username: string) => void; id: string; author: Person | null; replyTo?: Person | null; body: string; at: string; yours: boolean; removed?: boolean; reply?: boolean; lineBelow?: string | null; elbow?: string | null; spark?: boolean; onReply?: () => void; onMore?: () => void; testID: string }) {
+function One({ cover, joined, said, links, onPerson, id, author, replyTo, body, at, yours, removed = false, reply = false, lineBelow, elbow, spark, onReply, onMore, testID }: { cover?: WordsCover | undefined; t: KinTalkState; joined: boolean; said: ShopWords; links: Record<string, string>; onPerson: (username: string) => void; id: string; author: Person | null; replyTo?: Person | null; body: string; at: string; yours: boolean; removed?: boolean; reply?: boolean; lineBelow?: string | null; elbow?: string | null; spark?: boolean; onReply?: () => void; onMore?: () => void; testID: string }) {
   const { w } = useApp();
   const { colors } = useTheme();
   if (removed || !author) return <ThreadItem reply={reply} elbow={elbow} lineBelow={lineBelow} avatar={<RemovedAvatar reply={reply} />} meta={<Text variant="body.secondary" tone="secondary">{w.t('kinTalk.removed')}</Text>} testID={testID} />;
@@ -275,9 +277,11 @@ function One({ joined, said, links, onPerson, id, author, replyTo, body, at, you
       }
     >
       {replyTo ? <Text variant="meta.footnote" tone="secondary">{w.t('replies.replyingTo', { name: nameOf(w, replyTo) })}</Text> : null}
+      <PublicWords cover={cover} words={body} mine={yours} onReport={onMore} testID={`kin-covered-${id}`}>
       <ReadMore moreLabel={w.t('comments.readMore')} lessLabel={w.t('comments.showLess')} testID={`kin-read-more-${id}`} render={(lines, measuring) => <MentionText plain={measuring} card={false} text={showing} links={links} lines={lines} testID={measuring ? undefined : `kin-words-${id}`} />} />
       <LinkPreviewFor words={body} testID={`kin-post-link-${id}`} />
       {said.line(id)}
+      </PublicWords>
     </ThreadItem>
   );
 }
@@ -317,6 +321,7 @@ export function KinBar({ t }: { t: KinTalkState }) {
   const [emoji, setEmoji] = useState(false);
   const [ask, setAsk] = useState<KindFlag | null>(null);
   const touch = !useInputKind().buttons;
+  const off = useOff('groups');
   useWritingBar();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const to = t.replying;
@@ -333,6 +338,7 @@ export function KinBar({ t }: { t: KinTalkState }) {
     setAsk(null);
     setNote(await t.send());
   };
+  if (off) return <OffBar feature="groups" testID="kin-off" />;
   return (
     <Composer
       ref={t.bar}

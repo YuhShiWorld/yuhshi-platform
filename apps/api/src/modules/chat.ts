@@ -111,7 +111,7 @@ export function chatModule(ctx: AppContext) {
       };
       if (!u?.real_name || !u.display_name) return stop('forbidden', 'Add your real name and the name people will see. Your real name stays private.');
       if (!u.age_checked_at) return stop('forbidden', 'Finish the age check to meet and message people. It takes a minute.');
-      const limit = await activeLimit(ctx.db, p.me, ctx.now());
+      const limit = await activeLimit(ctx.db, p.me, ctx.now(), 'messages');
       if (limit) return stop('forbidden', `You can't do this ${limit.until ? `until ${limit.until.slice(0, 10)}` : 'now'}. Safety in Settings shows why and how to appeal.`);
       const how = await writing(ctx.db, p.me, p.other);
       if (how === 'waiting') return stop('forbidden', 'Your message is with them. You can write more once they answer.');

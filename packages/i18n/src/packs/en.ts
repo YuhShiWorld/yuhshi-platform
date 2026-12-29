@@ -404,7 +404,7 @@ export const en = {
   'safety.reportHint': "By their username. They're hidden from you at once.",
   'safety.blocked': "Blocked people",
   'safety.myReports': "Your reports",
-  'safety.decisions': "Decisions about you",
+  'safety.decisions': "Account status",
   'safety.who': "Who are you reporting?",
   'safety.why': "What's happening?",
   'safety.note': "Anything else we should know? (optional)",

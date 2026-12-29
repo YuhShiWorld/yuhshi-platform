@@ -85,7 +85,7 @@ export async function sweepGroups(ctx: AppContext): Promise<{ made: number; remo
   await ctx.db.query('DELETE FROM group_waits WHERE since < $1', [new Date(now.getTime() - G.waiting.hours * HOUR).toISOString()]);
   const rows = await ctx.db.query<{ user_id: string; since: string | Date; country: string }>('SELECT w.user_id, w.since, u.country FROM group_waits w JOIN users u ON u.id = w.user_id WHERE u.age_checked_at IS NOT NULL AND u.frozen_at IS NULL AND u.country IS NOT NULL ORDER BY w.since, w.user_id LIMIT 500');
   const waiting = [];
-  for (const w of rows) if (!(await activeLimit(ctx.db, w.user_id, now))) waiting.push({ id: w.user_id, country: w.country, since: new Date(w.since).getTime() });
+  for (const w of rows) if (!(await activeLimit(ctx.db, w.user_id, now, 'meet'))) waiting.push({ id: w.user_id, country: w.country, since: new Date(w.since).getTime() });
   const ids = waiting.map((w) => w.id);
   const no = new Set<string>();
   const both = (a: string, b: string) => {
@@ -205,7 +205,7 @@ export function groupsModule(ctx: AppContext) {
       if (!u?.age_checked_at) return fail(reply, 'ageCheckNeeded', 'Check your age once, then you can join a group.');
       if (!u.display_name) return fail(reply, 'namesNeeded', 'Add the name people will see first.');
       if (!u.country) return fail(reply, 'conflict', 'Choose the country you live in first.');
-      if (await activeLimit(db, userId, now)) return fail(reply, 'forbidden', 'You can’t join groups while your account has a limit.');
+      if (await activeLimit(db, userId, now, 'meet')) return fail(reply, 'forbidden', 'You can’t join groups while your account has a limit.');
       const open = await db.query("SELECT 1 FROM group_rounds r JOIN group_people m ON m.group_id = r.id WHERE m.user_id = $1 AND m.left_at IS NULL AND r.status IN ('clues', 'guesses')", [userId]);
       if (open.length >= G.openMost) return fail(reply, 'conflict', 'Finish or leave the group you are in first.');
       await db.query('INSERT INTO group_waits (user_id, since) VALUES ($1, $2) ON CONFLICT DO NOTHING', [userId, now.toISOString()]);

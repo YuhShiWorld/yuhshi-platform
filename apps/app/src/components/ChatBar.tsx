@@ -14,6 +14,8 @@ import { useTellDoing } from '../chat-signs';
 import { lastWritten, type ChatAttachment } from '../chat-store';
 import { flagOf, useKindState, useKindSteps } from '../kind-words';
 import { KindAsk, KindPaused, useKindInSheet } from './KindWords';
+import { OffBar } from './Violation';
+import { useOff } from '../account-status';
 import { linkWhileWriting } from './LinkPreview';
 import { pendingLabel, quickRow } from './Comments';
 import { Picker } from './Picker';
@@ -123,7 +125,9 @@ export function ChatBar({ to, label, hint, words, onWords, attachment, onAttachm
     if (hurts(flag)) kind.sent(flag, lastWritten() ?? `${Date.now()}`);
     else kind.note();
   };
+  const off = useOff('messages');
   const chip = attachment ? pendingLabel(w, attachment) : null;
+  if (off && person) return <OffBar feature="messages" testID={`${testID}-off`} />;
   // Paused: the words stay in the box for later; Report, Block and help are where they always are.
   if (person && kind.until) return <KindPaused until={kind.until} name={name || w.t('kw.them')} kept={!!words.trim()} testID={`${testID}-paused`} />;
   return (

@@ -719,4 +719,45 @@ export const m3Migrations: Array<{ id: string; sql: string }> = [
       ALTER TABLE support_cases ADD COLUMN live_off_until timestamptz;
     `,
   },
+  {
+    // Violations (registers/violations.v1.json; owner, 2026-12-29: "same facebook style"): each decision says which count
+    // it belongs to, its number in it, what is switched off and until when, and what was taken away so an appeal can put
+    // it back. Words the public can read that may hurt wait in public_words for a person.
+    id: 'm3_015_violations',
+    sql: `
+      ALTER TABLE decisions ADD COLUMN track text;
+      ALTER TABLE decisions ADD COLUMN number integer;
+      ALTER TABLE decisions ADD COLUMN limits text[];
+      ALTER TABLE decisions ADD COLUMN more_limits text[];
+      ALTER TABLE decisions ADD COLUMN more_until timestamptz;
+      ALTER TABLE decisions ADD COLUMN what text;
+      ALTER TABLE decisions ADD COLUMN subject_id text;
+      ALTER TABLE decisions ADD COLUMN org_id text;
+      -- Kept only while the decision can be appealed, then emptied.
+      ALTER TABLE decisions ADD COLUMN taken jsonb;
+      ALTER TABLE decisions ADD COLUMN closing text CHECK (closing IN ('asked', 'agreed', 'kept'));
+      ALTER TABLE decisions ADD COLUMN second_by text REFERENCES users (id);
+      ALTER TABLE decisions ADD COLUMN seen_at timestamptz;
+      ALTER TABLE decisions ADD COLUMN learned_at timestamptz;
+      ALTER TABLE decisions ADD COLUMN over_told boolean NOT NULL DEFAULT false;
+      CREATE INDEX decisions_org ON decisions (org_id) WHERE org_id IS NOT NULL;
+      CREATE INDEX decisions_subject ON decisions (subject_id) WHERE subject_id IS NOT NULL;
+      CREATE TABLE public_words (
+        kind       text        NOT NULL,
+        id         text        NOT NULL,
+        user_id    text        NOT NULL REFERENCES users (id),
+        rule       text        NOT NULL,
+        level      integer     NOT NULL,
+        -- may: covered for readers; held: only its writer sees it; clear and breaks: a person has looked.
+        state      text        NOT NULL CHECK (state IN ('may', 'held', 'clear', 'breaks')),
+        words      text        NOT NULL,
+        at         timestamptz NOT NULL,
+        decided_by text        REFERENCES users (id),
+        decided_at timestamptz,
+        PRIMARY KEY (kind, id)
+      );
+      CREATE INDEX public_words_waiting ON public_words (level DESC, at) WHERE decided_at IS NULL;
+      CREATE INDEX public_words_user ON public_words (user_id);
+    `,
+  },
 ];

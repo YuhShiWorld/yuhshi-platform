@@ -855,7 +855,7 @@ class FakeApi:
                 {'id': 'dcs_2', 'outcome': 'limit', 'words': '', 'rule': 'stay-on-yuhshi', 'decidedAt': '2026-11-30T12:00:00.000Z', 'until': '2026-12-07T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_5', 'outcome': 'content-removed', 'words': '', 'rule': 'intellectual-property', 'decidedAt': '2026-11-29T12:00:00.000Z', 'appealUntil': '2099-01-01T00:00:00.000Z'},
                 {'id': 'dcs_4', 'outcome': 'reminder', 'words': '', 'rule': 'no-harassment', 'decidedAt': '2026-11-20T12:00:00.000Z', 'appealUntil': '2026-12-20T12:00:00.000Z', 'appeal': {'status': 'decided', 'outcome': 'upheld'}},
-            ], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
+            ], 'standing': 'paused', 'counts': {}, 'off': [], 'limit': {'outcome': 'limit', 'until': '2026-12-07T12:00:00.000Z'}})
         if path.startswith('/v1/people/') and path.endswith('/picture'):
             spec = {'head': 'human', 'background': 'fusion', 'wings': 'leaf-pair', 'ring': 'orbit', 'sparks': 'many', 'pattern': 'dots'}
             if self.picture == 'initials':
@@ -1982,6 +1982,7 @@ def run():
                     page.get_by_test_id('unblock-usr_01JD3Z8K7Q2M4N5P6R7S8T9V0X').click()
                     page.wait_for_timeout(200)
                 if setup == 'appeal':
+                    page.get_by_test_id('decision-dcs_2').click()
                     page.get_by_test_id('appeal-dcs_2').click()
                     page.wait_for_timeout(200)
                 if setup == 'help':
@@ -3401,6 +3402,7 @@ def run():
                     page.get_by_test_id('jump-query').fill('se' if setup == 'jump' else 'zzzz')
                     page.wait_for_timeout(200)
                 if setup == 'counter':
+                    page.get_by_test_id('decision-dcs_5').click()
                     page.get_by_test_id('counter-dcs_5').click()
                     page.wait_for_timeout(200)
                 if setup == 'age-start':

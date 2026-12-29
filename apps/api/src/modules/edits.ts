@@ -1,3 +1,4 @@
+import { nameProblem } from '../public-words';
 import type { FastifyInstance } from 'fastify';
 import { newId } from '@yuhshi/contracts';
 import { checkDisplayName, personNameMessages } from '@yuhshi/contracts';
@@ -55,6 +56,8 @@ function checkWords(b: Record<string, unknown>): { ok: true; words: Partial<Word
   }
   const all = `${out.title ?? ''}\n${out.description ?? ''}\n${(out.hashtags ?? []).join(' ')}`;
   if (offPlatform(all)) return { ok: false, message: 'Titles, descriptions and hashtags can’t share phone numbers, addresses, other apps or payment details. People meet you on YuhShi.', field: 'description' };
+  const unkind = nameProblem(all);
+  if (unkind) return { ok: false, message: unkind, field: 'description' };
   return { ok: true, words: out };
 }
 

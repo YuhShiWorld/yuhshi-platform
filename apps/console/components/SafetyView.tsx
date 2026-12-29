@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { safety } from '@yuhshi/registers';
 import { call } from '../lib/api';
 import { OUTCOME_LABEL, aboutWords } from '../lib/safety';
+import { bringsWords, countWords, RuleSelect, type Brings } from './RuleCounts';
+import { SafetyWaiting } from './SafetyWords';
 
 export interface QueueItem {
   id: string;
@@ -16,7 +18,9 @@ export interface QueueItem {
   from?: { kind: string; id: string } | null;
   reportedAt: string;
   overdue: boolean;
-  person: { userId: string; displayName: string | null; username: string | null; earlierDecisions: number; nextStep?: string } | null;
+  person: { userId: string; displayName: string | null; username: string | null; earlierDecisions: number; counts?: Partial<Record<string, number>> } | null;
+  /** What the public could read, when it was words. */
+  words?: string | null;
 }
 export interface AppealItem {
   id: string;
@@ -24,11 +28,13 @@ export interface AppealItem {
   appealedAt: string;
   outcome: string;
   rule: string;
-  reason: string;
+  reason: string | null;
+  /** Waiting longer than the 48 hours people are promised. */
+  overdue?: boolean;
   by: 'person' | 'reporter';
 }
 
-const reasonWords = (id: string) => safety.reasons.find((r) => r.id === id)?.words.en ?? id;
+const reasonWords = (id: string | null) => (id ? (safety.reasons.find((r) => r.id === id)?.words.en ?? id) : 'found by YuhShi');
 const outcomeOf = (id: string) => safety.outcomes.find((o) => o.id === id);
 
 const guidelineWords = (id: string) => safety.guidelines.find((g) => g.id === id)?.words.en ?? id;
@@ -74,6 +80,7 @@ export function SafetyView({ view, announce }: { view: 'reports' | 'appeals'; an
             : 'Each appeal goes to a reviewer who did not make the decision. Look again with fresh eyes.'}
         </p>
       </div>
+      {view === 'reports' ? <SafetyWaiting announce={announce} /> : null}
       {error ? (
         <div className="message attention" role="alert">
           <p>{error}</p>
@@ -151,22 +158,39 @@ function ReportedMessage({ id, person }: { id: string; person: string | null }) 
   );
 }
 
+/** What a reviewer can say. What follows from a violation is never theirs to choose (registers/violations.v1.json). */
+const DECISIONS = [
+  { id: 'no-breach', words: 'No rule was broken', hint: 'It stays. The reporter doesn’t see this person any more.', person: false },
+  { id: 'violation', words: 'It breaks a rule', hint: 'It is taken away and counts. What follows comes from the count.', person: true },
+  { id: 'content-removed', words: 'Take it away without counting', hint: 'Something explains it, but it can’t stay.', person: false },
+  { id: 'reminder', words: 'Only remind them of the rule', hint: 'Nothing is taken away and nothing counts.', person: true },
+  { id: 'removal', words: 'Ask to close the account', hint: 'It is paused now. A second person decides.', person: true },
+];
+
 function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string) => void }) {
   const ids = { outcome: useId(), rule: useId() };
   const [outcome, setOutcome] = useState('');
   const [rule, setRule] = useState('');
+  const [brings, setBrings] = useState<Record<string, Brings> | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const choices = safety.outcomes.filter((o) => o.affects !== 'person' || item.person);
+  const choices = DECISIONS.filter((o) => item.person || !o.person);
+  const counted = outcome === 'violation';
+
+  // What each rule would bring this person: asked once the reviewer says that a rule was broken.
+  useEffect(() => {
+    if (!counted || brings) return;
+    void call<{ brings: Record<string, Brings> }>('GET', `/internal/v1/safety/reports/${item.id}/brings`).then((r) => r.ok && setBrings(r.brings));
+  }, [counted, brings, item.id]);
 
   const decide = async () => {
-    if (!outcome || !rule) return setProblem(!outcome ? 'Choose an outcome.' : 'Choose the Community Guidelines rule.');
+    if (!outcome || !rule) return setProblem(!outcome ? 'Choose what you found.' : 'Choose the Community Guidelines rule.');
     setBusy(true);
     setProblem('');
     const r = await call('POST', `/internal/v1/safety/reports/${item.id}/decide`, { outcome, rule });
     setBusy(false);
     if (!r.ok) return setProblem(r.message);
-    onDone(`Decided: ${OUTCOME_LABEL[outcome]}. The reporter${item.person ? ' and the person' : ''} will be told.`);
+    onDone(`Decided: ${choices.find((x) => x.id === outcome)!.words}. The reporter${item.person ? ' and the person' : ''} will be told.`);
   };
 
   return (
@@ -193,36 +217,32 @@ function ReportCard({ item, onDone }: { item: QueueItem; onDone: (words: string)
             <p>{item.note}</p>
           </blockquote>
         ) : null}
+        {item.words ? (
+          <blockquote className="quote">
+            <p className="muted small">What was reported</p>
+            <p dir="auto" className="break">{item.words}</p>
+          </blockquote>
+        ) : null}
         {item.subjectKind === 'message' && item.subjectId ? <ReportedMessage id={item.subjectId} person={item.person?.userId ?? null} /> : null}
       </div>
-      {item.person?.nextStep ? (
-        <p className="muted small" data-testid={`next-step-${item.id}`}>
-          If a rule was broken, the next step is: <strong>{OUTCOME_LABEL[item.person.nextStep]}</strong>. You decide; a threat can start at any step.
-        </p>
-      ) : null}
       <fieldset className="picker">
-        <legend id={ids.outcome}>Outcome</legend>
+        <legend id={ids.outcome}>What you found</legend>
         {choices.map((o) => (
           <label key={o.id} className="check">
             <input type="radio" name={`outcome-${item.id}`} value={o.id} checked={outcome === o.id} onChange={() => setOutcome(o.id)} />
             <span>
-              {OUTCOME_LABEL[o.id]}
-              <span className="muted small block">They read: {(o.forPerson ?? o.forReporter).en}</span>
+              {o.words}
+              <span className="muted small block">{o.hint}</span>
             </span>
           </label>
         ))}
       </fieldset>
-      <div className="field">
-        <label htmlFor={ids.rule}>Community Guidelines rule</label>
-        <select id={ids.rule} value={rule} onChange={(e) => setRule(e.target.value)}>
-          <option value="">Choose a rule</option>
-          {safety.guidelines.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.words.en}
-            </option>
-          ))}
-        </select>
-      </div>
+      <RuleSelect id={ids.rule} value={rule} onChange={setRule} />
+      {counted && rule && brings?.[rule] ? (
+        <p className="message progress" role="status" data-testid={`brings-${item.id}`}>
+          <strong>What follows:</strong> {bringsWords(brings[rule]!)} <span className="muted small">{countWords(brings[rule]!)}. The count decides, the same for everyone.</span>
+        </p>
+      ) : null}
       {problem ? (
         <p className="error" role="alert">
           {problem}
@@ -253,6 +273,7 @@ function AppealCard({ item, onDone }: { item: AppealItem; onDone: (words: string
       <div className="stack-sm">
         <div className="title">
           <span className="name">{OUTCOME_LABEL[item.outcome] ?? outcomeOf(item.outcome)?.id}</span>
+          {item.overdue ? <span className="state attention">Past its time</span> : null}
           <span className="state">{item.by === 'person' ? 'Appealed by the person' : 'Appealed by the reporter'}</span>
         </div>
         <p className="muted small">

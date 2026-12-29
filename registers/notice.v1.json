@@ -208,7 +208,10 @@
    "kinds": [
     "market-harmful",
     "new-sign-in",
-    "account-recovered"
+    "account-recovered",
+    "violation",
+    "appeal-answered",
+    "limit-over"
    ]
   },
   "own": {
@@ -221,6 +224,7 @@
    "kinds": [
     "stamp",
     "comments-waiting",
+    "words-cleared",
     "spotlight",
     "translation-improved",
     "gift-received",
@@ -579,6 +583,14 @@
     "file": "apps/app/src/calls/Incoming.tsx",
     "who": "the person rung",
     "often": "while it rings",
+    "asked": false
+   },
+   "violation": {
+    "shape": "sheet",
+    "order": "waiting",
+    "file": "apps/app/src/components/Violation.tsx",
+    "who": "the person a decision is about",
+    "often": "once for each decision, on one device",
     "asked": false
    },
    "invite": {

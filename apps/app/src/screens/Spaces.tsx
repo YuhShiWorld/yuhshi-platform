@@ -6,6 +6,9 @@
  * Moderation as the person's role allows; a discussion screen; a form to create or change a space. No numbers anywhere,
  * and who belongs is shown only to members. Chat and Rooms come in part 2.
  */
+import { PublicWords, useKindFirst, useOneLine, type WordsCover } from '../components/KindWords';
+import { OffBar } from '../components/Violation';
+import { useOff } from '../account-status';
 import { BeingChanged } from '../components/BeingChanged';
 import { CouldntLoad, useLoaded } from '../components/CouldntLoad';
 import { changes, keepsThing, oneThing } from '../thing-address';
@@ -81,10 +84,12 @@ type Post = {
   at: string;
   hidden: boolean;
   yours: boolean;
+  kindWords?: WordsCover;
 };
 type Discussion = {
   id: string;
   title: string;
+  kindWords?: WordsCover;
   author: Person;
   at: string;
   lastAt: string;
@@ -99,6 +104,7 @@ type Reply = {
   at: string;
   hidden: boolean;
   yours: boolean;
+  kindWords?: WordsCover;
 };
 type LibraryItem = {
   id: string;
@@ -423,6 +429,7 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
   const [note, setNote] = useState<string | null>(null);
   const [emoji, setEmoji] = useState(false);
   const touch = !useInputKind().buttons;
+  const off = useOff('groups');
   useWritingBar();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const send = async () => {
@@ -435,8 +442,11 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
       feedChanged.forEach((f) => f());
     }
   };
+  const kind = useKindFirst(words, () => void send(), 'space-post-kind');
+  if (off) return <OffBar feature="groups" testID="space-off" />;
   return (
     <Composer
+      above={kind.above}
       draftLabel={w.t('composer.draft')}
       foldedLabel={w.t('composer.folded')}
       label={me ? w.t('spaces.postAs', { name: me }) : w.t('spaces.writePost')}
@@ -444,7 +454,7 @@ function PostBar({ sp, onPosted }: { sp: SpaceView; onPosted: () => void }) {
       value={words}
       onChangeText={setWords}
       link={linkWhileWriting(words, 'space-post-link-writing')}
-      onSend={() => void send()}
+      onSend={kind.send}
       sendLabel={w.t('spaces.post')}
       maxLength={S.limits.postMax}
       note={note}
@@ -597,6 +607,8 @@ function ItemActions({
     id: string;
     yours: boolean;
     hidden: boolean;
+    body?: string;
+    kindWords?: WordsCover;
   } | null;
   onClose: () => void;
   onDone: (said: string | null) => void;
@@ -635,6 +647,8 @@ function ItemActions({
   return (
     <AppSheet open title={w.t('spaces.itemTitle')} onClose={onClose} testID="space-item-sheet">
       <View style={{ gap: space.md }}>
+        {/* Covered in the list: read here, by choice. */}
+        {item.kindWords && item.kindWords.state !== 'clear' ? <PublicWords cover={item.kindWords} words={item.body ?? ''} mine={item.yours} testID="space-covered"><Text variant="body.primary" {...AUTO_DIR}>{item.body}</Text></PublicWords> : null}
         {sp.can.moderate ? (
           <Button
             fullWidth
@@ -673,6 +687,7 @@ function ItemActions({
 
 function FeedSection({ sp, say, nav }: Body) {
   const { w } = useApp();
+  const oneLine = useOneLine();
   const { data, problem, reload } = useList<Post[]>(`/v1/spaces/${sp.id}/posts`, (d) => (d.posts as Post[]) ?? []);
   const [item, setItem] = useState<Post | null>(null);
   useEffect(() => {
@@ -696,13 +711,13 @@ function FeedSection({ sp, say, nav }: Body) {
             {/* One marked ad now and then, only where the owner switched ads on (registers/ads.v1.json places.space). */}
             {sp.adsOn && adSpots('space', data.length).includes(k) ? <Padded><AdSlot nav={nav} place="space" space={sp.id} /></Padded> : null}
             <Row
-              title={isolate(x.body)}
+              title={isolate(oneLine(x.body, x.kindWords, x.yours).text)}
               detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
               onPress={() => setItem(x)}
               testID={`space-post-${x.id}`}
             />
-            <RowLink words={x.body} testID={`space-post-link-${x.id}`} />
+            <RowLink words={oneLine(x.body, x.kindWords, x.yours).covered ? '' : x.body} testID={`space-post-link-${x.id}`} />
             </Fragment>
           ))}
         </Section>
@@ -724,13 +739,15 @@ function FeedSection({ sp, say, nav }: Body) {
 }
 
 function DiscussionsSection({ sp, nav, say }: Body) {
-  const { w, session } = useApp();
+  const { w, session, snap } = useApp();
+  const oneLine = useOneLine();
   const { data, problem, reload } = useList<Discussion[]>(`/v1/spaces/${sp.id}/discussions`, (d) => (d.discussions as Discussion[]) ?? []);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ field?: string; message: string } | null>(null);
+  const kind = useKindFirst(`${title}\n${body}`.trim(), () => void start(), 'space-discussion-kind');
   const start = async () => {
     setBusy(true);
     const r = await session.api.post<{ id: string }>(`/v1/spaces/${sp.id}/discussions`, { title, body });
@@ -758,7 +775,7 @@ function DiscussionsSection({ sp, nav, say }: Body) {
             <Row
               key={d.id}
               icon={d.pinned ? 'stamp' : d.locked ? 'lock' : 'exchange'}
-              title={isolate(d.title)}
+              title={isolate(oneLine(d.title, d.kindWords, d.author.userId === snap.me?.userId).text)}
               detail={[nameOf(w, d.author), w.ago(d.lastAt).short, d.pinned ? w.t('spaces.pinnedShort') : null, d.locked ? w.t('spaces.lockedShort') : null, d.hidden ? w.t('spaces.hiddenShort') : null]
                 .filter(Boolean)
                 .join(' · ')}
@@ -792,7 +809,8 @@ function DiscussionsSection({ sp, nav, say }: Body) {
             testID="space-discussion-body"
           />
           {err && !err.field ? <Banner tone="info" icon="offline" message={err.message} testID="space-discussion-problem" /> : null}
-          <Button fullWidth icon="send" label={w.t('spaces.post')} needs={[needWords(w, title, { label: w.t('spaces.field.title'), field: 'space-discussion-title' }, 3), needWords(w, body, { label: w.t('spaces.field.body'), field: 'space-discussion-body' })]} loading={busy} onPress={() => void start()} testID="space-discussion-send" />
+          {kind.above}
+          <Button fullWidth icon="send" label={w.t('spaces.post')} needs={[needWords(w, title, { label: w.t('spaces.field.title'), field: 'space-discussion-title' }, 3), needWords(w, body, { label: w.t('spaces.field.body'), field: 'space-discussion-body' })]} loading={busy} onPress={kind.send} testID="space-discussion-send" />
         </View>
       </AppSheet>
     </>
@@ -1373,7 +1391,7 @@ function ModerationSection({ sp, say }: Body) {
 
 // ── Chat (part 2; owner 2026-12-16: "Channels (Recommended)") ──────────────────────────────────────────────────────
 type Channel = { id: string; name: string; general: boolean };
-type ChatMessage = { id: string; author: Person; body: string; at: string; hidden: boolean; yours: boolean };
+type ChatMessage = { id: string; author: Person; body: string; at: string; hidden: boolean; yours: boolean; kindWords?: WordsCover };
 const chatChanged = new Set<() => void>();
 type ReadBy = { message: string; name: string | null; others: boolean };
 /** Messages on their way (signs: Waiting) or not sent, for this visit; the bar is free for the next one at once. */
@@ -1398,6 +1416,7 @@ async function sendToSpace(session: ReturnType<typeof useApp>['session'], g: Goi
 /** One channel at a time, newest at the bottom; new messages arrive every few seconds while the section is open. */
 function ChatSection({ sp, say, channel, setChannel }: Body) {
   const { w, session } = useApp();
+  const oneLine = useOneLine();
   const [channels, setChannels] = useState<{ list: Channel[]; canWrite: boolean; canManage: boolean } | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [readBy, setReadBy] = useState<ReadBy | null>(null);
@@ -1506,13 +1525,13 @@ function ChatSection({ sp, say, channel, setChannel }: Body) {
           {messages.map((x) => (
             <Fragment key={x.id}>
             <Row
-              title={isolate(x.body)}
+              title={isolate(oneLine(x.body, x.kindWords, x.yours).text)}
               detail={`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
               onPress={() => setItem(x)}
               testID={`space-message-${x.id}`}
             />
-            <RowLink words={x.body} testID={`space-message-link-${x.id}`} />
+            <RowLink words={oneLine(x.body, x.kindWords, x.yours).covered ? '' : x.body} testID={`space-message-link-${x.id}`} />
             {/* Your newest message says how far it has come: Sent, or Read by one name, never how many (rule "signs"). */}
             {x.id === newestMine && !waiting.length ? <SpaceSign state={readBy?.message === x.id ? 'read' : 'sent'} words={readBy?.message === x.id ? w.t(readBy.others ? 'spaces.chat.readByOthers' : 'spaces.chat.readBy', { name: readBy.name ?? w.t('video.someone') }) : signWords(w, 'sent')} /> : null}
             </Fragment>
@@ -1564,6 +1583,7 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [emoji, setEmoji] = useState(false);
   const touch = !useInputKind().buttons;
+  const off = useOff('groups');
   useWritingBar();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const send = async () => {
@@ -1578,8 +1598,11 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
     setWords((now) => now || body);
     setNote(problemOf(w, refused));
   };
+  const kind = useKindFirst(words, () => void send(), 'space-chat-kind');
+  if (off) return <OffBar feature="groups" testID="space-chat-off" />;
   return (
     <Composer
+      above={kind.above}
       draftLabel={w.t('composer.draft')}
       foldedLabel={w.t('composer.folded')}
       label={me ? w.t('spaces.chat.writeAs', { name: me }) : w.t('spaces.chat.write')}
@@ -1587,7 +1610,7 @@ function ChatBar({ sp, channel }: { sp: SpaceView; channel: string }) {
       value={words}
       onChangeText={setWords}
       link={linkWhileWriting(words, 'space-chat-link-writing')}
-      onSend={() => void send()}
+      onSend={kind.send}
       sendLabel={w.t('video.send')}
       maxLength={S.chat.messageMax}
       note={note}
@@ -1683,6 +1706,7 @@ function RoomsSection({ sp, say }: Body) {
 /** One discussion: the opening words, replies in the order written, and the docked reply bar (rule 24). */
 export function SpaceThread({ nav }: { nav: Navigate }) {
   const { w, session } = useApp();
+  const oneLine = useOneLine();
   const spaceId = chosenSpace;
   const did = chosenDiscussion;
   const [sp, setSp] = useState<SpaceView | null>(null);
@@ -1697,6 +1721,8 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
     id: string;
     yours: boolean;
     hidden: boolean;
+    body?: string;
+    kindWords?: WordsCover;
   } | null>(null);
   const load = useCallback(() => {
     if (!spaceId || !did) return setProblem(w.t('thing.gone'));
@@ -1733,13 +1759,15 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
       <Padded>
         <View style={{ gap: space.sm, paddingTop: space.md }}>
           <Text variant="heading.section" {...AUTO_DIR} testID="thread-title">
-            {x.title}
+            {oneLine(x.title, x.kindWords, x.yours).text}
           </Text>
           <Text variant="meta.footnote" tone="secondary" testID="thread-by">{`${nameOf(w, x.author)} · ${w.ago(x.at).short}${x.pinned ? ` · ${w.t('spaces.pinnedShort')}` : ''}`}</Text>
-          <Text variant="body.primary" {...AUTO_DIR} testID="thread-body">
-            {x.body}
-          </Text>
-          <LinkPreviewFor words={x.body} testID="thread-body-link" />
+          <PublicWords cover={x.kindWords} words={x.body} mine={x.yours} testID="thread-covered">
+            <Text variant="body.primary" {...AUTO_DIR} testID="thread-body">
+              {x.body}
+            </Text>
+            <LinkPreviewFor words={x.body} testID="thread-body-link" />
+          </PublicWords>
           {x.locked ? <Banner tone="info" icon="lock" message={w.t('spaces.lockedLine')} testID="thread-locked" /> : null}
           {x.hidden ? <Banner tone="info" icon="hide" message={w.t('spaces.hiddenLine')} testID="thread-hidden" /> : null}
           {problem || note ? <Banner tone="info" icon="offline" message={(note ?? problem)!} testID="thread-problem" /> : null}
@@ -1775,7 +1803,7 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
           {d.replies.map((r) => (
             <Fragment key={r.id}>
             <Row
-              title={isolate(r.body)}
+              title={isolate(oneLine(r.body, r.kindWords, r.yours).text)}
               detail={`${nameOf(w, r.author)} · ${w.ago(r.at).short}${r.hidden ? ` · ${w.t('spaces.hiddenShort')}` : ''}`}
               accessibilityHint={w.t('spaces.itemHint')}
               onPress={() =>
@@ -1784,11 +1812,13 @@ export function SpaceThread({ nav }: { nav: Navigate }) {
                   id: r.id,
                   yours: r.yours,
                   hidden: r.hidden,
+                  body: r.body,
+                  ...(r.kindWords ? { kindWords: r.kindWords } : {}),
                 })
               }
               testID={`thread-reply-${r.id}`}
             />
-            <RowLink words={r.body} testID={`thread-reply-link-${r.id}`} />
+            <RowLink words={oneLine(r.body, r.kindWords, r.yours).covered ? '' : r.body} testID={`thread-reply-link-${r.id}`} />
             </Fragment>
           ))}
         </Section>
@@ -1816,6 +1846,7 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
   const [note, setNote] = useState<string | null>(null);
   const [emoji, setEmoji] = useState(false);
   const touch = !useInputKind().buttons;
+  const off = useOff('groups');
   useWritingBar();
   const me = snap.me?.displayName ?? snap.me?.username ?? null;
   const send = async () => {
@@ -1827,8 +1858,11 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
       onSent();
     }
   };
+  const kind = useKindFirst(words, () => void send(), 'thread-reply-kind');
+  if (off) return <OffBar feature="groups" testID="thread-off" />;
   return (
     <Composer
+      above={kind.above}
       draftLabel={w.t('composer.draft')}
       foldedLabel={w.t('composer.folded')}
       label={me ? w.t('comments.replyAs', { name: me }) : w.t('replies.yourReply')}
@@ -1836,7 +1870,7 @@ function ReplyBar({ sp, did, onSent }: { sp: SpaceView; did: string; onSent: () 
       value={words}
       onChangeText={setWords}
       link={linkWhileWriting(words, 'thread-reply-link-writing')}
-      onSend={() => void send()}
+      onSend={kind.send}
       sendLabel={w.t('video.send')}
       maxLength={S.limits.replyMax}
       note={note}

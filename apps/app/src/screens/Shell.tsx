@@ -13,6 +13,7 @@ import { BringHost } from '../components/BringHost';
 import { CheckoutHost } from '../components/Checkout';
 import { InviteHost } from '../components/InviteHost';
 import { InstallHost } from '../components/InstallHost';
+import { ViolationHost } from '../components/Violation';
 import { useBusy } from '../popups';
 import { DuetHost } from '../components/DuetHost';
 import { LeavingHost } from '../components/LeavingHost';
@@ -93,7 +94,7 @@ const YuhCheck = lazy(() => import('./YuhCheck').then((m) => ({ default: m.YuhCh
 const ReportSomeone = lazy(() => import('./Safety').then((m) => ({ default: m.ReportSomeone })));
 const BlockedPeople = lazy(() => import('./Safety').then((m) => ({ default: m.BlockedPeople })));
 const MyReports = lazy(() => import('./Safety').then((m) => ({ default: m.MyReports })));
-const DecisionsAboutMe = lazy(() => import('./Safety').then((m) => ({ default: m.DecisionsAboutMe })));
+const AccountStatusScreen = lazy(() => import('./AccountStatus').then((m) => ({ default: m.AccountStatusScreen })));
 const GetHelpNow = lazy(() => import('./Help').then((m) => ({ default: m.GetHelpNow })));
 const AgeCheck = lazy(() => import('./Help').then((m) => ({ default: m.AgeCheck })));
 const PictureScreen = lazy(() => import('./Picture').then((m) => ({ default: m.PictureScreen })));
@@ -356,7 +357,7 @@ function body(id: string, nav: Navigate): ReactNode {
     case 'settings.safety.reports':
       return <MyReports />;
     case 'settings.safety.decisions':
-      return <DecisionsAboutMe />;
+      return <AccountStatusScreen nav={nav} />;
     case 'settings.safety.legal':
       return <LegalNoticeScreen />;
     case 'settings.safety.rights':
@@ -769,6 +770,8 @@ export function Shell() {
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
+        {/* A decision about something this person did or shared: opens once by itself, before anything else that waits. */}
+        <ViolationHost nav={nav} />
         <InstallHost nav={nav} />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />

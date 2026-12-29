@@ -15,10 +15,12 @@ import { sweepWork, workModule } from '../modules/work';
 import { connectModule } from '../store/connect';
 import { storeTeamModule } from '../store/team';
 import { togetherModule } from '../store/together';
+import { coveredWordsModule } from '../modules/covered-words';
+import { sweepViolations } from '../violations';
 import type { Lane } from './index';
 
 export const m3: Lane = {
-  modules: [marketModule, storeModule, connectModule, storeTeamModule, togetherModule, workModule, shopPublicModule, marketMoneyModule, licencesModule, basicPhoneModule, profilesModule],
+  modules: [marketModule, storeModule, connectModule, storeTeamModule, togetherModule, workModule, shopPublicModule, marketMoneyModule, licencesModule, basicPhoneModule, profilesModule, coveredWordsModule],
   jobs: [
     { name: 'market-licences', every: 300_000, run: (ctx) => sweepLicences(ctx) },
     { name: 'market-previews', every: 60_000, run: sweepMarket },
@@ -29,6 +31,7 @@ export const m3: Lane = {
     { name: 'basic-phone-texts', every: 60_000, run: textBasicPhones },
     { name: 'basic-phones', every: 60 * 60_000, run: sweepBasicPhones },
     { name: 'profile-modes', every: 60_000, run: endModes },
+    { name: 'violations', every: 60_000, run: sweepViolations },
     { name: 'work', every: 5 * 60_000, run: sweepWork },
   ],
 };

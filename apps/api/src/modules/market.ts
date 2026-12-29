@@ -5,6 +5,7 @@
  * with the YuhShi mark and the author's @username on zoom and download. No public counts, ratings or rankings: new items
  * come first, blocks hide both ways. Buying opens with the one checkout (M5): `fulfilSale` is what it calls once paid.
  */
+import { ruleIn, violate } from '../violations';
 import { randomBytes } from 'node:crypto';
 import { appendFile, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -877,15 +878,19 @@ export function marketModule(ctx: AppContext) {
       return reply.send({ ok: true });
     });
     // A reported item comes off YuhMarket at once; the seller reads why and people who have it keep it.
-    app.post<{ Params: { id: string }; Body: { reason?: unknown } }>('/internal/v1/market/listings/:id/take-down', async (req, reply) => {
+    app.post<{ Params: { id: string }; Body: { reason?: unknown; rule?: unknown } }>('/internal/v1/market/listings/:id/take-down', async (req, reply) => {
       const staffId = await requireStaffRole(ctx, req, reply, 'safety');
       if (!staffId) return reply;
       const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 500) : '';
       if (!reason) return fail(reply, 'invalid', 'Say why: the seller reads this.', { field: 'reason' });
       const l = await listingOf(ctx.db, req.params.id);
       if (!l) return fail(reply, 'notFound', 'There is no such item.');
+      // Counted when the reviewer names the rule it breaks (registers/violations.v1.json tracks.selling).
+      if (l.owner_id === staffId) return fail(reply, 'forbidden', 'Someone else must decide on your own item.');
+      const rule = ruleIn(req.body?.rule);
+      if (rule) await ctx.db.transaction((tx) => violate(tx as unknown as Db, { userId: l.owner_id, rule, what: 'market-item', subjectId: l.id, by: staffId }, ctx.now()));
       await ctx.db.query("UPDATE market_listings SET state = 'declined', decline_reason = $2, taken_down_at = $3, updated_at = $3 WHERE id = $1", [l.id, reason, ctx.now().toISOString()]);
-      await notify(ctx.db, { userId: l.owner_id, kind: 'market-answered', subject: l.id, now: ctx.now() });
+      if (!rule) await notify(ctx.db, { userId: l.owner_id, kind: 'market-answered', subject: l.id, now: ctx.now() });
       return reply.send({ ok: true });
     });
 

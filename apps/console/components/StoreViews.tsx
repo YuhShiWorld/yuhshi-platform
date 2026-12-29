@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { RuleSelect } from './RuleCounts';
 import { store as S, type AppKind, type AppPrice, type AppUse } from '@yuhshi/registers/store';
 import { twoCopies, type Shared, type TogetherWay } from '@yuhshi/registers/together';
 import { call } from '../lib/api';
@@ -232,6 +233,7 @@ export function StoreSafetyView({ announce }: { announce: Announce }) {
 
 function SafetyCard({ a, announce, done }: { a: Found; announce: Announce; done: () => void }) {
   const [reason, setReason] = useState('');
+  const [rule, setRule] = useState('');
   const { busy, problem, send } = useDecision(announce, done);
   const id = useId();
   return (
@@ -250,8 +252,9 @@ function SafetyCard({ a, announce, done }: { a: Found; announce: Announce; done:
             <label htmlFor={id}>Reason everyone who has it reads</label>
             <textarea id={id} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
+          <RuleSelect optional value={rule} onChange={setRule} />
           {problem ? <p className="error" role="alert">{problem}</p> : null}
-          <div className="row"><Go look="danger" busy={Boolean(busy)} working={Boolean(busy)} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('off', `${base(a.id)}/off`, { reason }, `${a.name} is off for everyone.`)}>Switch off for everyone</Go></div>
+          <div className="row"><Go look="danger" busy={Boolean(busy)} working={Boolean(busy)} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('off', `${base(a.id)}/off`, { reason, ...(rule ? { rule } : {}) }, `${a.name} is off for everyone.`)}>Switch off for everyone</Go></div>
         </>
       )}
     </li>

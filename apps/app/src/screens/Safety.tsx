@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { newId, type DecisionAboutMe, type MyReport } from '@yuhshi/contracts';
+import { newId, type MyReport } from '@yuhshi/contracts';
 import type { WordKey } from '@yuhshi/i18n';
 import { safety } from '@yuhshi/registers';
 import { space } from '@yuhshi/tokens';
@@ -18,7 +18,6 @@ import { KindChoices } from '../components/KindWords';
 import { KindlyPeople } from '../components/Kindly';
 import { ReportForm } from '../components/Report';
 import { Padded, Page, Section } from '../components/Chrome';
-import { CounterNoticeBox } from './Legal';
 import type { Navigate } from './Shell';
 
 /** The hub: every safety tool one tap away. */
@@ -39,7 +38,7 @@ export function Safety({ nav }: { nav: Navigate }) {
         <Row icon="pause" title={w.t('kindly.title')} detail={w.t('kindly.row')} onPress={() => setKindly(true)} testID="open-kindly" />
         <Row icon="block" title={w.t('safety.blocked')} onPress={() => nav.open('settings.safety.blocked')} testID="open-blocked" />
         <Row icon="safety" title={w.t('safety.myReports')} onPress={() => nav.open('settings.safety.reports')} testID="open-my-reports" />
-        <Row icon="mutual-yes" title={w.t('safety.decisions')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
+        <Row icon="mutual-yes" title={w.t('safety.decisions')} detail={w.t('acct.row')} onPress={() => nav.open('settings.safety.decisions')} testID="open-decisions" />
         <Row icon="report" title={w.t('legal.title')} detail={w.t('legal.hint')} onPress={() => nav.open('settings.safety.legal')} testID="open-legal" />
         <Row icon="music" title={w.t('rights.title')} detail={w.t('rights.rowHint')} onPress={() => nav.open('settings.safety.rights')} testID="open-rights" />
         <Row icon={snap.me?.ageChecked ? 'check' : 'lock'} title={w.t('age.title')} detail={w.t(snap.me?.ageChecked ? 'age.doneRow' : 'age.neededRow')} onPress={() => nav.open('settings.age-check')} testID="open-age-check" />
@@ -194,42 +193,6 @@ export function MyReports() {
 
 function appealWords(w: ReturnType<typeof useApp>['w'], a: NonNullable<MyReport['appeal']>): string {
   return a.status === 'open' ? w.t('safety.appealOpen') : w.t(`safety.appealOutcome.${a.outcome}` as WordKey);
-}
-
-/** Decisions about you: the rule, how long, and an appeal to a different reviewer. Never who reported. */
-export function DecisionsAboutMe() {
-  const { w } = useApp();
-  const { data, error, load } = useList('/v1/me/decisions', (d) => ({ decisions: d.decisions as DecisionAboutMe[], limit: d.limit as { outcome: string; until: string | null } | null }));
-  if (!data) return <ListState testID="decisions" error={error} load={() => void load()} />;
-  return (
-    <Page testID="decisions">
-      {data.limit ? (
-        <Padded>
-          <Banner tone="warning" icon="lock" message={data.limit.until ? w.t('safety.limitBanner', { date: w.date(data.limit.until) }) : w.t('safety.closedBanner')} testID="limit-banner" />
-        </Padded>
-      ) : null}
-      {data.decisions.length === 0 ? (
-        <EmptyState kind="all-done" icon="mutual-yes" title={w.t('safety.decisions')} body={w.t('safety.noDecisions')} />
-      ) : (
-        <Section>
-          {data.decisions.map((d) => (
-            <View key={d.id}>
-              <Row
-                title={w.t(`safety.outcome.${d.outcome}.person` as WordKey)}
-                detail={[w.t('safety.rule', { rule: w.t(`safety.guideline.${d.rule}` as WordKey) }), w.date(d.decidedAt), d.until ? w.t('safety.until', { date: w.date(d.until) }) : null, d.appeal ? appealWords(w, d.appeal) : null].filter(Boolean).join(' · ')}
-              />
-              {/* A copyright removal is answered with a counter-notice (G6); everything else with an appeal. */}
-              {d.rule === 'intellectual-property' && d.outcome === 'content-removed' && !d.until ? (
-                <CounterNoticeBox decisionId={d.id} />
-              ) : !d.appeal && new Date(d.appealUntil) > new Date() ? (
-                <AppealBox decisionId={d.id} until={d.appealUntil} />
-              ) : null}
-            </View>
-          ))}
-        </Section>
-      )}
-    </Page>
-  );
 }
 
 /** Appeal in place: an optional note, sent through the outbox. */

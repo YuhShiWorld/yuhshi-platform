@@ -124,7 +124,7 @@ export function yarnRepliesModule(ctx: AppContext) {
         });
         return reply.send({ ok: true, ask: null });
       }
-      if (await activeLimit(ctx.db, me, ctx.now())) return fail(reply, 'forbidden', 'You can’t do this now. Safety in Settings shows why and how to appeal.');
+      if (await activeLimit(ctx.db, me, ctx.now(), 'messages')) return fail(reply, 'forbidden', 'You can’t do this now. Safety in Settings shows why and how to appeal.');
       const c = cleanAsk(req.body?.ask);
       if (!c.ok) {
         const words = { kind: 'Choose a question, a poll or Teach me a word.', question: `Write your question in up to ${C.asks.questionMaxChars} characters.`, options: `Give ${C.asks.optionsMin} to ${C.asks.optionsMax} different answers, up to ${C.asks.optionMaxChars} characters each.` } as const;

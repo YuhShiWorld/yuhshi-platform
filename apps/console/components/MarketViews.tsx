@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState, type ReactNode } from 'react';
+import { RuleSelect } from './RuleCounts';
 import { safety } from '@yuhshi/registers';
 import { marketCategory, SALE_WAYS, type SaleWay } from '@yuhshi/registers/market';
 import { call } from '../lib/api';
@@ -216,6 +217,7 @@ export function MarketSafetyView({ announce }: { announce: Announce }) {
 
 function FoundCard({ l, announce, done }: { l: Found; announce: Announce; done: () => void }) {
   const [reason, setReason] = useState('');
+  const [rule, setRule] = useState('');
   const { busy, problem, send } = useDecision(announce, done);
   const id = useId();
   const pause = `/internal/v1/market/sellers/${l.sellerId}/pause`;
@@ -234,9 +236,10 @@ function FoundCard({ l, announce, done }: { l: Found; announce: Announce; done: 
         <label htmlFor={id}>Reason the seller reads</label>
         <textarea id={id} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
       </div>
+      <RuleSelect optional value={rule} onChange={setRule} />
       {problem ? <p className="error" role="alert">{problem}</p> : null}
       <div className="row">
-        {l.takenDown ? null : <Go look="danger" busy={Boolean(busy)} working={busy === 'down'} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('down', `/internal/v1/market/listings/${l.id}/take-down`, { reason }, 'Taken down. The seller reads your reason.')}>Take down</Go>}
+        {l.takenDown ? null : <Go look="danger" busy={Boolean(busy)} working={busy === 'down'} needs={[[!!reason.trim(), 'Write the reason first. The person reads it.', id]]} onClick={() => void send('down', `/internal/v1/market/listings/${l.id}/take-down`, { reason, ...(rule ? { rule } : {}) }, 'Taken down. The seller reads your reason.')}>Take down</Go>}
         {l.sellerPaused ? (
           <button type="button" className="button secondary" disabled={Boolean(busy)} aria-busy={busy === 'on'} onClick={() => void send('on', pause, { on: false }, 'The seller can sell again.')}>Let the seller sell again</button>
         ) : (
