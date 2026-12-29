@@ -9,6 +9,7 @@ import type { WordKey } from '@yuhshi/i18n';
 import type { Coming } from '@yuhshi/registers/notice';
 import { closeAlerts, GONE_TASK } from './alert-task.native';
 import { comingUrl } from './coming';
+import { noAlertService, NoAlertService } from './no-service';
 import { ALERT_SOUNDS, actionSet, actionSets } from '@yuhshi/registers/push';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
@@ -29,12 +30,13 @@ export async function pushState(): Promise<PushState> {
   if (p.granted) return off ? 'off' : 'on';
   return p.canAskAgain ? 'off' : 'blocked';
 }
-async function address(): Promise<PushAddress | null> {
+async function address(asked = false): Promise<PushAddress | null> {
   try {
     const t = await Notifications.getDevicePushTokenAsync();
     return typeof t.data === 'string' && (t.type === 'android' || t.type === 'ios') ? { kind: t.type, address: t.data } : null;
-  } catch {
-    // A phone without Google's services, or a build without the keys: YuhShi's own list still has everything.
+  } catch (e) {
+    // A phone without Google's services says so when the person asked; a build without the keys is only a failure.
+    if (asked && noAlertService(e)) throw new NoAlertService();
     return null;
   }
 }
@@ -61,7 +63,7 @@ export async function pushOn(_key: string): Promise<PushAddress | null> {
     return null;
   }
   off = false;
-  return address();
+  return address(true);
 }
 export async function pushOff(): Promise<void> {
   off = true;

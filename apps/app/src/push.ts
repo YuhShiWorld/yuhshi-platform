@@ -5,6 +5,7 @@
 import type { WordKey } from '@yuhshi/i18n';
 import type { Coming } from '@yuhshi/registers/notice';
 import { comingUrl } from './coming';
+import { NoAlertService } from './no-service';
 
 export type PushState = 'unsupported' | 'install' | 'blocked' | 'off' | 'on';
 export type PushAddress = { kind: 'web' | 'android' | 'ios'; address: string; p256dh?: string; auth?: string };
@@ -39,6 +40,8 @@ const bytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, '+').repla
 
 /** Asks the browser (only ever from a tap) and gives this device's address, or null when it was not allowed. */
 export async function pushOn(key: string): Promise<PushAddress | null> {
+  // The screen checks: allowed, and nothing brings them.
+  if (preview && (globalThis as { __yuhNoService?: boolean }).__yuhNoService) throw new NoAlertService();
   if (preview || !able() || (await Notification.requestPermission()) !== 'granted') return null;
   const r = await navigator.serviceWorker.register(WORKER, { scope: '/' });
   await navigator.serviceWorker.ready;

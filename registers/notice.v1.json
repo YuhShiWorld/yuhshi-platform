@@ -890,6 +890,13 @@
    "x": "X"
   }
  },
+ "noService": {
+  "what": "Alerts are allowed but nothing brings them (point 117): Android phones without Google's services, and browsers whose own alert service is missing or off. Told only after switching on failed that way while online; kept on the device, never sent. The screen says what still comes and offers the daily summary of Settings, Emails (registers/emails.v1.json summary); nothing new is sent. Try again is always there."
+ },
+ "cantRun": {
+  "what": "A browser that can't run YuhShi (point 118) says so in place of an empty page: apps/app/public/start.js, understood by very old browsers, with the way on (another browser, yuhshi.com, a basic phone, YuhSupport). A browser that runs YuhShi but can't install or alert is never offered either.",
+  "slowSeconds": 20
+ },
  "phones": {
   "what": "Phone makers that stop apps to save battery, so alerts that are allowed still don't come (point 115). Steps in the alert check. The maker is read on the device where it can be told, can be chosen by hand, and is never sent.",
   "makers": {

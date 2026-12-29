@@ -769,7 +769,7 @@ export function Shell() {
         {/* Who invited someone who has just joined: asked once. */}
         <InviteHost />
         {/* YuhShi, or YuhShi Lite, on this device: offered when it is its turn, always in Settings (NOTICE). */}
-        <InstallHost />
+        <InstallHost nav={nav} />
         {/* A video, YuhYarn, person or list opened from a link. */}
         <SharedLinkHost />
         {/* Recording a YuhDuet beside someone's video. */}

@@ -345,7 +345,7 @@ export function NotificationSettings({ nav }: { nav?: Navigate } = {}) {
   };
   return (
     <Page testID="notification-settings">
-      <PushSettings {...(nav ? { onSounds: () => nav.open('settings.sounds') } : {})} />
+      <PushSettings {...(nav ? { onSounds: () => nav.open('settings.sounds'), onEmails: () => nav.open('settings.emails') } : {})} />
       <Section>
         <Padded>
           <Text variant="body.secondary" tone="secondary" style={{ paddingTop: space.md }}>{w.t('notifications.settingsIntro')}</Text>

@@ -21,16 +21,25 @@ export function useInsideName(): string | null {
   const a = insideHere();
   return a ? (insideName(a) ?? w.t('inside.other')) : null;
 }
-export function InsideSteps({ address }: { address?: string | undefined }) {
+/** Copies the page, and says the address when copying is refused. */
+export function CopyPage({ address = pageHere(), testID = 'inside' }: { address?: string | undefined; testID?: string }) {
   const { w } = useApp();
   const [said, setSaid] = useState<string | null>(null);
+  return (
+    <>
+      <Button fullWidth label={w.t('inside.copy')} onPress={() => void copyText(address).then((ok) => setSaid(w.t(ok ? 'inside.copied' : 'inside.cantCopy', { address })))} testID={`${testID}-copy`} />
+      {said ? <Text variant="body.secondary" selectable accessibilityLiveRegion="polite" testID={`${testID}-said`}>{said}</Text> : null}
+    </>
+  );
+}
+export function InsideSteps({ address }: { address?: string | undefined }) {
+  const { w } = useApp();
   return (
     <View style={{ gap: space.md }} testID="inside-steps">
       <Text variant="body.primary">{w.t('inside.why')}</Text>
       <Text variant="label.control" accessibilityRole="header">{w.t('install.how')}</Text>
       {([1, 2, 3] as const).map((n) => <Text key={n} variant="body.primary">{`${w.number(n)}. ${w.t(`inside.${n}`)}`}</Text>)}
-      <Button fullWidth label={w.t('inside.copy')} onPress={() => void copyText(address ?? pageHere()).then((ok) => setSaid(w.t(ok ? 'inside.copied' : 'inside.cantCopy', { address: address ?? pageHere() })))} testID="inside-copy" />
-      {said ? <Text variant="body.secondary" selectable accessibilityLiveRegion="polite" testID="inside-said">{said}</Text> : null}
+      <CopyPage address={address} />
     </View>
   );
 }

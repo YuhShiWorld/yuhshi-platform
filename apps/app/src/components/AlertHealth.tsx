@@ -7,23 +7,25 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { WordKey } from '@yuhshi/i18n';
 import { fixPictures, notice as N } from '@yuhshi/registers/notice';
-import { iconSize, space } from '@yuhshi/tokens';
-import { Button, Icon, Text, useTheme, type IconName } from '@yuhshi/ui';
+import { space } from '@yuhshi/tokens';
+import { Button, Text } from '@yuhshi/ui';
 import { fixHere, onAllowedChange, onTestCame, savesBattery } from '../alert-health';
 import { useApp } from '../context';
 import { canOpenSettings, openSettings } from '../media-door';
 import { useOnce } from '../use-once';
 import { AppSheet } from './AppSheet';
+import { Line } from './HealthLine';
 import { useInsideName } from './InsideApp';
 import { openInstall } from './InstallHost';
+import { NoService } from './NoService';
 import { PhoneSteps } from './PhoneSteps';
 import { StepPicture } from './StepPicture';
 import type { usePush } from './PushSettings';
 
 declare module '../settings' {
   interface Prefs {
-    /** Alerts on this device (device only): they were on, the person was told that they stopped, and a test was seen. */
-    alerts?: { on?: boolean; told?: boolean; seen?: number };
+    /** Alerts on this device (device only): they were on, the person was told that they stopped, a test was seen, and nothing brings alerts here. */
+    alerts?: { on?: boolean; told?: boolean; seen?: number; noService?: boolean };
   }
 }
 type Health = { here: boolean; reachedAt: string | null; quiet: boolean; quietUntil: string | null; mode: string; full: boolean; storm?: boolean };
@@ -45,22 +47,6 @@ function Steps({ kind, title }: { kind: 'blocked' | 'notSeen'; title: string }) 
     </View>
   );
 }
-function Line({ ok, title, detail, testID }: { ok: boolean | null; title: string; detail?: string; testID: string }) {
-  const { w } = useApp();
-  const { colors } = useTheme();
-  const icon: IconName = ok === null ? 'pending' : ok ? 'check' : 'close';
-  const c = ok === null ? colors.text.secondary : ok ? colors.state.success.text : colors.state.error.text;
-  return (
-    <View accessible accessibilityLabel={`${w.t(ok === null ? 'health.note' : ok ? 'health.good' : 'health.bad')}: ${title}${detail ? `. ${detail}` : ''}`} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }} testID={testID}>
-      <Icon name={icon} size={iconSize.md} color={c} />
-      <View style={{ flex: 1, minWidth: 0, gap: space.xxs }}>
-        <Text variant="body.primary">{title}</Text>
-        {detail ? <Text variant="body.secondary" tone="secondary">{detail}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
 export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeof usePush>; /** Opened by Send a test. */ testNow?: boolean; onClose: () => void }) {
   const { w, session, prefs, setPrefs } = useApp();
   const once = useOnce();
@@ -127,7 +113,7 @@ export function AlertHealth({ push, testNow, onClose }: { push: ReturnType<typeo
             <Line ok={false} title={w.t('inside.alerts', { app: inside })} testID="health-inside" />
             <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('inside.title')} onPress={() => { onClose(); openInstall(); }} testID="health-inside-how" /></View>
           </>
-        ) : state === 'unsupported' ? <Line ok={null} title={w.t('push.unsupported')} testID="health-unsupported" /> : state === 'install' ? (
+        ) : state === 'unsupported' ? <Line ok={null} title={w.t('push.unsupported')} testID="health-unsupported" /> : state === 'noService' ? <NoService push={push} /> : state === 'install' ? (
           <>
             <Line ok={false} title={w.t('health.install')} detail={w.t('push.install')} testID="health-install" />
             <View style={{ alignItems: 'flex-start' }}><Button size="sm" label={w.t('install.how')} onPress={() => { onClose(); openInstall(); }} testID="health-install-how" /></View>
