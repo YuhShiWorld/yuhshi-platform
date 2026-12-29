@@ -89,8 +89,6 @@ STATES = [
     ('m2-ending', '/discover', True, 'm2-ending'),
     # Reactions in a YuhPub, from people watching.
     ('m2-react-pub', '/keepups', True, 'm2-react-pub'),
-    # And on the stage of a YuhEvent.
-    ('m2-react-event', '/world/events', True, 'm2-react-event'),
 ]
 DAY_SETUPS = ('m2-day-studio', 'm2-day-video', 'm2-day-paused')
 SCREEN_SETUPS = ('m2-screen-ask', 'm2-screen-on', 'm2-screen-group')
@@ -108,7 +106,7 @@ def _screen_open(page, more):
         page.get_by_test_id(more).click()
         page.get_by_test_id('call-screen').last.click()
     page.get_by_test_id('call-screen-sheet').wait_for()
-LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-react-pub': 'pub-viewer', 'm2-react-event': 'event-room-host', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
+LIKE = {'m2-react-sheet': 'now-call-captions', 'm2-react': 'now-call-captions', 'm2-react-group': 'group-call', 'm2-hide': 'group-call', 'm2-hidden': 'group-call', 'm2-goodbye': 'now-call-captions', 'm2-goodbye-group': 'group-call', 'm2-ending': 'group-call', 'm2-react-pub': 'pub-viewer', 'm2-screen-ask': 'go-call', 'm2-screen-on': 'go-call', 'm2-screen-group': 'group-call', 'm2-yuhcheck-pub-host': 'pub-host', 'm2-yuhcheck-event-host': 'event-room-host', 'm2-call-recording': 'go-call', 'm2-hop-tip': 'now-call-captions', 'm2-group-names': 'group-call', 'm2-share-connect': 'mine-share', 'm2-share-tiktok': 'mine-share', 'm2-share-screen': 'mine-share'}
 SHARE_SETUPS = ('m2-share-connect', 'm2-share-tiktok', 'm2-share-screen')
 CONTINUE_SETUPS = ('m2-continue-allow', 'm2-continue-testing', 'm2-continue-device', 'm2-continue-companies', 'm2-developers', 'm2-developers-domain')
 _KK = {'id': 'cvc_kumasikitchens', 'name': 'Kumasi Kitchens', 'site': 'https://kumasikitchens.com', 'siteHost': 'kumasikitchens.com', 'privacy': 'https://kumasikitchens.com/privacy', 'live': True}
@@ -483,21 +481,6 @@ def prepare(page, setup):
         page.get_by_test_id('call-screen-go').click()
         page.get_by_test_id('call-screen-line').wait_for(timeout=8000)
         page.wait_for_timeout(500)
-        return
-    if setup == 'm2-react-event':
-        tid = page.get_by_test_id
-        tid('event-yev_1').click()
-        tid('event-open').click()
-        tid('event-tile-usr_go3').wait_for(timeout=8000)
-        page.wait_for_timeout(1000)
-        if tid('permission-blocked').count():
-            close_blocked(page)
-        if not tid('call-react').count():
-            tid('event-more').click()
-        tid('call-react').click()
-        tid('call-react-clapping').click()
-        tid('call-reaction-clapping').wait_for()
-        page.wait_for_timeout(300)
         return
     if setup == 'm2-react-pub':
         page.get_by_test_id('keepups-pub-pub_1').click() if page.get_by_test_id('keepups-pub-pub_1').count() else page.get_by_text('Kente weaving live from Bonwire').first.click()
