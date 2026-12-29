@@ -620,8 +620,9 @@ def prepare(page, setup):
     if setup == 'm3-needs-new':
         page.get_by_test_id('market-new').click()
         page.get_by_test_id('market-edit-send').click()
-        page.get_by_test_id('market-edit-send-needs').wait_for()
-        page.get_by_test_id('market-edit-send-needs').scroll_into_view_if_needed()
+        # Only the category is missing, so its own box says it (rule "before-sending").
+        page.get_by_test_id('market-edit-category-error').wait_for()
+        page.get_by_test_id('market-edit-category-error').scroll_into_view_if_needed()
         return page.wait_for_timeout(400)
     if setup == 'm3-needs-work':
         page.get_by_test_id('work-ask-wsv_1').first.click()

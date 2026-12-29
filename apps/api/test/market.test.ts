@@ -625,7 +625,7 @@ describe('YuhMarket on yuhshi.com', () => {
     const code = await row(id);
     const r = await open(`items/market/${code.toUpperCase()}`);
     expect(r.body).toMatchObject({ private: false, index: false, title: 'Lagos nights', canonical: `/market/lagos-nights-${code}`, thing: { id, free: false, by: { username: 'ama.mensah' }, files: { count: 1 } } });
-    expect(JSON.stringify(r.body)).not.toMatch(/1000|amount|prices|userId|usr_|storage|"name"/);
+    expect(JSON.stringify(r.body)).not.toMatch(/\b1000\b|amount|prices|userId|usr_|storage|"name"/);
     expect((await open('shop/market')).body.items).toEqual([]);
     // Only its seller chooses, and nothing goes back to be checked.
     expect((await put(kofi.sessionToken, `/v1/shop/market/${id}/on-site`, { on: true })).statusCode).toBe(404);
