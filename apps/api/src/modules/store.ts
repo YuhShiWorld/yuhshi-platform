@@ -214,7 +214,7 @@ async function scanPicture(ctx: AppContext, scanner: ImageScanner, p: Picture, o
   const seen = inspect(raw);
   if (!seen.ok) return 'refused';
   try {
-    labels = await scanner.scan({ original: raw, pixels: await decode(raw, seen.type) });
+    labels = await scanner.scan({ original: raw, pixels: await decode(raw, seen.type), about: { use: 'listing', place: 'store_pictures', id: p.id, ownerId } });
   } catch {
     return 'checking';
   }

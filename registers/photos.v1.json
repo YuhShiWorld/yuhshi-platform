@@ -341,11 +341,11 @@
         "rule": "no-sexual-content"
       },
       "gore": {
-        "outcome": "refuse",
+        "outcome": "review",
         "rule": "no-threats"
       },
       "hate-symbol": {
-        "outcome": "refuse",
+        "outcome": "review",
         "rule": "no-hate"
       },
       "contact-details": {

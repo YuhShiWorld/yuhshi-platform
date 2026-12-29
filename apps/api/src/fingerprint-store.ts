@@ -1,6 +1,7 @@
 import type { Db } from '@yuhshi/db';
 import type { FingerprintStore, ListedFingerprint } from '@yuhshi/scan';
 import { imageScan } from '@yuhshi/registers/scan';
+import { dbPrintStore } from './picture-prints';
 
 /**
  * Fingerprint lists in the database (Image Upload Criteria Framework, check 9). Holds fingerprints only, never
@@ -9,6 +10,7 @@ import { imageScan } from '@yuhshi/registers/scan';
  */
 export function dbFingerprintStore(db: Db): FingerprintStore {
   return {
+    prints: dbPrintStore(db),
     async exact(kind, value) {
       return db.query<ListedFingerprint>('SELECT list, kind, value FROM picture_fingerprints WHERE kind = $1 AND value = $2', [kind, value.toLowerCase()]);
     },

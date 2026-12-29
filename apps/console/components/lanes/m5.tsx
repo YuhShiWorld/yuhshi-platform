@@ -6,6 +6,7 @@ import { CompanyPagesView } from '../CompanyPagesView';
 import { ControlView } from '../ControlView';
 import { PaymentsView } from '../PaymentsView';
 import { PayoutsView } from '../PayoutsView';
+import { PicturesView } from '../PicturesView';
 import { PortfoliosView } from '../PortfoliosView';
 import { ShopsView } from '../ShopsView';
 import { SurveysView } from '../SurveysView';
@@ -16,6 +17,7 @@ import { YuhpartnersView } from '../YuhpartnersView';
 import type { LaneTab } from './index';
 
 export const m5: LaneTab[] = [
+  { id: 'm5-pictures', label: 'Pictures', role: 'safety', area: 'Safety', show: (announce) => <PicturesView announce={announce} /> },
   { id: 'm5-ads', label: 'YuhAds', role: 'content', area: 'Content', show: (announce) => <AdsView announce={announce} /> },
   { id: 'm5-campaigns', label: 'YuhCampaign', role: 'content', area: 'Content', show: (announce) => <CampaignsView announce={announce} /> },
   { id: 'm5-company', label: 'Careers and news', role: 'blog', area: 'Content', show: (announce) => <CompanyPagesView announce={announce} /> },

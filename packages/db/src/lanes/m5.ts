@@ -1703,4 +1703,28 @@ export const m5Migrations: Array<{ id: string; sql: string }> = [
       );
     `,
   },
+  {
+    // The picture checks (registers/image-scan.v1.json scenes, copies) and the Console's Pictures desk.
+    id: 'm5_040_picture_checks',
+    sql: `
+      -- What a check saw in a held picture, for the person who looks, and who decided.
+      ALTER TABLE profile_photos ADD COLUMN found text[];
+      ALTER TABLE profile_photos ADD COLUMN reviewed_by text REFERENCES users (id) ON DELETE SET NULL;
+      ALTER TABLE media_items ADD COLUMN found text[];
+      ALTER TABLE media_items ADD COLUMN reviewed_by text REFERENCES users (id) ON DELETE SET NULL;
+      -- Fingerprints of shown profile photos and of things for sale: only the fingerprint, never the picture.
+      CREATE TABLE picture_prints (
+        picture_id text        PRIMARY KEY,
+        place      text        NOT NULL,
+        used       text        NOT NULL CHECK (used IN ('profile', 'listing')),
+        owner_id   text        NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        print      text        NOT NULL,
+        -- Its 16 words, each with its place, so near copies are found without comparing every picture.
+        words      integer[]   NOT NULL,
+        at         timestamptz NOT NULL
+      );
+      CREATE INDEX picture_prints_words ON picture_prints USING gin (words);
+      CREATE INDEX picture_prints_owner ON picture_prints (owner_id);
+    `,
+  },
 ];

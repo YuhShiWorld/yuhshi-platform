@@ -54,7 +54,7 @@ async function settingsOf(db: Db, userId: string): Promise<Record<MemberKind, Vi
   return { profile: r?.profile ?? (photos.visibility.default as Visibility), cover: r?.cover ?? (photos.visibility.default as Visibility) };
 }
 
-type PhotoRow = { id: string; user_id: string; kind: string; file_key: string | null; sizes: string | null };
+export type PhotoRow = { id: string; user_id: string; kind: string; file_key: string | null; sizes: string | null };
 export const widths = (r: { sizes: string | null }) => (r.sizes ? r.sizes.split(',').map(Number) : []);
 export const sizeKey = (prefix: string, w: number) => `${prefix}${w}.webp`;
 const pendingKey = (userId: string, id: string) => `pending/${userId}/${id}`;
@@ -72,6 +72,35 @@ export async function removePhoto(ctx: AppContext, row: { id: string; user_id?: 
 
 type Outcome = { status: 'shown' | 'held' | 'checking' } | { status: 'refused'; reason: ImageLabel; rule: string };
 
+/** The first label behind a decision, for the words the person reads. */
+const firstHeld = (labels: readonly ImageLabel[]) => labels.find((l) => LABELS[l]?.outcome === 'review') ?? 'uncertain';
+
+/**
+ * Whether a picture or video belongs to a private message. Staff read messages only after a report, so nobody looks at
+ * one a check wasn't sure of: it isn't sent, and its sender is told at once.
+ */
+export const inMessage = async (db: Db, videoId: string | null) => Boolean(videoId) && (await db.query('SELECT 1 FROM chats WHERE id = $1', [videoId])).length > 0;
+
+/** Every file of a picture that may not stay; its row says why. */
+export async function removePictureFiles(ctx: AppContext, row: PhotoRow) {
+  if (row.file_key) for (const w of widths(row)) await ctx.files.remove(sizeKey(row.file_key, w));
+  await ctx.files.remove(pendingKey(row.user_id, row.id));
+  await ctx.db.query('UPDATE profile_photos SET file_key = NULL, sizes = NULL WHERE id = $1', [row.id]);
+}
+
+/**
+ * A new profile or cover photo replaces the one shown, and a new picture of an event, a live, a business or an ad the
+ * older one of that same event or business: a person's second event never takes the picture of the first. Every other
+ * picture belongs to its own turn, comment or post.
+ */
+export async function showPicture(ctx: AppContext, row: PhotoRow) {
+  const older = (KINDS as string[]).includes(row.kind)
+    ? await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])
+    : await ctx.db.query<PhotoRow>("SELECT p.id, p.user_id, p.kind, p.file_key, p.sizes FROM profile_photos p JOIN profile_photos n ON n.id = $1 AND n.live_id = p.live_id WHERE p.kind = n.kind AND p.status = 'shown' AND p.id <> n.id", [row.id]);
+  for (const old of older) await removePhoto(ctx, old);
+  await ctx.db.query("UPDATE profile_photos SET status = 'shown' WHERE id = $1", [row.id]);
+}
+
 /**
  * Scans a stored photo and applies the decision. When the scan service does not answer in time the photo stays
  * Checking (never shown unchecked) and the retry job scans it again.
@@ -81,7 +110,7 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
   let labels: ImageLabel[];
   try {
     labels = await Promise.race([
-      scanner.scan(input),
+      scanner.scan(row.kind === 'profile' ? { ...input, about: { use: 'profile', place: 'profile_photos', id: row.id, ownerId: row.user_id } } : input),
       new Promise<never>((_, reject) => setTimeout(() => reject(new Error('scan timed out')), imageScan.timeoutMs).unref?.()),
     ]);
   } catch {
@@ -90,7 +119,9 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
   }
   const by = JSON.stringify({ scanner: scanner.name, versions: scanner.versions, at: now.toISOString() });
   const prefix = row.file_key!;
-  const d = decidePhoto(labels);
+  let d = decidePhoto(labels);
+  const from = (await ctx.db.query<{ video_id: string | null }>('SELECT video_id FROM profile_photos WHERE id = $1', [row.id]))[0];
+  if (d.status === 'held' && (await inMessage(ctx.db, from?.video_id ?? null))) d = { status: 'refused', reason: firstHeld(labels), rule: d.rule };
   const dropSizes = async () => {
     for (const w of widths(row)) await ctx.files.remove(sizeKey(prefix, w));
   };
@@ -111,17 +142,11 @@ async function scanAndDecide(ctx: AppContext, scanner: ImageScanner, row: PhotoR
     return { status: 'refused', reason: d.reason, rule: d.rule };
   }
   if (d.status === 'held') {
-    await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4 WHERE id = $1", [row.id, d.rule, by, now.toISOString()]);
+    await ctx.db.query("UPDATE profile_photos SET status = 'held', rule = $2, scanned_by = $3, checked_at = $4, found = $5 WHERE id = $1", [row.id, d.rule, by, now.toISOString(), labels]);
     return { status: 'held' };
   }
-  // A new profile or cover photo replaces the one shown, and a new picture of an event, a live, a business or an ad the
-  // older one of that same event or business: a person's second event never takes the picture of the first. Every other
-  // picture belongs to its own turn, comment or post.
-  const older = (KINDS as string[]).includes(row.kind)
-    ? await ctx.db.query<PhotoRow>("SELECT id, user_id, kind, file_key, sizes FROM profile_photos WHERE user_id = $1 AND kind = $2 AND status = 'shown' AND id <> $3", [row.user_id, row.kind, row.id])
-    : await ctx.db.query<PhotoRow>("SELECT p.id, p.user_id, p.kind, p.file_key, p.sizes FROM profile_photos p JOIN profile_photos n ON n.id = $1 AND n.live_id = p.live_id WHERE p.kind = n.kind AND p.status = 'shown' AND p.id <> n.id", [row.id]);
-  for (const old of older) await removePhoto(ctx, old);
-  await ctx.db.query("UPDATE profile_photos SET status = 'shown', scanned_by = $2, checked_at = $3 WHERE id = $1", [row.id, by, now.toISOString()]);
+  await ctx.db.query('UPDATE profile_photos SET scanned_by = $2, checked_at = $3 WHERE id = $1', [row.id, by, now.toISOString()]);
+  await showPicture(ctx, row);
   return { status: 'shown' };
 }
 
