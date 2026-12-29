@@ -12,7 +12,9 @@ import { isFeature, ladder, ruleHow, TRACKS, violations as V, type Feature, type
 import { space } from '@yuhshi/tokens';
 import { Banner, Button, Choice, Icon, Segmented, Text, TextField, useTheme, type IconName } from '@yuhshi/ui';
 import { useAccountStatus, useLimited, closeLimited, useOff } from '../account-status';
+import { onLook } from '../chat-signs';
 import { useApp } from '../context';
+import { onUnread } from '../dots';
 import { needChoice } from '../needs';
 import { usePopUp } from '../popups';
 import { isolate } from '../text-breaks';
@@ -94,17 +96,17 @@ export function ViolationView({ d }: { d: DecisionAboutMe }) {
       <View style={{ gap: space.xxs }}>
         <Text variant="body.primary" style={{ fontWeight: '700' }}>{whatWords(w, d.what)}</Text>
         <Text variant="body.secondary" tone="secondary">{[d.org ? w.t('acct.org', { name: isolate(d.org) }) : null, w.date(d.decidedAt), d.taken ? w.t('acct.taken') : null].filter(Boolean).join(' · ')}</Text>
-        {d.its ? <Text variant="body.secondary" numberOfLines={3} style={{ writingDirection: 'auto' } as object} testID="violation-its">{`“${isolate(d.its)}”`}</Text> : null}
+        {d.its ? <Text variant="body.secondary" numberOfLines={3} style={{ writingDirection: 'auto' } as object} testID="violation-its">{isolate(`“${d.its}”`)}</Text> : null}
       </View>
       {over ? <Banner tone="success" icon="check" message={w.t(d.reversed ? 'acct.reversed' : 'acct.learned')} /> : (
         <Block title={w.t('acct.follows')}>
           {followsOf(w, d).map((x) => <Text key={x} variant="body.primary" testID="violation-follows">{x}</Text>)}
         </Block>
       )}
-      <Block title={w.t('acct.rule')}><RuleCard rule={d.rule} testID="violation-rule" /></Block>
       {!over && d.next && d.counting ? (
         <Block title={w.t('acct.next')}><Text variant="body.primary" testID="violation-next">{nextOf(w, d.next)}</Text></Block>
       ) : null}
+      <Block title={w.t('acct.rule')}><RuleCard rule={d.rule} testID="violation-rule" /></Block>
     </View>
   );
 }
@@ -203,9 +205,12 @@ export function OffBar({ feature, testID }: { feature: Feature; testID: string }
   const off = useOff(feature);
   if (!off) return null;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm }} accessibilityLiveRegion="polite" testID={testID}>
-      <Icon name="lock" color={colors.text.secondary} />
-      <Text variant="body.secondary" style={{ flex: 1 }}>{off.until ? w.t('acct.c.offUntil', { things: featureName(w, feature), date: dayOf(w, off.until) }) : w.t('acct.c.offAppeal', { things: featureName(w, feature) })}</Text>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, paddingVertical: space.sm }} accessibilityLiveRegion="polite" testID={testID}>
+      {/* The way to the reason goes under the words where both don't fit (large text). */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0 }}>
+        <Icon name="lock" color={colors.text.secondary} />
+        <Text variant="body.secondary" style={{ flex: 1 }}>{off.until ? w.t('acct.c.offUntil', { things: featureName(w, feature), date: dayOf(w, off.until) }) : w.t('acct.c.offAppeal', { things: featureName(w, feature) })}</Text>
+      </View>
       <Button size="sm" variant="secondary" label={w.t('acct.lim.why')} onPress={() => openAccountStatus()} testID={`${testID}-why`} />
     </View>
   );
@@ -235,6 +240,19 @@ export function ViolationHost({ nav }: { nav: Navigate }) {
   useEffect(() => {
     if (limited) void reload();
   }, [limited, reload]);
+  // Decided while YuhShi is open: the window comes with its notice, or when the person is back in YuhShi.
+  useEffect(() => {
+    let had = 0;
+    const heard = onUnread((n) => {
+      if (n > had) void reload();
+      had = n;
+    });
+    const back = onLook(() => void reload());
+    return () => {
+      heard();
+      back();
+    };
+  }, [reload]);
   const d = snap.status === 'signed-in' ? (status?.decisions.find((x) => x.seen === false && !x.reversed && !x.learned && !done.includes(x.id)) ?? null) : null;
   const mine = usePopUp('violation', d !== null);
   const close = () => {
