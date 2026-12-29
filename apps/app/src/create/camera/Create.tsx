@@ -27,7 +27,7 @@ import { BetweenAd, CallStage, handOverHopEnd } from '../../screens/Now';
 import { LivePlace } from '../../components/LivePlace';
 import { ImportantLive } from '../../components/ImportantLive';
 import { GROUP_MAX_CHOSEN, roomEndWords, type RoomView } from '../../calls/GroupStage';
-import { holdGroup } from '../../calls/held';
+import { holdGroup, sayLeftOut } from '../../calls/held';
 import { CALL_ABOUT, nightIn, type CallAbout, type Later } from '@yuhshi/registers/calls';
 import { openChat } from '../../chat';
 import { watchPub, type PubMe } from '../../calls/pub';
@@ -1652,9 +1652,13 @@ function PeopleSheet({ first, open, way, onClose, onCall, onRoom, onWrite }: { /
   const ringGroup = async () => {
     setCalling('group');
     setNote(null);
-    const r = await session.api.post<{ room: RoomView }>('/v1/go/rooms', { people: chosen, ...(about ? { about } : {}) });
+    const r = await session.api.post<{ room: RoomView; away?: string[] }>('/v1/go/rooms', { people: chosen, ...(about ? { about } : {}) });
     setCalling(null);
-    if (r.ok && r.data.room) return onRoom(r.data.room);
+    if (r.ok && r.data.room) {
+      // Someone became unavailable meanwhile: the call says who isn't rung.
+      if (r.data.away?.length) sayLeftOut(r.data.room.id, r.data.away.map((id) => nameOf(people?.find((p) => p.userId === id))));
+      return onRoom(r.data.room);
+    }
     if (r.ok) return setNote(w.t('now.failed'));
     failed(r, chosen.length === 1 ? nameOf(people?.find((p) => p.userId === chosen[0])) : w.t('group.everyone'));
   };
@@ -1709,10 +1713,12 @@ function PeopleSheet({ first, open, way, onClose, onCall, onRoom, onWrite }: { /
                   key={p.userId}
                   icon="video"
                   title={nameOf(p)}
-                  detail={p.country ? w.country(p.country) : undefined}
-                  trailing={<Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => { setNote(null); setAsking(p); }} testID={`go-call-${p.userId}`} />}
+                  detail={p.away ? w.t('go.awayNow') : p.country ? w.country(p.country) : undefined}
+                  trailing={p.away ? <Button size="sm" variant="secondary" icon="yuh-chat" label={w.t('go.write')} onPress={() => { onClose(); onWrite(p.userId); }} testID={`go-write-${p.userId}`} /> : <Button size="sm" icon="video" label={w.t('go.call')} accessibilityLabel={w.t('go.callLabel', { name: nameOf(p) })} loading={calling === p.userId} disabled={calling !== null} onPress={() => { setNote(null); setAsking(p); }} testID={`go-call-${p.userId}`} />}
                   testID={`create-person-${p.userId}`}
                 />
+              ) : p.away ? (
+                <Row key={p.userId} flush icon="timer" title={nameOf(p)} detail={w.t('go.awayNow')} trailing={<Button size="sm" variant="secondary" icon="yuh-chat" label={w.t('go.write')} onPress={() => { onClose(); onWrite(p.userId); }} testID={`go-write-${p.userId}`} />} testID={`group-away-${p.userId}`} />
               ) : (
                 <Check
                   key={p.userId}

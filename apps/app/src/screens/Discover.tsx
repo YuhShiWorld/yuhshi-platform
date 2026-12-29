@@ -3755,7 +3755,7 @@ export function PostVideo({ nav }: { nav: Navigate }) {
   );
 }
 
-type Mine = Item & { saveable?: boolean; signed?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; spotlight?: 'asked' | 'yes' | 'no' | 'out' | null; reactions: { total: number; kinds: Record<string, number> } | null };
+type Mine = Item & { /** What they chose, while their private or hidden profile holds it back. */ chosen?: 'everyone' | 'connected' | 'only-me'; saveable?: boolean; signed?: boolean; visibility: 'everyone' | 'connected' | 'only-me'; status: 'submitted' | 'posted' | 'requires-attention'; stage: 'checking' | 'person' | 'removed' | 'stays' | null; mayAskAgain: boolean; commentsWaiting: number; spotlight?: 'asked' | 'yes' | 'no' | 'out' | null; reactions: { total: number; kinds: Record<string, number> } | null };
 
 /**
  * In My videos, the creator's own numbers beside what everyone else sees (owner, 2026-12-11): the YuhViews mineral
@@ -3899,7 +3899,9 @@ export function MyVideos({ nav }: { nav: Navigate }) {
 
 function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch: () => void }) {
   const { w, session } = useApp();
-  const [visibility, setVisibility] = useState(v.visibility);
+  const [visibility, setVisibility] = useState(v.chosen ?? v.visibility);
+  // Held back by a private or hidden profile until they change it here: only a video everyone can watch now can be brought to people.
+  const heldBack = v.chosen !== undefined;
   const [comments, setComments] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -3915,7 +3917,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
     <Card testID={`mine-${v.id}`}>
       <View style={{ gap: parts.card.gap }}>
         <Text variant="heading.card">{v.card ? w.t('textYarn.title') : (v.title ?? w.t('video.untitledMine', { format: formatName(w, v.format, false) }))}</Text>
-        <Text variant="body.secondary" tone="secondary">{[formatName(w, v.format, false), w.t('video.length', { seconds: v.seconds }), statusWord, w.t(`video.visibility.${visibility}` as WordKey)].join(' · ')}</Text>
+        <Text variant="body.secondary" tone="secondary">{[formatName(w, v.format, false), w.t('video.length', { seconds: v.seconds }), statusWord, !heldBack ? w.t(`video.visibility.${visibility}` as WordKey) : visibility === 'only-me' ? w.t('video.visibility.only-me') : v.visibility === 'only-me' ? w.t('video.chosenBack', { who: w.t(`video.visibility.${visibility}` as WordKey) }) : visibility === 'everyone' ? w.t('video.chosenEveryone') : w.t(`video.visibility.${visibility}` as WordKey)].join(' · ')}</Text>
         {v.stage ? <Text variant="body.secondary" tone="secondary" testID={`stage-${v.id}`}>{w.t(`video.note.${v.stage}` as WordKey)}</Text> : null}
         {v.status === 'posted' ? <Button size="sm" variant="secondary" icon="video" label={w.t('video.watchMine')} onPress={onWatch} testID={`mine-watch-${v.id}`} /> : null}
         {live && v.card ? (
@@ -4011,7 +4013,7 @@ function MineCard({ v, reload, onWatch }: { v: Mine; reload: () => void; onWatch
         {live && !v.card ? <Row icon="photo" title={w.t('thumbnail.change')} onPress={() => switchTo('thumbnail')} testID={`mine-thumbnail-${v.id}`} /> : null}
         {live && !v.card && v.seconds >= ADS.places.instream.minSeconds ? <EarnFromAds id={v.id} /> : null}
         {v.status === 'posted' && canShareOut() && !v.card ? <Row icon="share" title={w.t('share.button')} onPress={() => switchTo('share')} testID={`mine-share-${v.id}`} /> : null}
-        {live && !v.card && visibility === 'everyone' ? <Row action icon="yuh-ads" title={w.t('bring.button')} onPress={() => { setSheet(null); bringToPeople({ kind: 'video', id: v.id, title: v.title ?? '' }); }} testID={`mine-bring-${v.id}`} /> : null}
+        {live && !v.card && visibility === 'everyone' && !heldBack ? <Row action icon="yuh-ads" title={w.t('bring.button')} onPress={() => { setSheet(null); bringToPeople({ kind: 'video', id: v.id, title: v.title ?? '' }); }} testID={`mine-bring-${v.id}`} /> : null}
         {live && !v.card ? <MineSave v={v} /> : null}
         {deleting ? (
           <View style={{ gap: space.sm }}>

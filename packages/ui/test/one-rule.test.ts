@@ -83,7 +83,7 @@ describe('one control shape', () => {
   it('every shared part in @yuhshi/ui and the app frame takes its values from parts', () => {
     const uses: Record<string, RegExp[]> = {
       'packages/ui/src/components/Banner.tsx': [/borderRadius: parts\.notice\.radius/, /paddingHorizontal: parts\.notice\.paddingInline/],
-      'packages/ui/src/components/Row.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: rowInline/],
+      'packages/ui/src/components/Row.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: flush \? 0 : rowInline/],
       'packages/ui/src/components/Choice.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: flush \? 0 : rowInline/],
       'packages/ui/src/components/Check.tsx': [/minHeight: parts\.row\.minHeight/, /paddingHorizontal: flush \? 0 : rowInline/],
       'packages/ui/src/components/Card.tsx': [/borderRadius: parts\.card\.radius/, /padding: cardPadding \?\? space\[padding\]/],

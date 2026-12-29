@@ -147,7 +147,7 @@ export interface FakeApi {
   /** Report from a video: the usernames taking part in it (its creator and people with comments showing). */
   takingPart: string[];
   /** YuhGo: who you can call (people who keep up with you too). */
-  goPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null }>;
+  goPeople: Array<{ userId: string; displayName: string | null; username: string | null; country: string | null; away?: boolean }>; /** Unavailable by the time a G-YuhGo rings. */ goneAway?: string[];
   /** YuhGo: the call the server returns for GET /v1/now/call (one coming in, or yours once answered). */
   callNow: Record<string, unknown> | null;
   /** A second YuhGo ringing while another call is on, and one of yours waiting to go on here. */
@@ -654,9 +654,10 @@ export function fakeApi(): FakeApi {
       if (p === '/v1/go/rooms' && method === 'POST') {
         const ids = ((body as { people?: string[] })?.people ?? []) as string[];
         const me = { userId: 'usr_me', username: 'ama.mensah', displayName: 'Ama Mensah', country: 'GH', state: 'in', onBreak: false, isHost: true, isYou: true };
-        const rung = ids.map((id) => ({ ...(api.goPeople.find((x) => x.userId === id) ?? { userId: id, username: null, displayName: null, country: null }), state: 'ringing', onBreak: false, isHost: false, isYou: false }));
+        const awayIds = ids.filter((id) => (api.goneAway ?? []).includes(id));
+        const rung = ids.filter((id) => !awayIds.includes(id)).map((id) => ({ ...(api.goPeople.find((x) => x.userId === id) ?? { userId: id, username: null, displayName: null, country: null }), state: 'ringing', onBreak: false, isHost: false, isYou: false }));
         api.room = { id: 'rom_1', kind: 'group', startedAt: new Date().toISOString(), youAreHost: true, yourState: 'in', answeredAt: null, youJoinedAt: new Date().toISOString(), youBreak: false, wrapUntil: null, videoSecondsLeft: 3600, people: [me, ...rung], ended: null };
-        return json(200, { ok: true, room: api.room });
+        return json(200, { ok: true, room: api.room, away: awayIds });
       }
       if (p.startsWith('/v1/go/rooms/') && method === 'GET') return api.room ? json(200, { ok: true, room: api.room }) : json(404, { ok: false, code: 'notFound', message: 'This call has ended.' });
       if (p.startsWith('/v1/go/rooms/') && method === 'POST') {

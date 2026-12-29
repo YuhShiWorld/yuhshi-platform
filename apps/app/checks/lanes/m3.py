@@ -75,6 +75,8 @@ STATES = [
     ('m3-modes-private', '/settings/profile-and-availability', True, 'm3-modes-private'),
     ('m3-modes-away', '/settings/profile-and-availability', True, 'm3-modes-away'),
     ('m3-modes-day', '/settings/profile-and-availability', True, 'm3-modes-day'),
+    ('m3-modes-hide', '/settings/profile-and-availability', True, 'm3-modes-hide'),
+    ('m3-mine-private', '/discover/mine', True, 'm3-mine-private'),
     ('m3-modes-week', '/settings/profile-and-availability', True, 'm3-modes-week'),
     # Ready to send: a tap too early says what is missing, above a full button and under a small one.
     ('m3-needs-work', '/work', True, 'm3-needs-work'),
@@ -354,6 +356,18 @@ def answer(api, method, path, req):
         said = answer_person(setup, method, path)
         if said:
             return said
+    if setup == 'group-people' and path == '/v1/go/people':
+        # Someone unavailable among them: writing instead of ringing.
+        return 200, {'ok': True, 'people': [{'userId': 'usr_go1', 'username': 'kofi.b', 'displayName': 'Kofi Boateng', 'country': 'GH'}, {'userId': 'usr_go2', 'username': 'amara.ngozi.ada.okafor.eze', 'displayName': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'country': 'BR', 'away': True}, {'userId': 'usr_go3', 'username': 'priya', 'displayName': 'Priya Nair', 'country': 'IN'}]}
+    if setup == 'm3-mine-private' and path == '/v1/me/videos':
+        mine = lambda i, title, was, now: {'id': 'vid_M' + i, 'format': 'glints', 'seconds': 41, 'aspect': 0.563, 'title': title, 'description': None, 'language': 'en', 'country': 'NG', 'creator': None, 'copies': {'main': {'bytes': 4200000, 'height': 720}, 'small': None}, 'comments': 'everyone', 'openToRequests': False, 'postedAt': '2026-12-20T10:00:00.000Z', 'visibility': now, **({'chosen': was} if was else {}), 'holdComments': False, 'status': 'posted', 'stage': None, 'translations': {}, 'hashtags': [], 'waiting': 0}
+        return 200, {'ok': True, 'items': [mine('1', 'Akwaaba: how we welcome guests', 'everyone', 'connected'), mine('2', 'Our street on market day', None, 'only-me')]}
+    if path == '/v1/me/profile-mode/goes-on' and setup.startswith('m3-modes'):
+        return 200, {'ok': True, 'more': True, 'items': [
+            {'kind': 'work', 'id': 'wjb_1', 'title': 'A logo and a shop sign for a family bakery in Kumasi', 'with': 'Amara Ngozi Adaeze Okafor-Eze of Enugu and Lagos', 'at': None},
+            {'kind': 'order', 'id': 'ord_1', 'title': 'The night market of Onitsha', 'with': 'Kwame Asante', 'at': None},
+            {'kind': 'lesson', 'id': 'tls_1', 'title': None, 'with': 'Priya Nair', 'at': '2027-01-04T17:00:00.000Z'},
+            {'kind': 'event', 'id': 'evt_1', 'title': 'Tea with the world', 'with': None, 'at': '2027-01-08T17:00:00.000Z'}]}
     if path == '/v1/me/profile-mode' and setup.startswith('m3-modes'):
         return answer_modes(setup)
     if path.startswith('/v1/me/basic-phone') and setup.startswith('m3-basic'):
@@ -607,6 +621,9 @@ def prepare_modes(page, setup):
             tap('pmode-length-day')
         tap('pmode-apply')
         page.get_by_test_id('pmode-length-error' if setup.endswith('-away') else 'pmode-apply-needs').wait_for()
+    if setup.endswith('-hide'):
+        tap('pmode-state-hidden')
+        page.get_by_test_id('pmode-goes-on').scroll_into_view_if_needed()
     if setup.endswith('week'):
         page.get_by_test_id('pmode-day-sunday').scroll_into_view_if_needed()
     page.wait_for_timeout(400)
@@ -617,6 +634,9 @@ def prepare(page, setup):
         return prepare_person(page, setup)
     if setup.startswith('m3-modes'):
         return prepare_modes(page, setup)
+    if setup == 'm3-mine-private':
+        page.get_by_test_id('mine-manage-vid_M1').wait_for()
+        return page.wait_for_timeout(400)
     if setup == 'm3-needs-new':
         page.get_by_test_id('market-new').click()
         page.get_by_test_id('market-edit-send').click()
