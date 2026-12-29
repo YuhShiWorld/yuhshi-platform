@@ -53,7 +53,7 @@ def others():
     """The other checks' own pretend servers, each on a port of its own."""
     ports = []
     # What each of them really knows; some say an empty yes to everything else.
-    for name, knows in (('m1', 'help'), ('m3', 'basic-phones|items/(market|app|work)/|shop/'), ('m4', 'learn/|items/(lesson|course)|invites/|day$'), ('m5', 'ads|money/'), ('m', 'status$|transparency'), ('company', 'careers|newsroom'), ('partners', 'partners/'), ('shops', 'shops|items/shop/')):
+    for name, knows in (('m1', 'help'), ('m3', 'basic-phones|items/(market|app|work)/|shop/'), ('m4', 'learn/|items/(lesson|course)|invites/|day$'), ('m5', 'ads|money/'), ('m', 'status$|transparency|exhibitions'), ('company', 'careers|newsroom'), ('partners', 'partners/'), ('shops', 'shops|items/shop/')):
         with open(os.path.join(HERE, f'{name}.py'), encoding='utf-8') as f:
             src = f.read()
         there = {'__name__': name, '__file__': os.path.join(HERE, f'{name}.py')}

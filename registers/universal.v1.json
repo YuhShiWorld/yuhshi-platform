@@ -709,6 +709,10 @@
   {
    "id": "transparency",
    "rule": "YuhShi's transparency report (registers/transparency.v1.json): twice a year yuhshi.com/transparency says what people reported, what YuhShi removed and why, how appeals went and what authorities asked for. The figures are totals of a day, counted by the clock once the day is over and before anything is deleted; nobody can change them, and nothing says who, where or what. From 1 to 4 reads \"fewer than 5\", never so that it can be worked out. One person writes the words, another approves them; a correction says why. A new way of removing something is counted in COUNTS."
+  },
+  {
+   "id": "exhibitions",
+   "rule": "Exhibitions (registers/exhibitions.v1.json), inside YuhExplore: works from portfolios, put together by one person. Someone else's work hangs only with its maker's yes, asked again before it goes on yuhshi.com, and it is down the moment they say no; the curator only sees that the work can't hang. A person at YuhShi reads every one before anyone sees it, never someone who is in it, and visitors keep the last approved one while a change waits. Never how many people came, a price beside a work, a ranking, a countdown, or a work across a block. On yuhshi.com only usernames."
   }
  ]
 }
